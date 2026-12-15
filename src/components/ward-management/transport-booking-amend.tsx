@@ -69,8 +69,10 @@ export function TransportBookingAmend({
   const answer = amendSubmission(draft, job, now);
   const prefilledEta = draft.base?.estimatedAt === undefined ? "" : formatInstant(draft.base.estimatedAt);
   const etaEdited = draft.eta.trim() !== "" && draft.eta.trim() !== prefilledEta.trim();
-  const dayAsked = etaEdited && amendEtaNeedsDay(draft.eta, now);
-  const etaAt = etaEdited && (!dayAsked || draft.day) ? amendedEtaInstant(draft.eta, now, draft.day) : undefined;
+  const bookedEta = draft.base?.estimatedAt;
+  const dayAsked = etaEdited && amendEtaNeedsDay(draft.eta, now, bookedEta);
+  const etaAt =
+    etaEdited && (!dayAsked || draft.day) ? amendedEtaInstant(draft.eta, now, draft.day, bookedEta) : undefined;
   const hasCad = Boolean(job.cadNumber?.trim());
   return (
     <div className={styles.form} data-testid={testId}>

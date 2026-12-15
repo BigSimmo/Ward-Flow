@@ -6,7 +6,7 @@
  */
 import { cadNumberProblem } from "@/components/ward-management/ward-cad-number";
 import { formatClockAmPmWithDay } from "@/components/ward-management/ward-clock-am-pm";
-import { formatInstant, type Instant } from "@/components/ward-management/ward-clock";
+import { formatInstant, MINUTES_PER_DAY, type Instant } from "@/components/ward-management/ward-clock";
 import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-roles";
 import type { TransportAmendment, TransportJob } from "@/components/ward-management/ward-model-movement-parts";
 import {
@@ -27,20 +27,52 @@ export function bookingCanBeAmended(job: TransportJob | undefined, closed: boole
   );
 }
 
-/** A clock time already passed today: the form asks "Today or tomorrow?" as the booking form does. */
-export function amendEtaNeedsDay(typed: string, now: Instant): boolean {
+/**
+ * Whether the booking already stands on a day after today (a next-day booking). Instants are minutes
+ * on the ward's own (Perth) wall clock, so a day is a plain division with no time zone sum.
+ */
+function bookedOnLaterDay(booked: Instant | undefined, now: Instant): booked is Instant {
+  return booked !== undefined && Math.floor(booked / MINUTES_PER_DAY) > Math.floor(now / MINUTES_PER_DAY);
+}
+
+/**
+ * A corrected time for a next-day booking, read against the booked time rather than against now: the
+ * typed time on the booked day, or the next day when that is nearer (booked 11:30 pm, typed 12:15 am,
+ * is 45 minutes later, not a day earlier). It never moves to a day before the booked one.
+ */
+function etaNearBookedTime(minuteOfDay: number, booked: Instant): Instant {
+  const sameDay = Math.floor(booked / MINUTES_PER_DAY) * MINUTES_PER_DAY + minuteOfDay;
+  const nextDay = sameDay + MINUTES_PER_DAY;
+  return sameDay < booked && nextDay - booked < booked - sameDay ? nextDay : sameDay;
+}
+
+/**
+ * A clock time already passed today: the form asks "Today or tomorrow?" as the booking form does. A
+ * next-day booking (`booked` on a later day) never asks, as its day is already known.
+ */
+export function amendEtaNeedsDay(typed: string, now: Instant, booked?: Instant): boolean {
   const clean = typed.trim();
+  if (bookedOnLaterDay(booked, now)) return false;
   return minutesFromTimeInput(clean) !== undefined && !transportDayIsWorkedOut(clean, now);
 }
 
 /**
- * The typed ETA as an instant: today when the time is still to come; a time already passed is the
- * day the person chose (item 44's question), or tomorrow before they choose. `undefined` when
- * blank or unreadable.
+ * The typed ETA as an instant. A next-day booking keeps its day (L1, PR #1830 review: a corrected
+ * time still ahead today used to pull it to today), crossing midnight only when that is the nearer
+ * reading. Otherwise today when the time is still to come; a time already passed is the day the
+ * person chose (item 44's question), or tomorrow before they choose. `undefined` when blank or
+ * unreadable. `booked` is the ETA the booking had when the form opened.
  */
-export function amendedEtaInstant(typed: string, now: Instant, day?: "today" | "tomorrow"): Instant | undefined {
+export function amendedEtaInstant(
+  typed: string,
+  now: Instant,
+  day?: "today" | "tomorrow",
+  booked?: Instant,
+): Instant | undefined {
   const clean = typed.trim();
-  if (minutesFromTimeInput(clean) === undefined) return undefined;
+  const minuteOfDay = minutesFromTimeInput(clean);
+  if (minuteOfDay === undefined) return undefined;
+  if (bookedOnLaterDay(booked, now)) return etaNearBookedTime(minuteOfDay, booked);
   return instantFromEstimatedTimeInputs(
     clean,
     transportDayIsWorkedOut(clean, now) ? "today" : (day ?? "tomorrow"),
@@ -93,13 +125,13 @@ export function amendSubmission(
     if (minutesFromTimeInput(eta) === undefined) {
       return { ok: false, reason: `${eta} is not a clock time. Type it like 2:40 pm or 14:40.` };
     }
-    if (amendEtaNeedsDay(eta, now) && draft.day === undefined) {
+    if (amendEtaNeedsDay(eta, now, base.estimatedAt) && draft.day === undefined) {
       return { ok: false, reason: "That time has passed today. Choose today or tomorrow." };
     }
     if (job.estimatedAt !== base.estimatedAt) {
       return { ok: false, reason: "Someone else changed the ETA while this was open. Cancel and open it again." };
     }
-    const at = amendedEtaInstant(eta, now, draft.day);
+    const at = amendedEtaInstant(eta, now, draft.day, base.estimatedAt);
     if (at !== undefined && at !== job.estimatedAt) change.estimatedAt = at;
   }
   if (change.cadNumber === undefined && change.estimatedAt === undefined) {

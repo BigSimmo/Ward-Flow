@@ -172,4 +172,44 @@ describe("FLOW-15: change a booked CAD number and ETA in place", () => {
       });
     }
   });
+
+  describe("a next-day booking keeps its day when the ETA is corrected (L1, PR #1830)", () => {
+    const DAY = 24 * 60;
+    const evening = 20 * 60; // 8 pm today, so a 10 pm correction is still ahead today
+    const at = (day: number, hour: number, minute = 0) => day * DAY + hour * 60 + minute;
+
+    function corrected(estimatedAt: number, eta: string, now = evening) {
+      const base = { cadNumber: "CAD-55120", estimatedAt };
+      return amendSubmission({ base, cad: "CAD-55120", eta }, base, now);
+    }
+
+    it("a later time the same night stays on the booked (next) day", () => {
+      expect(amendEtaNeedsDay("22:00", evening, at(1, 21, 30))).toBe(false);
+      expect(corrected(at(1, 21, 30), "22:00")).toEqual({ ok: true, change: { estimatedAt: at(1, 22) } });
+    });
+
+    it("an earlier time stays on the next day too, and asks no day even once that time has passed today", () => {
+      expect(corrected(at(1, 21, 30), "20:30")).toEqual({ ok: true, change: { estimatedAt: at(1, 20, 30) } });
+      expect(amendEtaNeedsDay("15:00", evening, at(1, 21, 30))).toBe(false);
+      expect(corrected(at(1, 21, 30), "15:00")).toEqual({ ok: true, change: { estimatedAt: at(1, 15) } });
+    });
+
+    it("crosses midnight forward when that is the nearer reading, never back to an earlier day", () => {
+      // Booked 11:30 pm tomorrow, corrected to 12:15 am: 45 minutes later, the day after tomorrow.
+      expect(corrected(at(1, 23, 30), "00:15")).toEqual({ ok: true, change: { estimatedAt: at(2, 0, 15) } });
+      // Booked 12:15 am tomorrow, corrected to 11:30 pm: stays tomorrow rather than tonight.
+      expect(corrected(at(1, 0, 15), "23:30")).toEqual({ ok: true, change: { estimatedAt: at(1, 23, 30) } });
+    });
+
+    it("a booking for today behaves as before", () => {
+      expect(corrected(at(0, 21, 30), "22:00")).toEqual({ ok: true, change: { estimatedAt: at(0, 22) } });
+      expect(amendEtaNeedsDay("19:00", evening, at(0, 21, 30))).toBe(true);
+      expect(corrected(at(0, 21, 30), "19:00")).toMatchObject({ ok: false, reason: expect.stringContaining("passed") });
+      const base = { cadNumber: "CAD-55120", estimatedAt: at(0, 21, 30) };
+      expect(amendSubmission({ base, cad: "CAD-55120", eta: "19:00", day: "tomorrow" }, base, evening)).toEqual({
+        ok: true,
+        change: { estimatedAt: at(1, 19) },
+      });
+    });
+  });
 });
