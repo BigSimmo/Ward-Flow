@@ -11,6 +11,7 @@ vi.mock("next/link", () => ({
 }));
 
 import { BedMeetingTvScreen } from "@/components/ward-management/bed-meeting/bed-meeting-tv";
+import { edTvSheet } from "@/components/ward-management/bed-meeting/tv-derivations";
 import { tvBoardOf } from "@/components/ward-management/bed-meeting/tv-board-switch";
 import {
   edClinicalRows,
@@ -19,7 +20,11 @@ import {
 } from "@/components/ward-management/bed-meeting/tv-clinical-derivations";
 import { WardClinicalTvView } from "@/components/ward-management/bed-meeting/tv-clinical-views";
 import { WardTodayTvView } from "@/components/ward-management/bed-meeting/tv-function-views";
-import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
+import { DEFAULT_DUE_SOON_THRESHOLDS, splitDuration } from "@/components/ward-management/ward-clock";
+import { useWardFlow, WardFlowOverride, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
+import type { Movement } from "@/components/ward-management/ward-model";
+import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
+import tvClinicalStyles from "@/components/ward-management/bed-meeting/tv-clinical.module.css";
 import { seedWardFlowStateAt } from "@/components/ward-management/ward-flow-reducer";
 import { WARD_BED_MEETING_TV_HREF, bedMeetingTvHref } from "@/components/ward-management/ward-nav";
 import { NOW_ANCHOR, allEmergencyDepartments } from "@/components/ward-management/ward-sites";
@@ -216,15 +221,159 @@ describe("ED clinical rows", () => {
     const ed = [...allEmergencyDepartments()].sort((a, b) => rowsFor(b.id).length - rowsFor(a.id).length)[0];
     const rows = rowsFor(ed.id);
     expect(rows.length).toBeGreaterThan(1);
-    const waits = rows.map((row) => row.waitMinutes);
+    const waits = rows.map((row) => row.waitMinutes ?? -1);
     expect(waits).toEqual([...waits].sort((a, b) => b - a));
     for (const row of rows) {
       if (row.legal?.text.includes("Ends") || row.legal?.text.includes("Ended"))
         expect(row.legal.text).toMatch(/as typed/u);
       expect(row.band).toBe(
-        row.waitMinutes >= accessTargetMinutes ? "over" : row.waitMinutes >= 480 ? "eight" : "under",
+        row.waitMinutes === null
+          ? "unrecorded"
+          : row.waitMinutes >= accessTargetMinutes
+            ? "over"
+            : row.waitMinutes >= 480
+              ? "eight"
+              : "under",
       );
     }
+  });
+});
+
+/**
+ * Item 2c (D-296): every TV figure labelled as time in ED counts from the recorded ED arrival, never
+ * from when the bed request was raised, and says ED_ARRIVAL_NOT_RECORDED when no arrival is recorded.
+ * Synthetic seed only: two of one department's open journeys are given known times.
+ */
+describe("TV time in ED counts from ED arrival (item 2c)", () => {
+  const ARRIVED_MINUTES_AGO = 10 * 60;
+  const REQUESTED_MINUTES_AGO = 2 * 60;
+  const RAISED_MINUTES_AGO = 30 * 60;
+
+  function withKnownTimes() {
+    const { state, records } = seed();
+    const accessTargetMinutes = state.configuration.edAccessTargetMinutes;
+    const rowsFor = (edId: string, movements = records.movements) =>
+      edClinicalRows({
+        ...records,
+        movements,
+        edId,
+        units: state.units,
+        now: NOW_ANCHOR,
+        accessTargetMinutes,
+        nameOf: (m) => m.id,
+      }) ?? [];
+    // The department with the fewest people (two or more), so every row fits on each board.
+    const ed = [...allEmergencyDepartments()]
+      .filter((candidate) => rowsFor(candidate.id).length >= 2)
+      .sort((a, b) => rowsFor(a.id).length - rowsFor(b.id).length || a.id.localeCompare(b.id))[0];
+    if (!ed) throw new Error("expected an ED with two people waiting");
+    const [arrivedId, unrecordedId] = rowsFor(ed.id).map((row) => row.id);
+    // Arrived 10 hours ago, bed asked for 2 hours ago: 10 hours in ED, not 2.
+    // No arrival recorded, request raised 30 hours ago: no in-ED time at all, never 30 hours.
+    const movements = records.movements.map((movement): Movement => {
+      if (movement.id === arrivedId) {
+        return {
+          ...movement,
+          edArrivalNotRecorded: undefined,
+          openedAt: NOW_ANCHOR - ARRIVED_MINUTES_AGO,
+          requestedAt: NOW_ANCHOR - REQUESTED_MINUTES_AGO,
+        };
+      }
+      if (movement.id === unrecordedId)
+        return { ...movement, openedAt: NOW_ANCHOR - RAISED_MINUTES_AGO, edArrivalNotRecorded: true };
+      return movement;
+    });
+    return { state, records, movements, ed, arrivedId, unrecordedId, rows: rowsFor(ed.id, movements) };
+  }
+
+  it("gives the ED clinical rows the arrival-based time, and none when no arrival is recorded", () => {
+    const { rows, arrivedId, unrecordedId } = withKnownTimes();
+    const arrived = rows.find((row) => row.id === arrivedId);
+    const unrecorded = rows.find((row) => row.id === unrecordedId);
+    expect(arrived?.waitMinutes).toBe(ARRIVED_MINUTES_AGO);
+    expect(arrived?.band).toBe("eight");
+    expect(unrecorded?.waitMinutes).toBeNull();
+    // Never banded as under 8 hours, never over the target: its own group, after every timed row.
+    expect(unrecorded?.band).toBe("unrecorded");
+    expect(rows.at(-1)?.id).toBe(unrecordedId);
+  });
+
+  it("gives the ED TV's waiting list the arrival-based time, and the not-recorded words otherwise", () => {
+    const { state, movements, ed, arrivedId, unrecordedId } = withKnownTimes();
+    const sheet = edTvSheet({
+      units: state.units,
+      movements,
+      bedReleases: state.bedReleases,
+      admissions: state.admissions,
+      leaveBeds: state.leaveBeds,
+      referrals: state.referrals,
+      now: NOW_ANCHOR,
+      nameOf: (m) => m.id,
+      edId: ed.id,
+      accessTargetMinutes: state.configuration.edAccessTargetMinutes,
+      thresholds: DEFAULT_DUE_SOON_THRESHOLDS,
+    });
+    if (!sheet) throw new Error("expected an ED sheet");
+    const people = [...sheet.people];
+    const arrived = people.find((row) => row.id === arrivedId);
+    const unrecorded = people.find((row) => row.id === unrecordedId);
+    expect(arrived?.waitMinutes).toBe(ARRIVED_MINUTES_AGO);
+    expect(arrived?.waitNote).toBeUndefined();
+    expect(unrecorded?.waitMinutes).toBeNull();
+    expect(unrecorded?.waitNote).toBe(ED_ARRIVAL_NOT_RECORDED);
+    // The longest recorded wait leads; an unknown arrival is never ranked as the longest.
+    expect(people.at(-1)?.id).toBe(unrecordedId);
+  });
+
+  it("prints the in-ED time from arrival on the ED clinical, Bed search and bed flow boards", () => {
+    const { movements, ed } = withKnownTimes();
+    function KnownTimes({ children }: { children: ReactNode }) {
+      const value = useWardFlow();
+      return <WardFlowOverride value={{ ...value, movements }}>{children}</WardFlowOverride>;
+    }
+    const renderWith = (props: Parameters<typeof BedMeetingTvScreen>[0]) =>
+      render(
+        <WardFlowProvider initialNow={NOW_ANCHOR}>
+          <KnownTimes>
+            <BedMeetingTvScreen {...props} />
+          </KnownTimes>
+        </WardFlowProvider>,
+      );
+    const raisedText = splitDuration(RAISED_MINUTES_AGO);
+
+    const clinical = renderWith({ ed: ed.id, board: "clinical" });
+    const board = screen.getByTestId("ed-clinical-board");
+    expect(within(board).getByRole("columnheader", { name: "In ED" })).toBeInTheDocument();
+    // The second cell of each row is its "In ED" time.
+    const inEdTimes = (band: string) =>
+      screen
+        .getAllByTestId("ed-clinical-row")
+        .filter((row) => row.getAttribute("data-band") === band)
+        .map((row) => row.querySelectorAll("td")[1]?.textContent);
+    expect(inEdTimes("eight")).toContain(splitDuration(ARRIVED_MINUTES_AGO));
+    expect(inEdTimes("unrecorded")).toEqual([ED_ARRIVAL_NOT_RECORDED]);
+    // The note sits in its own wrapping span, so it never spills over the Bay and Legal columns (PR #1834 review).
+    const unrecordedCell = screen
+      .getAllByTestId("ed-clinical-row")
+      .find((row) => row.getAttribute("data-band") === "unrecorded")
+      ?.querySelectorAll("td")[1];
+    expect(unrecordedCell?.querySelector(`span.${tvClinicalStyles.waitUnrecorded}`)).toHaveTextContent(
+      ED_ARRIVAL_NOT_RECORDED,
+    );
+    expect(board).not.toHaveTextContent(raisedText);
+    expect(board.querySelector('tr[data-band="unrecorded"] th')).toHaveTextContent(ED_ARRIVAL_NOT_RECORDED);
+    clinical.unmount();
+
+    const beds = renderWith({ ed: ed.id, board: "beds" });
+    expect(screen.getByTestId("bed-meeting-tv")).toHaveTextContent(ED_ARRIVAL_NOT_RECORDED);
+    expect(screen.getByTestId("bed-meeting-tv")).not.toHaveTextContent(raisedText);
+    beds.unmount();
+
+    renderWith({ ed: ed.id });
+    const panel = screen.getByTestId("ed-tv-people-panel");
+    expect(panel).toHaveTextContent(ED_ARRIVAL_NOT_RECORDED);
+    expect(panel).not.toHaveTextContent(raisedText);
+    expect(panel).toHaveTextContent(`${splitDuration(ARRIVED_MINUTES_AGO)} waiting`);
   });
 });
 

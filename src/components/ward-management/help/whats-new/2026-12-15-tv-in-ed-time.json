@@ -1,0 +1,3 @@
+{
+  "line": "TV boards now count time in ED from ED arrival, not from when the bed request was raised."
+}

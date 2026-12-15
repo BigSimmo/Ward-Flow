@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { splitDuration } from "@/components/ward-management/ward-clock";
 
 import { HELD_UP_BY_TOMORROW_LABEL } from "@/components/ward-management/ward-held-up";
+import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import { SAMPLE_OBSERVATION_MIX_LABEL } from "@/components/ward-management/ward-sample-choices";
 import type { ClinicalFact, EdClinicalRow, WardClinicalRow } from "./tv-clinical-derivations";
 import { Fact, Summary } from "./tv-clinical-views";
@@ -255,7 +256,8 @@ const edCard = (row: EdClinicalRow, fact: ClinicalFact): Card => ({
   bed: row.bay || undefined,
   name: row.name,
   fact,
-  note: `${splitDuration(row.waitMinutes)}${row.underForm ? ", form" : ""}`,
+  // Time in ED from the recorded arrival (item 2c, D-296), never from when the request was raised.
+  note: `${row.waitMinutes === null ? ED_ARRIVAL_NOT_RECORDED : splitDuration(row.waitMinutes)}${row.underForm ? ", form" : ""}`,
 });
 
 export function EdBedSearchTvView({

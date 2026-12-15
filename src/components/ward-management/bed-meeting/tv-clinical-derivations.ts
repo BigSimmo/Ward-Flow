@@ -9,7 +9,6 @@ import {
   ED_STAGE_LABELS,
   edHomeSummaries,
   edArrivalElapsedMinutes,
-  elapsedOpenMinutes,
   isUnderAForm,
 } from "@/components/ward-management/ed/ed-home-derivations";
 import { needsExpectedDatePrompt } from "@/components/ward-management/ward-stranded";
@@ -350,8 +349,13 @@ export type EdClinicalRow = {
   name: string;
   /** The recorded ED bay; empty while none is recorded (B3, D-21), shown as "Not recorded". */
   bay: string;
-  waitMinutes: number;
-  band: "over" | "eight" | "under";
+  /**
+   * Time in ED, from the recorded ED arrival (item 2c, D-296). `null` when no ED arrival time is
+   * recorded: the board shows `ED_ARRIVAL_NOT_RECORDED`, never the time since the request was raised.
+   */
+  waitMinutes: number | null;
+  /** `unrecorded` when no ED arrival time is recorded, so the row is never banded as under 8 hours. */
+  band: "over" | "eight" | "under" | "unrecorded";
   urgency: 1 | 2 | 3;
   legal: ClinicalFact | null;
   /** A legal form is recorded on the journey (the ED board's "under a form"). */
@@ -375,6 +379,11 @@ export type EdClinicalInputs = RecordInputs & {
   nameOf: (movement: Movement) => string;
 };
 
+/** Longest in ED first. No arrival recorded sorts last, as on the bed meeting board (`byWaitThenId`). */
+function byInEdThenId(left: EdClinicalRow, right: EdClinicalRow): number {
+  return (right.waitMinutes ?? -1) - (left.waitMinutes ?? -1) || left.id.localeCompare(right.id);
+}
+
 export function edClinicalRows(input: EdClinicalInputs): EdClinicalRow[] | undefined {
   const { edId, units, now, accessTargetMinutes } = input;
   const summary = edHomeSummaries(input.movements as Movement[], now, accessTargetMinutes).find(
@@ -386,21 +395,23 @@ export function edClinicalRows(input: EdClinicalInputs): EdClinicalRow[] | undef
 
   return summary.open
     .map((movement): EdClinicalRow => {
-      const waitMinutes = elapsedOpenMinutes(movement, now);
-      // The band is an ED-arrival measure: no arrival recorded is never "over" (item 2c).
-      const edWaitMinutes = edArrivalElapsedMinutes(movement, now) ?? 0;
+      // Shown under "In ED", so an ED-arrival measure: never timed from the raise (item 2c, D-296).
+      const waitMinutes = edArrivalElapsedMinutes(movement, now) ?? null;
       const clearance = movementMedicalClearance(movement, input.referrals as Referral[]);
       // Checks read as plain words: on a wall of waiting people, colour is kept for what is late.
       const checks: ClinicalFact[] = [
         { text: clearance?.cleared ? "Medically cleared" : "Not yet cleared" },
         { text: movement.examination ? "Psychiatry reviewed" : "Not yet reviewed" },
       ];
+      // No arrival recorded is never "over" and never claimed as under 8 hours (item 2c).
       const band: EdClinicalRow["band"] =
-        edWaitMinutes >= accessTargetMinutes
-          ? "over"
-          : edWaitMinutes >= ED_SEVERE_PRESSURE_WAIT_MINUTES
-            ? "eight"
-            : "under";
+        waitMinutes === null
+          ? "unrecorded"
+          : waitMinutes >= accessTargetMinutes
+            ? "over"
+            : waitMinutes >= ED_SEVERE_PRESSURE_WAIT_MINUTES
+              ? "eight"
+              : "under";
       const accepted = unitName(movement.acceptedUnitId);
       const stage = ED_STAGE_LABELS[movement.stage];
       const referral: ClinicalFact = accepted
@@ -409,7 +420,7 @@ export function edClinicalRows(input: EdClinicalInputs): EdClinicalRow[] | undef
           ? {
               text: `${stage}. Asked of ${movement.referredUnitIds.length} ${movement.referredUnitIds.length === 1 ? "ward" : "wards"}`,
             }
-          : { text: stage, tone: band === "under" ? undefined : "warning" };
+          : { text: stage, tone: band === "over" || band === "eight" ? "warning" : undefined };
       const eta = movement.transport?.estimatedAt;
       const next: ClinicalFact =
         movement.transport?.collectedAt !== undefined
@@ -455,5 +466,5 @@ export function edClinicalRows(input: EdClinicalInputs): EdClinicalRow[] | undef
               : "book",
       };
     })
-    .sort((left, right) => right.waitMinutes - left.waitMinutes || left.id.localeCompare(right.id));
+    .sort(byInEdThenId);
 }

@@ -20,6 +20,7 @@ import {
   ED_LEAVING_STAGES,
   ED_STAGE_LABELS,
   edHomeSummaries,
+  edArrivalElapsedMinutes,
   edWaitingSeries,
   elapsedOpenMinutes,
   type EdSummary,
@@ -60,6 +61,7 @@ import {
 } from "@/components/ward-management/ward-service-scope";
 import { allEmergencyDepartments, edById, edShortName, siteByCode } from "@/components/ward-management/ward-sites";
 import { waitlistStands } from "@/components/ward-management/ward-waitlist";
+import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { deliveredAwaitingWard, movementStatusLabel } from "@/components/ward-management/ward-stage-copy";
 
@@ -83,8 +85,10 @@ export type TvJourneyRow = {
   where: string;
   stage: string;
   /**
-   * Since the journey opened, shown as "8h 00m waiting"; a transit time is in `stage`. `null` for a
-   * stay waitlisted with no journey (C16): nothing records when it started, so no wait is shown.
+   * Shown as "8h 00m waiting"; a transit time is in `stage`. On a ward TV, since the journey opened
+   * (time since the request). On an ED TV, since the recorded ED arrival, `null` with `waitNote`
+   * when none is recorded (item 2c). `null` for a stay waitlisted with no journey (C16): nothing
+   * records when it started, so no wait is shown.
    */
   waitMinutes: number | null;
   /** Said in place of the wait when `waitMinutes` is `null` for a reason staff should read (item 2c). */
@@ -356,14 +360,19 @@ export function edTvSheet(input: TvInputs & { edId: string; accessTargetMinutes:
     .map((movement) => {
       const destination = unitName(movement.acceptedUnitId);
       const stage = stageText(movement, ED_STAGE_LABELS[movement.stage], now);
+      // The ED's own wall lists the people waiting in it, so the wait is an ED-arrival measure, as
+      // the bed meeting board's "Longest ED waits": never timed from the raise (item 2c, D-296).
+      const waitMinutes = edArrivalElapsedMinutes(movement, now) ?? null;
       return {
         id: movement.id,
         name: nameOf(movement),
         where: destination ?? "",
         stage,
-        waitMinutes: elapsedOpenMinutes(movement, now),
+        waitMinutes,
+        waitNote: waitMinutes === null ? ED_ARRIVAL_NOT_RECORDED : undefined,
       };
     })
+    // No arrival recorded sorts last (`byWaitThenId`), as on the bed meeting board.
     .sort(byWaitThenId);
   const trend = edWaitingSeries(movements, edId, now);
   // The last point is now: the same open count as the tiles, as the ED index does.
