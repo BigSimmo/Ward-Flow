@@ -25,7 +25,7 @@ describe("PR size check (audit M5)", () => {
   it.each([
     ["docs/ward-flow/decisions.md", "documentation"],
     ["README.md", "documentation"],
-    ["src/components/notes.mdx", "documentation"],
+    ["app/components/notes.mdx", "documentation"],
     ["docs/ward-flow/journey/actions.json", "documentation"],
     ["docs/ward-flow/journey/ward-journey-explorer.html", "documentation"],
     ["package-lock.json", "lockfile"],
@@ -40,7 +40,7 @@ describe("PR size check (audit M5)", () => {
   });
 
   it.each([
-    "src/components/ward-management/ward/ward-screen.tsx",
+    "app/components/ward/ward-screen.tsx",
     "tests/ward-home.test.ts",
     "scripts/ward-ci-public/plan.mjs",
     ".github/workflows/ward-flow.yml",
@@ -52,7 +52,7 @@ describe("PR size check (audit M5)", () => {
   });
 
   it("adds additions and deletions of counted files only", () => {
-    expect(measure([code("src/a.ts", 10, 5), code("docs/x.md", 900), code("package-lock.json", 4000)])).toEqual({
+    expect(measure([code("app/a.ts", 10, 5), code("docs/x.md", 900), code("package-lock.json", 4000)])).toEqual({
       lines: 15,
       files: 1,
       exempt: { documentation: 1, lockfile: 1, generated: 0, snapshot: 0 },
@@ -60,13 +60,13 @@ describe("PR size check (audit M5)", () => {
   });
 
   it("passes at the limits and fails one past either", () => {
-    expect(judgeSize({ entries: [code("src/a.ts", 1500)] }).ok).toBe(true);
-    const lines = judgeSize({ entries: [code("src/a.ts", 1000, 501)] });
+    expect(judgeSize({ entries: [code("app/a.ts", 1500)] }).ok).toBe(true);
+    const lines = judgeSize({ entries: [code("app/a.ts", 1000, 501)] });
     expect(lines.ok).toBe(false);
     expect(lines.reasons).toEqual(["1501 changed code lines (limit 1500)"]);
-    const fifty = Array.from({ length: 50 }, (_, index) => code(`src/f${index}.ts`, 1));
+    const fifty = Array.from({ length: 50 }, (_, index) => code(`app/f${index}.ts`, 1));
     expect(judgeSize({ entries: fifty }).ok).toBe(true);
-    const files = judgeSize({ entries: [...fifty, code("src/one-more.ts", 1)] });
+    const files = judgeSize({ entries: [...fifty, code("app/one-more.ts", 1)] });
     expect(files.ok).toBe(false);
     expect(files.reasons).toEqual(["51 changed code files (limit 50)"]);
   });
@@ -78,14 +78,14 @@ describe("PR size check (audit M5)", () => {
   });
 
   it("passes an oversize PR only with the large-pr label, and still reports it", () => {
-    const entries = [code("src/a.ts", 2000)];
+    const entries = [code("app/a.ts", 2000)];
     expect(judgeSize({ entries, labels: ["hold"] }).ok).toBe(false);
     const labelled = judgeSize({ entries, labels: [LARGE_PR_LABEL] });
     expect(labelled).toMatchObject({ ok: true, oversize: true, labelled: true });
   });
 
   it("treats a file list GitHub truncated as oversize", () => {
-    expect(judgeSize({ entries: [code("src/a.ts", 1)], truncated: true }).ok).toBe(false);
+    expect(judgeSize({ entries: [code("app/a.ts", 1)], truncated: true }).ok).toBe(false);
   });
 
   it("reads the workflow's label list and ignores anything malformed", () => {
