@@ -191,6 +191,15 @@ describe("incremental typed-text device copy (fresh audit P-1)", () => {
     expect(typedTextEventsReadSoFar()).toBe(settled);
   });
 
+  it("reads no more events across repeated saves of the whole session", () => {
+    // The full log, as the original check used it, so the longest ledger is pinned too.
+    const last = steps.at(-1)!;
+    deviceCopyFromEvents(last.state, last.events, worlds);
+    const settled = typedTextEventsReadSoFar();
+    for (let save = 0; save < 20; save += 1) deviceCopyFromEvents(last.state, last.events, worlds);
+    expect(typedTextEventsReadSoFar()).toBe(settled);
+  });
+
   it("reads a list that is not an extension of the last one from the start", () => {
     const withTyped = steps.find((step) => step.events.length >= 2)!;
     const [first, second] = withTyped.events;
