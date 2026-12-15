@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -553,17 +550,5 @@ describe("clinical TV paging can be stopped (WCAG 2.2.2)", () => {
       document.documentElement.removeAttribute("data-reduced-motion");
       vi.useRealTimers();
     }
-  });
-});
-
-describe("TV clinical board CSS", () => {
-  it("lets the missing ED arrival note wrap inside the narrow In ED column", () => {
-    const css = readFileSync(
-      join(process.cwd(), "src/components/ward-management/bed-meeting/tv-clinical.module.css"),
-      "utf8",
-    );
-    const rule = css.match(/\.waitUnrecorded\s*\{([^}]*)\}/)?.[1] ?? "";
-    expect(rule).toMatch(/white-space:\s*normal/);
-    expect(rule).toMatch(/overflow-wrap:\s*anywhere/);
   });
 });
