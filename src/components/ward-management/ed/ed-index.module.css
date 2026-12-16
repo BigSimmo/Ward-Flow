@@ -1518,15 +1518,3 @@
 .serviceTabs.serviceTabs.serviceTabs > button[role="tab"][aria-selected="false"]:hover {
   color: var(--wf-ink-1);
 }
-
-/* V2-1 (13 Dec 2026, D-436): below 64rem the tab row sits on the navy hero edge, not the canvas, so the
-   unselected health service tabs take the hero's light ink, as the People, Wards and EDs hero tabs do. */
-@media (max-width: 63.99rem) {
-  .serviceTabs.serviceTabs.serviceTabs > button[role="tab"][aria-selected="false"] {
-    color: var(--wf-hero-ink-2);
-  }
-
-  .serviceTabs.serviceTabs.serviceTabs > button[role="tab"][aria-selected="false"]:hover {
-    color: var(--wf-hero-ink);
-  }
-}
