@@ -944,8 +944,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 1814,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 1815,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         }
       ]
     }
@@ -2438,8 +2438,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 1971,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 1972,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         },
         {
           "path": "src/components/ward-management/ward-bed-hold.ts",
@@ -2829,8 +2829,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 1970,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 1971,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         },
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
@@ -4695,8 +4695,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2052,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 2053,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         },
         {
           "path": "src/components/ward-management/movements/movement-drawer.tsx",
@@ -4710,13 +4710,13 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2052,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 2053,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2052,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 2053,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         }
       ]
     }
@@ -4764,8 +4764,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2076,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 2077,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         },
         {
           "path": "src/components/ward-management/movements/movement-drawer.tsx",
@@ -4779,13 +4779,13 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2076,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 2077,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2076,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 2077,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         }
       ]
     }
@@ -4897,8 +4897,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2095,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 2096,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         },
         {
           "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
@@ -4907,13 +4907,13 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2095,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 2096,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2095,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 2096,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         }
       ]
     }
@@ -4999,8 +4999,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2144,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 2145,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         }
       ]
     }
@@ -5260,8 +5260,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 1779,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 1780,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         },
         {
           "path": "src/components/ward-management/ward-global-search.tsx",
@@ -5285,8 +5285,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 1779,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 1780,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         }
       ]
     }
@@ -5317,8 +5317,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 1756,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 1757,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         },
         {
           "path": "src/components/ward-management/ward-flow-provider.tsx",
@@ -5368,8 +5368,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 1767,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 1768,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         },
         {
           "path": "src/components/ward-management/demo-reset/ward-demo-reset.tsx",
@@ -5383,8 +5383,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 1767,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 1768,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         }
       ]
     }
@@ -5415,8 +5415,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 1790,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 1791,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         },
         {
           "path": "src/components/ward-management/settings/settings-screen.tsx",
@@ -6300,8 +6300,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 1701,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 1702,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         },
         {
           "path": "src/components/ward-management/ward/ward-leave-paper-authority.tsx",
@@ -6357,8 +6357,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 1702,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 1703,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         },
         {
           "path": "src/components/ward-management/discharges/discharge-follow-up.tsx",
@@ -6823,8 +6823,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2229,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 2230,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         },
         {
           "path": "src/components/ward-management/movements/movement-workflow-actions.tsx",
@@ -6833,13 +6833,13 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2229,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 2230,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2229,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 2230,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         }
       ]
     }
@@ -6887,8 +6887,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2207,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 2208,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         },
         {
           "path": "src/components/ward-management/movements/movement-workflow-actions.tsx",
@@ -6897,13 +6897,13 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2207,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 2208,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2207,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 2208,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         }
       ]
     }
@@ -6951,8 +6951,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2164,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 2165,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         },
         {
           "path": "src/components/ward-management/movements/movement-workflow-actions.tsx",
@@ -6961,13 +6961,13 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2164,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 2165,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2164,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 2165,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         }
       ]
     }
@@ -7105,8 +7105,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2254,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 2255,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
@@ -7115,13 +7115,13 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2254,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 2255,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2254,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 2255,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         }
       ]
     }
@@ -7169,8 +7169,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2285,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 2286,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         },
         {
           "path": "src/components/ward-management/movements/movement-workflow-actions.tsx",
@@ -7179,13 +7179,13 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2285,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 2286,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2285,
-          "sha256": "6b75ced11c11a438471bb07224a28d4558cb2cdd62d2b91bcb3ea277a0057a36"
+          "line": 2286,
+          "sha256": "3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec"
         }
       ]
     }
