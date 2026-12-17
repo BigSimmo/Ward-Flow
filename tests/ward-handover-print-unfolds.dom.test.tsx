@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { HandoverPage } from "@/components/ward-management/handover/handover-page";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
@@ -15,23 +15,52 @@ vi.mock("next/link", () => ({
 }));
 
 const realMatchMedia = window.matchMedia;
+const printListeners = new Set<() => void>();
 function stubMedia(printing: boolean) {
   window.matchMedia = ((query: string) => ({
-    matches: query === "print" ? printing : query.includes("min-width"),
+    matches: query === "print" ? printing : query.includes("min-width") && !query.includes("max-width"),
     media: query,
     onchange: null,
-    addEventListener: () => {},
-    removeEventListener: () => {},
+    addEventListener: (_type: string, notify: () => void) => {
+      if (query === "print") printListeners.add(notify);
+    },
+    removeEventListener: (_type: string, notify: () => void) => {
+      if (query === "print") printListeners.delete(notify);
+    },
     addListener: () => {},
     removeListener: () => {},
     dispatchEvent: () => false,
-  })) as typeof window.matchMedia;
+  })) as unknown as typeof window.matchMedia;
 }
 
 beforeEach(() => stubMedia(false));
 afterEach(() => {
   cleanup();
+  printListeners.clear();
   window.matchMedia = realMatchMedia;
+});
+
+it("includes collapsed rows during native print and restores the screen collapse afterwards", () => {
+  render(
+    <WardFlowProvider initialNow={NOW_ANCHOR}>
+      <HandoverPage />
+    </WardFlowProvider>,
+  );
+  const group = screen.getAllByTestId(/^ward-handover-group-/)[0]!;
+  const rows = () => Array.from(group.querySelectorAll("tr[data-row-id]"), (row) => row.getAttribute("data-row-id"));
+  const visible = rows();
+  expect(visible.length).toBeGreaterThan(0);
+  fireEvent.click(within(group).getByRole("button", { expanded: true }));
+  expect(rows()).toHaveLength(0);
+  const changePrint = (printing: boolean) =>
+    act(() => {
+      stubMedia(printing);
+      printListeners.forEach((notify) => notify());
+    });
+  changePrint(true);
+  expect(rows()).toEqual(expect.arrayContaining(visible));
+  changePrint(false);
+  expect(rows()).toHaveLength(0);
 });
 
 // Codex review of PR 1828: V2-24 folds each group to its first rows on screen, but paper never folds.
