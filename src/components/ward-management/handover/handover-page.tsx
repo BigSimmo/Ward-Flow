@@ -1379,7 +1379,7 @@ export function HandoverPage() {
             // V2-25 (13 Dec 2026 audit): an empty group takes no header row on any desk; the empty
             // groups are named together on one line under the table.
             if (group.rows.length === 0) return null;
-            const isCollapsed = collapsed.has(group.id);
+            const isCollapsed = !printing && collapsed.has(group.id);
             const groupOpen = openGroups.has(group.id);
             // Paper never folds: a printed handover lists every row in the group.
             const foldedCount = printing ? group.rows.length : foldLimit(group.rows.length, GROUP_FIRST);
