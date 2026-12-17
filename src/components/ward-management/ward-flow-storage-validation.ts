@@ -385,6 +385,7 @@ const unit = z
           allocatableBefore: counter,
           allocatableLockedBefore: counter,
           lockedBedReleased: bool,
+          numberedCapacityMismatch: z.optional(z.literal(true)),
         }),
       ),
     ),
@@ -500,8 +501,10 @@ const unit = z
           (conflict) =>
             conflict.allocatableBefore <= unit.beds &&
             conflict.allocatableLockedBefore <= unit.lockedBeds &&
-            (conflict.allocatableBefore === unit.beds ||
-              (conflict.lockedBedReleased && conflict.allocatableLockedBefore === unit.lockedBeds)),
+            (conflict.numberedCapacityMismatch
+              ? conflict.admissionId === undefined
+              : conflict.allocatableBefore === unit.beds ||
+                (conflict.lockedBedReleased && conflict.allocatableLockedBefore === unit.lockedBeds)),
         ),
     ),
   );

@@ -207,6 +207,7 @@ describe("reservation release against a newer saturated offered observation", ()
       { ...marker, allocatableBefore: -1 },
       { ...marker, allocatableLockedBefore: f.unit().lockedBeds + 1 },
       { ...marker, lockedBedReleased: "yes" },
+      { ...marker, numberedCapacityMismatch: true },
       { ...marker, allocatableBefore: 0, lockedBedReleased: false },
     ]) {
       const invalid = {

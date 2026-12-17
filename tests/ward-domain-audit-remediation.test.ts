@@ -85,6 +85,28 @@ const deterioration = (f: ReturnType<typeof journey>, extra: Record<string, unkn
   });
 
 describe("audit domain regressions — valid producers and complete recovery", () => {
+  it("reloads a paused ED journey with a cancelled booking and no pulled admission", () => {
+    const before = seedWardFlowState();
+    const wardBefore = before.units.find(({ id }) => id === "bty-youth")!;
+    const state = wardFlowReducer(before, {
+      type: "RECORD_ED_MEDICAL_DETERIORATION",
+      role: "coordinator",
+      movementId: "WF-021",
+      actingPlaceId: "arm-ed",
+      now,
+    });
+
+    expect(state.rejections).toEqual([]);
+    expect(state.movements.find(({ id }) => id === "WF-021")?.transport?.cancelledAt).toBe(now);
+    const ward = state.units.find(({ id }) => id === wardBefore.id)!;
+    expect(ward.allocatable.value).toBe(wardBefore.allocatable.value);
+    expect(ward.empty.value).toBe(wardBefore.empty.value);
+    expect(ward.reservationReleaseCapacityConflicts).toMatchObject([
+      { movementId: "WF-021", numberedCapacityMismatch: true },
+    ]);
+    expect(valid(state)).toBe(true);
+  });
+
   it("atomically cancels a pre-collection booking, releases one held bed, pauses and requires re-clearance/re-acceptance", () => {
     const f = journey();
     const before = f.state.units.find((u) => u.id === f.unitId)!;

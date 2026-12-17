@@ -1125,6 +1125,7 @@ export function releasePulledBedAndAdmission(state: WardFlowState, movement: Mov
               allocatableBefore: unit.allocatable.value,
               allocatableLockedBefore: unit.allocatableLocked,
               lockedBedReleased,
+              ...(stageOnlyHoldOverpromises ? { numberedCapacityMismatch: true as const } : {}),
             },
           ],
         }
