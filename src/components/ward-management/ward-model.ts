@@ -417,8 +417,8 @@ export type Unit = {
    * These are unresolved observation conflicts, not a derived physical overflow census.
    * Retained until the corresponding stay leaves; never add them to the bed partition. */
   arrivalCapacityConflicts?: { movementId: string; admissionId?: string; at: Instant }[];
-  /** A held reservation was actually released after a newer offered observation already
-   * reported its physical/designated ceiling. The observation remains bounded; this records
+  /** A held reservation was released when its refund would exceed the building, designation
+   * or numbered-bed capacity. The observation remains bounded; this records
    * the disagreement instead of inventing capacity or refusing cancellation. Cleared only by
    * a subsequent ward capacity confirmation. Never changes the physical-empty bed partition. */
   reservationReleaseCapacityConflicts?: {
@@ -428,6 +428,7 @@ export type Unit = {
     allocatableBefore: number;
     allocatableLockedBefore: number;
     lockedBedReleased: boolean;
+    numberedCapacityMismatch?: true;
   }[];
   /** Audit 24-1 CS2-03: a released pull's span (its admission is deleted), kept so the bed replay
    * (`seatStays`) still knows the bed was held and never re-seats a later stay. Seat history only. */

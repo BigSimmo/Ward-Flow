@@ -2854,6 +2854,16 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
       };
     },
   ],
+  // FLOW-17: the follow-up draw needs a blank UMRN, which some windows never create.
+  // The sweep must still send the event, even when there is no eligible patient.
+  [
+    0,
+    (state, random) => ({
+      type: "RECORD_PATIENT_UMRN",
+      patientId: state.patients.find(({ umrn }) => umrn === "")?.id ?? MISSING_ID,
+      umrn: `SYN-LATE-${int(random, 1, 99_999)}`,
+    }),
+  ],
 ];
 
 /**
