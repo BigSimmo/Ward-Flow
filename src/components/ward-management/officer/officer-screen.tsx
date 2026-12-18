@@ -595,7 +595,7 @@ export function OfficerScreen() {
     }
     return {
       leg,
-      verb: "Record arrival",
+      verb: "Check in",
       blocked: arrivedBlockedReason(movement, unitFor(movement), who),
       run: runDelivered,
     };

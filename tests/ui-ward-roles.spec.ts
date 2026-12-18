@@ -395,7 +395,7 @@ test.describe("@mockup Transport officer screen", () => {
       /En route/,
       /Collected/,
       // Transport mock-up (Josh, 1 Nov 2026): the progress line reads "Arrived"; the step button still
-      // reads "Mark arrived at ward".
+      // reads "Check in".
       /Arrived/,
     ]);
     const stageButtons = sheet.locator(
@@ -1543,7 +1543,7 @@ test.describe("@mockup Role switcher — the loop", () => {
       await step.click();
       // FLOW-5 (Josh, 13 Dec 2026): arrival records straight away; Undo covers it, so no confirm dialog.
       if (stage === "arrive")
-        await expect(page.getByRole("alertdialog", { name: "Record arrival at the ward?" })).toHaveCount(0);
+        await expect(page.getByRole("alertdialog", { name: "Check in at the ward?" })).toHaveCount(0);
       // Audit fix (13 Oct 2026): WF-315 has no Form 4A or fit to travel recorded, so Collected asks
       // for a coded reason before it records. The officer is warned, never blocked.
       if (stage === "collect") {
@@ -1571,7 +1571,7 @@ test.describe("@mockup Role switcher — the loop", () => {
     await openAllArrivals(page);
     await page.getByTestId("ward-confirm-arrival-WF-315").click();
     // Walk-through WT-11: the ward checks the name and UMRN before the arrival is recorded.
-    await page.getByTestId("ward-arrival-identity").getByRole("button", { name: "Record arrival" }).click();
+    await page.getByTestId("ward-arrival-identity").getByRole("button", { name: "Record check-in" }).click();
     await expect(page.getByTestId("ward-accepted-WF-315")).toHaveCount(0);
 
     // --- Step 11: Coordinator — the patient has left the system. ---

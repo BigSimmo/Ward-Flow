@@ -119,11 +119,11 @@ describe("F-49 (D-187): an Undo toast stays open for the 5 minutes it promises",
         </ToastProvider>
       </WardFlowProvider>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Record arrival" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check in" }));
     await act(async () => {
       fireEvent.click(
-        within(screen.getByRole("group", { name: "Record arrival at the ward?" })).getByRole("button", {
-          name: "Record arrival",
+        within(screen.getByRole("group", { name: "Check in at the ward?" })).getByRole("button", {
+          name: "Record check-in",
         }),
       );
     });

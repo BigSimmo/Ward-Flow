@@ -465,7 +465,7 @@ export function AlertDetail({
     </Link>
   ) : null;
 
-  // Audit four item 13: a due planned arrival's filled step is Record arrival (the shared confirm);
+  // Audit four item 13: a due planned arrival's filled step is Record check-in (the shared confirm);
   // Open bookings becomes the quiet second link beside it.
   const plannedArrival = plannedArrivalOffered && booking ? booking : undefined;
   const foot = snoozedUntil ? (

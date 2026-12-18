@@ -326,7 +326,7 @@ const AROUND: readonly Around[] = [
         device: "desk",
         acts: ["CONVERT_PLANNED_ADMISSION"],
         title: "Planned admissions",
-        body: "Admissions booked ahead, on the Planned tab. Press Record arrival when the person reaches the ward.",
+        body: "Admissions booked ahead, on the Planned tab. Press Check in when the person reaches the ward.",
       }),
       step(named("Highlight wards", '[role="group"]'), {
         device: "desk",

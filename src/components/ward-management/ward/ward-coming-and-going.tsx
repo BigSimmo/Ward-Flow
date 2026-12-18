@@ -239,7 +239,7 @@ export function WardComingAndGoing(props: ComingAndGoingProps) {
               reasonDisplay="tooltip"
               onClick={() => props.onConfirmArrival(row)}
             >
-              Record arrival <SrOnly>{row.name}</SrOnly>
+              Check in <SrOnly>{row.name}</SrOnly>
             </Button>
           ) : row.when ? (
             <span className={styles.rowTime}>{row.when}</span>

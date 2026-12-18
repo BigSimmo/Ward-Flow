@@ -75,7 +75,7 @@ function arriveReasonFor(movement: Movement, unit: Unit): string | undefined {
   return notNeeded
     ? refusalLine("The bed is not pulled yet", "Pull the bed first")
     : liveJob
-      ? refusalLine("Not collected yet", "Record arrival once transport has collected them")
+      ? refusalLine("Not collected yet", "Check in once transport has collected them")
       : refusalLine("No transport is booked", "Record the transport booking, or record that none is needed");
 }
 

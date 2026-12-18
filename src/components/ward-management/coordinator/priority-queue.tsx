@@ -147,7 +147,7 @@ export const FLOW_STAGES = [
   { id: "bed", label: "No ward yet", next: "Find a bed" },
   { id: "agreed", label: "Bed agreed", next: "Pull the bed" },
   { id: "ready", label: "Ready to move", next: "Record transport booking" },
-  { id: "moving", label: "Moving", next: "Record arrival" },
+  { id: "moving", label: "Moving", next: "Check in" },
 ] as const;
 export type FlowStageId = (typeof FLOW_STAGES)[number]["id"];
 

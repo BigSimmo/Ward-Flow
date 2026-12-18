@@ -319,7 +319,7 @@ const ALLOWED_SURFACES_WITHOUT_OVERRIDE_REASON: Record<string, string> = {
   // carried a reason). A refused re-pull pulls nothing, shows the engine's reason with an "Open the
   // movement" link, and patient-transit-operations.tsx's Pull there records an override reason.
   "src/components/ward-management/referrals/pull-accepted-referral.tsx": "PULL_PATIENT",
-  // Audit four item 13 (r10, 28 Nov 2026): the planned-arrival alert's Record arrival confirms through
+  // Audit four item 13 (r10, 28 Nov 2026): the planned-arrival alert's Check in confirms through
   // the shared arrival identity dialog and dispatches the booking's own CONVERT_PLANNED_ADMISSION. It is
   // offered only when no bed-count reason is needed (usePlannedArrivalOffered returns false when
   // plannedArrivalNeedsBedCountReason holds), so Open bookings stays the step that asks for the reason
@@ -696,7 +696,7 @@ describe("ward override-surface guard", () => {
     // WS-03 (26 Oct 2026) added the one-step Pull the bed (6); WT-08 took it off again (5).
     // Review P4-1 (PR #1659): the pull form's pull again after an Undo (6).
     // D-273 (21 Nov 2026): Weekly's scripted example journeys, which no one presses (7).
-    // Audit four item 13 (r10, 28 Nov 2026): the planned-arrival alert's Record arrival (8).
+    // Audit four item 13 (r10, 28 Nov 2026): the planned-arrival alert's Check in (8).
     expect(Object.keys(ALLOWED_SURFACES_WITHOUT_OVERRIDE_REASON).length).toBe(8);
     expect(stillInViolation.size).toBe(8);
   });
@@ -804,12 +804,12 @@ describe("ward override-surface guard", () => {
     // one construction site each) left with the file itself, deleted outright by item 41
     // (owner-approved 2026-09-17). Re-derived by running this file, not by arithmetic.
     expect(counts).toEqual({
-      // Audit four item 13 (r10, 28 Nov 2026): the planned-arrival alert's Record arrival (allowlisted above).
+      // Audit four item 13 (r10, 28 Nov 2026): the planned-arrival alert's Check in (allowlisted above).
       "src/components/ward-management/alerts/alert-planned-arrival.tsx::CONVERT_PLANNED_ADMISSION": 1,
       // Audit 24-1 decision 2: the booking form's Book and Save.
       "src/components/ward-management/capacity/planned-admissions-panel.tsx::BOOK_PLANNED_ADMISSION": 1,
       "src/components/ward-management/capacity/planned-admissions-panel.tsx::CHANGE_PLANNED_ADMISSION": 1,
-      // D-223: Record arrival, with its reason when the bed count is old.
+      // D-223: Check in, with its reason when the bed count is old.
       "src/components/ward-management/capacity/planned-admissions-panel.tsx::CONVERT_PLANNED_ADMISSION": 1,
       // Top 25 item 8: the step down board's plain Refer (allowlisted above).
       "src/components/ward-management/capacity/step-down-board.tsx::REFER_TO_UNITS": 1,

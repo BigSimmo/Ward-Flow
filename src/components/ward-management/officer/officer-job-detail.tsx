@@ -157,12 +157,14 @@ export function renderPhoneNextStep(movement: Movement, ctx: OfficerJobDetailCon
     },
     {
       label: "Collected",
+      button: "Record collected",
       testId: "ward-officer-collect",
       run: () => runCollected(movement),
       blocked: () => collectedBlockedReason(movement, patientName, identityChecked(movement)),
     },
     {
       label: "Arrived at ward",
+      button: "Check in",
       testId: "ward-officer-arrive",
       run: () => runDelivered(movement),
       blocked: () => arrivedBlockedReason(movement, unitFor(movement), patientName),
@@ -193,7 +195,7 @@ export function renderPhoneNextStep(movement: Movement, ctx: OfficerJobDetailCon
           step.run();
         }}
       >
-        Mark {step.label.toLowerCase()}
+        {step.button ?? `Mark ${step.label.toLowerCase()}`}
       </Button>
       {/* Audit round 2, S-14: the reason is printed, since a touch user cannot see a title. */}
       {blocked ? (
