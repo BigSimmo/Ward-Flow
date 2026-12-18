@@ -1277,7 +1277,7 @@ export function ReferralMatchView({
             {group("Fits, bed ready", tier1Candidates, "yes")}
             {group("Fits, no bed now", tier2Candidates, "nobed")}
             {group("Fits, bed count old", staleCandidates, "stale")}
-            {group("Needs a recorded reason", reasonCandidates, "review")}
+            {group("Does not fit: ask only with a reason", reasonCandidates, "review")}
             {group("Not suitable", unsuitableCandidates, "review")}
             <AskMoreWardsCard ask={askMore} />
             {pick && (pickGenderForm || overrideOpen) ? (

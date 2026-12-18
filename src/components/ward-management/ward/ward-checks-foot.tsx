@@ -19,7 +19,7 @@ import styles from "./ward-checks-foot.module.css";
 
 type Row = { id: string; label: string; value: string; tone: WfTone };
 
-/** The rows, in order: who may be admitted, any intake limits, constant observation staff, the feeds. */
+/** The rows, in order: who may be admitted, any intake limits, constant observation staff. */
 export function wardCheckRows(unit: Pick<Unit, "id" | "intakeConstraints">, staffedSpecialling: number): Row[] {
   const limits = (unit.intakeConstraints ?? []).map(
     (constraint: WardIntakeConstraint) => wardIntakeConstraintLabels[constraint] ?? constraint,
@@ -30,7 +30,8 @@ export function wardCheckRows(unit: Pick<Unit, "id" | "intakeConstraints">, staf
       ? [{ id: "intake", label: "Intake limits", value: limits.join(", "), tone: "warning" as const }]
       : []),
     { id: "obs", label: "Staff on constant observation", value: String(staffedSpecialling), tone: "neutral" },
-    { id: "feeds", label: "Feeds", value: "Roster: no feed, not checked", tone: "closed" },
+    // Item 195: the "Feeds: no feed" row is gone. There is no roster feed, so a row that only says so is noise;
+    // add it back here when a feed exists.
   ];
 }
 

@@ -106,6 +106,7 @@ export function WardScreenBedDrawer({
   // INV-ACTION-067 (14 Nov 2026): "Move to another bed" is offered only to a desk that may place a
   // stay (D-192), so the site bed manager is not refused after pressing it.
   const moveGate = useRoleGate()("PLACE_IN_BED");
+  const endLeaveGate = useRoleGate()("END_LEAVE_BED");
   const { run: runBedStep, runRecorded: runBedRecorded } = useUndoableStep({
     dispatch,
     rejections,
@@ -298,7 +299,7 @@ export function WardScreenBedDrawer({
             }
             onSetObservation={
               !pathname || routeRole === "ward" || routeRole === "coordinator"
-                ? (admissionId, observation, expected) => {
+                ? (admissionId, observation, expected, who) => {
                     // Audit 24-3 SV-4: the same answer also keeps the control open until accepted.
                     let completion: ReturnType<WardCommandDispatch> = undefined;
                     recordFeedback(
@@ -308,7 +309,7 @@ export function WardScreenBedDrawer({
                           observation,
                           expected,
                         })),
-                      `Observation level recorded: ${observationSummary(observation)}.`,
+                      `Observation level recorded${who ? ` for ${who}` : ""}: ${observationSummary(observation)}.`,
                     );
                     return completion;
                   }
@@ -334,6 +335,18 @@ export function WardScreenBedDrawer({
                 `Bed ${bedNum} patient marked away at ED.`,
               );
             }}
+            onRecordReturn={
+              endLeaveGate.allowed
+                ? (admissionId, who) => {
+                    const held = leaveBeds.find((bed) => bed.admissionId === admissionId);
+                    if (!held) return;
+                    recordFeedback(
+                      () => raise("END_LEAVE_BED", { leaveBedId: held.id, actingUnitId: unitId }),
+                      `Return recorded for ${who}.`,
+                    );
+                  }
+                : undefined
+            }
             onMarkBack={(bedNum) => {
               if (!selectedBedItem?.admissionId) return;
               recordFeedback(

@@ -259,6 +259,10 @@ export function WardObservationControl({
               className={styles.pill}
               data-testid="ward-observation-save"
               aria-disabled={recording.pending ? "true" : undefined}
+              // Item 160: greyed with its reason in words beside it until a check frequency is chosen.
+              // No frequency starts picked (D-179, D-186); pressing the greyed button says the same again.
+              disabledReason={level === "intermittent" && interval === null ? NO_INTERVAL_ERROR : undefined}
+              onUnavailablePress={save}
               onClick={save}
             >
               Record level

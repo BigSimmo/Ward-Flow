@@ -79,12 +79,12 @@ export function WardReferralInbox({ unitId, embedded = false }: { unitId: string
   // Retry, which re-sends the same command id) every answer is unavailable, so a second press never
   // sends the decision again under a new command id.
   const save = useWardFormSave(`ward-referral-inbox-${unitId}`);
-  const answer = (referralId: string, title: string, event: Parameters<typeof dispatch>[0]) => {
+  const answer = (referralId: string, title: string, event: Parameters<typeof dispatch>[0], who?: string) => {
     setAttempt({ id: referralId, count: rejections.length });
     save.submit(
       () => {
         const completion = dispatch(event);
-        watchDecision(referralId, title, completion);
+        watchDecision(referralId, title, completion, who);
         return completion;
       },
       () => undefined,
@@ -216,14 +216,19 @@ export function WardReferralInbox({ unitId, embedded = false }: { unitId: string
                   return;
                 }
                 setLocalNote(null);
-                answer(entry.id, "Referral accepted", {
-                  type: "ACCEPT_REFERRAL",
-                  ...decisionBase,
-                  referralId: entry.id,
-                  ...(isCoordinator && needsGenderPlacement && genderReason !== ""
-                    ? { genderPlacementReason: genderReason, genderPlacementChecked: true as const }
-                    : {}),
-                });
+                answer(
+                  entry.id,
+                  `Accepted ${patient.displayName}`,
+                  {
+                    type: "ACCEPT_REFERRAL",
+                    ...decisionBase,
+                    referralId: entry.id,
+                    ...(isCoordinator && needsGenderPlacement && genderReason !== ""
+                      ? { genderPlacementReason: genderReason, genderPlacementChecked: true as const }
+                      : {}),
+                  },
+                  patient.displayName,
+                );
               }}
             >
               Accept referral

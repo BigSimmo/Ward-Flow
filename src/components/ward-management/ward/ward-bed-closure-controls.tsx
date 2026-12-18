@@ -84,6 +84,7 @@ export function BedClosureControls({
       {onCloseBed ? (
         <ClosureChoice
           label="Review in"
+          hint="When to look at this closed bed again."
           testId="ward-drawer-close-bed-review"
           value={reviewAfter}
           items={REVIEW_AFTER_CHOICES}

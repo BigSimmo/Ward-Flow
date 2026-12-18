@@ -16,3 +16,10 @@
   font-weight: 600;
   color: var(--wf-ink-1);
 }
+
+/* Item 178: the one sentence under a choice's label, quieter than the label. */
+.hint {
+  margin: 0;
+  font-size: var(--wf-fs-12);
+  color: var(--wf-ink-3);
+}
