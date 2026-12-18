@@ -124,7 +124,7 @@ export function WardDrawerDischargeDate({
           value={day}
           unavailable={save.pending}
           onPick={setDay}
-          otherLabel={dayLabel}
+          otherLabel={laterOpen || day > 2 ? undefined : dayLabel}
           dayLabel={(offset) => dayOptionLabel(offset + dayOf(openedAt) - dayOf(now), now, dayZero)}
         />
         {/* Leaving dates past +2 days stay reachable (the stepper had 0 to 42): one quiet "Later
@@ -146,8 +146,9 @@ export function WardDrawerDischargeDate({
           <Button
             variant="ghost"
             size="sm"
-            disabled={save.pending}
+            aria-disabled={save.pending || undefined}
             onClick={() => {
+              if (save.pending) return;
               setLaterOpen(true);
               setDay(3);
             }}
