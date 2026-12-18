@@ -724,8 +724,9 @@ function ToolsSheetView({
     "form-times": {
       key: "form-times",
       icon: CalendarClock,
-      // Item 84: one name, the Menu's: Legal forms.
-      name: "Legal forms",
+      // Item 84: one name, the Menu's: Legal forms. Review fix: only where the desk can open the Legal
+      // forms page (the bed manager and executive desks cannot), so the tool never names a page it lacks.
+      name: canOpen(`${root}/legal-forms`) ? "Legal forms" : "Form times",
       detail: "When a form runs out",
       body: <ToolFormTimes onNavigate={onNavigate} />,
     },

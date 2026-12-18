@@ -437,6 +437,25 @@ describe("Tools offers each desk only the tools its role may use (audit, 1 Nov 2
     expect(screen.queryByTestId("ward-tools-toggle-messages")).toBeNull();
   });
 
+  it("names the form-times tool Legal forms only where the desk can open the Legal forms page (item 84 review)", () => {
+    atDesk({ role: "bed_manager", scope: { kind: "site", siteCode: "FSH" } });
+    let canOpenLegal: boolean | undefined;
+    function Probe() {
+      canOpenLegal = useCanOpenHref()("/bedchart/legal-forms");
+      return null;
+    }
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <Probe />
+        <WardToolsSheet isPhone={false} roleLabel="Site bed manager" onNavigate={vi.fn()} onNewReferral={vi.fn()} />
+      </WardFlowProvider>,
+    );
+    unfoldAllTools();
+    expect(canOpenLegal).toBe(false);
+    expect(screen.getByTestId("ward-tools-toggle-form-times")).toHaveTextContent("Form times");
+    expect(screen.getByTestId("ward-tools-toggle-form-times")).not.toHaveTextContent("Legal forms");
+  });
+
   it("offers Record a delay only to a desk whose role may record a delay", () => {
     // The site bed manager may open the Waiting list but may not record a blocker there (Q97 audit
     // item 9), so it is not offered the row. It keeps the network bed figures.
