@@ -3649,8 +3649,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-provider.tsx",
-          "line": 1380,
-          "sha256": "f15a14cff85db1f9cb8396dbcc5a0220be353e1a7a2527c8b6ee3fc1a39d34dd"
+          "line": 1372,
+          "sha256": "b1c96cc0d1bee4a6bb74f67cc26fd52f2f357a8245f25f31a0104be073c753f8"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
@@ -5275,8 +5275,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-provider.tsx",
-          "line": 476,
-          "sha256": "f15a14cff85db1f9cb8396dbcc5a0220be353e1a7a2527c8b6ee3fc1a39d34dd"
+          "line": 475,
+          "sha256": "b1c96cc0d1bee4a6bb74f67cc26fd52f2f357a8245f25f31a0104be073c753f8"
         },
         {
           "path": "src/components/ward-management/use-ward-minute-tick.ts",
@@ -5322,8 +5322,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-provider.tsx",
-          "line": 1280,
-          "sha256": "f15a14cff85db1f9cb8396dbcc5a0220be353e1a7a2527c8b6ee3fc1a39d34dd"
+          "line": 1272,
+          "sha256": "b1c96cc0d1bee4a6bb74f67cc26fd52f2f357a8245f25f31a0104be073c753f8"
         },
         {
           "path": "src/components/ward-management/tools/ward-demo-panel.tsx",
@@ -5466,8 +5466,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-provider.tsx",
-          "line": 1405,
-          "sha256": "f15a14cff85db1f9cb8396dbcc5a0220be353e1a7a2527c8b6ee3fc1a39d34dd"
+          "line": 1397,
+          "sha256": "b1c96cc0d1bee4a6bb74f67cc26fd52f2f357a8245f25f31a0104be073c753f8"
         },
         {
           "path": "src/components/ward-management/ward-flow-protected-record-events.ts",
@@ -5517,8 +5517,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-provider.tsx",
-          "line": 1435,
-          "sha256": "f15a14cff85db1f9cb8396dbcc5a0220be353e1a7a2527c8b6ee3fc1a39d34dd"
+          "line": 1427,
+          "sha256": "b1c96cc0d1bee4a6bb74f67cc26fd52f2f357a8245f25f31a0104be073c753f8"
         }
       ]
     }
@@ -6178,7 +6178,7 @@
     ],
     "screen": {
       "screen": "ward/ward-drawer-discharge-date.tsx; board/ward-board-detail-panel.tsx; patients/patient-now-screen.tsx; discharges/discharge-detail-panes.tsx",
-      "control": "Update expected departure The ward drawer fixes its day choices when the editor opens, so a save made just after midnight keeps the day that was chosen. Item 7 (18 Dec 2026): the ward drawer offers Today, Tomorrow and +2 days as day presets in place of the day stepper (an expected day already recorded further out shows as a picked fourth button); a quiet Later date button reveals the stepper from day 3, so dates up to the 42 day limit stay reachable. The dispatched event, its payload and its guards are unchanged. Item 27: while the shared save is still going, the ward board shows this step on its row at once (the provider applies the waiting event to the board it renders) and the bed tile says it is waiting to save; if the save fails the row goes back to the board. Accept, decline and collect steps are not shown early."
+      "control": "Update expected departure The ward drawer fixes its day choices when the editor opens, so a save made just after midnight keeps the day that was chosen. Item 7 (18 Dec 2026): the ward drawer offers Today, Tomorrow and +2 days as day presets in place of the day stepper (an expected day already recorded further out shows as a picked fourth button); a quiet Later date button reveals the stepper from day 3, so dates up to the 42 day limit stay reachable. The dispatched event, its payload and its guards are unchanged."
     },
     "review": {
       "reviewedOn": "2026-11-28",
@@ -6196,7 +6196,7 @@
         {
           "path": "src/components/ward-management/ward/ward-drawer-discharge-date.tsx",
           "line": 88,
-          "sha256": "41b41dfa4a6408eb09f08eee601fb892539268f6bd1b7cf1f5df5c3333b52a0f"
+          "sha256": "2e4ef6c1b6f8972a0b508e5b9f4582c0f6600c72a62aff693e7e4e994b8c2c87"
         },
         {
           "path": "src/components/ward-management/board/ward-board-detail-panel.tsx",
