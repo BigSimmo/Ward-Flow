@@ -113,6 +113,8 @@ import {
 } from "@/components/ward-management/use-return-to-place";
 import { WaitBar, phoneUpdate, updateCell, wardAskedNote } from "./delays-board-rows";
 import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
+import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
+import { LegalFormsLegend } from "./legal-forms-legend";
 import { legalCell, legalTimeAsTypedWords, phonePrefix } from "./delays-board-rows";
 import waitingKeys from "./waiting.module.css";
 import polish from "./waiting-polish.module.css";
@@ -570,37 +572,76 @@ export function DelaysBoard({
           <TierTile tier={movement.urgency} label={urgencyTierLabel(movement.urgency)} size="sm" />
         </td>
         <td role="cell" className={styles.who}>
-          <button
-            type="button"
-            className={styles.whoBtn}
-            aria-expanded={isSelected}
-            onClick={() => {
-              select(movement.id);
-            }}
-            data-testid={`delays-select-${movement.id}`}
-          >
-            <b className={`${styles.ellBlock} ${waitingKeys.phWrapLine}`}>
-              <FormalName name={patient.formalName} />
-            </b>
-            <span className={`${styles.ellBlock} ${waitingKeys.phWrapLine}`} data-ward-type-floor="delays-profile">
-              {isPhone && !formLine ? phonePrefix(row, now, thresholds, dayZero) : null}
-              {/* Josh, 30 Oct 2026: on a phone the ED leads, so a form shown first never cuts it off.
+          {/* Friction item 175 (Josh, 18 Dec 2026): on a laptop or desktop the name is a real link to the
+              person's page (a code in the address, never the record number, D-39), so ctrl, cmd or a middle
+              click opens a new tab. A plain click still opens the sheet. Phones keep the button. */}
+          {isPhone || !patient.patient?.id ? (
+            <button
+              type="button"
+              className={styles.whoBtn}
+              aria-expanded={isSelected}
+              onClick={() => {
+                select(movement.id);
+              }}
+              data-testid={`delays-select-${movement.id}`}
+            >
+              <b className={`${styles.ellBlock} ${waitingKeys.phWrapLine}`}>
+                <FormalName name={patient.formalName} />
+              </b>
+              <span className={`${styles.ellBlock} ${waitingKeys.phWrapLine}`} data-ward-type-floor="delays-profile">
+                {isPhone && !formLine ? phonePrefix(row, now, thresholds, dayZero) : null}
+                {/* Josh, 30 Oct 2026: on a phone the ED leads, so a form shown first never cuts it off.
                   Role view (as ED clinician): every row is this ED's, so its code is left off. */}
-              {(isPhone
-                ? [
-                    edDesk ? undefined : originCode(movement),
-                    transitNote(movement, now),
-                    `${patient.umrn}${patientAgeText(patient.patient, dayZero, now)}`,
-                  ]
-                : [
-                    `${patient.umrn}${patientAgeText(patient.patient, dayZero, now)}`,
-                    edDesk ? undefined : originCode(movement),
-                  ]
-              )
-                .filter(Boolean)
-                .join(" · ")}
-            </span>
-          </button>
+                {(isPhone
+                  ? [
+                      edDesk ? undefined : originCode(movement),
+                      transitNote(movement, now),
+                      `${patient.umrn}${patientAgeText(patient.patient, dayZero, now)}`,
+                    ]
+                  : [
+                      `${patient.umrn}${patientAgeText(patient.patient, dayZero, now)}`,
+                      edDesk ? undefined : originCode(movement),
+                    ]
+                )
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            </button>
+          ) : (
+            <a
+              href={patientHref(patient.patient.id)}
+              className={styles.whoBtn}
+              aria-expanded={isSelected}
+              onClick={(event) => {
+                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                select(movement.id);
+              }}
+              data-testid={`delays-select-${movement.id}`}
+            >
+              <b className={`${styles.ellBlock} ${waitingKeys.phWrapLine}`}>
+                <FormalName name={patient.formalName} />
+              </b>
+              <span className={`${styles.ellBlock} ${waitingKeys.phWrapLine}`} data-ward-type-floor="delays-profile">
+                {isPhone && !formLine ? phonePrefix(row, now, thresholds, dayZero) : null}
+                {/* Josh, 30 Oct 2026: on a phone the ED leads, so a form shown first never cuts it off.
+                  Role view (as ED clinician): every row is this ED's, so its code is left off. */}
+                {(isPhone
+                  ? [
+                      edDesk ? undefined : originCode(movement),
+                      transitNote(movement, now),
+                      `${patient.umrn}${patientAgeText(patient.patient, dayZero, now)}`,
+                    ]
+                  : [
+                      `${patient.umrn}${patientAgeText(patient.patient, dayZero, now)}`,
+                      edDesk ? undefined : originCode(movement),
+                    ]
+                )
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            </a>
+          )}
           {/* D-275: the automatic plan-review flag, under the name, as the Movements row shows it. */}
           {expectReview && !isPhone ? (
             <span className={polish.reviewFlag} data-testid={`delays-review-flag-${movement.id}`}>
@@ -1464,6 +1505,7 @@ export function DelaysBoard({
                   </tbody>
                 </table>
               </div>
+              <LegalFormsLegend className={styles.footNote} />
               {referralsLine}
             </section>
           </div>
