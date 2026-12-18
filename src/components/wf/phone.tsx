@@ -14,7 +14,7 @@ import {
   type RefObject,
 } from "react";
 import Link from "next/link";
-import { ChevronLeft, ListFilter, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ListFilter, X, type LucideIcon } from "lucide-react";
 import { OverlayPortal } from "./overlay-root";
 import { useWfBandBleed } from "./band";
 import { Button } from "./button";
@@ -224,10 +224,15 @@ export function PhoneSheet({
           <div className={styles.sheetHeader} data-has-pager={pager ? "" : undefined}>
             {/* Item 182 (mock-up): a tall sheet is a page on a phone, so it has a Back. CSS shows it only there. */}
             {height === "tall" ? (
-              <button type="button" className={styles.sheetBack} onClick={closeByUser} data-testid="wf-sheet-page-back">
-                <ChevronLeft size={16} aria-hidden="true" />
-                Back
-              </button>
+              <Button
+                variant="ghost"
+                iconOnly
+                icon={ArrowLeft}
+                aria-label="Back"
+                className={styles.sheetBack}
+                onClick={closeByUser}
+                data-testid="wf-sheet-page-back"
+              />
             ) : null}
             <div className={styles.sheetTitleBlock}>
               <h2 id={titleId} className={styles.sheetTitle}>
@@ -251,6 +256,13 @@ export function PhoneSheet({
               onClick={closeByUser}
             />
           </div>
+          {/* Item 182 (mock-up review): on a phone page the bar holds one line (Back, title, Close); the count
+              sits under it as a muted line. Hidden from a screen reader: the header's description says it. */}
+          {height === "tall" && present(description) ? (
+            <p className={styles.pageDescription} aria-hidden="true" data-phone-page-description="">
+              {description}
+            </p>
+          ) : null}
           <div
             className={styles.sheetBody}
             data-phone-sheet-body=""

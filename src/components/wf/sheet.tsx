@@ -12,7 +12,8 @@ import {
   type RefObject,
   type UIEventHandler,
 } from "react";
-import { ChevronLeft, X } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
+import { Button } from "./button";
 import { OverlayPortal } from "./overlay-root";
 import { cn } from "@/components/ui-primitives";
 import styles from "./sheet.module.css";
@@ -550,10 +551,15 @@ export function Sheet({
         </div>
         {mobilePage && !title ? (
           <div className={styles.pageBar} data-sheet-page-bar="">
-            <button type="button" className={styles.pageBack} onClick={closeByUser} data-testid="wf-sheet-page-back">
-              <ChevronLeft aria-hidden="true" className="h-4 w-4" />
-              Back
-            </button>
+            <Button
+              variant="ghost"
+              iconOnly
+              icon={ArrowLeft}
+              aria-label="Back"
+              className={styles.pageBack}
+              onClick={closeByUser}
+              data-testid="wf-sheet-page-back"
+            />
             {mobilePageTitle ? (
               <span className={styles.pageTitle} aria-hidden="true">
                 {mobilePageTitle}

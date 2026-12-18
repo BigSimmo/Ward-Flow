@@ -214,9 +214,13 @@
    bar carries the top safe area: Back at the start, the sheet's title beside it, Close at the end
    (PhoneSheet draws the same bar in its own header). Above 40rem nothing changes. */
 .pageBar,
-.pageBack,
 .pageTitle,
 .pageClose {
+  display: none;
+}
+
+/* The Back is the kit's ghost icon button, so it is doubled to beat the button's own display. */
+.pageBack.pageBack {
   display: none;
 }
 
@@ -248,7 +252,6 @@
     background: var(--wf-surface);
   }
 
-  .pageBack,
   .pageClose {
     display: inline-flex;
     flex: none;
@@ -262,9 +265,9 @@
     font: 600 var(--wf-fs-14, 0.875rem) / 1 var(--wf-font);
   }
 
-  .pageBack {
-    gap: var(--wf-s-1);
-    padding: 0 var(--wf-s-3) 0 var(--wf-s-2);
+  .pageBack.pageBack {
+    display: inline-flex;
+    flex: none;
   }
 
   .pageClose {

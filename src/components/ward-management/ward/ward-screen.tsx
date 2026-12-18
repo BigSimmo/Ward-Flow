@@ -2116,14 +2116,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
       <span className={styles.tabLabel} data-label="Decisions">
         Decisions
       </span>{" "}
-      {/* Item 185 (mock-up): on a phone the hero's "5 decisions due" already says the count, so the tab's
-          circle is drawn only when nothing is due ("Done"); the tab's spoken label still has the count. */}
-      <span
-        id="badgeReturn"
-        title={decisionsDueLabel}
-        aria-hidden="true"
-        style={isPhone && decisionsDue > 0 ? { display: "none" } : undefined}
-      >
+      <span id="badgeReturn" title={decisionsDueLabel} aria-hidden="true">
         {/* Page tops (9 Nov 2026): the count alone, a red circle while decisions are due. */}
         {decisionsDue > 0 ? decisionsDue : "Done"}
       </span>
