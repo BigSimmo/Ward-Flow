@@ -240,7 +240,7 @@ export function FindAWard({
               ? "Not suitable"
               : noBed
                 ? "No bed now"
-                : "Does not fit: ask only with a reason"}
+                : "Needs a recorded reason"}
           {/* P17 (D-373): when no ward fits, ticking this row is how its reason is given. */}
           {!fit && !noBed && !unsuitable && askable ? <span className={ph.recordReason}>Record reason</span> : null}
         </span>
