@@ -72,4 +72,34 @@ describe("Ward owner-rulings index", () => {
       rmSync(fixture, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     }
   });
+  it("builds a by-screen section from the tag file and fails on a tag for a missing ruling", () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), "ward-rulings-index-"));
+    const docs = path.join(fixture, "docs/ward-flow");
+    const script = path.join(root, "scripts/ward-flow/owner-rulings-index.mjs");
+    const run = (...args: string[]) =>
+      spawnSync(process.execPath, [script, ...args], { cwd: fixture, encoding: "utf8" });
+    try {
+      mkdirSync(docs, { recursive: true });
+      writeFileSync(path.join(docs, "decisions.md"), "# Decisions\n\n## D-5. Capacity amber\n\n## D-6. Other\n");
+      const tagFile = path.join(docs, "owner-ruling-screens.json");
+      writeFileSync(
+        tagFile,
+        JSON.stringify({ untaggedFrom: 1, screens: ["capacity", "ward"], tags: { "D-5": ["capacity"] } }),
+      );
+      expect(run().status).toBe(0);
+      const output = readFileSync(path.join(docs, "OWNER-RULINGS.md"), "utf8");
+      expect(output).toContain("### capacity — 1");
+      expect(output).toContain("### ward — 0");
+      expect(output).toContain("### untagged — 1");
+      expect(output).toMatch(/untagged — 1[\s\S]*`D-6`/);
+      expect(run("--check").status).toBe(0);
+      writeFileSync(
+        tagFile,
+        JSON.stringify({ untaggedFrom: 1, screens: ["capacity"], tags: { "D-99": ["capacity"] } }),
+      );
+      expect(run("--check").status).toBe(1);
+    } finally {
+      rmSync(fixture, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+  });
 });

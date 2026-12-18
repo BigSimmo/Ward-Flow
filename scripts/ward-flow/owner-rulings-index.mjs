@@ -61,6 +61,7 @@ import { join } from "node:path";
 const DOCS_DIR = join(process.cwd(), "docs", "ward-flow");
 const DATED_NOTES_DIR = join(process.cwd(), "docs", "history", "archive", "dated-notes");
 const OUT = join(DOCS_DIR, "OWNER-RULINGS.md");
+const SCREEN_TAGS = join(DOCS_DIR, "owner-ruling-screens.json");
 const TRUNCATE_AT = 320;
 
 // ---------------------------------------------------------------------------------------------
@@ -322,6 +323,63 @@ function collect(files) {
 // Render
 // ---------------------------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------------------------
+// By-screen index (item 28). Tags live in docs/ward-flow/owner-ruling-screens.json, never in
+// decisions.md. The section is rebuilt on every run, so it cannot go stale: a tag that names a
+// missing ruling or an unknown screen fails the run, and an untagged recent ruling is listed.
+// ---------------------------------------------------------------------------------------------
+
+function loadScreenTags(perFile) {
+  if (!existsSync(SCREEN_TAGS)) return null;
+  const data = JSON.parse(readFileSync(SCREEN_TAGS, "utf8"));
+  const decisions = perFile.find((f) => f.file === "decisions.md");
+  const byId = new Map((decisions?.items ?? []).filter((i) => i.id).map((i) => [i.id, i]));
+  const problems = [];
+  for (const [id, screens] of Object.entries(data.tags ?? {})) {
+    if (!byId.has(id)) problems.push(`${id}: tagged but not found in decisions.md`);
+    for (const s of screens) if (!data.screens.includes(s)) problems.push(`${id}: unknown screen "${s}"`);
+  }
+  if (problems.length > 0) {
+    console.error(`owner-rulings index: bad screen tags in owner-ruling-screens.json —\n  ${problems.join("\n  ")}`);
+    process.exit(1);
+  }
+  return { data, byId };
+}
+
+function renderByScreen(tags) {
+  const { data, byId } = tags;
+  const out = ["---", "", `## By screen — ${data.screens.length} screens`, ""];
+  out.push(
+    `Tags come from \`docs/ward-flow/owner-ruling-screens.json\`. A ruling may sit under several screens. \`all\` means every screen. Only rulings from D-${data.untaggedFrom} on are expected to be tagged; older ones are not listed here.`,
+    "",
+  );
+  for (const screen of data.screens) {
+    const ids = Object.entries(data.tags)
+      .filter(([, s]) => s.includes(screen))
+      .map(([id]) => id)
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    out.push(`### ${screen} — ${ids.length}`, "");
+    if (ids.length === 0) out.push("(none tagged)");
+    for (const id of ids) {
+      const item = byId.get(id);
+      out.push(`- \`${id}\` — \`decisions.md\`:${item.line}: "${truncate(item.text, item.line)}"`);
+    }
+    out.push("");
+  }
+  const untagged = [...byId.values()].filter((i) => {
+    const n = Number(/^D-(\d+)$/.exec(i.id)?.[1] ?? NaN);
+    return n >= data.untaggedFrom && !data.tags[i.id];
+  });
+  out.push(`### untagged — ${untagged.length}`, "");
+  out.push(
+    `Rulings from D-${data.untaggedFrom} on that have no screen tag yet (process rulings and ones that fit no single screen belong here). Add a line to the JSON file to move one.`,
+    "",
+  );
+  for (const i of untagged) out.push(`- \`${i.id}\` — \`decisions.md\`:${i.line}: "${truncate(i.text, i.line)}"`);
+  out.push("");
+  return out;
+}
+
 function render(perFile, patterns) {
   const withItems = perFile.filter((f) => f.items.length > 0);
   const knownNonRuling = perFile.filter((f) => f.items.length === 0 && KNOWN_NON_RULING_FILES.has(f.file));
@@ -443,6 +501,9 @@ function render(perFile, patterns) {
     }
     lines.push("");
   }
+
+  const screenTags = loadScreenTags(perFile);
+  if (screenTags) lines.push(...renderByScreen(screenTags));
 
   lines.push("---", "", `## Unparsed files — ${unparsed.length}`, "");
   lines.push(
