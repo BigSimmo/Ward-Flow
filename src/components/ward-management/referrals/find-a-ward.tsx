@@ -23,7 +23,6 @@
  *     <FindAWard query={q} onQueryChange={setQ} rows={rows} chosen={ids} onToggle={toggle}
  *       note="Usually up to 3 wards at once." testIdPrefix="ward-ask-ward" />
  */
-import { Inbox } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 
 import { cx, SearchField, ShowMoreRow, StatusGlyph, EmptyState } from "@/components/wf";
@@ -175,6 +174,7 @@ export function FindAWard({
   note,
   testIdPrefix,
 }: FindAWardProps) {
+  "use no memo";
   // R-BEDS-1: the clock, so a ready count says how old the ward's count is. None outside the provider.
   const now = useOptionalWardFlowSelect("now")?.now;
   const baseId = useId();
@@ -278,7 +278,7 @@ export function FindAWard({
         review.length +
         notSuitable.length ===
       0 ? (
-        <EmptyState icon={Inbox} title="No ward matches that search." />
+        <EmptyState title="No ward matches that search." />
       ) : null}
       {asked && askedCount > 0 ? (
         <section className={styles.group} aria-labelledby={`${baseId}-asked`}>

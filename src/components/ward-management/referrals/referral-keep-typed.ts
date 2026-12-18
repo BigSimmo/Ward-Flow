@@ -45,33 +45,23 @@ function keepTypedAnswers(typed: TypedBeforeAdd, given: FromNewPerson, set: Sett
     set.setCatchmentService(typed.catchmentService as never);
     set.setHomeRegion(typed.homeRegion as never);
     set.setCatchmentConfirmed(typed.catchmentConfirmed);
-    kept["suburb"] = typed.catchmentSuburb;
+    kept.suburb = typed.catchmentSuburb;
   }
   if (given.sex === "Not recorded" && typed.referralSex !== "Not recorded") {
     set.setReferralSex(typed.referralSex as never);
-    kept["sex"] = typed.referralSex;
+    kept.sex = typed.referralSex;
   }
   if (given.gender === "" && typed.referralGender !== "") {
     set.setReferralGender(typed.referralGender as never);
-    kept["gender"] = typed.referralGender;
+    kept.gender = typed.referralGender;
   }
   return kept;
 }
 
 /** The kept answers still holding their value, for the "Check it" note. */
-function keptTypedStillHeld(
-  kept: Record<string, string>,
-  now: { ageBand: string; suburb: string; sex: string; gender: string },
-): string[] {
-  const held: Record<string, string> = {
-    "age band": now.ageBand,
-    suburb: now.suburb,
-    sex: now.sex,
-    gender: now.gender,
-  };
-  return Object.entries(kept)
-    .filter(([name, value]) => held[name] === value)
-    .map(([name]) => name);
+function keptTypedStillHeld(kept: Record<string, string>, now: FromNewPerson): string[] {
+  const held: Record<string, string> = { "age band": now.ageBand, ...now };
+  return Object.keys(kept).filter((name) => held[name] === kept[name]);
 }
 
 /** The slice of the drawer's state this part reads and writes. */
@@ -95,21 +85,13 @@ type DrawerSlice = Setters & {
  * of the kept answers still holding their value, for the "Check it" note.
  */
 export function useKeepTypedOnAdd(s: DrawerSlice): string[] {
+  "use no memo";
   const typed = useRef<TypedBeforeAdd | null>(null);
   const appliedFor = useRef<string | null>(null);
   const [kept, setKept] = useState<Record<string, string>>({});
   useEffect(() => {
     if (s.noPatientChosen) {
-      typed.current = {
-        ageBand: s.ageBand,
-        catchmentSuburb: s.catchmentSuburb,
-        catchmentTeam: s.catchmentTeam,
-        catchmentService: s.catchmentService,
-        catchmentConfirmed: s.catchmentConfirmed,
-        homeRegion: s.homeRegion,
-        referralSex: s.referralSex,
-        referralGender: s.referralGender,
-      };
+      typed.current = { ...s };
     } else if (!s.patientAddedInForm) {
       // Someone else was chosen: answers typed before are theirs to change, never carried on.
       typed.current = null;

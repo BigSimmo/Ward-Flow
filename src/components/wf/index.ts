@@ -134,7 +134,8 @@ export { Checkbox, Radio } from "./form-choice";
 export { Switch } from "./form-switch";
 export { Stepper } from "./form-stepper";
 export { ErrorSummary, type ErrorSummaryItem } from "./form-error-summary";
-export { Timeline, Avatar, EmptyState, StatusLine, type TimelineItem } from "./feed";
+export { Timeline, Avatar, StatusLine, type TimelineItem } from "./feed";
+export { EmptyState } from "./empty-state";
 export { BarList, ColumnChart, Donut, type BarListRow } from "./chart";
 export {
   PhoneSheet,

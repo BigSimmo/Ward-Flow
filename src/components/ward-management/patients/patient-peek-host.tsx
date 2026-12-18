@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { usePathname } from "next/navigation";
-import { DeclineAskWardsPrompt } from "./decline-ask-wards-prompt";
+import { WardDeclineWatcher } from "@/components/ward-management/shell/ward-last-view-gate";
 import { onPatientPeek } from "@/components/ward-management/shell/patient-peek-bus";
 
 const PatientPeekSheet = dynamic(
@@ -18,6 +18,7 @@ const PatientPeekSheet = dynamic(
 );
 
 export function PatientPeekHost() {
+  "use no memo";
   const pathname = usePathname();
   // The peek belongs to the page it opened on: a route change (such as "Open full Patient page")
   // leaves it closed, so the new page never opens under a still-open sheet.
@@ -33,7 +34,7 @@ export function PatientPeekHost() {
     );
   return (
     <>
-      <DeclineAskWardsPrompt />
+      <WardDeclineWatcher />
       {sheet}
     </>
   );

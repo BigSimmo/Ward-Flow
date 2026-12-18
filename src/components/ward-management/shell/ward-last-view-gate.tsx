@@ -4,14 +4,22 @@ import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 
 /**
- * Item 17 (18 Dec 2026): the layout carries only this gate (phone size limits); the code that
- * restores a page's last view, and its "Filtered" chip, loads after the page does.
+ * Items 17 and 15 (18 Dec 2026): the layout carries only these gates (phone size limits). The code
+ * that restores a page's last view, and its "Filtered" chip, and the code that watches for a ward
+ * declining, load after the page does, through one shared loader.
  */
-const Body = dynamic(
-  withLoadRetry(() => import("./ward-last-view-body").then((m) => m.WardLastViewBody)),
+const Late = dynamic(
+  withLoadRetry(() => import("./ward-late-watchers").then((m) => m.WardLateWatchers)),
   { ssr: false },
 );
 
 export function WardLastView() {
-  return <Body />;
+  "use no memo";
+  return <Late which="lastView" />;
+}
+
+/** Mounted by the patient peek host, so it stays behind the access gate. */
+export function WardDeclineWatcher() {
+  "use no memo";
+  return <Late which="decline" />;
 }
