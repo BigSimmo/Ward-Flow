@@ -13,11 +13,11 @@ import { patientListName, type Patient } from "@/components/ward-management/ward
 import styles from "./legal-forms.module.css";
 
 /*
- * "This week" on Legal forms (mock-up, item 125, Josh 14 Dec 2026): recorded Mental Health Tribunal
+ * "Next 7 days" on Legal forms (mock-up, item 125, Josh 14 Dec 2026): recorded Mental Health Tribunal
  * hearing and review dates, in date order. Recorded dates only: each row shows the day and time as
  * typed on the person's record. Nothing is calculated, no hearing is predicted and no date is
- * suggested. "This week" is the board's day and the six days after it, so the window is the only
- * thing worked out, never a date on a row.
+ * suggested. The window is the board's day and the six days after it, so it is labelled "Next 7 days"
+ * (review fix, 18 Dec 2026), and it is the only thing worked out, never a date on a row.
  */
 
 export type WeekHearing = {
@@ -86,7 +86,7 @@ export function HearingsThisWeek({ hearings, bare = false }: { hearings: readonl
     hearings.length === 0 ? (
       <EmptyState
         icon={CalendarDays}
-        title="No tribunal hearing recorded for this week"
+        title="No tribunal hearing recorded in the next 7 days"
         meta="Dates are added on the person's record, under Tribunal hearing."
       />
     ) : (
@@ -96,7 +96,8 @@ export function HearingsThisWeek({ hearings, bare = false }: { hearings: readonl
             key={h.patientId}
             as="li"
             name={h.name}
-            meta={`${h.umrn} · Tribunal hearing${h.outcome ? ` · ${h.outcome}` : ""}`}
+            // Review fix (18 Dec 2026): the title already says tribunal hearing; rows don't repeat it.
+            meta={h.outcome ? `${h.umrn} · ${h.outcome}` : h.umrn}
             value={hearingDayWords(h.date)}
             time={hearingTimeWords(h.time)}
           />
@@ -105,10 +106,10 @@ export function HearingsThisWeek({ hearings, bare = false }: { hearings: readonl
     );
   if (bare) return list;
   return (
-    <Card aria-label="Tribunal hearings this week" data-testid="ward-legal-hearings-week">
+    <Card aria-label="Tribunal hearings, next 7 days" data-testid="ward-legal-hearings-week">
       <CardHead
         icon={CalendarDays}
-        title="Tribunal hearings this week"
+        title="Tribunal hearings, next 7 days"
         level={2}
         meta={<span>Recorded dates, earliest first</span>}
       />

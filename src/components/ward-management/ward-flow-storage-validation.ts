@@ -79,6 +79,7 @@ import {
 } from "./ward-discharge-criteria";
 import { TYPED_TEXT_NOT_KEPT } from "./ward-flow-demo-storage-constants";
 import { REFERRED_BY_KINDS } from "./ward-model-referral-parts";
+import { CLINICAL_FOLLOW_UP_RESULTS, FOLLOW_UP_UMRN } from "./ward-clinical-follow-up";
 import { REPATRIATION_MODES } from "./ward-flow-events";
 import { HOME_SERVICE_ANSWERS, RETURN_PREREQUISITES } from "./out-of-area/home-service-return";
 import { isDirectoryEntryId } from "./on-call/on-call-checks";
@@ -1182,7 +1183,13 @@ const storedState = z.looseObject({
     ),
   ),
   clinicalContacts: z.array(
-    z.extend(stamped, { teamId: text.check(z.refine((teamId) => communityTeamById(teamId) !== null)) }),
+    z.extend(stamped, {
+      teamId: text.check(z.refine((teamId) => communityTeamById(teamId) !== null)),
+      // Item 120: an optional 7-day follow-up result, a synthetic UMRN and a listed word only.
+      followUp: z.optional(
+        z.strictObject({ umrn: text.check(z.regex(FOLLOW_UP_UMRN)), result: z.enum(CLINICAL_FOLLOW_UP_RESULTS) }),
+      ),
+    }),
   ),
   broadcastAlerts: z.array(broadcastAlert).check(z.refine(distinctIds)),
   plannedAdmissions: z.array(plannedAdmission).check(z.refine(distinctIds)),

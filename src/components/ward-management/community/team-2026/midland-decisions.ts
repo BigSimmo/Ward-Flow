@@ -8,7 +8,6 @@
 
 import { useSyncExternalStore } from "react";
 import { perthIsoDay } from "@/components/ward-management/ward-clock";
-import type { FollowUpResult } from "./midland-demo";
 
 export const MIDLAND_DECISIONS_KEY = "ward-flow:midland-decisions:v1";
 
@@ -167,26 +166,4 @@ export function todaysMidlandContacts(
 ): MidlandContact[] {
   const day = perthIsoDay(new Date(today));
   return midlandContacts(all).filter((c) => perthIsoDay(new Date(c.at)) === day);
-}
-
-/**
- * A 7-day follow-up result (item 120): Seen, Did not attend or Rebooked, one per person (the newest
- * replaces the last). It stores the UMRN and the result word only, never a typed note.
- */
-const FOLLOW_UP_PREFIX = "followup:";
-export type MidlandFollowUp = { result: FollowUpResult; at: number };
-
-export function recordMidlandFollowUp(umrn: string, result: FollowUpResult, at: number | undefined = Date.now()) {
-  recordMidlandDecision(`${FOLLOW_UP_PREFIX}${umrn}`, result, at);
-}
-
-/** Recorded follow-up results by UMRN. */
-export function midlandFollowUps(all: Record<string, MidlandDecision>): Record<string, MidlandFollowUp> {
-  const out: Record<string, MidlandFollowUp> = {};
-  for (const d of Object.values(all)) {
-    if (!d.id.startsWith(FOLLOW_UP_PREFIX)) continue;
-    if (d.line !== "seen" && d.line !== "dna" && d.line !== "rebooked") continue;
-    out[d.id.slice(FOLLOW_UP_PREFIX.length)] = { result: d.line, at: d.at };
-  }
-  return out;
 }

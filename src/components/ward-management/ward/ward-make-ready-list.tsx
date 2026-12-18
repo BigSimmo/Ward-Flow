@@ -3,7 +3,7 @@
 import { SprayCan } from "lucide-react";
 import { Button, EmptyState, PhoneListRow, StatusGlyph, durMinutes } from "@/components/wf";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
-import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import type { Instant } from "@/components/ward-management/ward-clock";
 import type { BedRelease } from "@/components/ward-management/ward-model";
 import { ListPrintButton } from "@/components/ward-management/ward-list-print-button";
 import styles from "./ward-make-ready-list.module.css";
@@ -68,12 +68,10 @@ export function makeReadyListProps(
 export function WardMakeReadyList({
   unitName,
   rows,
-  now,
   onShowAll,
 }: {
   unitName: string;
   rows: readonly MakeReadyRow[];
-  now: Instant;
   /** Phone only (no highlight row there): back to every bed. */
   onShowAll?: (filter: "all") => void;
 }) {
@@ -103,7 +101,8 @@ export function WardMakeReadyList({
                 as="li"
                 leading={<StatusGlyph tone={late ? "warning" : "neutral"} size={12} />}
                 name={row.bedLabel}
-                meta={`${row.note ?? "Being made ready"} · since ${formatInstantWithDay(row.since, now)}`}
+                // Review fix (18 Dec 2026): the row says its time once, as how long it has waited.
+                meta={row.note ?? "Being made ready"}
                 value={durMinutes(row.minutes)}
                 time="waiting"
               />

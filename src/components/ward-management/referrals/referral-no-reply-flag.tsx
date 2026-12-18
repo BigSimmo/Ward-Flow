@@ -3,7 +3,7 @@
 import { Badge, StatusGlyph } from "@/components/wf";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { useWardFeatureFlag } from "@/components/ward-management/shell/ward-feature-flag-store";
-import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, keepTimesWhole, type Instant } from "@/components/ward-management/ward-clock";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { Referral } from "@/components/ward-management/ward-model";
 
@@ -115,7 +115,8 @@ export function ReferralOpenedLine({
   const line =
     referralNamedWardCount(referral) === 1 ? (
       <>
-        Opened by the ward <span className={styles.time}>{formatInstantWithDay(receipts[0]!.at, now)}</span>
+        Opened by the ward{" "}
+        <span className={styles.time}>{keepTimesWhole(formatInstantWithDay(receipts[0]!.at, now))}</span>
       </>
     ) : (
       <>
@@ -124,7 +125,7 @@ export function ReferralOpenedLine({
           <span key={receipt.unitId}>
             {index > 0 ? ", " : ""}
             {flow.units.find((unit) => unit.id === receipt.unitId)?.name ?? "a ward"}{" "}
-            <span className={styles.time}>{formatInstantWithDay(receipt.at, now)}</span>
+            <span className={styles.time}>{keepTimesWhole(formatInstantWithDay(receipt.at, now))}</span>
           </span>
         ))}
       </>

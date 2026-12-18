@@ -293,7 +293,9 @@ export function ToolCallLog() {
                     <span className={`${remind.what} ${remind.whatWrap}`}>
                       <strong>{referralContactOutcomeLabel(call.outcome)}</strong>
                       <span className={remind.meta}>
-                        {referralContactTargetLabel(call.contact, places)} · {call.by}, {minutesAgoLabel(call.at, now)}
+                        {referralContactTargetLabel(call.contact, places)} · {call.by},{" "}
+                        {/* Review fix (18 Dec 2026): "26 min ago" stays on one line. */}
+                        <span className={remind.nowrap}>{minutesAgoLabel(call.at, now)}</span>
                       </span>
                     </span>
                   </li>

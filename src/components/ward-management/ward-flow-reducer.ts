@@ -1,3 +1,4 @@
+import type { ClinicalFollowUp } from "./ward-clinical-follow-up";
 import { movementWithUrgentFlagCleared } from "@/components/ward-management/ward-urgent-flag-clear";
 import { reducerSlices } from "./ward-flow-reducer-slice-registry";
 import { bedKindFiguresAgree, wardOnlyKind, withDerivedStayBeds } from "./ward-bed-numbers";
@@ -548,6 +549,8 @@ export type ClinicalContactRecord = {
   teamId: string;
   at: Instant;
   by: WardFlowRole;
+  /** Item 120: a 7-day follow-up result picked with this contact. Optional; absent on older saves. */
+  followUp?: ClinicalFollowUp;
 };
 
 /**

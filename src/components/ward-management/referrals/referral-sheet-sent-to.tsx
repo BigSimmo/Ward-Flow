@@ -4,7 +4,7 @@
 // sent, with that place's own answer and when it gave it. Shown only to the coordinator and the
 // desk that sent the referral (`referralSentToVisible`). Read from the record; nothing inferred.
 
-import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, keepTimesWhole, type Instant } from "@/components/ward-management/ward-clock";
 import type { Referral, ReferralAddressing, Unit } from "@/components/ward-management/ward-model";
 import { COORDINATOR_TO_PLACE, referralDestinationLabel } from "@/components/ward-management/ward-referrals";
 import { edById, edShortName } from "@/components/ward-management/ward-sites";
@@ -96,7 +96,7 @@ export function ReferralSentTo({ referral, units, now }: { referral: Referral; u
                   {/* Item 111: the ward's own first opening, beside that ward. Quiet grey, no name. */}
                   {addressing.openedAt !== undefined ? (
                     <span className={s.sentOpened} data-testid={`ward-referral-sent-to-opened-${index}`}>
-                      Opened {formatInstantWithDay(addressing.openedAt, now)}
+                      Opened {keepTimesWhole(formatInstantWithDay(addressing.openedAt, now))}
                     </span>
                   ) : null}
                 </div>

@@ -1,3 +1,4 @@
+import type { ClinicalFollowUp } from "./ward-clinical-follow-up";
 import type { BedMeetingActionKind, BedMeetingActionOwner, BedMeetingSubject } from "./bed-meeting/bed-meeting-actions";
 import type { CareChange } from "./ward-care-journey";
 import type { ExtendPullEvent } from "./ward-bed-hold-extension";
@@ -2537,6 +2538,11 @@ export type WardFlowEvent =
       now: Instant;
       /** Community-team id from `communityTeamById` — membership-checked by the reducer. */
       teamId: string;
+      /**
+       * Item 120: an optional 7-day follow-up result for the person whose row opened the sheet. A
+       * synthetic UMRN and one closed-list word; the reducer refuses anything else.
+       */
+      followUp?: ClinicalFollowUp;
     }
   | {
       /** Dispatch a statewide network broadcast directive across inpatient units and ED desks. */

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { WardFlowEvent } from "../../src/components/ward-management/ward-flow-events";
 import { REFERRED_BY_KINDS } from "../../src/components/ward-management/ward-model-referral-parts";
+import { CLINICAL_FOLLOW_UP_RESULTS } from "../../src/components/ward-management/ward-clinical-follow-up";
 
 const text = z.string();
 const number = z.number();
@@ -420,7 +421,11 @@ export const commandFieldSchemas = {
     admissionId: text,
     notifiedAt: number,
   }),
-  RECORD_CLINICAL_CONTACT: z.looseObject({ teamId: text }),
+  // Item 120: an optional 7-day follow-up result with the contact.
+  RECORD_CLINICAL_CONTACT: z.looseObject({
+    teamId: text,
+    followUp: z.strictObject({ umrn: text, result: z.enum(CLINICAL_FOLLOW_UP_RESULTS) }).optional(),
+  }),
   RECORD_COMMUNITY_TREATMENT_ORDER: z.looseObject({ patientId: text }),
   RECORD_COUNTRY_EXTENSION: z.looseObject({
     paperExpiresAt: number.optional(),

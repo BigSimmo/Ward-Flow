@@ -231,3 +231,8 @@
     --wf-row-fade-end: 0px;
   }
 }
+
+/* Item 113 review fix: "26 min ago" never splits inside a wrapping call line. */
+.nowrap {
+  white-space: nowrap;
+}

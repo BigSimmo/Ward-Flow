@@ -1,5 +1,6 @@
 "use client";
 
+import type { ClinicalFollowUp } from "@/components/ward-management/ward-clinical-follow-up";
 import { ReturnEarlyAlerts } from "@/components/ward-management/out-of-area/return-early-alerts";
 import { DiversionReturnReview } from "./diversion-return-review-lazy";
 import { HomeTeamHeadsUp } from "./home-team-heads-up-lazy";
@@ -663,8 +664,8 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
     openPatientDrawer: openPatientDrawerForTest,
   });
 
-  function handleSaveClinicalContact() {
-    contactSave.saveContact("modal");
+  function handleSaveClinicalContact(followUp?: ClinicalFollowUp) {
+    contactSave.saveContact("modal", followUp);
   }
 
   // The shared modal contract for the drawer and dialogs, then the two transport dialogs. Hook order

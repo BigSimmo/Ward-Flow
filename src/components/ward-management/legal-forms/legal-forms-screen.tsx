@@ -1093,9 +1093,9 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
         items={[
           { id: "clocks", label: "On a form" },
           { id: "checklist", label: "Checklist" },
-          // Item 125 review fix: the phone keeps main's tab row (History as before); its "This week"
+          // Item 125 review fix: the phone keeps main's tab row (History as before); its "Next 7 days"
           // folds out inside On a form instead.
-          ...(isPhone ? [] : [{ id: "week" as const, label: "This week", count: weekHearings.length }]),
+          ...(isPhone ? [] : [{ id: "week" as const, label: "Next 7 days", count: weekHearings.length }]),
           // V4-30 and V4-33: one order everywhere (History last, as the phone's More button is), and the
           // tab names what it holds, the rooms, so "Seclusion" is not on the screen four times.
           ...seclusionItem.map((item) => ({ ...item, label: "Rooms" })),
@@ -1180,7 +1180,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
                     onClick={() => setPhoneWeekOpen((open) => !open)}
                     data-testid="ward-legal-week-toggle"
                   >
-                    Tribunal hearings this week {weekHearings.length}
+                    Tribunal hearings, next 7 days {weekHearings.length}
                   </Button>
                   {phoneWeekOpen ? <HearingsThisWeek hearings={weekHearings} bare /> : null}
                 </div>

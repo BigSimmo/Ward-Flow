@@ -1585,7 +1585,7 @@ export function WardHomeTab({
           {bedRows.length === 0 ? (
             <p className={styles.v6Empty}>No beds are recorded for {unit.name}.</p>
           ) : bedFilter === "making" && bedView !== "grid" ? (
-            <WardMakeReadyList {...makeReady} now={now} onShowAll={phoneSheets ? setBedFilter : undefined} />
+            <WardMakeReadyList {...makeReady} onShowAll={phoneSheets ? setBedFilter : undefined} />
           ) : isPhone && isSiteBedManager ? (
             // Site bed manager: the bed list without Start the round; a row opens the bed.
             phoneRoundList(

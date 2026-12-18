@@ -7,11 +7,14 @@
  */
 
 import { DEMO_FIGURES } from "./team-2026/midland-demo";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { HOME_REGION_NOT_RECORDED } from "@/components/ward-management/ward-model";
 import { Button, Dialog, Segmented } from "@/components/wf";
-import { FOLLOW_UP_WORDS, type FollowUpResult } from "./team-2026/midland-demo";
-import { recordMidlandFollowUp } from "./team-2026/midland-decisions";
+import {
+  CLINICAL_FOLLOW_UP_RESULTS,
+  CLINICAL_FOLLOW_UP_WORDS,
+  type ClinicalFollowUpResult,
+} from "@/components/ward-management/ward-clinical-follow-up";
 import { useMidlandDischarged } from "./team-2026/use-midland-demo";
 import { setMidlandFollowUpTarget, useMidlandFollowUpTarget } from "./team-2026/midland-follow-up-target";
 import { SAVE_NOT_CONFIRMED } from "@/components/ward-management/ward-save-failure";
@@ -164,20 +167,16 @@ export function CommunityScreenNoteModal({ view }: { view: CommunityScreenView }
   // Audit four #3: the print view's figures are the page's own (hero caseload, Referrals tab count).
   const caseloadCount = midlandDemo ? DEMO_FIGURES.caseload : isDemoMode ? teamConfig.caseload : caseloadRows.length;
   const flow = useOptionalWardFlowSelect("dayZero");
-  // Item 120 (mock-up): what happened at a 7-day follow-up. Nothing is pre-picked. Review fix
-  // (18 Dec 2026): the person is the one whose row opened the sheet (no second "Who" pick), and the
-  // result is kept only once the contact itself is confirmed saved.
+  // Item 120: what happened at a 7-day follow-up. Nothing is pre-picked. The person is the one whose
+  // row opened the sheet (no second "Who" pick). The result is saved on the contact record itself
+  // (`RECORD_CLINICAL_CONTACT`), so it is kept only when the contact is, and a failed save keeps
+  // nothing. Closing the sheet clears both the person and the pick.
   const discharged = useMidlandDischarged();
-  const followUmrn = useMidlandFollowUpTarget();
-  const followPerson = midlandDemo ? discharged.find((d) => d.u === followUmrn) : undefined;
-  const [followResult, setFollowResult] = useState<FollowUpResult | "">("");
-  const pendingFollowUp = useRef<{ umrn: string; result: FollowUpResult; after: typeof contactRecord } | null>(null);
-  useEffect(() => {
-    const pending = pendingFollowUp.current;
-    if (!pending || !contactRecord || contactRecord === pending.after) return;
-    pendingFollowUp.current = null;
-    recordMidlandFollowUp(pending.umrn, pending.result, contactRecord.at);
-  }, [contactRecord]);
+  const followTarget = useMidlandFollowUpTarget();
+  const followPerson = midlandDemo ? discharged.find((d) => d.u === followTarget?.umrn) : undefined;
+  // The pick belongs to the opening it was made in, so a sheet opened again starts with nothing picked.
+  const [followPick, setFollowPick] = useState<{ opening: number; result: ClinicalFollowUpResult } | null>(null);
+  const followResult = followPick && followPick.opening === followTarget?.opening ? followPick.result : "";
   useEffect(() => {
     if (activeModalType === null) setMidlandFollowUpTarget(null);
   }, [activeModalType]);
@@ -234,12 +233,14 @@ export function CommunityScreenNoteModal({ view }: { view: CommunityScreenView }
                 <p className={styles.note} data-testid="ward-community-followup-person">
                   For {followPerson.n}
                 </p>
-                <Segmented<FollowUpResult | "">
+                <Segmented<ClinicalFollowUpResult | "">
                   label="What happened at the follow-up"
                   layout="answers"
                   value={followResult}
-                  onChange={setFollowResult}
-                  items={(["seen", "dna", "rebooked"] as const).map((id) => ({ id, label: FOLLOW_UP_WORDS[id] }))}
+                  onChange={(result) =>
+                    setFollowPick(result === "" || !followTarget ? null : { opening: followTarget.opening, result })
+                  }
+                  items={CLINICAL_FOLLOW_UP_RESULTS.map((id) => ({ id, label: CLINICAL_FOLLOW_UP_WORDS[id] }))}
                 />
               </fieldset>
             ) : null}
@@ -263,13 +264,11 @@ export function CommunityScreenNoteModal({ view }: { view: CommunityScreenView }
                       ? "Wait for confirmation or use Retry before submitting again."
                       : "Contact cannot be recorded here."
                 }
-                onClick={() => {
-                  pendingFollowUp.current =
-                    followPerson && followResult !== ""
-                      ? { umrn: followPerson.u, result: followResult, after: contactRecord }
-                      : null;
-                  handleSaveClinicalContact();
-                }}
+                onClick={() =>
+                  handleSaveClinicalContact(
+                    followPerson && followResult !== "" ? { umrn: followPerson.u, result: followResult } : undefined,
+                  )
+                }
               >
                 Save contact
               </Button>

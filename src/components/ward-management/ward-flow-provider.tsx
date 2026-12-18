@@ -215,6 +215,9 @@ type WardFlowContextValue = closingLoop.ClosingLoopContext & {
   /** Phone-logged repatriations (`RECORD_REPATRIATION`), read by the Out of area page's return status.
    *  Optional so hand-built test contexts need not supply it. */
   repatriations?: RepatriationRecord[];
+  /** Item 120: team contacts (`RECORD_CLINICAL_CONTACT`), with any 7-day follow-up result. Own team only.
+   *  Optional so hand-built test contexts need not supply it. */
+  clinicalContacts?: WardFlowState["clinicalContacts"];
   /**
    * Who has acknowledged which inbox item, and who has completed which — live from reducer state so
    * the global tasks drawer shows the same answer on every route rather than each screen keeping
@@ -341,6 +344,7 @@ const WARD_FLOW_KEY_SET = {
   refreshRequests: true,
   handoverSignOffs: true,
   repatriations: true,
+  clinicalContacts: true,
   ...closingLoop.CLOSING_LOOP_CONTEXT_KEYS,
   inboxAcknowledgements: true,
   inboxCompletions: true,
@@ -1509,6 +1513,7 @@ function WardFlowWorld({
       refreshRequests: shown.refreshRequests,
       handoverSignOffs: Array.isArray(shown.handoverSignOffs) ? shown.handoverSignOffs : EMPTY_ARRAY,
       repatriations: Array.isArray(shown.repatriations) ? shown.repatriations : EMPTY_ARRAY,
+      clinicalContacts: Array.isArray(shown.clinicalContacts) ? shown.clinicalContacts : EMPTY_ARRAY,
       ...closingLoop.closingLoopContext(shown),
       inboxAcknowledgements: shown.inboxAcknowledgements,
       inboxCompletions: shown.inboxCompletions,

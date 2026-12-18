@@ -7,9 +7,9 @@
 
 import { useOptionalWardFlowSelect, useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
 import { MIDLAND_AUTHORED_DAY, midlandBoardDay, rebaseMidlandData, rebaseMidlandText } from "./midland-dates";
-import { perthClockTime } from "@/components/ward-management/ward-clock";
+import { formatInstant } from "@/components/ward-management/ward-clock";
 import * as demo from "./midland-demo";
-import { midlandFollowUps, useMidlandDecisions } from "./midland-decisions";
+import { CLINICAL_FOLLOW_UP_WORDS, latestFollowUps } from "@/components/ward-management/ward-clinical-follow-up";
 
 /** The board's own day (`midlandBoardDay`), so the dates follow the board clock past midnight. */
 function useBoardDayZero(): Date {
@@ -46,16 +46,17 @@ export function useMidlandDemo() {
 export function useMidlandDischarged() {
   const { DISCHARGED } = useMidlandDemo();
   const day = useMidlandDay();
-  const decisions = useMidlandDecisions();
-  const recorded = midlandFollowUps(decisions);
+  // Item 120: results saved on the team's own contact records (shared when the board is shared).
+  const contacts = useOptionalWardFlowSelect("clinicalContacts")?.clinicalContacts;
+  const recorded = latestFollowUps(contacts ?? []);
   return DISCHARGED.map((d) => {
-    const hit = recorded[d.u];
+    const hit = recorded.get(d.u);
     const seeded = demo.FOLLOW_UP_SEED[d.u];
     const result = hit?.result ?? seeded?.result;
     if (!result) return { ...d, followUp: undefined as demo.FollowUpResult | undefined };
     // Review fix (18 Dec 2026): the seeded miss names its own past visit date, short enough for 820.
     const detail = hit
-      ? `Recorded ${perthClockTime(new Date(hit.at))}`
+      ? `Recorded ${formatInstant(hit.at)}`
       : result === "dna" && seeded
         ? `${day(seeded.visit)} · not rebooked`
         : d.detail;
@@ -63,7 +64,7 @@ export function useMidlandDischarged() {
     return {
       ...d,
       state,
-      label: demo.FOLLOW_UP_WORDS[result],
+      label: CLINICAL_FOLLOW_UP_WORDS[result],
       detail,
       followUp: result as demo.FollowUpResult | undefined,
     };

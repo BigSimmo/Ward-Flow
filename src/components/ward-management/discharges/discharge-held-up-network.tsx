@@ -22,6 +22,11 @@ import styles from "./discharge-held-up-network.module.css";
  * page's own export builder, which never carries a name.
  */
 
+/** Item 122: the network card, with its names, is for the coordinator and bed manager desks only. */
+export function heldUpNetworkNamesShown(role: string | undefined): boolean {
+  return role === "coordinator" || role === "bed_manager";
+}
+
 export type HeldUpNetworkPerson = { release: BedRelease; name: string | null; umrn: string | null };
 
 /** The open releases with a recorded hold-up, any date, the same set as the Held up chip. */

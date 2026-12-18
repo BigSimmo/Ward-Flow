@@ -257,7 +257,8 @@ const WARD_FLOW_TEXT_SAFE_EVENT_TYPE_TUPLE = [
   // `role` — no human-typed field.
   "RECORD_ED_OUTCOME",
   // teamId resolves to a registered team; a refused id is quoted only in a refusal record, which is
-  // never saved (D-18).
+  // never saved (D-18). Item 120: an optional follow-up result, a UMRN checked against the synthetic
+  // shape and one closed-list word. Nothing typed.
   "RECORD_CLINICAL_CONTACT",
   "RECORD_EXAMINATION",
   "RECORD_HANDOVER_SIGN_OFF",
