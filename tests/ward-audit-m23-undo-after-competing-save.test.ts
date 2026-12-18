@@ -142,7 +142,10 @@ const CASES = UNDO_STEP_TYPES.flatMap((undoType) =>
         type !== "RECORD_SUPPORT_NOTIFICATION" &&
         type !== "RELEASE_HELD_BED" &&
         type !== "ARCHIVE_PATIENT" &&
-        type !== "RECORD_LEFT_DEPARTMENT",
+        type !== "RECORD_LEFT_DEPARTMENT" &&
+        // Item 93: the sweep's escalation is recorded after this test's Undo time; the refusal after
+        // a later save is tested in tests/ward-undo-item93.test.ts.
+        type !== "MARK_STAY_ESCALATED",
     )
     .map((type) => [undoType, type] as const),
 );

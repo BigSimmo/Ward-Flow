@@ -11,12 +11,13 @@ import {
 } from "@/components/ward-management/ward-clock";
 import type { DischargeRecord, WardRecordActor } from "@/components/ward-management/ward-discharge-records";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
-import { wardRaise } from "@/components/ward-management/ward-flow-raise";
+import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-roles";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
-import { Button, Card, CardHead, ShowMoreRow, foldHidden, foldLimit, requestConfirm } from "@/components/wf";
+import { Button, Card, CardHead, ShowMoreRow, foldHidden, foldLimit, useOptionalToast } from "@/components/wf";
 import { recordName } from "./discharge-board-model";
 import { upcomingWeekendWindow, weekendReviewRows } from "./discharge-weekend-review";
+import { useWeekendReviewMarks, type WeekendReviewMark } from "./use-weekend-review-marks";
 import styles from "./discharge-weekend-review.module.css";
 
 /** Audit three #25: the sub line names only an exception; nothing open says nothing. */
@@ -46,6 +47,8 @@ export function weekendReviewSummary(
     total: rows.length,
   };
 }
+
+const NO_REJECTIONS: readonly never[] = [];
 
 /** Rows before "Show all": the design system's eight. */
 const ROWS_SHOWN = 8;
@@ -91,44 +94,37 @@ export function DischargeWeekendReview({
     const actor = actorFor(unitId);
     return actor.role === "coordinator" || (actor.role === "ward" && actor.actingUnitId === unitId);
   };
-  const markReviewed = (stay: (typeof rows)[number]["stay"]) => {
+  const rejections = useOptionalWardFlowSelect("rejections")?.rejections ?? NO_REJECTIONS;
+  const toast = useOptionalToast();
+  const { markOne, markAll } = useWeekendReviewMarks({
+    dispatch,
+    rejections,
+    now,
+    routeRole: actorFor(rows[0]?.stay.unitId ?? "").role,
+    toast,
+  });
+  const markFor = (stay: (typeof rows)[number]["stay"]): WeekendReviewMark => {
     const actor = actorFor(stay.unitId);
-    wardRaise(
-      dispatch,
-      actor.role,
+    return {
+      type: "MARK_WEEKEND_DISCHARGE_REVIEWED",
+      role: actor.role,
       now,
-    )("MARK_WEEKEND_DISCHARGE_REVIEWED", {
       admissionId: stay.admissionId,
       weekendStart: window.start,
       ...(actor.role === "ward" ? { actingUnitId: actor.actingUnitId } : {}),
-    });
+    };
   };
   /* Audit three #72 (Josh, 28 Nov 2026: offer it for weekend discharges with nothing open only).
      One tick for the rows with no open arrangement this desk can mark; any row with something open
-     keeps its own check. No Undo yet: the engine has no undo for this tick. */
+     keeps its own check. Item 93 (18 Dec 2026, the D-421 pattern): no question first; the toast
+     offers Undo for every tick it recorded. */
   const clearRows = rows.filter((row) => row.reviewed === null && row.outstanding === 0 && canTickFor(row.stay.unitId));
   const list = (
     <>
       {clearRows.length >= 2 ? (
         <div className={styles.bulk} data-testid="ward-discharge-weekend-review-bulk">
           <span className={styles.meta}>{clearRows.length} with nothing open</span>
-          <Button
-            size="sm"
-            variant="sec"
-            onClick={() => {
-              // Audit four 16: the tick cannot be undone yet, so ask first, naming the count (D-93 is the model).
-              const count = clearRows.length;
-              void requestConfirm({
-                title: `Mark ${count} reviewed?`,
-                message: `This ticks ${count} weekend discharges with nothing open as reviewed. It cannot be undone yet.`,
-                confirmLabel: `Mark all ${count} reviewed`,
-                cancelLabel: "Not now",
-                confirmTone: "default",
-              }).then((confirmed) => {
-                if (confirmed) clearRows.forEach((row) => markReviewed(row.stay));
-              });
-            }}
-          >
+          <Button size="sm" variant="sec" onClick={() => void markAll(clearRows.map((row) => markFor(row.stay)))}>
             Mark all {clearRows.length} reviewed
           </Button>
         </div>
@@ -158,7 +154,7 @@ export function DischargeWeekendReview({
                     <span className="sr-only"> by {WARD_FLOW_ROLE_LABELS[tick.by]}</span>
                   </span>
                 ) : canTick ? (
-                  <Button size="sm" aria-label={`Mark reviewed: ${name}`} onClick={() => markReviewed(stay)}>
+                  <Button size="sm" aria-label={`Mark reviewed: ${name}`} onClick={() => markOne(markFor(stay), name)}>
                     Mark reviewed
                   </Button>
                 ) : (
