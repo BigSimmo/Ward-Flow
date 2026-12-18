@@ -249,10 +249,8 @@ test("Morning bed meeting: a ward confirms its numbers and the coordinator's cap
   await confirmDialog.getByTestId("ward-capacity-input").fill("0");
   await expectAccessible(page, testInfo, "confirm capacity figures dialog");
   // The beds alone are confirmed by "Confirm beds only" while the morning numbers are due, or by
-  // "Confirm beds" once they are in; Cancel closes the dialog.
+  // "Confirm beds" once they are in. Item 158: the dialog closes once the beds are confirmed.
   await confirmDialog.getByRole("button", { name: /^Confirm beds( only)?$/u }).click();
-  await expect(confirmDialog.getByText(/Currently confirmed 0 at/u)).toBeVisible();
-  await confirmDialog.getByRole("button", { name: "Cancel" }).click();
   await expect(confirmDialog).toHaveCount(0);
   await expect.poll(() => wardFigure(page, "ready")).toBe(0);
   await expectNoReloadSince(page, "confirming the ward's numbers");
@@ -335,14 +333,17 @@ test("Transfer with transport: the ED books transport, the officer delivers, and
   const select = page.getByTestId(`ward-officer-select-${movementId}`);
   const detail = page.getByTestId("ward-officer-detail");
   await expect(async () => {
-    // The officer desk initially folds long job lists, including this job on desktop.
     if (!(await select.isVisible())) {
-      await page.getByRole("button", { name: /^Show all \d+$/u }).click({ timeout: 1_000 });
+      // The officer desk initially folds long job lists, including this job on desktop. Item 179: on a
+      // phone the Next job card is job 1 and the list starts at job 2, so this job may be the card's.
+      const showAll = page.getByRole("button", { name: /^Show all \d+$/u });
+      if (await showAll.isVisible()) await showAll.click({ timeout: 1_000 });
+      else await page.getByLabel("Next action").getByRole("button", { name: "Open" }).click({ timeout: 1_000 });
     }
-    if ((await select.getAttribute("aria-expanded", { timeout: 1_000 })) !== "true") {
+    if ((await select.isVisible()) && (await select.getAttribute("aria-expanded", { timeout: 1_000 })) !== "true") {
       await select.click({ timeout: 1_000 });
     }
-    await expect(detail).toBeVisible({ timeout: 1_000 });
+    await expect(detail.getByTestId(`ward-officer-cad-number-${movementId}`)).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 15_000 });
   await expect(detail.getByTestId(`ward-officer-cad-number-${movementId}`)).toContainText(cadNumber);
   await expectAccessible(page, testInfo, "officer job detail");
