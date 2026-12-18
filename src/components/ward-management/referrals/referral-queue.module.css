@@ -33,14 +33,3 @@
     box-shadow: var(--wf-e1);
   }
 }
-
-/* Item 62 (18 Dec 2026): column headings stay in view on the desktop queue, as on Waiting and
-   Discharges (delays-board `.tbl th`, discharges `.listBody .workTable thead th`). Phone uses cards. */
-@media (min-width: 46.5rem) {
-  .tableScroll thead th {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background: var(--wf-surface);
-  }
-}

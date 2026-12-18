@@ -3523,15 +3523,6 @@ button.railFoot {
      tests/ui-ward-table-thresholds.spec.ts. */
   min-width: 47rem;
 }
-/* Item 62 (18 Dec 2026): column headings stay in view on the desktop ward table, as on Waiting and Discharges. */
-@media (min-width: 46.5rem) {
-  .wardTable thead th {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background: var(--wf-surface);
-  }
-}
 .wardTableName {
   text-align: start;
   font-weight: 600;
