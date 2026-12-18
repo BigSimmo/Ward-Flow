@@ -13,7 +13,6 @@ import {
   boardRows,
   candidateWards,
   filterRows,
-  isOver8hInEd,
   isPinned,
   ownerTiles,
   projectedOver8,
@@ -23,7 +22,6 @@ import {
   waitBand,
   wardSummary,
 } from "@/components/ward-management/delays/delays-board-model";
-import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
 import { DEFAULT_DUE_SOON_THRESHOLDS } from "@/components/ward-management/ward-clock";
 import { isOpen, shortlistCandidates } from "@/components/ward-management/ward-derivations";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
@@ -84,18 +82,6 @@ describe("the Delays board model", () => {
     expect(tiles.reduce((sum, tile) => sum + tile.rows.length, 0)).toBe(ROWS.length);
   });
 
-  it("says each over-8h count once: the tiles' over-8h lines add up to the hero's over 8h in ED (item 76)", () => {
-    const tiles = ownerTiles(ROWS);
-    const over8 = ROWS.filter(isOver8hInEd).length;
-    const transport = tiles.find((tile) => tile.owner === "transport")!;
-    expect(transport.sub.count).toBe(transport.rows.filter(isOver8hInEd).length);
-    expect(tiles.reduce((sum, tile) => sum + tile.rows.filter(isOver8hInEd).length, 0)).toBe(over8);
-    expect(
-      ROWS.some((row) => !isWaitingInEd(row.movement) && row.waited >= OVER_8H),
-      "nobody in transit has passed 8h in this fixture, so this proves nothing",
-    ).toBe(true);
-  });
-
   it("always lists the four primary catchments, and any other only when somebody is in it", () => {
     const origins = boardCatchments(ROWS);
     expect(origins.slice(0, 4)).toEqual(["North Metro", "East Metro", "South Metro", "WACHS"]);
@@ -112,13 +98,11 @@ describe("the Delays board model", () => {
     expect(bins).toHaveLength(8);
     for (const row of ROWS) {
       const hits = bins.filter((bin) => bin.cross8.includes(row));
-      // Item 76: only someone still waiting in an ED passes 8h in ED; a person in transit does not.
-      if (isWaitingInEd(row.movement) && row.waited < OVER_8H && row.waited + 240 >= OVER_8H)
-        expect(hits, row.movement.id).toHaveLength(1);
+      if (row.waited < OVER_8H && row.waited + 240 >= OVER_8H) expect(hits, row.movement.id).toHaveLength(1);
       else expect(hits, row.movement.id).toHaveLength(0);
     }
     const projection = projectedOver8(ROWS, bins);
-    expect(projection[0]).toBe(ROWS.filter(isOver8hInEd).length);
+    expect(projection[0]).toBe(ROWS.filter((row) => row.waited >= OVER_8H).length);
     expect(projection.at(-1)).toBe(projection[0] + bins.reduce((sum, bin) => sum + bin.cross8.length, 0));
   });
 

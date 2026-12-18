@@ -7,7 +7,7 @@
  * list. No coloured edges: tone is the status glyph by the fact. The phone keeps its sliding chips.
  */
 import { splitDuration } from "@/components/ward-management/ward-clock";
-import { H8, isOver8hInEd, WAIT_BANDS, waitBand, type OwnerTile } from "./delays-board-model";
+import { H8, OVER_8H, WAIT_BANDS, waitBand, type OwnerTile } from "./delays-board-model";
 import { BandBar, Glyph } from "./delays-board-parts";
 import type { DelayOwnerId } from "./delays-derivations";
 import { phoneRows } from "@/components/wf";
@@ -50,8 +50,7 @@ export function WaitingOwnerTiles({
             undefined,
           );
           const pressedHere = pressed === tile.owner;
-          // BUGFIX (item 76): the hero's "over 8h in ED" rule, so the tile and the figure agree.
-          const over8 = tile.rows.filter(isOver8hInEd).length;
+          const over8 = tile.rows.filter((row) => row.waited >= OVER_8H).length;
           return (
             <button
               key={tile.owner}

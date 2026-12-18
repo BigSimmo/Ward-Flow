@@ -1,5 +1,4 @@
 import "@testing-library/jest-dom/vitest";
-import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
 import { readFileSync } from "node:fs";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -163,9 +162,7 @@ describe("R5: a wait past 24 hours is neutral on the Delays board (D-194 item 3)
       NOW_ANCHOR,
     );
     // One synthetic row an hour short of 24 hours, so a 24 hour crossing is on the strip.
-    // Item 76: someone still waiting in an ED, as only they pass 24 hours in ED.
-    const inEd = rows.find((row) => isWaitingInEd(row.movement))!;
-    const nearly = { ...inEd, waited: OVER_24H - 60, dueIn: undefined };
+    const nearly = { ...rows[0]!, waited: OVER_24H - 60, dueIn: undefined };
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <NextCrossings rows={[nearly]} now={NOW_ANCHOR} selectedId={null} onPick={() => {}} />

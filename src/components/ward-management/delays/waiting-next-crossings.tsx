@@ -15,7 +15,6 @@ import { Clock8, FileClock, Hourglass } from "lucide-react";
 
 import { formatInstantWithDay, type Instant, splitDuration } from "@/components/ward-management/ward-clock";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
-import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { StatusGlyph } from "@/components/wf";
 import { H24, H8, OVER_24H, OVER_8H, RUNWAY_WINDOW, type BoardRow } from "./delays-board-model";
@@ -37,12 +36,9 @@ const LIMIT = 8;
 function nextCrossings(rows: readonly BoardRow[], window = RUNWAY_WINDOW): Crossing[] {
   const out: Crossing[] = [];
   for (const row of rows) {
-    // BUGFIX (item 76): the 8h and 24h marks are time in ED, so only people still waiting in an ED
-    // pass them, as the hero's "over 8h in ED" counts. A form's typed time counts for everyone.
-    const inEd = isWaitingInEd(row.movement);
-    if (inEd && row.waited < OVER_8H && OVER_8H - row.waited <= window)
+    if (row.waited < OVER_8H && OVER_8H - row.waited <= window)
       out.push({ key: `${row.movement.id}-8`, row, at: OVER_8H - row.waited, kind: "8h" });
-    if (inEd && row.waited < OVER_24H && OVER_24H - row.waited <= window)
+    if (row.waited < OVER_24H && OVER_24H - row.waited <= window)
       out.push({ key: `${row.movement.id}-24`, row, at: OVER_24H - row.waited, kind: "24h" });
     if (row.dueIn !== undefined && row.dueIn > 0 && row.dueIn <= window && row.movement.legalForm)
       out.push({ key: `${row.movement.id}-form`, row, at: row.dueIn, kind: "form" });

@@ -220,9 +220,7 @@ export function ownerTiles(rows: readonly BoardRow[]): OwnerTile[] {
   return BOARD_OWNERS.map(({ id, name }) => {
     const mine = rows.filter((row) => row.owner === id);
     const severe = mine.filter((row) => row.severe).length;
-    // BUGFIX (item 76): "over 8h" on a tile counts what the hero's "over 8h in ED" counts, so a person
-    // already in transit is not counted on the Transport tile and left out of the figure that filters.
-    const over8 = mine.filter(isOver8hInEd).length;
+    const over8 = mine.filter((row) => row.waited >= OVER_8H).length;
     const sub =
       id === "yours"
         ? { tone: "danger" as const, count: severe, text: "form due or past its time" }
@@ -320,11 +318,6 @@ export function isOver8hInEd(row: BoardRow): boolean {
   return isWaitingInEd(row.movement) && row.waited >= OVER_8H;
 }
 
-/** Item 76: people still in an ED and under 8h, the next to pass it first (the hero's "next" chip). */
-export function under8hInEd(rows: readonly BoardRow[]): BoardRow[] {
-  return rows.filter((row) => isWaitingInEd(row.movement) && row.waited < OVER_8H).sort((x, y) => y.waited - x.waited);
-}
-
 function rowMatchesFilters(
   row: BoardRow,
   filters: BoardFilters,
@@ -394,10 +387,8 @@ export function runwayBins(rows: readonly BoardRow[]): RunwayBin[] {
   return Array.from({ length: RUNWAY_BINS }, (_, index) => {
     const from = index * CHART_BIN_MINUTES;
     const to = from + CHART_BIN_MINUTES;
-    // BUGFIX (item 76): only someone still waiting in an ED can pass 8h or 24h in ED, as the hero's
-    // "over 8h in ED" and "over 24h" count; a person in transit keeps the clock but leaves the ED.
     const crosses = (limit: number) => (row: BoardRow) =>
-      isWaitingInEd(row.movement) && row.waited < limit && row.waited + to >= limit && row.waited + from < limit;
+      row.waited < limit && row.waited + to >= limit && row.waited + from < limit;
     const cross8 = rows.filter(crosses(OVER_8H));
     const cross24 = rows.filter(crosses(OVER_24H));
     const formDue = rows.filter((row) => row.dueIn !== undefined && row.dueIn > from && row.dueIn <= to);
@@ -408,7 +399,7 @@ export function runwayBins(rows: readonly BoardRow[]): RunwayBin[] {
 
 /** Over 8h now, then after each bin if nobody leaves. */
 export function projectedOver8(rows: readonly BoardRow[], bins: readonly RunwayBin[]): number[] {
-  let running = rows.filter(isOver8hInEd).length;
+  let running = rows.filter((row) => row.waited >= OVER_8H).length;
   const out = [running];
   for (const bin of bins) {
     running += bin.cross8.length;
