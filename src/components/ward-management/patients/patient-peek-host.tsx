@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { usePathname } from "next/navigation";
+import { DeclineAskWardsPrompt } from "./decline-ask-wards-prompt";
 import { onPatientPeek } from "@/components/ward-management/shell/patient-peek-bus";
 
 const PatientPeekSheet = dynamic(
@@ -26,6 +27,14 @@ export function PatientPeekHost() {
     pathRef.current = pathname;
   }, [pathname]);
   useEffect(() => onPatientPeek(({ movementId }) => setPeek({ movementId, path: pathRef.current })), []);
-  if (peek === null || peek.path !== pathname) return null;
-  return <PatientPeekSheet key={peek.movementId} movementId={peek.movementId} onClose={() => setPeek(null)} />;
+  const sheet =
+    peek === null || peek.path !== pathname ? null : (
+      <PatientPeekSheet key={peek.movementId} movementId={peek.movementId} onClose={() => setPeek(null)} />
+    );
+  return (
+    <>
+      <DeclineAskWardsPrompt />
+      {sheet}
+    </>
+  );
 }

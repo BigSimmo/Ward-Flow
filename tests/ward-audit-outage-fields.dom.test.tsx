@@ -90,10 +90,9 @@ describe("unresolved values under the real shared outage parent", () => {
       await user.type(input, "13:00");
       expect(input).toHaveValue("12:00");
       if (kind === "date") {
-        const day = screen.getByTestId("ward-drawer-discharge-day");
-        const before = day.textContent;
-        await user.click(screen.getByRole("button", { name: "Increase discharge day" }));
-        expect(day.textContent).toBe(before);
+        const today = screen.getByRole("button", { name: /^Today/ });
+        await user.click(screen.getByRole("button", { name: /^Tomorrow/ }));
+        expect(today).toHaveAttribute("aria-pressed", "true");
       } else {
         expect(
           within(screen.getByTestId("ward-observation-level"))

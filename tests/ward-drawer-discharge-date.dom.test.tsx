@@ -73,8 +73,8 @@ describe("the ward sets the discharge date from the bed drawer (WT-16)", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Leaving" }));
     fireEvent.click(screen.getAllByTestId("ward-drawer-discharge-date-open")[0]);
     const form = screen.getByTestId("ward-drawer-discharge-date");
-    // WH1: the day is a kit stepper, one press on from Today.
-    fireEvent.click(within(form).getByRole("button", { name: "Increase discharge day" }));
+    // Item 7: the day is three quick picks; Tomorrow is one press.
+    fireEvent.click(within(form).getByRole("button", { name: /^Tomorrow/ }));
     fireEvent.change(within(form).getByLabelText("Expected discharge time"), { target: { value: "10:00" } });
     fireEvent.click(within(form).getByRole("button", { name: "Save date" }));
     const tomorrowTen = Math.floor(NOW_ANCHOR / MINUTES_PER_DAY) * MINUTES_PER_DAY + MINUTES_PER_DAY + 600;
@@ -85,7 +85,8 @@ describe("the ward sets the discharge date from the bed drawer (WT-16)", () => {
     // Form-friction 63: changing a recorded date opens on that day and time, and Save waits for a change.
     fireEvent.click(screen.getAllByTestId("ward-drawer-discharge-date-open")[0]);
     const again = screen.getByTestId("ward-drawer-discharge-date");
-    expect(within(again).getByRole("spinbutton", { name: "Discharge day" })).toHaveAttribute("aria-valuenow", "1");
+    expect(within(again).getByRole("button", { name: /^Tomorrow/ })).toHaveAttribute("aria-pressed", "true");
+    expect(within(again).getByRole("button", { name: /^Today/ })).toHaveAttribute("aria-pressed", "false");
     expect(within(again).getByLabelText("Expected discharge time")).toHaveValue("10:00");
     // Kit rule: unavailable with a reason (aria-disabled), never a bare native disabled.
     expect(within(again).getByRole("button", { name: "Save date" })).toHaveAttribute("aria-disabled", "true");

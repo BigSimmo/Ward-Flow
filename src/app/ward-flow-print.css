@@ -1038,3 +1038,84 @@
     display: none !important;
   }
 }
+
+/* ---------- Waiting and Referrals lists (item 65, 18 Dec 2026) ----------
+   Paper only, no new buttons: the person prints the page with the browser. A4 is narrower than the
+   phone breakpoint, so the Referrals queue printed as phone cards; it now prints as its table, one
+   line a person, headings repeated on every page, rows kept whole, and the action column (buttons
+   are never printed) left off. Waiting keeps its stacked rows, kept whole across pages, with sideways
+   scrolling, sticky headings and the focus ring taken off. */
+@media print {
+  [data-testid="ward-referral-board-queued-table"] {
+    display: block !important;
+    overflow: visible !important;
+    container-type: normal;
+  }
+
+  [data-testid="ward-referral-board-queued-cards"] {
+    display: none !important;
+  }
+
+  [data-testid="ward-referral-board-screen"] table,
+  [data-testid="ward-delays-page"] table {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: auto !important;
+    border-collapse: collapse !important;
+    font-size: 8.5pt !important;
+  }
+
+  [data-testid="ward-referral-board-screen"] table col {
+    width: auto !important;
+  }
+
+  [data-testid="ward-referral-board-screen"] table thead,
+  [data-testid="ward-delays-page"] table thead {
+    display: table-header-group;
+  }
+
+  [data-testid="ward-referral-board-screen"] table th,
+  [data-testid="ward-delays-page"] table th {
+    position: static !important;
+    background: none !important;
+    font-size: 7pt !important;
+    border-bottom: 1pt solid var(--wf-print-ink) !important;
+  }
+
+  [data-testid="ward-referral-board-screen"] table th,
+  [data-testid="ward-referral-board-screen"] table td {
+    height: auto !important;
+    padding: 0.7mm 1.5mm !important;
+    vertical-align: baseline !important;
+    line-height: 1.3 !important;
+  }
+
+  [data-testid="ward-referral-board-screen"] table td {
+    border-bottom: 0.5pt solid var(--wf-print-line) !important;
+  }
+
+  [data-testid="ward-referral-board-screen"] table tr,
+  [data-testid="ward-delays-page"] table tr,
+  [data-testid="ward-delays-page"] table .r {
+    break-inside: avoid;
+  }
+
+  [data-testid="ward-referral-board-queued-table"] table thead th:last-child:not(:first-child):has(> .sr-only),
+  [data-testid="ward-referral-board-queued-table"]
+    table:has(thead th:last-child > .sr-only)
+    td:last-child:not(:first-child) {
+    display: none !important;
+  }
+
+  [data-testid="ward-referral-board-screen"] [tabindex],
+  [data-testid="ward-delays-page"] [tabindex] {
+    outline: none !important;
+  }
+
+  [data-testid="ward-delays-page"] [data-ward-primitive="table"],
+  [data-testid="ward-delays-page"] [data-overflowing] {
+    overflow: visible !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+}
