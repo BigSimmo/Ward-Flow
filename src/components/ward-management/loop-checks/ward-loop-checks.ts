@@ -1,3 +1,4 @@
+import { EXPECTED_BED_TIME_CHOICE_HOURS } from "@/components/ward-management/ward-operational-defaults";
 import type { PlannedAdmission } from "../ward-admissions";
 import type { Instant } from "../ward-clock";
 import type { WardFlowRole } from "../ward-flow-roles";
@@ -100,9 +101,6 @@ export function outstandingAcceptanceConditions(movement: Movement): AcceptanceC
 
 // ── 2b. The ward's expected bed time on an acceptance (item 119, Josh 14 Dec 2026) ─────────────
 
-/** How many whole clock hours ahead a ward may say "Bed from about". */
-export const EXPECTED_BED_TIME_MAX_HOURS = 12;
-
 /**
  * "Bed from about 2 pm": one optional time the accepting ward says on its acceptance. Recorded by
  * the ward, never worked out; nothing changes colour or moves when it passes.
@@ -129,7 +127,7 @@ export function currentExpectedBedTime(movement: Movement): ExpectedBedTime | un
 /** The whole clock hours a ward may pick, from the next hour on, up to the limit. */
 export function expectedBedTimeChoices(now: Instant): Instant[] {
   const first = Math.floor(now / 60) * 60 + 60;
-  return Array.from({ length: EXPECTED_BED_TIME_MAX_HOURS }, (_, index) => first + index * 60);
+  return Array.from({ length: EXPECTED_BED_TIME_CHOICE_HOURS }, (_, index) => first + index * 60);
 }
 
 // ── 3. Review dates for temporary restrictions ──────────────────────────────────────────────────

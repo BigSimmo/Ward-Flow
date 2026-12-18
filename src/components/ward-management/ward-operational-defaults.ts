@@ -79,6 +79,10 @@ export const DONE_PAUSE_MS = 1000;
 export const ED_TREND_SPAN_MINUTES = 12 * MINUTES_PER_HOUR;
 export const ED_TREND_STEP_MINUTES = 2 * MINUTES_PER_HOUR;
 
+/** Item 119: how many whole clock hours ahead the "Bed from about" list offers. A display setting
+ *  for the pick list, not a clinical or legal limit: nothing flags, colours or moves from it. */
+export const EXPECTED_BED_TIME_CHOICE_HOURS = 12;
+
 /** Minutes past the estimated arrival before a screen names a person as late. */
 export const LATE_ARRIVAL_GRACE_MINUTES = CLINICAL_VALUES.lateArrivalGrace.value;
 

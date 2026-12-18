@@ -55,6 +55,8 @@ const SYNTHETIC_DATA_FILES: Readonly<Record<string, string>> = {
     "synthetic sample working day: the invented 08:00 to 17:00 window the sample builders share (A16-20)",
   "shell/ward-access-admin-store.ts": "synthetic access requests made a few hours before the demo clock",
   "live-build/ward-no-demo-data.ts": "the demo clock anchor (10:42), a made-up time",
+  "ward-new-records-demo.ts":
+    "synthetic demo overlay for the 18 Dec 2026 new records: an invented 2 pm bed time on a made-up acceptance",
 };
 
 /** Expressions allowed in any file, each with its reason. No count: they are unit facts or field bounds. */
