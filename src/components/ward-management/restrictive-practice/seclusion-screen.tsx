@@ -728,7 +728,7 @@ function EpisodeRow({
             }}
             data-testid="seclusion-episode-end"
           >
-            Save
+            Save end time
           </Button>
           {time.refusal ? (
             <div className={styles.formReason}>

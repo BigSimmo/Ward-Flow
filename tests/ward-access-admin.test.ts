@@ -37,6 +37,7 @@ import {
   localApprove,
   localDecide,
   localGrant,
+  localReopen,
   localRequest,
   localRevoke,
   readLocalAccessAdmin,
@@ -367,5 +368,28 @@ describe("the local demo access admin", () => {
     expect(localRequest({ actorId: "demo-staff-h", access: fshWard, now, places })).toBe(
       "You have already asked. An access admin will answer it.",
     );
+  });
+
+  it("undoes an answer only for the desk that answered, and never leaves two open requests", () => {
+    const [first, second] = readLocalAccessAdmin(now).requests;
+    const input = { expiresAt: now + 1440, now, places };
+    const other = { access: statewideAdmin, actorId: "demo-other-admin" };
+    const nurse = { access: fshWard, actorId: "demo-staff-h" };
+    expect(localDecide(desk, first.id, "approved", input)).toBeNull();
+    expect(localReopen(other, first.id, { now, places })).toBe("Only the desk that approved this can undo it.");
+    expect(localReopen(nurse, first.id, { now, places })).toBe("Granting and removing roles is not part of your role.");
+    expect(readLocalAccessAdmin(now).requests.find((r) => r.id === first.id)?.decision).toBe("approved");
+    expect(localReopen(desk, first.id, { now, places })).toBeNull();
+    expect(readLocalAccessAdmin(now).memberships.find((m) => m.actorId === first.actorId)?.revokedAt).toBe(now);
+    expect(readLocalAccessAdmin(now).requests.find((r) => r.id === first.id)?.decision).toBeNull();
+    // A declined request: the person asks again, so the Undo is refused rather than opening a second one.
+    expect(localDecide(desk, second.id, "declined", input)).toBeNull();
+    expect(localRequest({ actorId: second.actorId, access: second.access, now, places })).toBeNull();
+    expect(localReopen(desk, second.id, { now, places })).toBe(
+      "That person has asked again. Answer the new request instead.",
+    );
+    expect(
+      readLocalAccessAdmin(now).requests.filter((r) => r.actorId === second.actorId && r.decision === null),
+    ).toHaveLength(1);
   });
 });

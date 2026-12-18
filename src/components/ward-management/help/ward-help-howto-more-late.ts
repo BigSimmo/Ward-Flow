@@ -1113,7 +1113,7 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
     title: "Record the end of seclusion or restraint",
     keywords: "end seclusion restraint finished stop record end time",
     answer:
-      "Open Seclusion and restraint. Under In use now, press Record end on the live episode, type the time it ended and press Save. The episode then leaves In use now.",
+      "Open Seclusion and restraint. Under In use now, press Record end on the live episode, type the time it ended and press Save end time. The episode then leaves In use now.",
     desks: ["ward", "coordinator"],
     acts: ["RECORD_RESTRICTIVE_PRACTICE_END"],
     go: "seclusion",

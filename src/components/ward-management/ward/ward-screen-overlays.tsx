@@ -11,6 +11,7 @@ import { reviewAtFrom } from "../ward-closure-choice";
 import { admissionCriteriaEligibility } from "@/components/ward-management/ward-flow-reducer";
 import { useWardCommandCompletion, wardCommandFailure } from "./use-ward-command-completion";
 import { useUndoableStep } from "../use-undoable-step";
+import { returnFromLeaveUndo } from "../use-stay-step-undo";
 import { bedLabel, wardClosureReasonLabel, type WardClosureReason } from "../ward-bed-closure-reason";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 import { WardBedDossierDrawer } from "./ward-screen-lazy";
@@ -340,10 +341,13 @@ export function WardScreenBedDrawer({
                 ? (admissionId, who) => {
                     const held = leaveBeds.find((bed) => bed.admissionId === admissionId);
                     if (!held) return;
-                    recordFeedback(
-                      () => raise("END_LEAVE_BED", { leaveBedId: held.id, actingUnitId: unitId }),
-                      `Return recorded for ${who}.`,
-                    );
+                    // D-421 (as the patient page does): a return tapped by mistake comes back from its toast.
+                    runBedRecorded(() => raise("END_LEAVE_BED", { leaveBedId: held.id, actingUnitId: unitId }), {
+                      success: "Returned from leave",
+                      who,
+                      undo: (at) => returnFromLeaveUndo(bedClosureRole, at, held),
+                      undone: "Undone: Back on leave",
+                    });
                   }
                 : undefined
             }

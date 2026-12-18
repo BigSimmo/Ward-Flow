@@ -100,7 +100,8 @@ import { sendStepsInOrder } from "@/components/ward-management/coordinator/send-
 import { useWardFormSave } from "../use-ward-form-save";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
-import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
+import { patientIdentityLine, resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
+import { ReleaseCancelControls } from "@/components/ward-management/ward-release-cancel-controls";
 import { urgencyTierLabel, waitFactors } from "@/components/ward-management/ward-priority";
 import { referenceDistance } from "@/components/ward-management/reference/ward-reference-distances";
 import { CandidateFit, CandidateItem } from "@/components/ward-management/coordinator/shortlist-candidate-fit";
@@ -2499,6 +2500,18 @@ export function ShortlistPanel({
             </form>
           ) : null}
         </section>
+
+        {/* 154: the Release and Cancel controls, one set of reason chips, shown only while the engine would take them. */}
+        <div data-testid="ward-shortlist-release-cancel">
+          <ReleaseCancelControls
+            movement={movement}
+            dispatch={dispatch}
+            rejections={flowRejections}
+            now={now}
+            patientName={patientIdentity.formalName}
+            identityLine={patientIdentityLine(patientIdentity)}
+          />
+        </div>
       </details>
 
       {/* Whole-branch review I2 (spec §11): moved into Phase 3 from Phase 4 on the reasoning

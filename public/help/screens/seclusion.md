@@ -19,7 +19,7 @@ An operational view of seclusion rooms, seclusion and restraint in use, and inci
 
 - Record seclusion, restraint or an incident. Open Forms, then Seclusion and restraint. Start seclusion or restraint: find the patient, choose what is in use, type the time, then Record start. Record end on its row when it finishes. Record incident: choose the ward, the kind and the time.
 - Mark the seclusion room available or out of service. Open Seclusion and choose the ward. Under Seclusion room, press Mark available or Mark out of service, then confirm. Everyone sees the status, and when it was last marked, until it is marked again.
-- Record the end of seclusion or restraint. Open Seclusion and restraint. Under In use now, press Record end on the live episode, type the time it ended and press Save. The episode then leaves In use now.
+- Record the end of seclusion or restraint. Open Seclusion and restraint. Under In use now, press Record end on the live episode, type the time it ended and press Save end time. The episode then leaves In use now.
 
 In BedChart, open Help and choose Show me around this screen to see each part lit in turn.
 

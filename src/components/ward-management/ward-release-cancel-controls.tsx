@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 
-import { buttonClass } from "@/components/wf";
+import { Button, buttonClass } from "@/components/wf";
 import { useUndoableStep, type UndoableStepOptions } from "@/components/ward-management/use-undoable-step";
 import {
   CANCEL_TRANSPORT_REASONS,
@@ -29,9 +29,12 @@ export function ReleaseCancelControls({
   rejections,
   now,
   patientName,
+  identityLine,
 }: {
   movement: Movement;
   patientName: string;
+  /** CT-19: "Name · UMRN" as `patientIdentityLine` writes it (a hidden-identity desk gets its own words). */
+  identityLine?: string;
 } & Pick<UndoableStepOptions, "dispatch" | "rejections" | "now">) {
   const routeRole = useRouteRole();
   const gate = useRoleGate();
@@ -39,14 +42,16 @@ export function ReleaseCancelControls({
   const { run } = useUndoableStep({ dispatch, rejections, now, routeRole });
   const [open, setOpen] = useState<Which | null>(null);
   const chipsId = useId();
+  const whoId = useId();
   const transport = movement.transport;
   const activeTransport = transport !== undefined && transport.cancelledAt === undefined;
-  const canRelease = movement.stage === "pulled" && !activeTransport && !movement.closure;
+  const releasable = movement.stage === "pulled" && !movement.closure;
+  const canRelease = releasable && !activeTransport;
   const canCancel =
     activeTransport && transport.collectedAt === undefined && transport.arrivedAt === undefined && !movement.closure;
   const releaseGate = gate("RELEASE_PULL", movement.id);
   const cancelGate = gate("CANCEL_TRANSPORT", movement.id);
-  if (!canRelease && !canCancel) return null;
+  if (!releasable && !canCancel) return null;
 
   const toggle = (which: Which, allowed: boolean) => () => {
     if (allowed) setOpen((current) => (current === which ? null : which));
@@ -113,6 +118,15 @@ export function ReleaseCancelControls({
           </button>
           {releaseGate.note}
         </>
+      ) : releasable ? (
+        <Button
+          variant="sec"
+          size="sm"
+          data-testid="ward-release-bed-open"
+          disabledReason="Cancel the active transport booking first"
+        >
+          Release bed
+        </Button>
       ) : null}
       {canCancel ? (
         <>
@@ -130,9 +144,15 @@ export function ReleaseCancelControls({
           {cancelGate.note}
         </>
       ) : null}
+      {open !== null && identityLine ? (
+        <p id={whoId} className={styles.note} data-testid="ward-release-cancel-who">
+          For {identityLine}
+        </p>
+      ) : null}
       {open !== null ? (
         <div
           id={chipsId}
+          aria-describedby={identityLine ? whoId : undefined}
           className={styles.chips}
           role="group"
           aria-label={open === "release" ? "Why the bed is released" : "Why the transport is cancelled"}

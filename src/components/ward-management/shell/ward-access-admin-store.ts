@@ -264,20 +264,24 @@ export function localReopen(
   const state = current(input.now);
   const request = state.requests.find((candidate) => candidate.id === id && candidate.decision !== null);
   if (!request) return "That request is not answered.";
+  if (!managesAccess(desk.access)) return "Granting and removing roles is not part of your role.";
+  // Never two open requests for one person: a newer request already waits for an answer.
+  if (state.requests.some((other) => other.actorId === request.actorId && other.decision === null))
+    return "That person has asked again. Answer the new request instead.";
   let memberships = state.memberships;
   if (request.decision === "approved") {
-    const given = [...state.memberships]
-      .reverse()
-      .find(
-        (membership) =>
-          membership.actorId === request.actorId &&
-          membership.kind === "role" &&
-          membership.revokedAt === null &&
-          membership.grantedBy === desk.actorId &&
-          membership.access.role === request.access.role &&
-          scopeWithinScope(membership.access.scope, request.access.scope, input.places) &&
-          scopeWithinScope(request.access.scope, membership.access.scope, input.places),
-      );
+    const matching = [...state.memberships].reverse().find(
+      (membership) =>
+        membership.actorId === request.actorId &&
+        membership.kind === "role" &&
+        membership.revokedAt === null &&
+        membership.access.role === request.access.role &&
+        // The same place exactly: `scopeWithinScope` is false both ways for a team or ward scope.
+        JSON.stringify(membership.access.scope) === JSON.stringify(request.access.scope),
+    );
+    // Only the desk that answered can undo it: another desk's grant is theirs to take back.
+    if (matching && matching.grantedBy !== desk.actorId) return "Only the desk that approved this can undo it.";
+    const given = matching;
     if (given) {
       const refusal = revokeRefusal({
         remover: desk.access,

@@ -321,8 +321,8 @@ choose **Paper copy sighted** and press **Mark moving, record reason**.
 
 **Screen:** still Keira's page, **Destination and placement** panel.
 
-**Do:** press **Confirm arrival · receiving ward**. A check, "Record arrival at the ward?", names Dabakarn, shows her name,
-UMRN, date of birth and where she is coming from, to check against her wristband. Press **Record arrival**.
+**Do:** press **Confirm arrival · receiving ward**. A check, "Check in at the ward?", names Dabakarn, shows her name,
+UMRN, date of birth and where she is coming from, to check against her wristband. Press **Record check-in**.
 Press **Esc**, and point to "Arrived · transfer complete" on her page.
 
 **Say:**
@@ -594,7 +594,7 @@ Things that happen without a wrong press:
 | 2   | All EDs, Enter (RPH ED)                          | Pellingworth, Keira; Esc; Home, Later today, Pellingworth, Keira; Placement steps                                                                                   |
 | 3   | Referrals, Coldharbour, Cyril (Place tab)        | Scroll to the groups; choose a ward under Fits, bed ready (do not accept); Esc; browser Back; Pull the bed, Pull the bed; Esc                                       |
 | 4   | Keira's page                                     | Record clearance; Record booking; Mark ready to move; X on both messages; Destination row; Provider accepted job, Vehicle en route, Mark moving · patient collected |
-| 5   | Destination and placement                        | Confirm arrival · receiving ward, Record arrival; Esc; More, All wards, Open Dabakarn                                                                               |
+| 5   | Destination and placement                        | Confirm arrival · receiving ward, Record check-in; Esc; More, All wards, Open Dabakarn                                                                              |
 | 6   | Graylands Adult Secure; More, Legal forms; clock | Loxbury, Saoirse, Esc; Seclusion tab; Board time, Demo clock                                                                                                        |
 | -   | Home                                             | -                                                                                                                                                                   |
 

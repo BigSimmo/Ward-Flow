@@ -1001,6 +1001,7 @@ export function PatientTransitOperations({
               rejections={rejections}
               now={now}
               patientName={patientName}
+              identityLine={identity}
             />
           )}
           {/* The booked provider, CAD number, quoted ETA and escort show once, in the Transport block

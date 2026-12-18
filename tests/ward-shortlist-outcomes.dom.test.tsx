@@ -53,6 +53,29 @@ function pending() {
   return { promise, finish };
 }
 describe("shortlist confirmed outcomes", () => {
+  it("keeps blocked Release focusable and explained, and offers Cancel transport, in the Home drawer panel", async () => {
+    const user = userEvent.setup();
+    const base = state.movements.find((row) => row.stage === "pulled")!;
+    const dispatch = vi.fn<() => Promise<WardCommandOutcome>>();
+    setDeskRole("coordinator");
+    panel({ ...base, transport: { ...activeBooking() } }, dispatch);
+    const release = screen.getByTestId("ward-release-bed-open");
+    expect(release).toHaveAttribute("aria-disabled", "true");
+    expect(release).toHaveAccessibleDescription("Cancel the active transport booking first");
+    release.focus();
+    expect(release).toHaveFocus();
+    await user.tab();
+    expect(screen.getByTestId("ward-cancel-transport-open")).toHaveFocus();
+    await user.click(release);
+    expect(screen.queryByTestId("ward-release-cancel-reasons")).not.toBeInTheDocument();
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+  it("mounts Release bed for a pulled movement with no transport in the panel", () => {
+    const base = state.movements.find((row) => row.stage === "pulled" && row.transport === undefined)!;
+    setDeskRole("coordinator");
+    panel(base, vi.fn<() => Promise<WardCommandOutcome>>());
+    expect(screen.getByTestId("ward-release-bed-open")).not.toHaveAttribute("aria-disabled", "true");
+  });
   it.each(["accepted", "refused"] as const)("reports only the confirmed escalation %s", async (status) => {
     const result = pending();
     const dispatch = vi.fn(() => result.promise);

@@ -93,7 +93,7 @@ test.describe("@mockup seclusion and restraint record", () => {
     await episode.getByTestId("seclusion-end-open").click();
     const end = page.getByTestId("seclusion-end-dialog");
     await expect(end).toBeVisible();
-    const save = end.getByRole("button", { name: "Save" });
+    const save = end.getByRole("button", { name: "Save end time" });
     await expect(save).toHaveAttribute("aria-disabled", "true");
     await end.getByTestId("seclusion-end-time").fill(fiveMinutesBefore(startedAt));
     await expect(save).toHaveAttribute("aria-disabled", "true");

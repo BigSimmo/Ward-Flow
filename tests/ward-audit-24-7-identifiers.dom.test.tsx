@@ -118,6 +118,7 @@ describe("release and cancel controls name the patient on the toast (CT-19, 154)
   );
 
   function Live({ movementId, patientName }: { movementId: string; patientName: string }) {
+    const identityLine = patientName;
     const { movements, now, dispatch, rejections } = useWardFlow();
     return (
       <ReleaseCancelControls
@@ -125,7 +126,8 @@ describe("release and cancel controls name the patient on the toast (CT-19, 154)
         dispatch={dispatch}
         rejections={rejections}
         now={now}
-        patientName={patientName}
+        patientName="Synthetic Patient"
+        identityLine={identityLine}
       />
     );
   }
@@ -145,17 +147,24 @@ describe("release and cancel controls name the patient on the toast (CT-19, 154)
     expect(pulled, "the seed must hold a pulled bed with no transport").toBeDefined();
     controls(pulled!, "Synthetic Patient · UM000001");
     fireEvent.click(screen.getByTestId("ward-release-bed-open"));
+    // CT-19: the name and UMRN sit beside the commit choices BEFORE anything is committed.
+    const who = screen.getByTestId("ward-release-cancel-who");
+    expect(who.textContent).toBe("For Synthetic Patient · UM000001");
+    expect(screen.getByRole("group", { name: "Why the bed is released" })).toHaveAccessibleDescription(
+      who.textContent!,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Pull made in error" }));
-    expect(screen.getByRole("status")).toHaveTextContent("Synthetic Patient · UM000001");
+    expect(screen.getByRole("status")).toHaveTextContent("Synthetic Patient");
   });
 
   it("Cancel transport records on one reason tap and the toast names the patient", () => {
     expect(booked, "the seed must hold a booked transport").toBeDefined();
     controls(booked!, "Synthetic Patient · UM000001");
     fireEvent.click(screen.getByTestId("ward-cancel-transport-open"));
+    expect(screen.getByTestId("ward-release-cancel-who").textContent).toBe("For Synthetic Patient · UM000001");
     const group = screen.getByRole("group", { name: "Why the transport is cancelled" });
     fireEvent.click(within(group).getAllByRole("button")[0]!);
-    expect(screen.getByRole("status")).toHaveTextContent("Synthetic Patient · UM000001");
+    expect(screen.getByRole("status")).toHaveTextContent("Synthetic Patient");
   });
 });
 
