@@ -290,8 +290,7 @@ export function WardBarServiceSelector({
             onClick={() => selectService(null)}
           >
             {/* shell-23 (13 Oct 2026): one word. The header says Statewide, so the option does too. */}
-            <span className={styles.serviceName}>Statewide</span>
-            <ServiceWaitingCount count={allWaitingCount} />
+            <span className={styles.serviceName}>Statewide</span> <ServiceWaitingCount count={allWaitingCount} />
             <Check className={styles.serviceCheck} aria-hidden="true" data-visible={service === null} />
           </button>
           <p className={styles.serviceGroupLabel} aria-hidden="true">
@@ -305,7 +304,7 @@ export function WardBarServiceSelector({
               aria-pressed={service === candidate}
               onClick={() => selectService(candidate)}
             >
-              <span className={styles.serviceName}>{candidate}</span>
+              <span className={styles.serviceName}>{candidate}</span>{" "}
               <ServiceWaitingCount count={waiting.byService.get(candidate) ?? 0} />
               <Check className={styles.serviceCheck} aria-hidden="true" data-visible={service === candidate} />
             </button>

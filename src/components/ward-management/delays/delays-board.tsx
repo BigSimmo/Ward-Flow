@@ -708,11 +708,10 @@ export function DelaysBoard({
   /** Up, down, Home and End move between the people in the table. */
   const onListKey = (event: React.KeyboardEvent<HTMLElement>) => {
     if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
-    const current = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-testid^="delays-select-"]');
+    const rowLink = '[data-testid^="delays-select-"]';
+    const current = (event.target as HTMLElement).closest<HTMLElement>(rowLink);
     if (current === null) return;
-    const buttons = Array.from(
-      event.currentTarget.querySelectorAll<HTMLButtonElement>('button[data-testid^="delays-select-"]'),
-    );
+    const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(rowLink));
     const index = buttons.indexOf(current);
     const next =
       event.key === "Home"
@@ -1418,9 +1417,14 @@ export function DelaysBoard({
                 {/* Audit four item 54: the head says "Waiting"; the hero already gives the in ED and in
                     transit counts, so a count shows here only when the list is narrowed. */}
                 {shown.length === rows.length ? null : (
-                  <span className={styles.meta} data-testid="delays-shown-count">
-                    {`${shown.length} of ${rows.length}`}
-                  </span>
+                  <>
+                    <span className={styles.meta} data-testid="delays-shown-count">
+                      {`${shown.length} of ${rows.length}`}
+                    </span>
+                    {/* Item 193 (D-420): the hero's "in ED" figure counts only people waiting in an ED;
+                        this counts everyone on the list, so the two read as different measures. */}
+                    <span className={styles.meta}>on this list, all waiting</span>
+                  </>
                 )}
                 {/* R-HOME-15: what the total is made of, in a tip, not a line of words. The tier key and
                     the wait bar's key moved in here too, so the table starts with its people. */}
