@@ -38,7 +38,7 @@ function isoPlusDays(iso: string, days: number): string {
   return moved.toISOString().slice(0, 10);
 }
 
-/** Recorded hearings dated today up to six days on, earliest first; a passed one with no outcome still shows today. */
+/** Recorded hearings dated today up to six days on, earliest first. A date before today is left out, outcome or not. */
 export function hearingsThisWeek(patients: readonly Patient[], todayIso: string): WeekHearing[] {
   const last = isoPlusDays(todayIso, WEEK_DAYS - 1);
   return patients

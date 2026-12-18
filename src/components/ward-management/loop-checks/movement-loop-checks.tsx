@@ -369,6 +369,8 @@ function ExpectedBedTimeRow({
   const [choice, setChoice] = useState("");
   const said = currentExpectedBedTime(movement);
   const choices = expectedBedTimeChoices(now);
+  // A pick that has dropped off the list (the hour rolled over) is cleared, never kept hidden.
+  const picked = choice !== "" && choices.includes(Number(choice)) ? choice : "";
   return (
     <div className={styles.expected} data-testid="acceptance-expected-bed-time">
       {said ? (
@@ -381,7 +383,7 @@ function ExpectedBedTimeRow({
           <Field label={said ? "Change bed from about" : "Bed from about (optional)"}>
             <Select
               disabled={save.pending}
-              value={choice}
+              value={picked}
               onChange={(event) => setChoice(event.target.value)}
               data-testid="acceptance-expected-bed-time-choice"
             >
@@ -397,16 +399,16 @@ function ExpectedBedTimeRow({
             <Button
               size="sm"
               variant="sec"
-              aria-disabled={choice === "" || save.pending ? "true" : undefined}
+              aria-disabled={picked === "" || save.pending ? "true" : undefined}
               data-testid="acceptance-expected-bed-time-save"
               onClick={() => {
-                if (choice === "" || save.pending) return;
+                if (picked === "" || save.pending) return;
                 save.submit(
                   () =>
                     raise("RECORD_EXPECTED_BED_TIME", {
                       movementId: movement.id,
                       ...(actor.actingUnitId ? { actingUnitId: actor.actingUnitId } : {}),
-                      at: Number(choice),
+                      at: Number(picked),
                     }),
                   () => setChoice(""),
                 );

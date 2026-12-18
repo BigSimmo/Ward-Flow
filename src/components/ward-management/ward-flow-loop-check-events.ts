@@ -15,7 +15,7 @@ import {
   closureTransitionItems,
   closureTransitionMark,
   currentAcceptanceConditions,
-  expectedBedTimeChoices,
+  expectedBedTimeAllowed,
   isCancelledMove,
   type LoopCheckWardFlowEvent,
   type WardRestrictionReview,
@@ -146,7 +146,7 @@ export function reduceLoopCheckEvent(
       const refusal = movementWardRefusal(event, movement);
       if (refusal) return reject(state, event, refusal);
       // Item 119: a whole clock hour the ward picked, never a time worked out from anything else.
-      if (!expectedBedTimeChoices(event.now).includes(event.at)) {
+      if (!expectedBedTimeAllowed(event.at, event.now)) {
         return reject(state, event, "Choose the bed time from the listed hours");
       }
       accept(decision);

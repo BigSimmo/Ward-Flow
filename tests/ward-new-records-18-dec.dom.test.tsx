@@ -11,7 +11,10 @@ vi.mock("next/navigation", () => ({
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
 import { heldUpNetworkNamesShown } from "@/components/ward-management/discharges/discharge-held-up-network";
 import { hearingsThisWeek } from "@/components/ward-management/legal-forms/legal-forms-hearings-week";
-import { currentExpectedBedTime } from "@/components/ward-management/loop-checks/ward-loop-checks";
+import {
+  currentExpectedBedTime,
+  expectedBedTimeChoices,
+} from "@/components/ward-management/loop-checks/ward-loop-checks";
 import { expectedBedTimeLine } from "@/components/ward-management/loop-checks/ward-loop-checks-view";
 import { buildOnCallDirectory } from "@/components/ward-management/on-call/on-call-directory";
 import { ReferralOpenedLine } from "@/components/ward-management/referrals/referral-no-reply-flag";
@@ -197,6 +200,85 @@ describe("Item 116: Referred by", () => {
       `Waiting in ED, referred by: GP ${waiting.length}`,
     );
   });
+
+  const referredByEverywhere = (): WardFlowState => {
+    const seeded = seedWardFlowState();
+    return {
+      ...seeded,
+      movements: seeded.movements.map((movement) => ({ ...movement, referredBy: "police" }) as Movement),
+    };
+  };
+
+  it("a break glass grant on a ward desk does not bring it back", () => {
+    const state = referredByEverywhere();
+    const target = state.movements.find((movement) => movement.patientId)!;
+    const unitId = state.units.find(
+      (unit) => !target.referredUnitIds.includes(unit.id) && target.acceptedUnitId !== unit.id,
+    )!.id;
+    const scoped = scopeWardFlowState(
+      state,
+      { role: "ward", scope: { kind: "ward", unitIds: [unitId] } },
+      {
+        now: NOW,
+        places: wardPlaceLookup(state.units),
+        grants: [{ patientId: target.patientId!, until: NOW + 60 }],
+      },
+    );
+    const granted = scoped.state.movements.find((movement) => movement.id === target.id);
+    expect(granted, "the grant brings the movement in").toBeDefined();
+    expect(granted!.referredBy).toBeUndefined();
+  });
+
+  it("is kept for the coordinator and the ED, and dropped for bed manager and community desks", () => {
+    const state = referredByEverywhere();
+    const places = wardPlaceLookup(state.units);
+    const coordinator = scopeWardFlowState(
+      state,
+      { role: "coordinator", scope: { kind: "statewide" } },
+      { now: NOW, places },
+    ).state;
+    expect(coordinator.movements.every((movement) => movement.referredBy === "police")).toBe(true);
+    const edIds = [
+      ...new Set(state.movements.flatMap((movement) => (movement.originEdId ? [movement.originEdId] : []))),
+    ];
+    const edCopies = edIds.flatMap(
+      (edId) =>
+        scopeWardFlowState(state, { role: "ed", scope: { kind: "ed", edId } }, { now: NOW, places }).state.movements,
+    );
+    expect(edCopies.length).toBeGreaterThan(0);
+    expect(edCopies.every((movement) => movement.referredBy === "police")).toBe(true);
+
+    const siteCodes = [...new Set(state.units.map((unit) => unit.siteCode))];
+    const bedManagerCopies = siteCodes.flatMap(
+      (siteCode) =>
+        scopeWardFlowState(state, { role: "bed_manager", scope: { kind: "site", siteCode } }, { now: NOW, places })
+          .state.movements,
+    );
+    expect(bedManagerCopies.length).toBeGreaterThan(0);
+    expect(bedManagerCopies.some((movement) => movement.referredBy !== undefined)).toBe(false);
+
+    // A community team's own referral, with its movement: the team gets the movement whole.
+    const linked = state.movements.find(
+      (movement) =>
+        movement.referralId !== undefined && state.referrals.some((referral) => referral.id === movement.referralId),
+    )!;
+    const teamName = "Synthetic North";
+    const withTeam: WardFlowState = {
+      ...state,
+      referrals: state.referrals.map((referral) =>
+        referral.id === linked.referralId
+          ? ({ ...referral, source: "community", sendingTeamName: teamName } as Referral)
+          : referral,
+      ),
+    };
+    const communityCopies = scopeWardFlowState(
+      withTeam,
+      { role: "community", scope: { kind: "team", teamName } },
+      { now: NOW, places },
+    ).state.movements;
+    expect(communityCopies.length).toBeGreaterThan(0);
+    expect(communityCopies.some((movement) => movement.referredBy !== undefined)).toBe(false);
+  });
 });
 
 describe("Item 119: the ward's expected bed time", () => {
@@ -224,6 +306,77 @@ describe("Item 119: the ward's expected bed time", () => {
     expect(before).toMatch(/^Ward said about \d{1,2} (am|pm)/u);
     // No colour and no change of wording when the time passes: the same line, an hour after.
     expect(expectedBedTimeLine(said!, at + 60)).toBe(before);
+  });
+
+  it("still saves a time picked just before the hour rolled over, and refuses one off the clock hours", () => {
+    const seeded = seedWardFlowState();
+    const accepted = seeded.movements.find(
+      (movement) =>
+        movement.acceptedUnitId !== undefined && movement.closure === undefined && movement.stage !== "arrived",
+    )!;
+    const hour = Math.floor(NOW / 60) * 60;
+    // Picked at 10:59 (the first choice is 11:00), saved at 11:00 and stamped a minute later.
+    const picked = expectedBedTimeChoices(hour + 59)[0]!;
+    for (const savedAt of [hour + 60, hour + 61]) {
+      const after = wardFlowReducer(seeded, {
+        type: "RECORD_EXPECTED_BED_TIME",
+        role: "coordinator",
+        now: savedAt,
+        movementId: accepted.id,
+        at: picked,
+      });
+      expect(after.rejections.at(-1)?.reason ?? null).toBeNull();
+    }
+    for (const at of [hour - 60, hour + 90, hour + 60 * 48]) {
+      const refused = wardFlowReducer(seeded, {
+        type: "RECORD_EXPECTED_BED_TIME",
+        role: "coordinator",
+        now: NOW,
+        movementId: accepted.id,
+        at,
+      });
+      expect(refused.rejections.at(-1)?.reason).toBe("Choose the bed time from the listed hours");
+    }
+  });
+
+  it("another ward that was also asked never receives the accepting ward's bed time", () => {
+    const seeded = seedWardFlowState();
+    const accepted = seeded.movements.find(
+      (movement) =>
+        movement.acceptedUnitId !== undefined && movement.closure === undefined && movement.stage !== "arrived",
+    )!;
+    const other = seeded.units.find((unit) => unit.id !== accepted.acceptedUnitId)!;
+    const withTime = wardFlowReducer(seeded, {
+      type: "RECORD_EXPECTED_BED_TIME",
+      role: "coordinator",
+      now: NOW,
+      movementId: accepted.id,
+      at: expectedBedTimeChoices(NOW)[1]!,
+    });
+    const state: WardFlowState = {
+      ...withTime,
+      movements: withTime.movements.map((movement) =>
+        movement.id === accepted.id
+          ? { ...movement, referredUnitIds: [...new Set([...movement.referredUnitIds, other.id])] }
+          : movement,
+      ),
+    };
+    expect(state.movements.find((movement) => movement.id === accepted.id)?.expectedBedTime).toBeDefined();
+    const places = wardPlaceLookup(state.units);
+    const otherCopy = scopeWardFlowState(
+      state,
+      { role: "ward", scope: { kind: "ward", unitIds: [other.id] } },
+      { now: NOW, places },
+    ).state.movements.find((movement) => movement.id === accepted.id);
+    expect(otherCopy, "the asked ward still sees the request").toBeDefined();
+    expect(otherCopy!.acceptedUnitId).toBeUndefined();
+    expect(otherCopy!.expectedBedTime).toBeUndefined();
+    const ownCopy = scopeWardFlowState(
+      state,
+      { role: "ward", scope: { kind: "ward", unitIds: [accepted.acceptedUnitId!] } },
+      { now: NOW, places },
+    ).state.movements.find((movement) => movement.id === accepted.id);
+    expect(ownCopy?.expectedBedTime).toBeDefined();
   });
 });
 

@@ -130,6 +130,16 @@ export function expectedBedTimeChoices(now: Instant): Instant[] {
   return Array.from({ length: EXPECTED_BED_TIME_CHOICE_HOURS }, (_, index) => first + index * 60);
 }
 
+/**
+ * Can the ward save this bed time now? Any whole clock hour from the hour now running up to the
+ * last listed choice. The hour now running stays allowed so a time picked at 10:59 and saved at
+ * 11:00 (or stamped a little later by the shared server) is not refused.
+ */
+export function expectedBedTimeAllowed(at: Instant, now: Instant): boolean {
+  const hourNow = Math.floor(now / 60) * 60;
+  return Number.isInteger(at) && at % 60 === 0 && at >= hourNow && at <= hourNow + EXPECTED_BED_TIME_CHOICE_HOURS * 60;
+}
+
 // ── 3. Review dates for temporary restrictions ──────────────────────────────────────────────────
 
 export const WARD_RESTRICTION_KINDS = ["admissions_closure", "intake_constraints", "closed_bays"] as const;
