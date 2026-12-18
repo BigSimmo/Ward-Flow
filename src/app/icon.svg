@@ -2,7 +2,7 @@
   <style>
     .field { fill: #22384d; }
     @media (prefers-color-scheme: dark) {
-      .field { fill: #141d26; }
+      .field { fill: #182430; }
     }
   </style>
   <rect class="field" width="512" height="512" rx="96" />

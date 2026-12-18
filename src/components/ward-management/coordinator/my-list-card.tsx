@@ -74,6 +74,17 @@ function followUpMarker(referral: Referral, now: Instant): string | undefined {
  * The signed-in coordinator is the bed coordinator, so an item owned by the bed coordinator is theirs.
  * Display wording only; ownership itself is unchanged.
  */
+/**
+ * Item 105 (D-437, D-94 item 5): the Act now heading carries the one red warning mark. A row's own
+ * mark stays red only when that row is genuinely worse (its check is red, or it is past its limit);
+ * every other Act now row draws the quiet neutral ring, so red still points at the exception. The
+ * ring plus the row's words are the non-colour cue when the heading has scrolled away.
+ */
+function homeRowTone(entry: QueueEntry): "danger" | "warning" | "neutral" {
+  if (entry.item.tone === "danger" || (entry.group === "act" && !entry.snooze && pastLimit(entry))) return "danger";
+  return entry.group === "act" ? "neutral" : "warning";
+}
+
 function isYours(entry: QueueEntry): boolean {
   return entry.mine || entry.owner === "Bed coordinator";
 }
@@ -185,7 +196,7 @@ function DeskAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Instan
   return (
     <HomeRow
       data={{ "data-alert-id": entry.item.id, "data-movement-id": entry.item.movementId || undefined }}
-      tone={entry.item.tone === "danger" || entry.group === "act" ? "danger" : "warning"}
+      tone={homeRowTone(entry)}
       act={entry.group === "act" && !entry.snooze && pastLimit(entry)}
       selected={handlers.selectedId === entry.item.id}
       title={entry.item.title}
@@ -227,7 +238,7 @@ function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Insta
   return (
     <PhoneRow
       data={{ "data-alert-id": entry.item.id, "data-movement-id": entry.item.movementId || undefined }}
-      tone={entry.item.tone === "danger" || entry.group === "act" ? "danger" : "warning"}
+      tone={homeRowTone(entry)}
       act={entry.group === "act" && !entry.snooze && pastLimit(entry)}
       selected={handlers.selectedId === entry.item.id}
       title={entry.item.title}
@@ -441,7 +452,12 @@ export function MyListCard({
 
   const actGroup = (
     // WS-18: the target of the shell's "Skip to Act now" link (shell/ward-skip-to-act-now.tsx).
-    <section className={alertStyles.group} aria-label="Act now" id={ACT_NOW_TARGET_ID} tabIndex={-1}>
+    <section
+      className={`${alertStyles.group} ${styles.actGroup}`}
+      aria-label="Act now"
+      id={ACT_NOW_TARGET_ID}
+      tabIndex={-1}
+    >
       {/* V1-3 (D-436): Act now prints its order, the one Alerts uses and states (`act-now-order.ts`). */}
       <GroupHead tone="danger" label="Act now" count={actCount} aside={ACT_NOW_ORDER_LINE} />
       {/* V1-3: the alerts first, in that order, then the accepted beds to pull, as Alerts lists them. */}

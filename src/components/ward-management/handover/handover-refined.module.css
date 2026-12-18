@@ -3,10 +3,14 @@
    whatever order the two style sheets load in. Order among this file's own rules is unchanged. */
 /* Handover, refined A (9 Oct 2026). Tokens only, 12px floor, status by shape and colour. */
 
+/* Item 100: the same grey-blue sheet the other pages stand on, so the white cards read as cards
+   instead of white on white. Tokens only; dark follows --wf-canvas. */
 .page {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  background: var(--wf-canvas);
+  --wf-page-canvas: var(--wf-canvas);
   min-width: 0;
   padding: 16px;
 }

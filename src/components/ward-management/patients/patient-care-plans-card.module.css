@@ -82,6 +82,11 @@
   flex-basis: 100%;
 }
 
+/* A ghost button's own 10px padding + 1px border pushes its label 11px off the value column. */
+.ghostFlush > :first-child {
+  margin-inline-start: -11px;
+}
+
 .problem {
   margin: 0;
   padding: var(--wf-s-3) var(--wf-s-4) 0;

@@ -1033,3 +1033,11 @@
     inset: -10px 0;
   }
 }
+
+/* Item 105: the Act now heading (the one red mark and the word) stays in view under the top bar while its
+   rows scroll, so the rows' quiet marks never have to carry the meaning alone. */
+.actGroup > h2:first-child {
+  position: sticky;
+  top: var(--ward-sticky-top, 4.5rem);
+  z-index: 2;
+}
