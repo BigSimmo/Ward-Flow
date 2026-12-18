@@ -100,6 +100,7 @@ import { pullHoldStatusLine, pullHoldSummary } from "@/components/ward-managemen
 import { canExtendPullAtStage } from "@/components/ward-management/ward-bed-hold-extension";
 import { historyLineWording } from "@/components/ward-management/ward-history-lines";
 import { observationEditingToken } from "@/components/ward-management/ward-flow-observation-events";
+import { holdUpWords } from "@/components/ward-management/patients/patient-hold-up-words";
 import {
   INTERMITTENT_INTERVAL_MINUTES,
   NO_INTERVAL_ERROR,
@@ -116,22 +117,6 @@ import {
  * `showMetrics={false}` on the Patient page, where the gate board status card above already states
  * the destination, bed, legal authority and transport. The strip stays for any other host.
  */
-/**
- * Audit 19 Nov 2026 (item 11): the recorded hold-up in plain words. The stored "nothing is blocking"
- * values ("None — in transit") read as jargon under the receiving ward; a typed hold-up shows as typed.
- */
-const NO_HOLD_UP_WORDS: Record<string, string> = {
-  "": "No hold-up recorded",
-  "No blocker": "No hold-up recorded",
-  "None — in transit": "No hold-up, in transit",
-  "None — handover complete": "No hold-up, handover complete",
-  "None — the movement did not proceed": "No hold-up, the movement did not proceed",
-  "None — cleared": "Hold-up cleared",
-};
-function holdUpWords(blocker: string | undefined): string {
-  const recorded = (blocker ?? "").trim();
-  return NO_HOLD_UP_WORDS[recorded] ?? recorded;
-}
 
 export function PatientTransitOperations({
   movement,

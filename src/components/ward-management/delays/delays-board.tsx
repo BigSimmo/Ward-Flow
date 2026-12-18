@@ -8,7 +8,7 @@
  */
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { CoordinatorFootMenu } from "./delays-board-foot";
-import { edById, edShortName } from "@/components/ward-management/ward-sites";
+import { edById } from "@/components/ward-management/ward-sites";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { holdInPlace, returnFocusInPlace, wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -42,7 +42,7 @@ import { patientAgeText } from "@/components/ward-management/ward-patients";
 import { type Movement, type Unit } from "@/components/ward-management/ward-model";
 import { referralBelongsToService } from "@/components/ward-management/ward-service-scope";
 import { bandIncludes, originCode, WAIT_BANDS, windowText, type WaitBandId } from "./wait-bands";
-import { FormalName, ShowMoreRow, InfoTip, StatusGlyph, buttonClass } from "@/components/wf";
+import { ShowMoreRow, InfoTip, StatusGlyph, buttonClass } from "@/components/wf";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import { askWardsHref } from "@/components/ward-management/movements/movement-next-step";
 import { useKeepPlaceOnResize } from "./use-keep-place-on-resize";
@@ -78,7 +78,6 @@ import {
   SILENT_MINUTES,
   H24,
   H8,
-  WAIT_THRESHOLD_LABELS,
   boardCatchments,
   boardRows,
   catchmentName,
@@ -115,6 +114,8 @@ import { WaitBar, phoneUpdate, updateCell, wardAskedNote } from "./delays-board-
 import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import { LegalFormsLegend } from "./legal-forms-legend";
+import { WhoLabel } from "./delays-board-who-label";
+import { filterChips } from "./delays-board-filter-chips";
 import { legalCell, legalTimeAsTypedWords, phonePrefix } from "./delays-board-rows";
 import waitingKeys from "./waiting.module.css";
 import polish from "./waiting-polish.module.css";
@@ -442,80 +443,7 @@ export function DelaysBoard({
   // The applied filters with no other home on screen, each with a remove. The whose-move tile shows its
   // own pressed state, and the Filters menu ticks its views, Locked bed and No update, so none of
   // those repeats here (simplification mock-up, 26 Nov 2026).
-  const chips: { key: string; label: string; clear: () => void }[] = [];
-  if (filters.edId != null)
-    chips.push({
-      key: "ed",
-      // Perfection (26 Nov mock-up): the short name ("Rockingham ED"), so the chip fits the tab row
-      // beside the views when Home's ED tiles open this list filtered.
-      label: (() => {
-        const ed = edById(filters.edId);
-        return ed ? edShortName(ed) : filters.edId;
-      })(),
-      clear: () => {
-        set({ edId: null });
-      },
-    });
-  if (filters.origin !== null)
-    chips.push({
-      key: "origin",
-      label: catchmentName(filters.origin),
-      clear: () => {
-        set({ origin: null });
-      },
-    });
-  if (filters.cause !== null)
-    chips.push({
-      key: "cause",
-      label: desk.causeTitle(filters.cause),
-      clear: () => {
-        set({ cause: null });
-      },
-    });
-  if (filters.dueSoon)
-    chips.push({
-      key: "due",
-      label: dueSoonLabel,
-      clear: () => {
-        set({ dueSoon: false });
-      },
-    });
-  if (filters.severe)
-    chips.push({
-      key: "severe",
-      label: `At a time limit or nowhere to go · ${rows.filter((row) => row.severe).length}`,
-      clear: () => {
-        set({ severe: false });
-      },
-    });
-  if (filters.breached)
-    chips.push({
-      key: "breached",
-      label: "Form past its time",
-      clear: () => {
-        set({ breached: false });
-      },
-    });
-  // The 12h step has no control of its own (overall review, 20 Oct 2026), so when a link turns it on
-  // it shows here, with a remove.
-  if (filters.threshold === 2)
-    chips.push({
-      key: "threshold",
-      label: `Waited ${WAIT_THRESHOLD_LABELS[2]}`,
-      clear: () => {
-        set({ threshold: 0 });
-      },
-    });
-  if (filters.bin !== null) {
-    const bin = bins[filters.bin];
-    chips.push({
-      key: "bin",
-      label: `Crossing ${formatInstantWithDay(now + bin.from, now)} to ${formatInstantWithDay(now + bin.to, now)}`,
-      clear: () => {
-        set({ bin: null });
-      },
-    });
-  }
+  const chips = filterChips({ filters, desk, dueSoonLabel, rows, bins, now, set });
 
   // Phone: only the first act-now row of yours in reading order carries the red edge, so one row
   // reads as the next thing to do rather than every urgent row shouting at once.
@@ -585,27 +513,16 @@ export function DelaysBoard({
               }}
               data-testid={`delays-select-${movement.id}`}
             >
-              <b className={`${styles.ellBlock} ${waitingKeys.phWrapLine}`}>
-                <FormalName name={patient.formalName} />
-              </b>
-              <span className={`${styles.ellBlock} ${waitingKeys.phWrapLine}`} data-ward-type-floor="delays-profile">
-                {isPhone && !formLine ? phonePrefix(row, now, thresholds, dayZero) : null}
-                {/* Josh, 30 Oct 2026: on a phone the ED leads, so a form shown first never cuts it off.
-                  Role view (as ED clinician): every row is this ED's, so its code is left off. */}
-                {(isPhone
-                  ? [
-                      edDesk ? undefined : originCode(movement),
-                      transitNote(movement, now),
-                      `${patient.umrn}${patientAgeText(patient.patient, dayZero, now)}`,
-                    ]
-                  : [
-                      `${patient.umrn}${patientAgeText(patient.patient, dayZero, now)}`,
-                      edDesk ? undefined : originCode(movement),
-                    ]
-                )
-                  .filter(Boolean)
-                  .join(" · ")}
-              </span>
+              <WhoLabel
+                row={row}
+                patient={patient}
+                isPhone={isPhone}
+                formLine={formLine}
+                edDesk={edDesk}
+                now={now}
+                thresholds={thresholds}
+                dayZero={dayZero}
+              />
             </button>
           ) : (
             <a
@@ -619,27 +536,16 @@ export function DelaysBoard({
               }}
               data-testid={`delays-select-${movement.id}`}
             >
-              <b className={`${styles.ellBlock} ${waitingKeys.phWrapLine}`}>
-                <FormalName name={patient.formalName} />
-              </b>
-              <span className={`${styles.ellBlock} ${waitingKeys.phWrapLine}`} data-ward-type-floor="delays-profile">
-                {isPhone && !formLine ? phonePrefix(row, now, thresholds, dayZero) : null}
-                {/* Josh, 30 Oct 2026: on a phone the ED leads, so a form shown first never cuts it off.
-                  Role view (as ED clinician): every row is this ED's, so its code is left off. */}
-                {(isPhone
-                  ? [
-                      edDesk ? undefined : originCode(movement),
-                      transitNote(movement, now),
-                      `${patient.umrn}${patientAgeText(patient.patient, dayZero, now)}`,
-                    ]
-                  : [
-                      `${patient.umrn}${patientAgeText(patient.patient, dayZero, now)}`,
-                      edDesk ? undefined : originCode(movement),
-                    ]
-                )
-                  .filter(Boolean)
-                  .join(" · ")}
-              </span>
+              <WhoLabel
+                row={row}
+                patient={patient}
+                isPhone={isPhone}
+                formLine={formLine}
+                edDesk={edDesk}
+                now={now}
+                thresholds={thresholds}
+                dayZero={dayZero}
+              />
             </a>
           )}
           {/* D-275: the automatic plan-review flag, under the name, as the Movements row shows it. */}

@@ -216,7 +216,7 @@ const ROOM = STAFF.filter((s) => s.load && s.today !== "leave");
 
 function SidePanel({ r, openPage }: { r: DemoReferral; openPage: () => void }) {
   const [cm, setCm] = useState("");
-  const { accepted, accept, undo, say } = useAnswer(r.n, r.id);
+  const { accepted, accept, undo } = useAnswer(r.n, r.id);
   return (
     <div className={t.detail}>
       <div className={t.dHead}>
