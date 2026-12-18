@@ -73,7 +73,7 @@ import {
   markOwnSave,
   noteOwnSeen,
   ownSeenSince,
-  waitingBedKeys,
+  commandOutcome,
   pinToBoard,
   sheetBasis,
   type PendingCommand,
@@ -88,6 +88,7 @@ import {
   mergeSharedPartialView,
 } from "./ward-shared-state-check";
 import { SharedPacing } from "./ward-shared-pacing";
+import { OptimisticSteps } from "./ward-optimistic-steps";
 import type { SharedSnapshot, SharedView, SharedChangeResult, WardCommandOutcome } from "./ward-shared-client-types";
 import { SharedIntentKeys } from "./shared-intent-keys";
 import { restoreWorkspaceDelta, WORKSPACE_BASIS } from "./ward-workspace-delta";
@@ -170,6 +171,7 @@ export class SharedWorkspaceClient {
   /** A started POST may have committed even when changing roles aborts its response. */
   private sentCommandId: string | null = null;
   private queue: QueuedCommand[] = [];
+  private optimistic = new OptimisticSteps(); // Item 27: D-421 stay steps shown on their rows at once.
   private unloadWarningActive = false;
   private readonly warnBeforeUnload = (event: BeforeUnloadEvent) => {
     if (this.disposed || (!this.pending && !this.queue.length && !this.recoveryPending)) return;
@@ -196,15 +198,8 @@ export class SharedWorkspaceClient {
     metadata?: WardCommandMetadata,
     partly?: string,
   ) {
-    const outcome: WardCommandOutcome = {
-      commandId,
-      status,
-      message,
-      undoRecords,
-      undoStep: metadata?.undoStep,
-      ...(metadata?.bedPull ? { bedPull: metadata.bedPull } : {}),
-      ...(partly ? { partly } : {}),
-    };
+    const outcome = commandOutcome(commandId, status, message, undoRecords, metadata, partly);
+    this.optimistic.settled(commandId, status);
     if (status !== "failed" && !this.disposed) this.clearRecovery(commandId);
     this.completions.get(commandId)?.(outcome);
     this.completions.delete(commandId);
@@ -553,7 +548,7 @@ export class SharedWorkspaceClient {
       recovering: this.recoveryPending,
       recoveryStorageUnavailable: this.recoveryStorageUnavailable,
       pendingCount: (this.pending ? 1 : 0) + this.queue.length,
-      waitingBeds: waitingBedKeys([this.pending, ...this.queue], update.snapshot, this.view.snapshot),
+      ...this.optimistic.view([this.pending, ...this.queue], update.snapshot, this.view.snapshot),
       unconfirmedSave: this.pending !== null || this.queue.length > 0 || this.recoveryPending,
       waiting: this.offlineHold ? (this.pending ? 1 : 0) + this.queue.length : 0,
     };
@@ -1281,6 +1276,7 @@ export class SharedWorkspaceClient {
         } else if (response.ok && Number.isSafeInteger(value.commandRevision)) {
           // A command on an older revision can land on saves this tab hasn't seen, so its base moves
           // on only when nothing came in between; else later commands check against what it saw.
+          this.optimistic.landed(command, value.commandRevision);
           if (value.commandRevision === command.expectedRevision + 1)
             this.headRevision = Math.max(this.headRevision, value.commandRevision);
           else this.needsRefresh = true;

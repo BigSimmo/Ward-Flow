@@ -1,5 +1,8 @@
 import type { Instant } from "./ward-clock";
 import type { WardFlowEvent } from "./ward-flow-events";
+import type { WardFlowState } from "./ward-flow-reducer";
+import type { WardCommandMetadata } from "./ward-command-metadata";
+import type { WardCommandOutcome } from "./ward-shared-client-types";
 import { withoutChartContent } from "./ward-shared-client-helpers";
 
 export const LEGACY_ATOMIC_URGENCY_REFUSAL = "A synthetic command, command ID and valid revision are required";
@@ -216,8 +219,33 @@ export function waitingBedKeys(
           ? event.actingUnitId
           : stay?.unitId;
     if (typeof unitId === "string" && typeof event.bedNumber === "number") keys.add(`${unitId}:${event.bedNumber}`);
-    if (stay && typeof stay.bedNumber === "number" && typeof event.unitId !== "string")
+    // Item 27: a leave start names its own unit and the stay, so its bed is the stay's bed.
+    if (
+      stay &&
+      typeof stay.bedNumber === "number" &&
+      (typeof event.unitId !== "string" || (event.unitId === stay.unitId && typeof event.bedNumber !== "number"))
+    )
       keys.add(`${stay.unitId}:${stay.bedNumber}`);
   }
   return [...keys];
+}
+
+/** One command's in-memory outcome, as the shared client settles it. */
+export function commandOutcome(
+  commandId: string,
+  status: WardCommandOutcome["status"],
+  message?: string,
+  undoRecords?: WardFlowState["undoRecords"],
+  metadata?: WardCommandMetadata,
+  partly?: string,
+): WardCommandOutcome {
+  return {
+    commandId,
+    status,
+    message,
+    undoRecords,
+    undoStep: metadata?.undoStep,
+    ...(metadata?.bedPull ? { bedPull: metadata.bedPull } : {}),
+    ...(partly ? { partly } : {}),
+  };
 }

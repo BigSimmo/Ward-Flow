@@ -128,6 +128,7 @@ import { withCurrentRoleWords } from "@/components/ward-management/ward-role-wor
 import { readOwnedScenario, type ScenarioFileLoader } from "./ward-scenario-import-owner";
 import type { ScenarioFileBuild } from "@/components/ward-management/ward-flow-scenario-file";
 import { useWardShared, WardSharedAccess, type WardSharedConnection } from "./ward-shared-access";
+import { applyOptimisticSteps } from "./ward-optimistic-steps";
 import { TrainingSessionScope, trainingOf, useTrainingRuntime } from "./ward-training-connection";
 import { useWardMinuteTick } from "./use-ward-minute-tick";
 import { WardShellAuthorityProvider, WardShellPublicProvider } from "./shell/ward-shell-public-context";
@@ -756,7 +757,14 @@ function WardFlowWorld({
     },
   );
   // Scope changes must be visible in this render, before the adoption effect copies the new desk.
-  const state = shared.enabled && shared.snapshot ? shared.snapshot.payload.state : container.world;
+  const boardState = shared.enabled && shared.snapshot ? shared.snapshot.payload.state : container.world;
+  // Item 27: a D-421 stay step still saving shows on its row at once; its bed tile says it is
+  // waiting to save, and the row goes back to the board if the save fails.
+  const optimisticEvents = shared.enabled ? shared.optimisticEvents : undefined;
+  const state = useMemo(
+    () => (optimisticEvents?.length ? applyOptimisticSteps(boardState, optimisticEvents, wardFlowReducer) : boardState),
+    [boardState, optimisticEvents],
+  );
   const { enabled: sharedEnabled, dispatch: dispatchShared } = shared;
   const broadcastInstanceIdRef = useRef("");
   const lastAdoptedBroadcastWorldRef = useRef<WardFlowState | null>(null);
