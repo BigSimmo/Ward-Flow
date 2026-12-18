@@ -222,7 +222,7 @@
    hairline borders, tone only in the tag and the glyphs (D-94), no tinted state card or foot. */
 
 .drawer {
-  width: min(100%, 30rem);
+  width: min(100%, var(--wf-sheet-md));
 }
 
 .drawerBody {

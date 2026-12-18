@@ -1053,6 +1053,32 @@ export function WardBedDossierDrawer({
     </>
   );
 
+  // Item 189 (mock-up): on tablet and desktop an empty bed (ready, being made ready or closed) has no
+  // foot. Its actions sit in one block directly under the status, so nothing floats 330 px away at the
+  // bottom of an empty drawer, and the closing reasons open in place inside that block.
+  const actionsUnderStatus =
+    isReady || closedEmpty ? (
+      <section className={styles.underStatus} aria-label="Bed actions" data-testid="bed-record-actions">
+        {isReady ? (
+          <div className={styles.underStatusMain}>
+            {isPreparing && onMarkReady ? (
+              <Button variant="pri" className={styles.pill} onClick={onMarkReady}>
+                Ready
+              </Button>
+            ) : onOpenBoard && !isPreparing ? (
+              <Button variant="pri" className={styles.pill} onClick={onOpenBoard}>
+                Place someone here
+              </Button>
+            ) : null}
+            <Link className={buttonClass({ variant: "ghost", className: styles.bandLink })} href="/bedchart/referrals">
+              Review current referrals
+            </Link>
+          </div>
+        ) : null}
+        <BedClosureControls {...bedClosure}>{closedEmpty ? roleLockNote : null}</BedClosureControls>
+      </section>
+    ) : null;
+
   // Drawer review (6 Nov 2026): the record opens in the kit PanelDrawer, as Transport, Discharges
   // and the bed board do. Head: the person (or the bed's state), one quiet line, and the bed as the
   // status tag. Foot: the light kit band, one filled step then equal quiet ones.
@@ -1263,7 +1289,7 @@ export function WardBedDossierDrawer({
         testId="bed-telemetry-drawer"
         className={styles.kitDrawer}
         bodyClassName={styles.kitBody}
-        foot={foot}
+        foot={isReady || closedEmpty ? undefined : foot}
       >
         {isReady || closedEmpty ? (
           <>
@@ -1308,6 +1334,7 @@ export function WardBedDossierDrawer({
               ) : null}
               {readyNote}
             </section>
+            {actionsUnderStatus}
             {/* Live audit item 13: an empty bed's History holds its closures, so it shows when there are any. */}
             {timeline.length > 0 ? (
               <>

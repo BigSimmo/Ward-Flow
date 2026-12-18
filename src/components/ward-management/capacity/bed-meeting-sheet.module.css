@@ -29,7 +29,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  width: min(100%, 940px);
+  width: min(100%, var(--wf-sheet-lg));
   border: 1px solid var(--wf-line);
   border-radius: var(--wf-r-xl);
   background: var(--wf-surface);

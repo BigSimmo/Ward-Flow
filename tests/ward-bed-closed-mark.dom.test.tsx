@@ -62,7 +62,7 @@ describe("closing the exact bed from the bed drawer", () => {
     const bed = Math.min(...ready);
     fireEvent.click(card(bed));
     fireEvent.click(screen.getByTestId("ward-drawer-close-bed"));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Not given" }));
+    fireEvent.click(screen.getByTestId("ward-drawer-close-reason-not-given"));
 
     expect(flow!.units.find((unit) => unit.id === UNIT)!.closedBeds?.map((mark) => mark.bedNumber)).toEqual([bed]);
     expect(card(bed)).toHaveAttribute("data-state", "closed");
@@ -92,7 +92,7 @@ describe("closing the exact bed from the bed drawer", () => {
     const bed = Math.min(...bedsIn("ready"));
     fireEvent.click(card(bed));
     fireEvent.click(screen.getByTestId("ward-drawer-close-bed"));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Not given" }));
+    fireEvent.click(screen.getByTestId("ward-drawer-close-reason-not-given"));
     fireEvent.click(screen.getByTestId("ward-drawer-reopen-bed"));
     const toggle = screen.getByTestId("bed-drawer-history-toggle");
     fireEvent.click(toggle);
@@ -123,7 +123,7 @@ describe("closing a bed with a review time (item 6)", () => {
     fireEvent.click(screen.getByRole("button", { name: "In 4 hours" }));
     expect(choice).toHaveAttribute("data-value", "4");
     fireEvent.click(screen.getByTestId("ward-drawer-close-bed"));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Not given" }));
+    fireEvent.click(screen.getByTestId("ward-drawer-close-reason-not-given"));
 
     const now = flow!.now;
     const mark = flow!.units.find((unit) => unit.id === UNIT)!.closedBeds!.at(-1)!;

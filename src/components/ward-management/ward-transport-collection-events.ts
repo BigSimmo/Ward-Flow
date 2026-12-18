@@ -1,6 +1,7 @@
 import type { Instant } from "./ward-clock";
 import type { TransportExceptionInput } from "./ward-flow-events";
 import type { WardFlowRole } from "./ward-flow-roles";
+import type { TransportProvider } from "./ward-model-movement-parts";
 
 /*
  * Transport collection and late CAD events. They live beside `ward-flow-events.ts` so the event
@@ -57,6 +58,8 @@ export type AmendTransportBookingEvent = {
   cadNumber?: string;
   /** The corrected estimated time, resolved from the typed HH:MM by the form, as the booking does. */
   estimatedAt?: Instant;
+  /** Item 155: the corrected provider, chosen from the bookable list (never typed). */
+  provider?: TransportProvider;
   /** Same claim as `BOOK_TRANSPORT.actingUnitId`: a ward names itself as the sending ward. */
   actingUnitId?: string;
 };

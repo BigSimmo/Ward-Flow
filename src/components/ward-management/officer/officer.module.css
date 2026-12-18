@@ -2840,7 +2840,7 @@
    The job opens in the kit PanelDrawer at every width. The body is the drawer's one scroll; the
    head, tabs and foot stay put. */
 .jobDrawer {
-  width: min(100%, 30rem);
+  width: min(100%, var(--wf-sheet-md));
 }
 
 .jobDrawerBody {

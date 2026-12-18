@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
-import { Button, Menu, type MenuItem } from "@/components/wf";
+import { ChevronDown, ChevronUp } from "lucide-react";
+import { Button } from "@/components/wf";
 import { ClosureChoice, REVIEW_AFTER_CHOICES } from "../ward-closure-choice";
 import styles from "./ward-bed-dossier-drawer.module.css";
 import { activeClosedBeds } from "@/components/ward-management/ward-ready-beds";
@@ -58,18 +58,15 @@ export function BedClosureControls({
   children?: ReactNode;
 }) {
   const [reviewAfter, setReviewAfter] = useState("");
+  // Item 189 (mock-up): the closing reasons open in place under the button as a choice list, so
+  // "Review in" stays in view above them. Closing is still two taps and Escape or the button again backs out.
+  const [asking, setAsking] = useState(false);
   if (!onCloseBed && !onReopenBed) return <>{children}</>;
   const closeWith = (reason: string) => {
     onCloseBed?.(reviewAfter, reason);
     setReviewAfter("");
+    setAsking(false);
   };
-  const reasonItems: MenuItem[] = [
-    { kind: "heading", id: "why", label: CLOSE_BED_QUESTION },
-    ...WARD_CLOSURE_REASONS.map((entry) => ({ id: entry.id, label: entry.label, onSelect: () => closeWith(entry.id) })),
-    // Audit four item 35: no Cancel row. Escape or a press outside closes the menu, and focus goes
-    // back to "Close this bed".
-    { id: "not-given", label: "Not given", onSelect: () => closeWith("") },
-  ];
   return (
     <>
       {onAddClosureReason ? (
@@ -92,23 +89,62 @@ export function BedClosureControls({
         />
       ) : null}
       {onCloseBed ? (
-        <Menu
-          label={CLOSE_BED_QUESTION}
-          items={reasonItems}
-          trigger={(props) => (
-            <Button
-              {...props}
-              variant="sec"
-              size={size}
-              iconEnd={ChevronDown}
-              className={styles.pill}
-              data-testid="ward-drawer-close-bed"
-              aria-describedby="ward-drawer-close-bed-note"
+        // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape bubbles up from the focused reason or button to back out
+        <div
+          className={styles.closeAsk}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && asking) {
+              event.stopPropagation();
+              setAsking(false);
+            }
+          }}
+        >
+          <Button
+            variant="sec"
+            size={size}
+            iconEnd={asking ? ChevronUp : ChevronDown}
+            className={styles.pill}
+            data-testid="ward-drawer-close-bed"
+            aria-describedby="ward-drawer-close-bed-note"
+            aria-expanded={asking}
+            aria-controls="ward-drawer-close-bed-reasons"
+            onClick={() => setAsking((open) => !open)}
+          >
+            Close this bed
+          </Button>
+          {asking ? (
+            <div
+              id="ward-drawer-close-bed-reasons"
+              role="group"
+              aria-labelledby="ward-drawer-close-bed-why"
+              className={styles.closeReasons}
+              data-testid="ward-drawer-close-bed-reasons"
             >
-              Close this bed
-            </Button>
-          )}
-        />
+              <p className={styles.closeWhy} id="ward-drawer-close-bed-why">
+                {CLOSE_BED_QUESTION}
+              </p>
+              {WARD_CLOSURE_REASONS.map((entry) => (
+                <button
+                  key={entry.id}
+                  type="button"
+                  className={styles.closeReason}
+                  data-testid={`ward-drawer-close-reason-${entry.id}`}
+                  onClick={() => closeWith(entry.id)}
+                >
+                  {entry.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                className={styles.closeReason}
+                data-testid="ward-drawer-close-reason-not-given"
+                onClick={() => closeWith("")}
+              >
+                Not given
+              </button>
+            </div>
+          ) : null}
+        </div>
       ) : null}
       {onReopenBed ? (
         <Button
