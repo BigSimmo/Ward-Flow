@@ -103,6 +103,15 @@ describe("first-load imports", () => {
     // Scripts only: no stylesheet moves, so the cascade is unchanged.
     expect(browser.wfDeskShared.test.test(`/app/${WM}/shell/ward-prototype-footer.module.css`)).toBe(false);
     expect(browser.wfDeskShared.test.test(`/app/${WM}/ward-role-gate-extra.tsx`)).toBe(false);
+    // The shell's own icons share the desk chunk: one copy, never a page's or a lazy part's own.
+    const ICONS = "/app/node_modules/lucide-react/dist/esm/icons";
+    expect(browser.wfShellIcons.name).toBe("wf-desk-shared");
+    expect(browser.wfShellIcons.enforce).toBe(true);
+    for (const icon of ["ambulance", "bell-ring", "calendar-clock", "clipboard-list", "timer", "user-x", "x"])
+      expect(browser.wfShellIcons.test.test(`${ICONS}/${icon}.mjs`), icon).toBe(true);
+    // Whole names only: "x" is the close cross, not every icon whose name ends in x.
+    expect(browser.wfShellIcons.test.test(`${ICONS}/box.mjs`)).toBe(false);
+    expect(browser.wfShellIcons.test.test(`${ICONS}/siren.mjs`)).toBe(false);
 
     for (const file of ["components/primitive-recipes/recipes", "lib/cn", "lib/tailwind-merge"]) {
       expect(browser.wfControlRecipes.test.test("/app/src/" + file + ".ts")).toBe(true);

@@ -92,11 +92,26 @@ describe("the header's first load", () => {
     expect(browser.wfOverlay.enforce).toBe(true);
     for (const file of ["sheet-focus.ts", "overlay-root.tsx"])
       expect(browser.wfOverlayRoot.test.test(`/app/src/components/wf/${file}`), file).toBe(true);
-    for (const file of ["sheet.tsx", "use-modal-focus.ts", "focus-targets.ts", "band.ts"])
+    for (const file of [
+      "sheet.tsx",
+      "sheet-fields.ts",
+      "sheet-history.ts",
+      "swallow-click.ts",
+      "use-modal-focus.ts",
+      "focus-targets.ts",
+      "band.ts",
+    ])
       expect(browser.wfOverlay.test.test(`/app/src/components/wf/${file}`), file).toBe(true);
     // Only those files: the kit's other parts keep their normal packing.
     expect(browser.wfOverlay.test.test("/app/src/components/wf/sheet.module.css")).toBe(false);
     expect(browser.wfOverlay.test.test("/app/src/components/wf/dialog.tsx")).toBe(false);
+    expect(browser.wfOverlay.test.test("/app/src/components/wf/sheet-restore.ts")).toBe(false);
+    // Next's lazy-load runtime: one copy, never a page's own second copy.
+    expect(browser.nextDynamic.name).toBe("next-client-shared");
+    expect(browser.nextDynamic.enforce).toBe(true);
+    for (const file of ["shared/lib/lazy-dynamic/loadable.js", "shared/lib/app-dynamic.js", "api/app-dynamic.js"])
+      expect(browser.nextDynamic.test.test(`/app/node_modules/next/dist/${file}`), file).toBe(true);
+    expect(browser.nextDynamic.test.test("/app/node_modules/next/dist/client/app-dir/link.js")).toBe(false);
     expect(groupsFor(true, false)).toEqual({});
     expect(groupsFor(false, true)).toEqual({});
   });

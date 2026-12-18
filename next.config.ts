@@ -199,9 +199,25 @@ const nextConfig: NextConfig = {
           enforce: true,
           priority: 25,
         },
+        // Phone size trim 5 (18 Dec 2026): the sheet's Back handling, click swallowing and form
+        // behaviours (sheet-history, swallow-click, sheet-fields) are used by Sheet and by the
+        // dialog and phone sheet too, so each rode in two first-load chunks of every page. One copy
+        // each, here with Sheet. Scripts only, so no stylesheet moves.
         wfOverlay: {
-          test: /[\\/]src[\\/]components[\\/]wf[\\/](sheet|use-modal-focus|focus-targets|band)\.tsx?$/,
+          test: /[\\/]src[\\/]components[\\/]wf[\\/](sheet|sheet-fields|sheet-history|swallow-click|use-modal-focus|focus-targets|band)\.tsx?$/,
           name: "wf-overlay",
+          chunks: "all",
+          enforce: true,
+          priority: 25,
+        },
+        // Phone size trim 5: Next's lazy-load runtime (`next/dynamic`) is under the 20 KB minimum
+        // too, and the Home, Referrals, Ward and Statistics pages each drew a second copy beside the
+        // shared one (about 2 KB). One copy, in the shared client chunk every page already loads: a
+        // chunk of its own would add a first-load request, and past Next's request cap webpack stops
+        // splitting other shared parts and copies them into pages instead.
+        nextDynamic: {
+          test: /[\\/]node_modules[\\/]next[\\/]dist[\\/](shared[\\/]lib[\\/](lazy-dynamic[\\/][^\\/]+|app-dynamic)|api[\\/]app-dynamic|server[\\/]app-render[\\/]async-local-storage)\.js$/,
+          name: "next-client-shared",
           chunks: "all",
           enforce: true,
           priority: 25,
@@ -213,6 +229,18 @@ const nextConfig: NextConfig = {
         // stylesheet moves and the cascade is unchanged.
         wfDeskShared: {
           test: /[\\/]src[\\/]components[\\/](ward-management[\\/](use-dirty-state-guard|ward-role-gate|ward-role-permissions|shell[\\/](ward-bar-page-tools|ward-service-store|ward-prototype-footer))|contextual-back-link)\.tsx?$/,
+          name: "wf-desk-shared",
+          chunks: "all",
+          enforce: true,
+          priority: 25,
+        },
+        // Phone size trim 5 (18 Dec 2026): the shell's own icons (desk menu, rail, alerts and the
+        // sheets' close cross) sit in a small shared chunk, but a page past Next's first-load request
+        // cap cannot take that chunk, so webpack copied the icons into the page, its not-found card
+        // and its lazy parts instead (about 5 KB on every desk page, 11 KB on Statistics). One copy
+        // each, in the desk chunk every desk page already loads. Scripts only.
+        wfShellIcons: {
+          test: /[\\/]node_modules[\\/]lucide-react[\\/]dist[\\/]esm[\\/]icons[\\/](activity|ambulance|arrow-left|bed-single|bell-ring|calendar-clock|circle-exclamation-point|circle-question-mark|clipboard-list|clock|menu|monitor|pause|play|plus|presentation|printer|rotate-ccw-clock|search|timer|user-cog|user-x|wrench|x)\.mjs$/,
           name: "wf-desk-shared",
           chunks: "all",
           enforce: true,
