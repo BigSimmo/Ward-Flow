@@ -106,6 +106,7 @@ import {
   wardActNowCount,
 } from "./ward-home-tab";
 import type { WardBedFilter } from "./ward-telemetry-ribbon";
+import { makeReadyRows } from "./ward-make-ready-list";
 import { type OpenBedAsk, WardBedMoveReasonForm } from "./ward-bed-move-reason-form";
 import { OPEN_BED_MOVE_REASON_REQUIRED } from "@/components/ward-management/ward-bed-move-reason";
 import { pullHoldText } from "@/components/ward-management/ward-bed-hold";
@@ -2176,7 +2177,21 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
         <h1 className={styles.screenName}>{presentation === "answer" ? "Ward answer" : "Ward"}</h1>
         {/* Tier 1 item 9: the one-page bed list, on paper only. */}
         {presentation === "answer" ? null : (
-          <WardBedListPrint unit={unit} beds={bedsList} now={now} dayZero={dayZero} />
+          <WardBedListPrint
+            unit={unit}
+            beds={bedsList}
+            now={now}
+            dayZero={dayZero}
+            makeReady={
+              bedFilter === "making"
+                ? makeReadyRows(
+                    bedsList.filter((bed) => bed.preparing === true),
+                    bedReleases,
+                    now,
+                  )
+                : undefined
+            }
+          />
         )}
 
         {/* Item 44, build plan task F3, §3 "Ward": this page is about ONE named place (§2 "Never

@@ -7,7 +7,9 @@
 
 import { useOptionalWardFlowSelect, useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
 import { MIDLAND_AUTHORED_DAY, midlandBoardDay, rebaseMidlandData, rebaseMidlandText } from "./midland-dates";
+import { perthClockTime } from "@/components/ward-management/ward-clock";
 import * as demo from "./midland-demo";
+import { midlandFollowUps, useMidlandDecisions } from "./midland-decisions";
 
 /** The board's own day (`midlandBoardDay`), so the dates follow the board clock past midnight. */
 function useBoardDayZero(): Date {
@@ -35,4 +37,32 @@ export function useMidlandDemo() {
     ANSWERED: rebaseMidlandData(demo.ANSWERED, dayZero),
     EXTRA: rebaseMidlandData(demo.EXTRA, dayZero),
   };
+}
+
+/**
+ * The 7-day strip with recorded follow-up results laid over it (item 120). A recorded result wins
+ * over the seeded one; "Did not attend" gets its own state so the strip shows a quiet warning chip.
+ */
+export function useMidlandDischarged() {
+  const { DISCHARGED } = useMidlandDemo();
+  const decisions = useMidlandDecisions();
+  const recorded = midlandFollowUps(decisions);
+  return DISCHARGED.map((d) => {
+    const hit = recorded[d.u];
+    const result = hit?.result ?? demo.FOLLOW_UP_SEED[d.u];
+    if (!result) return { ...d, followUp: undefined as demo.FollowUpResult | undefined };
+    const detail = hit
+      ? `Recorded ${perthClockTime(new Date(hit.at))}`
+      : result === "dna"
+        ? `${d.label} · not rebooked yet`
+        : d.detail;
+    const state: string = result === "seen" ? "seen" : result === "rebooked" ? "booked" : "dna";
+    return {
+      ...d,
+      state,
+      label: demo.FOLLOW_UP_WORDS[result],
+      detail,
+      followUp: result as demo.FollowUpResult | undefined,
+    };
+  });
 }
