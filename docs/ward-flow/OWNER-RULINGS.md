@@ -9,7 +9,7 @@ Scanned `docs/ward-flow/decisions.md`, `docs/ward-flow/owner-*.md` and `docs/his
 One file matches `*owner*` but not `owner-*` and is deliberately excluded: `how-to-write-to-the-owner.md`
 — it is instructions for writing TO the owner, not a record of what he ruled.
 
-**959 rulings/items extracted, across 43 of 44 files.**
+**960 rulings/items extracted, across 43 of 44 files.**
 **0 file(s) UNPARSED** — no recognised ruling structure found; listed, not dropped. See below.
 **1 file(s) recorded as holding no ruling of their own**, each with its reason. See below.
 
@@ -32,7 +32,7 @@ line, in the order discovered — confirm which instance you mean before citing 
 
 ---
 
-## ID index — 709 distinct IDs
+## ID index — 710 distinct IDs
 
 So an ID like `D-9` or `O-17.1` can be looked up directly, without knowing which file it lives in.
 Bare numbered rulings (files that number "1., 2., 3. …" with no owner-issued letter code) are
@@ -568,6 +568,7 @@ safe global key across 30 files.
 | `D-446` | `decisions.md`:4138 | D-446. Four held behaviours fixed, and the per-role audit's code fixes built (14 December 2026) |
 | `D-447` | `decisions.md`:4151 | D-447. Ward Flow PR audit fixes merged, demo code limit tightened and gate limits set (16 December 2026) |
 | `D-448` | `decisions.md`:4163 | D-448. One admin can still grant roles after the PR audit (16 December 2026) |
+| `D-450` | `decisions.md`:4170 | D-450. Ticked items 1 to 69 of the 202-item list built in their changed form (18 December 2026) |
 | `D9-1` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:62 | D9-1 — The wait becomes prominent, and its ceiling is removed; it never outranks urgency (SESSION) |
 | `D9-2` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:102 | D9-2 — Declaring escalation records it and marks the screens, and changes nothing else (SESSION, and partly blocked) |
 | `D9-3` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:126 | D9-3 — The retrospective is one person's journey replayed, plus the ward prediction track record last (SESSION) |
@@ -876,7 +877,7 @@ safe global key across 30 files.
 
 **Title:** Ward Flow — decision log
 
-397 item(s):
+398 item(s):
 
 - `D-1` — line 426, heading: "D-1. Ward Flow is local only, with no linked repository (Replaced by D-27)"
 - `D-2` — line 430, heading: "D-2. Railway is disconnected"
@@ -1275,6 +1276,7 @@ safe global key across 30 files.
 - `D-446` — line 4138, heading: "D-446. Four held behaviours fixed, and the per-role audit's code fixes built (14 December 2026)"
 - `D-447` — line 4151, heading: "D-447. Ward Flow PR audit fixes merged, demo code limit tightened and gate limits set (16 December 2026)"
 - `D-448` — line 4163, heading: "D-448. One admin can still grant roles after the PR audit (16 December 2026)"
+- `D-450` — line 4170, heading: "D-450. Ticked items 1 to 69 of the 202-item list built in their changed form (18 December 2026)"
 
 ### `../history/archive/dated-notes/ward-management-decisions.md` (2026-08-18 – 2026-10-24 (mixed, see file))
 
@@ -2246,7 +2248,7 @@ Tags come from `docs/ward-flow/owner-ruling-screens.json`. A ruling may sit unde
 
 - `D-443` — `decisions.md`:4098: "D-443. Eight held audit items: owner says yes to every recommendation (14 December 2026)"
 
-### untagged — 20
+### untagged — 21
 
 Rulings from D-390 on that have no screen tag yet (process rulings and ones that fit no single screen belong here). Add a line to the JSON file to move one.
 
@@ -2270,6 +2272,7 @@ Rulings from D-390 on that have no screen tag yet (process rulings and ones that
 - `D-444` — `decisions.md`:4113: "D-444. High-yield review: staff test this week; waiting-on grouping, Open next run and condensing header to mock up; shared parts (14 December 2026)"
 - `D-447` — `decisions.md`:4151: "D-447. Ward Flow PR audit fixes merged, demo code limit tightened and gate limits set (16 December 2026)"
 - `D-448` — `decisions.md`:4163: "D-448. One admin can still grant roles after the PR audit (16 December 2026)"
+- `D-450` — `decisions.md`:4170: "D-450. Ticked items 1 to 69 of the 202-item list built in their changed form (18 December 2026)"
 
 ---
 
