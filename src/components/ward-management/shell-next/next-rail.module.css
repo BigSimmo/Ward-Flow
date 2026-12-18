@@ -351,3 +351,29 @@
   text-overflow: clip;
   white-space: nowrap;
 }
+
+/* Item 74 (18 Dec 2026): the Capacity badge carries the one "ready" word on the coordinator's rail.
+   Item 106: rows are one line now, so the quiet second line (the count's noun) is gone; the noun stays in
+   each row's spoken name and hover title. The word steps aside in the icon strips, where the badge is a corner pill. */
+.tagWord {
+  margin-left: 0.25rem;
+  font-family: var(--wf-sans, inherit);
+  font-weight: 400;
+}
+
+:global(:root[data-rail="closed"]) .tagWord {
+  display: none;
+}
+
+@media (min-width: 62.5625rem) and (max-width: 75rem) {
+  .tagWord {
+    display: none;
+  }
+}
+
+/* Item 99: the quiet "· none" after the card's title when no place is at or over the line. */
+.capacityNone {
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}

@@ -299,11 +299,14 @@ export function RailReadyLine({
   metro,
   ready,
   scope,
+  hideReady = false,
 }: {
   metro: number | null;
   /** G6: `null` is an unknown count (no wards loaded), said as "unknown" and never as 0. */
   ready: number | null;
   scope: string;
+  /** Item 74: the coordinator's rail says the network count once, on the Capacity badge. */
+  hideReady?: boolean;
 }) {
   return (
     <span className={parts.readyStack}>
@@ -312,11 +315,13 @@ export function RailReadyLine({
           Metro wards <b>{formatOccupancyPercent(metro)}</b>
         </span>
       ) : null}{" "}
-      <span>
-        {/* U31: "Network" read as a second occupancy figure beside the hero's; the card says whose. */}
-        {readyScopeShown(scope)} <b>{ready ?? "unknown"}</b>
-        {ready === null ? "" : " ready"}
-      </span>
+      {hideReady ? null : (
+        <span>
+          {/* U31: "Network" read as a second occupancy figure beside the hero's; the card says whose. */}
+          {readyScopeShown(scope)} <b>{ready ?? "unknown"}</b>
+          {ready === null ? "" : " ready"}
+        </span>
+      )}
     </span>
   );
 }

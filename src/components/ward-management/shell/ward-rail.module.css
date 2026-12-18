@@ -392,10 +392,13 @@
   min-height: calc(2 * var(--wf-lh-11));
 }
 
+/* Item 107 (18 Dec 2026): one quiet regular line in the shift card's own slot, not a third bold line.
+   It still names the desk and the ward ("Viewing RPH ED as ..."), and it wraps rather than cuts, because
+   it is the wrong-desk safeguard. Back to coordinator stays on the Viewing as strip. */
 .shiftViewing {
   color: var(--wf-ink-2);
   font-size: var(--wf-fs-12);
-  font-weight: 600;
+  font-weight: 400;
   line-height: var(--wf-lh-11);
 }
 
@@ -2668,11 +2671,11 @@
 /* Audit A5-01 (13 Nov 2026): on a laptop-height window the clock card and the Bed alerts card took
    the top 353px of the open rail, so the menu scrolled inside itself (1366x648 showed Home, Capacity
    and Movements only). Under 850px tall the Beds nearly full card folds to its one-line pill: the place rows
-   and the ready line step aside, and so does the "Beds nearly full" word, which the card's spoken name
-   still starts with. The card still opens the full list. */
+   and the ready line step aside, and so does the "Beds nearly full" word when the amber chip says it (with none over the line the word
+   stays, with "· none", so the pill is never a bare arrow: item 99). The card's spoken name still starts with it. The card still opens the full list. */
 @media screen and (min-width: 62.5625rem) and (max-height: 53.0625rem) {
   .rail[data-rail="open"] .capacityPulseStrip .capacityFold,
-  .rail[data-rail="open"] .capacityPulseStrip .alertsEyebrow {
+  .rail[data-rail="open"] .capacityPulseStrip .alertsEyebrow:has(+ .alertsChip[data-alert]) {
     display: none;
   }
 }
