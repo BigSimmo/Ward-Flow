@@ -151,9 +151,9 @@ describe("the site bed manager's Referrals desk", () => {
     const hero = screen.getByTestId("ward-referral-kpis");
     expect(hero).toHaveTextContent("Nothing to decide");
     expect(hero).not.toHaveTextContent(/Oldest|Longest referral wait/);
-    // No zero figure or highlight sits over an empty queue; the Bed meeting chip stays.
+    // No zero figure or highlight sits over an empty queue; the Bed meeting chip is gone (item 82).
     expect(within(hero).queryByTestId("ward-referral-figure-overdue")).not.toBeInTheDocument();
-    expect(within(hero).getByTestId("ward-referral-meeting")).toBeInTheDocument();
+    expect(within(hero).queryByTestId("ward-referral-meeting")).not.toBeInTheDocument();
     expect(document.querySelector("[data-kbd-hint]")).toBeNull();
     expect(within(hero).queryByTestId("ward-referral-highlight-ward")).not.toBeInTheDocument();
     expect(screen.queryByTestId("ward-referral-board-order-note")).not.toBeInTheDocument();
@@ -172,7 +172,8 @@ describe("the site bed manager's Referrals desk", () => {
     const offers = offersAt(OFFER_SITE!);
     const hero = screen.getByTestId("ward-referral-kpis");
     expect(within(hero).getByRole("heading")).toHaveTextContent(`${offers} to decide at`);
-    expect(screen.getByRole("tab", { name: new RegExp(`^Queue\\D*${offers}`) })).toBeInTheDocument();
+    // Item 79: the count is in the title and the rail badge; the tab no longer repeats it.
+    expect(screen.getByRole("tab", { name: /^Queue$/ })).toBeInTheDocument();
     expect(screen.queryByText("No referrals queued.")).not.toBeInTheDocument();
   });
 
@@ -186,7 +187,7 @@ describe("the site bed manager's Referrals desk", () => {
     expect(within(hero).queryByTestId("ward-referral-phone-beds")).not.toBeInTheDocument();
     expect(within(hero).queryByTestId("ward-referral-beds-ready")).not.toBeInTheDocument();
     expect(within(hero).getByTestId("ward-referral-figure-overdue")).toBeInTheDocument();
-    expect(within(hero).getByTestId("ward-referral-meeting")).toBeInTheDocument();
+    expect(within(hero).queryByTestId("ward-referral-meeting")).not.toBeInTheDocument();
   });
 
   it("on the phone with nothing queued, shows no zero figures", async () => {
@@ -203,7 +204,7 @@ describe("the site bed manager's Referrals desk", () => {
 });
 
 describe("the coordinator's Referrals board beside it", () => {
-  it("keeps the statewide heading, Beds ready and the recipient highlights", async () => {
+  it("keeps the statewide heading and Beds ready, and hides the recipient highlights on a short list (item 79)", async () => {
     layout("desk");
     renderAs(null);
     await settled("queued");
@@ -211,8 +212,9 @@ describe("the coordinator's Referrals board beside it", () => {
     expect(within(hero).getByText("Referrals", { exact: true })).toBeInTheDocument();
     expect(hero).toHaveTextContent(/\d+ to decide/);
     expect(screen.getByTestId("ward-referral-beds-ready")).toBeInTheDocument();
+    const rows = screen.queryAllByTestId(/^ward-referral-board-select-(?!decided)/).length;
     expect(RECIPIENT_HIGHLIGHTS.some((key) => screen.queryByTestId(`ward-referral-highlight-${key}`) !== null)).toBe(
-      true,
+      rows > 8,
     );
   });
 
