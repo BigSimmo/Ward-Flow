@@ -66,6 +66,7 @@ import * as push from "./ward-shared-push-api";
 import type { SharedAsk } from "./ward-shared-push-api";
 export type { SharedBreakGlassOpening, SharedCoverGiven, SharedRecordView } from "./ward-shared-record-access-types";
 import type { SharedAccessRequest, SharedMembership } from "./ward-shared-access-types";
+import { ownRequestStatusOf, type SharedOwnRequestStatus } from "./ward-shared-own-request";
 import {
   LEGACY_ATOMIC_URGENCY_REFUSAL,
   makePendingCommand,
@@ -1630,10 +1631,11 @@ export class SharedWorkspaceClient {
     return typeof value?.error === "string" ? value.error : "The record was not opened.";
   }
   /** This account's own open request for access, if any. Open to an account with no role. */
-  async ownRequest(): Promise<SharedAccessRequest | null> {
+  ownRequest = async (): Promise<SharedAccessRequest | null> => (await this.ownRequestStatus()).request;
+  /** Item 90: the open request, or with none open the newest answer to this account's own request. */
+  async ownRequestStatus(): Promise<SharedOwnRequestStatus> {
     const { response, value } = await this.request("/v1/workspace/access/request");
-    if (!response.ok) throw new Error("Your request could not be read");
-    return value?.request ?? null;
+    return response.ok ? ownRequestStatusOf(value) : Promise.reject(new Error("Your request could not be read"));
   }
   /** Ask an access admin for a role at a place. The answer is the server's reason, or `null`. */
   async requestAccess(role: string, scope: unknown): Promise<SharedChangeResult> {
