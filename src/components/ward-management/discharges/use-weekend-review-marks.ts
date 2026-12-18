@@ -19,7 +19,7 @@ import { undoRecordSeqFor, undoStepSubjectId } from "@/components/ward-managemen
 export type WeekendReviewMark = Extract<WardFlowEvent, { type: "MARK_WEEKEND_DISCHARGE_REVIEWED" }>;
 
 /** The tick's Undo (`UNDO_BED_STEP`, filed per stay as "weekend-review"); a ward names itself. */
-export function weekendReviewUndo(mark: WeekendReviewMark, now: Instant, recordSeq?: number): WardFlowEvent {
+function weekendReviewUndo(mark: WeekendReviewMark, now: Instant, recordSeq?: number): WardFlowEvent {
   return {
     type: "UNDO_BED_STEP",
     role: mark.role,

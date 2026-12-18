@@ -5,7 +5,7 @@ import type { SharedAccessRequest } from "./ward-shared-access-types";
  * is open, so a person with no role is told whether it was approved or declined. The server sends
  * only the caller's own row, and never who answered (`ownRequest` in workspace-access.mjs).
  */
-export type SharedAccessAnswer = {
+type SharedAccessAnswer = {
   role: string;
   scope: unknown;
   decision: "approved" | "declined";
