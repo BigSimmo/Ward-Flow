@@ -16,6 +16,20 @@ export const SLOW_WINDOW_MS = 3 * 60_000;
 let slowAt: number[] = [];
 let slow = false;
 const listeners = new Set<() => void>();
+let lapseTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Clears the signal when the last slow request ages out, so a quiet page does not stay "slow". */
+function scheduleLapse(now: number): void {
+  if (lapseTimer !== undefined) clearTimeout(lapseTimer);
+  lapseTimer = undefined;
+  if (!slow || slowAt.length === 0) return;
+  const delay = Math.max(0, slowAt[slowAt.length - 1] + SLOW_WINDOW_MS - now) + 1;
+  lapseTimer = setTimeout(() => {
+    lapseTimer = undefined;
+    slowAt = [];
+    publish(false);
+  }, delay);
+}
 
 function publish(next: boolean): void {
   if (next === slow) return;
@@ -29,29 +43,28 @@ export function recordRequestDuration(durationMs: number, now: number = Date.now
   if (durationMs <= QUICK_REQUEST_MS) {
     slowAt = [];
     publish(false);
+    scheduleLapse(now);
     return;
   }
   if (durationMs < SLOW_REQUEST_MS) return;
   slowAt = [...slowAt.filter((at) => now - at <= SLOW_WINDOW_MS), now];
   publish(slowAt.length >= SLOW_REQUESTS_IN_A_ROW);
+  scheduleLapse(now);
 }
 
-/** Whether the connection is currently slow by that rule, at `now` (ms). */
+/** Whether the connection is currently slow by that rule, at `now` (ms). Pure: it writes nothing. */
 export function isConnectionSlow(now: number = Date.now()): boolean {
-  if (slow && slowAt.length > 0 && now - slowAt[slowAt.length - 1] > SLOW_WINDOW_MS) {
-    slowAt = [];
-    publish(false);
-  }
-  return slow;
+  return slow && slowAt.length > 0 && now - slowAt[slowAt.length - 1] <= SLOW_WINDOW_MS;
 }
 
 /** Test and sign-out reset. */
 export function resetSlowConnection(): void {
   slowAt = [];
   publish(false);
+  scheduleLapse(Date.now());
 }
 
-function subscribe(listener: () => void): () => void {
+export function subscribeSlowConnection(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
@@ -59,7 +72,7 @@ function subscribe(listener: () => void): () => void {
 /** True while the connection is slow. The server snapshot says not slow, so first paint matches. */
 export function useSlowConnection(): boolean {
   return useSyncExternalStore(
-    subscribe,
+    subscribeSlowConnection,
     () => isConnectionSlow(),
     () => false,
   );
@@ -69,8 +82,11 @@ export function useSlowConnection(): boolean {
 export function timedFetch(send: typeof fetch): typeof fetch {
   return async (...args) => {
     const startedAt = Date.now();
-    const response = await send(...args);
-    recordRequestDuration(Date.now() - startedAt);
-    return response;
+    try {
+      return await send(...args);
+    } finally {
+      // A failed or timed-out request still took that long, so it counts (a timeout is slow).
+      recordRequestDuration(Date.now() - startedAt);
+    }
   };
 }
