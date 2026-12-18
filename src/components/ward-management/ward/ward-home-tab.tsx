@@ -58,7 +58,8 @@ import {
   shortDateLabel,
   type ComingRow,
 } from "./ward-coming-and-going-rows";
-import { WardMakeReadyList, makeReadyListProps } from "./ward-make-ready-list";
+import { WardMakeReadyList } from "./ward-make-ready-list";
+import { makeReadyListProps } from "./ward-make-ready-model";
 import { WardEverySquares, bedSquareFor, squareCounts } from "./ward-every-bed-squares";
 import { BedSquare, BedSquaresKey, bedSquaresNotes, bedSquaresTag } from "@/components/ward-management/bed-squares";
 import { useWardTomorrowOutlook } from "./ward-home-outlook";

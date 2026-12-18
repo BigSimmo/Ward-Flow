@@ -1,0 +1,56 @@
+import type { Instant } from "@/components/ward-management/ward-clock";
+import type { BedRelease } from "@/components/ward-management/ward-model";
+
+/*
+ * "Beds to make ready" (item 123): the rows, kept apart from the list itself so the Ward page and its
+ * print sheet can work them out without loading the list, which loads only when the filter is on.
+ */
+
+export type MakeReadyRow = {
+  bedNumber: number;
+  bedLabel: string;
+  /** When the bed was last recorded as vacated or changed (the release's `confirmedAt`). */
+  since: Instant;
+  minutes: number;
+  note: string | null;
+};
+
+type BedLike = { bedNumber: number | string; bedLabel: string; preparing?: boolean; preparingReleaseId?: string };
+
+/** Beds being made ready (any other bed is skipped), longest waiting first. */
+export function makeReadyRows(beds: readonly BedLike[], releases: readonly BedRelease[], now: Instant): MakeReadyRow[] {
+  const byId = new Map(releases.map((release) => [release.id, release]));
+  return beds
+    .flatMap((bed) => {
+      const release =
+        bed.preparing !== true || bed.preparingReleaseId === undefined ? undefined : byId.get(bed.preparingReleaseId);
+      if (!release) return [];
+      return [
+        {
+          bedNumber: Number(bed.bedNumber),
+          bedLabel: bed.bedLabel,
+          since: release.confirmedAt,
+          minutes: Math.max(0, now - release.confirmedAt),
+          note: release.preparationNote,
+        },
+      ];
+    })
+    .sort((a, b) => b.minutes - a.minutes || a.bedNumber - b.bedNumber);
+}
+
+/** The list's name and rows from the Ward's own bed rows (kept here so the Ward home tab stays short). */
+export function makeReadyListProps(
+  unitName: string,
+  bedRows: readonly { bed: BedLike }[],
+  releases: readonly BedRelease[],
+  now: Instant,
+): { unitName: string; rows: MakeReadyRow[] } {
+  return {
+    unitName,
+    rows: makeReadyRows(
+      bedRows.map((row) => row.bed),
+      releases,
+      now,
+    ),
+  };
+}

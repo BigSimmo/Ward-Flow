@@ -7,7 +7,7 @@ import type { Unit } from "@/components/ward-management/ward-model";
 import { bedListRow } from "@/components/ward-management/ward-bed-list-rows";
 import type { WardScreenBed } from "./ward-screen-derivations";
 import styles from "./ward-bed-list-print.module.css";
-import type { MakeReadyRow } from "./ward-make-ready-list";
+import type { MakeReadyRow } from "./ward-make-ready-model";
 import { durMinutes } from "@/components/wf";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 

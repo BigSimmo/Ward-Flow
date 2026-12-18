@@ -106,7 +106,7 @@ import {
   wardActNowCount,
 } from "./ward-home-tab";
 import type { WardBedFilter } from "./ward-telemetry-ribbon";
-import { makeReadyRows } from "./ward-make-ready-list";
+import { makeReadyRows } from "./ward-make-ready-model";
 import { type OpenBedAsk, WardBedMoveReasonForm } from "./ward-bed-move-reason-form";
 import { OPEN_BED_MOVE_REASON_REQUIRED } from "@/components/ward-management/ward-bed-move-reason";
 import { pullHoldText } from "@/components/ward-management/ward-bed-hold";

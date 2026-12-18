@@ -33,7 +33,7 @@ import {
   TRANSPORT_PROVIDER_HOURS,
   transportProviderHoursLine,
 } from "@/components/ward-management/ward-transport-provider-hours";
-import { makeReadyRows } from "@/components/ward-management/ward/ward-make-ready-list";
+import { makeReadyRows } from "@/components/ward-management/ward/ward-make-ready-model";
 
 /*
  * The 18 Dec 2026 new records (items 111, 113, 116, 119, 120, 122, 123, 125 and 126), built from the
