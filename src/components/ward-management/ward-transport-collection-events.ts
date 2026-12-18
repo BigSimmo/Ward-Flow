@@ -25,7 +25,7 @@ export type PatientCollectedEvent = {
 
 /** Item 5 (30 Nov 2026 rulings): the engine's refusal of a collection with no identity check. */
 export const COLLECTION_IDENTITY_REFUSAL =
-  "Check the person's name, UMRN and date of birth with the sending team before collection";
+  "Check the person's name and date of birth with the sending team before collection";
 
 /**
  * Form friction audit (Josh, 27 Oct 2026): a dispatched job booked with "CAD to follow" gets its
