@@ -213,18 +213,12 @@ export function WardComingAndGoing(props: ComingAndGoingProps) {
               data-placement-action
               disabledReason={row.blocked}
               reasonDisplay="tooltip"
-              onClick={() => props.onPull(row)}
+              onClick={() => (row.alsoArrive ? props.onConfirmArrival(row) : props.onPull(row))}
             >
               Pull the bed <SrOnly>{row.name}</SrOnly>
             </Button>
           ) : null}
-          {row.action === "pull" ? (
-            row.alsoArrive ? (
-              <Button variant="sec" size="sm" onClick={() => props.onConfirmArrival(row)}>
-                Record arrival <SrOnly>{row.name}</SrOnly>
-              </Button>
-            ) : null
-          ) : row.action === "release-diverted" && props.onReleaseDiverted ? (
+          {row.action === "pull" ? null : row.action === "release-diverted" && props.onReleaseDiverted ? (
             <Button
               variant="pri"
               size="sm"

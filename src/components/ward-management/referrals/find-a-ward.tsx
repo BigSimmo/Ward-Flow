@@ -9,7 +9,7 @@
  *
  * - One page search field (`parts/search-field.tsx`): ward or hospital, with a count line.
  * - Listed A to Z, never ranked (D-71): wards already asked first (when the host has them), then
- *   "Fits, bed ready", then "Needs a recorded reason" and "Not suitable" (R-BEDS-10). No ward is suggested or pre-ticked.
+ *   "Fits, bed ready", then "Does not fit: ask only with a reason" and "Not suitable" (R-BEDS-10). No ward is suggested or pre-ticked.
  * - Each row: a checkbox, the ward name and its hospital in full (they wrap, never "…"), then the
  *   ready beds for a fit or the reason for a review. A fitting ward can be ticked, with or without a
  *   bed ready now (D-328).
@@ -57,7 +57,7 @@ export type FindAWardRow = {
   /**
    * R-BEDS-10 (Josh, 14 Nov 2026): set when no recorded reason can place the person here (the shared
    * classifier's `not_suitable`, or a ward closed to admissions). Listed under "Not suitable", never
-   * under "Needs a recorded reason". Display grouping only; who can be ticked is unchanged.
+   * under "Does not fit: ask only with a reason". Display grouping only; who can be ticked is unchanged.
    */
   unsuitable?: boolean;
   /**
@@ -88,7 +88,7 @@ export type FindAWardProps = {
   /** No ward can be ticked at all, for example once a ward has accepted. */
   disabled?: boolean;
   /**
-   * U5 (friction review, 30 Nov 2026): no ward fits, so a ward under "Needs a recorded reason" can be
+   * U5 (friction review, 30 Nov 2026): no ward fits, so a ward under "Does not fit: ask only with a reason" can be
    * ticked and the host asks it with a recorded reason. "Not suitable" and "No bed now" stay unticked.
    */
   reasonTickable?: boolean;
@@ -240,7 +240,7 @@ export function FindAWard({
               ? "Not suitable"
               : noBed
                 ? "No bed now"
-                : "Needs a recorded reason"}
+                : "Does not fit: ask only with a reason"}
           {/* P17 (D-373): when no ward fits, ticking this row is how its reason is given. */}
           {!fit && !noBed && !unsuitable && askable ? <span className={ph.recordReason}>Record reason</span> : null}
         </span>
@@ -324,9 +324,14 @@ export function FindAWard({
       {review.length > 0 ? (
         <section className={styles.group} aria-labelledby={`${baseId}-review`}>
           <p className={ph.ch} id={`${baseId}-review`}>
-            Needs a recorded reason <span className={ph.k}>{review.length}</span>
+            Does not fit: ask only with a reason <span className={ph.k}>{review.length}</span>
           </p>
-          <div className={styles.rows} role="group" aria-label="Needs a recorded reason" id={`${baseId}-review-rows`}>
+          <div
+            className={styles.rows}
+            role="group"
+            aria-label="Does not fit: ask only with a reason"
+            id={`${baseId}-review-rows`}
+          >
             {reviewShown.map(row)}
           </div>
           {!searching && review.length > REVIEW_FIRST_ROWS ? (

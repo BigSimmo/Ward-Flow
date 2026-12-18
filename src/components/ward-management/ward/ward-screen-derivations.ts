@@ -324,6 +324,12 @@ export function wardBedRoster({
       dischargeConfirmed: admission ? admission.dischargeConfirmedAt != null : null,
       dischargeConfirmedBy: admission?.dischargeConfirmedBy ?? null,
       expectedDischargeLabel,
+      leaveBack: isLeaveSlot
+        ? {
+            dueBack: formatInstantWithDay(unitLeaveBeds[leaveSlotIndex].expectedReturn, now),
+            absentWithoutLeave: unitLeaveBeds[leaveSlotIndex].absentWithoutLeave !== undefined,
+          }
+        : undefined,
       // The recorded instant, so the printed list can date it absolutely.
       expectedDischargeAt:
         admission?.expectedDischargeAt != null && Number.isFinite(admission.expectedDischargeAt)

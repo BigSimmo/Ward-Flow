@@ -226,10 +226,10 @@ to travel** and **Transport** ("Needs the bed pulled").
 **Do:** in the **Queue** list, open **Coldharbour, Cyril**, the last row (not the rows above him,
 such as Vallowen, Orla, whose referral names one ward). His referral opens on the **Place** tab.
 Scroll down inside the panel and point to the three groups: **Fits, bed ready**, **Fits, no bed
-now** and **Needs a recorded reason**. One line above the list reads "Travel time not recorded": the prototype holds no
+now** and **Does not fit: ask only with a reason**. One line above the list reads "Travel time not recorded": the prototype holds no
 travel times, so do not quote any. Choose a ward under **Fits, bed ready** to show that **Accept at
 …** only appears after a person chooses (until then the button reads "Choose a ward first"); a ward
-under **Fits, no bed now** shows **Cannot accept at …**, and a ward under **Needs a recorded reason** shows
+under **Fits, no bed now** shows **Cannot accept at …**, and a ward under **Does not fit: ask only with a reason** shows
 **Clinical override for …**. Do not press Accept. Press
 **Esc** to close. Ward counts go out of date within the hour, so press **Reset demo** less than an
 hour before this act, or the first group can be empty.

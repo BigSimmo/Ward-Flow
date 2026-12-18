@@ -58,6 +58,8 @@ interface PhoneBedSheetProps {
     admissionId: string,
     observation: Observation,
     expected?: string,
+    /** Who the level is for, so the message can name them. */
+    who?: string,
   ) => ReturnType<WardCommandDispatch>;
   /** The observation editing token, the same one the desktop drawer sends. */
   observationToken?: string;
