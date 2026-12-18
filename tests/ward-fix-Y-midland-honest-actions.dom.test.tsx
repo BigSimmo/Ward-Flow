@@ -78,9 +78,13 @@ describe("F-53: Midland's referral actions do what they say", () => {
     expect(screen.queryByText("Decline is not wired in this prototype.")).toBeNull();
     expect(screen.getAllByText("Ask for more is not wired in this prototype.").length).toBeGreaterThan(0);
     fireEvent.click(screen.getAllByRole("button", { name: "Decline" })[0]!);
-    const select = screen.getByRole("combobox", { name: "Decline reason" });
-    expect((select as HTMLSelectElement).value).toBe("");
-    fireEvent.change(select, { target: { value: "outside_the_teams_catchment" } });
+    // No reason starts chosen (D-179(2)), so Confirm waits.
+    expect(
+      within(screen.getByRole("group", { name: "Decline reason" }))
+        .getAllByRole("radio")
+        .filter((radio) => (radio as HTMLInputElement).checked),
+    ).toHaveLength(0);
+    fireEvent.click(screen.getByRole("radio", { name: "Outside the team's catchment area" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm decline" }));
     expect(Object.values(decisions()).map((decision) => decision.line)).toEqual([
       "Declined: Outside the team's catchment area",

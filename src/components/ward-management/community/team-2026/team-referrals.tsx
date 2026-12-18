@@ -9,7 +9,7 @@
  * (midland-decisions.ts) so the counts and lists stay changed after a reload.
  */
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   Check,
   ChevronLeft,
@@ -31,6 +31,7 @@ import {
   CardHead,
   Count,
   Dialog,
+  Radio,
   Segmented,
   SrOnly,
   StatusGlyph,
@@ -156,25 +157,23 @@ const ASK_NOT_WIRED = "Ask for more is not wired in this prototype.";
  * (specialling, acuity mix, capability, bed pulled) and bed reasons do not apply to a service.
  */
 function DeclineButton({ onDecline }: { onDecline: (line: string) => void }) {
+  const id = useId();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   if (!open) return <Button onClick={() => setOpen(true)}>Decline</Button>;
   return (
-    <div className={t.field}>
-      <label>
-        <span>Decline reason</span>
-        <span className={t.select}>
-          <select className={t.ctl} value={reason} onChange={(event) => setReason(event.target.value)}>
-            <option value="">Choose a reason</option>
-            {COMMUNITY_DECLINE_REASONS.map((key) => (
-              <option key={key} value={key}>
-                {COMMUNITY_DECLINE_REASON_LABELS[key]}
-              </option>
-            ))}
-          </select>
-          <ChevronDown size={16} aria-hidden="true" />
-        </span>
-      </label>
+    <fieldset className={t.field}>
+      <legend>Decline reason</legend>
+      {COMMUNITY_DECLINE_REASONS.map((key) => (
+        <Radio
+          key={key}
+          name={`decline-reason-${id}`}
+          value={key}
+          checked={reason === key}
+          onChange={() => setReason(key)}
+          label={COMMUNITY_DECLINE_REASON_LABELS[key]}
+        />
+      ))}
       <div className={t.dRow}>
         <Button
           disabledReason={reason ? undefined : "Choose a reason first"}
@@ -197,7 +196,7 @@ function DeclineButton({ onDecline }: { onDecline: (line: string) => void }) {
           Cancel
         </Button>
       </div>
-    </div>
+    </fieldset>
   );
 }
 
