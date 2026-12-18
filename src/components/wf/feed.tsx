@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ChevronDown, Check, type LucideIcon } from "lucide-react";
+import { ChevronDown, Check, Inbox, type LucideIcon } from "lucide-react";
 import { Button } from "./button";
 import { cx } from "./cx";
 import { clk } from "./format";
@@ -134,7 +134,7 @@ export type EmptyStateProps = {
 };
 
 /** Empty state: one line and its age. Never a blank box, never an explanation. */
-export function EmptyState({ title, meta, icon = Check, action, className, testId }: EmptyStateProps) {
+export function EmptyState({ title, meta, icon = Inbox, action, className, testId }: EmptyStateProps) {
   return (
     <div className={cx(styles.empty, className)} data-testid={testId}>
       <span className={styles.emptyMark} aria-hidden="true">

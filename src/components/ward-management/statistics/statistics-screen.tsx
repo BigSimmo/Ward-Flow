@@ -1,5 +1,6 @@
 "use client";
 
+import { oldestBedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
 import { wardIsAtBedAlertLine } from "@/components/ward-management/ward-bed-alert-wards";
 import { placeDisplayName } from "@/components/ward-management/ward-place-names";
 import { readDeclinesByReason } from "./statistics-decline-reporting";
@@ -484,6 +485,10 @@ function OperationalStatisticsScreen({
         inUseCount,
         occupiedPct,
         availableNow,
+        readyCountMarker: oldestBedCountMarker(
+          siteUnits.flatMap((unit) => (unit.allocatable ? [unit.allocatable.confirmedAt] : [])),
+          now,
+        ),
         pendingPreparation,
         // Bed manager: its own ED's open journeys, the figure the ED table below totals.
         waitingCount: siteCode === undefined ? waitingCount : totalEdWaiting,
@@ -599,6 +604,7 @@ function StatisticsSummaryView({
     inUseCount,
     occupiedPct,
     availableNow,
+    readyCountMarker,
     pendingPreparation,
     waitingCount,
     stillOpenCount,
@@ -1019,7 +1025,12 @@ function StatisticsSummaryView({
                         unit: <> / {totalBeds}</>,
                         label: `in use, ${occupancyShare(occupiedPct)}`,
                       },
-                      { id: "ready", value: availableNow, label: availableNow === 1 ? "bed ready" : "beds ready" },
+                      {
+                        id: "ready",
+                        value: availableNow,
+                        label: availableNow === 1 ? "bed ready" : "beds ready",
+                        sub: readyCountMarker,
+                      },
                       ...(notShown(waitingCount)
                         ? []
                         : [{ id: "ed", value: small(waitingCount), label: "Open ED movements" }]),

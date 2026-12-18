@@ -2,7 +2,7 @@
 
 import { ArrowRight, Car, ChevronRight, Clock, Map as MapIcon, Plane } from "lucide-react";
 
-import { Card, CardHead, Icon, SrOnly, StatusGlyph, cx } from "@/components/wf";
+import { Card, CardHead, EmptyState, Icon, SrOnly, StatusGlyph, cx } from "@/components/wf";
 
 import {
   HOME_REGION_BEDS_NOTE,
@@ -78,10 +78,7 @@ export function ShiftCard({
           ))}
         </ul>
       ) : (
-        <p className={styles.emptyLine}>
-          <StatusGlyph tone="neutral" size={9} />
-          No returns recorded yet
-        </p>
+        <EmptyState title="No returns recorded yet" />
       )}
     </Card>
   );
@@ -125,10 +122,7 @@ export function HomeBedsCard({
         }
       />
       {rows.length === 0 ? (
-        <p className={styles.emptyLine}>
-          <StatusGlyph tone="neutral" size={9} />
-          Nobody is away from a recorded home region.
-        </p>
+        <EmptyState title="Nobody is away from a recorded home region." />
       ) : (
         rows.map((row) => (
           <div key={row.region} className={styles.regionGroup}>
@@ -174,10 +168,7 @@ export function HomeBedsCard({
                 ))}
               </ul>
             ) : (
-              <p className={styles.emptyLine}>
-                <StatusGlyph tone="neutral" size={9} />
-                No travel band recorded
-              </p>
+              <EmptyState title="No travel band recorded" />
             )}
           </div>
         ))

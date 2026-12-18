@@ -9,6 +9,7 @@ import {
   Button,
   ChipGroup,
   Drawer,
+  EmptyState,
   FilterChip,
   ShowMoreRow,
   StatusGlyph,
@@ -438,7 +439,7 @@ function ChangesBody({ review, now, links }: { review: Review; now: Instant; lin
         </div>
       ) : null}
       {review.shown.length === 0 ? (
-        <p className={styles.empty}>Nothing new since {formatInstantWithDay(since, now)}.</p>
+        <EmptyState title={`Nothing new since ${formatInstantWithDay(since, now)}.`} />
       ) : (
         CHANGE_GROUPS.map((group) => {
           const lines = review.shown.filter((line) => line.group === group.id);

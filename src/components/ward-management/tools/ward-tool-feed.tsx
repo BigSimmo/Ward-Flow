@@ -254,7 +254,7 @@ export function ToolFeed({ onNavigate }: { onNavigate: () => void }) {
           ))}
         </ol>
       ) : (
-        <EmptyState title="Nothing to confirm" meta="New messages wait here for a person." />
+        <EmptyState icon={Check} title="Nothing to confirm" meta="New messages wait here for a person." />
       )}
       <p className={styles.live} role="status">
         {status}

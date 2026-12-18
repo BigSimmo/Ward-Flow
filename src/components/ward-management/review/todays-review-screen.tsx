@@ -425,6 +425,7 @@ function EverythingTodayList({ model }: { model: TodaysReviewModel }) {
       <div id={`review-filter-panel-${filter}`}>
         {shown.length === 0 ? (
           <EmptyState
+            icon={Check}
             title={filter === "all" ? "Nothing off-plan today" : "None today"}
             meta={`Checked at ${formatInstantWithDay(now, now)}`}
           />
@@ -489,6 +490,7 @@ export function BeforeHandoverReview({ className }: { className?: string }) {
       />
       {total === 0 ? (
         <EmptyState
+          icon={Check}
           title="All clear"
           meta={`Nothing to settle · checked ${formatInstantWithDay(model.now, model.now)}`}
         />
@@ -549,7 +551,7 @@ export function TodaysReviewScreen() {
             }
           />
           {review.todos.length === 0 ? (
-            <EmptyState title="All clear" meta="Nothing to settle before handover." />
+            <EmptyState icon={Check} title="All clear" meta="Nothing to settle before handover." />
           ) : (
             <ul className={styles.todos}>{review.todos.map(todoRow)}</ul>
           )}
