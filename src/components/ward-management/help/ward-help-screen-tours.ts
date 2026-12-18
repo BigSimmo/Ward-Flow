@@ -446,10 +446,6 @@ const AROUND: readonly Around[] = [
         title: "Highlight referrals",
         body: "Ward bed, ED, More than one and Declined once highlight those referrals in the queue.",
       }),
-      step(id("ward-referral-meeting"), {
-        title: "Bed meeting",
-        body: "Opens the bed meeting agenda at its referrals, the ones to talk through at the meeting.",
-      }),
       step([id("ward-referral-runway"), id("ward-referral-phone-axis")], {
         title: "Since referral",
         body: "Each referral's wait against its tier's decision window. Press a group to show those referrals.",
@@ -928,7 +924,7 @@ const AROUND: readonly Around[] = [
       }),
       step(named("Common jobs", "ul"), {
         title: "Common jobs",
-        body: "Find a bed, Call and contacts, and Under a form or Accepted to highlight those people.",
+        body: "Find a bed, On-call, and Under a form or Accepted to highlight those people.",
       }),
       step(id("ed-index-tabs"), {
         title: "Views and services",

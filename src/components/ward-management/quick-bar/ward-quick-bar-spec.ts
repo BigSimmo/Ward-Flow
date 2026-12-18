@@ -34,7 +34,7 @@ export const QUICK_BAR: Record<WardAccessRole, readonly QuickControl[]> = {
   coordinator: [
     tool("quick-actions", "Check counts", "Not confirmed"),
     tool("bed-finder", "Find a bed", "Ready now"),
-    tool("contacts", "Call and contacts", "Who is on"),
+    tool("contacts", "On-call", "Who is on"),
     { kind: "link", href: "/bedchart/handover", label: "Handover", detail: "Shift handover" },
   ],
   bed_manager: [
@@ -47,14 +47,14 @@ export const QUICK_BAR: Record<WardAccessRole, readonly QuickControl[]> = {
   ward: [
     tool("leave-due", "Due back", "Back today"),
     referral,
-    tool("form-times", "Form times", "Form end time"),
+    tool("form-times", "Legal forms", "Form end time"),
     tool("contacts", "On-call", "Who is on"),
     tool("remind", "Remind me", "A nudge"),
   ],
   ed: [
     referral,
     tool("bed-finder", "Find a bed", "Ready beds"),
-    tool("form-times", "Form times", "Form end time"),
+    tool("form-times", "Legal forms", "Form end time"),
     tool("contacts", "On-call", "Who is on"),
     tool("catchment", "Suburb lookup", "Team by suburb"),
     tool("remind", "Remind me", "A nudge"),
@@ -63,7 +63,7 @@ export const QUICK_BAR: Record<WardAccessRole, readonly QuickControl[]> = {
     referral,
     tool("catchment", "Suburb lookup", "Team by suburb"),
     tool("contacts", "On-call", "Who is on"),
-    tool("form-times", "Form times", "Form end time"),
+    tool("form-times", "Legal forms", "Form end time"),
     tool("remind", "Remind me", "A nudge"),
   ],
   officer: [
