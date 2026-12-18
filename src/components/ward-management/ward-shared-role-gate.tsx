@@ -9,11 +9,12 @@
  * server checks it on every request. An account with no role can ask an access admin for one.
  * Nothing typed here is stored: the role and place are picked from lists.
  */
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, MapPin, RefreshCw, Shield, UserRound } from "lucide-react";
 
 import { ACCESS_ROLE_LABELS, WARD_ACCESS_ROLES, type WardAccess, type WardAccessRole } from "./ward-role-access";
 import type { SharedAccessRequest, SharedChangeResult, SharedRoleChoice } from "./ward-shared-client";
+import type { SharedOwnRequestStatus } from "./ward-shared-own-request";
 import { parseStoredAccess } from "./shell/ward-access-store";
 import { SEED_UNITS, placeOptions, sharedDeskLabel } from "./shell/ward-access-labels";
 import styles from "./ward-shared-access.module.css";
@@ -91,8 +92,15 @@ export function WardRolePicker({
 
 type RequestApi = {
   ownRequest(): Promise<SharedAccessRequest | null>;
+  /** Item 90: the open request, or the newest answer when none is open. Older callers omit it. */
+  ownRequestStatus?(): Promise<SharedOwnRequestStatus>;
   requestAccess(role: string, scope: unknown): Promise<SharedChangeResult>;
 };
+
+/** Item 90 (18 Dec 2026): how often a waiting screen checks for an answer, while the tab is visible. */
+export const ACCESS_ANSWER_POLL_MS = 30_000;
+
+const accessOf = (role: string, scope: unknown) => parseStoredAccess(JSON.stringify({ role, scope }), { shared: true });
 
 /** Roles a person may ask for. The access admin and coordinator roles are given, not asked for. */
 const ASKABLE: readonly WardAccessRole[] = WARD_ACCESS_ROLES.filter(
@@ -127,26 +135,73 @@ export function WardAskForAccess({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
+  /**
+   * Item 90 (18 Dec 2026): what the access admin said. "approved" only after this screen saw the
+   * request waiting, so an old answer never claims a role the account no longer holds; "declined"
+   * whenever it is the newest answer and nothing is waiting, until the person asks again.
+   */
+  const [answer, setAnswer] = useState<{ decision: "approved" | "declined"; access: WardAccess | null } | null>(null);
+  const sawWaiting = useRef(false);
+  const retry = useRef(onRetry);
+  useEffect(() => {
+    retry.current = onRetry;
+  }, [onRetry]);
+
   useEffect(() => {
     if (!live) return;
     let cancelled = false;
-    api.ownRequest().then(
-      (request) => {
-        if (!cancelled && request)
-          setAsked({
-            access: parseStoredAccess(JSON.stringify({ role: request.role, scope: request.scope }), { shared: true }),
-          });
-      },
-      () => {},
-    );
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const read = (): Promise<SharedOwnRequestStatus> =>
+      api.ownRequestStatus ? api.ownRequestStatus() : api.ownRequest().then((request) => ({ request }));
+    const check = () => {
+      clearTimeout(timer);
+      read().then(
+        ({ request, answered }) => {
+          if (cancelled) return;
+          if (request) {
+            sawWaiting.current = true;
+            setAnswer(null);
+            setAsked({ access: accessOf(request.role, request.scope) });
+          } else if (answered?.decision === "declined") {
+            sawWaiting.current = false;
+            setAsked(null);
+            setAnswer({ decision: "declined", access: accessOf(answered.role, answered.scope) });
+          } else if (answered?.decision === "approved" && sawWaiting.current) {
+            setAsked(null);
+            setAnswer({ decision: "approved", access: accessOf(answered.role, answered.scope) });
+            // The role is given: read the account again, so the board opens with it.
+            retry.current();
+          }
+          schedule();
+        },
+        () => {
+          if (!cancelled) schedule();
+        },
+      );
+    };
+    // Checks quietly while the tab is visible, and not at all while it is hidden.
+    const schedule = () => {
+      clearTimeout(timer);
+      if (typeof document === "undefined" || document.visibilityState !== "hidden")
+        timer = setTimeout(check, ACCESS_ANSWER_POLL_MS);
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "hidden") clearTimeout(timer);
+      else check();
+    };
+    check();
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [live, api]);
 
   const roleId = useId();
   const placeId = useId();
-  const banner = asked !== null || message !== null;
+  const banner = asked !== null || message !== null || answer !== null;
+  const answerPlace = answer?.access ? sharedDeskLabel(answer.access) : "a role";
 
   // Gate restyle (Josh's card, 13 Dec 2026): the same navy entrance, brand band and card as the
   // sign-in page, so a person with no role yet stays at the front door rather than a bare page.
@@ -174,84 +229,104 @@ export function WardAskForAccess({
               </>
             )}
           </header>
-          {asked ? (
+          {answer?.decision === "approved" ? (
+            <DoorBanner
+              tone="success"
+              icon="check"
+              title={`Your request for ${answerPlace} was approved.`}
+              body=" Opening BedChart."
+            />
+          ) : asked ? (
             <DoorBanner
               tone="info"
               icon="clock"
               title={`You have asked for ${asked.access ? sharedDeskLabel(asked.access) : "a role"}.`}
-              body=" An access admin will answer it."
+              body=" An access admin will answer it. This page checks for the answer every 30 seconds."
             />
           ) : live ? (
-            <form
-              className={`${door.form} ${gate.ask}`}
-              aria-busy={busy || undefined}
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (!place || busy) return;
-                const access: WardAccess = { role, scope: place.scope };
-                setBusy(true);
-                setMessage(null);
-                api.requestAccess(role, place.scope).then(
-                  (refusal) => {
-                    setBusy(false);
-                    if (refusal === null) setAsked({ access });
-                    else setMessage(refusal);
-                  },
-                  () => {
-                    setBusy(false);
-                    setMessage("The request could not be confirmed. Reload to check its status before trying again.");
-                  },
-                );
-              }}
-            >
-              <GateSelect id={roleId} label="Role" icon={<Shield aria-hidden="true" />}>
-                <select
-                  id={roleId}
-                  className={gate.select}
-                  value={role}
-                  onChange={(event) => {
-                    setRole(event.target.value as WardAccessRole);
-                    setPlaceKey("");
-                  }}
-                  disabled={busy}
-                >
-                  {ASKABLE.map((option) => (
-                    <option key={option} value={option}>
-                      {ACCESS_ROLE_LABELS[option]}
-                    </option>
-                  ))}
-                </select>
-              </GateSelect>
-              <GateSelect id={placeId} label="Place" icon={<MapPin aria-hidden="true" />}>
-                <select
-                  id={placeId}
-                  className={gate.select}
-                  value={place?.key ?? ""}
-                  onChange={(event) => setPlaceKey(event.target.value)}
-                  disabled={busy}
-                >
-                  {options.map((option) => (
-                    <option key={option.key} value={option.key}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </GateSelect>
-              {message && <DoorBanner tone="danger" icon="alert" title={message} />}
-              <button type="submit" className={`${door.btn} ${door.btnPrimary}`} disabled={busy || !place}>
-                {busy ? (
-                  <>
-                    <Spinner />
-                    Please wait…
-                  </>
-                ) : (
-                  <>
-                    Ask for access
-                    <Arrow />
-                  </>
-                )}
-              </button>
-            </form>
+            <>
+              {answer?.decision === "declined" ? (
+                <DoorBanner
+                  tone="warning"
+                  icon="warning"
+                  title={`Your request for ${answerPlace} was declined.`}
+                  body=" You can ask again below, or ask your access admin directly."
+                />
+              ) : null}
+              <form
+                className={`${door.form} ${gate.ask}`}
+                aria-busy={busy || undefined}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (!place || busy) return;
+                  const access: WardAccess = { role, scope: place.scope };
+                  setBusy(true);
+                  setMessage(null);
+                  api.requestAccess(role, place.scope).then(
+                    (refusal) => {
+                      setBusy(false);
+                      if (refusal === null) {
+                        sawWaiting.current = true;
+                        setAnswer(null);
+                        setAsked({ access });
+                      } else setMessage(refusal);
+                    },
+                    () => {
+                      setBusy(false);
+                      setMessage("The request could not be confirmed. Reload to check its status before trying again.");
+                    },
+                  );
+                }}
+              >
+                <GateSelect id={roleId} label="Role" icon={<Shield aria-hidden="true" />}>
+                  <select
+                    id={roleId}
+                    className={gate.select}
+                    value={role}
+                    onChange={(event) => {
+                      setRole(event.target.value as WardAccessRole);
+                      setPlaceKey("");
+                    }}
+                    disabled={busy}
+                  >
+                    {ASKABLE.map((option) => (
+                      <option key={option} value={option}>
+                        {ACCESS_ROLE_LABELS[option]}
+                      </option>
+                    ))}
+                  </select>
+                </GateSelect>
+                <GateSelect id={placeId} label="Place" icon={<MapPin aria-hidden="true" />}>
+                  <select
+                    id={placeId}
+                    className={gate.select}
+                    value={place?.key ?? ""}
+                    onChange={(event) => setPlaceKey(event.target.value)}
+                    disabled={busy}
+                  >
+                    {options.map((option) => (
+                      <option key={option.key} value={option.key}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </GateSelect>
+                {message && <DoorBanner tone="danger" icon="alert" title={message} />}
+                <button type="submit" className={`${door.btn} ${door.btnPrimary}`} disabled={busy || !place}>
+                  {busy ? (
+                    <>
+                      <Spinner />
+                      Please wait…
+                    </>
+                  ) : (
+                    <>
+                      Ask for access
+                      <Arrow />
+                    </>
+                  )}
+                </button>
+              </form>
+            </>
           ) : (
             <p className={gate.direct}>
               <UserRound aria-hidden="true" />

@@ -34,8 +34,8 @@ export function LongStaySummary({
   now: Instant;
   nameFor: (admission: Admission) => string;
   wardFor: (unitId: string) => string;
-  /** 22d: one tap records the escalation to a role. Left out where this desk may not record it. */
-  onEscalate?: (admission: Admission, to: StayEscalationTarget) => void;
+  /** 22d: one tap records the escalation to a role, named for the toast and its Undo (item 93). Left out where this desk may not record it. */
+  onEscalate?: (admission: Admission, to: StayEscalationTarget, who?: string) => void;
 }) {
   const baseId = useId();
   const summaries = longStaySummaries(admissions, now, bedReleases);
@@ -107,7 +107,7 @@ function EscalationLine({
   admission: Admission;
   /** The person's name, so each group's accessible label tells the groups apart. */
   name: string;
-  onEscalate?: (admission: Admission, to: StayEscalationTarget) => void;
+  onEscalate?: (admission: Admission, to: StayEscalationTarget, who?: string) => void;
   now: Instant;
 }) {
   const latest = admission.stayEscalations?.at(-1);
@@ -129,7 +129,7 @@ function EscalationLine({
           variant="sec"
           size="sm"
           data-testid={`ward-long-stay-escalate-${admission.id}-${target}`}
-          onClick={() => onEscalate(admission, target)}
+          onClick={() => onEscalate(admission, target, name)}
         >
           {STAY_ESCALATION_TARGET_LABELS[target]}
         </Button>

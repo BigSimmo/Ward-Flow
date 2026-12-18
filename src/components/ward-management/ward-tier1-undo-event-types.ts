@@ -10,7 +10,14 @@ import type { PatientId } from "./ward-patients";
  * stays under its line cap. Ids and instants only; nothing typed.
  */
 
-/** Takes back a bed closed or reopened, a leave started or ended, a hold-up, a discharge date or a seclusion start. */
+/** The stay-level step kinds `UNDO_BED_STEP` files per stay (`STAY_STEP_KIND`, ward-undo.ts). */
+export type StayStepKind =
+  "leave-start" | "hold-up" | "discharge-date" | "seclusion-start" | "weekend-review" | "stay-escalation";
+
+/**
+ * Takes back a bed closed or reopened, a leave started or ended, a hold-up, a discharge date, a
+ * seclusion start, a weekend discharge review tick or a long stay's escalation.
+ */
 type UndoBedStepEvent = {
   type: "UNDO_BED_STEP";
   role: WardFlowRole;
@@ -24,9 +31,9 @@ type UndoBedStepEvent = {
   /** A bed closed or reopened: its ward and number. */
   unitId?: string;
   bedNumber?: number;
-  /** A stay-level step (leave start, hold-up, discharge date, seclusion start): the stay and the kind (`STAY_STEP_KIND`). */
+  /** A stay-level step (leave start, hold-up, discharge date, seclusion start, weekend review, escalation): the stay and the kind (`STAY_STEP_KIND`). */
   admissionId?: string;
-  stayStep?: "leave-start" | "hold-up" | "discharge-date" | "seclusion-start";
+  stayStep?: StayStepKind;
 };
 
 /**

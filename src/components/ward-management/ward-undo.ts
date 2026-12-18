@@ -130,6 +130,10 @@ export const UNDO_STEP_ACTIONS = {
     "SET_DISCHARGE_BARRIER",
     "UPDATE_EXPECTED_DISCHARGE",
     "RECORD_RESTRICTIVE_PRACTICE_START",
+    // Item 93 (18 Dec 2026, D-421 pattern): the weekend discharge "Reviewed" tick and a long stay's
+    // "Escalated to" come back from their toast too, each filed against its own stay.
+    "MARK_WEEKEND_DISCHARGE_REVIEWED",
+    "MARK_STAY_ESCALATED",
   ],
   UNDO_RELEASE_STEP: [
     "RELEASE_PULL",
@@ -142,6 +146,10 @@ export const UNDO_STEP_ACTIONS = {
     "CANCEL_PLANNED_ADMISSION",
     // M37 (D-129, 10 Nov 2026): a discharge signed off from Ward Decisions, filed against its bed release.
     "CONFIRM_BED_RELEASE",
+    // Item 93 (18 Dec 2026, the D-421 pattern): a planned arrival recorded by mistake comes back,
+    // filed against its booking. The usual "changed since" rule refuses it once the ward, the new
+    // stay or the booking has changed (another arrival or pull on that ward, a bed move, a date).
+    "CONVERT_PLANNED_ADMISSION",
   ],
   UNDO_PATIENT_RECORD: ["RECORD_COMMUNITY_TREATMENT_ORDER", "END_COMMUNITY_TREATMENT_ORDER", "ARCHIVE_PATIENT"],
 } as const;
@@ -163,6 +171,8 @@ export const STAY_STEP_KIND: Readonly<Record<string, string>> = {
   SET_DISCHARGE_BARRIER: "hold-up",
   UPDATE_EXPECTED_DISCHARGE: "discharge-date",
   RECORD_RESTRICTIVE_PRACTICE_START: "seclusion-start",
+  MARK_WEEKEND_DISCHARGE_REVIEWED: "weekend-review",
+  MARK_STAY_ESCALATED: "stay-escalation",
 };
 const STAY_STEP_KINDS: readonly string[] = [...new Set(Object.values(STAY_STEP_KIND))];
 /** Steps filed against the patient record they change; see `stepUndoSubjectId` (archived D-14 allowlisted). */
@@ -210,7 +220,7 @@ export function undoStepSubjectId(event: object): string {
   )
     return `release:${fields.releaseId}`;
   if (
-    (type === "CANCEL_PLANNED_ADMISSION" || type === "UNDO_RELEASE_STEP") &&
+    (type === "CANCEL_PLANNED_ADMISSION" || type === "CONVERT_PLANNED_ADMISSION" || type === "UNDO_RELEASE_STEP") &&
     typeof fields.plannedAdmissionId === "string" &&
     fields.plannedAdmissionId.length > 0
   )
