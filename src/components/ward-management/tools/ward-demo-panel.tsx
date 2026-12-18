@@ -469,6 +469,9 @@ function OperationalDemoPanel({ oneList = false, grow = false }: { oneList?: boo
               : `This puts ${confirmLabel} back to its start and replaces the demo data ${reach}. There is no undo. ${RESET_KEEPS_CLOCK}`
         }
         size="sm"
+        // Item 164: Back stays off here. Its answer reloads the demo, which rewrites the page's history,
+        // and a dialog history entry popped at the same moment stepped the page back out of BedChart.
+        closeOnBack={false}
         data-testid={confirming?.kind === "load" ? "ward-tools-demo-load-confirm" : "ward-tools-demo-reset-confirm"}
         primary={{
           label:

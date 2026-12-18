@@ -458,7 +458,10 @@ test.describe("@mockup Transport officer screen", () => {
     // Re-measured 2026-09-17 after the sample-data addition: 8 became 13 (`isOfficerJob` itself is
     // unchanged; the seed simply carries more open, unarrived transport jobs now). All of them are
     // on screen — never filtered to an inferred "mine".
-    await expect(page.locator('[data-testid^="ward-officer-job-"]')).toHaveCount(13);
+    // Item 179 (18 Dec 2026): on a phone the Next job card is job 1 and the list starts at job 2, so
+    // 12 rows plus the card show all 13.
+    await expect(page.locator('[data-testid^="ward-officer-job-"]')).toHaveCount(12);
+    await expect(page.getByLabel("Next action")).toBeVisible();
   });
 
   /**
@@ -1794,8 +1797,7 @@ test.describe("@mockup Live capacity — a ward's own action reaches every scree
     // Ready sits once, in the hero (#1360); the strip keeps Pulled and Closed.
     await expect(wardScreen.getByTestId("ward-hero-ready").first()).toHaveText("0");
     await expect(bedGrid).toContainText(/\b2\sclosed(?![a-z])/u); // the physically-empty pool is unchanged; it is now not offered rather than ready
-    await expect(confirmDialog.getByText(/Currently confirmed 0 at/)).toBeVisible();
-    await confirmDialog.getByRole("button", { name: "Close capacity confirmation" }).click();
+    // Item 158: the dialog closes once the beds are confirmed.
     await expect(confirmDialog).toHaveCount(0);
 
     // --- Step 4: the Hold control must stop advertising an action the reducer would now
