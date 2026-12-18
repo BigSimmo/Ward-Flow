@@ -47,7 +47,7 @@ it.each(["raw", "backup"])("loads a valid %s configuration into draft and applie
   const before = screen.getByTestId("import-saved-configuration").textContent;
   const configuration = { ...defaultWardConfiguration(), edAccessTargetMinutes: 720 };
   importPayload(kind === "backup" ? { configuration, exportedAt: "synthetic backup" } : configuration, container);
-  expect(screen.getByRole("spinbutton", { name: "ED access target" })).toHaveAttribute("aria-valuenow", "720");
+  expect(screen.getByRole("spinbutton", { name: "ED wait target" })).toHaveAttribute("aria-valuenow", "720");
   expect(screen.getByTestId("import-saved-configuration").textContent).toBe(before);
   fireEvent.click(screen.getByRole("button", { name: /^Save \d+ changes?$/ }));
   // Save opens a review first (Settings round 3); its Save change button saves.
@@ -72,13 +72,13 @@ it.each([
   );
   const before = screen.getByTestId("import-saved-configuration").textContent;
   // v10: the ED target is one stepper; Home sets its range minimum, 12h (720 minutes).
-  const stepper = screen.getByRole("spinbutton", { name: "ED access target" });
+  const stepper = screen.getByRole("spinbutton", { name: "ED wait target" });
   fireEvent.keyDown(stepper, { key: "Home" });
   expect(stepper).toHaveAttribute("aria-valuenow", "720");
   importPayload(payload, container);
   // Inspect the same live edited control; avoid rediscovering every hidden settings pane.
   expect(stepper).toBeInTheDocument();
-  expect(within(stepper.parentElement!).getByRole("spinbutton", { name: "ED access target" })).toHaveAttribute(
+  expect(within(stepper.parentElement!).getByRole("spinbutton", { name: "ED wait target" })).toHaveAttribute(
     "aria-valuenow",
     "720",
   );

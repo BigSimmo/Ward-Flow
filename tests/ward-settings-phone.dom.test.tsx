@@ -67,7 +67,7 @@ describe("Settings: rule save answers with Undo in the wf toast", () => {
   it("saves, offers Undo, and Undo puts the rules back with a recorded save", () => {
     renderSettings();
     const before = screen.getByTestId("probe-ed-target").textContent;
-    fireEvent.keyDown(screen.getByRole("spinbutton", { name: "ED access target" }), { key: "Home" });
+    fireEvent.keyDown(screen.getByRole("spinbutton", { name: "ED wait target" }), { key: "Home" });
     fireEvent.click(screen.getByRole("button", { name: "Save 1 change" }));
     // Save opens a review first (Settings round 3); its Save change button saves.
     fireEvent.click(screen.getByRole("button", { name: "Save change" }));
@@ -85,7 +85,7 @@ describe("Settings: rule save answers with Undo in the wf toast", () => {
 
   it("Discard offers Undo that brings the draft back", () => {
     renderSettings();
-    fireEvent.keyDown(screen.getByRole("spinbutton", { name: "ED access target" }), { key: "Home" });
+    fireEvent.keyDown(screen.getByRole("spinbutton", { name: "ED wait target" }), { key: "Home" });
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
     expect(screen.queryByRole("region", { name: "Unsaved rule changes" })).not.toBeInTheDocument();
     fireEvent.click(within(screen.getByTestId("toast-region")).getByRole("button", { name: "Undo" }));
@@ -176,7 +176,7 @@ describe("Settings on a phone", () => {
     const sheet = screen.getByRole("dialog", { name: "Rules" });
     expect(within(sheet).getByRole("button", { name: "Done" })).toBeInTheDocument();
 
-    fireEvent.keyDown(within(sheet).getByRole("spinbutton", { name: "ED access target" }), { key: "Home" });
+    fireEvent.keyDown(within(sheet).getByRole("spinbutton", { name: "ED wait target" }), { key: "Home" });
     expect(within(sheet).getByRole("button", { name: "Save 1 change" })).toBeInTheDocument();
     fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
 

@@ -48,11 +48,11 @@ function renderSettings() {
 
 /* v10: each warning is one stepper (a spinbutton between minus and plus); no slider. */
 function urgentStepper() {
-  return screen.getByRole("spinbutton", { name: "Form final warning before a legal form end time" });
+  return screen.getByRole("spinbutton", { name: "Form final warning" });
 }
 
 function soonStepper() {
-  return screen.getByRole("spinbutton", { name: "Form early warning before a legal form end time" });
+  return screen.getByRole("spinbutton", { name: "Form early warning" });
 }
 
 const valueOf = (stepper: HTMLElement) => Number(stepper.getAttribute("aria-valuenow"));
@@ -84,7 +84,7 @@ describe("settings screen due-time warning rows", () => {
     renderSettings();
     expect(screen.getByTestId("probe-due-soon-urgent")).toHaveTextContent(String(DUE_SOON_URGENT_MINUTES));
 
-    fireEvent.click(screen.getByRole("button", { name: "Increase form final warning before a legal form end time" }));
+    fireEvent.click(screen.getByRole("button", { name: "Increase form final warning" }));
     expect(screen.getByTestId("due-soon-urgent-display")).toHaveValue("1 h 15 min");
     expect(valueOf(urgentStepper())).toBe(DUE_SOON_URGENT_MINUTES + 15);
     // Not dispatched yet.
@@ -102,7 +102,7 @@ describe("settings screen due-time warning rows", () => {
 
   it("never lets the first warning's stepper reach or pass the second, so Save could never send a refused payload", () => {
     renderSettings();
-    const increase = screen.getByRole("button", { name: "Increase form final warning before a legal form end time" });
+    const increase = screen.getByRole("button", { name: "Increase form final warning" });
 
     // 15-minute steps from 60 would reach 180 (equal to the second warning) after 8 clicks;
     // the clamp must stop it one urgent-step short of that, at 165, and hold it there.
@@ -129,7 +129,7 @@ describe("settings screen due-time warning rows", () => {
   it("decreasing the second warning down to the first pulls the first down with it, keeping it strictly lower", () => {
     renderSettings();
     const decreaseSoon = screen.getByRole("button", {
-      name: "Decrease form early warning before a legal form end time",
+      name: "Decrease form early warning",
     });
 
     // 30-minute steps from 180 reach 60 (equal to the untouched first warning) after 4 clicks,

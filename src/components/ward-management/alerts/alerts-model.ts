@@ -207,7 +207,7 @@ const ALERT_KIND_LABELS: Record<AlertKind, string> = {
   hold: "Pull expired",
   transport: "Transport not yet left",
   planned: "Planned arrival not recorded",
-  notify: "Notifications to record",
+  notify: "Advocacy and other notifications to record",
   target: "Decision target overdue",
   running: "Decision target running",
   duplicate: "More than one active bed request",

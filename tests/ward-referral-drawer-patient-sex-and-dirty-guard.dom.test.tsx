@@ -248,7 +248,7 @@ describe("Task 2 — Referral drawer patient sex retention, dirty guards, and se
 
     // Settings by login (31 Oct 2026): the first switches on the page are this browser's own
     // settings, which save at once. Edit a rule itself so the draft is unsaved.
-    fireEvent.keyDown(screen.getByRole("spinbutton", { name: "ED access target" }), { key: "Home" });
+    fireEvent.keyDown(screen.getByRole("spinbutton", { name: "ED wait target" }), { key: "Home" });
     expect(fireBeforeUnload()).toBe(true);
   });
 });

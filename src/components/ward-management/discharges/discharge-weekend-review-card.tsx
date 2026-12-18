@@ -15,6 +15,7 @@ import { wardRaise } from "@/components/ward-management/ward-flow-raise";
 import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-roles";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
 import { Button, Card, CardHead, ShowMoreRow, foldHidden, foldLimit, requestConfirm } from "@/components/wf";
+import { useStayStepUndo } from "@/components/ward-management/use-stay-step-undo";
 import { recordName } from "./discharge-board-model";
 import { upcomingWeekendWindow, weekendReviewRows } from "./discharge-weekend-review";
 import styles from "./discharge-weekend-review.module.css";
@@ -91,9 +92,12 @@ export function DischargeWeekendReview({
     const actor = actorFor(unitId);
     return actor.role === "coordinator" || (actor.role === "ward" && actor.actingUnitId === unitId);
   };
-  const markReviewed = (stay: (typeof rows)[number]["stay"]) => {
+  /* Friction item 180: one tick offers the standard 5 minute Undo naming the person (D-421). The
+     tick stays in the stay's history; Undo restores the stay to before it. The bulk tick offers none. */
+  const offerUndo = useStayStepUndo(actorFor(units[0]?.id ?? "").role);
+  const markReviewed = (stay: (typeof rows)[number]["stay"], withUndo = true) => {
     const actor = actorFor(stay.unitId);
-    wardRaise(
+    const completion = wardRaise(
       dispatch,
       actor.role,
       now,
@@ -102,10 +106,12 @@ export function DischargeWeekendReview({
       weekendStart: window.start,
       ...(actor.role === "ward" ? { actingUnitId: actor.actingUnitId } : {}),
     });
+    if (withUndo)
+      offerUndo("weekend-review", stay.admissionId, actor.role === "ward" ? actor.actingUnitId : undefined, completion);
   };
   /* Audit three #72 (Josh, 28 Nov 2026: offer it for weekend discharges with nothing open only).
      One tick for the rows with no open arrangement this desk can mark; any row with something open
-     keeps its own check. No Undo yet: the engine has no undo for this tick. */
+     keeps its own check. The bulk tick offers no Undo: five toasts would bury the page. */
   const clearRows = rows.filter((row) => row.reviewed === null && row.outstanding === 0 && canTickFor(row.stay.unitId));
   const list = (
     <>
@@ -125,7 +131,7 @@ export function DischargeWeekendReview({
                 cancelLabel: "Not now",
                 confirmTone: "default",
               }).then((confirmed) => {
-                if (confirmed) clearRows.forEach((row) => markReviewed(row.stay));
+                if (confirmed) clearRows.forEach((row) => markReviewed(row.stay, false));
               });
             }}
           >

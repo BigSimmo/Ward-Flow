@@ -314,7 +314,6 @@ export function SettingsRulesPane({
             <RuleRow
               {...common("ed")}
               sub="Access measure only"
-              noun="ED access target"
               range={rangeOf("ed", "setting-ed-threshold", ED_ACCESS_TARGET_RANGE_MINUTES)}
               onChange={(minutes) => setRule({ edAccessTargetMinutes: minutes })}
               onReset={() => setRule({ edAccessTargetMinutes: saved.ed })}
@@ -322,7 +321,6 @@ export function SettingsRulesPane({
             <RuleRow
               {...common("cap")}
               sub="Per referral"
-              noun="parallel referral enquiry limit"
               range={rangeOf("cap", "setting-parallel-cap", PARALLEL_REFERRAL_CAP_RANGE)}
               onChange={(units) => setRule({ parallelReferralCap: units })}
               onReset={() => setRule({ parallelReferralCap: saved.cap })}
@@ -330,7 +328,6 @@ export function SettingsRulesPane({
             <RuleRow
               {...common("hold")}
               sub="Applies from the next pull"
-              noun="pull time limit"
               range={rangeOf("hold", "setting-hold-duration", PULL_HOLD_RANGE_MINUTES)}
               onChange={(minutes) => setRule({ pullHoldMinutes: minutes })}
               onReset={() => setRule({ pullHoldMinutes: saved.hold })}
@@ -352,7 +349,6 @@ export function SettingsRulesPane({
               sub="Shown as due soon"
               subTestId="setting-due-soon-desc"
               displayTestId="due-soon-display"
-              noun="form early warning before a legal form end time"
               range={rangeOf("soon", "setting-due-soon", DUE_SOON_RANGE_MINUTES)}
               onChange={(minutes) =>
                 setRule({ dueSoonMinutes: minutes, dueSoonUrgentMinutes: clampDueSoonUrgent(rules.urgent, minutes) })
@@ -370,7 +366,6 @@ export function SettingsRulesPane({
               sub="Before a legal form end time"
               subTestId="setting-due-soon-urgent-desc"
               displayTestId="due-soon-urgent-display"
-              noun="form final warning before a legal form end time"
               max={clampDueSoonUrgent(DUE_SOON_URGENT_RANGE_MINUTES.max, rules.soon)}
               range={{
                 ...rangeOf("urgent", "setting-due-soon-urgent", DUE_SOON_URGENT_RANGE_MINUTES),
@@ -426,7 +421,6 @@ export function SettingsRulesPane({
               sub="Wards send their morning count by this time"
               subTestId="setting-morning-rollup-desc"
               displayTestId="morning-rollup-display"
-              noun="morning bed numbers due time"
               range={rangeOf("morning", "setting-morning-rollup-slider", MORNING_ROLLUP_TIME_RANGE_MINUTES)}
               onChange={(minutes) => setRule({ morningRollupDeadlineMinutes: minutes })}
               onReset={() => setRule({ morningRollupDeadlineMinutes: saved.morning })}
@@ -435,7 +429,6 @@ export function SettingsRulesPane({
               {...common("referralTarget")}
               testId="setting-target-referral_decision"
               sub="Referral to ward answer. Past this, a referral shows No reply"
-              noun="referral decision target"
               range={rangeOf("referralTarget", "setting-target-referral_decision-range", DECISION_TARGET_RANGE_MINUTES)}
               onChange={(minutes) => setRule({ referralDecisionTargetMinutes: minutes })}
               onReset={() => setRule({ referralDecisionTargetMinutes: saved.referralTarget })}
@@ -444,7 +437,6 @@ export function SettingsRulesPane({
               {...common("transferTarget")}
               testId="setting-target-transfer_acceptance"
               sub="Acceptance to bed pulled"
-              noun="transfer acceptance target"
               range={rangeOf(
                 "transferTarget",
                 "setting-target-transfer_acceptance-range",
@@ -457,7 +449,6 @@ export function SettingsRulesPane({
               {...common("transportTarget")}
               testId="setting-target-transport_booked"
               sub="Bed pulled to transport booked"
-              noun="transport booked target"
               range={rangeOf("transportTarget", "setting-target-transport_booked-range", DECISION_TARGET_RANGE_MINUTES)}
               onChange={(minutes) => setRule({ transportBookedTargetMinutes: minutes })}
               onReset={() => setRule({ transportBookedTargetMinutes: saved.transportTarget })}
@@ -478,7 +469,6 @@ export function SettingsRulesPane({
               {...common("forecastShort")}
               testId="setting-forecast-short"
               sub="Expected this many short"
-              noun="bed type short alert"
               range={rangeOf("forecastShort", "setting-forecast-short-range", FORECAST_SHORT_ALERT_RANGE_BEDS)}
               onChange={(beds) => setRule({ forecastShortBeds: beds })}
               onReset={() => setRule({ forecastShortBeds: saved.forecastShort })}
@@ -487,7 +477,6 @@ export function SettingsRulesPane({
               {...common("forecastEdLead")}
               testId="setting-forecast-ed-lead"
               sub="Passes the ED target within"
-              noun="Access target alert"
               range={rangeOf("forecastEdLead", "setting-forecast-ed-lead-range", FORECAST_ED_RISK_LEAD_RANGE_MINUTES)}
               onChange={(minutes) => setRule({ forecastEdLeadMinutes: minutes })}
               onReset={() => setRule({ forecastEdLeadMinutes: saved.forecastEdLead })}
@@ -496,7 +485,6 @@ export function SettingsRulesPane({
               {...common("forecastWorse")}
               testId="setting-forecast-worse"
               sub="Drop since you looked"
-              noun="expected beds worse alert"
               range={rangeOf("forecastWorse", "setting-forecast-worse-range", FORECAST_WORSE_ALERT_RANGE_BEDS)}
               onChange={(beds) => setRule({ forecastWorseBeds: beds })}
               onReset={() => setRule({ forecastWorseBeds: saved.forecastWorse })}

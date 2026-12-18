@@ -9,7 +9,7 @@
  * (midland-decisions.ts) so the counts and lists stay changed after a reload.
  */
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   Check,
   ChevronLeft,
@@ -31,6 +31,7 @@ import {
   CardHead,
   Count,
   Dialog,
+  Radio,
   Segmented,
   SrOnly,
   StatusGlyph,
@@ -54,6 +55,8 @@ import { useMidlandBoardMoment } from "./use-midland-board-moment";
 import { useWardClock } from "@/components/ward-management/ward-flow-provider";
 import { undoWindowUntil } from "@/components/ward-management/ward-undo-until";
 import { UNDO_WINDOW_TOAST_MS } from "@/components/ward-management/ward-operational-defaults";
+import { COMMUNITY_DECLINE_REASONS, type CommunityDeclineReason } from "@/components/ward-management/ward-model";
+import { COMMUNITY_DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referrals";
 import wt from "@/components/ward-management/ward-table/ward-table.module.css";
 import t from "./team-2026.module.css";
 
@@ -111,7 +114,7 @@ export function useAnswer(name: string, id?: string) {
     dismiss(toastId.current);
     toastId.current = null;
   }, [decided, dismiss]);
-  const accept = (line: string) => {
+  const accept = (line: string, verb: "Accepted" | "Declined" = "Accepted") => {
     let persisted = true;
     if (id) persisted = recordMidlandDecision(id, line, boardMoment);
     else setLocal(line);
@@ -122,7 +125,7 @@ export function useAnswer(name: string, id?: string) {
     const pushed =
       toast?.push({
         tone: persisted ? "success" : "warning",
-        title: `Accepted ${name}`,
+        title: `${verb} ${name}`,
         body: midlandSavedLine(Boolean(id), persisted),
         // B9 (audit two, 27 Nov 2026): the standard timed Undo with its clock time.
         undo: {
@@ -141,12 +144,61 @@ export function useAnswer(name: string, id?: string) {
 }
 
 /**
- * F-53 (C28, design critique v2, Josh 13 Nov 2026): these two said a form opens, and none does. A
- * decline reason list and a message to the referrer would be new features (D-128/D-134 pause), so
- * the toast says plainly that they are not wired here, in the phone page's own words.
+ * F-53 (C28, design critique v2, Josh 13 Nov 2026): these two said a form opens, and none does, so
+ * the toast said plainly that they were not wired here. Decline's hold was lifted (Josh, 18 Dec 2026,
+ * friction item 141): it now picks one of the community team's own four reasons (never a ward's list,
+ * O-16.6) and records the answer with the same timed Undo as Accept. "Ask for more" stays unwired.
  */
-const DECLINE_NOT_WIRED = "Decline is not wired in this prototype.";
 const ASK_NOT_WIRED = "Ask for more is not wired in this prototype.";
+
+/**
+ * Decline for the team desk: a chosen reason (none starts selected, D-179(2)), then Decline. The reasons
+ * are `COMMUNITY_DECLINE_REASONS`, the community team's own four: the ward list's ward-only reasons
+ * (specialling, acuity mix, capability, bed pulled) and bed reasons do not apply to a service.
+ */
+function DeclineButton({ onDecline }: { onDecline: (line: string) => void }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  if (!open) return <Button onClick={() => setOpen(true)}>Decline</Button>;
+  return (
+    <fieldset className={t.field}>
+      <legend>Decline reason</legend>
+      {COMMUNITY_DECLINE_REASONS.map((key) => (
+        <Radio
+          key={key}
+          name={`decline-reason-${id}`}
+          value={key}
+          checked={reason === key}
+          onChange={() => setReason(key)}
+          label={COMMUNITY_DECLINE_REASON_LABELS[key]}
+        />
+      ))}
+      <div className={t.dRow}>
+        <Button
+          disabledReason={reason ? undefined : "Choose a reason first"}
+          onClick={() => {
+            if (!reason) return;
+            onDecline(`Declined: ${COMMUNITY_DECLINE_REASON_LABELS[reason as CommunityDeclineReason]}`);
+            setOpen(false);
+            setReason("");
+          }}
+        >
+          Confirm decline
+        </Button>
+        <Button
+          variant="ghost"
+          onClick={() => {
+            setOpen(false);
+            setReason("");
+          }}
+        >
+          Cancel
+        </Button>
+      </div>
+    </fieldset>
+  );
+}
 
 function Done({ line, undo }: { line: string; undo: () => void }) {
   return (
@@ -240,7 +292,7 @@ function SidePanel({ r, openPage }: { r: DemoReferral; openPage: () => void }) {
             >
               Accept for Midland
             </Button>
-            <Button onClick={() => say(DECLINE_NOT_WIRED)}>Decline</Button>
+            <DeclineButton onDecline={(line) => accept(line, "Declined")} />
           </div>
         </>
       )}
@@ -637,7 +689,7 @@ export function ReferralPage({ index, go, back }: { index: number; go: (index: n
                       <Button icon={Send} onClick={() => say(ASK_NOT_WIRED)}>
                         Ask for more
                       </Button>
-                      <Button onClick={() => say(DECLINE_NOT_WIRED)}>Decline</Button>
+                      <DeclineButton onDecline={(line) => accept(line, "Declined")} />
                     </div>
                   </div>
                   <p className={`${t.small} ${t.after}`}>

@@ -18,6 +18,26 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 describe("on-call directory last checked", () => {
   const entries = buildOnCallDirectory();
 
+  it("lists a consultant on call and a bed manager for every ward, by role and not yet checked (item 198)", () => {
+    const wards = entries.filter((entry) => entry.kind === "nurseInCharge");
+    expect(wards.length).toBeGreaterThan(0);
+    for (const ward of wards) {
+      const unitId = ward.id.replace(/-nic$/u, "");
+      for (const [suffix, kind] of [
+        ["wcon", "wardConsultant"],
+        ["wbm", "wardBedManager"],
+      ] as const) {
+        const role = entries.find((entry) => entry.id === `${unitId}-${suffix}`);
+        expect(role?.kind).toBe(kind);
+        expect(role?.name).toBe(ward.name);
+        expect(checkIsDue({ daysAgo: role!.checkedDaysAgo })).toBe(true);
+        expect(role!.lines.every((line) => line.number === null || /^08 5550 \d{4}$/u.test(line.number))).toBe(
+          true,
+        );
+      }
+    }
+  });
+
   it("gives every seeded entry a desk and an age, and some entries are past the threshold in the demo", () => {
     expect(entries.every((entry) => entry.checkedBy && entry.checkedDaysAgo > 0)).toBe(true);
     const due = entries.filter((entry) => checkIsDue({ daysAgo: entry.checkedDaysAgo }));

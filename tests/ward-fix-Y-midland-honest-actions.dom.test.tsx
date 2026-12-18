@@ -70,14 +70,24 @@ describe("F-53: Midland's referral actions do what they say", () => {
     expect(REFERRALS.some((referral) => decisions()[referral.id] !== undefined)).toBe(true);
   });
 
-  it("full referral Decline and Ask for more never promise a form that does not open", () => {
+  it("full referral Ask for more never promises a form, and Decline records a chosen reason (F-53 lifted)", () => {
     const sheet = openFirstReferral();
     fireEvent.click(within(sheet).getByRole("button", { name: /Full referral/u }));
-    for (const button of screen.getAllByRole("button", { name: /^(Decline|Ask for more)$/u })) {
-      fireEvent.click(button);
-    }
+    for (const button of screen.getAllByRole("button", { name: "Ask for more" })) fireEvent.click(button);
     expect(screen.queryByText(/opens a/u)).toBeNull();
-    expect(screen.getAllByText("Decline is not wired in this prototype.").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Decline is not wired in this prototype.")).toBeNull();
     expect(screen.getAllByText("Ask for more is not wired in this prototype.").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getAllByRole("button", { name: "Decline" })[0]!);
+    // No reason starts chosen (D-179(2)), so Confirm waits.
+    expect(
+      within(screen.getByRole("group", { name: "Decline reason" }))
+        .getAllByRole("radio")
+        .filter((radio) => (radio as HTMLInputElement).checked),
+    ).toHaveLength(0);
+    fireEvent.click(screen.getByRole("radio", { name: "Outside the team's catchment area" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm decline" }));
+    expect(Object.values(decisions()).map((decision) => decision.line)).toEqual([
+      "Declined: Outside the team's catchment area",
+    ]);
   });
 });

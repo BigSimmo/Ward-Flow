@@ -140,7 +140,7 @@ describe("settings screen: every Preview control says it is not wired", () => {
  */
 describe("settings screen — the three controls Task 9 actually wired", () => {
   // v10: each wired rule is one stepper (no slider), named by what it sets.
-  const WIRED_STEPPERS = ["ED access target", "Pull time limit", "Parallel referral enquiry limit"];
+  const WIRED_STEPPERS = ["ED wait target", "Pull time limit", "Wards asked at once"];
 
   it("are not aria-disabled", () => {
     renderSettings();
@@ -166,7 +166,7 @@ describe("settings screen — the three controls Task 9 actually wired", () => {
     );
 
     const before = screen.getByTestId("probe-ed-target").textContent;
-    fireEvent.keyDown(screen.getByRole("spinbutton", { name: "ED access target" }), { key: "Home" });
+    fireEvent.keyDown(screen.getByRole("spinbutton", { name: "ED wait target" }), { key: "Home" });
     expect(screen.getByTestId("probe-ed-target").textContent).toBe(before);
 
     fireEvent.click(screen.getByRole("button", { name: /^Save \d+ changes?$/ }));
