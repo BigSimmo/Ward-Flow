@@ -26,7 +26,7 @@ export function ReferredByCountLine({ movements }: { movements: readonly Movemen
   if (counts.length === 0) return null;
   return (
     <p className={styles.line} data-testid="ward-referral-referred-by-counts">
-      <span className={styles.label}>Referred by, waiting in ED now</span>{" "}
+      <span className={styles.label}>Waiting in ED, referred by:</span>{" "}
       {counts.map((entry, index) => (
         <span key={entry.kind}>
           {index > 0 ? " · " : null}

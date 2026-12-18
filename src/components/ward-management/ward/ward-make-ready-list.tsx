@@ -1,7 +1,7 @@
 "use client";
 
 import { SprayCan } from "lucide-react";
-import { EmptyState, PhoneListRow, StatusGlyph, durMinutes } from "@/components/wf";
+import { Button, EmptyState, PhoneListRow, StatusGlyph, durMinutes } from "@/components/wf";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { BedRelease } from "@/components/ward-management/ward-model";
@@ -25,14 +25,15 @@ export type MakeReadyRow = {
   note: string | null;
 };
 
-type BedLike = { bedNumber: number | string; bedLabel: string; preparingReleaseId?: string };
+type BedLike = { bedNumber: number | string; bedLabel: string; preparing?: boolean; preparingReleaseId?: string };
 
-/** Beds being made ready, longest waiting first. */
+/** Beds being made ready (any other bed is skipped), longest waiting first. */
 export function makeReadyRows(beds: readonly BedLike[], releases: readonly BedRelease[], now: Instant): MakeReadyRow[] {
   const byId = new Map(releases.map((release) => [release.id, release]));
   return beds
     .flatMap((bed) => {
-      const release = bed.preparingReleaseId === undefined ? undefined : byId.get(bed.preparingReleaseId);
+      const release =
+        bed.preparing !== true || bed.preparingReleaseId === undefined ? undefined : byId.get(bed.preparingReleaseId);
       if (!release) return [];
       return [
         {
@@ -47,14 +48,34 @@ export function makeReadyRows(beds: readonly BedLike[], releases: readonly BedRe
     .sort((a, b) => b.minutes - a.minutes || a.bedNumber - b.bedNumber);
 }
 
+/** The list's name and rows from the Ward's own bed rows (kept here so the Ward home tab stays short). */
+export function makeReadyListProps(
+  unitName: string,
+  bedRows: readonly { bed: BedLike }[],
+  releases: readonly BedRelease[],
+  now: Instant,
+): { unitName: string; rows: MakeReadyRow[] } {
+  return {
+    unitName,
+    rows: makeReadyRows(
+      bedRows.map((row) => row.bed),
+      releases,
+      now,
+    ),
+  };
+}
+
 export function WardMakeReadyList({
   unitName,
   rows,
   now,
+  onShowAll,
 }: {
   unitName: string;
   rows: readonly MakeReadyRow[];
   now: Instant;
+  /** Phone only (no highlight row there): back to every bed. */
+  onShowAll?: (filter: "all") => void;
 }) {
   return (
     <section className={styles.list} aria-label="Beds to make ready" data-testid="ward-make-ready-list">
@@ -63,6 +84,11 @@ export function WardMakeReadyList({
           Beds to make ready <span className={styles.where}>{unitName}</span>
         </h3>
         <span className={styles.sub}>Longest waiting first</span>
+        {onShowAll ? (
+          <Button variant="ghost" size="sm" onClick={() => onShowAll("all")} data-testid="ward-make-ready-all">
+            All beds
+          </Button>
+        ) : null}
         <ListPrintButton disabled={rows.length === 0} testId="ward-make-ready-print" />
       </div>
       {rows.length === 0 ? (

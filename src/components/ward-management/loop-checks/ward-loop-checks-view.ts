@@ -74,7 +74,7 @@ export function acceptanceConditionsHeadline(total: number, outstanding: number)
 
 /** "2 pm" for a whole clock hour, "2:30 pm" otherwise, with the day said when it is not today. */
 export function aboutClock(at: Instant, now: Instant): string {
-  return formatInstantWithDay(at, now).replace(/^(\d+):00 /, "$1 ");
+  return formatInstantWithDay(at, now).replace(/\b(\d{1,2}):00 (am|pm)\b/, "$1 $2");
 }
 
 /**

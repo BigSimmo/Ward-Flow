@@ -491,9 +491,10 @@ export function TransportBookingForm({
         ) : null}
       </div>
 
-      {/* Item 126 (mock-up): provider hours, one plain grey line. Words live in one constants file. */}
+      {/* Item 126 (mock-up, review fix 18 Dec 2026): the hours show once. With the provider list beside
+          the form, the list carries them and this grey line names only their source. */}
       <p className={styles.note} data-testid="transport-provider-hours">
-        {transportProviderHoursLine()}
+        {transportProviderHoursLine(providerPickedBeside)}
       </p>
 
       {/* The person is named by the screen around the form (popup title, sheet or panel). */}

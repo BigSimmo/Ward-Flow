@@ -542,8 +542,9 @@ export const DISCHARGED = [
 ];
 /**
  * The result of a 7-day follow-up, recorded in the Record contact sheet (mock-up, item 120). Only the
- * result is kept, never a note. Yarrowdale was booked for Tue 3 Nov and did not attend, so the strip
- * shows the quiet "Did not attend" chip in the demo world.
+ * result is kept, never a note. Seeded: Yarrowdale's first home visit, Fri 30 Oct (before the board
+ * day, Mon 2 Nov), was missed and is not rebooked, so the strip shows the quiet "Did not attend" chip.
+ * The missed visit's date replaces the "Booked" line, so the strip never shows a future visit as missed.
  */
 export type FollowUpResult = "seen" | "dna" | "rebooked";
 export const FOLLOW_UP_WORDS: Record<FollowUpResult, string> = {
@@ -551,7 +552,9 @@ export const FOLLOW_UP_WORDS: Record<FollowUpResult, string> = {
   dna: "Did not attend",
   rebooked: "Rebooked",
 };
-export const FOLLOW_UP_SEED: Readonly<Record<string, FollowUpResult>> = { UM200270: "dna" };
+export const FOLLOW_UP_SEED: Readonly<Record<string, { result: FollowUpResult; visit: string }>> = {
+  UM200270: { result: "dna", visit: "Fri 30 Oct" },
+};
 export const REFERRALS = [
   {
     id: "r1",

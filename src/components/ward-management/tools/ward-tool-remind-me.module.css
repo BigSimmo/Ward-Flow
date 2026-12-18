@@ -131,6 +131,12 @@
   white-space: nowrap;
 }
 
+/* Item 113 review fix: a shared call line wraps rather than hide what the ward said. */
+.whatWrap > * {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .quiet,
 .note {
   margin: 0;

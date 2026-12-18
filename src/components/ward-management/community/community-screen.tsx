@@ -1292,7 +1292,13 @@ export function CommunityScreen(props: CommunityScreenProps) {
           <div className={`${styles.contentWorkspace} ${v6.sections}`} data-community-section={teamSection}>
             {view.midlandDemo ? (
               <>
-                <MidlandTeamSections panel={sectionPanel} open={view.openTeamSection} now={view.now} find={find} />
+                <MidlandTeamSections
+                  panel={sectionPanel}
+                  open={view.openTeamSection}
+                  now={view.now}
+                  find={find}
+                  onRecordContact={() => view.setActiveModalType("contact")}
+                />
                 {teamSection === "hospital" ? (
                   <CommunityFollowUpReplies
                     admissions={view.lists.expectedBack}

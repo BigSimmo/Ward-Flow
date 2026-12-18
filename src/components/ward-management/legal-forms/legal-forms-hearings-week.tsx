@@ -2,8 +2,14 @@
 
 import { CalendarDays } from "lucide-react";
 
-import { Card, CardHead, EmptyState, PhoneListRow, isoDateAsTyped } from "@/components/wf";
-import { patientDisplayName, type Patient } from "@/components/ward-management/ward-patients";
+import { Card, CardHead, EmptyState, PhoneListRow } from "@/components/wf";
+import {
+  formatInstant,
+  minuteOfDayFromClockText,
+  perthDateText,
+  perthMidnight,
+} from "@/components/ward-management/ward-clock";
+import { patientListName, type Patient } from "@/components/ward-management/ward-patients";
 import styles from "./legal-forms.module.css";
 
 /*
@@ -43,7 +49,7 @@ export function hearingsThisWeek(patients: readonly Patient[], todayIso: string)
       return [
         {
           patientId: patient.id,
-          name: patientDisplayName(patient),
+          name: patientListName(patient),
           umrn: patient.umrn,
           date: hearing.date,
           time: hearing.time,
@@ -57,35 +63,56 @@ export function hearingsThisWeek(patients: readonly Patient[], todayIso: string)
     );
 }
 
-export function HearingsThisWeek({ hearings }: { hearings: readonly WeekHearing[] }) {
+/** "Mon 21 Dec": a recorded ISO day in the app's one written-day format (no numeric date on screen). */
+export function hearingDayWords(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number) as [number, number, number];
+  return perthDateText(perthMidnight(y, m - 1, d), { weekday: "short", day: "numeric", month: "short" });
+}
+
+/** "2:00 pm": a recorded 24-hour time on the screen's am/pm face; the typed text if it cannot be read. */
+export function hearingTimeWords(time: string | undefined): string {
+  if (!time) return "Time not recorded";
+  const minutes = minuteOfDayFromClockText(time);
+  return minutes === undefined ? time : formatInstant(minutes);
+}
+
+/**
+ * Review fix (18 Dec 2026): only tribunal hearings are on record, so the title says so; dates read
+ * "Mon 21 Dec" and "2:00 pm" and names "Surname, First", as on the rest of Legal forms. `bare` drops
+ * the card frame, for the phone's fold-out inside On a form.
+ */
+export function HearingsThisWeek({ hearings, bare = false }: { hearings: readonly WeekHearing[]; bare?: boolean }) {
+  const list =
+    hearings.length === 0 ? (
+      <EmptyState
+        icon={CalendarDays}
+        title="No tribunal hearing recorded for this week"
+        meta="Dates are added on the person's record, under Tribunal hearing."
+      />
+    ) : (
+      <ul className={styles.phoneList} data-testid={bare ? "ward-legal-hearings-week-list" : undefined}>
+        {hearings.map((h) => (
+          <PhoneListRow
+            key={h.patientId}
+            as="li"
+            name={h.name}
+            meta={`${h.umrn} · Tribunal hearing${h.outcome ? ` · ${h.outcome}` : ""}`}
+            value={hearingDayWords(h.date)}
+            time={hearingTimeWords(h.time)}
+          />
+        ))}
+      </ul>
+    );
+  if (bare) return list;
   return (
-    <Card aria-label="Hearings and reviews this week" data-testid="ward-legal-hearings-week">
+    <Card aria-label="Tribunal hearings this week" data-testid="ward-legal-hearings-week">
       <CardHead
         icon={CalendarDays}
-        title="Hearings and reviews this week"
+        title="Tribunal hearings this week"
         level={2}
-        meta={<span>Recorded dates only, earliest first. Nothing here is worked out.</span>}
+        meta={<span>Recorded dates, earliest first</span>}
       />
-      {hearings.length === 0 ? (
-        <EmptyState
-          icon={CalendarDays}
-          title="No hearing or review date recorded for this week"
-          meta="Dates are added on the person's record, under Tribunal hearing."
-        />
-      ) : (
-        <ul className={styles.phoneList}>
-          {hearings.map((h) => (
-            <PhoneListRow
-              key={h.patientId}
-              as="li"
-              name={h.name}
-              meta={`${h.umrn} · Tribunal hearing${h.outcome ? ` · ${h.outcome}` : ""}`}
-              value={isoDateAsTyped(h.date) || h.date}
-              time={h.time ? `${h.time}` : "Time not recorded"}
-            />
-          ))}
-        </ul>
-      )}
+      {list}
     </Card>
   );
 }

@@ -386,6 +386,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
   const showAdmittedOnAForm = shownView === "clocks" || shownView === "checklist";
   // Item 125 (mock-up): recorded tribunal hearing dates for the board's day and the six after it.
   const weekHearings = hearingsThisWeek(patients, perthIsoDay(calendarDateOf(now, dayZero)));
+  const [phoneWeekOpen, setPhoneWeekOpen] = useState(false);
   // Page tops (10 Nov 2026): the bar names the Seclusion tab, as the old Seclusion page did.
   const pathname = usePathname() ?? "";
   useWardBarPageTitle(pathname, shownView === "seclusion" ? "Seclusion" : undefined);
@@ -1092,7 +1093,9 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
         items={[
           { id: "clocks", label: "On a form" },
           { id: "checklist", label: "Checklist" },
-          { id: "week", label: "This week", count: weekHearings.length },
+          // Item 125 review fix: the phone keeps main's tab row (History as before); its "This week"
+          // folds out inside On a form instead.
+          ...(isPhone ? [] : [{ id: "week" as const, label: "This week", count: weekHearings.length }]),
           // V4-30 and V4-33: one order everywhere (History last, as the phone's More button is), and the
           // tab names what it holds, the rooms, so "Seclusion" is not on the screen four times.
           ...seclusionItem.map((item) => ({ ...item, label: "Rooms" })),
@@ -1144,12 +1147,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
             {pageTop}
             {viewTabs}
             {shownView === "seclusion" ? seclusionView : null}
-            {shownView === "week" ? <HearingsThisWeek hearings={weekHearings} /> : null}
-            <Card
-              className={styles.listCard}
-              aria-label="On a form"
-              hidden={shownView === "seclusion" || shownView === "week"}
-            >
+            <Card className={styles.listCard} aria-label="On a form" hidden={shownView === "seclusion"}>
               {/* One phone rule with Movements and Leave: Print and Export stay, icon-only, named. */}
               {shownView === "history" ? null : (
                 <CardHead
@@ -1172,6 +1170,20 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
                 <p className={styles.phoneNote}>
                   {highlightCount} of {rows.length} highlighted, all rows stay
                 </p>
+              ) : null}
+              {shownView === "clocks" && weekHearings.length > 0 ? (
+                <div className={styles.weekFold}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-expanded={phoneWeekOpen}
+                    onClick={() => setPhoneWeekOpen((open) => !open)}
+                    data-testid="ward-legal-week-toggle"
+                  >
+                    Tribunal hearings this week {weekHearings.length}
+                  </Button>
+                  {phoneWeekOpen ? <HearingsThisWeek hearings={weekHearings} bare /> : null}
+                </div>
               ) : null}
               {shownView === "clocks" ? (
                 <section aria-label="Legal forms and end times" data-testid="ward-legal-forms-groups">

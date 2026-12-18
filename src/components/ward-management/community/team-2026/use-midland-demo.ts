@@ -45,16 +45,19 @@ export function useMidlandDemo() {
  */
 export function useMidlandDischarged() {
   const { DISCHARGED } = useMidlandDemo();
+  const day = useMidlandDay();
   const decisions = useMidlandDecisions();
   const recorded = midlandFollowUps(decisions);
   return DISCHARGED.map((d) => {
     const hit = recorded[d.u];
-    const result = hit?.result ?? demo.FOLLOW_UP_SEED[d.u];
+    const seeded = demo.FOLLOW_UP_SEED[d.u];
+    const result = hit?.result ?? seeded?.result;
     if (!result) return { ...d, followUp: undefined as demo.FollowUpResult | undefined };
+    // Review fix (18 Dec 2026): the seeded miss names its own past visit date, short enough for 820.
     const detail = hit
       ? `Recorded ${perthClockTime(new Date(hit.at))}`
-      : result === "dna"
-        ? `${d.label} · not rebooked yet`
+      : result === "dna" && seeded
+        ? `${day(seeded.visit)} · not rebooked`
         : d.detail;
     const state: string = result === "seen" ? "seen" : result === "rebooked" ? "booked" : "dna";
     return {

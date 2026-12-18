@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { Network } from "lucide-react";
-import { Button, Card, CardHead, Field, Select } from "@/components/wf";
-import { formatSheetMoment, type Instant } from "@/components/ward-management/ward-clock";
+import { Fragment, useState } from "react";
+import { ChevronDown, ChevronRight, Network } from "lucide-react";
+import { Button, Card, CardHead } from "@/components/wf";
+import { formatDatedMoment, type Instant } from "@/components/ward-management/ward-clock";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { BLOCKER_CATEGORIES, barrierCategory, barrierLabel, unitLabel } from "./discharge-board-model";
@@ -13,18 +13,16 @@ import styles from "./discharge-held-up-network.module.css";
  * One network view of people ready to leave but held up (mock-up, item 122, Josh 14 Dec 2026).
  *
  * Every open release with a recorded hold-up, across every site the desk may read, grouped by the
- * existing held-up reasons (`barrierCategory`) and filtered by reason and owner. The owner is the
- * role or unit that recorded the hold-up (`BedRelease.blockedBy`). No new page, rule or count: it
- * reads the same releases as the Held up chip above it, whatever their date.
+ * existing held-up reasons (`barrierCategory`), with a quiet count of who recorded each hold-up
+ * (`BedRelease.blockedBy`). No new page, rule or count: it reads the same releases as the Held up
+ * chip above it, whatever their date. Review fix (18 Dec 2026): counts first; names sit behind one
+ * tap on a reason, so the page's own held-up list is not repeated.
  *
- * Names: the coordinator and bed manager desks (`showNames`) see each person's name under their
- * reason. The executive desk gets counts by reason only and never a name (D-137). The CSV is the
+ * Names: the coordinator and bed manager desks (`showNames`) can open a reason to see its people. The executive desk gets counts by reason only and never a name (D-137). The CSV is the
  * page's own export builder, which never carries a name.
  */
 
 export type HeldUpNetworkPerson = { release: BedRelease; name: string | null; umrn: string | null };
-
-const ALL = "all";
 
 /** The open releases with a recorded hold-up, any date, the same set as the Held up chip. */
 export function heldUpNetworkReleases(releases: readonly BedRelease[]): BedRelease[] {
@@ -65,22 +63,19 @@ export function DischargeHeldUpNetwork({
   now: Instant;
   dayZero: Date;
   onOpen?: (releaseId: string, opener: HTMLElement) => void;
-  /** The page's own CSV, handed the people shown here. Left out on the executive desk. */
+  /** The page's own CSV, handed every person counted here. Left out on the executive desk. */
   onExport?: (releases: readonly BedRelease[]) => void;
 }) {
-  const [reason, setReason] = useState(ALL);
-  const [owner, setOwner] = useState(ALL);
+  // Review fix (18 Dec 2026): counts by reason and by who recorded it; the names stay behind one tap
+  // per reason, so the page never lists the same held-up people a third time by default.
+  const [openReason, setOpenReason] = useState<string | null>(null);
   const all = heldUpNetworkReleases(releases);
-  const owners = [...new Set(all.map((release) => release.blockedBy ?? "Not recorded"))].sort();
-  const shown = all.filter(
-    (release) =>
-      (reason === ALL || (release.blocker !== null && barrierCategory(release.blocker) === reason)) &&
-      (owner === ALL || (release.blockedBy ?? "Not recorded") === owner),
-  );
-  const counts = heldUpReasonCounts(shown);
-  const siteCount = new Set(shown.map((release) => units.find((unit) => unit.id === release.unitId)?.siteCode)).size;
+  const counts = heldUpReasonCounts(all);
+  const recorders = [...new Set(all.map((release) => release.blockedBy ?? "Not recorded"))]
+    .map((who) => ({ who, count: all.filter((release) => (release.blockedBy ?? "Not recorded") === who).length }))
+    .sort((a, b) => b.count - a.count || a.who.localeCompare(b.who));
+  const siteCount = new Set(all.map((release) => units.find((unit) => unit.id === release.unitId)?.siteCode)).size;
   const siteName = (unitId: string) => siteByCode(units.find((unit) => unit.id === unitId)?.siteCode)?.name ?? "";
-  const reasonOptions = heldUpReasonCounts(all);
   return (
     <Card className={styles.card} aria-label="Held up across the network" data-testid="ward-discharge-network">
       <CardHead
@@ -89,7 +84,7 @@ export function DischargeHeldUpNetwork({
         level={2}
         meta={
           <span>
-            {shown.length} {shown.length === 1 ? "person" : "people"} · {siteCount} {siteCount === 1 ? "site" : "sites"}
+            {all.length} {all.length === 1 ? "person" : "people"} · {siteCount} {siteCount === 1 ? "site" : "sites"}
             {showNames ? "" : " · counts only, no names"}
           </span>
         }
@@ -98,8 +93,8 @@ export function DischargeHeldUpNetwork({
             <Button
               variant="sec"
               size="sm"
-              disabled={shown.length === 0}
-              onClick={() => onExport(shown)}
+              disabled={all.length === 0}
+              onClick={() => onExport(all)}
               data-testid="ward-discharge-network-export"
             >
               Export
@@ -107,72 +102,11 @@ export function DischargeHeldUpNetwork({
           ) : undefined
         }
       />
-      <div className={styles.filters}>
-        <Field label="Reason" layout="stack">
-          <Select value={reason} onChange={(event) => setReason(event.target.value)} data-testid="ward-network-reason">
-            <option value={ALL}>All reasons</option>
-            {reasonOptions.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.label}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Owner" layout="stack">
-          <Select value={owner} onChange={(event) => setOwner(event.target.value)} data-testid="ward-network-owner">
-            <option value={ALL}>All owners</option>
-            {owners.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      </div>
       {counts.length === 0 ? (
-        <p className={styles.empty}>Nobody is held up with this choice.</p>
-      ) : showNames ? (
-        <div className={styles.groups}>
-          {counts.map((item) => (
-            <section key={item.id} className={styles.group} aria-label={`${item.label}, ${item.count}`}>
-              <h3 className={styles.groupHead}>
-                <span>{item.label}</span>
-                <span className={styles.count}>{item.count}</span>
-              </h3>
-              <ul className={styles.rows}>
-                {shown
-                  .filter((release) => release.blocker !== null && barrierCategory(release.blocker) === item.id)
-                  .map((release) => {
-                    const unit = units.find((candidate) => candidate.id === release.unitId);
-                    const name = nameFor?.(release) ?? null;
-                    const umrn = umrnFor?.(release) ?? null;
-                    return (
-                      <li key={release.id}>
-                        <button
-                          type="button"
-                          className={styles.row}
-                          onClick={(event) => onOpen?.(release.id, event.currentTarget)}
-                        >
-                          <span className={styles.rowName}>{name ?? "Name not recorded"}</span>
-                          <span className={styles.rowMeta}>
-                            {umrn ? <span className={styles.mono}>{umrn} · </span> : null}
-                            {unitLabel(unit, release.unitId)} · {siteName(release.unitId)}
-                          </span>
-                          <span className={styles.rowSide}>
-                            {release.blockedBy ?? "Owner not recorded"} · out{" "}
-                            {formatSheetMoment(release.expectedAt, dayZero)}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-              </ul>
-            </section>
-          ))}
-        </div>
+        <p className={styles.empty}>Nobody is held up across the network.</p>
       ) : (
         <table className={styles.table} data-testid="ward-network-counts">
-          <caption className="sr-only">Held up by reason, counts only</caption>
+          <caption className="sr-only">Held up across the network by reason</caption>
           <thead>
             <tr>
               <th scope="col">Reason</th>
@@ -182,17 +116,81 @@ export function DischargeHeldUpNetwork({
             </tr>
           </thead>
           <tbody>
-            {counts.map((item) => (
-              <tr key={item.id}>
-                <th scope="row">{item.label}</th>
-                <td className={styles.num}>{item.count}</td>
-              </tr>
-            ))}
+            {counts.map((item) => {
+              const open = showNames && openReason === item.id;
+              return (
+                <Fragment key={item.id}>
+                  <tr>
+                    <th scope="row">
+                      {showNames ? (
+                        <button
+                          type="button"
+                          className={styles.reasonToggle}
+                          aria-expanded={open}
+                          onClick={() => setOpenReason(open ? null : item.id)}
+                          data-testid={`ward-network-reason-${item.id}`}
+                        >
+                          {open ? (
+                            <ChevronDown size={14} aria-hidden="true" />
+                          ) : (
+                            <ChevronRight size={14} aria-hidden="true" />
+                          )}
+                          {item.label}
+                        </button>
+                      ) : (
+                        item.label
+                      )}
+                    </th>
+                    <td className={styles.num}>{item.count}</td>
+                  </tr>
+                  {open ? (
+                    <tr>
+                      <td colSpan={2} className={styles.namesCell}>
+                        <ul className={styles.rows}>
+                          {all
+                            .filter(
+                              (release) => release.blocker !== null && barrierCategory(release.blocker) === item.id,
+                            )
+                            .map((release) => {
+                              const unit = units.find((candidate) => candidate.id === release.unitId);
+                              const name = nameFor?.(release) ?? null;
+                              const umrn = umrnFor?.(release) ?? null;
+                              return (
+                                <li key={release.id}>
+                                  <button
+                                    type="button"
+                                    className={styles.row}
+                                    onClick={(event) => onOpen?.(release.id, event.currentTarget)}
+                                  >
+                                    <span className={styles.rowName}>{name ?? "Name not recorded"}</span>
+                                    <span className={styles.rowMeta}>
+                                      {umrn ? <span className={styles.mono}>{umrn} · </span> : null}
+                                      {unitLabel(unit, release.unitId)} · {siteName(release.unitId)}
+                                    </span>
+                                    <span className={styles.rowSide}>
+                                      Out {formatDatedMoment(release.expectedAt, dayZero)}
+                                    </span>
+                                  </button>
+                                </li>
+                              );
+                            })}
+                        </ul>
+                      </td>
+                    </tr>
+                  ) : null}
+                </Fragment>
+              );
+            })}
           </tbody>
         </table>
       )}
+      {recorders.length > 0 ? (
+        <p className={`${styles.foot} ${styles.footTight}`} data-testid="ward-network-recorded-by">
+          Recorded by: {recorders.map((entry) => `${entry.who} ${entry.count}`).join(" · ")}
+        </p>
+      ) : null}
       <p className={styles.foot}>
-        Every open discharge with a recorded hold-up, any date. As at {formatSheetMoment(now, dayZero)}.
+        Every open discharge with a recorded hold-up, any date. As at {formatDatedMoment(now, dayZero)}.
       </p>
     </Card>
   );

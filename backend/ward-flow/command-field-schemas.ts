@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { WardFlowEvent } from "../../src/components/ward-management/ward-flow-events";
+import { REFERRED_BY_KINDS } from "../../src/components/ward-management/ward-model-referral-parts";
 
 const text = z.string();
 const number = z.number();
@@ -365,7 +366,7 @@ export const commandFieldSchemas = {
   // Item 116: who referred the person, from REFERRED_BY_KINDS.
   RECORD_REFERRED_BY: z.looseObject({
     movementId: text,
-    referredBy: text,
+    referredBy: z.enum(REFERRED_BY_KINDS),
   }),
   RECORD_ADMISSION_CARE: z.looseObject({
     actingUnitId: text.optional(),

@@ -271,7 +271,8 @@ describe("ReferralBoard", () => {
       .slice(1) // drop the header row
       .map((row) => row.getAttribute("data-referral-id"));
     // R-BEDS-13: RF-EX-004, a community referral every asked ward declined, stays in the coordinator queue.
-    expect(ids).toEqual(["RF-015", "RF-EX-004", "RF-014", "RF-011", "RF-001", "RF-009", "RF-005"]);
+    // Item 111 mock-up (18 Dec 2026): RF-OPEN-01, raised 45 minutes before the anchor, sits after RF-011.
+    expect(ids).toEqual(["RF-015", "RF-EX-004", "RF-014", "RF-011", "RF-OPEN-01", "RF-001", "RF-009", "RF-005"]);
   });
 
   /**
@@ -290,8 +291,8 @@ describe("ReferralBoard", () => {
       .getAllByRole("row")
       .slice(1)
       .map((row) => row.getAttribute("data-referral-id") ?? "")
-      // Generated example lists are not in this fixture.
-      .filter((id) => !id.startsWith("RF-EX-"));
+      // Generated example lists, and the item 111 demo overlay's RF-OPEN-01, are not in this fixture.
+      .filter((id) => !id.startsWith("RF-EX-") && id !== "RF-OPEN-01");
 
     const allReferrals = [...referrals, ...rulingsDemoOverlay(NOW_ANCHOR).referrals];
     const referralOf = (id: string) => allReferrals.find((referral) => referral.id === id);
@@ -461,6 +462,7 @@ describe("ReferralBoard", () => {
       "ward-referral-board-card-select-RF-EX-004",
       "ward-referral-board-card-select-RF-014",
       "ward-referral-board-card-select-RF-011",
+      "ward-referral-board-card-select-RF-OPEN-01",
       "ward-referral-board-card-select-RF-001",
       "ward-referral-board-card-select-RF-009",
       "ward-referral-board-card-select-RF-005",

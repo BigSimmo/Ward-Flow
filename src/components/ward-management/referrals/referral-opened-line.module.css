@@ -1,0 +1,4 @@
+/* Item 111 review fix: a receipt's time never splits from its am/pm. */
+.time {
+  white-space: nowrap;
+}

@@ -7,12 +7,13 @@
  */
 
 import { DEMO_FIGURES } from "./team-2026/midland-demo";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { HOME_REGION_NOT_RECORDED } from "@/components/ward-management/ward-model";
-import { Button, Dialog, Field, Segmented, Select } from "@/components/wf";
+import { Button, Dialog, Segmented } from "@/components/wf";
 import { FOLLOW_UP_WORDS, type FollowUpResult } from "./team-2026/midland-demo";
 import { recordMidlandFollowUp } from "./team-2026/midland-decisions";
 import { useMidlandDischarged } from "./team-2026/use-midland-demo";
+import { setMidlandFollowUpTarget, useMidlandFollowUpTarget } from "./team-2026/midland-follow-up-target";
 import { SAVE_NOT_CONFIRMED } from "@/components/ward-management/ward-save-failure";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { formatInstant, formatInstantWithDay, formatSheetMoment } from "@/components/ward-management/ward-clock";
@@ -163,13 +164,23 @@ export function CommunityScreenNoteModal({ view }: { view: CommunityScreenView }
   // Audit four #3: the print view's figures are the page's own (hero caseload, Referrals tab count).
   const caseloadCount = midlandDemo ? DEMO_FIGURES.caseload : isDemoMode ? teamConfig.caseload : caseloadRows.length;
   const flow = useOptionalWardFlowSelect("dayZero");
-  // Item 120 (mock-up): what happened at a 7-day follow-up. Nothing is pre-picked; the three picks
-  // belong to the person chosen above them, and only the result word is kept.
+  // Item 120 (mock-up): what happened at a 7-day follow-up. Nothing is pre-picked. Review fix
+  // (18 Dec 2026): the person is the one whose row opened the sheet (no second "Who" pick), and the
+  // result is kept only once the contact itself is confirmed saved.
   const discharged = useMidlandDischarged();
-  const [followPerson, setFollowPerson] = useState("");
+  const followUmrn = useMidlandFollowUpTarget();
+  const followPerson = midlandDemo ? discharged.find((d) => d.u === followUmrn) : undefined;
   const [followResult, setFollowResult] = useState<FollowUpResult | "">("");
-  const followUpDue = discharged.filter((d) => d.state !== "seen");
-  const followUpReady = midlandDemo && followPerson !== "" && followResult !== "";
+  const pendingFollowUp = useRef<{ umrn: string; result: FollowUpResult; after: typeof contactRecord } | null>(null);
+  useEffect(() => {
+    const pending = pendingFollowUp.current;
+    if (!pending || !contactRecord || contactRecord === pending.after) return;
+    pendingFollowUp.current = null;
+    recordMidlandFollowUp(pending.umrn, pending.result, contactRecord.at);
+  }, [contactRecord]);
+  useEffect(() => {
+    if (activeModalType === null) setMidlandFollowUpTarget(null);
+  }, [activeModalType]);
   // The page's own modal-focus hook (inert page, Tab wrap, Escape, focus return) holds these two
   // refs; they point at the kit Dialog's panel and scrim, so that hook keeps working round the frame.
   // The panel also keeps the dialog's element id.
@@ -217,23 +228,12 @@ export function CommunityScreenNoteModal({ view }: { view: CommunityScreenView }
                 </dd>
               </div>
             </dl>
-            {midlandDemo ? (
+            {followPerson ? (
               <fieldset className={styles.followUp} data-testid="ward-community-followup">
                 <legend className={styles.followUpLegend}>7-day follow-up result (optional)</legend>
-                <Field label="Who">
-                  <Select
-                    value={followPerson}
-                    onChange={(event) => setFollowPerson(event.target.value)}
-                    data-testid="ward-community-followup-person"
-                  >
-                    <option value="">Choose a person</option>
-                    {discharged.map((d) => (
-                      <option key={d.u} value={d.u}>
-                        {d.n}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
+                <p className={styles.note} data-testid="ward-community-followup-person">
+                  For {followPerson.n}
+                </p>
                 <Segmented<FollowUpResult | "">
                   label="What happened at the follow-up"
                   layout="answers"
@@ -241,7 +241,6 @@ export function CommunityScreenNoteModal({ view }: { view: CommunityScreenView }
                   onChange={setFollowResult}
                   items={(["seen", "dna", "rebooked"] as const).map((id) => ({ id, label: FOLLOW_UP_WORDS[id] }))}
                 />
-                {followUpDue.length === 0 ? <p className={styles.note}>Everyone in the window has been seen.</p> : null}
               </fieldset>
             ) : null}
             {contactSaveMessage ? (
@@ -265,11 +264,10 @@ export function CommunityScreenNoteModal({ view }: { view: CommunityScreenView }
                       : "Contact cannot be recorded here."
                 }
                 onClick={() => {
-                  if (followUpReady) {
-                    recordMidlandFollowUp(followPerson, followResult as FollowUpResult, now);
-                    setFollowPerson("");
-                    setFollowResult("");
-                  }
+                  pendingFollowUp.current =
+                    followPerson && followResult !== ""
+                      ? { umrn: followPerson.u, result: followResult, after: contactRecord }
+                      : null;
                   handleSaveClinicalContact();
                 }}
               >

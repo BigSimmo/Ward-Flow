@@ -14,7 +14,17 @@ import styles from "./discharge-step-down-places.module.css";
 export function DischargeStepDownPlaces({ places = STEP_DOWN_SAMPLE_PLACES }: { places?: readonly StepDownPlace[] }) {
   return (
     <Card className={styles.card} aria-label="Step-down and hostel places" data-testid="ward-discharge-step-down">
-      <CardHead icon={Home} title="Step-down and hostel places" level={2} meta={<span>{STEP_DOWN_SAMPLE_NOTE}</span>} />
+      <CardHead
+        icon={Home}
+        title="Step-down and hostel places"
+        level={2}
+        meta={
+          // Review fix (18 Dec 2026): one Sample badge in the head, not "(synthetic)" on every row.
+          <span>
+            <Badge size="sm">Sample</Badge> {STEP_DOWN_SAMPLE_NOTE}
+          </span>
+        }
+      />
       <ul className={styles.rows}>
         {places.map((place) => (
           <li key={place.id} className={styles.row}>

@@ -1176,6 +1176,13 @@ button.taskLabel[aria-pressed="true"] {
   font: 400 var(--wf-fs-12) / 16px var(--wf-font);
 }
 
+/* Item 125 review fix: the phone's "Tribunal hearings this week" fold-out inside On a form. */
+.weekFold {
+  display: grid;
+  padding: var(--wf-s-2) var(--wf-s-2) 0;
+  border-bottom: 1px solid var(--wf-line);
+}
+
 .phoneList {
   margin: 0;
   padding: 0;

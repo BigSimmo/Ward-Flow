@@ -58,7 +58,7 @@ import {
   shortDateLabel,
   type ComingRow,
 } from "./ward-coming-and-going-rows";
-import { WardMakeReadyList, makeReadyRows } from "./ward-make-ready-list";
+import { WardMakeReadyList, makeReadyListProps } from "./ward-make-ready-list";
 import { WardEverySquares, bedSquareFor, squareCounts } from "./ward-every-bed-squares";
 import { BedSquare, BedSquaresKey, bedSquaresNotes, bedSquaresTag } from "@/components/ward-management/bed-squares";
 import { useWardTomorrowOutlook } from "./ward-home-outlook";
@@ -572,11 +572,7 @@ export function WardHomeTab({
   const highlighting = bedFilter !== "all" || query !== "" || alsoOn !== null;
   const isLit = (row: (typeof bedRows)[number]) => matchesFilter(row) && matchesQuery(row) && matchesAlso(row);
   const litCount = bedRows.filter(isLit).length;
-  const makeReadyList = makeReadyRows(
-    bedRows.filter((row) => row.bed.preparing === true).map((row) => row.bed),
-    bedReleases,
-    now,
-  );
+  const makeReady = makeReadyListProps(unit.name, bedRows, bedReleases, now);
   const makingReady = bedRows.filter(
     (row) => row.bed.status === "ready" && row.bed.heldFor === undefined && row.bed.preparing === true,
   ).length;
@@ -1522,7 +1518,7 @@ export function WardHomeTab({
                           count: bedRows.filter((row) => row.leaving).length,
                         },
                         { id: "free", label: "Ready", count: bedRows.filter((row) => row.readyNow).length },
-                        { id: "making", label: "Being made ready", count: makeReadyList.length },
+                        { id: "making", label: "Being made ready", count: makeReady.rows.length },
                         // The hero's Occupied figure sets a filter this group does not list, so it joins
                         // the group while on and a radio is always checked.
                         ...(bedFilter === "occupied"
@@ -1589,7 +1585,7 @@ export function WardHomeTab({
           {bedRows.length === 0 ? (
             <p className={styles.v6Empty}>No beds are recorded for {unit.name}.</p>
           ) : bedFilter === "making" && bedView !== "grid" ? (
-            <WardMakeReadyList unitName={unit.name} rows={makeReadyList} now={now} />
+            <WardMakeReadyList {...makeReady} now={now} onShowAll={phoneSheets ? setBedFilter : undefined} />
           ) : isPhone && isSiteBedManager ? (
             // Site bed manager: the bed list without Start the round; a row opens the bed.
             phoneRoundList(

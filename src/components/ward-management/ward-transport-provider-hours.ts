@@ -1,22 +1,30 @@
+import { formatInstant } from "./ward-clock";
+
 /*
- * Provider hours shown in the transport booking sheet (mock-up, item 126, Josh 14 Dec 2026).
+ * Provider hours for the transport booking sheet (mock-up, item 126, Josh 14 Dec 2026).
  *
- * These strings are the ONE place the figures live, so they are easy to change once Josh confirms
- * them. Owner: Josh (psychiatrist, owner of Ward Flow). Source: WA Health, as at the date below.
- * Never coloured and never a "closed" warning: it is a plain grey line, and a provider may still
- * decline or accept outside these hours.
+ * The ONE place these figures live. The booking sheet's "Who is collecting" list reads them through
+ * the On-call directory's patient transport row, so the hours show once, in that list; the sheet adds
+ * only the grey source line below. The figures come from the WA Health transport page (reviewed
+ * Aug 2023) and are NOT yet confirmed for Ward Flow: until Josh confirms them, the line says so.
+ * Never coloured and never a "closed" warning.
  */
 export const TRANSPORT_PROVIDER_HOURS = {
-  /** When these figures were last confirmed against WA Health. Change with the strings. */
-  asAt: "Aug 2023",
-  /** Non-emergency window as minutes from midnight (6 am to 10 pm). The On-call directory's patient transport row reads this. */
+  /** Non-emergency bookings window, minutes from midnight (6 am to 10 pm). Mental health transport runs 24 hours. */
   nonEmergencyWindow: [360, 1320] as readonly [start: number, end: number],
-  nonEmergency: "Non-emergency transfers: 6 am to 10 pm (providers may decline outside these hours).",
-  mentalHealth: "Mental health transport (Form 4A, 4B or 7D): 24 hours.",
-  source: "WA Health",
+  /** The grey line under the provider list: where the hours came from, and that they are unconfirmed. */
+  sourceLine: "Hours from the WA Health transport page (reviewed Aug 2023). Not yet confirmed.",
 } as const;
 
-/** The one grey line, as shown in the sheet. */
-export function transportProviderHoursLine(hours: typeof TRANSPORT_PROVIDER_HOURS = TRANSPORT_PROVIDER_HOURS): string {
-  return `${hours.nonEmergency} ${hours.mentalHealth} As at ${hours.source}, ${hours.asAt}.`;
+/**
+ * The one grey line in the sheet. With the provider list beside the form (it shows each provider's
+ * hours), only the source line; without it, the same hours once, then the source line.
+ */
+export function transportProviderHoursLine(
+  listShowsHours: boolean,
+  hours: typeof TRANSPORT_PROVIDER_HOURS = TRANSPORT_PROVIDER_HOURS,
+): string {
+  if (listShowsHours) return hours.sourceLine;
+  const [start, end] = hours.nonEmergencyWindow;
+  return `Patient transport service ${formatInstant(start)} to ${formatInstant(end)} · Mental Health Transport 24 hours. ${hours.sourceLine}`;
 }

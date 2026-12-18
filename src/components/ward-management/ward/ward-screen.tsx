@@ -366,6 +366,14 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
   useEffect(() => {
     if (boardTabRequested) setActiveTab("board");
   }, [boardTabRequested, setActiveTab]);
+  // Item 123 (mock-up, review fix 18 Dec 2026): `?beds=making` opens Every bed on "Being made ready",
+  // so the list is one link away, on a phone too (the phone has no highlight row).
+  const makingRequested = searchParams?.get("beds") === "making";
+  const [makingApplied, setMakingApplied] = useState(false);
+  if (makingRequested && !makingApplied) {
+    setMakingApplied(true);
+    setBedFilter("making");
+  }
   const bedParam = searchParams?.get("bed");
   const parseBed = (value: string | null | undefined) =>
     value !== null && value !== undefined && /^\d+$/.test(value) ? Number.parseInt(value, 10) : null;

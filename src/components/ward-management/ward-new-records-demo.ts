@@ -1,5 +1,7 @@
 import type { Instant } from "./ward-clock";
-import type { Movement, ReferredByKind, Referral, ReferralAddressing } from "./ward-model";
+import type { Movement, ReferredByKind, Referral } from "./ward-model";
+import type { Patient } from "./ward-patients";
+import { completeSyntheticReferralIntake } from "./ward-referral-intake-seed";
 
 /**
  * NEW RECORDS DEMO (items 111, 116 and 119, Josh's 14 Dec 2026 review): synthetic marks, so each new
@@ -7,23 +9,59 @@ import type { Movement, ReferredByKind, Referral, ReferralAddressing } from "./w
  * from the seed, or no longer in the shape a mark needs, is left alone, so a changed fixture never
  * breaks the seed.
  *
- * - Item 111: RF-011 (a ward bed and an ED review) names Fremantle Adult Open as the ward asked,
- *   opened at 10:11 am. RF-005 is asked of two older adult wards; FSH Older Adult opened it. RF-001
- *   is left alone: the stored-state fence sweeps the first referral's exact shape.
+ * - Item 111: one NEW synthetic referral (RF-OPEN-01, a new synthetic person) that names Fremantle
+ *   Adult Open as the ward asked, opened at 10:11 am. No existing referral is touched, so nobody's
+ *   "Wards that fit" count or any other ward's queue changes (review fix, 18 Dec 2026).
  * - Item 116: five people still in an emergency department carry a "Referred by".
  * - Item 119: WF-003's accepting ward said "Bed from about 2 pm" at 10:40 am.
  */
-const OPENED_SINGLE: { referralId: string; unitId: string; openedBefore: number } = {
-  referralId: "RF-011",
-  unitId: "fre-adult-open",
-  openedBefore: 31,
+const OPENED_PERSON: Patient = {
+  id: "PT-OPEN-01",
+  umrn: "UM190111",
+  givenName: "Maren",
+  familyName: "Thistlecombe",
+  dateOfBirth: "1979-05-14",
+  sex: "Female",
+  gender: "Female",
+  suburb: "Spearwood",
 };
-const OPENED_PAIR: { referralId: string; opened: string; notOpened: string; openedBefore: number } = {
-  referralId: "RF-005",
-  opened: "fsh-older-adult",
-  notOpened: "fre-older-adult",
-  openedBefore: 12,
-};
+const OPENED_REFERRAL = { id: "RF-OPEN-01", unitId: "fre-adult-open", raisedBefore: 45, openedBefore: 31 };
+
+/** A new named ask to one ward, already opened by that ward. Synthetic. */
+function openedReferral(now: Instant): Referral {
+  const raisedAt = now - OPENED_REFERRAL.raisedBefore;
+  return completeSyntheticReferralIntake({
+    id: OPENED_REFERRAL.id,
+    patientId: OPENED_PERSON.id,
+    ageBand: "Adult",
+    destinations: [
+      {
+        destination: {
+          kind: "psychiatric_ward",
+          unitId: OPENED_REFERRAL.unitId,
+          sex: "Female",
+          gender: "Female",
+          secureBedNeeded: false,
+          involuntaryBedNeeded: false,
+          highAcuityNursingNeeded: false,
+        },
+        state: "queued",
+        referredAt: raisedAt + 2,
+        openedAt: now - OPENED_REFERRAL.openedBefore,
+      },
+    ],
+    homeRegion: "Perth Metropolitan",
+    suburb: { kind: "named", name: "Spearwood" },
+    source: "gp",
+    raisedAt,
+    urgency: 3,
+    originSiteCode: "FSH",
+    transportNeeded: false,
+    history:
+      "Synthetic. GP asks for an adult open bed after a week of low mood and poor sleep. Lives with a partner who is worried. Known to the local community team.",
+  });
+}
+
 const REFERRED_BY: Record<string, ReferredByKind> = {
   "WF-003": "gp",
   "WF-022": "police",
@@ -33,73 +71,15 @@ const REFERRED_BY: Record<string, ReferredByKind> = {
 };
 const EXPECTED_BED = { movementId: "WF-003", atClock: 14 * 60, saidBefore: 2 };
 
-function namedAsk(
-  arm: ReferralAddressing,
-  unitId: string,
-  referredAt: Instant,
-  openedAt?: Instant,
-): ReferralAddressing {
-  if (arm.destination.kind !== "psychiatric_ward") return arm;
-  return {
-    ...arm,
-    destination: { ...arm.destination, unitId },
-    referredAt,
-    ...(openedAt !== undefined ? { openedAt } : {}),
-  };
-}
-
-/** The second ward has made no commitment of its own; the first ward's stay with the first. */
-function withoutCommitments(arm: ReferralAddressing): ReferralAddressing {
-  const copy = { ...arm };
-  delete copy.commitments;
-  return copy;
-}
-
-/** The one open "any ward" ask a referral holds, or `undefined` when it is not in that shape. */
-function soleAnyWardArm(referral: Referral): ReferralAddressing | undefined {
-  const wardArms = referral.destinations.filter((arm) => arm.destination.kind === "psychiatric_ward");
-  if (wardArms.length !== 1) return undefined;
-  const arm = wardArms[0]!;
-  return arm.destination.kind === "psychiatric_ward" &&
-    arm.destination.unitId === undefined &&
-    arm.state === "queued" &&
-    arm.openedAt === undefined
-    ? arm
-    : undefined;
-}
-
-/** The referral's destinations with its one ward ask replaced. */
-function withWardArms(referral: Referral, arm: ReferralAddressing, replacement: ReferralAddressing[]) {
-  return referral.destinations.flatMap((line) => (line === arm ? replacement : [line]));
-}
-
-export function applyNewRecordsDemoOverlay<T extends { movements: Movement[]; referrals: Referral[] }>(
-  state: T,
-  now: Instant,
-): T {
-  const referrals = state.referrals.map((referral): Referral => {
-    const arm = soleAnyWardArm(referral);
-    if (!arm) return referral;
-    const askedAt = Math.min(referral.raisedAt + 2, now);
-    if (referral.id === OPENED_SINGLE.referralId) {
-      return {
-        ...referral,
-        destinations: withWardArms(referral, arm, [
-          namedAsk(arm, OPENED_SINGLE.unitId, askedAt, Math.max(askedAt, now - OPENED_SINGLE.openedBefore)),
-        ]),
-      };
-    }
-    if (referral.id === OPENED_PAIR.referralId) {
-      return {
-        ...referral,
-        destinations: withWardArms(referral, arm, [
-          namedAsk(arm, OPENED_PAIR.opened, askedAt, Math.max(askedAt, now - OPENED_PAIR.openedBefore)),
-          withoutCommitments(namedAsk(arm, OPENED_PAIR.notOpened, askedAt)),
-        ]),
-      };
-    }
-    return referral;
-  });
+export function applyNewRecordsDemoOverlay<
+  T extends { movements: Movement[]; referrals: Referral[]; patients?: Patient[] },
+>(state: T, now: Instant): T {
+  // Item 111: added only when neither the referral nor the person is already there.
+  const addOpened =
+    !state.referrals.some((referral) => referral.id === OPENED_REFERRAL.id) &&
+    !(state.patients ?? []).some((patient) => patient.id === OPENED_PERSON.id);
+  const referrals = addOpened ? [...state.referrals, openedReferral(now)] : state.referrals;
+  const patients = addOpened && state.patients ? [...state.patients, { ...OPENED_PERSON }] : state.patients;
   const movements = state.movements.map((movement): Movement => {
     if (movement.closure) return movement;
     let next = movement;
@@ -126,5 +106,5 @@ export function applyNewRecordsDemoOverlay<T extends { movements: Movement[]; re
     }
     return next;
   });
-  return { ...state, referrals, movements };
+  return { ...state, referrals, movements, ...(patients ? { patients } : {}) };
 }

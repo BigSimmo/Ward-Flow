@@ -229,7 +229,8 @@ export function ToolCallLog() {
         ) : null}
       </div>
 
-      {people.length > 0 ? (
+      {/* Review fix: offered only on a desk that can save to the shared record. */}
+      {people.length > 0 && !sharedGate.reason ? (
         <div className={remind.step}>
           <span className={remind.label}>About a person (optional)</span>
           <ChipGroup label="About a person" className={remind.chips}>
@@ -288,12 +289,11 @@ export function ToolCallLog() {
                   // Append-only, shown newest first: the position from the oldest is a stable key.
                   <li key={rung.length - index} className={remind.reminder}>
                     <span className={`${remind.time} ${remind.mono}`}>{formatInstantWithDay(call.at, now)}</span>
-                    <span className={remind.what}>
-                      <span>
-                        {referralContactTargetLabel(call.contact, places)}: {referralContactOutcomeLabel(call.outcome)}
-                      </span>
+                    {/* Review fix (18 Dec 2026): what the ward said comes first and wraps, never cut off. */}
+                    <span className={`${remind.what} ${remind.whatWrap}`}>
+                      <strong>{referralContactOutcomeLabel(call.outcome)}</strong>
                       <span className={remind.meta}>
-                        {call.by}, {minutesAgoLabel(call.at, now)}
+                        {referralContactTargetLabel(call.contact, places)} · {call.by}, {minutesAgoLabel(call.at, now)}
                       </span>
                     </span>
                   </li>
@@ -368,44 +368,47 @@ export function ToolCallLog() {
         </p>
       ) : null}
 
-      <section className={remind.yours} aria-labelledby="call-log-yours">
-        <h4 className={remind.label} id="call-log-yours">
-          Your calls
-        </h4>
-        <p className={remind.note} data-testid="call-log-device-only">
-          {DEVICE_ONLY_LABEL}. Not part of the shared record.
-        </p>
-        {log.length === 0 ? (
-          <p className={remind.quiet}>None logged.</p>
-        ) : (
-          <ul className={remind.list}>
-            {log.map((entry) => (
-              <li key={entry.id} className={remind.reminder}>
-                <span className={`${remind.time} ${remind.mono}`}>{formatInstantWithDay(entry.at, now)}</span>
-                <span className={remind.what}>
-                  <span>{entry.wardLabel}</span>
-                  <span className={remind.meta}>
-                    {OUTCOME_WORDS[entry.outcome]}
-                    {entry.bedAt !== undefined ? `, about ${formatInstantWithDay(entry.bedAt, now)}` : ""}
+      {/* Review fix: the device-only list stays out of the way while a call goes on the shared record. */}
+      {person ? null : (
+        <section className={remind.yours} aria-labelledby="call-log-yours">
+          <h4 className={remind.label} id="call-log-yours">
+            Your calls
+          </h4>
+          <p className={remind.note} data-testid="call-log-device-only">
+            {DEVICE_ONLY_LABEL}. Not part of the shared record.
+          </p>
+          {log.length === 0 ? (
+            <p className={remind.quiet}>None logged.</p>
+          ) : (
+            <ul className={remind.list}>
+              {log.map((entry) => (
+                <li key={entry.id} className={remind.reminder}>
+                  <span className={`${remind.time} ${remind.mono}`}>{formatInstantWithDay(entry.at, now)}</span>
+                  <span className={remind.what}>
+                    <span>{entry.wardLabel}</span>
+                    <span className={remind.meta}>
+                      {OUTCOME_WORDS[entry.outcome]}
+                      {entry.bedAt !== undefined ? `, about ${formatInstantWithDay(entry.bedAt, now)}` : ""}
+                    </span>
                   </span>
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  icon={X}
-                  onClick={() => removeCallLog(entry.id)}
-                  aria-label={`Remove call to ${entry.wardLabel} at ${formatInstantWithDay(entry.at, now)}`}
-                >
-                  Remove
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className={remind.note}>
-          For your own follow-up. It does not change the ward&apos;s bed figures; only the ward confirms those.
-        </p>
-      </section>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={X}
+                    onClick={() => removeCallLog(entry.id)}
+                    aria-label={`Remove call to ${entry.wardLabel} at ${formatInstantWithDay(entry.at, now)}`}
+                  >
+                    Remove
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className={remind.note}>
+            For your own follow-up. It does not change the ward&apos;s bed figures; only the ward confirms those.
+          </p>
+        </section>
+      )}
     </div>
   );
 }

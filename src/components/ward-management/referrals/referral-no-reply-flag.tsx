@@ -8,6 +8,7 @@ import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flo
 import type { Referral } from "@/components/ward-management/ward-model";
 
 import { noReplyLine, referralNoReplyWaits } from "./referral-no-reply";
+import styles from "./referral-opened-line.module.css";
 import {
   NOT_OPENED_TAG,
   NOT_OPENED_TAG_MINUTES,
@@ -79,6 +80,17 @@ export function ReferralNotOpenedTag({
 }
 
 /**
+ * Whether the item 111 receipt line can show on this desk. Hidden on a ward desk, which must not see
+ * the other wards asked. Known gap (review, 18 Dec 2026): a ward that sent its own referral gets no
+ * receipt either; the model names the sending ward only for ward-to-ward transfers.
+ */
+export function useOpenedLineShown(): boolean {
+  const enabled = useWardFeatureFlag("referral-opened-receipts");
+  const wardDesk = useEffectiveWardAccess().role === "ward";
+  return enabled && !wardDesk;
+}
+
+/**
  * Item 111 (Josh, 14 Dec 2026 review): the sender's quiet grey line "Opened by the ward 10:42". With
  * several wards asked, each opened ward is named with its time. No staff name, no count, no button,
  * and it never moves the row. Hidden on a ward desk, which must not see the other wards asked.
@@ -95,20 +107,28 @@ export function ReferralOpenedLine({
   testId: string;
 }) {
   const flow = useOptionalWardFlowSelect("units");
-  const enabled = useWardFeatureFlag("referral-opened-receipts");
-  const wardDesk = useEffectiveWardAccess().role === "ward";
-  if (!flow || !enabled || wardDesk) return null;
+  const shown = useOpenedLineShown();
+  if (!flow || !shown) return null;
   const receipts = referralOpenedReceipts(referral);
   if (receipts.length === 0) return null;
+  // Review fix: each time stays on one line with its words ("10:11 am" never splits).
   const line =
-    referralNamedWardCount(referral) === 1
-      ? `Opened by the ward ${formatInstantWithDay(receipts[0]!.at, now)}`
-      : `Opened by ${receipts
-          .map(
-            (receipt) =>
-              `${flow.units.find((unit) => unit.id === receipt.unitId)?.name ?? "a ward"} ${formatInstantWithDay(receipt.at, now)}`,
-          )
-          .join(", ")}`;
+    referralNamedWardCount(referral) === 1 ? (
+      <>
+        Opened by the ward <span className={styles.time}>{formatInstantWithDay(receipts[0]!.at, now)}</span>
+      </>
+    ) : (
+      <>
+        Opened by{" "}
+        {receipts.map((receipt, index) => (
+          <span key={receipt.unitId}>
+            {index > 0 ? ", " : ""}
+            {flow.units.find((unit) => unit.id === receipt.unitId)?.name ?? "a ward"}{" "}
+            <span className={styles.time}>{formatInstantWithDay(receipt.at, now)}</span>
+          </span>
+        ))}
+      </>
+    );
   return (
     <span className={className} data-testid={testId}>
       {line}

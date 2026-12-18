@@ -6,37 +6,27 @@
   margin-bottom: var(--wf-s-4);
 }
 
-.filters {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: var(--wf-s-3);
-  padding: var(--wf-s-3) var(--wf-s-4);
-  border-bottom: 1px solid var(--wf-line);
-}
-
-.groups {
-  display: flex;
-  flex-direction: column;
-}
-
-.groupHead {
-  display: flex;
+.reasonToggle {
+  display: inline-flex;
   align-items: center;
-  gap: var(--wf-s-2);
-  margin: 0;
-  padding: var(--wf-s-2) var(--wf-s-4);
-  background: var(--wf-surface-2);
-  border-bottom: 1px solid var(--wf-line);
-  color: var(--wf-ink-2);
-  font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  gap: var(--wf-s-1);
+  min-height: 2rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--wf-ink-1);
+  font: 600 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+  cursor: pointer;
 }
 
-.count {
-  font-family: var(--wf-mono);
-  letter-spacing: 0;
-  color: var(--wf-ink-1);
+.reasonToggle:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: 2px;
+}
+
+.table td.namesCell {
+  padding: 0;
+  background: var(--wf-surface-2);
 }
 
 .rows {
@@ -143,4 +133,9 @@
   .rowSide {
     text-align: start;
   }
+}
+
+/* Review fix: the "Recorded by" count sits tight above the as-at line. */
+.footTight {
+  padding-bottom: 0;
 }

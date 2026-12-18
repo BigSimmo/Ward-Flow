@@ -17,12 +17,12 @@ export type StepDownPlace = {
   asAt: string;
 };
 
-export const STEP_DOWN_SAMPLE_NOTE = "Sample figures. Needs a data owner before use.";
+export const STEP_DOWN_SAMPLE_NOTE = "Sample figures, not live";
 
 export const STEP_DOWN_SAMPLE_PLACES: readonly StepDownPlace[] = [
   {
     id: "sd-1",
-    name: "Wattle Grove step-down (synthetic)",
+    name: "Wattle Grove step-down",
     type: "Step-down",
     area: "North metro",
     placesFree: 2,
@@ -30,7 +30,7 @@ export const STEP_DOWN_SAMPLE_PLACES: readonly StepDownPlace[] = [
   },
   {
     id: "sd-2",
-    name: "Karri House step-down (synthetic)",
+    name: "Karri House step-down",
     type: "Step-down",
     area: "South metro",
     placesFree: 0,
@@ -38,7 +38,7 @@ export const STEP_DOWN_SAMPLE_PLACES: readonly StepDownPlace[] = [
   },
   {
     id: "sd-3",
-    name: "Jarrah Lodge hostel (synthetic)",
+    name: "Jarrah Lodge hostel",
     type: "Psychiatric hostel",
     area: "East metro",
     placesFree: 1,
@@ -46,7 +46,7 @@ export const STEP_DOWN_SAMPLE_PLACES: readonly StepDownPlace[] = [
   },
   {
     id: "sd-4",
-    name: "Bluebush Court hostel (synthetic)",
+    name: "Bluebush Court hostel",
     type: "Psychiatric hostel",
     area: "South metro",
     placesFree: 3,
@@ -54,7 +54,7 @@ export const STEP_DOWN_SAMPLE_PLACES: readonly StepDownPlace[] = [
   },
   {
     id: "sd-5",
-    name: "Saltbush Place (synthetic)",
+    name: "Saltbush Place",
     type: "Supported accommodation",
     area: "Peel",
     placesFree: 1,
@@ -62,7 +62,7 @@ export const STEP_DOWN_SAMPLE_PLACES: readonly StepDownPlace[] = [
   },
   {
     id: "sd-6",
-    name: "Coastal Gardens (synthetic)",
+    name: "Coastal Gardens",
     type: "Supported accommodation",
     area: "North metro",
     placesFree: 0,
