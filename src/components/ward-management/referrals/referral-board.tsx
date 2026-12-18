@@ -122,8 +122,11 @@ import { HIGHLIGHT_KEYS, HIGHLIGHT_LABELS, highlightTest, type HighlightKey } fr
 const loadDrawer = () => import("@/components/wf/drawer");
 const loadChart = () => import("@/components/wf/chart");
 // Cast back to the generic drawer, which `next/dynamic` loses, so the tab ids keep their own type.
+// Item 144 (18 Dec 2026): `loading` gives the drawer its own Suspense boundary. Without one, its first
+// open suspended the whole page, which hid it for a moment and threw the list back to the top.
 const PanelDrawer = dynamic(
   withLoadRetry(() => loadDrawer().then((m) => m.PanelDrawer)),
+  { loading: () => null },
 ) as unknown as typeof import("@/components/wf/drawer").PanelDrawer;
 const DrawerFootRow = dynamic(withLoadRetry(() => loadDrawer().then((m) => m.DrawerFootRow)));
 const ColumnChart = dynamic(withLoadRetry(() => loadChart().then((m) => m.ColumnChart)));
@@ -154,7 +157,14 @@ import a from "./referral-board.module.css";
 import p from "./referral-board-phone.module.css";
 import { edSingleColumn, useEdDeskReferrals } from "./referral-ed-desk";
 import { ReferralEdRaisedSection } from "./referral-ed-raised-section";
-import { focusIsLost, rememberOpener, returnFocusToOpener, useIsPhone, type FocusOpener } from "@/components/wf";
+import {
+  focusIsLost,
+  rememberOpener,
+  returnFocusToOpener,
+  useIsPhone,
+  useSheetRestore,
+  type FocusOpener,
+} from "@/components/wf";
 import { focusAfterDecision, focusQueueFallback, nextQueuedId } from "./referral-focus-fallback";
 import mph from "./referral-match-phone.module.css";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
@@ -383,6 +393,9 @@ export function ReferralBoard({
       if (focusIsLost(detailRef.current) && !returnFocusToOpener(opener)) focusQueueFallback();
     });
   }, []);
+  // Item 192: a refresh keeps the open referral's drawer. Which referral is kept in this tab's session
+  // storage only, never in the address (no record number in a URL).
+  useSheetRestore("referral-detail", selectedReferralId ?? null, handleSelect);
   const clearHighlights = useCallback(() => {
     setHighlight(null);
   }, []);

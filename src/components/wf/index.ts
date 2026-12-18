@@ -104,6 +104,7 @@ export { ToastView } from "./toast";
 export { Dialog } from "./dialog";
 export { OverlayPortal, OverlayScope } from "./overlay-root";
 export { useModalFocus, type UseModalFocusOptions } from "./use-modal-focus";
+export { useSheetRestore } from "./sheet-restore";
 export { cycleTabWithin, focusIsLost } from "./focus-return";
 export { rememberOpener, returnFocusToOpener, type FocusOpener } from "./focus-opener";
 export { StateLine, type StateKind } from "./state";

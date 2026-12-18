@@ -56,7 +56,7 @@ function openTomorrowDepartureEditor() {
 
 it("populates the existing clock time when editing tomorrow's departure", () => {
   openTomorrowDepartureEditor();
-  expect(screen.getByTestId("ward-discharge-new-time-input")).toHaveValue("14:00");
+  expect(screen.getByTestId("ward-discharge-new-time-input")).toHaveValue("2:00 pm");
 });
 
 it("refuses a bad time with words through the field, and keeps the form open (PR #1474 review)", () => {

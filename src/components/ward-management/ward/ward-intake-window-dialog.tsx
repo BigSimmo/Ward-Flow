@@ -98,6 +98,8 @@ export function WardIntakeWindowDialog({
       primary={{
         label: "Save",
         disabledReason: problem,
+        // Item 150: a plain form (two ward hours, not a legal time), so Enter in a box saves.
+        enterSaves: true,
         onAction: () => {
           if (problem || !intake) return;
           send(intake);

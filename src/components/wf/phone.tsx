@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Suspense,
   useCallback,
   useEffect,
   useId,
@@ -31,6 +32,7 @@ import { useModalFocus } from "./use-modal-focus";
 import { useScrollRegionFocus } from "./use-scroll-region-focus";
 import { useSwallowRepeatClickAfterClose } from "./swallow-click";
 import { useCloseOnBack } from "./sheet-history";
+import { SHEET_ENTER_SAVE_ATTRIBUTE, useTypedInput } from "./sheet-fields";
 
 /*
  * v9 phone parts (design system v9 section 7, "Phone"). Phone is its own design at 390 by 844,
@@ -122,6 +124,7 @@ export function PhoneSheet({
   }, [onClose]);
   // NAV-1: the phone or browser Back closes the sheet first; its own controls close through `closeByUser`.
   const closeByUser = useCloseOnBack(open, onClose);
+  const hasTypedInput = useTypedInput(panelRef, open);
 
   // Stack, inert background, opening focus, Tab wrap, top-layer Escape and focus return.
   const { rootRef: setScrimRef } = useModalFocus({
@@ -190,7 +193,9 @@ export function PhoneSheet({
         onClick={(event) => {
           const startedOnScrim = scrimPressRef.current;
           scrimPressRef.current = false;
-          if (closeOnScrim && startedOnScrim && event.target === event.currentTarget) closeByUser();
+          // Josh, 18 Dec 2026, item 166 (an exception to D-95(3)): a click outside does not close a
+          // sheet that holds typed input. Escape, Cancel, Close and Back still close it.
+          if (closeOnScrim && startedOnScrim && event.target === event.currentTarget && !hasTypedInput()) closeByUser();
         }}
       >
         <div
@@ -246,7 +251,8 @@ export function PhoneSheet({
             role={bodyScrollLabel ? "region" : undefined}
             aria-label={bodyScrollLabel}
           >
-            {children}
+            {/* Item 144: a lazy part of the sheet waits here instead of suspending (and hiding) the page. */}
+            <Suspense fallback={null}>{children}</Suspense>
           </div>
           {hasFooter ? (
             <div className={styles.sheetFooter} data-phone-sheet-footer="">
@@ -272,6 +278,7 @@ export function PhoneSheet({
                   reasonDisplay="tooltip"
                   className={styles.sheetPrimary}
                   onClick={primary.onAction}
+                  {...(primary.enterSaves ? { [SHEET_ENTER_SAVE_ATTRIBUTE]: "" } : {})}
                 >
                   {primary.label}
                 </Button>

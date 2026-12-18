@@ -97,7 +97,7 @@ describe("planned admissions panel", () => {
     for (const id of ["ward-planned-patient", "ward-planned-reason", "ward-planned-unit", "ward-planned-legal"]) {
       expect(screen.getByTestId(id)).toHaveValue("");
     }
-    expect(screen.getByTestId("ward-planned-time")).toHaveValue("10:00");
+    expect(screen.getByTestId("ward-planned-time")).toHaveValue("10:00 am");
     expect(screen.getByTestId("ward-planned-stay")).toHaveValue(7);
     expect(screen.getByTestId("ward-planned-submit")).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByText("Choose the patient first")).toBeVisible();
@@ -226,7 +226,7 @@ describe("planned admissions panel", () => {
     fireEvent.click(within(screen.getByTestId("ward-planned-PA-SEED-03")).getByRole("button", { name: "Change" }));
     // Seed: due 09:30 today and already past. The form shows that day and time, not "now".
     expect(screen.getByTestId("ward-planned-day")).toHaveValue("0");
-    expect(screen.getByTestId("ward-planned-time")).toHaveValue("09:30");
+    expect(screen.getByTestId("ward-planned-time")).toHaveValue("9:30 am");
     fireEvent.change(screen.getByTestId("ward-planned-stay"), { target: { value: "9" } });
     fireEvent.click(screen.getByTestId("ward-planned-submit"));
     expect(screen.queryByTestId("ward-planned-form-refusal")).toBeNull();

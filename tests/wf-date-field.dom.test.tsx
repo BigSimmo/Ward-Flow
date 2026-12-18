@@ -205,7 +205,7 @@ describe("kit typed date and time (DD/MM/YYYY plus HH:MM)", () => {
     expect(time).toHaveValue("");
     fireEvent.click(screen.getByRole("button", { name: "Load" }));
     expect(date).toHaveValue("12/03/2026");
-    expect(time).toHaveValue("08:30");
+    expect(time).toHaveValue("8:30 am");
   });
 });
 

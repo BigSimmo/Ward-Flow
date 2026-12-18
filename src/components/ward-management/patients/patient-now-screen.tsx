@@ -181,6 +181,7 @@ import { MeetingActionsDue } from "@/components/ward-management/bed-meeting/meet
 import { useCanOpenHref, useIsDatesOnlyStay } from "@/components/ward-management/shell/ward-access";
 import { useWardFeatureFlag } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { Dialog, PhoneSheet, StateLine, cx, folderTabClasses, requestConfirm, useIsPhone } from "@/components/wf";
+import { useSheetRestore } from "@/components/wf/sheet-restore";
 import type { ClearanceDraft } from "./patient-clearance-dialog";
 import { isOnOrder } from "../ward-stay-legal";
 import { TIER_NOT_RECORDED } from "../ward-priority";
@@ -306,6 +307,8 @@ export function PatientNowScreen({
   const [nowSheet, setNowSheet] = useState<"destination" | "transport" | null>(
     initialTaskAction === "refer" ? "destination" : null,
   );
+  // Item 192: a refresh keeps the Destination or Transport sheet open (this tab only, never the address).
+  useSheetRestore("patient-now", nowSheet, (sheet) => setNowSheet(sheet === "transport" ? sheet : "destination"));
   function openOperations() {
     setActiveTab("now");
     setNowSheet("destination");

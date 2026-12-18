@@ -64,7 +64,7 @@ function openFutureDepartureEditor() {
   fireEvent.click(screen.getByRole("button", { name: "Move the date" }));
   // W14 (design audit, 5 Nov 2026): the kit typed HH:MM box, not the browser time picker.
   expect(screen.getByLabelText("Expected discharge time")).toHaveAttribute("type", "text");
-  expect(screen.getByLabelText("Expected discharge time")).toHaveValue("14:07");
+  expect(screen.getByLabelText("Expected discharge time")).toHaveValue("2:07 pm");
   expect(screen.getByRole("combobox", { name: "Discharge day" })).toHaveValue("recorded");
   return probe;
 }
@@ -86,7 +86,7 @@ describe("expected departure clock input keeps its separately recorded day", () 
     fireEvent.click(screen.getByRole("button", { name: "Cancel date change" }));
     expect(probe).toHaveAttribute("data-date", String(RECORDED_DEPARTURE));
     fireEvent.click(screen.getByRole("button", { name: "Move the date" }));
-    expect(screen.getByLabelText("Expected discharge time")).toHaveValue("14:07");
+    expect(screen.getByLabelText("Expected discharge time")).toHaveValue("2:07 pm");
     fireEvent.change(screen.getByLabelText("Expected discharge time"), { target: { value: "09:13" } });
     fireEvent.click(screen.getByRole("button", { name: "Save departure date" }));
     expect(probe).toHaveAttribute("data-date", String(FUTURE_DAY + 9 * 60 + 13));

@@ -252,29 +252,31 @@ describe("W14: the kit typed time box", () => {
   });
 
   it.each([
-    ["14:30", "14:30"],
-    ["1430", "14:30"],
-    ["9:05", "09:05"],
-    ["14.30", "14:30"],
+    ["14:30", "14:30", "2:30 pm"],
+    ["1430", "14:30", "2:30 pm"],
+    ["9:05", "09:05", "9:05 am"],
+    ["14.30", "14:30", "2:30 pm"],
     // D-254: every time box takes am/pm too; the value stays 24-hour.
-    ["2:30 pm", "14:30"],
-    ["11:45pm", "23:45"],
-    ["12 am", "00:00"],
-    ["12 pm", "12:00"],
-  ])("takes %s as %s and shows the stored time on leaving the box", (typed, stored) => {
+    ["2:30 pm", "14:30", "2:30 pm"],
+    ["11:45pm", "23:45", "11:45 pm"],
+    ["12 am", "00:00", "12:00 am"],
+    ["12 pm", "12:00", "12:00 pm"],
+    // Item 167 (Josh, 18 Dec 2026): on leaving the box the time reads back am/pm, as screens show it.
+  ])("takes %s as %s and shows it back as %s on leaving the box", (typed, stored, shown) => {
     render(<Harness />);
     const box = screen.getByRole("textbox", { name: "Arrival time" });
     fireEvent.change(box, { target: { value: typed } });
     expect(screen.getByTestId("time-value")).toHaveTextContent(stored);
     expect(box).not.toHaveAttribute("aria-invalid", "true");
     fireEvent.blur(box);
-    expect(box).toHaveValue(stored);
+    expect(box).toHaveValue(shown);
+    expect(screen.getByTestId("time-value")).toHaveTextContent(stored);
   });
 
   it("marks a finished time that is not real, and keeps a value given by the caller", () => {
     render(<Harness initial="09:05" />);
     const box = screen.getByRole("textbox", { name: "Arrival time" });
-    expect(box).toHaveValue("09:05");
+    expect(box).toHaveValue("9:05 am");
     fireEvent.change(box, { target: { value: "25:00" } });
     expect(box).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByTestId("time-value")).toHaveTextContent(/^$/u);

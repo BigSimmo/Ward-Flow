@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Suspense,
   useEffect,
   useCallback,
   useId,
@@ -15,7 +16,9 @@ import { X } from "lucide-react";
 import { OverlayPortal } from "./overlay-root";
 import { cn } from "@/components/ui-primitives";
 import styles from "./sheet.module.css";
-import { handleModalKeyDown, openingFocusTarget } from "./use-modal-focus";
+import { handleModalKeyDown, openingFocusTarget, redrawnOpener } from "./use-modal-focus";
+import { rememberOpener } from "./focus-opener";
+import { fieldFocusResolver, useTypedInput } from "./sheet-fields";
 import { swallowClickAfterPress, useSwallowRepeatClickAfterClose } from "./swallow-click";
 import { useCloseOnBack } from "./sheet-history";
 /** Re-exported for the shell's own popovers: they reach it through this approved, already-loaded leaf (ward-flow-seam). */
@@ -206,6 +209,7 @@ export function Sheet({
   // NAV-1: the phone or browser Back closes the sheet first. The sheet's own controls close through
   // `closeByUser`, which also steps Back over the sheet's history entry.
   const closeByUser = useCloseOnBack(open, onClose);
+  const hasTypedInput = useTypedInput(panelRef, open);
 
   useEffect(() => {
     unmountingRef.current = false;
@@ -267,6 +271,10 @@ export function Sheet({
     if (!open) return;
 
     const previousActiveElement = overlayOpener();
+    // Item 168: the opener's redrawn copy is found again by its test id, whichever way the sheet closes.
+    const openerIdentity = rememberOpener(previousActiveElement);
+    // Item 149: on a desktop a form sheet opens in its first empty box, before the close button.
+    const emptyField = fieldFocusResolver(() => panelRef.current);
     const restoreTimers = restoreTimersRef.current;
     // A close-then-reopen inside one frame leaves this instance's own restore
     // scheduled; left pending it pulls focus back to the opener mid-open.
@@ -294,6 +302,7 @@ export function Sheet({
           panelRef.current,
           initialFocusRef?.current ??
             panelRef.current?.querySelector<HTMLElement>(SHEET_AUTOFOCUS_SELECTOR) ??
+            emptyField() ??
             usableCloseButton(closeRef.current),
         ) ?? panelRef.current,
     });
@@ -321,9 +330,12 @@ export function Sheet({
       // item in a menu that has closed), so each is tried in turn, and when none takes it focus goes
       // to the shell's own fallback (the phone Menu button), as Tools already did, never the body.
       const restoreCandidates = () =>
-        [resolveReturnFocusTarget?.() ?? null, resolveReturnFocusRefTarget(), previousActiveElement].filter(
-          (target): target is HTMLElement => Boolean(target?.isConnected),
-        );
+        [
+          resolveReturnFocusTarget?.() ?? null,
+          resolveReturnFocusRefTarget(),
+          previousActiveElement,
+          redrawnOpener(openerIdentity),
+        ].filter((target): target is HTMLElement => Boolean(target?.isConnected));
       const resolveConnectedRestoreTarget = () => restoreCandidates()[0] ?? null;
       // The first try leaves the shell's fallback out: a target can refuse focus for a frame while
       // the page restyles after the panel goes (the phone dock stays hidden by its open-sheet rule
@@ -446,6 +458,10 @@ export function Sheet({
       onClick={(event) => {
         if (event.target !== event.currentTarget || !backdropPointerDownRef.current) return;
         backdropPointerDownRef.current = false;
+        // A stray click does not lose what you typed (Josh, 18 Dec 2026, item 166): an exception to
+        // D-95(3). While the sheet holds typed input a click outside leaves it open; Escape, Cancel,
+        // Close and Back still close it.
+        if (hasTypedInput()) return;
         closeByUser();
       }}
     >
@@ -593,7 +609,9 @@ export function Sheet({
             bodyClassName,
           )}
         >
-          {children}
+          {/* Item 144: a lazy part inside the sheet waits here. Without this boundary it suspended the
+              whole page, which hid it and lost the page's scroll place. */}
+          <Suspense fallback={null}>{children}</Suspense>
         </div>
         {footer ? (
           <div
@@ -601,7 +619,7 @@ export function Sheet({
             data-sheet-footer="true"
             className={cn("shrink-0 border-t p-3 sm:p-4", styles.footer, footerClassName)}
           >
-            {footer}
+            <Suspense fallback={null}>{footer}</Suspense>
           </div>
         ) : null}
       </div>
