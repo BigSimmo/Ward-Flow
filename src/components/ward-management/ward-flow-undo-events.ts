@@ -16,6 +16,7 @@ import type {
 } from "./ward-flow-reducer";
 import {
   applyStepUndo,
+  createdStayStillNamed,
   bedPlacementUndoFor,
   referralDecisionUndoFor,
   sameRecord,
@@ -328,6 +329,10 @@ export function reduceUndoEvent(
         (stepChangedSince(state, record) ? "This has changed since, so it cannot be undone" : null);
       if (refusal) return reject(state, event, refusal);
       const undone = applyStepUndo(state, record);
+      // Review fix (item 93): a planned arrival's new stay may since carry records in other slices
+      // (a carer callback, a support notification, handed-over work). Undo would orphan them.
+      if (event.type === "UNDO_RELEASE_STEP" && createdStayStillNamed(undone, record))
+        return reject(state, event, "This has changed since, so it cannot be undone");
       // A later leave or absence is a separate record, so the original step's snapshots cannot
       // detect it. Check the complete inverse before writing any of it: a leave must still name
       // an occupied stay on its ward, and a stay can have only one active leave.

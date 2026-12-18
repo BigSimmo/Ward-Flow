@@ -138,6 +138,27 @@ describe("Undo for a planned arrival (item 93)", () => {
     expect(world(refused)).toEqual(world(closed));
   });
 
+  it("is refused when a record in another slice was since filed against the new stay (review fix)", () => {
+    const { state, undo, arrived, stay } = arrival();
+    // A carer callback on the new stay lives in its own slice, outside the arrival's own records.
+    const callback = wardFlowReducer(arrived, {
+      type: "RECORD_CARER_CALLBACK",
+      role: "ward",
+      now: NOW + 1,
+      admissionId: stay.id,
+      bestAfter: NOW + 60,
+      actingUnitId: stay.unitId,
+    } as WardFlowEvent);
+    expect(callback.rejections, "the callback is recorded").toEqual(state.rejections);
+    const refused = wardFlowReducer(callback, undo(NOW + 2));
+    expect(refused.rejections.length).toBe(state.rejections.length + 1);
+    expect(refused.rejections.at(-1)?.reason).toBe("This has changed since, so it cannot be undone");
+    // Nothing moved: the stay, its bed and the callback all stay as they were.
+    expect(world(refused)).toEqual(world(callback));
+    expect(JSON.stringify(refused)).toContain(JSON.stringify(stay.id));
+    expect(refused.admissions.some((admission) => admission.id === stay.id)).toBe(true);
+  });
+
   it("refuses another ward's Undo and after the Undo window", () => {
     const { state, undo, arrived } = arrival();
     expect(wardFlowReducer(arrived, undo(NOW + 1, { actingUnitId: "another-ward" })).rejections.length).toBe(

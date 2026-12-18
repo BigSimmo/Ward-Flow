@@ -447,6 +447,28 @@ function appendedRowsAt(list: readonly unknown[], change: { start: number; rows:
   return -1;
 }
 
+/**
+ * Review fix (18 Dec 2026, item 93): whether a stay the step created is still named by a record the
+ * step did not make once it is taken back, such as a carer callback, a support notification or a
+ * handed-over chase filed against the new stay in another slice. Undoing would leave those records
+ * pointing at no stay, so the caller refuses. Notices are left out: the step's own read notices stay
+ * as "Withdrawn" lines by design. Undo records and the audit trail are history, not live records.
+ */
+export function createdStayStillNamed(undone: object, record: StepUndo): boolean {
+  const created = record.changes.flatMap((change) =>
+    change.slice === "admissions" && change.mode === "id" && change.before === null && change.after !== null
+      ? [change.id]
+      : [],
+  );
+  if (created.length === 0) return false;
+  const world = undone as Record<string, unknown>;
+  const text = Object.keys(world)
+    .filter((slice) => !STEP_UNDO_IGNORED_KEYS.has(slice) && slice !== "notices")
+    .map((slice) => JSON.stringify(world[slice] ?? null))
+    .join("\n");
+  return created.some((id) => text.includes(JSON.stringify(id)));
+}
+
 /** Rule 2 for a step: whether any record it changed reads differently now. */
 export function stepChangedSince(state: object, record: StepUndo): boolean {
   const current = state as Record<string, unknown>;
