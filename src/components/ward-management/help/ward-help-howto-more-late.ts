@@ -420,9 +420,10 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
     id: "support-notifications",
     topic: "Handover and reports",
     title: "Record that the carer, PSP or MHAS were told",
-    keywords: "carer personal support person psp mhas advocacy notification told informed",
+    keywords:
+      "carer personal support person psp mhas advocacy notification told informed alerts check advocacy and other notifications to record",
     answer:
-      "Open the Carer, PSP and MHAS panel on the movement, a discharge or Legal forms. Press Record on a row, choose the outcome, who was told and when, then Save. The panel counts how many of the three are done. It is a reminder, not a legal check.",
+      'Open the Carer, PSP and MHAS panel on the movement, a discharge or Legal forms. Press Record on a row, choose the outcome, who was told and when, then Save. Alerts lists who is left under "Advocacy and other notifications to record". It is a reminder, not a legal check.',
     desks: ["ward", "coordinator"],
     acts: ["RECORD_SUPPORT_NOTIFICATION"],
     go: ["movements", "legal-forms", "home"],

@@ -91,7 +91,7 @@ export function alertChecks({
     {
       key: "notify",
       kind: "notify",
-      label: "Notifications to record",
+      label: "Advocacy and other notifications to record",
       n: countKind("notify"),
       scope:
         "Watches recent arrivals, transfers and discharges where a carer, personal support person or advocacy service notification is not recorded.",

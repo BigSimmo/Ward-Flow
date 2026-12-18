@@ -182,3 +182,17 @@ describe("F-27 (RC 3.7): the 'ED over a day' alert counts the people Waiting lis
     expect(ed.n).toBe(listed.length);
   });
 });
+
+describe("item 199: the Alerts notifications check names advocacy so staff can find it", () => {
+  it("is called Advocacy and other notifications to record", () => {
+    const state = seedWardFlowState();
+    const checks = alertChecks({
+      allInbox: [],
+      openMovements: [],
+      referrals: state.referrals,
+      movements: state.movements,
+      now: NOW_ANCHOR,
+    });
+    expect(checks.find((check) => check.key === "notify")?.label).toBe("Advocacy and other notifications to record");
+  });
+});
