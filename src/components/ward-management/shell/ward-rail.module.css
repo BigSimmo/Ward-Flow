@@ -1152,9 +1152,35 @@
   margin-top: auto;
 }
 
+/* Look review (18 Dec): More stays fixed at the rail's foot, and a hairline above it makes the empty
+   space read as deliberate. The hairline is More's own, so the foot group (More, Appearance, user)
+   starts under one divider; the foot's own line is dropped when More leads it. */
+.railNav:has(> .railMore) {
+  padding-bottom: 0.25rem;
+}
+
+.railNav > .railMore {
+  position: relative;
+  margin-top: auto;
+}
+
+.railNav > .railMore::before {
+  content: "";
+  position: absolute;
+  inset: -0.375rem 0 auto;
+  height: 1px;
+  background: var(--wf-line-2);
+  pointer-events: none;
+}
+
+.railNav:has(> .railMore) + .railFoot {
+  border-top: 0;
+  margin-top: 0;
+}
+
 /* Keeps the old quarter-rem gap when the list is long enough to reach More. */
 .railNav > :has(+ .railMore) {
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.75rem;
 }
 
 .railMore[aria-expanded="true"] {
