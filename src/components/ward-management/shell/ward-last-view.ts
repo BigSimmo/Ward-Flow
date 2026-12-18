@@ -43,6 +43,14 @@ export function rememberLastView(pathname: string, query: string, shift: number)
   write(all);
 }
 
+/**
+ * Forgets every remembered view. Show me opens a screen as it normally is, and some addresses redirect
+ * (Patients is Find), so the screen it lands on may not be the one it named.
+ */
+export function forgetLastViews(): void {
+  write({});
+}
+
 /** The filter query last left on this screen in this shift, or "" for none. */
 export function lastViewQuery(pathname: string, shift: number): string {
   const found = read()[pathname];

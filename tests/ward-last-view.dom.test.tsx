@@ -100,3 +100,13 @@ describe("restore each page's last view", () => {
     expect(act).toBeTypeOf("function");
   });
 });
+
+describe("forgetLastViews (Show me opens a screen as it normally is)", () => {
+  it("drops every remembered view, whatever its shift", async () => {
+    const { rememberLastView, lastViewQuery, forgetLastViews } =
+      await import("@/components/ward-management/shell/ward-last-view");
+    rememberLastView("/bedchart/hub", "tab=eds", 420);
+    forgetLastViews();
+    expect(lastViewQuery("/bedchart/hub", 420)).toBe("");
+  });
+});
