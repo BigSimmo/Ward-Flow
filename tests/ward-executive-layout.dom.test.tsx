@@ -270,7 +270,7 @@ describe("the real layout's authenticated executive branch", () => {
     openToolRow(tools, "catchment");
     expect(await within(tools).findByTestId("suburb-lookup-card")).toBeInTheDocument();
     openToolRow(tools, "form-times");
-    expect(within(tools).getByTestId("ward-tools-page")).toHaveAttribute("aria-label", "Form times");
+    expect(within(tools).getByTestId("ward-tools-page")).toHaveAttribute("aria-label", "Legal forms");
     // Remind me, Due back and the demo row read the live World, so the executive desktop has none.
     expect(within(tools).queryByTestId("ward-tools-toggle-remind")).toBeNull();
     expect(within(tools).queryByTestId("ward-tools-toggle-leave-due")).toBeNull();
