@@ -144,7 +144,7 @@
   --wf-ink-2: #bcc8d4;
   --wf-ink-3: #93a4b5;
   --wf-ink-off: #9aa9b9; /* U49: 4.7:1 or better on every dark surface (was #8291a1: 4.2 on --wf-track, 4.3 on --wf-selected) */
-  --wf-line-ctl: #6e7d8d;
+  --wf-line-ctl: #7d8c9c; /* 3:1 or more on every dark surface, --wf-selected and --wf-overlay included (was #6e7d8d: 2.8) */
   --wf-accent: #8cbcf0;
   --wf-accent-strong: #8cbcf0;
   --wf-accent-tint: #1d3349;
@@ -158,20 +158,20 @@
   --wf-hero-edge: rgba(143, 176, 212, 0.22);
   --wf-hero-ink-2: #c3d1de;
   --wf-hero-ink-3: #b0c3d6;
-  --wf-danger: #e27a68;
+  --wf-danger: #ea8a79; /* 4.5:1 or more on every dark surface (was #e27a68: 4.0 on --wf-selected) */
   --wf-danger-ink: #f2a495;
   --wf-warning: #d9a441;
   --wf-warning-ink: #f0cc85;
   --wf-success: #4cb383;
   --wf-success-ink: #8fd6b3;
-  --wf-info: #7fa3c8;
+  --wf-info: #86aad0; /* 4.5:1 or more on every dark surface (was #7fa3c8: 4.4 on --wf-selected) */
   --wf-info-ink: #b9cfe6;
   --wf-neutral: #9aabbc;
   --wf-data-1: #8fb0d4;
   --wf-data-2: #4f6d8c;
   --wf-data-3: #2a3a4b;
   --wf-data-ready: #4cb383;
-  --wf-data-closed: #5f7185; /* V4-5: 3:1 or more on the dark card */
+  --wf-data-closed: #71849a; /* V4-5: 3:1 or more on every dark surface (was #5f7185: 2.9 on --wf-surface-2) */
   --wf-glass: var(--wf-glass-pop);
   --wf-glass-thick: var(--wf-glass-sheet);
   --wf-glass-rim: linear-gradient(
@@ -207,7 +207,7 @@
     --wf-ink-2: #bcc8d4;
     --wf-ink-3: #93a4b5;
     --wf-ink-off: #9aa9b9;
-    --wf-line-ctl: #6e7d8d;
+    --wf-line-ctl: #7d8c9c; /* 3:1 or more on every dark surface, --wf-selected and --wf-overlay included (was #6e7d8d: 2.8) */
     --wf-accent: #8cbcf0;
     --wf-accent-strong: #8cbcf0;
     --wf-accent-tint: #1d3349;
@@ -221,20 +221,20 @@
     --wf-hero-edge: rgba(143, 176, 212, 0.22);
     --wf-hero-ink-2: #c3d1de;
     --wf-hero-ink-3: #b0c3d6;
-    --wf-danger: #e27a68;
+    --wf-danger: #ea8a79; /* 4.5:1 or more on every dark surface (was #e27a68: 4.0 on --wf-selected) */
     --wf-danger-ink: #f2a495;
     --wf-warning: #d9a441;
     --wf-warning-ink: #f0cc85;
     --wf-success: #4cb383;
     --wf-success-ink: #8fd6b3;
-    --wf-info: #7fa3c8;
+    --wf-info: #86aad0; /* 4.5:1 or more on every dark surface (was #7fa3c8: 4.4 on --wf-selected) */
     --wf-info-ink: #b9cfe6;
     --wf-neutral: #9aabbc;
     --wf-data-1: #8fb0d4;
     --wf-data-2: #4f6d8c;
     --wf-data-3: #2a3a4b;
     --wf-data-ready: #4cb383;
-    --wf-data-closed: #5f7185; /* V4-5: 3:1 or more on the dark card */
+    --wf-data-closed: #71849a; /* V4-5: 3:1 or more on every dark surface (was #5f7185: 2.9 on --wf-surface-2) */
     --wf-glass: var(--wf-glass-pop);
     --wf-glass-thick: var(--wf-glass-sheet);
     --wf-glass-rim: linear-gradient(
