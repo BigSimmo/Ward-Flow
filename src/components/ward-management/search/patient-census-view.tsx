@@ -516,10 +516,11 @@ export function CensusTable(props: CensusTableProps) {
                     {open
                       ? groupRows
                           .slice(0, cap)
-                          .map((row) => (
+                          .map((row, index, shownRows) => (
                             <CensusTableRow
                               key={row.key}
                               row={row}
+                              sameStepAsAbove={index > 0 && repeatsStepAbove(row, shownRows[index - 1]!)}
                               needle={effectiveNeedle}
                               selected={row.key === props.selectedKey}
                               lifted={lifting && lifted(row)}
@@ -565,8 +566,21 @@ export function CensusTable(props: CensusTableProps) {
   );
 }
 
+/** Item 109: an action label (never a recorded fact) that the row above already shows, same glyph and owner. */
+const REPEATABLE_STEPS = new Set([FIND_A_BED, "Arrange the move"]);
+function repeatsStepAbove(row: CensusRow, above: CensusRow): boolean {
+  return (
+    REPEATABLE_STEPS.has(row.next) &&
+    row.next === above.next &&
+    row.nextWho === above.nextWho &&
+    row.glyph === above.glyph &&
+    row.nextWho.trim().length > 0
+  );
+}
+
 const CensusTableRow = memo(function CensusTableRow({
   row,
+  sameStepAsAbove = false,
   needle,
   selected,
   lifted,
@@ -574,6 +588,8 @@ const CensusTableRow = memo(function CensusTableRow({
   onSelect,
 }: {
   row: CensusRow;
+  /** The row above names the same action for the same owner: say it once, keep it for screen readers. */
+  sameStepAsAbove?: boolean;
   needle: string;
   selected: boolean;
   lifted: boolean;
@@ -655,10 +671,16 @@ const CensusTableRow = memo(function CensusTableRow({
       <td>
         <span className={styles.next}>
           <CensusGlyphMark glyph={row.glyph} />
-          <span className={styles.two}>
-            <b>{row.next}</b>
-            <span>{row.nextWho || (row.group === "ward" ? "Nothing open" : "No open record")}</span>
-          </span>
+          {sameStepAsAbove ? (
+            <span className="sr-only">
+              {row.next}, {row.nextWho}
+            </span>
+          ) : (
+            <span className={styles.two}>
+              <b>{row.next}</b>
+              <span>{row.nextWho || (row.group === "ward" ? "Nothing open" : "No open record")}</span>
+            </span>
+          )}
         </span>
       </td>
       <td>
