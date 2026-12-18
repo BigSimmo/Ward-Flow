@@ -27,6 +27,8 @@ import { useId, useState, type ReactNode } from "react";
 
 import { cx, SearchField, ShowMoreRow, StatusGlyph } from "@/components/wf";
 import type { Unit } from "@/components/ward-management/ward-model";
+import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { bedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { fieldsMatchEveryWord, queryWords } from "@/components/ward-management/search/search-text";
 import ph from "./referral-match-phone.module.css";
@@ -172,6 +174,8 @@ export function FindAWard({
   note,
   testIdPrefix,
 }: FindAWardProps) {
+  // R-BEDS-1: the clock, so a ready count says how old the ward's count is. None outside the provider.
+  const now = useOptionalWardFlowSelect("now")?.now;
   const baseId = useId();
   const [showAllReview, setShowAllReview] = useState(false);
   const searching = query.trim().length > 0;
@@ -185,6 +189,10 @@ export function FindAWard({
   const reviewShown = showAllReview || searching ? review : review.slice(0, REVIEW_FIRST_ROWS);
   const askedCount = asked?.count ?? 0;
 
+  const ageOf = (unit: Unit) =>
+    now !== undefined && unit.allocatable
+      ? ` (${bedCountMarker(unit.allocatable.confirmedAt, now).toLowerCase()})`
+      : "";
   const row = ({ unit, fit, reason, ready, stale, unsuitable, noBed, locked }: FindAWardRow) => {
     const checked = chosen.includes(unit.id);
     const site = siteByCode(unit.siteCode)?.name;
@@ -221,7 +229,9 @@ export function FindAWard({
         <span className={ph.who}>
           <span className={cx(ph.nm, styles.wrap)}>{unit.name}</span>
           <span className={cx(ph.sub, styles.wrap)} id={`${baseId}-sub-${unit.id}`}>
-            {[site, fit ? (stale ?? `${ready} ready`) : noBed ? `${ready} ready` : reason].filter(Boolean).join(" · ")}
+            {[site, fit ? (stale ?? `${ready} ready${ageOf(unit)}`) : noBed ? `${ready} ready${ageOf(unit)}` : reason]
+              .filter(Boolean)
+              .join(" · ")}
           </span>
         </span>
         <span className={ph.lab}>

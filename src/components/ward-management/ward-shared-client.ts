@@ -1,3 +1,4 @@
+import { timedFetch } from "./ward-slow-connection";
 import { readAccessDirectory } from "./ward-access-directory";
 import { takeRecentUserInput } from "./recent-user-input";
 import { recoverCommandReceipts } from "./ward-command-recovery-run";
@@ -734,7 +735,7 @@ export class SharedWorkspaceClient {
       if (body && this.options.authenticatedActorId)
         sentBinding =
           sentBindingFor(this.view, authenticatedActor, this.roleEpoch, this.grantGeneration) ?? sentBinding;
-      const response = await (this.options.fetch ?? fetch)(`${this.options.baseUrl}${path}`, {
+      const response = await timedFetch(this.options.fetch ?? fetch)(`${this.options.baseUrl}${path}`, {
         method: body ? "POST" : "GET",
         cache: "no-store",
         headers: {
