@@ -6,6 +6,7 @@ import { wardSites } from "@/components/ward-management/ward-sites";
 import { referenceEntity } from "@/components/ward-management/reference/ward-reference-registry";
 import { REFERENCE_TEAM_NAMES, referenceTeamDetail } from "@/components/ward-management/reference/ward-reference-teams";
 import { DEMO_LANDLINE_EXCHANGE, demoLandline } from "@/components/ward-management/demo-phone-numbers";
+import { CHECK_DUE_DAYS } from "./on-call-checks";
 import { NETWORK_ON_CALL_ROLES, SERVICE_ON_CALL_ROLES, type OnCallRole } from "./on-call-roster";
 
 /**
@@ -56,6 +57,8 @@ type ContactKind =
   | "consultant"
   | "afterHours"
   | "nurseInCharge"
+  | "wardConsultant"
+  | "wardBedManager"
   | "referralInbox"
   | "bedFlow"
   | "serviceConsultant"
@@ -110,7 +113,7 @@ function directoryOwnerRole(entry: Pick<DirectoryEntry, "section" | "siteCode">)
 }
 
 // Defined beside the check engine so the shared engine never loads this directory.
-export { CHECK_DUE_DAYS } from "./on-call-checks";
+export { CHECK_DUE_DAYS };
 /** Closing-the-loop (package E): the desks the synthetic seeded checks are spread across. */
 const SEEDED_CHECKERS: readonly WardFlowRole[] = ["coordinator", "bed_manager", "ward"];
 /** Minutes on the clock face, for wrapping times past midnight. A calendar fact, not a limit. */
@@ -214,6 +217,8 @@ const NOTE: Record<ContactKind, string> = {
   consultant: "Go through the registrar first unless it cannot wait.",
   afterHours: "Site beds, staffing and security after hours.",
   nurseInCharge: "Bed state and handover. Accepts same-site moves for the ward.",
+  wardConsultant: "Senior advice for this ward. Go through the registrar first unless it cannot wait.",
+  wardBedManager: "Beds and moves for this ward. Not checked: confirm the number before relying on it.",
   referralInbox: "Phone the nurse in charge when the inbox is closed.",
   bedFlow: "Placement, transfers and out-of-area requests for the service.",
   serviceConsultant: "Service level advice and placement disputes.",
@@ -247,7 +252,7 @@ export function buildOnCallDirectory(sites: readonly Site[] = wardSites): Direct
       DirectoryEntry,
       "checkedDaysAgo" | "checkedBy" | "email" | "emailWindow" | "sendWith" | "note" | "rostered" | "ownerRole"
     > &
-      Partial<Pick<DirectoryEntry, "email" | "emailWindow" | "sendWith" | "note" | "rostered">>,
+      Partial<Pick<DirectoryEntry, "email" | "emailWindow" | "sendWith" | "note" | "rostered" | "checkedDaysAgo">>,
   ) => {
     entries.push({
       email: null,
@@ -256,7 +261,7 @@ export function buildOnCallDirectory(sites: readonly Site[] = wardSites): Direct
       note: NOTE[entry.kind],
       rostered: false,
       ...entry,
-      checkedDaysAgo: (hash(`${entry.id}c`) % 52) + 1,
+      checkedDaysAgo: entry.checkedDaysAgo ?? (hash(`${entry.id}c`) % 52) + 1,
       checkedBy: SEEDED_CHECKERS[hash(`${entry.id}b`) % SEEDED_CHECKERS.length]!,
       ownerRole: directoryOwnerRole(entry),
     });
@@ -671,6 +676,28 @@ export function buildOnCallDirectory(sites: readonly Site[] = wardSites): Direct
           purpose: "Bed state and handover",
           lines: [line("Nurses' station", null)],
         });
+        // Friction item 198 (Josh, 18 Dec 2026): ward and role entries, by role and never by who is signed
+        // in. Copy-only, synthetic numbers, and "Not checked" (D-189 (5)): they start past the check-due age.
+        add({
+          ...base,
+          id: `${unit.id}-wcon`,
+          kind: "wardConsultant",
+          name: ward,
+          place: "Consultant on call",
+          purpose: "Senior advice for the ward",
+          lines: [line("Day consultant", OFFICE), line("On-call phone", [OFFICE[1], OFFICE[0]])],
+          checkedDaysAgo: CHECK_DUE_DAYS + 1,
+        });
+        add({
+          ...base,
+          id: `${unit.id}-wbm`,
+          kind: "wardBedManager",
+          name: ward,
+          place: "Bed manager",
+          purpose: "Beds and moves for the ward",
+          lines: [line("Bed manager", [480, 990])],
+          checkedDaysAgo: CHECK_DUE_DAYS + 1,
+        });
         add({
           ...base,
           id: `${unit.id}-ref`,
@@ -936,6 +963,8 @@ const ROLE_ORDER: [ContactKind | "other", string][] = [
   ["bedFlow", "Bed coordinators"],
   ["afterHours", "After-hours nurse managers"],
   ["nurseInCharge", "Wards, nurse in charge"],
+  ["wardConsultant", "Wards, consultant on call"],
+  ["wardBedManager", "Wards, bed manager"],
   ["referralInbox", "Ward referral inboxes"],
   ["serviceConsultant", "Service consultants on call"],
   ["executive", "Executives on call"],
