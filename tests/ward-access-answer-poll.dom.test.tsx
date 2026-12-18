@@ -168,6 +168,46 @@ describe("access request answer (item 90)", () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
+  it("shows a decline only when decided within 14 days or seen waiting here", async () => {
+    const old = "2026-11-01T01:00:00.000Z";
+    const { unmount } = render(
+      <WardAskForAccess
+        canRequest
+        api={{
+          ownRequest: async () => null,
+          ownRequestStatus: async () => answered("declined", old),
+          requestAccess: vi.fn(),
+        }}
+        onRetry={vi.fn()}
+        onSignOut={vi.fn()}
+      />,
+    );
+    await flush();
+    expect(screen.queryByText(/was declined/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Ask for access" })).toBeInTheDocument();
+    unmount();
+
+    const replies = [waiting, answered("declined", old)];
+    render(
+      <WardAskForAccess
+        canRequest
+        api={{
+          ownRequest: async () => null,
+          ownRequestStatus: async () => replies.shift() ?? answered("declined", old),
+          requestAccess: vi.fn(),
+        }}
+        onRetry={vi.fn()}
+        onSignOut={vi.fn()}
+      />,
+    );
+    await flush();
+    await act(async () => {
+      vi.advanceTimersByTime(ACCESS_ANSWER_POLL_MS);
+    });
+    await flush();
+    expect(screen.getByRole("status")).toHaveTextContent("was declined");
+  });
+
   it("reads only well-formed answers from the server", () => {
     expect(ownRequestStatusOf({ request: null })).toEqual({ request: null });
     expect(

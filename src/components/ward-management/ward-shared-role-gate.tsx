@@ -107,6 +107,15 @@ export const ACCESS_ANSWER_POLL_MS = 30_000;
  */
 export const ACCESS_APPROVED_OPEN_MS = 15_000;
 
+/** Review fix (18 Dec 2026): a decline this screen did not see waiting shows only within 14 days. */
+export const ACCESS_DECLINE_SHOWN_MS = 14 * 24 * 60 * 60 * 1000;
+
+/** True when an answer's server time is within the last 14 days. An unreadable time never is. */
+export function recentlyDecided(decidedAt: string, now = Date.now()): boolean {
+  const at = Date.parse(decidedAt);
+  return Number.isFinite(at) && now - at <= ACCESS_DECLINE_SHOWN_MS;
+}
+
 const accessOf = (role: string, scope: unknown) => parseStoredAccess(JSON.stringify({ role, scope }), { shared: true });
 
 /** Roles a person may ask for. The access admin and coordinator roles are given, not asked for. */
@@ -145,7 +154,8 @@ export function WardAskForAccess({
   /**
    * Item 90 (18 Dec 2026): what the access admin said. "approved" only after this screen saw the
    * request waiting, so an old answer never claims a role the account no longer holds; "declined"
-   * whenever it is the newest answer and nothing is waiting, until the person asks again. `stuck` marks
+   * when it is the newest answer and nothing is waiting, and this screen saw the request waiting or
+   * it was decided within the last 14 days (review fix), until the person asks again. `stuck` marks
    * an approval whose board did not open: the form comes back with a plain line.
    */
   const [answer, setAnswer] = useState<{
@@ -177,7 +187,7 @@ export function WardAskForAccess({
             sawWaiting.current = true;
             setAnswer(null);
             setAsked({ access: accessOf(request.role, request.scope) });
-          } else if (answered?.decision === "declined") {
+          } else if (answered?.decision === "declined" && (sawWaiting.current || recentlyDecided(answered.decidedAt))) {
             sawWaiting.current = false;
             setAsked(null);
             setAnswer({ decision: "declined", access: accessOf(answered.role, answered.scope) });
