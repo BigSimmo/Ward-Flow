@@ -92,7 +92,13 @@ describe("My wards section", () => {
         <WardMyWards variant="sheet" />
       </WardFlowProvider>,
     );
+    // Item 171: folded to one row on the phone Menu; the controls open in place.
+    const toggle = screen.getByTestId("ward-my-wards-toggle");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
     fireEvent.change(screen.getByTestId("ward-my-wards-add"), { target: { value: first!.id } });
+    expect(toggle).toHaveTextContent("1 pinned");
     expect(screen.getAllByTestId("ward-my-wards-link").map((link) => link.textContent)).toEqual([first!.name]);
   });
 
