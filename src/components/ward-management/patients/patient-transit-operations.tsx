@@ -993,7 +993,6 @@ export function PatientTransitOperations({
               showHeldUntil={false}
             />
           )}
-          {/* 154: Release bed and Cancel transport beside Extend pull, with the one set of reason chips. */}
           {open && (
             <ReleaseCancelControls
               movement={movement}
