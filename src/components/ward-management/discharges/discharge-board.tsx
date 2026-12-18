@@ -110,6 +110,9 @@ import { dischargeChartDays } from "./discharge-chart-days";
 // server's copy vanished on hydration and came back, and the whole list jumped (layout shift 0.21).
 import { DischargeWeekendPrep } from "./discharge-weekend-prep";
 import { DischargeWeekendCard } from "./discharge-weekend-card";
+import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
+import { DischargeHeldUpNetwork } from "./discharge-held-up-network";
+import { DischargeStepDownPlaces } from "./discharge-step-down-places";
 import { DischargeWeekendReview } from "./discharge-weekend-review-card";
 import { weekendReviewLeads } from "./discharge-weekend-review";
 import { DischargeSlippingList } from "./discharge-slipping-list";
@@ -280,6 +283,9 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
   // wording, and the ward line under each person (always this ward) is left out. Site bed manager: the
   // site's name, and each row names the ward alone (one site, one service).
   const { ownWard, siteName, deskPlace } = useDischargeDeskView(units);
+  // Item 122 (mock-up): the network held-up card names people on the coordinator and bed manager desks only.
+  const deskRole = useEffectiveWardAccess().role;
+  const networkNames = deskRole === "coordinator" || deskRole === "bed_manager";
   // Site bed manager: only the ward or the coordinator can change an expected date, so an expected
   // release offers Open (on its milestones), not Confirm date (Josh, 30 Oct).
   const canChangeDate = siteName === undefined;
@@ -983,6 +989,56 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
         {/* Josh, 30 Oct: the weekend and holiday cut-offs are a compact notice above the list, not a
             panel under about 60 rows. */}
         {weekendReviewFirst ? weekendCard : weekendShown ? weekendPrepFor(false) : null}
+        {/* Item 122 (mock-up): every held-up person across the network, by reason and owner. Names on
+            the coordinator and bed manager desks only. */}
+        {guarded.status === "allowed" && population === "releases" && networkNames ? (
+          <DischargeHeldUpNetwork
+            releases={s.bedReleases}
+            units={units}
+            showNames
+            nameFor={(release) => {
+              const record = records.find((candidate) => candidate.admissionId === release.admissionId);
+              return record ? recordName(record) : null;
+            }}
+            umrnFor={(release) => {
+              const record = records.find((candidate) => candidate.admissionId === release.admissionId);
+              return record?.identity.kind === "linked" ? record.identity.patient.umrn : null;
+            }}
+            now={now}
+            dayZero={dayZero}
+            onOpen={(id, opener) => openReleaseOn(id, opener, "barriers")}
+            onExport={(shown) => {
+              void import("./discharge-export")
+                .then(({ downloadDischargeReleases }) =>
+                  downloadDischargeReleases(
+                    shown.map((release) => ({ ...release, statusWord: "Held up" })),
+                    {
+                      umrnOf: (release) => {
+                        const record = records.find((candidate) => candidate.admissionId === release.admissionId);
+                        return record?.identity.kind === "linked" ? record.identity.patient.umrn : "UMRN not recorded";
+                      },
+                      wardName: (unitId) =>
+                        unitLabel(
+                          units.find((unit) => unit.id === unitId),
+                          unitId,
+                        ),
+                      statusOf: (release) => release.statusWord,
+                      at: (instant) => formatSheetMoment(instant, dayZero),
+                    },
+                    {
+                      asAt: formatSheetMoment(now, dayZero, { includeYearAndZone: true, zone }),
+                      scope: "Held up across the network, every open discharge with a recorded hold-up",
+                    },
+                  ),
+                )
+                .catch(() => base.setCopyNote("Export is not available in this browser."));
+            }}
+          />
+        ) : null}
+        {/* Item 139 (mock-up): sample step-down and hostel places. Read only, coordinator desk. */}
+        {guarded.status === "allowed" && population === "releases" && deskRole === "coordinator" ? (
+          <DischargeStepDownPlaces />
+        ) : null}
         {/* Feature 6 (9 Nov 2026): stays whose expected date has slipped past the flag, most slipped first.
             A row opens its bed release when that release is on the Now list. Otherwise (no release yet, or
             one due in 2+ days that the list leaves out) it opens the stay's discharge record in the drawer,

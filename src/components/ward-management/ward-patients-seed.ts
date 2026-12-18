@@ -134,6 +134,8 @@ export const wardPatients: Patient[] = [
     legalStatus: "Community treatment order",
     aboriginalOrTorresStraitIslanderStatus: "Not stated",
     interpreterLanguage: "Mandarin — interpreter required",
+    // Synthetic review hearing four days on, so Legal forms' "This week" has a row (item 125 mock-up).
+    tribunalHearing: { date: sampleIsoDay(4, SEED_SAMPLE_DAY), time: "09:30", recordedAt: -1440, recordedBy: "ward" },
   },
   {
     id: "PT-005",
@@ -168,6 +170,7 @@ export const wardPatients: Patient[] = [
     legalStatus: "Involuntary inpatient",
     aboriginalOrTorresStraitIslanderStatus: "Not stated",
     interpreterLanguage: "Punjabi — interpreter required",
+    tribunalHearing: { date: sampleIsoDay(2, SEED_SAMPLE_DAY), time: "14:00", recordedAt: -1440, recordedBy: "ward" },
   },
   {
     id: "PT-007",

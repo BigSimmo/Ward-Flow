@@ -47,6 +47,8 @@ import {
   formatInstant,
   formatInstantWithDay,
   formatSheetMoment,
+  calendarDateOf,
+  perthIsoDay,
   type Instant,
 } from "@/components/ward-management/ward-clock";
 import { ListExportButton } from "@/components/ward-management/ward-list-export-button";
@@ -127,6 +129,7 @@ import {
 import { currentLegalPosition, NEXT_FORM_TO_RECORD } from "./legal-form-progression";
 import { PhoneChecklist } from "./legal-forms-phone-checklist";
 import { nextStep } from "./legal-forms-next-step";
+import { HearingsThisWeek, hearingsThisWeek } from "./legal-forms-hearings-week";
 import type { LegalFormDetailsSave } from "./legal-form-details";
 import styles from "./legal-forms.module.css";
 import { SAVE_NOT_CONFIRMED } from "@/components/ward-management/ward-save-failure";
@@ -146,7 +149,7 @@ import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-l
 const CHART_WINDOW_MINUTES = 8 * 60;
 
 // FS3 (Josh, 3 Nov 2026): seclusion and restraint in use now is a view of Forms.
-type View = "clocks" | "checklist" | "history" | "seclusion";
+type View = "clocks" | "checklist" | "history" | "seclusion" | "week";
 type Highlight =
   | { kind: "act" }
   | { kind: "soon" }
@@ -381,6 +384,8 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
   // D-157: Checklist Print is window.print() of this view, so Admitted on a form stays on
   // Checklist as well as On a form (clocks), and the printed page includes those people.
   const showAdmittedOnAForm = shownView === "clocks" || shownView === "checklist";
+  // Item 125 (mock-up): recorded tribunal hearing dates for the board's day and the six after it.
+  const weekHearings = hearingsThisWeek(patients, perthIsoDay(calendarDateOf(now, dayZero)));
   // Page tops (10 Nov 2026): the bar names the Seclusion tab, as the old Seclusion page did.
   const pathname = usePathname() ?? "";
   useWardBarPageTitle(pathname, shownView === "seclusion" ? "Seclusion" : undefined);
@@ -1087,6 +1092,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
         items={[
           { id: "clocks", label: "On a form" },
           { id: "checklist", label: "Checklist" },
+          { id: "week", label: "This week", count: weekHearings.length },
           // V4-30 and V4-33: one order everywhere (History last, as the phone's More button is), and the
           // tab names what it holds, the rooms, so "Seclusion" is not on the screen four times.
           ...seclusionItem.map((item) => ({ ...item, label: "Rooms" })),
@@ -1138,7 +1144,12 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
             {pageTop}
             {viewTabs}
             {shownView === "seclusion" ? seclusionView : null}
-            <Card className={styles.listCard} aria-label="On a form" hidden={shownView === "seclusion"}>
+            {shownView === "week" ? <HearingsThisWeek hearings={weekHearings} /> : null}
+            <Card
+              className={styles.listCard}
+              aria-label="On a form"
+              hidden={shownView === "seclusion" || shownView === "week"}
+            >
               {/* One phone rule with Movements and Leave: Print and Export stay, icon-only, named. */}
               {shownView === "history" ? null : (
                 <CardHead
@@ -1221,7 +1232,8 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
 
             {shownView === "seclusion" ? seclusionView : breakdownNote}
 
-            <div className={styles.work} hidden={shownView === "seclusion"}>
+            {shownView === "week" ? <HearingsThisWeek hearings={weekHearings} /> : null}
+            <div className={styles.work} hidden={shownView === "seclusion" || shownView === "week"}>
               <Card className={styles.listCard} aria-label="On a form">
                 <CardHead
                   title={shownView === "history" ? "Closed moves with a form" : "On a form"}

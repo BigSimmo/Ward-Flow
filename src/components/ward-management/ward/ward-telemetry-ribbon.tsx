@@ -10,7 +10,7 @@ import type { Unit } from "@/components/ward-management/ward-model";
 import styles from "./ward-telemetry-ribbon.module.css";
 
 /** The bed board filters a hero pill can switch on. */
-export type WardBedFilter = "all" | "look" | "leaving" | "free" | "occupied" | "shift-end";
+export type WardBedFilter = "all" | "look" | "leaving" | "free" | "occupied" | "shift-end" | "making";
 
 interface WardTelemetryRibbonProps {
   unit: Unit;

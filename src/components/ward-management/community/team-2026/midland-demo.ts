@@ -540,6 +540,18 @@ export const DISCHARGED = [
     detail: "Fri 30 Oct, clinic",
   },
 ];
+/**
+ * The result of a 7-day follow-up, recorded in the Record contact sheet (mock-up, item 120). Only the
+ * result is kept, never a note. Yarrowdale was booked for Tue 3 Nov and did not attend, so the strip
+ * shows the quiet "Did not attend" chip in the demo world.
+ */
+export type FollowUpResult = "seen" | "dna" | "rebooked";
+export const FOLLOW_UP_WORDS: Record<FollowUpResult, string> = {
+  seen: "Seen",
+  dna: "Did not attend",
+  rebooked: "Rebooked",
+};
+export const FOLLOW_UP_SEED: Readonly<Record<string, FollowUpResult>> = { UM200270: "dna" };
 export const REFERRALS = [
   {
     id: "r1",

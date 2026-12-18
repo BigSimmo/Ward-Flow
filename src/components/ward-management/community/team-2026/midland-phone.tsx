@@ -15,7 +15,7 @@ import phone from "../community-team-phone.module.css";
 import type { CommunityTeamSection } from "../community-screen-hero";
 import { DEMO_FIGURES, MIDLAND_SAMPLE_PEOPLE, SENT, TODAY, staffName } from "./midland-demo";
 import { useMidlandLiveFigures } from "./midland-live-figures";
-import { useMidlandDay, useMidlandDemo } from "./use-midland-demo";
+import { useMidlandDay, useMidlandDemo, useMidlandDischarged } from "./use-midland-demo";
 import { ReferralPage, useAnswer } from "./team-referrals";
 import { openReferrals, useMidlandDecisions } from "./midland-decisions";
 import { useRegisterWardBarPlaceSwitch } from "@/components/ward-management/shell/ward-bar-place-switch";
@@ -357,7 +357,8 @@ function CaseloadSection() {
 }
 
 function HospitalSection({ note, onRecord }: { note: (t: string) => void; onRecord: () => void }) {
-  const { INPATIENTS, IN_BED, DISCHARGED } = useMidlandDemo();
+  const { INPATIENTS, IN_BED } = useMidlandDemo();
+  const DISCHARGED = useMidlandDischarged();
   const live = useMidlandLiveFigures();
   return (
     <>
@@ -388,7 +389,15 @@ function HospitalSection({ note, onRecord }: { note: (t: string) => void; onReco
               actNow={d.state === "due"}
               leading={
                 <StatusGlyph
-                  tone={d.state === "due" ? "danger" : d.state === "seen" ? "success" : "neutral"}
+                  tone={
+                    d.state === "due"
+                      ? "danger"
+                      : d.state === "seen"
+                        ? "success"
+                        : d.state === "dna"
+                          ? "warning"
+                          : "neutral"
+                  }
                   size={12}
                 />
               }
@@ -398,8 +407,8 @@ function HospitalSection({ note, onRecord }: { note: (t: string) => void; onReco
                 d.state === "seen"
                   ? undefined
                   : {
-                      label: d.state === "booked" ? "Open" : d.state === "due" ? "Record" : "Book",
-                      onAction: () => (d.state === "due" ? onRecord() : note(NOT_WIRED)),
+                      label: d.state === "booked" ? "Open" : d.state === "due" || d.state === "dna" ? "Record" : "Book",
+                      onAction: () => (d.state === "due" || d.state === "dna" ? onRecord() : note(NOT_WIRED)),
                     }
               }
             />
