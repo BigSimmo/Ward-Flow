@@ -299,7 +299,10 @@
   position: fixed;
   bottom: 0.75rem;
   left: 50%;
-  z-index: 26;
+  /* Friction item 196 (Josh, 18 Dec 2026): it sat at 26, under the pinned bands and the phone dock
+     (chrome, 60), so for the first seconds the note was there but not seen. At overlay level it shows
+     over them, still under popovers, dialogs and toasts. It stays fixed, so nothing moves when it goes. */
+  z-index: var(--wf-z-overlay, 80);
   transform: translateX(-50%);
   inline-size: max-content;
   max-inline-size: calc(100vw - 1.5rem);
@@ -309,8 +312,9 @@
   border: 1px solid var(--wf-line);
   border-radius: var(--wf-r-lg);
   background: var(--wf-surface);
-  color: var(--wf-ink-2);
-  font-size: 0.75rem;
+  color: var(--wf-ink-1);
+  font-size: 0.8125rem;
+  font-weight: 500;
   line-height: 1.4;
   overflow-wrap: anywhere;
   pointer-events: none;
