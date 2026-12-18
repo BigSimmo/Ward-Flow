@@ -1825,7 +1825,9 @@
         "Admission exists and is pulled or occupied.",
         "Weekend is within a week of now and not already ticked."
       ],
-      "effects": ["Appends to admission.weekendDischargeReviews only; changes no date, bed or plan. A single tick can be taken back within the Undo window by UNDO_BED_STEP (stayStep weekend-review), which restores the stay; the bulk tick offers no Undo."],
+      "effects": [
+        "Appends to admission.weekendDischargeReviews only; changes no date, bed or plan. A single tick can be taken back within the Undo window by UNDO_BED_STEP (stayStep weekend-review), which restores the stay; the bulk tick offers no Undo."
+      ],
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-weekend-review-events.ts",

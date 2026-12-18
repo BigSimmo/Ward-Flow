@@ -22,7 +22,7 @@ const DESKTOP_POINTER_QUERY = "(hover: hover) and (pointer: fine)";
  * phone or touch screen focusing a box pops the on-screen keyboard over the form, so focus stays on
  * Close there.
  */
-export function prefersFieldFocus(): boolean {
+function prefersFieldFocus(): boolean {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
   return !window.matchMedia(WF_PHONE_QUERY).matches && window.matchMedia(DESKTOP_POINTER_QUERY).matches;
 }
