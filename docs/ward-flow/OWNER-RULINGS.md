@@ -2150,6 +2150,129 @@ safe global key across 30 files.
 
 ---
 
+## By screen — 17 screens
+
+Tags come from `docs/ward-flow/owner-ruling-screens.json`. A ruling may sit under several screens. `all` means every screen. Only rulings from D-390 on are expected to be tagged; older ones are not listed here.
+
+### all — 2
+
+- `D-401` — `decisions.md`:3967: "D-401. Phone button rows slide as one line with edge fades (7 December 2026)"
+- `D-425` — `decisions.md`:3999: "D-425. Back closes an open sheet before it leaves the page (7 December 2026)"
+
+### home — 2
+
+- `D-445` — `decisions.md`:4125: "D-445. Mock-up answers for the waiting-on lists, Open next and header (14 December 2026)"
+- `D-446` — `decisions.md`:4138: "D-446. Four held behaviours fixed, and the per-role audit's code fixes built (14 December 2026)"
+
+### waiting — 5
+
+- `D-420` — `decisions.md`:3985: "D-420. Accepted patients with no bed pulled count as waiting everywhere (7 December 2026)"
+- `D-421` — `decisions.md`:3991: "D-421. Undo after hold-up, date, leave, seclusion, form and Escalate steps (7 December 2026)"
+- `D-437` — `decisions.md`:4051: "D-437. Red only near the pull limit for accepted rows (13 December 2026)"
+- `D-445` — `decisions.md`:4125: "D-445. Mock-up answers for the waiting-on lists, Open next and header (14 December 2026)"
+- `D-446` — `decisions.md`:4138: "D-446. Four held behaviours fixed, and the per-role audit's code fixes built (14 December 2026)"
+
+### movements — 4
+
+- `D-420` — `decisions.md`:3985: "D-420. Accepted patients with no bed pulled count as waiting everywhere (7 December 2026)"
+- `D-437` — `decisions.md`:4051: "D-437. Red only near the pull limit for accepted rows (13 December 2026)"
+- `D-441` — `decisions.md`:4079: "D-441. Audit layout mock-ups approved; arrival confirm dropped; CAD/ETA edit and UMRN later to mock up (14 December 2026)"
+- `D-445` — `decisions.md`:4125: "D-445. Mock-up answers for the waiting-on lists, Open next and header (14 December 2026)"
+
+### capacity — 1
+
+- `D-438` — `decisions.md`:4058: "D-438. Bed pressure turns amber at 95 percent full (13 December 2026)"
+
+### ward — 4
+
+- `D-430` — `decisions.md`:4006: "D-430. Record a form works for patients already on a ward (7 December 2026)"
+- `D-438` — `decisions.md`:4058: "D-438. Bed pressure turns amber at 95 percent full (13 December 2026)"
+- `D-443` — `decisions.md`:4098: "D-443. Eight held audit items: owner says yes to every recommendation (14 December 2026)"
+- `D-446` — `decisions.md`:4138: "D-446. Four held behaviours fixed, and the per-role audit's code fixes built (14 December 2026)"
+
+### search — 2
+
+- `D-435` — `decisions.md`:4038: "D-435. Keep global search visible on Find (10 December 2026)"
+- `D-443` — `decisions.md`:4098: "D-443. Eight held audit items: owner says yes to every recommendation (14 December 2026)"
+
+### transport — 2
+
+- `D-441` — `decisions.md`:4079: "D-441. Audit layout mock-ups approved; arrival confirm dropped; CAD/ETA edit and UMRN later to mock up (14 December 2026)"
+- `D-446` — `decisions.md`:4138: "D-446. Four held behaviours fixed, and the per-role audit's code fixes built (14 December 2026)"
+
+### leave — 3
+
+- `D-411` — `decisions.md`:3979: "D-411. Inpatient form recording and six small fixes are mocked up first (7 December 2026)"
+- `D-421` — `decisions.md`:3991: "D-421. Undo after hold-up, date, leave, seclusion, form and Escalate steps (7 December 2026)"
+- `D-431` — `decisions.md`:4012: "D-431. Six bug-hunt fixes built as mocked up (7 December 2026)"
+
+### legal-forms — 4
+
+- `D-411` — `decisions.md`:3979: "D-411. Inpatient form recording and six small fixes are mocked up first (7 December 2026)"
+- `D-421` — `decisions.md`:3991: "D-421. Undo after hold-up, date, leave, seclusion, form and Escalate steps (7 December 2026)"
+- `D-430` — `decisions.md`:4006: "D-430. Record a form works for patients already on a ward (7 December 2026)"
+- `D-431` — `decisions.md`:4012: "D-431. Six bug-hunt fixes built as mocked up (7 December 2026)"
+
+### seclusion — 3
+
+- `D-411` — `decisions.md`:3979: "D-411. Inpatient form recording and six small fixes are mocked up first (7 December 2026)"
+- `D-421` — `decisions.md`:3991: "D-421. Undo after hold-up, date, leave, seclusion, form and Escalate steps (7 December 2026)"
+- `D-432` — `decisions.md`:4018: "D-432. A seclusion or restraint start later than now warns that it records as yesterday (7 December 2026)"
+
+### alerts — 1
+
+- `D-421` — `decisions.md`:3991: "D-421. Undo after hold-up, date, leave, seclusion, form and Escalate steps (7 December 2026)"
+
+### statistics — 3
+
+- `D-420` — `decisions.md`:3985: "D-420. Accepted patients with no bed pulled count as waiting everywhere (7 December 2026)"
+- `D-443` — `decisions.md`:4098: "D-443. Eight held audit items: owner says yes to every recommendation (14 December 2026)"
+- `D-446` — `decisions.md`:4138: "D-446. Four held behaviours fixed, and the per-role audit's code fixes built (14 December 2026)"
+
+### referrals — 2
+
+- `D-411` — `decisions.md`:3979: "D-411. Inpatient form recording and six small fixes are mocked up first (7 December 2026)"
+- `D-431` — `decisions.md`:4012: "D-431. Six bug-hunt fixes built as mocked up (7 December 2026)"
+
+### ed — 1
+
+- `D-420` — `decisions.md`:3985: "D-420. Accepted patients with no bed pulled count as waiting everywhere (7 December 2026)"
+
+### discharges — 1
+
+- `D-446` — `decisions.md`:4138: "D-446. Four held behaviours fixed, and the per-role audit's code fixes built (14 December 2026)"
+
+### community — 1
+
+- `D-443` — `decisions.md`:4098: "D-443. Eight held audit items: owner says yes to every recommendation (14 December 2026)"
+
+### untagged — 20
+
+Rulings from D-390 on that have no screen tag yet (process rulings and ones that fit no single screen belong here). Add a line to the JSON file to move one.
+
+- `D-391` — `decisions.md`:3906: "D-391. Final cross-check rulings: Sighted by, one "why not leaving" list, Act now, first job, monitor (5 December 2026)"
+- `D-392` — `decisions.md`:3913: "D-392. Last audit mock-ups approved: Sighted by, one "why not leaving" list, Home and Alerts tidy-ups (6 December 2026)"
+- `D-393` — `decisions.md`:3919: "D-393. Home's phone size limit may rise 5.1 KB for the last audit mock-ups (6 December 2026)"
+- `D-394` — `decisions.md`:3925: "D-394. Last open audit items ruled: one Ready figure, keep the grace, park two security items, build K2/K5/S10, two mock-ups, drop two leftovers (6 December 2026)"
+- `D-395` — `decisions.md`:3931: "D-395. Final audit check ruled: build the Sighted and delay-reason mock-ups, delete unused files, mock up the last friction items, park four bigger items (6 December 2026)"
+- `D-396` — `decisions.md`:3937: "D-396. The last ten friction items built as mocked up (6 December 2026)"
+- `D-397` — `decisions.md`:3943: "D-397. Help audit fixes built without a mock-up; landing redesign mocked up first (6 December 2026)"
+- `D-398` — `decisions.md`:3949: "D-398. Help landing built as mocked up, Reference chips slide, Mental Health Act Help wording approved (6 December 2026)"
+- `D-399` — `decisions.md`:3955: "D-399. Help How to lists each job once and tiles show a chevron (7 December 2026)"
+- `D-400` — `decisions.md`:3961: "D-400. The seam guard parses each file once and may take 120 seconds (7 December 2026)"
+- `D-410` — `decisions.md`:3973: "D-410. The journey record is refreshed so two held bug-hunt fixes ship (7 December 2026)"
+- `D-433` — `decisions.md`:4024: "D-433. Agents use Ward Flow providers and merge their own PRs without asking at each step (9 December 2026)"
+- `D-434` — `decisions.md`:4031: "D-434. Rule 9: no per-step spending check for included Ward Flow work; money approval kept (9 December 2026)"
+- `D-436` — `decisions.md`:4044: "D-436. Build the 13 December full audit fixes, mock-ups first for layouts (13 December 2026)"
+- `D-439` — `decisions.md`:4065: "D-439. Sample data shows a realistic voluntary and involuntary mix (13 December 2026)"
+- `D-440` — `decisions.md`:4072: "D-440. Demo bundle stays loadable before sign-in, with a real-data build guard (13 December 2026)"
+- `D-442` — `decisions.md`:4091: "D-442. Design skills for BedChart (13 December 2026)"
+- `D-444` — `decisions.md`:4113: "D-444. High-yield review: staff test this week; waiting-on grouping, Open next run and condensing header to mock up; shared parts (14 December 2026)"
+- `D-447` — `decisions.md`:4151: "D-447. Ward Flow PR audit fixes merged, demo code limit tightened and gate limits set (16 December 2026)"
+- `D-448` — `decisions.md`:4163: "D-448. One admin can still grant roles after the PR audit (16 December 2026)"
+
+---
+
 ## Unparsed files — 0
 
 ✅ **Not a defect in the files — a limitation of this generator, stated rather than hidden.**
