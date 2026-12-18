@@ -1,19 +1,9 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
-import { WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
+import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { WardReferralDrawer } from "@/components/ward-management/referrals/ward-referral-drawer";
-import { WardAnswerView } from "@/components/ward-management/ward/ward-answer-view";
-import { SettingsScreen } from "@/components/ward-management/settings/settings-screen";
-import {
-  discardReferralDraft,
-  clearReferralDraftSession,
-} from "@/components/ward-management/referrals/referral-draft-store";
-import {
-  readSessionDraft,
-  sessionDraftKey,
-  SESSION_DRAFT_MAX_AGE_MS,
-} from "@/components/ward-management/ward-session-drafts";
+import { discardReferralDraft } from "@/components/ward-management/referrals/referral-draft-store";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 vi.mock("next/link", () => ({
