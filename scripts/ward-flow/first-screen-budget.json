@@ -1,0 +1,4 @@
+{
+  "$comment": "First-screen budget (item 30): per route and viewport, `top` = px from the top of the page to the first patient row, `controls` = visible controls above it. Empty until the coordinator runs `node scripts/ward-flow/first-screen-budget.mjs --url <base> --update-baseline`. A value above its budget fails the review check.",
+  "screens": {}
+}

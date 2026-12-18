@@ -1,0 +1,4 @@
+{
+  "$comment": "Tap budget per everyday job and viewport (item 29). Empty until the coordinator runs `node scripts/ward-flow/ease-budget.mjs --url <base> --update-baseline` once for desktop and once with --phone. A count above its budget fails the review check.",
+  "jobs": {}
+}
