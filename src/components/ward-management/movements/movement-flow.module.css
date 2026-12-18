@@ -1738,16 +1738,14 @@
   }
 }
 
-/* D-251 (size review 8): on a touch screen a person's name reaches a 40px tap area that does not show; the
-   text is drawn exactly as before. Rows here sit further apart than 40px, so covers never overlap. */
-@media (pointer: coarse) {
+/* D-251 (size review 8), 152: a person's name is 40px high to touch, on a phone or a touch screen. The name
+   clips its overflow, so a hidden cover would be cut off: the height comes from padding, and the same negative
+   margin keeps the row exactly as drawn. */
+@media (max-width: 46.4375rem), (pointer: coarse) {
   :is(a, button).name {
-    position: relative;
-  }
-
-  :is(a, button).name::after {
-    content: "";
-    position: absolute;
-    inset: -8px 0;
+    box-sizing: border-box;
+    min-block-size: 40px;
+    margin-block: -8px;
+    padding-block: 11px;
   }
 }
