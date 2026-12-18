@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Button, DayPresets, TimeField } from "@/components/wf";
+import { Button, DayPresets, Stepper, TimeField } from "@/components/wf";
 import { GatedButton, permitFromRoleGate } from "@/components/ward-management/shell/gated-action";
 import { dayOf, formatInstantWithDay, type Instant } from "../ward-clock";
 import { clockInputValue } from "../capacity/planned-admissions-draft";
@@ -44,6 +44,7 @@ export function WardDrawerDischargeDate({
   const offerUndo = useStayStepUndo(routeRole);
   const [open, setOpen] = useState(false);
   const [day, setDay] = useState(0);
+  const [laterOpen, setLaterOpen] = useState(false);
   const [time, setTime] = useState("");
   const [reason, setReason] = useState<DelayedDischargeReason | null>(null);
   const [openedAt, setOpenedAt] = useState(now);
@@ -102,6 +103,7 @@ export function WardDrawerDischargeDate({
         setOpen(false);
         setTime("");
         setDay(0);
+        setLaterOpen(false);
         offerUndo("discharge-date", admissionId, unitId, outcome);
       },
     );
@@ -125,6 +127,35 @@ export function WardDrawerDischargeDate({
           otherLabel={dayLabel}
           dayLabel={(offset) => dayOptionLabel(offset + dayOf(openedAt) - dayOf(now), now, dayZero)}
         />
+        {/* Leaving dates past +2 days stay reachable (the stepper had 0 to 42): one quiet "Later
+            date" button reveals the stepper from day 3. It is not shown on top by default. */}
+        {laterOpen || day > 2 ? (
+          <Stepper
+            noun="discharge day"
+            unavailable={save.pending}
+            value={Math.max(day, 3)}
+            min={3}
+            max={DISCHARGE_DAYS.length - 1}
+            onChange={(value) => {
+              if (!save.pending) setDay(value);
+            }}
+            display={dayLabel}
+            valueText={dayLabel}
+          />
+        ) : (
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={save.pending}
+            onClick={() => {
+              setLaterOpen(true);
+              setDay(3);
+            }}
+            data-testid="ward-drawer-discharge-later"
+          >
+            Later date
+          </Button>
+        )}
       </div>
       <label>
         Expected discharge time

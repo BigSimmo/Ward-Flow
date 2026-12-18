@@ -94,6 +94,14 @@ describe("the ward sets the discharge date from the bed drawer (WT-16)", () => {
     fireEvent.change(within(again).getByLabelText("Expected discharge time"), { target: { value: "11:00" } });
     fireEvent.click(within(again).getByRole("button", { name: "Save date" }));
     expect(screen.getByTestId("edd").textContent).toBe(String(tomorrowTen + 60));
+
+    // Item 7: a date past +2 days stays reachable through "Later date" (from day 3).
+    fireEvent.click(screen.getAllByTestId("ward-drawer-discharge-date-open")[0]);
+    const later = screen.getByTestId("ward-drawer-discharge-date");
+    fireEvent.click(within(later).getByTestId("ward-drawer-discharge-later"));
+    fireEvent.change(within(later).getByLabelText("Expected discharge time"), { target: { value: "10:00" } });
+    fireEvent.click(within(later).getByRole("button", { name: "Save date" }));
+    expect(screen.getByTestId("edd").textContent).toBe(String(tomorrowTen - MINUTES_PER_DAY + 3 * MINUTES_PER_DAY));
   });
 
   // Form rule (design audit, Josh's card 3, 5 Nov 2026): a past time warns and still saves as typed.
