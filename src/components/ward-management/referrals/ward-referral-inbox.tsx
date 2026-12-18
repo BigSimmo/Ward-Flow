@@ -79,12 +79,12 @@ export function WardReferralInbox({ unitId, embedded = false }: { unitId: string
   // Retry, which re-sends the same command id) every answer is unavailable, so a second press never
   // sends the decision again under a new command id.
   const save = useWardFormSave(`ward-referral-inbox-${unitId}`);
-  const answer = (referralId: string, title: string, event: Parameters<typeof dispatch>[0]) => {
+  const answer = (referralId: string, title: string, event: Parameters<typeof dispatch>[0], who?: string) => {
     setAttempt({ id: referralId, count: rejections.length });
     save.submit(
       () => {
         const completion = dispatch(event);
-        watchDecision(referralId, title, completion);
+        watchDecision(referralId, title, completion, who);
         return completion;
       },
       () => undefined,
@@ -108,6 +108,7 @@ export function WardReferralInbox({ unitId, embedded = false }: { unitId: string
   const answered = entries.filter((entry) => !isWaiting(entry));
   const renderEntry = (entry: (typeof entries)[number]) => {
     const patient = resolvePatientIdentity({ patientId: entry.patientId });
+    const who = referralInboxName(entry, patient.displayName);
     const live = entry.state === "queued" && entry.withdrawnAt === undefined;
     const coordinatorAccepts = wardTransferNeedsCoordinator(entry, unitId, units);
     // The inbox entry is ward-scoped and carries no earlier coordinator placement record, so a
@@ -216,14 +217,19 @@ export function WardReferralInbox({ unitId, embedded = false }: { unitId: string
                   return;
                 }
                 setLocalNote(null);
-                answer(entry.id, "Referral accepted", {
-                  type: "ACCEPT_REFERRAL",
-                  ...decisionBase,
-                  referralId: entry.id,
-                  ...(isCoordinator && needsGenderPlacement && genderReason !== ""
-                    ? { genderPlacementReason: genderReason, genderPlacementChecked: true as const }
-                    : {}),
-                });
+                answer(
+                  entry.id,
+                  "Referral accepted",
+                  {
+                    type: "ACCEPT_REFERRAL",
+                    ...decisionBase,
+                    referralId: entry.id,
+                    ...(isCoordinator && needsGenderPlacement && genderReason !== ""
+                      ? { genderPlacementReason: genderReason, genderPlacementChecked: true as const }
+                      : {}),
+                  },
+                  who,
+                );
               }}
             >
               Accept referral
@@ -249,13 +255,18 @@ export function WardReferralInbox({ unitId, embedded = false }: { unitId: string
               aria-disabled={save.pending ? "true" : undefined}
               onClick={() => {
                 if (save.pending) return;
-                answer(entry.id, "Referral put on the waiting list", {
-                  type: "DECLINE_REFERRAL",
-                  ...decisionBase,
-                  referralId: entry.id,
-                  reason: "no_suitable_bed",
-                  waitlist: true,
-                });
+                answer(
+                  entry.id,
+                  "Referral put on the waiting list",
+                  {
+                    type: "DECLINE_REFERRAL",
+                    ...decisionBase,
+                    referralId: entry.id,
+                    reason: "no_suitable_bed",
+                    waitlist: true,
+                  },
+                  who,
+                );
               }}
             >
               Waiting list
@@ -288,12 +299,17 @@ export function WardReferralInbox({ unitId, embedded = false }: { unitId: string
                       const reason = reasons[entry.id];
                       if (!reason || save.pending) return;
                       // F-109 (A14-18): this ward declined; the referral's other destinations may still be waiting.
-                      answer(entry.id, `${unitName} declined`, {
-                        type: "DECLINE_REFERRAL",
-                        ...decisionBase,
-                        referralId: entry.id,
-                        reason,
-                      });
+                      answer(
+                        entry.id,
+                        `${unitName} declined`,
+                        {
+                          type: "DECLINE_REFERRAL",
+                          ...decisionBase,
+                          referralId: entry.id,
+                          reason,
+                        },
+                        who,
+                      );
                     }}
                   >
                     Decline referral
