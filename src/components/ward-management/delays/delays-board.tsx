@@ -87,6 +87,7 @@ import {
   isPinned,
   ownerTiles,
   runwayBins,
+  under8hInEd,
   waitingOrderLine,
   waitBand,
   waitTone,
@@ -1078,7 +1079,8 @@ export function DelaysBoard({
   );
   // Round 4 (`waiting-hero-bar.tsx`), now a hero chip (page tops, 9 Nov 2026): who passes 8h next,
   // and how many more within the hour. The chip opens that person's row.
-  const under8 = rows.filter((row) => row.waited < OVER_8H).sort((x, y) => y.waited - x.waited);
+  // BUGFIX (item 76): in ED only, so the chip names someone the figure will count.
+  const under8 = under8hInEd(rows);
   const next8 = under8[0];
   const next8Within = under8.filter((row) => OVER_8H - row.waited <= 60).length;
   // Plan item 2i (proposal): the hero's next step is the desk's own move. A coordinator's is "yours",
