@@ -1035,6 +1035,10 @@ html .armNo[data-all-declined="true"] {
   color: var(--wf-ink-2);
 }
 
+.cardMain > .cardRoute:has(.cardRouteDeclined) {
+  white-space: normal;
+}
+
 .cardFacts {
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
