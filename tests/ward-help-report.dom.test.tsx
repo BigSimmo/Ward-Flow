@@ -102,6 +102,7 @@ describe("Report a problem", () => {
     expect(pairs).toEqual({
       Screen: "Home (/bedchart)",
       Desk: "Bed manager",
+      Build: "dev",
       Version: "latest change 8 Nov 2026",
       Browser: "This browser and window size",
       Time: "When you copy it",

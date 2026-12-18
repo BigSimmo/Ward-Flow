@@ -18,6 +18,7 @@ import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-
 import { useWardSharedSave } from "@/components/ward-management/shell/ward-shared-save-context";
 import { useOptionalWardFlowSelect, useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
 import { useOnlineStatus } from "@/components/ward-management/use-online-status";
+import { useSlowConnection } from "@/components/ward-management/ward-slow-connection";
 import styles from "./ward-offline-banner.module.css";
 import { useWardShellAuthority } from "./ward-shell-public-context";
 
@@ -173,6 +174,23 @@ function ExecutiveOfflineNotice() {
   return placeNote(banner, fullscreenElement);
 }
 
+/** Item 60: the one slow connection line, in the offline banner's own look. No control. */
+export const SLOW_CONNECTION_NOTE = "Slow connection. Saves may take longer than usual. Keep this page open.";
+
+function SlowConnectionNote({ fullscreenElement }: { fullscreenElement: Element | null }) {
+  return (
+    <p
+      className={styles.banner}
+      role="status"
+      data-testid="ward-slow-connection-banner"
+      data-wf-offline-note=""
+      style={fullscreenElement ? FULLSCREEN_PLACEMENT : undefined}
+    >
+      {SLOW_CONNECTION_NOTE}
+    </p>
+  );
+}
+
 function WardOfflineNotice() {
   const online = useOnlineStatus();
   const fullscreenElement = useFullscreenElement();
@@ -184,6 +202,8 @@ function WardOfflineNotice() {
   const role = useRouteRole();
   const sharedSave = useWardSharedSave();
   const waiting = sharedSave?.pendingCount ?? 0;
+  const slow = useSlowConnection();
+  if (online && slow) return placeNote(<SlowConnectionNote fullscreenElement={fullscreenElement} />, fullscreenElement);
   if (online) return null;
   // This desk's wards: the held pack's, or the desk's own when no pack is held (issue #628).
   const unitIds = pack?.unitIds ?? (read ? ownUnits(access, read.units).map((unit) => unit.id) : []);

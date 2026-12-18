@@ -491,7 +491,9 @@ describe("fixture stage/stamp coherence (ward-movements.ts)", () => {
     // a stage requiring acceptedUnitId: WF-023/WF-028 accepted_awaiting_bed, WF-024/WF-029 pulled,
     // WF-021/WF-025/WF-030 handover_ready, WF-026/WF-031 moving).
     // 36 → 35: WF-024 removed (40-60 range), 17 Sept — pulled drops from 9 to 8.
-    expect(matched).toBe(35);
+    // 35 -> 33 on 18 Dec 2026 (item 4): two generated accepted_awaiting_bed rows stay at
+    // placement_requested so Home shows a mix of jobs, not a wall of red.
+    expect(matched).toBe(33);
   });
 
   /**
@@ -631,7 +633,9 @@ describe("fixture stage/stamp coherence (ward-movements.ts)", () => {
     // referral, decline or withdrawal is exactly what a patient nobody has yet referred anywhere
     // looks like. `WF-009` (empty referredUnitIds, two hand-authored declines) is untouched — it
     // is hand-authored, not generated, and its `declines` is genuinely non-empty.
-    expect(matched, "the number of clean placement_requested movements changed").toBe(18);
+    // 18 -> 20 on 18 Dec 2026 (item 4): two generated accepted_awaiting_bed rows were calmed to
+    // placement_requested (`ward-movements.ts`), so Home shows a mix of jobs.
+    expect(matched, "the number of clean placement_requested movements changed").toBe(20);
   });
 
   it("never lets a movement carry a live referral outside the 'destination_review' stage REFER_TO_UNITS put it in", () => {

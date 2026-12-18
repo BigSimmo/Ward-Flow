@@ -18,6 +18,7 @@ import {
   supportEmail,
   type ReportContext,
 } from "./ward-help-report";
+import { wardBuildId } from "./ward-build-id";
 import { canCopyPicture, copyPicture, makeReportPicture, PICTURE_FILENAME } from "./ward-help-report-picture";
 import s from "./ward-help-panel.module.css";
 
@@ -137,6 +138,7 @@ export function HelpReport({
     path,
     desk,
     version,
+    build: wardBuildId(),
     browser: typeof navigator === "undefined" ? "Unknown browser" : browserSummary(navigator.userAgent),
     viewport: typeof window === "undefined" ? undefined : { width: window.innerWidth, height: window.innerHeight },
     time: reportTime(new Date()),
@@ -180,6 +182,7 @@ export function HelpReport({
     path,
     desk,
     version,
+    build: wardBuildId(),
     browser: "This browser and window size",
     time: "When you copy it",
     picture: pictureAttached,

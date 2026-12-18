@@ -1426,7 +1426,13 @@ function routineMovements(count: number, startIndex: number): Movement[] {
     // `WF-009` (empty referredUnitIds, two hand-authored declines — the every-ward-declined case)
     // is untouched by this remap, since it is HAND-AUTHORED (outside `routineMovements`) and its
     // `declines` is genuinely non-empty.
-    const stage = rawStage === "handover_ready" || rawStage === "destination_review" ? "placement_requested" : rawStage;
+    // Item 4 (18 Dec 2026): every generated "accepted_awaiting_bed" row raised a red "Bed agreed: pull
+    // the bed" row on Home, so Needs you read as a wall of red. Every second one now stays at
+    // "placement_requested" (still a stage the reducer can produce with these empty lists), so Home
+    // shows a mix of jobs. Synthetic data only; no rule or threshold changes.
+    const calmed = rawStage === "accepted_awaiting_bed" && Math.floor(index / MOVEMENT_STAGES.length) % 2 === 0;
+    const stage =
+      rawStage === "handover_ready" || rawStage === "destination_review" || calmed ? "placement_requested" : rawStage;
     // The status (from the story line) decides whether a generated destination must be lawful for
     // it: `stageFields` passes the STATUS on, so `requiresAuthorisedDestination` stays the one place
     // that decides what the status requires.
