@@ -1,5 +1,6 @@
 "use client";
 
+import { Inbox } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
 
@@ -14,6 +15,7 @@ import {
   foldLimit,
   Segmented,
   ShowMoreRow,
+  EmptyState,
 } from "@/components/wf";
 
 import { useEffectiveWardAccess } from "./shell/ward-access-store";
@@ -315,7 +317,7 @@ export function GovernanceRestrictiveRegister({ units, now }: { units: readonly 
       <Card aria-label="Ward incidents">
         <CardHead title="Ward incidents" meta={`${incidents.length} recorded · names no patient`} level={2} />
         {incidents.length === 0 ? (
-          <p className={styles.empty}>No ward incident recorded for these wards.</p>
+          <EmptyState icon={Inbox} title="No ward incident recorded for these wards." />
         ) : (
           <DayGroups
             id={incidentsId}

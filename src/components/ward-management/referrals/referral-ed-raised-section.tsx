@@ -2,6 +2,7 @@
 
 // ED desk view (Josh, 31 Oct 2026): the open journeys this ED raised, shown on Referrals, and the
 // hero pieces that say them. Only the ED desk renders anything from this file.
+import { Inbox } from "lucide-react";
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
 
@@ -12,7 +13,7 @@ import { usePatientNameDisplay } from "@/components/ward-management/settings/dis
 import { edReferralStatus, edStageLabel } from "@/components/ward-management/ed/ed-referral-status";
 import { openWardReferralFor, referredToLabel } from "@/components/ward-management/ed/ed-bed-search-step";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
-import { Card, ShowMoreRow, StatusGlyph, TierTile, buttonClass, durMinutes } from "@/components/wf";
+import { Card, ShowMoreRow, StatusGlyph, TierTile, buttonClass, durMinutes, EmptyState } from "@/components/wf";
 
 import type { EdDeskView } from "./referral-ed-desk";
 import { ReferralRecordButton } from "./referral-sheet-button";
@@ -76,7 +77,7 @@ export function ReferralEdRaisedSection({
           <span className={styles.note}>Longest wait first</span>
         </h2>
         {raised.length === 0 ? (
-          <p className={styles.empty}>Nothing raised from this ED is open.</p>
+          <EmptyState icon={Inbox} title="Nothing raised from this ED is open." />
         ) : (
           <table className={styles.table}>
             <thead>
