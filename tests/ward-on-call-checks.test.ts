@@ -31,9 +31,7 @@ describe("on-call directory last checked", () => {
         expect(role?.kind).toBe(kind);
         expect(role?.name).toBe(ward.name);
         expect(checkIsDue({ daysAgo: role!.checkedDaysAgo })).toBe(true);
-        expect(role!.lines.every((line) => line.number === null || /^08 5550 \d{4}$/u.test(line.number))).toBe(
-          true,
-        );
+        expect(role!.lines.every((line) => line.number === null || /^08 5550 \d{4}$/u.test(line.number))).toBe(true);
       }
     }
   });
