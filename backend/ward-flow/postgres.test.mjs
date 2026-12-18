@@ -1896,14 +1896,14 @@ test(
       assert.deepEqual(await store.viewer(declined), { status: "none" });
       assert.equal((await store.ownRequest(declined)).body.request, null);
       // Item 90: the account is told its own newest answer, never who gave it or anyone else's.
-      const answered = (await store.ownRequest(declined)).body.answered;
+      const answered = (await store.ownRequest(declined)).body.answered ?? assert.fail("no answer sent");
       assert.deepEqual(
         { role: answered.role, scope: answered.scope, decision: answered.decision },
         { role: "ward", scope: wardB, decision: "declined" },
       );
       assert.equal(typeof answered.decidedAt, "string");
       assert.deepEqual(Object.keys(answered).sort(), ["decidedAt", "decision", "role", "scope"]);
-      assert.equal((await store.ownRequest(asker)).body.answered.decision, "approved");
+      assert.equal((await store.ownRequest(asker)).body.answered?.decision, "approved");
       assert.equal((await store.ownRequest(placeCoordinator)).body.answered, undefined);
       const { rows: answers } = await pool.query(
         "SELECT action FROM ward_flow.audit WHERE workspace_id=$1 AND action IN ('ACCESS_COVER','ACCESS_DECLINE') ORDER BY sequence",

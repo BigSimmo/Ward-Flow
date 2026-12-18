@@ -778,6 +778,8 @@ export function accessStore({
      * with none open, the newest answer to this account's own request too (`answered`: the role and
      * place asked for, approved or declined, and when), so a person with no role is told. Only the
      * caller's own rows are read, and who answered is never sent.
+     * @param {string} actorId
+     * @returns {Promise<{ status: number, body: { request: any, answered?: { role: string, scope: string, decision: string, decidedAt: string } } }>}
      */
     async ownRequest(actorId) {
       if ((await schemaVersion()) < ACCESS_COVER_MIGRATION) return { status: 200, body: { request: null } };

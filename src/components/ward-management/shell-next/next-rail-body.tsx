@@ -658,7 +658,14 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
     const Icon = entry.icon;
     const active = isActiveRailEntry(pathname, entry);
     const count = counts[entry.id as keyof typeof counts];
-    const label = count ? `${wardNavCountLabel(entry.label, count)}, ${countNote}` : entry.label;
+    // Item 74: where the Capacity badge reads "23 ready", the name keeps those words together so the
+    // visible text stays inside it (axe label-content-name-mismatch).
+    const readyBadge = readyOnBadge && entry.id === "capacity" && count !== undefined && count.unknown !== true;
+    const label = count
+      ? readyBadge
+        ? `${entry.label}, ${count.value} ready beds now, ${countNote}`
+        : `${wardNavCountLabel(entry.label, count)}, ${countNote}`
+      : entry.label;
     const compactLabel = COMPACT_LABELS[entry.id] ?? entry.label;
     const abbreviated = compactLabel !== entry.label;
     const showClosedRailCard = !options.sheet && !shownOpen && isClosedRailCardViewport;
@@ -698,10 +705,11 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
                 {count.urgent ? <Dot tone="warning" className={styles.tagDot} /> : null}
                 {count.value}
                 {/* Item 74: the one "ready" word the coordinator's rail keeps, where the card's copy was. */}
-                {readyOnBadge && entry.id === "capacity" && count.unknown !== true ? (
-                  <span className={railParts.tagWord} aria-hidden="true">
-                    ready
-                  </span>
+                {readyBadge ? (
+                  <>
+                    {" "}
+                    <span className={railParts.tagWord}>ready</span>
+                  </>
                 ) : null}
               </span>
             ) : null}
