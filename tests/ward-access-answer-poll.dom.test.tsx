@@ -4,7 +4,11 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ACCESS_ANSWER_POLL_MS, WardAskForAccess } from "@/components/ward-management/ward-shared-role-gate";
+import {
+  ACCESS_ANSWER_POLL_MS,
+  ACCESS_APPROVED_OPEN_MS,
+  WardAskForAccess,
+} from "@/components/ward-management/ward-shared-role-gate";
 import type { SharedOwnRequestStatus } from "@/components/ward-management/ward-shared-own-request";
 import { ownRequestStatusOf } from "@/components/ward-management/ward-shared-own-request";
 import { STANDARD_WARD_SITES } from "@/components/ward-management/ward-sites";
@@ -14,9 +18,12 @@ const scope = { kind: "ward", unitIds: [unit.id] };
 const waiting: SharedOwnRequestStatus = {
   request: { id: "r1", actorId: "a1", role: "ward", scope, decision: null, minutes: { requested: -5 } },
 };
-const answered = (decision: "approved" | "declined"): SharedOwnRequestStatus => ({
+const answered = (
+  decision: "approved" | "declined",
+  decidedAt = "2026-12-18T01:00:00.000Z",
+): SharedOwnRequestStatus => ({
   request: null,
-  answered: { role: "ward", scope, decision, decidedAt: "2026-12-18T01:00:00.000Z" },
+  answered: { role: "ward", scope, decision, decidedAt },
 });
 
 function setVisibility(state: "visible" | "hidden") {
@@ -34,6 +41,7 @@ async function flush() {
 describe("access request answer (item 90)", () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-18T02:00:00.000Z"));
     setVisibility("visible");
   });
   afterEach(() => {
@@ -117,6 +125,47 @@ describe("access request answer (item 90)", () => {
     await flush();
     expect(screen.queryByText(/was approved/)).toBeNull();
     expect(screen.getByRole("button", { name: "Ask for access" })).toBeInTheDocument();
+  });
+
+  it("stops checking once approved, and shows the form again if the board does not open", async () => {
+    const replies = [waiting, answered("approved")];
+    const ownRequestStatus = vi.fn(async () => replies.shift() ?? answered("approved"));
+    const onRetry = vi.fn();
+    render(
+      <WardAskForAccess
+        canRequest
+        api={{ ownRequest: async () => null, ownRequestStatus, requestAccess: vi.fn() }}
+        onRetry={onRetry}
+        onSignOut={vi.fn()}
+      />,
+    );
+    await flush();
+    await act(async () => {
+      vi.advanceTimersByTime(ACCESS_ANSWER_POLL_MS);
+    });
+    await flush();
+    expect(screen.getByRole("status")).toHaveTextContent("was approved");
+    expect(screen.getByRole("status")).toHaveTextContent("Opening BedChart");
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(ownRequestStatus).toHaveBeenCalledTimes(2);
+    // The retry did not open the board: no more checks, no endless "Opening BedChart".
+    await act(async () => {
+      vi.advanceTimersByTime(ACCESS_APPROVED_OPEN_MS);
+    });
+    await flush();
+    expect(screen.queryByText(/Opening BedChart/)).toBeNull();
+    expect(screen.getByTestId("ward-access-approved-not-opened")).toHaveTextContent(
+      `Your request for Nurse in charge, ${unit.name} was approved, but BedChart did not open.`,
+    );
+    expect(screen.getByRole("button", { name: "Ask for access" })).toBeInTheDocument();
+    setVisibility("hidden");
+    setVisibility("visible");
+    await act(async () => {
+      vi.advanceTimersByTime(ACCESS_ANSWER_POLL_MS * 4);
+    });
+    await flush();
+    expect(ownRequestStatus).toHaveBeenCalledTimes(2);
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
   it("reads only well-formed answers from the server", () => {

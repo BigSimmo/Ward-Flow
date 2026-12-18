@@ -100,6 +100,13 @@ type RequestApi = {
 /** Item 90 (18 Dec 2026): how often a waiting screen checks for an answer, while the tab is visible. */
 export const ACCESS_ANSWER_POLL_MS = 30_000;
 
+/**
+ * Review fix (18 Dec 2026): how long an approved answer waits for the board to open before this
+ * screen stops saying "Opening BedChart" and shows the form again with a plain line. Matches the
+ * connecting screen's "up to 15 seconds".
+ */
+export const ACCESS_APPROVED_OPEN_MS = 15_000;
+
 const accessOf = (role: string, scope: unknown) => parseStoredAccess(JSON.stringify({ role, scope }), { shared: true });
 
 /** Roles a person may ask for. The access admin and coordinator roles are given, not asked for. */
@@ -138,9 +145,14 @@ export function WardAskForAccess({
   /**
    * Item 90 (18 Dec 2026): what the access admin said. "approved" only after this screen saw the
    * request waiting, so an old answer never claims a role the account no longer holds; "declined"
-   * whenever it is the newest answer and nothing is waiting, until the person asks again.
+   * whenever it is the newest answer and nothing is waiting, until the person asks again. `stuck` marks
+   * an approval whose board did not open: the form comes back with a plain line.
    */
-  const [answer, setAnswer] = useState<{ decision: "approved" | "declined"; access: WardAccess | null } | null>(null);
+  const [answer, setAnswer] = useState<{
+    decision: "approved" | "declined";
+    access: WardAccess | null;
+    stuck?: boolean;
+  } | null>(null);
   const sawWaiting = useRef(false);
   const retry = useRef(onRetry);
   useEffect(() => {
@@ -151,13 +163,16 @@ export function WardAskForAccess({
     if (!live) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // Set once an approval is seen: polling stops for good on this screen.
+    let done = false;
     const read = (): Promise<SharedOwnRequestStatus> =>
       api.ownRequestStatus ? api.ownRequestStatus() : api.ownRequest().then((request) => ({ request }));
     const check = () => {
       clearTimeout(timer);
+      if (done) return;
       read().then(
         ({ request, answered }) => {
-          if (cancelled) return;
+          if (cancelled || done) return;
           if (request) {
             sawWaiting.current = true;
             setAnswer(null);
@@ -168,24 +183,34 @@ export function WardAskForAccess({
             setAnswer({ decision: "declined", access: accessOf(answered.role, answered.scope) });
           } else if (answered?.decision === "approved" && sawWaiting.current) {
             setAsked(null);
-            setAnswer({ decision: "approved", access: accessOf(answered.role, answered.scope) });
-            // The role is given: read the account again, so the board opens with it.
+            const access = accessOf(answered.role, answered.scope);
+            setAnswer({ decision: "approved", access });
+            // The role is given: stop checking and read the account again, so the board opens with
+            // it. If this screen is still here after the wait, the board did not open: show the form.
+            done = true;
+            sawWaiting.current = false;
             retry.current();
+            timer = setTimeout(() => {
+              if (!cancelled) setAnswer({ decision: "approved", access, stuck: true });
+            }, ACCESS_APPROVED_OPEN_MS);
+            return;
           }
           schedule();
         },
         () => {
-          if (!cancelled) schedule();
+          if (!cancelled && !done) schedule();
         },
       );
     };
     // Checks quietly while the tab is visible, and not at all while it is hidden.
     const schedule = () => {
       clearTimeout(timer);
+      if (done) return;
       if (typeof document === "undefined" || document.visibilityState !== "hidden")
         timer = setTimeout(check, ACCESS_ANSWER_POLL_MS);
     };
     const onVisible = () => {
+      if (done) return;
       if (document.visibilityState === "hidden") clearTimeout(timer);
       else check();
     };
@@ -229,7 +254,7 @@ export function WardAskForAccess({
               </>
             )}
           </header>
-          {answer?.decision === "approved" ? (
+          {answer?.decision === "approved" && !answer.stuck ? (
             <DoorBanner
               tone="success"
               icon="check"
@@ -245,6 +270,14 @@ export function WardAskForAccess({
             />
           ) : live ? (
             <>
+              {answer?.stuck ? (
+                <p className={gate.direct} role="status" data-testid="ward-access-approved-not-opened">
+                  <span>
+                    Your request for {answerPlace} was approved, but BedChart did not open. Choose Check again, or ask
+                    your access admin.
+                  </span>
+                </p>
+              ) : null}
               {answer?.decision === "declined" ? (
                 <DoorBanner
                   tone="warning"
