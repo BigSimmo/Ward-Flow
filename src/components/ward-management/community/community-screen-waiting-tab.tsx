@@ -7,6 +7,7 @@
  * "this file" or "this screen" in them still means the community team screen as a whole.
  */
 
+import { Inbox } from "lucide-react";
 import { ReferralIntakeSummary } from "../referrals/referral-intake-summary";
 import { HOME_REGION_NOT_RECORDED } from "@/components/ward-management/ward-model";
 import { referralWaitLine } from "@/components/ward-management/referrals/referral-wait";
@@ -14,7 +15,7 @@ import { communityDeclineBlockedReason } from "@/components/ward-management/comm
 import { COMMUNITY_DECLINE_REASONS, type CommunityDeclineReason } from "@/components/ward-management/ward-model";
 import { COMMUNITY_DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referrals";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
-import { DisabledReason } from "@/components/wf";
+import { DisabledReason, EmptyState } from "@/components/wf";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import styles from "./community.module.css";
 import { originIsEdOrCrisis, referralOriginLabel } from "./community-screen-helpers";
@@ -145,9 +146,11 @@ export function CommunityScreenWaitingTab({ view }: { view: CommunityScreenView 
                 </div>
               </div>
               {demoVisibleReferrals.length === 0 ? (
-                <p className={styles.emptyNote} data-testid="ward-community-waiting-empty">
-                  No referral matching the selected triage priority is waiting for an answer.
-                </p>
+                <EmptyState
+                  icon={Inbox}
+                  title="No referral matching the selected triage priority is waiting for an answer."
+                  testId="ward-community-waiting-empty"
+                />
               ) : (
                 <ul id="triageGrid" className={styles.triageQueueGrid} data-testid="ward-community-waiting-list">
                   {demoVisibleReferrals.map((referral) => (
@@ -232,9 +235,11 @@ export function CommunityScreenWaitingTab({ view }: { view: CommunityScreenView 
               )}
             </>
           ) : waitingReferrals.length === 0 ? (
-            <p className={styles.emptyNote} data-testid="ward-community-waiting-empty">
-              No referral naming this team is currently waiting for an answer.
-            </p>
+            <EmptyState
+              icon={Inbox}
+              title="No referral naming this team is currently waiting for an answer."
+              testId="ward-community-waiting-empty"
+            />
           ) : (
             <>
               <div className={`${styles.filterChipsGroup} ${styles.chipsSpaced}`}>
@@ -299,9 +304,10 @@ export function CommunityScreenWaitingTab({ view }: { view: CommunityScreenView 
                 Longest wait first
               </div>
               {visibleWaitingReferrals.length === 0 ? (
-                <p className={styles.emptyNote}>
-                  No referral matching the selected triage priority is waiting for an answer.
-                </p>
+                <EmptyState
+                  icon={Inbox}
+                  title="No referral matching the selected triage priority is waiting for an answer."
+                />
               ) : (
                 <ul
                   id="triageGrid"

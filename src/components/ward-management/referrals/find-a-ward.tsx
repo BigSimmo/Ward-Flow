@@ -23,9 +23,10 @@
  *     <FindAWard query={q} onQueryChange={setQ} rows={rows} chosen={ids} onToggle={toggle}
  *       note="Usually up to 3 wards at once." testIdPrefix="ward-ask-ward" />
  */
+import { Inbox } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 
-import { cx, SearchField, ShowMoreRow, StatusGlyph } from "@/components/wf";
+import { cx, SearchField, ShowMoreRow, StatusGlyph, EmptyState } from "@/components/wf";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { fieldsMatchEveryWord, queryWords } from "@/components/ward-management/search/search-text";
@@ -267,7 +268,7 @@ export function FindAWard({
         review.length +
         notSuitable.length ===
       0 ? (
-        <p className={styles.empty}>No ward matches that search.</p>
+        <EmptyState icon={Inbox} title="No ward matches that search." />
       ) : null}
       {asked && askedCount > 0 ? (
         <section className={styles.group} aria-labelledby={`${baseId}-asked`}>

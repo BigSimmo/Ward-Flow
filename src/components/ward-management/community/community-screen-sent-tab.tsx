@@ -6,6 +6,8 @@
  * elapsed, because the team page never prints a date or a clock face.
  */
 
+import { Inbox } from "lucide-react";
+import { EmptyState } from "@/components/wf";
 import { Fragment, useId, useState } from "react";
 import styles from "./community.module.css";
 import {
@@ -93,7 +95,7 @@ export function CommunityScreenSentTab({ view }: { view: CommunityScreenView }) 
                 {visible.length === 0 ? (
                   <tr>
                     <td colSpan={4}>
-                      <p className={styles.emptyNote}>No referral this team sent matches this filter.</p>
+                      <EmptyState icon={Inbox} title="No referral this team sent matches this filter." />
                     </td>
                   </tr>
                 ) : (

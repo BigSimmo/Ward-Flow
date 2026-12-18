@@ -129,12 +129,14 @@ export type EmptyStateProps = {
   icon?: LucideIcon;
   action?: ReactNode;
   className?: string;
+  /** For a page or test that finds the empty state by id (replaces the old hand-written line's own id). */
+  testId?: string;
 };
 
 /** Empty state: one line and its age. Never a blank box, never an explanation. */
-export function EmptyState({ title, meta, icon = Check, action, className }: EmptyStateProps) {
+export function EmptyState({ title, meta, icon = Check, action, className, testId }: EmptyStateProps) {
   return (
-    <div className={cx(styles.empty, className)}>
+    <div className={cx(styles.empty, className)} data-testid={testId}>
       <span className={styles.emptyMark} aria-hidden="true">
         <Icon icon={icon} size={16} />
       </span>
