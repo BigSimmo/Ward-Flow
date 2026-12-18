@@ -1057,6 +1057,11 @@
     flex: 1 1 100%;
     order: -1;
   }
+
+  /* Item 189 (round 2): Review current referrals is full width like the primary above it. */
+  .bandSplit > .bandLink.bandLink {
+    flex: 1 1 100%;
+  }
 }
 
 /* Print: the phone bed record's body scrolls on screen; on paper it grows to its content so no
@@ -1373,8 +1378,15 @@ html .phoneBody > .cardInner {
   flex: 1 1 12rem;
 }
 
-.underStatusMain > .bandLink {
+.underStatusMain > .bandLink.bandLink {
   flex: 1 1 12rem;
+}
+
+/* Item 189 (round 2): on a phone Review current referrals is full width like the primary above it. */
+@media (max-width: 46.4375rem) {
+  .underStatusMain > .bandLink.bandLink {
+    flex: 1 1 100%;
+  }
 }
 
 /* Item 189 (mock-up): the closing reasons as an in-place choice list (D-148, D-263 keep the reasons). */

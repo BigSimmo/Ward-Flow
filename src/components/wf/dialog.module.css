@@ -19,7 +19,7 @@
 .panel {
   display: flex;
   flex-direction: column;
-  width: min(480px, 100%);
+  width: min(var(--wf-sheet-md), 100%);
   max-height: calc(100dvh - 2 * var(--wf-s-4));
   min-width: 0;
   box-sizing: border-box;
@@ -43,11 +43,11 @@
 }
 
 .sm {
-  width: min(400px, 100%);
+  width: min(var(--wf-sheet-sm), 100%);
 }
 
 .lg {
-  width: min(640px, 100%);
+  width: min(var(--wf-sheet-lg), 100%);
 }
 
 .header {
