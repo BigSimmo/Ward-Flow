@@ -17,7 +17,7 @@
  * The local demo works on made-up staff held for this tab only. The shared workspace reads its
  * lists from the server (`access-shared-source.ts`, through `SharedAccessContext`).
  */
-import { useContext, useMemo, useState, type ReactNode } from "react";
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { History, KeyRound, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 
@@ -59,6 +59,7 @@ import {
 } from "@/components/ward-management/ward-access-admin";
 import { wardAccessPlaces } from "@/components/ward-management/ward-access-places";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
+import { UNDO_WINDOW_TOAST_MS } from "@/components/ward-management/ward-operational-defaults";
 import { MINUTES_PER_DAY, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { useUnscopedWardFlow } from "@/components/ward-management/shell/ward-access";
@@ -75,6 +76,7 @@ import {
   demoStaffLabel,
   localDecide,
   localGrant,
+  localReopen,
   localRevoke,
   useLocalAccessAdmin,
 } from "@/components/ward-management/shell/ward-access-admin-store";
@@ -102,6 +104,11 @@ type AccessAdminSource = {
   readonly grant: (input: { actorId: string; access: WardAccess; expiresAt: Instant }) => Promise<StepUpResult>;
   readonly revoke: (id: string) => Promise<StepUpResult>;
   readonly decide: (id: string, decision: "approved" | "declined", expiresAt: Instant) => Promise<StepUpResult>;
+  /**
+   * Opens an answered request again, ending a role that the answer gave. Absent where the server has no
+   * reopen step (the shared workspace): then the result line offers no Undo.
+   */
+  readonly reopen?: (id: string) => Promise<StepUpResult>;
   /** Why the lists may be out of date (the server was not reached). */
   readonly problem?: string | null;
   /** True until the first read from the server comes back. */
@@ -150,20 +157,62 @@ function useLocalAdminSource(desk: WardAccess, now: Instant, places: AccessPlace
       grant: async (input) => localGrant(admin, { ...input, now, places }),
       revoke: async (id) => localRevoke(admin, id, now, places),
       decide: async (id, decision, expiresAt) => localDecide(admin, id, decision, { expiresAt, now, places }),
+      reopen: async (id) => localReopen(admin, id, { now, places }),
     };
   }, [memberships, requests, desk, now, places]);
 }
 
-/** One line saying what the last change did, read aloud. */
-function useResult(): [ReactNode, (message: string | null, done: string) => void] {
-  const [text, setText] = useState<string | null>(null);
-  const line = text ? (
+/**
+ * One line saying what the last change did, read aloud. A change that can be reversed carries an Undo
+ * for 5 minutes (D-421); pressing it runs `undo` and the line then says what was undone.
+ */
+function useResult(): [ReactNode, (message: string | null, done: string, undo?: UndoOffer) => void] {
+  const [shown, setShown] = useState<{ text: string; undo?: UndoOffer } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearTimer = () => {
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = null;
+  };
+  useEffect(() => clearTimer, []);
+  const line = shown ? (
     <p className={styles.result} role="status" data-testid="ward-access-result">
-      {text}
+      {shown.text}
+      {shown.undo ? (
+        <>
+          {" "}
+          <Button
+            size="sm"
+            variant="ghost"
+            data-testid="ward-access-undo"
+            onClick={() => {
+              const offer = shown.undo!;
+              clearTimer();
+              setShown({ text: shown.text });
+              void offer.run().then((refusal) => setShown({ text: refusal ?? offer.done }));
+            }}
+          >
+            Undo
+          </Button>
+        </>
+      ) : null}
     </p>
   ) : null;
-  return [line, (message, done) => setText(message ?? done)];
+  return [
+    line,
+    (message, done, undo) => {
+      clearTimer();
+      if (message !== null || !undo) {
+        setShown({ text: message ?? done });
+        return;
+      }
+      setShown({ text: done, undo });
+      timer.current = setTimeout(() => setShown({ text: done }), UNDO_WINDOW_TOAST_MS);
+    },
+  ];
 }
+
+/** What Undo does: runs the reversal (behind the same step-up) and says what it did. */
+type UndoOffer = { run: () => Promise<StepUpResult>; done: string };
 
 /**
  * Settings overhaul (Josh, 16 Nov 2026): a ward or ED desk asks for cover from Your desk. A desk that
@@ -212,7 +261,10 @@ function AccessAdminPanel() {
   const { guard, dialog } = useStepUp();
   const [result, say] = useResult();
 
-  const run = (action: () => Promise<StepUpResult>, done: string) => void guard(action).then((r) => say(r, done));
+  const run = (action: () => Promise<StepUpResult>, done: string, undo?: UndoOffer) =>
+    void guard(action).then((r) => say(r, done, undo));
+  const undoOf = (request: AccessRequest, undone: string): UndoOffer | undefined =>
+    source.reopen ? { run: () => guard(() => source.reopen!(request.id)), done: undone } : undefined;
   // Polish r2: the place's synthetic "(placeholder)" tag is left off; the footer says every record is synthetic.
   const place = (access: WardAccess) => accessPlaceLabel(access, units).replace(/ \(placeholder\)$/, "");
   const describe = (access: WardAccess) => `${ACCESS_ROLE_LABELS[access.role]}, ${place(access)}`;
@@ -260,19 +312,28 @@ function AccessAdminPanel() {
                     <Button
                       size="sm"
                       variant="sec"
-                      onClick={() =>
+                      onClick={() => {
+                        const who = source.label(request.actorId);
                         run(
                           () => source.decide(request.id, "approved", defaultEnd),
-                          `Given for ${plural(defaultDays, "day")}: ${describe(request.access)}.`,
-                        )
-                      }
+                          `Request from ${who} given for ${plural(defaultDays, "day")}: ${describe(request.access)}.`,
+                          undoOf(request, `Undone: request from ${who} is open again, and the role is ended.`),
+                        );
+                      }}
                     >
                       Give for {plural(defaultDays, "day")}
                     </Button>
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => run(() => source.decide(request.id, "declined", defaultEnd), "Request declined.")}
+                      onClick={() => {
+                        const who = source.label(request.actorId);
+                        run(
+                          () => source.decide(request.id, "declined", defaultEnd),
+                          `Request from ${who} declined.`,
+                          undoOf(request, `Undone: request from ${who} is open again.`),
+                        );
+                      }}
                     >
                       Decline
                     </Button>
