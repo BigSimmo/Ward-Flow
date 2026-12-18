@@ -589,7 +589,7 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     await clearToasts(page);
     await arrived.click();
     // FLOW-5 (Josh, 13 Dec 2026): arrival records straight away; Undo covers it, so no confirm dialog.
-    await expect(page.getByRole("alertdialog", { name: "Record arrival at the ward?" })).toHaveCount(0);
+    await expect(page.getByRole("alertdialog", { name: "Check in at the ward?" })).toHaveCount(0);
     // The arrival itself is the proof: its notice (with the Undo that replaces the confirm) appears.
     await expect(page.getByText(/Arrival at ward recorded for/)).toBeVisible();
     await expect(page.getByTestId("ward-officer-toast-undo")).toBeVisible();
@@ -622,7 +622,7 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     await openAllArrivals(page);
     await wardScreenAfterArrival.getByTestId(`ward-confirm-arrival-${movementId}`).click();
     // Walk-through WT-11: the ward checks the name and UMRN before the arrival is recorded.
-    await page.getByTestId("ward-arrival-identity").getByRole("button", { name: "Record arrival" }).click();
+    await page.getByTestId("ward-arrival-identity").getByRole("button", { name: "Record check-in" }).click();
     await expect(wardScreenAfterArrival.getByTestId(`ward-accepted-${movementId}`)).toHaveCount(0);
     await page.locator("#tabBtn-attn").click();
     await expect(wardScreenAfterArrival.getByTestId(`ward-pull-${movementId}`)).toHaveCount(0);

@@ -63,10 +63,10 @@ export const DESK_JOBS: readonly HowTo[] = [
   {
     id: "officer-arrived",
     topic: "Transport",
-    title: "Record arrival at the ward",
+    title: "Check in at the ward",
     keywords: "arrived delivered handed over drop off dropped destination officer job",
     answer:
-      "Open the job and press Mark arrived at ward (Record arrival in the job's row), then Record arrival to confirm. The message after it offers Undo until the time shown. The job moves to History, Arrived today, and the receiving ward then confirms the arrival.",
+      "Open the job and press Check in, then Record check-in to confirm. The message after it offers Undo until the time shown. The job moves to History, Arrived today, and the receiving ward then confirms the arrival.",
     desks: ["officer"],
     acts: ["PATIENT_ARRIVED"],
     go: "home",
@@ -80,14 +80,14 @@ export const DESK_JOBS: readonly HowTo[] = [
       {
         target: [
           { sel: '[data-testid^="ward-officer-arrive-"]' },
-          { sel: '[data-testid^="ward-officer-next-"]', text: "Record arrival" },
+          { sel: '[data-testid^="ward-officer-next-"]', text: "Check in" },
         ],
-        title: "Mark arrived at ward",
+        title: "Check in",
         body: "Shows once the patient is collected. If it is greyed, the reason is printed under it.",
       },
       {
-        target: confirmButton("Record arrival"),
-        title: "Record arrival",
+        target: confirmButton("Record check-in"),
+        title: "Record check-in",
         body: "BedChart names the patient and asks you to confirm. Not yet goes back without recording.",
       },
       {

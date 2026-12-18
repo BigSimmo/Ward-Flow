@@ -297,7 +297,7 @@ describe("the officer's last step reads Arrived at ward", () => {
     // Transport redesign (Josh, 1 Nov 2026): the one next step is pinned in the panel foot.
     const card = screen.getByTestId("ward-officer-detail");
     expect(within(card).queryByRole("button", { name: /Delivered/ })).not.toBeInTheDocument();
-    const button = within(card).getByRole("button", { name: "Mark arrived at ward" });
+    const button = within(card).getByRole("button", { name: "Check in" });
 
     await act(async () => fireEvent.click(button));
     // FLOW-5 (Josh, 13 Dec 2026): arrival records straight away; no confirm step.
@@ -319,7 +319,7 @@ describe("the officer's last step reads Arrived at ward", () => {
     const selectButton = screen.queryByTestId("ward-officer-select-WF-006");
     if (selectButton) fireEvent.click(selectButton);
     const card = screen.getByTestId("ward-officer-detail");
-    await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Mark arrived at ward" })));
+    await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Check in" })));
     expect(window.confirm).not.toHaveBeenCalled();
     expect(screen.queryByTestId("ward-officer-job-WF-006")).not.toBeInTheDocument();
   });

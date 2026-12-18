@@ -545,14 +545,14 @@ describe("ward screen incoming patient arrival confirmation", () => {
     // WF-014 is seeded at rph-adult-secure with stage: "moving" and transport collected
     const arrivalBtn = screen.getByTestId("ward-confirm-arrival-WF-014");
     expect(arrivalBtn).toBeInTheDocument();
-    expect(arrivalBtn).toHaveTextContent("Record arrival");
+    expect(arrivalBtn).toHaveTextContent("Check in");
     expect(arrivalBtn).not.toHaveAttribute("aria-disabled");
 
     fireEvent.click(arrivalBtn);
     // Walk-through WT-11: the name and UMRN are checked before the arrival is recorded.
     const check = screen.getByTestId("ward-arrival-identity");
     expect(within(check).getByTestId("ward-arrival-identity-check")).toHaveTextContent(/^Name.+UMRN.+Date of birth.+/);
-    fireEvent.click(within(check).getByRole("button", { name: "Record arrival" }));
+    fireEvent.click(within(check).getByRole("button", { name: "Record check-in" }));
 
     // After arrival, WF-014 closes and is no longer in the "Coming in" list
     expect(screen.queryByTestId("ward-confirm-arrival-WF-014")).not.toBeInTheDocument();
@@ -568,7 +568,7 @@ describe("ward screen incoming patient arrival confirmation", () => {
     );
     fireEvent.click(screen.getByTestId("ward-confirm-arrival-WF-014"));
     fireEvent.click(
-      within(screen.getByTestId("ward-arrival-identity")).getByRole("button", { name: "Record arrival" }),
+      within(screen.getByTestId("ward-arrival-identity")).getByRole("button", { name: "Record check-in" }),
     );
     expect(screen.queryByTestId("ward-confirm-arrival-WF-014")).not.toBeInTheDocument();
     const toast = screen.getByTestId("toast");

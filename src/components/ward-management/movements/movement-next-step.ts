@@ -64,7 +64,7 @@ export function movementNextStep(movement: Movement): MovementNextStep | null {
       return { label: "Arrival", owner: "Receiving ward", kind: "wait" };
     }
     case "moving":
-      return { label: "Record arrival", owner: "Receiving ward", kind: "wait" };
+      return { label: "Check in", owner: "Receiving ward", kind: "wait" };
     case "arrived":
       return null;
   }

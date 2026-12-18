@@ -87,7 +87,7 @@ it("sends the typed time of a paper arrival from the board's wristband check", (
   fireEvent.change(within(dialog).getByTestId("ward-board-arrival-identity-happened-at"), {
     target: { value: formatInstant(PAPER_TIME) },
   });
-  fireEvent.click(within(dialog).getByRole("button", { name: "Record arrival" }));
+  fireEvent.click(within(dialog).getByRole("button", { name: "Record check-in" }));
   const arrival = sent.find((event) => event.type === "PATIENT_ARRIVED");
   expect(arrival).toMatchObject({ type: "PATIENT_ARRIVED", now: NOW, happenedAt: PAPER_TIME });
 });
@@ -95,7 +95,7 @@ it("sends the typed time of a paper arrival from the board's wristband check", (
 it("records the board arrival now, with no late time offered, when no outage is recorded", () => {
   const dialog = openArrivalCheck(false);
   expect(within(dialog).queryByText(ENTERED_LATE_FIELD_LABEL)).not.toBeInTheDocument();
-  fireEvent.click(within(dialog).getByRole("button", { name: "Record arrival" }));
+  fireEvent.click(within(dialog).getByRole("button", { name: "Record check-in" }));
   const arrival = sent.find((event) => event.type === "PATIENT_ARRIVED");
   expect(arrival).toBeDefined();
   expect(arrival).not.toHaveProperty("happenedAt");
@@ -164,7 +164,7 @@ it.each([
 
   const dialog = within(screen.getByTestId(dialogId));
   expect(dialog.getByText("Fit to travel not recorded")).toBeInTheDocument();
-  const confirm = () => dialog.getByRole("button", { name: "Record arrival, record reason" });
+  const confirm = () => dialog.getByRole("button", { name: "Record check-in, record reason" });
   expect(confirm()).toHaveAttribute("aria-disabled", "true");
   fireEvent.change(dialog.getByRole("combobox", { name: "Reason" }), {
     target: { value: "treating_team_confirmed" },

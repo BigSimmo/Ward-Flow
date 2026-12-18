@@ -104,7 +104,7 @@ const ANSWER_MARKER_TICK = CLINICAL_VALUES.bedMarkerTick.value; // D-438: the 85
 const WARD_ACTION_REJECTION_LABELS: Record<string, string> = {
   ACCEPT_IN_PRINCIPLE: "Accept",
   PULL_PATIENT: "Pull the bed",
-  PATIENT_ARRIVED: "Record arrival",
+  PATIENT_ARRIVED: "Check-in",
 };
 
 // Owner, 26 Sept 2026: the patient's name, not the WF journey number.

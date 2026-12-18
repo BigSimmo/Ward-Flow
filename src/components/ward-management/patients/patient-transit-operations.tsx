@@ -1251,7 +1251,7 @@ export function PatientTransitOperations({
                 <TransportExceptionDialog
                   open={arrivalDialog === "exception"}
                   who={identity}
-                  action="Record arrival"
+                  action="Record check-in"
                   gaps={arrivalGaps(movement)}
                   onClose={() => setArrivalDialog(null)}
                   enteredLate

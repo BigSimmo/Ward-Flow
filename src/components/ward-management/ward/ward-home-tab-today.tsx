@@ -60,7 +60,7 @@ export function tileShortNote(
 ): string {
   const { hold, delivered, awayAtEd, leaving, note } = state;
   if (hold) return hold.short;
-  if (delivered) return "Record arrival";
+  if (delivered) return "Check in";
   if (awayAtEd) return `At ED ${bed.awayAtEdHours} h`;
   if (bed.blockReason) return "Held up";
   if (bed.pastDate) return "Past date";

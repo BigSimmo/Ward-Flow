@@ -46,7 +46,7 @@ describe("referral answers and arrivals leave an audit row", () => {
     expect(classifyAuditEvent({ type: "PATIENT_ARRIVED" } as WardFlowEvent)).toBe("arrival");
     expect(categoryLabels["referral-answer"]).toBe("Referral answer");
     expect(categoryLabels.arrival).toBe("Arrival");
-    expect(actionLabels.PATIENT_ARRIVED).toBe("Record arrival");
+    expect(actionLabels.PATIENT_ARRIVED).toBe("Checked in at ward");
   });
 
   it("a ward's decline of a journey writes one accepted row, and the weekly count matches it", () => {

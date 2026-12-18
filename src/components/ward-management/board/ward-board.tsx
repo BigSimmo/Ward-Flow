@@ -1549,7 +1549,7 @@ export function WardBoard({
       <TransportExceptionDialog
         open={arriveCheck !== null}
         who={arriveCheck?.who ?? "this patient"}
-        action="Record arrival"
+        action="Record check-in"
         gaps={(() => {
           const movement = arriveCheck && movements.find((candidate) => candidate.id === arriveCheck.movementId);
           return movement ? arrivalGaps(movement) : [];

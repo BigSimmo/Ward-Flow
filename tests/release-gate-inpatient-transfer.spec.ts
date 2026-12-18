@@ -391,7 +391,7 @@ test("Inpatient transfer: a stay on one ward is referred, accepted and held at a
     await button.click();
     // FLOW-5 (Josh, 13 Dec 2026): arrival records straight away; Undo covers it, so no confirm dialog.
     if (stage === "arrive")
-      await expect(page.getByRole("alertdialog", { name: "Record arrival at the ward?" })).toHaveCount(0);
+      await expect(page.getByRole("alertdialog", { name: "Check in at the ward?" })).toHaveCount(0);
     // Collected warns and asks for a recorded reason when Form 4A or fit to travel is missing.
     if (stage === "collect") {
       const check = page.getByTestId("ward-officer-collect-check");
@@ -416,7 +416,7 @@ test("Inpatient transfer: a stay on one ward is referred, accepted and held at a
   await expectAccessible(page, testInfo, "receiving ward arrivals with the delivered transfer");
   await receivingScreen.getByTestId(`ward-confirm-arrival-${movementId}`).click();
   // Walk-through WT-11: the ward checks the name and UMRN before the arrival is recorded.
-  await page.getByTestId("ward-arrival-identity").getByRole("button", { name: "Record arrival" }).click();
+  await page.getByTestId("ward-arrival-identity").getByRole("button", { name: "Record check-in" }).click();
   await expect(receivingScreen.getByTestId(`ward-accepted-${movementId}`)).toHaveCount(0);
   await openWardHome(page);
   await expect.poll(() => wardFigure(page, "occupied")).toBe(receivingOccupiedBefore + 1);

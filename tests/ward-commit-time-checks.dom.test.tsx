@@ -388,7 +388,7 @@ describe("confirming an arrival is checked when it is saved (M2)", () => {
       at: NOW_ANCHOR,
     });
     const before = worldOf(server);
-    await save(within(check).getByRole("button", { name: "Record arrival" }));
+    await save(within(check).getByRole("button", { name: "Record check-in" }));
 
     await waitFor(() => expect(server.sent).toHaveLength(1));
     const said = await notRecordedSaid();
