@@ -130,6 +130,9 @@ export const UNDO_STEP_ACTIONS = {
     "SET_DISCHARGE_BARRIER",
     "UPDATE_EXPECTED_DISCHARGE",
     "RECORD_RESTRICTIVE_PRACTICE_START",
+    // Friction item 180 (Josh, 18 Dec 2026): a weekend discharge "Mark reviewed" tick comes back from
+    // its toast, filed against its own stay. The tick and its history stay: the Undo restores the stay.
+    "MARK_WEEKEND_DISCHARGE_REVIEWED",
   ],
   UNDO_RELEASE_STEP: [
     "RELEASE_PULL",
@@ -163,6 +166,7 @@ export const STAY_STEP_KIND: Readonly<Record<string, string>> = {
   SET_DISCHARGE_BARRIER: "hold-up",
   UPDATE_EXPECTED_DISCHARGE: "discharge-date",
   RECORD_RESTRICTIVE_PRACTICE_START: "seclusion-start",
+  MARK_WEEKEND_DISCHARGE_REVIEWED: "weekend-review",
 };
 const STAY_STEP_KINDS: readonly string[] = [...new Set(Object.values(STAY_STEP_KIND))];
 /** Steps filed against the patient record they change; see `stepUndoSubjectId` (archived D-14 allowlisted). */

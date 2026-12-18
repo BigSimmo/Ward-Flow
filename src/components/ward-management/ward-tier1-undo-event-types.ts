@@ -26,7 +26,7 @@ type UndoBedStepEvent = {
   bedNumber?: number;
   /** A stay-level step (leave start, hold-up, discharge date, seclusion start): the stay and the kind (`STAY_STEP_KIND`). */
   admissionId?: string;
-  stayStep?: "leave-start" | "hold-up" | "discharge-date" | "seclusion-start";
+  stayStep?: "leave-start" | "hold-up" | "discharge-date" | "seclusion-start" | "weekend-review";
 };
 
 /**

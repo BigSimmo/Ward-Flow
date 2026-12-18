@@ -172,4 +172,27 @@ describe("MARK_WEEKEND_DISCHARGE_REVIEWED", () => {
     expect(after.rejections.length).toBe(before.rejections.length + 1);
     expect(after.admissions).toEqual(before.admissions);
   });
+
+  it("takes the tick back inside the Undo window, and only that stay (item 180)", () => {
+    const before = seedWardFlowState();
+    const admission = stayOf(before);
+    const done = mark(before, {});
+    const undo = {
+      type: "UNDO_BED_STEP",
+      role: "ward",
+      now: NOW_ANCHOR + 6,
+      actingUnitId: admission.unitId,
+      admissionId: admission.id,
+      stayStep: "weekend-review",
+    } as WardFlowEvent;
+    const undone = wardFlowReducer(done, undo);
+    expect(undone.rejections).toHaveLength(before.rejections.length);
+    expect(undone.admissions.find((candidate) => candidate.id === admission.id)?.weekendDischargeReviews ?? []).toEqual(
+      before.admissions.find((candidate) => candidate.id === admission.id)?.weekendDischargeReviews ?? [],
+    );
+    // Late: past the 5 minute window it is refused and the tick stays.
+    const late = wardFlowReducer(done, { ...undo, now: NOW_ANCHOR + 5 + 6 } as WardFlowEvent);
+    expect(late.rejections.length).toBe(done.rejections.length + 1);
+    expect(late.admissions.find((candidate) => candidate.id === admission.id)?.weekendDischargeReviews).toHaveLength(1);
+  });
 });
