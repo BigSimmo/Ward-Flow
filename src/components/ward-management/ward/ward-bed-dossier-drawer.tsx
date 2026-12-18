@@ -998,7 +998,10 @@ export function WardBedDossierDrawer({
         // someone here); Review current referrals is a quiet link on the left.
         <div className={styles.bandActions}>
           <div className={styles.bandSplit}>
-            <Link className={buttonClass({ variant: "ghost", className: styles.bandLink })} href="/bedchart/referrals">
+            <Link
+              className={buttonClass({ variant: "sec", size: "md", className: styles.bandLink })}
+              href="/bedchart/referrals"
+            >
               Review current referrals
             </Link>
             {isPreparing && onMarkReady ? (
@@ -1070,7 +1073,10 @@ export function WardBedDossierDrawer({
                 Place someone here
               </Button>
             ) : null}
-            <Link className={buttonClass({ variant: "ghost", className: styles.bandLink })} href="/bedchart/referrals">
+            <Link
+              className={buttonClass({ variant: "sec", size: "md", className: styles.bandLink })}
+              href="/bedchart/referrals"
+            >
               Review current referrals
             </Link>
           </div>

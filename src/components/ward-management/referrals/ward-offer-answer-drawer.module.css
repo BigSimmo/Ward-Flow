@@ -2,4 +2,6 @@
    in whole words (the kit drawer's 30rem squeezed them letter by letter). */
 .panel.panel {
   width: min(100%, var(--wf-sheet-lg));
+  /* The kit sheet caps a right drawer at the medium width; this one is the large size. */
+  max-width: min(100%, var(--wf-sheet-lg));
 }

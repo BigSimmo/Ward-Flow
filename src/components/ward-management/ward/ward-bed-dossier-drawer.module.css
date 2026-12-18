@@ -1253,8 +1253,9 @@
   min-width: 0;
 }
 
+/* Item 189 (mock-up): Review current referrals is the kit secondary button, no longer a bare link. */
 .bandLink.bandLink {
-  color: var(--wf-ink-2);
+  flex: none;
 }
 
 /* A quiet text button that opens a folded choice. */
@@ -1369,6 +1370,10 @@ html .phoneBody > .cardInner {
 }
 
 .underStatusMain > :first-child {
+  flex: 1 1 12rem;
+}
+
+.underStatusMain > .bandLink {
   flex: 1 1 12rem;
 }
 

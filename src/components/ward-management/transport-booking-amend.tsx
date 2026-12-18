@@ -67,7 +67,7 @@ export function TransportBookingAmend({
           })
         }
       >
-        Change provider, CAD number or ETA
+        Change booking
       </Button>
     );
   }
