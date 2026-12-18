@@ -222,6 +222,10 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     await newPatient.getByLabel("Suburb", { exact: true }).fill("Albany");
     await newPatient.getByRole("button", { name: "Add and use for this referral" }).click();
     await expect(sheet).toContainText("Communityfield, Synthetic");
+    await sheet
+      .getByRole("button", { name: "Change age band" })
+      .click({ timeout: 500 })
+      .catch(() => undefined);
     await sheet.getByLabel("Age band", { exact: true }).selectOption("Adult");
     // RF1 (3 Nov 2026): Albany points to one country team, so no region is suggested and the region
     // field shows. Once a region is chosen the card offers the whole catchment as one suggestion.

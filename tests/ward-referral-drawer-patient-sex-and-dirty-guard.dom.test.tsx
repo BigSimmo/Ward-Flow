@@ -16,6 +16,13 @@ import {
 } from "@/components/ward-management/ward-session-drafts";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
+/** The age band worked out from a date of birth shows as text with Change; open it to reach the select. */
+function openAgeBand() {
+  const change = screen.queryByRole("button", { name: "Change age band" });
+  if (change) fireEvent.click(change);
+  return screen.getByLabelText("Age band");
+}
+
 vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }: { children: ReactNode; href: string }) => (
     <a href={href} {...rest}>
@@ -126,7 +133,7 @@ describe("Task 2 — Referral drawer patient sex retention, dirty guards, and se
 
     // 3. Choose Adult in the Age band select and advance to Wards (Step 4): legend must show "Adult · open ·",
     // not "Not recorded", and ward rows must display site codes rather than raw unitId slugs (e.g., rph-adult-secure).
-    fireEvent.change(screen.getByLabelText(/Age band/), { target: { value: "Adult" } });
+    fireEvent.change(openAgeBand(), { target: { value: "Adult" } });
     // A9-10 (Q2 ruling): bed security starts unanswered for a person with none recorded, so choose it.
     fireEvent.click(
       within(screen.getByRole("group", { name: "Referral sections" })).getByRole("button", {

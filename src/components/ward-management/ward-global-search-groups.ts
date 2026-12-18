@@ -175,11 +175,16 @@ export function smartSearchGroups(
     });
   }
 
-  if (smartResults.movements.length > 0) {
+  // Item 151: a person already listed under People is not listed again as a movement row.
+  const movementsNotInPeople = smartResults.movements.filter((m) => {
+    const umrn = resolveSubjectPatient(m, lookup).umrn;
+    return !smartResults.people.some((p) => p.umrn === umrn);
+  });
+  if (movementsNotInPeople.length > 0) {
     g.push({
       key: "movements",
       heading: "Movements",
-      items: smartResults.movements.map((m) => {
+      items: movementsNotInPeople.map((m) => {
         const dest = destinationUnit(m, units);
         const subject = resolveSubjectPatient(m, lookup);
         // Owner, 26 Sept 2026: the patient's name, not the WF journey number.
