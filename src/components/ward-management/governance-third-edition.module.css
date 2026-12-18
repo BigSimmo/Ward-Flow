@@ -16,6 +16,8 @@
 
 .governanceRoute {
   --wf-page-canvas: var(--wf-canvas);
+  /* Item 20: fills the canvas to the foot, as the coordinator screen does, so no band shows below. */
+  min-height: 100%;
   background: var(--wf-canvas);
 }
 

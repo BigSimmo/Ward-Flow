@@ -1160,9 +1160,7 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
                     </span>
                   </div>
                   {entries.length === 0 ? (
-                    <p className={styles.emptyNote} data-testid="ward-out-of-area-empty">
-                      {outOfAreaEmptyLine(notBanded)}
-                    </p>
+                    <EmptyState testId="ward-out-of-area-empty" title={outOfAreaEmptyLine(notBanded)} />
                   ) : (
                     <WardTable
                       className={cx(tableClasses.table, styles.table)}
