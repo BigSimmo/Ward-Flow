@@ -38,7 +38,6 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { WardScreen } from "@/components/ward-management/ward/ward-screen";
 
 import { FIXTURE_HISTORY } from "./helpers/ward-referral-history";
-import { wardAdmissions } from "@/components/ward-management/ward-admissions-seed";
 import { GENERAL_OBSERVATION } from "../src/components/ward-management/ward-observation";
 import { GLOSSARY } from "@/components/ward-management/help/ward-help-content";
 import { SETTINGS_SEARCH_ENTRIES } from "@/components/ward-management/settings/settings-search-index";

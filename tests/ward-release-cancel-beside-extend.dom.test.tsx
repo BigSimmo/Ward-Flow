@@ -43,7 +43,7 @@ function renderControls(dispatch: (event: unknown) => unknown) {
 
 describe("Release bed beside Extend pull", () => {
   it("offers Release bed (no transport booked, so no Cancel transport) and records on one chip tap", () => {
-    const dispatch = vi.fn((_event: unknown) => ({ status: "accepted" }));
+    const dispatch = vi.fn((...args: unknown[]) => ({ status: "accepted", args }));
     renderControls(dispatch);
     expect(screen.queryByRole("button", { name: "Cancel transport" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Release bed" }));
