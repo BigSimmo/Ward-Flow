@@ -262,17 +262,14 @@ describe("WardGlobalSearch", () => {
     expect(screen.getByTestId("ward-global-search-intent")).toHaveTextContent("Movements");
   });
 
-  it("finds the open movement from the linked patient's display name and lists People first", () => {
+  it("finds the linked patient by display name, lists People first and the person once", () => {
     renderSearch();
     fireEvent.change(screen.getByTestId("ward-global-search-input"), { target: { value: movementNameQuery } });
 
-    const row = screen.getByTestId(`ward-global-search-result-movement-${targetMovement.id}`);
-    expect(row).toHaveTextContent("Movement");
     expect(screen.getByTestId("ward-global-search-intent")).toHaveTextContent("People");
-
-    const people = screen.getByTestId("ward-global-search-group-people");
-    const movements = screen.getByTestId("ward-global-search-group-movements");
-    expect(people.compareDocumentPosition(movements) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByTestId("ward-global-search-group-people")).toBeInTheDocument();
+    // Item 151: a person already under People is not listed again as their open movement.
+    expect(screen.queryByTestId(`ward-global-search-result-movement-${targetMovement.id}`)).not.toBeInTheDocument();
   });
 
   it("shows the score refusal and no result links", () => {

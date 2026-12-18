@@ -181,7 +181,7 @@ import { MeetingActionsDue } from "@/components/ward-management/bed-meeting/meet
 import { useCanOpenHref, useIsDatesOnlyStay } from "@/components/ward-management/shell/ward-access";
 import { useWardFeatureFlag } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { Dialog, PhoneSheet, StateLine, cx, folderTabClasses, requestConfirm, useIsPhone } from "@/components/wf";
-import { useSheetRestore } from "@/components/wf/sheet-restore";
+import { useSheetRestore } from "@/components/wf";
 import type { ClearanceDraft } from "./patient-clearance-dialog";
 import { isOnOrder } from "../ward-stay-legal";
 import { TIER_NOT_RECORDED } from "../ward-priority";
