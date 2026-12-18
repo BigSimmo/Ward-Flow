@@ -34,7 +34,7 @@ import type {
 } from "./ward-flow-reducer";
 import { reduceRecordedLegalEvent } from "./ward-flow-record-legal-events";
 import { reduceRecordedStayEvent } from "./ward-flow-record-stay-events";
-import { reduceArrivalModeEvent, reduceCrewTimesEvent } from "./ward-crew-handover";
+import { reduceArrivalModeEvent, reduceCrewTimesEvent, reduceReferredByEvent } from "./ward-crew-handover";
 import { movementPatientIdentityMatchesRecord } from "./ward-patient-resolver";
 import { communityTeamSlug } from "@/components/ward-management/community/community-derivations";
 import {
@@ -108,7 +108,8 @@ export type RecordedFactEvent = Extract<
       | "RECORD_CLINICAL_CONTACT"
       | "RECORD_SUPPORT_NOTIFICATION"
       | "RECORD_CREW_TIMES"
-      | "RECORD_ARRIVAL_MODE";
+      | "RECORD_ARRIVAL_MODE"
+      | "RECORD_REFERRED_BY";
   }
 >;
 
@@ -1389,6 +1390,9 @@ export function reduceRecordedFactEvent(
     // D-141: "Brought by: Police / Ambulance" on an ED arrival, declared beside the crew times.
     case "RECORD_ARRIVAL_MODE":
       return reduceArrivalModeEvent(state, event, helpers);
+    // Item 116: "Referred by", beside "Brought by".
+    case "RECORD_REFERRED_BY":
+      return reduceReferredByEvent(state, event, helpers);
   }
   return state;
 }

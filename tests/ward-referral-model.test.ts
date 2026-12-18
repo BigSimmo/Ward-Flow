@@ -469,6 +469,8 @@ describe("front-door contract — an ED may close to all admissions, never refus
     RECORD_CREW_TIMES: false,
     // D-141: marking who brought the person in. Refuses nobody.
     RECORD_ARRIVAL_MODE: false,
+    // Item 116: who referred the person. A fixed choice, never a refusal.
+    RECORD_REFERRED_BY: false,
     // RB3, item 19: the department recording that a patient no longer needs a bed search (going
     // home, or needing community follow-up instead). Not a refusal by a RECEIVING unit — no unit
     // is declining a placement, the department is stating its own disposition of the patient, the
@@ -586,6 +588,8 @@ describe("front-door contract — an ED may close to all admissions, never refus
     // refusal of a named referral or placement.
     MARK_CANCELLED_MOVE_CHECK: false,
     RECORD_ACCEPTANCE_CONDITION: false,
+    // Item 119: the ward's expected bed time on its own acceptance. Never a refusal.
+    RECORD_EXPECTED_BED_TIME: false,
     MARK_ACCEPTANCE_CONDITION_MET: false,
     RECORD_RESTRICTION_REVIEW: false,
     MARK_CLOSURE_TRANSITION_ITEM: false,

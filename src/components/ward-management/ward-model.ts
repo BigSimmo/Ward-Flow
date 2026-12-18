@@ -67,6 +67,7 @@ import type {
   ReferralPurpose,
   ReferralSource,
   ReferralSuburb,
+  ReferredByKind,
 } from "@/components/ward-management/ward-model-referral-parts";
 import type { WardRestrictivePractice } from "@/components/ward-management/restrictive-practice/ward-restrictive-practice";
 import type {
@@ -989,6 +990,18 @@ export type Movement = MovementBase & {
   /** Closing the loop D1 and D2: a cancelled move's checklist marks; the accepting ward's conditions (display only). */
   cancellationChecks?: LoopChecks.CancelledMoveCheck[];
   acceptanceConditions?: LoopChecks.AcceptanceCondition[];
+  /**
+   * Item 119 (Josh, 14 Dec 2026 review): the accepting ward's own "Bed from about 2 pm", recorded by
+   * the ward and never worked out. Belongs to the acceptance it was said on (`unitId`, `acceptedAt`);
+   * a withdrawn or replaced acceptance carries none. Read through `currentExpectedBedTime`.
+   */
+  expectedBedTime?: LoopChecks.ExpectedBedTime;
+  /**
+   * Item 116 (Josh, 14 Dec 2026 review): who referred this person (Police, GP, Prison, Court, Self or
+   * family, Other service), beside "Brought by". Optional; absent means nobody recorded it. A ward
+   * desk's copy never carries it (`ward-access-scope.ts`).
+   */
+  referredBy?: ReferredByKind;
   /**
    * WHEN THE COORDINATOR PLANS THE MOVE TO HAPPEN (owner, 26 Sept 2026: "go ahead with your
    * recommendations" — the 48-hour horizon shows demo moves spread across the window rather than

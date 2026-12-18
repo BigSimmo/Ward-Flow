@@ -151,6 +151,7 @@ const PullAcceptedReferral = dynamic(
   },
 );
 import a from "./referral-board.module.css";
+import { ReferredByCountLine } from "./referred-by-counts";
 import p from "./referral-board-phone.module.css";
 import { edSingleColumn, useEdDeskReferrals } from "./referral-ed-desk";
 import { ReferralEdRaisedSection } from "./referral-ed-raised-section";
@@ -1215,6 +1216,8 @@ export function ReferralBoard({
                     }
                   />
                 )}
+                {/* Item 116: where the people waiting in ED were referred from, counted without names. */}
+                {wardDesk ? null : <ReferredByCountLine movements={movements} />}
                 {wardEmpty && wardRowCount === 0 ? (
                   <WardDeskEmptyQueue wardName={ownWardName} movements={movements} />
                 ) : null}

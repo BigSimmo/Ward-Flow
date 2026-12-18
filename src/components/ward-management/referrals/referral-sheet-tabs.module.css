@@ -57,3 +57,8 @@
   color: var(--wf-ink-3);
   font-feature-settings: "tnum" 1;
 }
+/* Item 111: "Opened 10:42" beside the ward that opened it. Quiet grey, tabular time. */
+.sentPlace .sentOpened {
+  color: var(--wf-ink-2);
+  font-feature-settings: "tnum" 1;
+}

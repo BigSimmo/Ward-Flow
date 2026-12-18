@@ -6,6 +6,8 @@
 // tick marks the end of the tier's window. The drawer head carries the pager; it replaced the panel's footer row (Summary, Next)
 // with one compact row under the header: previous and next with "n of N", then Summary and Patient.
 
+import { ReferralOpenedLine } from "./referral-no-reply-flag";
+import workedOn from "./referral-worked-on.module.css";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { Referral } from "@/components/ward-management/ward-model";
 import { referralClocks } from "@/components/ward-management/ward-referrals";
@@ -92,6 +94,13 @@ export function LiveDecisionClock({ referral, now }: { referral: Referral; now: 
           title and the Timeline tab. */}
       {/* Smart features idea 3: who has this in hand. A courtesy note; the clock keeps running. */}
       <ReferralWorkedOn referral={referral} />
+      {/* Item 111: the quiet receipt, "Opened by the ward 10:42". */}
+      <ReferralOpenedLine
+        referral={referral}
+        now={now}
+        className={workedOn.note}
+        testId={`ward-referral-clock-opened-${referral.id}`}
+      />
     </div>
   );
 }

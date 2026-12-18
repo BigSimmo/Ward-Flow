@@ -14,7 +14,7 @@ import {
 import type { WardRaise } from "@/components/ward-management/ward-flow-raise";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
-import { EdBroughtBy } from "./ed-brought-by";
+import { EdBroughtBy, EdReferredBy } from "./ed-brought-by";
 import { EdTimeBox } from "./ed-referral-choices";
 import edStyles from "./ed.module.css";
 import styles from "./ed-crew-times.module.css";
@@ -143,6 +143,8 @@ export function EdArrivalCrew({ movement, now, raise }: { movement: Movement; no
   return (
     <>
       {canMarkBroughtBy(movement) ? <EdBroughtBy movement={movement} raise={raise} /> : null}
+      {/* Item 116: who referred them, beside how they came. */}
+      {canMarkBroughtBy(movement) ? <EdReferredBy movement={movement} raise={raise} /> : null}
       <EdCrewTimes movement={movement} now={now} raise={raise} />
     </>
   );

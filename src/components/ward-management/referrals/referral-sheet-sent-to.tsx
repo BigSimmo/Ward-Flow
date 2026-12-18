@@ -63,7 +63,6 @@ function answer(addressing: ReferralAddressing, units: readonly Unit[]): { word:
 
 function whenLine(addressing: ReferralAddressing, referral: Referral, now: Instant): string {
   const parts = [`Asked ${formatInstantWithDay(addressing.referredAt ?? referral.raisedAt, now)}`];
-  if (addressing.openedAt !== undefined) parts.push(`opened ${formatInstantWithDay(addressing.openedAt, now)}`);
   if (addressing.waitlistedAt !== undefined && addressing.state === "queued")
     parts.push(`waitlisted ${formatInstantWithDay(addressing.waitlistedAt, now)}`);
   if (addressing.withdrawnAt !== undefined)
@@ -94,6 +93,12 @@ export function ReferralSentTo({ referral, units, now }: { referral: Referral; u
                 <div className={s.sentPlace}>
                   <b>{placeName(addressing, units)}</b>
                   <span>{placeKind(addressing)}</span>
+                  {/* Item 111: the ward's own first opening, beside that ward. Quiet grey, no name. */}
+                  {addressing.openedAt !== undefined ? (
+                    <span className={s.sentOpened} data-testid={`ward-referral-sent-to-opened-${index}`}>
+                      Opened {formatInstantWithDay(addressing.openedAt, now)}
+                    </span>
+                  ) : null}
                 </div>
                 <Badge tone={result.tone} size="sm">
                   {result.word}

@@ -3,6 +3,8 @@
 // The ED screen's wider-screen board row: one row of the full board table, read-only, with one Next
 // button and every edit in the person sheet. Split out of `ed-screen.tsx` unchanged (fix list 2.5
 // and 9.6, 15 Oct 2026).
+import { currentExpectedBedTime } from "@/components/ward-management/loop-checks/ward-loop-checks";
+import { expectedBedTimeLine } from "@/components/ward-management/loop-checks/ward-loop-checks-view";
 import { holdLiveRowPress } from "../ward-live-row-press";
 import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-management/ward-shared-figures";
 import type { ReactNode } from "react";
@@ -155,6 +157,7 @@ export function renderEdBoardTableRow(
   // Change 2 (D-77): the Referral column says where the referral stands, the ward on line one and
   // one plain line under it. The bed hold's time left moved here from the chip under the name.
   const referral = edRowReferralStatus(row, ctx);
+  const expectedBed = currentExpectedBedTime(movement);
   const destinationCell = (
     <>
       <span
@@ -173,6 +176,12 @@ export function renderEdBoardTableRow(
               <StatusGlyph tone="warning" size={8} />
             ) : null}{" "}
             {referral.line}
+          </span>
+        ) : null}
+        {/* Item 119: the ward's own "Bed from about", as it said it. Quiet, never coloured. */}
+        {expectedBed ? (
+          <span className={styles.a2ReferralLine} data-testid={`ward-ed-expected-bed-row-${movement.id}`}>
+            {expectedBedTimeLine(expectedBed, ctx.now)}
           </span>
         ) : null}
       </span>

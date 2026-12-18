@@ -19,6 +19,8 @@ import {
   cancelledMoveCheck,
   cancelledMoveStillHoldsBed,
   currentAcceptanceConditions,
+  currentExpectedBedTime,
+  expectedBedTimeChoices,
   isCancelledMove,
   type AcceptanceConditionAgreedWith,
   type AcceptanceConditionKind,
@@ -29,7 +31,9 @@ import {
   ACCEPTANCE_CONDITION_LABELS,
   CANCELLED_MOVE_CHECK_LABELS,
   CANCELLED_MOVE_MARK_LABELS,
+  aboutClock,
   acceptanceConditionsHeadline,
+  expectedBedTimeLine,
 } from "./ward-loop-checks-view";
 import styles from "./loop-checks.module.css";
 
@@ -208,6 +212,7 @@ export function AcceptanceConditionsPanel({ movement, now }: { movement: Movemen
         <StatusGlyph tone={outstanding > 0 ? "warning" : headline ? "success" : "neutral"} size={8} />
         {headline ?? "Accepted with no conditions recorded"}
       </h3>
+      <ExpectedBedTimeRow movement={movement} now={now} actor={actor} />
       {conditions.length > 0 ? (
         <ul className={styles.list}>
           {conditions.map((condition) => (
@@ -343,5 +348,80 @@ export function AcceptanceConditionsPanel({ movement, now }: { movement: Movemen
         </div>
       ) : null}
     </section>
+  );
+}
+
+/**
+ * Item 119 (Josh, 14 Dec 2026 review): one optional "Bed from about 2 pm" on the acceptance, in the
+ * conditions area. Said by the ward, never worked out; the line never changes colour when it passes.
+ */
+function ExpectedBedTimeRow({
+  movement,
+  now,
+  actor,
+}: {
+  movement: Movement;
+  now: Instant;
+  actor: ReturnType<typeof useMoveActor>;
+}) {
+  const raise = useWardRaise(actor?.role ?? "coordinator");
+  const save = useWardFormSave(`expected-bed-time:${movement.id}`);
+  const [choice, setChoice] = useState("");
+  const said = currentExpectedBedTime(movement);
+  const choices = expectedBedTimeChoices(now);
+  return (
+    <div className={styles.expected} data-testid="acceptance-expected-bed-time">
+      {said ? (
+        <p className={styles.line} data-testid="acceptance-expected-bed-time-line">
+          {expectedBedTimeLine(said, now)}
+        </p>
+      ) : null}
+      {actor ? (
+        <div className={styles.form}>
+          <Field label={said ? "Change bed from about" : "Bed from about (optional)"}>
+            <Select
+              disabled={save.pending}
+              value={choice}
+              onChange={(event) => setChoice(event.target.value)}
+              data-testid="acceptance-expected-bed-time-choice"
+            >
+              <option value="">Choose a time</option>
+              {choices.map((at) => (
+                <option key={at} value={String(at)}>
+                  {aboutClock(at, now)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <span className={styles.actions}>
+            <Button
+              size="sm"
+              variant="sec"
+              aria-disabled={choice === "" || save.pending ? "true" : undefined}
+              data-testid="acceptance-expected-bed-time-save"
+              onClick={() => {
+                if (choice === "" || save.pending) return;
+                save.submit(
+                  () =>
+                    raise("RECORD_EXPECTED_BED_TIME", {
+                      movementId: movement.id,
+                      ...(actor.actingUnitId ? { actingUnitId: actor.actingUnitId } : {}),
+                      at: Number(choice),
+                    }),
+                  () => setChoice(""),
+                );
+              }}
+            >
+              Save time
+            </Button>
+          </span>
+        </div>
+      ) : null}
+      {save.error ? (
+        <p className={styles.line} role="alert">
+          {save.error}
+        </p>
+      ) : null}
+    </div>
   );
 }

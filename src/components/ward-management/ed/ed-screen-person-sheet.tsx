@@ -3,6 +3,9 @@
 // A board row's person sheet: the bottom sheet on a phone and the side sheet on wider screens,
 // where every edit to the row happens. Split out of `ed-screen.tsx` unchanged (fix list 2.5 and
 // 9.6, 15 Oct 2026).
+import { currentExpectedBedTime } from "@/components/ward-management/loop-checks/ward-loop-checks";
+import { expectedBedTimeLine } from "@/components/ward-management/loop-checks/ward-loop-checks-view";
+import { REFERRED_BY_LABELS } from "@/components/ward-management/ward-model";
 import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import { useEffect, useState, type ReactNode } from "react";
 import { Check } from "lucide-react";
@@ -63,6 +66,7 @@ export function renderEdPersonSheet(
   const { patientExtras, formControl, clearedControl, reviewControl, destinationContent, referralLink } = controls;
   // Change 2 (D-77): where the referral stands replaces the Destination line while one is under way.
   const referral = edRowReferralStatus(row, ctx);
+  const expectedBed = currentExpectedBedTime(movement);
   const wardsAsked = edWardsAskedLine(movement, {
     now,
     unitName: (unitId) => ctx.units.find((unit) => unit.id === unitId)?.name,
@@ -173,6 +177,12 @@ export function renderEdPersonSheet(
               {wardsAsked}
             </p>
           ) : null}
+          {/* Item 119: the ward's own "Bed from about", as it said it. Quiet, never coloured. */}
+          {expectedBed ? (
+            <p className={styles.referralAsked} data-testid={`ward-ed-sheet-expected-bed-${movement.id}`}>
+              {expectedBedTimeLine(expectedBed, now)}
+            </p>
+          ) : null}
           {referralLink}
         </section>
       ) : null}
@@ -234,6 +244,13 @@ export function renderEdPersonSheet(
             ) : null}
           </dd>
         </div>
+        {/* Item 116: who referred them. A ward desk's copy never carries it. */}
+        {movement.referredBy ? (
+          <div>
+            <dt>Referred by</dt>
+            <dd data-testid={`ward-ed-sheet-referred-by-${movement.id}`}>{REFERRED_BY_LABELS[movement.referredBy]}</dd>
+          </div>
+        ) : null}
       </dl>
       {subFormOpen ? (
         <div className={styles.phoneSheetForm}>

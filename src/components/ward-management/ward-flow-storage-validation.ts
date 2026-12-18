@@ -78,6 +78,7 @@ import {
   type DischargeCriteriaRecord,
 } from "./ward-discharge-criteria";
 import { TYPED_TEXT_NOT_KEPT } from "./ward-flow-demo-storage-constants";
+import { REFERRED_BY_KINDS } from "./ward-model-referral-parts";
 import { REPATRIATION_MODES } from "./ward-flow-events";
 import { HOME_SERVICE_ANSWERS, RETURN_PREREQUISITES } from "./out-of-area/home-service-return";
 import { isDirectoryEntryId } from "./on-call/on-call-checks";
@@ -596,6 +597,12 @@ const movement = z
     meetingActions: z.optional(z.array(meetingAction)),
     cancellationChecks: z.optional(z.array(cancelledMoveCheckRule)),
     acceptanceConditions: z.optional(z.array(acceptanceConditionRule)),
+    // Item 119: the ward's "Bed from about" on its acceptance.
+    expectedBedTime: z.optional(
+      z.strictObject({ at: finite, saidAt: finite, unitId: text, acceptedAt: z.optional(finite), by: text }),
+    ),
+    // Item 116: who referred the person, one of the listed values.
+    referredBy: z.optional(z.enum(REFERRED_BY_KINDS)),
     medicalClearance: z.optional(medicalClearanceRule),
     medicalDeterioration: z.optional(z.looseObject({ at: finite, by: z.literal("ed"), resumedAt: z.optional(finite) })),
   })

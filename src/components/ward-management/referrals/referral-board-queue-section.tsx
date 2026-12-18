@@ -42,7 +42,7 @@ import {
 } from "./referral-board-parts";
 import a from "./referral-board.module.css";
 import { openInformationNeeds } from "./referral-information-needs";
-import { ReferralNoReplyFlag, ReferralNotOpenedTag } from "./referral-no-reply-flag";
+import { ReferralNoReplyFlag, ReferralNotOpenedTag, ReferralOpenedLine } from "./referral-no-reply-flag";
 import { referralFollowUpLine } from "./referral-owner-and-calls-model";
 import redesign from "./referral-page.module.css";
 import { personLine } from "./referral-panel-parts";
@@ -266,6 +266,13 @@ export function QueuedSection({
                         now={now}
                         className={a.rowNote}
                         testId={`ward-referral-board-not-opened-${referral.id}`}
+                      />
+                      {/* Item 111: the quiet receipt that a ward has opened it. */}
+                      <ReferralOpenedLine
+                        referral={referral}
+                        now={now}
+                        className={a.rowNote}
+                        testId={`ward-referral-board-opened-${referral.id}`}
                       />
                     </td>
                     <td className={a.numCell} data-testid={`ward-referral-board-wait-${referral.id}`}>
@@ -510,6 +517,12 @@ export function QueuedSection({
                     now={now}
                     className={a.cardNote}
                     testId={`ward-referral-board-card-not-opened-${referral.id}`}
+                  />
+                  <ReferralOpenedLine
+                    referral={referral}
+                    now={now}
+                    className={a.cardNote}
+                    testId={`ward-referral-board-card-opened-${referral.id}`}
                   />
                 </li>
               );

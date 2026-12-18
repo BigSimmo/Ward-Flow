@@ -1866,6 +1866,7 @@ export function reduceClinicalEvent(
     case "RECORD_SUPPORT_NOTIFICATION":
     case "RECORD_CREW_TIMES":
     case "RECORD_ARRIVAL_MODE":
+    case "RECORD_REFERRED_BY":
       return reducerSlices().reduceRecordedFactEvent(state, event, decision, RECORDED_FACT_EVENT_HELPERS);
     case "RECORD_OBSERVATION_LEVEL":
       return reduceObservationLevelEvent(state, event, RECORDED_FACT_EVENT_HELPERS, decision);
@@ -1940,6 +1941,7 @@ export function reduceClinicalEvent(
     case "MARK_CANCELLED_MOVE_CHECK":
     case "RECORD_ACCEPTANCE_CONDITION":
     case "MARK_ACCEPTANCE_CONDITION_MET":
+    case "RECORD_EXPECTED_BED_TIME":
     case "RECORD_RESTRICTION_REVIEW":
     case "MARK_CLOSURE_TRANSITION_ITEM":
       return reducerSlices().reduceLoopCheckEvent(state, event, decision, {

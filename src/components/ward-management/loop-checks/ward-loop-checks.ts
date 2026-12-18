@@ -98,6 +98,40 @@ export function outstandingAcceptanceConditions(movement: Movement): AcceptanceC
   return currentAcceptanceConditions(movement).filter((condition) => condition.met === undefined);
 }
 
+// ── 2b. The ward's expected bed time on an acceptance (item 119, Josh 14 Dec 2026) ─────────────
+
+/** How many whole clock hours ahead a ward may say "Bed from about". */
+export const EXPECTED_BED_TIME_MAX_HOURS = 12;
+
+/**
+ * "Bed from about 2 pm": one optional time the accepting ward says on its acceptance. Recorded by
+ * the ward, never worked out; nothing changes colour or moves when it passes.
+ */
+export type ExpectedBedTime = {
+  /** About when the bed is ready, a whole clock hour on the board clock. */
+  at: Instant;
+  /** When the ward said it. */
+  saidAt: Instant;
+  /** The accepting ward, and the acceptance it was said on. */
+  unitId: string;
+  acceptedAt?: Instant;
+  /** The role label of whoever recorded it. */
+  by: string;
+};
+
+/** The expected bed time on the acceptance that stands now, or `undefined`. */
+export function currentExpectedBedTime(movement: Movement): ExpectedBedTime | undefined {
+  const said = movement.expectedBedTime;
+  if (!said || movement.acceptedUnitId === undefined || movement.closure !== undefined) return undefined;
+  return said.unitId === movement.acceptedUnitId && said.acceptedAt === movement.acceptedAt ? said : undefined;
+}
+
+/** The whole clock hours a ward may pick, from the next hour on, up to the limit. */
+export function expectedBedTimeChoices(now: Instant): Instant[] {
+  const first = Math.floor(now / 60) * 60 + 60;
+  return Array.from({ length: EXPECTED_BED_TIME_MAX_HOURS }, (_, index) => first + index * 60);
+}
+
 // ── 3. Review dates for temporary restrictions ──────────────────────────────────────────────────
 
 export const WARD_RESTRICTION_KINDS = ["admissions_closure", "intake_constraints", "closed_bays"] as const;
@@ -244,6 +278,18 @@ export type LoopCheckWardFlowEvent =
       condition: AcceptanceConditionKind;
       agreedWith: AcceptanceConditionAgreedWith;
       readyAt?: Instant;
+    }
+  | {
+      /**
+       * Item 119: the accepting ward's "Bed from about 2 pm" on its acceptance. A whole clock hour
+       * from `expectedBedTimeChoices`. A later one replaces it. Changes no stage, bed or colour.
+       */
+      type: "RECORD_EXPECTED_BED_TIME";
+      role: WardFlowRole;
+      now: Instant;
+      movementId: string;
+      actingUnitId?: string;
+      at: Instant;
     }
   | {
       /** Closing the loop D2: a person says this condition is now met. */

@@ -4,9 +4,11 @@ import type {
   CancelledMoveCheckItem,
   CancelledMoveCheckMarkKind,
   ClosureTransitionItemKind,
+  ExpectedBedTime,
   RestrictionReviewerRole,
   WardRestrictionKind,
 } from "./ward-loop-checks";
+import { formatInstantWithDay, type Instant } from "../ward-clock";
 
 /** Screen labels for `ward-loop-checks.ts`. Only the screens load this file. */
 
@@ -68,4 +70,18 @@ export function acceptanceConditionsHeadline(total: number, outstanding: number)
   return outstanding === 0
     ? "Accepted with conditions (all met)"
     : `Accepted with conditions (${outstanding} outstanding)`;
+}
+
+/** "2 pm" for a whole clock hour, "2:30 pm" otherwise, with the day said when it is not today. */
+export function aboutClock(at: Instant, now: Instant): string {
+  return formatInstantWithDay(at, now).replace(/^(\d+):00 /, "$1 ");
+}
+
+/**
+ * Item 119 (Josh, 14 Dec 2026 review): the one line the ED and the referrer read, exactly as the
+ * ward said it: "Ward said about 2 pm (said 10:40 am)". Never coloured and never worked out; it
+ * reads the same after the time has passed.
+ */
+export function expectedBedTimeLine(said: ExpectedBedTime, now: Instant): string {
+  return `Ward said about ${aboutClock(said.at, now)} (said ${formatInstantWithDay(said.saidAt, now)})`;
 }

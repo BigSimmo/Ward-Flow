@@ -1,0 +1,17 @@
+/* Item 116: one quiet count line under the coordinator's referral queue. Words neutral ink. */
+.line {
+  margin: var(--wf-s-2) 0 0;
+  padding-inline: var(--wf-s-3);
+  font: 500 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+  color: var(--wf-ink-2);
+}
+
+.label {
+  font-weight: 600;
+}
+
+.count {
+  font-family: var(--wf-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--wf-ink-1);
+}

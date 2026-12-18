@@ -2,6 +2,8 @@
 
 // "Referred": the patients this department referred onward who are still here, and its recently
 // answered referrals. Split out of `ed-screen.tsx` unchanged (fix list 2.5 and 9.6, 15 Oct 2026).
+import { currentExpectedBedTime } from "@/components/ward-management/loop-checks/ward-loop-checks";
+import { expectedBedTimeLine } from "@/components/ward-management/loop-checks/ward-loop-checks-view";
 import { useState } from "react";
 
 import { StatusGlyph } from "@/components/wf";
@@ -150,6 +152,13 @@ export function EdReferredPanel({ ctx, inline = false }: { ctx: EdScreenContext;
                             one — never a substituted unit and never a bare id. */}
                     <span>{acceptedUnit ? acceptedUnit.name : "Accepted unit not resolved"}</span>
                   </div>
+                  {/* Item 119: the ward's own "Bed from about", as it said it. Never coloured. */}
+                  {currentExpectedBedTime(movement) ? (
+                    <div className={styles.outstandingItem} data-testid={`ward-ed-expected-bed-${movement.id}`}>
+                      <span className={styles.outstandingLabel}>Bed</span>
+                      <span>{expectedBedTimeLine(currentExpectedBedTime(movement)!, now)}</span>
+                    </div>
+                  ) : null}
                   {movement.transport?.diversion !== undefined && movement.admissionId !== undefined ? (
                     <div className={styles.actionRow}>
                       <button

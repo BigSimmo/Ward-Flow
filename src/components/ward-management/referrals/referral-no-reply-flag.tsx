@@ -3,12 +3,18 @@
 import { Badge, StatusGlyph } from "@/components/wf";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { useWardFeatureFlag } from "@/components/ward-management/shell/ward-feature-flag-store";
-import type { Instant } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { Referral } from "@/components/ward-management/ward-model";
 
 import { noReplyLine, referralNoReplyWaits } from "./referral-no-reply";
-import { NOT_OPENED_TAG, NOT_OPENED_TAG_MINUTES, referralNotOpenedUnitIds } from "./referral-not-opened";
+import {
+  NOT_OPENED_TAG,
+  NOT_OPENED_TAG_MINUTES,
+  referralNamedWardCount,
+  referralNotOpenedUnitIds,
+  referralOpenedReceipts,
+} from "./referral-not-opened";
 
 /**
  * The "Stuck: no reply" flag on a waiting referral's row (item 17). A highlight only: it never
@@ -68,6 +74,44 @@ export function ReferralNotOpenedTag({
       </Badge>
       {/* The tooltip is mouse-only, so keyboard and screen reader users get the wards here. */}
       <span className="sr-only">: {why}</span>
+    </span>
+  );
+}
+
+/**
+ * Item 111 (Josh, 14 Dec 2026 review): the sender's quiet grey line "Opened by the ward 10:42". With
+ * several wards asked, each opened ward is named with its time. No staff name, no count, no button,
+ * and it never moves the row. Hidden on a ward desk, which must not see the other wards asked.
+ */
+export function ReferralOpenedLine({
+  referral,
+  now,
+  className,
+  testId,
+}: {
+  referral: Referral;
+  now: Instant;
+  className?: string;
+  testId: string;
+}) {
+  const flow = useOptionalWardFlowSelect("units");
+  const enabled = useWardFeatureFlag("referral-opened-receipts");
+  const wardDesk = useEffectiveWardAccess().role === "ward";
+  if (!flow || !enabled || wardDesk) return null;
+  const receipts = referralOpenedReceipts(referral);
+  if (receipts.length === 0) return null;
+  const line =
+    referralNamedWardCount(referral) === 1
+      ? `Opened by the ward ${formatInstantWithDay(receipts[0]!.at, now)}`
+      : `Opened by ${receipts
+          .map(
+            (receipt) =>
+              `${flow.units.find((unit) => unit.id === receipt.unitId)?.name ?? "a ward"} ${formatInstantWithDay(receipt.at, now)}`,
+          )
+          .join(", ")}`;
+  return (
+    <span className={className} data-testid={testId}>
+      {line}
     </span>
   );
 }

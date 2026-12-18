@@ -542,6 +542,8 @@ function countsOnlyMovement(movement: Movement): Movement {
       "legalFormReceivedAt",
       "legalFormReceivedTyped",
       "arrivalMode",
+      // Item 116: a fixed code, counted without names.
+      "referredBy",
       "pullExpiresAt",
       "plannedMoveAt",
       "admissionId",
@@ -1277,6 +1279,13 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
       );
       // D-80: the readmission flag on its own accepted journeys, as a discharge time only.
       movements = withWardReadmission(movements, workspace, unitIn);
+      // Item 116 (Josh, 14 Dec 2026): who referred the person stays off a ward desk's copy.
+      movements = movements.map((movement) => {
+        if (movement.referredBy === undefined) return movement;
+        const copy = { ...movement };
+        delete copy.referredBy;
+        return copy;
+      });
       const referralIds = new Set(
         [
           ...movements.map((movement) => movement.referralId),

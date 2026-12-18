@@ -356,6 +356,17 @@ export const commandFieldSchemas = {
     agreedWith: text,
     readyAt: number.optional(),
   }),
+  // Item 119: the ward's "Bed from about" whole clock hour.
+  RECORD_EXPECTED_BED_TIME: z.looseObject({
+    movementId: text,
+    actingUnitId: text.optional(),
+    at: number,
+  }),
+  // Item 116: who referred the person, from REFERRED_BY_KINDS.
+  RECORD_REFERRED_BY: z.looseObject({
+    movementId: text,
+    referredBy: text,
+  }),
   RECORD_ADMISSION_CARE: z.looseObject({
     actingUnitId: text.optional(),
     actingTeamId: text.optional(),

@@ -72,3 +72,11 @@
   display: grid;
   gap: var(--wf-s-2);
 }
+
+/* Item 119: the ward's "Bed from about" sits above the conditions, quiet and uncoloured. */
+.expected {
+  display: grid;
+  gap: var(--wf-s-2);
+  padding-bottom: var(--wf-s-2);
+  border-bottom: 1px solid var(--wf-line);
+}
