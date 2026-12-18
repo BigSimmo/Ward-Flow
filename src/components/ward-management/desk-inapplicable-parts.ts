@@ -3,7 +3,7 @@ import type { WardAccessRole } from "./ward-role-access";
 /**
  * Item 21 (18 Dec 2026): parts of the page that do not apply to a desk, so that desk does not see
  * them. One list per desk, read by the rail and by Governance, with a test per desk
- * (tests/desk-inapplicable-parts.test.ts). Only parts the desk cannot use are named here: this
+ * (tests/ward-desk-inapplicable-parts.test.ts). Only parts the desk cannot use are named here: this
  * is never a permission, only what is left out of the picture.
  */
 export type DeskPart =

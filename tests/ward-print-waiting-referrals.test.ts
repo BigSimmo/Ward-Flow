@@ -1,7 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-/** Item 65 (18 Dec 2026): the shared print style covers Waiting and Referrals with no new button. */
+/**
+ * Item 65 (18 Dec 2026): the shared print style covers Waiting and Referrals with no new button.
+ * Reads the stylesheet as text on purpose (listed in source-text-tests.json): jsdom applies no
+ * print media rules, so the print block can only be checked as text, like the other ward-print tests.
+ */
 const css = readFileSync("src/app/ward-flow-print.css", "utf8");
 const block = css.slice(css.indexOf("Waiting and Referrals lists (item 65"));
 

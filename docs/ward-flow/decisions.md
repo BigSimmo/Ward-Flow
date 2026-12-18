@@ -420,6 +420,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-446](#d-446-four-held-behaviours-fixed-and-the-per-role-audits-code-fixes-built-14-december-2026)                                                                           | Four held behaviours fixed; per-role audit code fixes built                                                                | Active                                           |
 | [D-447](#d-447-ward-flow-pr-audit-fixes-merged-demo-code-limit-tightened-and-gate-limits-set-16-december-2026)                                                                 | Ward Flow PR audit fixes merged; demo code limit tightened; gate limits set                                                | Active                                           |
 | [D-448](#d-448-one-admin-can-still-grant-roles-after-the-pr-audit-16-december-2026)                                                                                            | One admin can still grant roles after the PR audit                                                                         | Active                                           |
+| [D-450](#d-450-ticked-items-1-to-69-of-the-202-item-list-built-in-their-changed-form-18-december-2026)                                                                         | Ticked items 1 to 69 of the 202-item list built in their changed form                                                      | Active                                           |
 
 ---
 
@@ -4181,4 +4182,4 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Not built:** 31, 33 and 39 wait for the staff test and the new Home layout (D-444, D-445). 34 has no clean swap onto the kit tabs. 47 has no walk-through machinery to reuse.
 - **Boundary:** synthetic data only. No setting, migration or deployment.
 
-The next free number is D-449. D-450 to D-459 are reserved for the items 1 to 69 thread.
+D-449 is reserved for another thread, noted in PR #1846. D-451 to D-459 are reserved for the items 1 to 69 thread, noted in PR #1846. The next free number is D-460.
