@@ -6,7 +6,7 @@ Two checks run by hand at review time. Neither is a CI gate. Both need a running
 
 `node scripts/ward-flow/ease-budget.mjs --url <base> [--phone]`
 
-Counts real taps (trusted pointer presses) for: accept a referral, set a leaving date, record an arrival, ask wards, add a patient. A count above `scripts/ward-flow/ease-budget.json` fails the run. A job whose control has moved is printed `NOT RUN` with the step, and does not fail. Record or lower the budget with `--update-baseline`, once for desktop and once with `--phone`. Steps live in `JOBS` at the top of the script.
+Counts real taps (trusted pointer presses) for: accept a referral, set a leaving date, record an arrival, ask wards, add a patient. A count above `scripts/ward-flow/ease-budget.json` fails the run. A job whose control has moved is printed `NOT RUN` with the step, and does not fail. Record or lower the budget with `--update-baseline`, once for desktop and once with `--phone`. Steps live in `JOBS` at the top of the script. Each job names its start page and the desk it opens as (`access`, the ward desk for the ward jobs). Baselines are recorded for desktop and phone (18 Dec 2026).
 
 ## First-screen budget
 

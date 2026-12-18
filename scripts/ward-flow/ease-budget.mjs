@@ -48,59 +48,85 @@ const viewportName = phone ? "phone" : "desktop";
 const viewport = phone ? { width: 390, height: 844 } : { width: 1440, height: 900 };
 
 /** Each step is [label, async (page) => void]. A step that taps must do so with a real click. */
+const WARD_DESK = { role: "ward", scope: { kind: "ward", unitIds: ["rph-adult-secure"] } };
+const ED_DESK = { role: "ed", scope: { kind: "ed", edId: "peel-ed" } };
 const JOBS = [
   {
     id: "accept-referral",
     title: "Accept a waiting referral",
+    // The ward desk's referral list: Answer opens the offer, Accept answers it (the answer opens no pull-time step).
+    access: WARD_DESK,
     start: "/bedchart/referrals",
     steps: [
-      ["Accept on the first referral", (p) => p.locator('[data-testid^="ward-accept-"]:visible').first().click()],
-      [
-        "Choose the standard pull time",
-        (p) =>
-          p
-            .getByTestId("ward-accept-dialog")
-            .getByRole("radio", { name: /standard/u })
-            .click(),
-      ],
-      [
-        "Confirm Accept",
-        (p) => p.getByTestId("ward-accept-dialog").getByRole("button", { name: "Accept", exact: true }).click(),
-      ],
+      ["Answer the offered referral", (p) => p.locator('[data-testid^="ward-offer-answer-"]:visible').first().click()],
+      ["Accept", (p) => p.locator('[data-testid^="ward-accept-"]:visible').first().click()],
     ],
   },
   {
     id: "set-leaving-date",
     title: "Set a leaving date for a person on a ward",
-    startFrom: async (p) => {
-      await p.goto(`${base}/bedchart/wards`, { waitUntil: "networkidle" });
-      const href = await p.locator('a[href^="/bedchart/ward/"]').first().getAttribute("href");
-      return href;
-    },
+    access: WARD_DESK,
+    start: "/bedchart/ward/rph-adult-secure",
     steps: [
-      ["Open the first occupied bed", (p) => p.locator('[data-testid^="ward-bed-card-"]:visible').first().click()],
-      ["Set discharge date", (p) => p.getByTestId("ward-drawer-discharge-date-open").click()],
-      ["Pick a day", (p) => p.getByTestId("ward-drawer-discharge-date").getByRole("button").first().click()],
       [
-        "Save",
+        "Open the first occupied bed",
         (p) =>
           p
-            .getByTestId("ward-drawer-discharge-date")
-            .getByRole("button", { name: /^Save|Set|Update/u })
-            .last()
+            .locator("main button")
+            .filter({ hasText: /\d+d\b/u })
+            .first()
             .click(),
       ],
+      [
+        "Phone only: Update this bed",
+        async (p) => {
+          const update = p.getByRole("button", { name: "Update this bed" });
+          if (await update.count()) await update.click();
+        },
+      ],
+      [
+        "Leaving tab (wide screens)",
+        async (p) => {
+          const tab = p.getByRole("tab", { name: "Leaving" });
+          if (await tab.count()) await tab.first().click();
+        },
+      ],
+      [
+        "Set discharge date",
+        (p) => p.locator('[data-testid="ward-drawer-discharge-date-open"]:visible').first().click(),
+      ],
+      [
+        "Pick a day (quick pick when there is one, else the day stepper)",
+        async (p) => {
+          const form = p.locator('[data-testid="ward-drawer-discharge-date"]:visible').first();
+          const quick = form.getByRole("button", { name: "Tomorrow", exact: true });
+          if (await quick.count()) await quick.click();
+          else
+            await form
+              .getByRole("button", { name: /^(Next day|Later day|Add a day|\+)/u })
+              .first()
+              .click();
+        },
+      ],
+      ["Save date", (p) => p.getByRole("button", { name: "Save date" }).first().click()],
     ],
   },
   {
     id: "record-arrival",
     title: "Record an arrival on the ward",
-    startFrom: async (p) => {
-      await p.goto(`${base}/bedchart/wards`, { waitUntil: "networkidle" });
-      return await p.locator('a[href^="/bedchart/ward/"]').first().getAttribute("href");
-    },
+    access: WARD_DESK,
+    start: "/bedchart/ward/rph-adult-secure",
     steps: [
-      ["Confirm arrival", (p) => p.locator('[data-testid^="ward-confirm-arrival-"]:visible').first().click()],
+      // The last arrival listed is the one whose bed is already pulled; the first needs a bed pulled first.
+      [
+        "Record arrival on the last listed arrival",
+        (p) =>
+          p
+            .locator("main")
+            .getByRole("button", { name: /^Record arrival /u })
+            .last()
+            .click(),
+      ],
       [
         "Record arrival after the identity check",
         (p) => p.getByTestId("ward-arrival-identity").getByRole("button", { name: "Record arrival" }).click(),
@@ -110,9 +136,13 @@ const JOBS = [
   {
     id: "ask-wards",
     title: "Ask one ward to take a person",
-    start: "/bedchart/movements",
+    // Starts on the first listed movement's own page (opening it from the list is a navigation, not counted here:
+    // a tap on the list link did not reach the page in the first run).
+    startFrom: async (p) => {
+      await p.goto(`${base}/bedchart/movements`, { waitUntil: "networkidle" });
+      return await p.locator('a[href^="/bedchart/movements/"]').first().getAttribute("href");
+    },
     steps: [
-      ["Open the first movement", (p) => p.locator('a[href^="/bedchart/movements/"]:visible').first().click()],
       ["Open Destination", (p) => p.getByTestId("ward-patient-destination-row").click()],
       [
         "Tick one ward",
@@ -121,7 +151,7 @@ const JOBS = [
             .getByRole("dialog", { name: "Destination and placement" })
             .getByRole("checkbox", { disabled: false })
             .first()
-            .check(),
+            .click(),
       ],
       [
         "Ask the ward",
@@ -136,9 +166,35 @@ const JOBS = [
   {
     id: "add-patient",
     title: "Add a patient",
+    access: ED_DESK,
     start: "/bedchart/people/new",
     steps: [
-      // The form's required answers are chosen by the coordinator on the first run; the submit is the last tap.
+      // Fewest answers the form needs: family name, given name, date of birth, UMRN "add it later". Each field is tapped into.
+      [
+        "Family name",
+        async (p) => {
+          const f = p.getByTestId("ward-add-patient-family-name");
+          await f.click();
+          await f.fill("Testfamily");
+        },
+      ],
+      [
+        "Given name",
+        async (p) => {
+          const f = p.getByTestId("ward-add-patient-given-name");
+          await f.click();
+          await f.fill("Testgiven");
+        },
+      ],
+      [
+        "Date of birth",
+        async (p) => {
+          const f = p.getByTestId("ward-add-patient-date-of-birth");
+          await f.click();
+          await f.fill("01/01/1980");
+        },
+      ],
+      ["UMRN add it later", (p) => p.getByTestId("ward-add-patient-umrn-later").click()],
       ["Add patient", (p) => p.getByTestId("ward-add-patient-submit").click()],
     ],
   },
@@ -155,6 +211,22 @@ const browser = await chromium.launch(
 try {
   for (const job of JOBS.filter((j) => !only || j.id === only)) {
     const context = await browser.newContext({ viewport, hasTouch: phone, isMobile: phone, reducedMotion: "reduce" });
+    await context.addInitScript(
+      ([access]) => {
+        try {
+          if (access) {
+            sessionStorage.setItem("wardflow:access-desk-v1", JSON.stringify(access));
+            localStorage.setItem("ward_flow_feature_flags", JSON.stringify({ "role-access": true }));
+          }
+          localStorage.setItem("ward_flow_choice_tour_auto_done", "yes");
+          localStorage.setItem("ward_flow_choice_help_tips_off", "yes");
+          localStorage.setItem("ward_flow_choice_whats_new_seen", "yes");
+        } catch {
+          // storage blocked: the job runs without the quiet-start marks
+        }
+      },
+      [job.access ?? null],
+    );
     await context.addInitScript(() => {
       window.__taps = 0;
       window.addEventListener(

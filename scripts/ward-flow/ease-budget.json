@@ -1,4 +1,24 @@
 {
-  "$comment": "Tap budget per everyday job and viewport (item 29). Empty until the coordinator runs `node scripts/ward-flow/ease-budget.mjs --url <base> --update-baseline` once for desktop and once with --phone. A count above its budget fails the review check.",
-  "jobs": {}
+  "jobs": {
+    "accept-referral": {
+      "desktop": 2,
+      "phone": 2
+    },
+    "set-leaving-date": {
+      "desktop": 5,
+      "phone": 5
+    },
+    "record-arrival": {
+      "desktop": 2,
+      "phone": 2
+    },
+    "ask-wards": {
+      "desktop": 3,
+      "phone": 3
+    },
+    "add-patient": {
+      "desktop": 5,
+      "phone": 5
+    }
+  }
 }
