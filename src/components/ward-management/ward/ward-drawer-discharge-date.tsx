@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Button, Stepper, TimeField } from "@/components/wf";
+import { Button, DayPresets, TimeField } from "@/components/wf";
 import { GatedButton, permitFromRoleGate } from "@/components/ward-management/shell/gated-action";
 import { dayOf, formatInstantWithDay, type Instant } from "../ward-clock";
 import { clockInputValue } from "../capacity/planned-admissions-draft";
@@ -113,21 +113,17 @@ export function WardDrawerDischargeDate({
       aria-label="Set discharge date"
       data-testid="ward-drawer-discharge-date"
     >
-      {/* WH1 (Josh, 3 Nov 2026): the kit stepper in place of a 43 row browser drop-down. */}
-      <div className={styles.day}>
+      {/* Item 7 (18 Dec 2026): Today, Tomorrow and +2 days, in place of the day stepper (WH1). A date
+          already recorded further out shows as a picked fourth button. */}
+      <div className={styles.day} data-testid="ward-drawer-discharge-day" data-day-label={dayLabel}>
         <span>Day</span>
-        <Stepper
-          noun="discharge day"
-          unavailable={save.pending}
+        <DayPresets
+          label="Expected discharge day"
           value={day}
-          min={0}
-          max={DISCHARGE_DAYS.length - 1}
-          onChange={(value) => {
-            if (!save.pending) setDay(value);
-          }}
-          display={dayLabel}
-          valueText={dayLabel}
-          valueTestId="ward-drawer-discharge-day"
+          unavailable={save.pending}
+          onPick={setDay}
+          otherLabel={dayLabel}
+          dayLabel={(offset) => dayOptionLabel(offset + dayOf(openedAt) - dayOf(now), now, dayZero)}
         />
       </div>
       <label>
