@@ -112,6 +112,7 @@ import { DischargeWeekendPrep } from "./discharge-weekend-prep";
 import { DischargeWeekendCard } from "./discharge-weekend-card";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { DischargeHeldUpNetwork } from "./discharge-held-up-network";
+import { DischargeStepDownPlaces } from "./discharge-step-down-places";
 import { DischargeWeekendReview } from "./discharge-weekend-review-card";
 import { weekendReviewLeads } from "./discharge-weekend-review";
 import { DischargeSlippingList } from "./discharge-slipping-list";
@@ -1033,6 +1034,10 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                 .catch(() => base.setCopyNote("Export is not available in this browser."));
             }}
           />
+        ) : null}
+        {/* Item 139 (mock-up): sample step-down and hostel places. Read only, coordinator desk. */}
+        {guarded.status === "allowed" && population === "releases" && deskRole === "coordinator" ? (
+          <DischargeStepDownPlaces />
         ) : null}
         {/* Feature 6 (9 Nov 2026): stays whose expected date has slipped past the flag, most slipped first.
             A row opens its bed release when that release is on the Now list. Otherwise (no release yet, or

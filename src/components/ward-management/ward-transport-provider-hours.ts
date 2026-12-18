@@ -9,6 +9,8 @@
 export const TRANSPORT_PROVIDER_HOURS = {
   /** When these figures were last confirmed against WA Health. Change with the strings. */
   asAt: "Aug 2023",
+  /** Non-emergency window as minutes from midnight (6 am to 10 pm). The On-call directory's patient transport row reads this. */
+  nonEmergencyWindow: [360, 1320] as readonly [start: number, end: number],
   nonEmergency: "Non-emergency transfers: 6 am to 10 pm (providers may decline outside these hours).",
   mentalHealth: "Mental health transport (Form 4A, 4B or 7D): 24 hours.",
   source: "WA Health",
