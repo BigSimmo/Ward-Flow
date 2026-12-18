@@ -7,7 +7,7 @@ import type { Unit } from "@/components/ward-management/ward-model";
 import { bedListRow } from "@/components/ward-management/ward-bed-list-rows";
 import type { WardScreenBed } from "./ward-screen-derivations";
 import styles from "./ward-bed-list-print.module.css";
-import type { MakeReadyRow } from "./ward-make-ready-model";
+import { useMakeReadyPrintRows } from "./ward-make-ready-print";
 import { durMinutes } from "@/components/wf";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 
@@ -34,11 +34,8 @@ export function WardBedListPrint({
   beds,
   now,
   dayZero,
-  makeReady,
 }: {
   unit: Unit;
-  /** Item 123 (mock-up): when the "Being made ready" filter is on, the sheet lists only those beds, oldest first. */
-  makeReady?: readonly MakeReadyRow[];
   beds: readonly WardScreenBed[];
   now: Instant;
   /** Anchors every time on the sheet to a calendar date: a printout outlives the day it was taken. */
@@ -47,6 +44,8 @@ export function WardBedListPrint({
   const zone = useClockZoneLabel();
   // A streamed server table may still be hidden; only its own hydration proves it is printable.
   const ready = useSyncExternalStore(subscribePrintReadiness, clientPrintReady, serverPrintReady);
+  // Item 123 (mock-up): while the "Being made ready" filter is on, the sheet lists only those beds, oldest first.
+  const makeReady = useMakeReadyPrintRows();
   const waits = makeReady ? new Map(makeReady.map((row, index) => [row.bedNumber, { row, index }])) : null;
   const shown = waits
     ? beds

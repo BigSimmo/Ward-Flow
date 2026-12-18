@@ -1,7 +1,6 @@
 "use client";
 
-import { SprayCan } from "lucide-react";
-import { Button, EmptyState, PhoneListRow, StatusGlyph, durMinutes } from "@/components/wf";
+import { Button, PhoneListRow, StatusGlyph, durMinutes } from "@/components/wf";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import type { MakeReadyRow } from "./ward-make-ready-model";
 import { ListPrintButton } from "@/components/ward-management/ward-list-print-button";
@@ -40,7 +39,8 @@ export function WardMakeReadyList({
         <ListPrintButton disabled={rows.length === 0} testId="ward-make-ready-print" />
       </div>
       {rows.length === 0 ? (
-        <EmptyState icon={SprayCan} title="No bed is being made ready" meta="Every empty bed here is ready or held." />
+        // A plain line, not the kit EmptyState: that would bring the feed component into Ward's first load.
+        <p className={styles.empty}>No bed is being made ready. Every empty bed here is ready or held.</p>
       ) : (
         <ol className={styles.rows}>
           {rows.map((row) => {

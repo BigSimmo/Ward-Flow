@@ -3,7 +3,7 @@ import type { BedRelease } from "@/components/ward-management/ward-model";
 
 /*
  * "Beds to make ready" (item 123): the rows, kept apart from the list itself so the Ward page and its
- * print sheet can work them out without loading the list, which loads only when the filter is on.
+ * print sheet can work them out without drawing the list.
  */
 
 export type MakeReadyRow = {

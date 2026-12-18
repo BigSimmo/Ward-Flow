@@ -32,6 +32,13 @@
   color: var(--wf-ink-3);
 }
 
+.empty {
+  margin: 0;
+  padding: var(--wf-s-3) var(--wf-s-4);
+  font: 400 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+  color: var(--wf-ink-3);
+}
+
 .rows {
   margin: 0;
   padding: 0;

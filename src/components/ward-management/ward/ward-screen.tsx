@@ -106,7 +106,6 @@ import {
   wardActNowCount,
 } from "./ward-home-tab";
 import type { WardBedFilter } from "./ward-telemetry-ribbon";
-import { makeReadyRows } from "./ward-make-ready-model";
 import { type OpenBedAsk, WardBedMoveReasonForm } from "./ward-bed-move-reason-form";
 import { OPEN_BED_MOVE_REASON_REQUIRED } from "@/components/ward-management/ward-bed-move-reason";
 import { pullHoldText } from "@/components/ward-management/ward-bed-hold";
@@ -366,14 +365,6 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
   useEffect(() => {
     if (boardTabRequested) setActiveTab("board");
   }, [boardTabRequested, setActiveTab]);
-  // Item 123 (mock-up, review fix 18 Dec 2026): `?beds=making` opens Every bed on "Being made ready",
-  // so the list is one link away, on a phone too (the phone has no highlight row).
-  const makingRequested = searchParams?.get("beds") === "making";
-  const [makingApplied, setMakingApplied] = useState(false);
-  if (makingRequested && !makingApplied) {
-    setMakingApplied(true);
-    setBedFilter("making");
-  }
   const bedParam = searchParams?.get("bed");
   const parseBed = (value: string | null | undefined) =>
     value !== null && value !== undefined && /^\d+$/.test(value) ? Number.parseInt(value, 10) : null;
@@ -2185,21 +2176,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
         <h1 className={styles.screenName}>{presentation === "answer" ? "Ward answer" : "Ward"}</h1>
         {/* Tier 1 item 9: the one-page bed list, on paper only. */}
         {presentation === "answer" ? null : (
-          <WardBedListPrint
-            unit={unit}
-            beds={bedsList}
-            now={now}
-            dayZero={dayZero}
-            makeReady={
-              bedFilter === "making"
-                ? makeReadyRows(
-                    bedsList.filter((bed) => bed.preparing === true),
-                    bedReleases,
-                    now,
-                  )
-                : undefined
-            }
-          />
+          <WardBedListPrint unit={unit} beds={bedsList} now={now} dayZero={dayZero} />
         )}
 
         {/* Item 44, build plan task F3, §3 "Ward": this page is about ONE named place (§2 "Never

@@ -60,6 +60,7 @@ import {
 } from "./ward-coming-and-going-rows";
 import { WardMakeReadyList } from "./ward-make-ready-list";
 import { makeReadyListProps } from "./ward-make-ready-model";
+import { useMakeReadyFilter } from "./ward-make-ready-print";
 import { WardEverySquares, bedSquareFor, squareCounts } from "./ward-every-bed-squares";
 import { BedSquare, BedSquaresKey, bedSquaresNotes, bedSquaresTag } from "@/components/ward-management/bed-squares";
 import { useWardTomorrowOutlook } from "./ward-home-outlook";
@@ -574,6 +575,8 @@ export function WardHomeTab({
   const isLit = (row: (typeof bedRows)[number]) => matchesFilter(row) && matchesQuery(row) && matchesAlso(row);
   const litCount = bedRows.filter(isLit).length;
   const makeReady = makeReadyListProps(unit.name, bedRows, bedReleases, now);
+  // Item 123 (mock-up): `?beds=making` opens on this filter; the printed bed list follows it.
+  useMakeReadyFilter(bedFilter === "making" ? makeReady.rows : undefined, setBedFilter);
   const makingReady = bedRows.filter(
     (row) => row.bed.status === "ready" && row.bed.heldFor === undefined && row.bed.preparing === true,
   ).length;
