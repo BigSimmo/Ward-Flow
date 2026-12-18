@@ -571,7 +571,7 @@ function EndDialog({
       size="sm"
       secondary={[{ label: "Cancel", onAction: onClose }]}
       primary={{
-        label: "Save end time",
+        label: "Save",
         loading: save.pending,
         disabledReason: time.refusal ?? undefined,
         onAction: () => {

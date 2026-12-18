@@ -967,7 +967,7 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
     title: "Set the expected arrival time and transport plan",
     keywords: "arrival time plan expected eta when arriving transport plan update",
     answer:
-      "Press Set arrival plan on the ED row or referral, or Set arrival time on the patient page. Fill in Update arrival time & transport: how they are travelling, the CAD or tracking number and the estimated time of arrival, then press Save arrival plan. The receiving ward sees it.",
+      "Press Set arrival plan on the ED row or referral, or Set arrival time on the patient page. Fill in Update arrival time & transport: how they are travelling, the CAD or tracking number and the estimated time of arrival, then press Save. The receiving ward sees it.",
     desks: ["coordinator", "ed", "ward", "community"],
     acts: ["SET_ARRIVAL_DETAILS"],
     go: ["ed", "home"],
@@ -1006,7 +1006,7 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
       },
       {
         target: { sel: '[data-testid="save-arrival-plan-button"]' },
-        title: "Save arrival plan",
+        title: "Save",
         body: "The receiving ward sees the plan. The button then reads Edit arrival plan.",
       },
     ],
@@ -1113,14 +1113,14 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
     title: "Record the end of seclusion or restraint",
     keywords: "end seclusion restraint finished stop record end time",
     answer:
-      "Open Seclusion and restraint. Under In use now, press Record end on the live episode, type the time it ended and press Save end time. The episode then leaves In use now.",
+      "Open Seclusion and restraint. Under In use now, press Record end on the live episode, type the time it ended and press Save. The episode then leaves In use now.",
     desks: ["ward", "coordinator"],
     acts: ["RECORD_RESTRICTIVE_PRACTICE_END"],
     go: "seclusion",
     showMe: [
       {
         target: [{ sel: '[data-testid="seclusion-end-open"]' }, { sel: '[data-testid="seclusion-forms-view"]' }],
-        title: "Record end",
+        title: "Save",
         body: "Ends the live episode with the time you type.",
       },
       {
@@ -1134,8 +1134,8 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
         body: "Type the time it ended, as recorded.",
       },
       {
-        target: { sel: '[data-testid="seclusion-end-dialog"] button', text: "Save end time" },
-        title: "Save end time",
+        target: { sel: '[data-testid="seclusion-end-dialog"] button', text: "Save" },
+        title: "Save",
         body: "Records the end. The episode leaves In use now.",
       },
     ],

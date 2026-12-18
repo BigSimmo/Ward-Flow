@@ -55,7 +55,7 @@ describe("legal save session ownership edge", () => {
       render(<LegalDraft save={save} close={close} />);
       pickRecordField("Patient", wardMovements[0]!.id);
       fireEvent.change(screen.getByLabelText("Time on form"), { target: { value: "00:00" } });
-      fireEvent.click(screen.getByRole("button", { name: "Save form" }));
+      fireEvent.click(screen.getByRole("button", { name: "Record form" }));
       expect(screen.getByLabelText("Time on form")).toBeDisabled();
       act(() => clearSessionDrafts());
       const nextKey = sessionDraftKey("standard/0", "legal-record", "new");
@@ -98,7 +98,7 @@ describe("legal save session ownership edge", () => {
       pickRecordField("Form type", "1A");
       pickRecordField("Patient", wardMovements[0]!.id);
       fireEvent.change(screen.getByLabelText("Time on form"), { target: { value: time } });
-      fireEvent.click(screen.getByRole("button", { name: "Save form" }));
+      fireEvent.click(screen.getByRole("button", { name: "Record form" }));
     };
     fill("00:00");
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));

@@ -750,7 +750,7 @@ export function PlannedAdmissionsPanel({
         testId="ward-planned-form"
         footer={
           <div className={styles.sheetFoot}>
-            <Button onClick={closeForm}>Close</Button>
+            <Button onClick={closeForm}>Cancel</Button>
             <Button
               variant="pri"
               onClick={submitDraft}

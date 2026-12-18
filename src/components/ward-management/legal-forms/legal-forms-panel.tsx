@@ -245,7 +245,7 @@ export function FocusPanel({
                   disabledReason={writtenCommand.pending ? "Saving" : (recordUnavailable ?? writtenProblem)}
                   reasonDisplay="tooltip"
                 >
-                  Save time written
+                  Record time written
                 </Button>
               </div>
               {writtenCommand.error ? (

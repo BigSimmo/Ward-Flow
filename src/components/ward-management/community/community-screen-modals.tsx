@@ -229,7 +229,7 @@ export function CommunityScreenNoteModal({ view }: { view: CommunityScreenView }
                 }
                 onClick={handleSaveClinicalContact}
               >
-                Save contact
+                Record
               </Button>
             </div>
           </>

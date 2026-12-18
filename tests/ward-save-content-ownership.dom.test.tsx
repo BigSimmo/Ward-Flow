@@ -123,7 +123,7 @@ describe("legal draft callbacks own their content and opening", () => {
     const time = screen.getByLabelText("Time");
     fireEvent.change(screen.getByLabelText("Date written"), { target: { value: "01/01/2026" } });
     fireEvent.change(time, { target: { value: "00:00" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save time" }));
+    fireEvent.click(screen.getByRole("button", { name: "Record time" }));
     expect(accept).toBeTypeOf("function");
     fireEvent.change(time, { target: { value: "00:01" } });
     act(() => accept());
@@ -162,7 +162,7 @@ it("keeps arrival save ownership through uncertainty and closes on matching conf
   const mode = screen.getByLabelText("How they are travelling") as HTMLSelectElement;
   fireEvent.change(mode, { target: { value: Array.from(mode.options).find((option) => option.value)!.value } });
   fireEvent.change(screen.getByLabelText("Type the ETA"), { target: { value: "11:30" } });
-  fireEvent.click(within(screen.getByTestId("arrival-time-dialog")).getByRole("button", { name: "Save arrival plan" }));
+  fireEvent.click(within(screen.getByTestId("arrival-time-dialog")).getByRole("button", { name: "Save" }));
   await act(async () => {});
   expect(dispatch).toHaveBeenCalledTimes(1);
   expect(close).not.toHaveBeenCalled();

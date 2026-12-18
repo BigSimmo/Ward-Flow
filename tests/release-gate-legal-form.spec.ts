@@ -74,7 +74,7 @@ test("Legal form: a Form 1A gets its time written and is marked received, the re
   await panel.getByLabel("Time", { exact: true }).fill("09:30");
   await panel.getByRole("radio", { name: "Metro", exact: true }).click();
   await panel.getByRole("radio", { name: "Adult", exact: true }).click();
-  await panel.getByRole("button", { name: "Save time written" }).click();
+  await panel.getByRole("button", { name: "Record time written" }).click();
   await expect(panel.getByText("Written 9:30 am on the form")).toBeVisible();
   await expect(toastFor(page, `Form time recorded for ${name}`)).toBeVisible();
 

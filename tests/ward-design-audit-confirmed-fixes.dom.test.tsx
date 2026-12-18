@@ -93,7 +93,7 @@ function submitModal(kind: ModalKind) {
   // while a save is pending.
   const testId = kind === "arrival" ? "arrival-time-dialog" : "upload-forms-dialog";
   return within(screen.getByTestId(testId)).getByRole("button", {
-    name: /^(?:Save arrival plan|Record document details|Saving…)$/u,
+    name: /^(?:Save|Record document details|Saving…)$/u,
   });
 }
 function expectRetained(kind: ModalKind) {

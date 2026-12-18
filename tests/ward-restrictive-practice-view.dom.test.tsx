@@ -146,7 +146,7 @@ describe("seclusion, restraint and incidents view", () => {
     const episode = screen.getByTestId("seclusion-episode");
     // Desk check (22 Oct): the opener and the save button no longer share the label "Record end".
     fireEvent.click(within(episode).getByRole("button", { name: "Record end" }));
-    expect(within(episode).getByRole("button", { name: "Save end time" })).toHaveAttribute("aria-disabled", "true");
+    expect(within(episode).getByRole("button", { name: "Save" })).toHaveAttribute("aria-disabled", "true");
     // Desk check (22 Oct): an end a few minutes ahead of the clock is later than now, not before the start.
     const endTime = within(episode).getByTestId("seclusion-episode-end-time");
     fireEvent.change(endTime, { target: { value: clock(-8) } });

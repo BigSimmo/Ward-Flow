@@ -210,7 +210,7 @@ function ArrivalTimeModalContent({ isOpen, onClose, movement, role: sentRole }: 
       description={identity}
       secondary={[{ label: "Cancel", onAction: dismiss }]}
       primary={{
-        label: saving ? "Saving…" : "Save arrival plan",
+        label: saving ? "Saving…" : "Save",
         onAction: submit,
         testId: "save-arrival-plan-button",
         loading: saving,

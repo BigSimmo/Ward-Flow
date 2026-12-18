@@ -386,6 +386,9 @@ export function RecordFormSheet({
           >
             Clear
           </Button>
+          <Button variant="ghost" onClick={dismiss}>
+            Cancel
+          </Button>
           <Button
             variant="pri"
             data-testid="ward-legal-forms-register-confirm"
@@ -438,7 +441,7 @@ export function RecordFormSheet({
               }
             }}
           >
-            {afterEndedOrder || after3E ? `Save Form ${draft.form} anyway` : "Save form"}
+            {afterEndedOrder || after3E ? `Save Form ${draft.form} anyway` : "Record form"}
           </Button>
         </div>
       }

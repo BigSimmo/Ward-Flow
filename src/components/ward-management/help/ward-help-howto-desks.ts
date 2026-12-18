@@ -920,7 +920,7 @@ export const DESK_JOBS: readonly HowTo[] = [
     title: "Record a team contact",
     keywords: "contact clinical contact record team touch base timestamp community",
     answer:
-      "On My team, press Record contact, then Save contact. It logs a team-level contact time for your team in this session, and the dialog shows the newest one. It is not a clinical note.",
+      "On My team, press Record contact, then Record. It logs a team-level contact time for your team in this session, and the dialog shows the newest one. It is not a clinical note.",
     desks: ["community"],
     acts: ["RECORD_CLINICAL_CONTACT"],
     go: "home",
@@ -937,7 +937,7 @@ export const DESK_JOBS: readonly HowTo[] = [
       },
       {
         target: { sel: '[data-testid="ward-community-contact-save"]' },
-        title: "Save contact",
+        title: "Record",
         body: "Shows when the contact was last confirmed in this session.",
       },
       {
