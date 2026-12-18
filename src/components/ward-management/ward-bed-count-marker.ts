@@ -10,7 +10,13 @@ export function bedCountMarker(confirmedAt: Instant, now: Instant): string {
 }
 
 /** The marker for a set of wards: the OLDEST count, since a total is only as fresh as its oldest part. */
-export function oldestBedCountMarker(confirmedAts: readonly Instant[], now: Instant): string | undefined {
+export function oldestBedCountMarker(
+  confirmedAts: readonly Instant[],
+  now: Instant,
+  /** Wards in the total with no confirmation stamp: the total is then not confirmed, whatever the rest say. */
+  unstamped = 0,
+): string | undefined {
+  if (unstamped > 0) return "Not confirmed";
   if (confirmedAts.length === 0) return undefined;
   const oldest = Math.min(...confirmedAts);
   const text = bedCountMarker(oldest, now);

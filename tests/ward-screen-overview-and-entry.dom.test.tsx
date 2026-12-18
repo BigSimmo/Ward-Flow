@@ -167,7 +167,9 @@ describe("the ward overview — 23-ward directory cards and interactive filters"
     // Statewide capacity counts on the hero. Wave 4 (D-191, notes item 11): Ready, Discharges · today,
     // Short and Wards full, as Capacity says them ("ready by" went); the counts confirmed this shift
     // are the pill under them (the old ring and checking foot went with the old top).
-    expect(screen.getByTestId("ward-index-figure-ready")).toHaveTextContent(/Ready$/u);
+    expect(screen.getByTestId("ward-index-figure-ready")).toHaveTextContent(
+      /Ready(?:Oldest count: confirmed .+ ago)?$/u,
+    );
     expect(screen.getByTestId("ward-index-figure-discharges")).toHaveTextContent(/Expected to leave · today$/u);
     // Audit two #55: the statewide hero no longer carries Capacity's Short figure; it ends on Wards full.
     expect(screen.queryByTestId("ward-index-figure-short")).toBeNull();
@@ -400,6 +402,8 @@ describe("the ward overview — 23-ward directory cards and interactive filters"
     const step = screen.getByTestId("ward-hero-act-now");
     const waiting = screen.getByTestId("ward-tab-referrals");
     const referralsWaiting = Number(waiting.textContent?.match(/\d+/u)?.[0] ?? 0);
+    // The sample world has a waiting referral, so the oldest-referral path is always the one checked.
+    expect(referralsWaiting).toBeGreaterThan(0);
     expect(step).toHaveTextContent(
       referralsWaiting > 0 ? /^Open next: oldest referral/u : /^Open next: first decision/u,
     );

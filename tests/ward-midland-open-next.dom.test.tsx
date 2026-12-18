@@ -68,7 +68,7 @@ describe("Community team Open next", () => {
         onReferFromTeam={vi.fn()}
       />,
     );
-    expect(screen.getByTestId("community-top-act")).toHaveTextContent(/^Open next: first job today/u);
+    expect(screen.getByTestId("community-top-act")).toHaveTextContent(/^Open next: record contact/u);
   });
 
   // Item 9 (18 Dec 2026): D-278's one tap stays, and D-421's standard Undo toast follows it.

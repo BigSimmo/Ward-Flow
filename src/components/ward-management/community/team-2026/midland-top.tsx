@@ -131,7 +131,12 @@ export function MidlandTop({
   const { STAFF } = useMidlandDemo();
   const live = useMidlandLiveFigures();
   const decisions = useMidlandDecisions();
-  const lastContact = todaysMidlandContacts(decisions, useMidlandBoardMoment())[0];
+  const todaysContacts = todaysMidlandContacts(decisions, useMidlandBoardMoment());
+  const lastContact = todaysContacts[0];
+  // Open next presses the first act-now row's step: Record contact until that contact is made, then
+  // Open (the same test the row uses). With nothing to act on the label keeps its general wording.
+  const firstStep = todaysContacts.some((c) => c.about === "a") ? "open" : "record contact";
+  const openNextLabel = f.actNow > 0 ? `Open next: ${firstStep}` : "Open next: first job today";
   // The newest contact recorded today, beside Record contact: its time.
   const lastContactLine = lastContact ? `Last team contact ${perthClockTime(new Date(lastContact.at))}` : null;
   const ctoOffCaseload = CLIENTS.filter(
@@ -318,7 +323,7 @@ export function MidlandTop({
               tone="danger"
               title={`${f.actNow} need someone today`}
               action={{
-                label: "Open next: first job today",
+                label: openNextLabel,
                 phoneLabel: "Open next",
                 onClick: () => {
                   open("home");

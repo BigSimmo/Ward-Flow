@@ -39,7 +39,7 @@ describe("Ask wards after a decline (item 15)", () => {
     world.role = "coordinator";
   });
 
-  it("says nothing for declines already on record, then offers Ask other wards for a new one", () => {
+  it("says nothing for declines already on record, then offers to open the person after a new one", () => {
     world.movements = [movement(1)];
     const view = render(<DeclineAskWardsPrompt />);
     expect(world.pushed).toHaveLength(0);
@@ -47,6 +47,7 @@ describe("Ask wards after a decline (item 15)", () => {
     view.rerender(<DeclineAskWardsPrompt />);
     expect(world.pushed).toHaveLength(1);
     expect(world.pushed[0]!.title).toBe("Synthetic Ward A declined Synthetic Person");
+    expect(world.pushed[0]!.action!.label).toBe("Open Synthetic Person");
     const opened: string[] = [];
     const stop = onPatientPeek(({ movementId }) => opened.push(movementId));
     act(() => world.pushed[0]!.action!.onAction());

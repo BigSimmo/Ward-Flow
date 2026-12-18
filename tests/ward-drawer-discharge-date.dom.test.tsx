@@ -99,6 +99,11 @@ describe("the ward sets the discharge date from the bed drawer (WT-16)", () => {
     fireEvent.click(screen.getAllByTestId("ward-drawer-discharge-date-open")[0]);
     const later = screen.getByTestId("ward-drawer-discharge-date");
     fireEvent.click(within(later).getByTestId("ward-drawer-discharge-later"));
+    // The stepper is showing, so the Later date button is gone; a quick pick hides the stepper again.
+    expect(within(later).queryByTestId("ward-drawer-discharge-later")).toBeNull();
+    fireEvent.click(within(later).getByRole("button", { name: /^Tomorrow/ }));
+    expect(within(later).getByTestId("ward-drawer-discharge-later")).toBeInTheDocument();
+    fireEvent.click(within(later).getByTestId("ward-drawer-discharge-later"));
     fireEvent.change(within(later).getByLabelText("Expected discharge time"), { target: { value: "10:00" } });
     fireEvent.click(within(later).getByRole("button", { name: "Save date" }));
     expect(screen.getByTestId("edd").textContent).toBe(String(tomorrowTen - MINUTES_PER_DAY + 3 * MINUTES_PER_DAY));

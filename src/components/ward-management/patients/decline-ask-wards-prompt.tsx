@@ -1,7 +1,8 @@
 "use client";
 
-// After a ward declines (item 15, 18 Dec 2026): the coordinator's desk is offered "Ask other wards" on
-// that person, one tap to the same Ask wards sheet the row already opens. It never opens by itself
+// After a ward declines (item 15, 18 Dec 2026): the coordinator's desk is told, with one tap to open
+// that person's peek, where Ask wards is. There is no shared way to open the Ask wards sheet itself,
+// so the button says what it does ("Open <person>"). It never opens by itself
 // and nothing is ticked or ranked (D-71); D-445 item 5 (pre-ticking fitting wards) is a held mock-up
 // and is not built here. It speaks only for a decline that arrives while the desk is open, never for
 // declines already on the record when the page loads, and only while the person has no live request.
@@ -42,7 +43,7 @@ export function DeclineAskWardsPrompt() {
         tone: "info",
         title: `${ward} declined ${person}`,
         body: "No ward is asked now. You can ask other wards.",
-        action: { label: "Ask other wards", onAction: () => openPatientPeek(movement.id) },
+        action: { label: `Open ${person}`, onAction: () => openPatientPeek(movement.id) },
         testId: "decline-ask-wards-toast",
       });
     }

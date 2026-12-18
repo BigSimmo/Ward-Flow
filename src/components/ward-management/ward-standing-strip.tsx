@@ -154,6 +154,7 @@ export function standingFigures(
   const countAgeEverywhere = oldestBedCountMarker(
     units.flatMap((unit) => (unit.allocatable ? [unit.allocatable.confirmedAt] : [])),
     now,
+    units.filter((unit) => !unit.allocatable).length,
   );
   const pendingEverywhere = units.reduce((total, unit) => total + pendingAt(unit.id), 0);
   /*

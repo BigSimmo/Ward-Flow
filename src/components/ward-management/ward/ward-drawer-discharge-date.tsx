@@ -116,15 +116,17 @@ export function WardDrawerDischargeDate({
       data-testid="ward-drawer-discharge-date"
     >
       {/* Item 7 (18 Dec 2026): Today, Tomorrow and +2 days, in place of the day stepper (WH1). A date
-          already recorded further out shows as a picked fourth button. */}
+          further out shows in the stepper below, so the presets carry no extra picked button. */}
       <div className={styles.day} data-testid="ward-drawer-discharge-day" data-day-label={dayLabel}>
         <span>Day</span>
         <DayPresets
           label="Expected discharge day"
           value={day}
           unavailable={save.pending}
-          onPick={setDay}
-          otherLabel={laterOpen || day > 2 ? undefined : dayLabel}
+          onPick={(offset) => {
+            setLaterOpen(false);
+            setDay(offset);
+          }}
           dayLabel={(offset) => dayOptionLabel(offset + dayOf(openedAt) - dayOf(now), now, dayZero)}
         />
         {/* Leaving dates past +2 days stay reachable (the stepper had 0 to 42): one quiet "Later
