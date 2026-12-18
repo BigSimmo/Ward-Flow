@@ -7,6 +7,8 @@ import type { WardFlowEvent } from "@/components/ward-management/ward-flow-event
 import { seedWardFlowState, wardFlowReducer, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { isValidStoredWardFlowState } from "@/components/ward-management/ward-flow-storage-validation";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { WARD_CLOSURE_REASON_IDS } from "@/components/ward-management/capacity/ward-closure";
+import { wardStaySeats } from "@/components/ward-management/ward/ward-bed-layout";
 import { undoRecordSeqFor, undoStepSubjectId } from "@/components/ward-management/ward-undo";
 
 const NOW = NOW_ANCHOR;
@@ -109,23 +111,31 @@ describe("Undo for a planned arrival (item 93)", () => {
       "This has changed since, so it cannot be undone",
     );
     // Another desk closes a bed on the same ward: the ward has changed, so the arrival stays.
+    // Review fix: asserted unconditionally, so a refused close can no longer skip the check.
     const unit = arrived.units.find((candidate) => candidate.id === stay.unitId)!;
+    const seated = wardStaySeats(unit, arrived.admissions);
     const occupiedBeds = new Set(
-      arrived.admissions.filter((admission) => admission.unitId === unit.id).map((admission) => admission.bedNumber),
+      arrived.admissions
+        .filter((admission) => admission.unitId === unit.id)
+        .map((admission) => admission.bedNumber ?? seated.get(admission.id)),
     );
     const spare = Array.from({ length: unit.beds }, (_, index) => index + 1).find((bed) => !occupiedBeds.has(bed));
-    if (spare !== undefined) {
-      const closed = wardFlowReducer(arrived, {
-        type: "SET_BED_CLOSED",
-        role: "coordinator",
-        now: NOW + 1,
-        unitId: unit.id,
-        bedNumber: spare,
-        closed: true,
-      } as WardFlowEvent);
-      if (closed.rejections.length === state.rejections.length)
-        expect(wardFlowReducer(closed, undo(NOW + 2)).rejections.length).toBe(state.rejections.length + 1);
-    }
+    expect(spare, "the seeded ward has an empty bed to close").toBeDefined();
+    const closed = wardFlowReducer(arrived, {
+      type: "SET_BED_CLOSED",
+      role: "ward",
+      now: NOW + 1,
+      unitId: unit.id,
+      actingUnitId: unit.id,
+      bedNumber: spare!,
+      closed: true,
+      reason: WARD_CLOSURE_REASON_IDS[0],
+    } as WardFlowEvent);
+    expect(closed.rejections, "the bed closes").toEqual(state.rejections);
+    const refused = wardFlowReducer(closed, undo(NOW + 2));
+    expect(refused.rejections.length).toBe(state.rejections.length + 1);
+    expect(refused.rejections.at(-1)?.reason).toBe("This has changed since, so it cannot be undone");
+    expect(world(refused)).toEqual(world(closed));
   });
 
   it("refuses another ward's Undo and after the Undo window", () => {
