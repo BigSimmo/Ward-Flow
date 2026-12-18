@@ -78,11 +78,11 @@ function renderSettings(intercept?: Intercept) {
    slider that once sat under it is gone. Home sets the range's own minimum, as a slider drag to
    its start did. */
 function edStepper() {
-  return screen.getByRole("spinbutton", { name: "ED access target" });
+  return screen.getByRole("spinbutton", { name: "ED wait target" });
 }
 
 function rollupStepper() {
-  return screen.getByRole("spinbutton", { name: "Morning bed numbers due time" });
+  return screen.getByRole("spinbutton", { name: "Morning bed numbers due" });
 }
 
 /** The ED target at its range minimum, 12h (720 minutes). */
@@ -189,7 +189,7 @@ describe("settings screen configuration draft", () => {
     const firstToast = within(screen.getByTestId("toast-region"))
       .getByText(/saved and recorded\./)
       .closest<HTMLElement>('[data-testid="toast"]')!;
-    fireEvent.click(screen.getByRole("button", { name: "Increase morning bed numbers due time" }));
+    fireEvent.click(screen.getByRole("button", { name: "Increase morning bed numbers due" }));
     fireEvent.click(screen.getByRole("button", { name: /^Save 1 change$/ }));
     fireEvent.click(screen.getByRole("button", { name: "Save change" }));
     expect(screen.getByTestId("probe-morning-rollup")).toHaveTextContent("585");
@@ -300,20 +300,20 @@ describe("settings screen configuration draft", () => {
     expect(rollupStepper()).toHaveAttribute("aria-valuenow", "570");
 
     // Click plus button (increase by 15m to 09:45 AM / 585)
-    fireEvent.click(screen.getByRole("button", { name: "Increase morning bed numbers due time" }));
+    fireEvent.click(screen.getByRole("button", { name: "Increase morning bed numbers due" }));
     expect(screen.getByTestId("morning-rollup-display")).toHaveValue("9:45 am");
     expect(rollupStepper()).toHaveAttribute("aria-valuenow", "585");
     expect(screen.getByTestId("probe-morning-rollup")).toHaveTextContent("570"); // not saved yet
 
     // Click minus button twice (decrease by 30m to 09:15 AM / 555)
-    fireEvent.click(screen.getByRole("button", { name: "Decrease morning bed numbers due time" }));
-    fireEvent.click(screen.getByRole("button", { name: "Decrease morning bed numbers due time" }));
+    fireEvent.click(screen.getByRole("button", { name: "Decrease morning bed numbers due" }));
+    fireEvent.click(screen.getByRole("button", { name: "Decrease morning bed numbers due" }));
     expect(screen.getByTestId("morning-rollup-display")).toHaveValue("9:15 am");
     expect(rollupStepper()).toHaveAttribute("aria-valuenow", "555");
 
     // Step up three times to 600 (10:00 AM)
     for (let press = 0; press < 3; press += 1) {
-      fireEvent.click(screen.getByRole("button", { name: "Increase morning bed numbers due time" }));
+      fireEvent.click(screen.getByRole("button", { name: "Increase morning bed numbers due" }));
     }
     expect(screen.getByTestId("morning-rollup-display")).toHaveValue("10:00 am");
     expect(screen.getByTestId("probe-morning-rollup")).toHaveTextContent("570");
