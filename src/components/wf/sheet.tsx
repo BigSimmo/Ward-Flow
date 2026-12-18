@@ -99,6 +99,8 @@ type SheetBaseProps = {
    * content (when the sheet has no title header of its own). From 40rem up it is unchanged.
    */
   mobilePage?: boolean;
+  /** The title shown beside Back in the page bar (a short label such as "Placement"). */
+  mobilePageTitle?: ReactNode;
   mobileSize?: SheetMobileSize;
   /** Uses the phone bottom-sheet layout through the 48rem phone breakpoint. */
   mobileBreakpoint?: "default" | "phone";
@@ -171,6 +173,7 @@ export function Sheet({
   placement = "default",
   mobilePlacement = "bottom",
   mobilePage = false,
+  mobilePageTitle,
   mobileSize = "content",
   mobileBreakpoint = "default",
   mobileHeaderSafeArea,
@@ -550,6 +553,22 @@ export function Sheet({
             <button type="button" className={styles.pageBack} onClick={closeByUser} data-testid="wf-sheet-page-back">
               <ChevronLeft aria-hidden="true" className="h-4 w-4" />
               Back
+            </button>
+            {mobilePageTitle ? (
+              <span className={styles.pageTitle} aria-hidden="true">
+                {mobilePageTitle}
+              </span>
+            ) : (
+              <span className={styles.pageTitle} />
+            )}
+            <button
+              type="button"
+              className={styles.pageClose}
+              onClick={closeByUser}
+              aria-label="Close"
+              data-testid="wf-sheet-page-close"
+            >
+              <X aria-hidden="true" className="h-4 w-4" />
             </button>
           </div>
         ) : null}

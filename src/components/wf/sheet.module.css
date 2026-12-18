@@ -210,10 +210,13 @@
   }
 }
 
-/* Item 182 (mock-up): a sheet opened as a page on a phone. Full screen, square, no border; the
-   Back bar takes the place of the grip and carries the top safe area. Above 40rem nothing changes. */
+/* Item 182 (mock-up): a sheet opened as a page on a phone. Full screen, square, no border. One top
+   bar carries the top safe area: Back at the start, the sheet's title beside it, Close at the end
+   (PhoneSheet draws the same bar in its own header). Above 40rem nothing changes. */
 .pageBar,
-.pageBack {
+.pageBack,
+.pageTitle,
+.pageClose {
   display: none;
 }
 
@@ -238,18 +241,20 @@
     display: flex;
     flex: none;
     align-items: center;
-    min-height: 44px;
+    gap: var(--wf-s-2);
+    min-height: 52px;
     padding: 0 var(--wf-s-2);
     border-bottom: 1px solid var(--wf-line);
     background: var(--wf-surface);
   }
 
-  .pageBack {
+  .pageBack,
+  .pageClose {
     display: inline-flex;
+    flex: none;
     align-items: center;
-    gap: var(--wf-s-1);
+    justify-content: center;
     min-height: 40px;
-    padding: 0 var(--wf-s-3) 0 var(--wf-s-2);
     border: 0;
     border-radius: var(--wf-r-md);
     background: transparent;
@@ -257,7 +262,44 @@
     font: 600 var(--wf-fs-14, 0.875rem) / 1 var(--wf-font);
   }
 
-  .pageBack:active {
+  .pageBack {
+    gap: var(--wf-s-1);
+    padding: 0 var(--wf-s-3) 0 var(--wf-s-2);
+  }
+
+  .pageClose {
+    min-width: 40px;
+    color: var(--wf-ink-2);
+  }
+
+  .pageBack:active,
+  .pageClose:active {
     background: var(--wf-surface-2);
+  }
+
+  .pageTitle {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--wf-ink-1);
+    font: 650 var(--wf-fs-15, 0.9375rem) / 1.2 var(--wf-font);
+  }
+
+  /* The drawer's own close and eyebrow are said by the bar on a page. The close stays in the DOM
+     only for a screen reader's sake (the bar's Close and Back do the same job). */
+  .panel[data-mobile-page="true"] :global([data-drawer-head] [data-sheet-close]) {
+    display: none;
+  }
+
+  .panel[data-mobile-page="true"] :global([data-drawer-eyebrow]) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }

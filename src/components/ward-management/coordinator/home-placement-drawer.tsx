@@ -296,7 +296,12 @@ function WaitStatus({ movement, now }: { movement: Movement; now: Instant }) {
           </span>
         )}
       </p>
-      <span className={`${d.meter} ${p.waitMeter}`} data-tone={tone} aria-hidden="true">
+      <span
+        className={`${d.meter} ${p.waitMeter}`}
+        data-tone={tone}
+        data-empty={tierWait.recorded ? undefined : "true"}
+        aria-hidden="true"
+      >
         <i style={{ width: `${Math.min(100, (sinceReferral / overdue) * 100).toFixed(0)}%` }} />
       </span>
       <span className={`${d.ticks} ${p.waitTicks}`}>

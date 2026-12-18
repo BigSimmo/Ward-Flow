@@ -56,13 +56,14 @@
   height: 100%;
 }
 
-/* Item 182 (mock-up): at phone width a tall sheet opens as a full-screen page: no grip, no sliver of
-   the page above, square corners, a Back in the header. From 46.5rem it stays the sheet it was. */
+/* Item 182 (mock-up): at phone width (under 40rem, the same width the PanelDrawer page uses) a tall
+   sheet opens as a full-screen page: no grip, no sliver of the page above, square corners, and one
+   top bar: Back at the start, the title beside it, Close at the end. Above that it stays the sheet. */
 .sheetBack {
   display: none;
 }
 
-@media (max-width: 46.4375rem) {
+@media (max-width: 39.9375rem) {
   .sheetScrim:has(> .sheet[data-height="tall"]:not([data-placement="right"])) {
     padding: 0;
   }
@@ -80,10 +81,16 @@
 
   .sheet[data-height="tall"]:not([data-placement="right"]) .sheetHeader {
     align-items: center;
-    padding-top: var(--wf-s-2);
+    gap: var(--wf-s-2);
+    min-height: 52px;
+    padding: 0 var(--wf-s-2);
+    border-bottom: 1px solid var(--wf-line);
+    background: var(--wf-surface);
   }
 
   .sheet[data-height="tall"]:not([data-placement="right"]) .sheetTitleBlock {
+    flex: 1;
+    min-width: 0;
     padding-top: 0;
   }
 
@@ -93,7 +100,7 @@
     align-items: center;
     gap: var(--wf-s-1);
     min-height: 40px;
-    padding: 0 var(--wf-s-2) 0 var(--wf-s-1);
+    padding: 0 var(--wf-s-3) 0 var(--wf-s-2);
     border: 0;
     border-radius: var(--wf-r-md);
     background: transparent;

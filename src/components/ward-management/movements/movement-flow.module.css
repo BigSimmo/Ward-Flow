@@ -1301,6 +1301,9 @@
     padding: 0;
     border: 1px solid var(--wf-line);
     border-radius: var(--wf-r-lg);
+    /* Item 182 (mock-up): the first group head and the last row follow the card's rounded corners. */
+    overflow: hidden;
+    flex: none;
     background: var(--wf-surface);
     list-style: none;
   }

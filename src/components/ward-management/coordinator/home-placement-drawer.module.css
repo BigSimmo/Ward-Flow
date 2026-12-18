@@ -27,6 +27,18 @@
   border-color: color-mix(in srgb, var(--wf-warning) 24%, var(--wf-line));
 }
 
+/* Item 169 (mock-up): the dark surfaces are deep, so the same danger / warning token needs more of
+   the mix to read as a tint there (7% / 8% turned grey). Light is as it was. */
+:global(:root[data-theme="dark"]) .alert[data-tone="danger"] {
+  background: color-mix(in srgb, var(--wf-danger) 16%, var(--wf-surface));
+  border-color: color-mix(in srgb, var(--wf-danger) 30%, var(--wf-line));
+}
+
+:global(:root[data-theme="dark"]) .alert[data-tone="warning"] {
+  background: color-mix(in srgb, var(--wf-warning) 16%, var(--wf-surface));
+  border-color: color-mix(in srgb, var(--wf-warning) 30%, var(--wf-line));
+}
+
 .alert > :first-child {
   margin-top: 5px;
 }
@@ -355,10 +367,11 @@
 
 @media (max-width: 46.4375rem) {
   .summary {
+    --summary-tint: 7%;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: start;
-    column-gap: var(--wf-s-3);
+    column-gap: var(--wf-s-2);
     margin: var(--wf-s-3) var(--wf-s-4) 0;
     padding: var(--wf-s-3);
     border: 1px solid var(--wf-line);
@@ -366,23 +379,44 @@
     background: var(--wf-surface-2);
   }
 
+  /* The dark surfaces are deep, so the same danger / warning token needs a little more of the mix
+     to read as a tint there; light keeps the alert's own 7% / 8%. */
+  :global(:root[data-theme="dark"]) .summary {
+    --summary-tint: 16%;
+  }
+
   .summary[data-tone="danger"] {
-    background: color-mix(in srgb, var(--wf-danger) 7%, var(--wf-surface));
-    border-color: color-mix(in srgb, var(--wf-danger) 22%, var(--wf-line));
+    background: color-mix(in srgb, var(--wf-danger) var(--summary-tint), var(--wf-surface));
+    border-color: color-mix(in srgb, var(--wf-danger) 30%, var(--wf-line));
   }
 
   .summary[data-tone="warning"] {
-    background: color-mix(in srgb, var(--wf-warning) 8%, var(--wf-surface));
-    border-color: color-mix(in srgb, var(--wf-warning) 24%, var(--wf-line));
+    background: color-mix(in srgb, var(--wf-warning) var(--summary-tint), var(--wf-surface));
+    border-color: color-mix(in srgb, var(--wf-warning) 30%, var(--wf-line));
   }
 
-  .summary .alert[data-tone] {
+  /* Row 1: glyph, reason, wait. Row 2: the detail across the full width, so it never wraps under
+     the wait. Row 3: the wait bar. */
+  .summary .alert[data-tone],
+  .summary .alertText {
+    display: contents;
+  }
+
+  .summary .alert > :first-child {
     grid-column: 1;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
+    grid-row: 1;
+    margin-top: 5px;
+  }
+
+  .summary .alertTitle {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .summary .alertDetail {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    margin-top: 2px;
   }
 
   .summary .waitStatus {
@@ -390,7 +424,7 @@
   }
 
   .summary .waitLine {
-    grid-column: 2;
+    grid-column: 3;
     grid-row: 1;
     align-self: start;
     padding-top: 1px;
@@ -415,10 +449,18 @@
     white-space: nowrap;
   }
 
+  /* The bar needs a track that shows on the tinted block in both themes. With no referral time
+     recorded there is nothing to measure, so the bar is left out rather than drawn empty. */
   .summary .waitMeter {
     grid-column: 1 / -1;
-    margin-top: var(--wf-s-2);
-    height: 4px;
+    margin-top: var(--wf-s-3);
+    height: 6px;
+    background: var(--wf-track);
+    box-shadow: inset 0 0 0 1px var(--wf-line-2);
+  }
+
+  .summary .waitMeter[data-empty="true"] {
+    display: none;
   }
 
   .summary .waitTicks,
