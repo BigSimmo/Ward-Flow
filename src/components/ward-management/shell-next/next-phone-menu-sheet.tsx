@@ -91,8 +91,13 @@ const CREATE_LINKS: readonly {
   icon: LucideIcon;
   href?: string;
 }[] = [
-  { id: "delays", label: "Record a delay", meta: "Choose the patient, then the reason", icon: Clock3 },
-  { id: "wards", label: "Update a bed", meta: "Open or close a bed", icon: BedSingle },
+  {
+    id: "delays",
+    label: "Go to Waiting",
+    meta: "To record a delay: choose the patient, then the reason",
+    icon: Clock3,
+  },
+  { id: "wards", label: "Go to Wards", meta: "To update a bed: open or close it", icon: BedSingle },
   {
     id: "add-patient",
     label: "Add patient",

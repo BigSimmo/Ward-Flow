@@ -192,7 +192,7 @@ export function bedAgreedPullInboxItems(source: Pick<TaskSource, "movements" | "
         kind: INBOX_CATEGORIES.bed_agreed_pull.kind,
         tone: "danger" as const,
         icon: BedSingle,
-        title: "Bed agreed: pull the bed",
+        title: "Accepted, bed not pulled",
         detail: `${ward} said yes. Pull the bed.`,
         owner: PULL_NOW_OWNER,
         movementId: movement.id,

@@ -103,7 +103,7 @@ describe("the alerts screen scopes buildActionInbox to open movements only", () 
    * a journey from Home (GP and community referrals) now list too, with "Open bed board", and WF-015's
    * accepting ward is closed to admissions, so it has that row as well: 20 and 20.
    * K9 (Josh, 5 Dec 2026): the seven seeded journeys at "bed agreed" with no bed pulled each get one
-   * "Bed agreed: pull the bed" row, so the figures are 27 and 27.
+   * "Accepted, bed not pulled" row, so the figures are 27 and 27.
    */
   it("counts and shows the alert while the movement is still open", () => {
     renderScreen();

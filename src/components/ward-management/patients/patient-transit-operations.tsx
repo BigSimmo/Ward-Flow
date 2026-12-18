@@ -93,6 +93,7 @@ import {
 } from "@/components/ward-management/referrals/find-a-ward";
 import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";
 import { ExtendHoldControl } from "@/components/ward-management/ward-extend-hold";
+import { ReleaseCancelControls } from "@/components/ward-management/ward-release-cancel-controls";
 import { useDeskActingWard } from "@/components/ward-management/ward-desk-acting-ward";
 import { calendarDateOf, type Instant } from "@/components/ward-management/ward-clock";
 import { pullHoldStatusLine, pullHoldSummary } from "@/components/ward-management/ward-bed-hold";
@@ -1005,6 +1006,16 @@ export function PatientTransitOperations({
               rejections={rejections}
               now={now}
               showHeldUntil={false}
+            />
+          )}
+          {/* 154: Release bed and Cancel transport beside Extend pull, with the one set of reason chips. */}
+          {open && (
+            <ReleaseCancelControls
+              movement={movement}
+              dispatch={dispatch}
+              rejections={rejections}
+              now={now}
+              patientName={patientName}
             />
           )}
           {/* The booked provider, CAD number, quoted ETA and escort show once, in the Transport block

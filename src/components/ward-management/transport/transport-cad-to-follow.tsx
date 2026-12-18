@@ -8,7 +8,7 @@
  */
 import { useState } from "react";
 import { Button, Field, StatusGlyph, TextInput } from "@/components/wf";
-import { CAD_TO_FOLLOW, cadNumberProblem } from "@/components/ward-management/ward-cad-number";
+import { CAD_TO_FOLLOW, cadNumberProblem, CAD_INPUT_PROPS } from "@/components/ward-management/ward-cad-number";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-events";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { cadNumberSentence } from "@/components/ward-management/ward-transport-checks";
@@ -83,6 +83,7 @@ export function TransportCadToFollow({
             <div className={styles.inlineAdd}>
               <TextInput
                 data-testid={`${testId}-input`}
+                {...CAD_INPUT_PROPS}
                 className={styles.mono}
                 autoComplete="off"
                 placeholder="CAD number"

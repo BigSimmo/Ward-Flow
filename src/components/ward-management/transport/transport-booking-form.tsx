@@ -49,7 +49,7 @@ import {
   BED_STILL_HELD_TICK_REASON,
   bedHoldLapsed,
 } from "@/components/ward-management/ward-bed-hold";
-import { cadNumberProblem } from "@/components/ward-management/ward-cad-number";
+import { cadNumberProblem, CAD_INPUT_PROPS } from "@/components/ward-management/ward-cad-number";
 import { dayOf, formatInstantWithDay, minuteOfDay, type Instant } from "@/components/ward-management/ward-clock";
 import {
   TRANSPORT_EXCEPTION_GAP_LABELS,
@@ -539,6 +539,7 @@ export function TransportBookingForm({
         >
           <TextInput
             data-testid={tid("cad")}
+            {...CAD_INPUT_PROPS}
             className={styles.mono}
             autoComplete="off"
             placeholder="CAD number"
