@@ -705,6 +705,15 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
                 ) : null}
               </span>
             ) : null}
+            {/* Review fix (item 106): the count's noun stays visible, small and muted on the count's own
+                line, so rows keep one height; it truncates rather than wrapping. Capacity on the
+                coordinator's rail already says "ready" on its badge. */}
+            {count && !(readyOnBadge && entry.id === "capacity") ? (
+              <>
+                {" "}
+                <small className={`${styles.railState} ${railParts.railNoun}`}>{count.noun}</small>
+              </>
+            ) : null}
           </span>
         </span>
         {options.sheet ? <ChevronRight aria-hidden="true" className={styles.sheetChevron} /> : null}
