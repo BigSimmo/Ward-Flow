@@ -420,6 +420,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-446](#d-446-four-held-behaviours-fixed-and-the-per-role-audits-code-fixes-built-14-december-2026)                                                                           | Four held behaviours fixed; per-role audit code fixes built                                                                | Active                                           |
 | [D-447](#d-447-ward-flow-pr-audit-fixes-merged-demo-code-limit-tightened-and-gate-limits-set-16-december-2026)                                                                 | Ward Flow PR audit fixes merged; demo code limit tightened; gate limits set                                                | Active                                           |
 | [D-448](#d-448-one-admin-can-still-grant-roles-after-the-pr-audit-16-december-2026)                                                                                            | One admin can still grant roles after the PR audit                                                                         | Active                                           |
+| [D-470](#d-470-say-once-and-look-fixes-built-observation-level-shown-beside-the-name-18-december-2026)                                                                         | Say-once and look fixes built; observation level beside the name                                                           | Active                                           |
 
 ---
 
@@ -4167,4 +4168,14 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Why:** Ward Flow holds synthetic data only, and D-66 and D-86 already record that Josh does not want a second approver.
 - **Boundary:** no code, migration or setting changes. The audit advised bringing back a second approval before any real data. Josh said "for now", so that question stays open for the real-data gate and is not decided here. Synthetic data only.
 
-The next free number is D-449.
+## D-470. Say-once and look fixes built; observation level shown beside the name (18 December 2026)
+
+- **Date:** 19 December 2026, 12:07 am AWST (18 December, 16:07 UTC), in the task "Build the say-once and look fixes". **Decided by:** Josh, who ticked items 74 to 110 of the 202-item list on 18 December ("Ok go ahead"), and on the item 102 card chose "Keep the chip beside the name".
+- **Decision:**
+  1. Items 74 to 110 are built in their "Do, but changed" form, plus item 176 (the sidebar stays the same length). The list is in PR #1847.
+  2. Item 102: on the person page a constant observation level shows once, as the chip beside the name; the status row no longer repeats it. Any other level still shows in the status row.
+  3. Items 78, 82 and 105 touch D-265, D-436 and D-437 and wait on their own cards. Items 75, 76, 77, 94 and 96, 97 and 104 are mock-ups first. Items 81 and 89 are held: coordinator Home has no "Due back from leave" row, and Help's Questions tab cannot be merged without reworking its deep links.
+- **Why:** each place says a fact once, with no safety fact removed. The observation level is a safety fact, so Josh chose which copy stays.
+- **Boundary:** no migration, setting or credential change. The access-answer change reads only the caller's own request. Synthetic data only. Numbering: D-449 is reserved for other threads, noted in PR #1847. D-450 is reserved for other threads, noted in PR #1847. D-451 is reserved for other threads, noted in PR #1847. D-452 is reserved for other threads, noted in PR #1847. D-453 is reserved for other threads, noted in PR #1847. D-454 is reserved for other threads, noted in PR #1847. D-455 is reserved for other threads, noted in PR #1847. D-456 is reserved for other threads, noted in PR #1847. D-457 is reserved for other threads, noted in PR #1847. D-458 is reserved for other threads, noted in PR #1847. D-459 is reserved for other threads, noted in PR #1847. D-460 is reserved for other threads, noted in PR #1847. D-461 is reserved for other threads, noted in PR #1847. D-462 is reserved for other threads, noted in PR #1847. D-463 is reserved for other threads, noted in PR #1847. D-464 is reserved for other threads, noted in PR #1847. D-465 is reserved for other threads, noted in PR #1847. D-466 is reserved for other threads, noted in PR #1847. D-467 is reserved for other threads, noted in PR #1847. D-468 is reserved for other threads, noted in PR #1847. D-469 is reserved for other threads, noted in PR #1847.
+
+The next free number is D-471. D-471 to D-479 are held by this task; other numbers belong to the other threads' blocks.
