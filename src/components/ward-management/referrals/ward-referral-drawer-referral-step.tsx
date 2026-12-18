@@ -47,7 +47,12 @@ import {
   YES_NO,
   yesNo,
 } from "./ward-referral-drawer-model";
-import { NO_KNOWN_RISKS_KEY, NO_KNOWN_RISKS_LABEL } from "@/components/ward-management/referral-risk-flags";
+import {
+  NO_KNOWN_RISKS_KEY,
+  NO_KNOWN_RISKS_LABEL,
+  RISK_ANSWER_NEEDED,
+  riskAnswered,
+} from "@/components/ward-management/referral-risk-flags";
 import { Field, SelectBox, Choice, CardHead } from "./ward-referral-drawer-fields";
 import { CarriedNote } from "./referral-carried-note";
 import { ReferralAlternativesGroup } from "./referral-alternatives-group";
@@ -288,6 +293,8 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
   const originMissing = fromAsked && !sourceMissing && !originValid;
   const sendingTeamMissing = fromAsked && sourceKind === "community" && !sendingTeam.trim();
   const genderUnanswered = destType === "ward" && referralGender === "";
+  const securityUnanswered = destType === "ward" && security !== "Secure" && security !== "Open";
+  const riskUnanswered = !riskAnswered(riskFlags);
   // The step's faults in the order the step shows them, for the error summary.
   const problems: ErrorSummaryItem[] = attempted.referral
     ? [
@@ -305,6 +312,7 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
         ...(legalStatus === ""
           ? [{ id: `${sectionId}-refLegalSelect`, text: LEGAL_STATUS_UNANSWERED.replace(/\.$/u, "") }]
           : []),
+        ...(securityUnanswered ? [{ id: `${sectionId}-security`, text: "Choose the bed security" }] : []),
         ...(!community && !URGENCY_LEVELS.some((tier) => String(tier) === urgency)
           ? [{ id: `${sectionId}-urgency`, text: "Choose the referral urgency" }]
           : []),
@@ -317,6 +325,7 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
         ...(destType === "ed" && edArrivalWrong
           ? [{ id: `${sectionId}-ed-arrival`, text: `${TIME_FIELD_ERROR}, for the expected arrival, or clear it` }]
           : []),
+        ...(riskUnanswered ? [{ id: `${sectionId}-risk`, text: RISK_ANSWER_NEEDED.replace(/\.$/u, "") }] : []),
       ]
     : [];
   // WS-01: said before Send, so the referrer knows the ward cannot accept until a coordinator reviews.
@@ -485,6 +494,7 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
                   {(["Secure", "Open"] as const).map((level) => (
                     <label key={level} data-selected={security === level}>
                       <input
+                        id={level === "Secure" ? `${sectionId}-security` : undefined}
                         type="radio"
                         name={`${sectionId}-security`}
                         value={level}
@@ -499,6 +509,9 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
                   ))}
                 </div>
                 <CarriedNote note={carriedNotes.security} field="security" />
+                {attempted.referral && securityUnanswered ? (
+                  <p className={styles.fieldError}>Choose the bed security</p>
+                ) : null}
               </fieldset>
             )}
           </div>
@@ -571,13 +584,18 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
             </Field>
           </div>
           <fieldset className={styles.radioField}>
-            <legend>
+            <legend className={styles.required}>
               Risk flags <span className={styles.fieldHint}>select all active</span>
             </legend>
             <div className={styles.checkGrid}>
               {(Object.keys(RISK_FLAG_LABELS) as (keyof typeof RISK_FLAG_LABELS)[]).map((key) => (
                 <label key={key} className={styles.checkChip} data-checked={!!riskFlags[key]}>
-                  <input type="checkbox" checked={!!riskFlags[key]} onChange={() => toggleRisk(key)} />
+                  <input
+                    id={key === Object.keys(RISK_FLAG_LABELS)[0] ? `${sectionId}-risk` : undefined}
+                    type="checkbox"
+                    checked={!!riskFlags[key]}
+                    onChange={() => toggleRisk(key)}
+                  />
                   {RISK_FLAG_LABELS[key]}
                 </label>
               ))}
@@ -592,6 +610,7 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
                 {NO_KNOWN_RISKS_LABEL}
               </label>
             </div>
+            {attempted.referral && riskUnanswered ? <p className={styles.fieldError}>{RISK_ANSWER_NEEDED}</p> : null}
           </fieldset>
         </div>
         <ReferralFold

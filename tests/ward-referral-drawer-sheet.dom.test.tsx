@@ -16,6 +16,13 @@ import { referralIntakeError } from "@/components/ward-management/referrals/refe
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { TRAVEL_MODES } from "@/components/ward-management/ward-model";
 
+/** The age band worked out from a date of birth shows as text with Change; open it to reach the select. */
+function openAgeBand() {
+  const change = screen.queryByRole("button", { name: "Change age band" });
+  if (change) fireEvent.click(change);
+  return screen.getByLabelText("Age band");
+}
+
 /*
  * Option B of the referral slide-out (Josh, 8 Oct 2026): Refer to first, steps named by the
  * destination, a Ready to send rail, a close guard with a kept draft, a letter preview, Refer
@@ -98,7 +105,7 @@ describe("referral slide-out, option B", () => {
     openCatchmentFields();
     const unknown = within(screen.getByTestId("ward-referral-catchment-not-known")).getByRole("checkbox");
     expect(unknown).not.toBeChecked();
-    fireEvent.change(screen.getByLabelText("Age band"), { target: { value: "Adult" } });
+    fireEvent.change(openAgeBand(), { target: { value: "Adult" } });
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     const source = within(screen.getByRole("group", { name: "Source" }));
     expect(source.getByRole("button", { name: "Community" })).toHaveAttribute("aria-pressed", "false");
@@ -250,7 +257,7 @@ describe("referral slide-out, option B", () => {
     renderDrawer({ initialPatientId: "PT-002" });
     expect(document.body.textContent).toMatch(/Hallowin/);
     // No movement holds this person's age band, so the sheet asks for it.
-    expect(screen.getByLabelText("Age band")).toBeInTheDocument();
+    expect(openAgeBand()).toBeInTheDocument();
   });
 
   it("ignores a Refer link naming nobody in the record", () => {
@@ -286,7 +293,7 @@ describe("referral slide-out, option B", () => {
     });
     await waitFor(() => expect(document.body.textContent).toMatch(/Synthetica, Demo/));
     // Finding 36: the band opens on the one the date of birth gives, still editable.
-    expect(screen.getByLabelText("Age band")).toHaveValue("Adult");
+    expect(openAgeBand()).toHaveValue("Adult");
     expect(screen.queryByTestId("ward-referral-age-band-note")).toBeNull();
   });
 
@@ -304,7 +311,11 @@ describe("referral slide-out, option B", () => {
       fireEvent.click(within(form).getByRole("button", { name: "Add and use for this referral" }));
     });
     await waitFor(() => expect(document.body.textContent).toMatch(/Synthetica, Young/));
-    const band = screen.getByLabelText("Age band");
+    // Item 148: the band worked out from the date of birth reads as text with Change, and the patient
+    // just added is not offered "Add patient" again.
+    expect(screen.getByTestId("ward-referral-age-band-derived")).toHaveTextContent(/Adult, age 21/);
+    expect(screen.queryByRole("button", { name: "Add patient" })).toBeNull();
+    const band = openAgeBand();
     expect(band).toHaveValue("Adult");
     expect(screen.getByTestId("ward-referral-age-band-note")).toHaveTextContent("Youth service may accept up to 24");
     // 24d: the age shows beside the band, and a band the date of birth does not give is flagged.

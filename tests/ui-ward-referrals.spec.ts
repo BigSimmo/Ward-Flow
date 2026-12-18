@@ -164,6 +164,10 @@ async function raiseReferralInSlideOut(page: Page, referral: SlideOutReferral) {
   await newPatient.getByRole("button", { name: "Add and use for this referral" }).click();
   await expect(newPatient).toHaveCount(0);
   await expect(sheet).toContainText(`${referral.patient.familyName}, ${referral.patient.givenName}`);
+  await sheet
+    .getByRole("button", { name: "Change age band" })
+    .click({ timeout: 500 })
+    .catch(() => undefined);
   await sheet.getByLabel("Age band", { exact: true }).selectOption(referral.ageBand);
   // RF1 (3 Nov 2026): Albany points to one country team, so no region is suggested and the region
   // field shows. Once a region is chosen the card offers the whole catchment as one suggestion.

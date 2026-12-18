@@ -8,6 +8,13 @@ import { WardFlowProvider } from "@/components/ward-management/ward-flow-provide
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { chooseSampleReferralPerson } from "./helpers/referral-drawer-person";
 
+/** The age band worked out from a date of birth shows as text with Change; open it to reach the select. */
+function openAgeBand() {
+  const change = screen.queryByRole("button", { name: "Change age band" });
+  if (change) fireEvent.click(change);
+  return screen.getByLabelText("Age band");
+}
+
 afterEach(() => {
   cleanup();
   discardReferralDraft();
@@ -83,11 +90,11 @@ describe("referral step recovery and keyboard focus", () => {
     // uses the age band, which still blocks. A registered person with no bed is asked it in step 1;
     // it opens on the band the date of birth gives, so clear it first.
     chooseSampleReferralPerson("UM100005");
-    fireEvent.change(screen.getByLabelText("Age band"), { target: { value: "" } });
+    fireEvent.change(openAgeBand(), { target: { value: "" } });
     fireEvent.click(section(action === "next" ? "Clearance" : "Wards"));
     fireEvent.click(screen.getByRole("button", { name: action === "next" ? "Next" : "Review and send" }));
     expect(section("Patient")).toHaveAttribute("aria-pressed", "true");
-    const ageBand = screen.getByLabelText("Age band");
+    const ageBand = openAgeBand();
     expect(ageBand).toHaveAttribute("aria-invalid", "true");
     // Error summary mock-up (24 Oct 2026): focus lands on the step's summary, whose link reaches the field.
     const summary = screen.getByRole("group", { name: /to fix before the next step/u });
