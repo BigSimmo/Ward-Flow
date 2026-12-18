@@ -188,6 +188,7 @@
     "tests/ward-patient-link-default-deny.test.ts",
     "tests/ward-permission-matrix.test.ts",
     "tests/ward-phone-menu-scroll-fade.test.ts",
+    "tests/ward-phone-tap-floor-css.test.ts",
     "tests/ward-placement-action-sizes.test.ts",
     "tests/ward-policy-scope.test.ts",
     "tests/ward-print-hero-labels.test.ts",

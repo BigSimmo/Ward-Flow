@@ -18,7 +18,7 @@ export const NO_LITERAL_DESK_ROLE_BASELINE = {
   "src/components/ward-management/community/community-screen.tsx": 3,
   "src/components/ward-management/community/use-community-contact-save.ts": 1,
   "src/components/ward-management/coordinator/call-sheet.tsx": 1,
-  "src/components/ward-management/coordinator/shortlist-panel.tsx": 13,
+  "src/components/ward-management/coordinator/shortlist-panel.tsx": 11,
   "src/components/ward-management/coordinator/shortlist-release-undo.ts": 2,
   "src/components/ward-management/delays/daily-check-line.tsx": 2,
   "src/components/ward-management/delays/delays-screen.tsx": 1,

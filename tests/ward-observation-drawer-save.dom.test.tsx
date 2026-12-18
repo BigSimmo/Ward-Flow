@@ -88,7 +88,8 @@ function saveTwoStaff() {
   fireEvent.click(drawer.getByTestId("ward-observation-save"));
 }
 
-const RECORDED = /^Observation level recorded:/;
+// Item 160: the message names the person when the bed has one.
+const RECORDED = /^Observation level recorded( for [^:]+)?:/;
 
 beforeEach(() => {
   window.history.replaceState(null, "", "/");
@@ -117,7 +118,7 @@ describe("Ward bed drawer — observation level save (D-72 item 5)", () => {
     const release = await act(async () => control.commitHeld());
     expect(screen.queryByText(RECORDED)).toBeNull();
     await act(async () => release());
-    expect(screen.getByText(RECORDED)).toHaveTextContent("Observation level recorded: Two staff");
+    expect(screen.getByText(RECORDED)).toHaveTextContent(/Observation level recorded( for [^:]+)?: Two staff/);
     // The open drawer's own bed now reads the new level, so the command named this bed's
     // admission and not another occupant's.
     expect(screen.getByTestId("bed-telemetry-drawer").querySelector("[data-testid=ward-observation-level]")).toBeNull();
