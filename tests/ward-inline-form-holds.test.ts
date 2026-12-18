@@ -141,6 +141,10 @@ const REGISTER: Record<string, { cover: Cover; why?: string; formIn?: string }> 
     why: "Extend pull only folds open 1 h, 2 h and 4 h chips; each chip saves in one tap, with no fields held open.",
   },
   "ward-global-search.tsx": { cover: "no form", why: "Search only; it saves nothing to a record." },
+  "ward-release-cancel-controls.tsx": {
+    cover: "no form",
+    why: "Release bed and Cancel transport fold open reason chips; each chip saves in one tap, with Undo (item 154).",
+  },
   "ward-shared-access.tsx": { cover: "no form", why: "Sign-in, not a shared board save." },
   "ward-tasks-drawer.tsx": { cover: "popup" },
   "ward/ward-accepted-referral-placement-form.tsx": { cover: "page form" },
