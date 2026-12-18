@@ -1,6 +1,5 @@
 "use client";
 
-import { CensusNextLabel, repeatsStepAbove } from "./census-repeat-step";
 import { UmrnOrGap } from "@/components/ward-management/patient-umrn";
 import Link from "next/link";
 import {
@@ -567,6 +566,18 @@ export function CensusTable(props: CensusTableProps) {
   );
 }
 
+/** Item 109: an action label (never a recorded fact) that the row above already shows, same glyph and owner. */
+const REPEATABLE_STEPS = new Set([FIND_A_BED, "Arrange the move"]);
+function repeatsStepAbove(row: CensusRow, above: CensusRow): boolean {
+  return (
+    REPEATABLE_STEPS.has(row.next) &&
+    row.next === above.next &&
+    row.nextWho === above.nextWho &&
+    row.glyph === above.glyph &&
+    row.nextWho.trim().length > 0
+  );
+}
+
 const CensusTableRow = memo(function CensusTableRow({
   row,
   sameStepAsAbove = false,
@@ -660,7 +671,16 @@ const CensusTableRow = memo(function CensusTableRow({
       <td>
         <span className={styles.next}>
           <CensusGlyphMark glyph={row.glyph} />
-          <CensusNextLabel row={row} sameStepAsAbove={sameStepAsAbove} />
+          {sameStepAsAbove ? (
+            <span className="sr-only">
+              {row.next}, {row.nextWho}
+            </span>
+          ) : (
+            <span className={styles.two}>
+              <b>{row.next}</b>
+              <span>{row.nextWho || (row.group === "ward" ? "Nothing open" : "No open record")}</span>
+            </span>
+          )}
         </span>
       </td>
       <td>
