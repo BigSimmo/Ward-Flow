@@ -98,6 +98,8 @@
   .sheet[data-height="tall"]:not([data-placement="right"]) .sheetBack.sheetBack {
     display: inline-flex;
     flex: none;
+    /* Round 3: neutral ink like the Close beside it (the kit ghost button is accent blue). */
+    color: var(--wf-ink-2);
   }
 
   /* One line in the bar: the description moves out of it into a muted line under the bar. */

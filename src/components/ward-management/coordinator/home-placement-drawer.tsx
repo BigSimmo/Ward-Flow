@@ -196,12 +196,14 @@ export function HomePlacementDrawer({
       eyebrow={title}
       title={name}
       pager={pager}
-      subtitle={
-        <>
-          <span className={d.mono}>{umrn}</span>
-          {where ? <span className={d.trunc}> · {where}</span> : null}
-        </>
-      }
+      // Round 3: a list, so the kit gives the ID and the ED name their own parts, a dot between and an
+      // ellipsis on a long name (as one fragment they ran together on a tablet, with no gap).
+      subtitle={[
+        <span key="id" className={d.mono}>
+          {umrn}
+        </span>,
+        ...(where ? [where] : []),
+      ]}
       tag={
         tier !== undefined ? (
           <span className={d.tier} data-tier={tier} title={`Urgency tier ${tier}`}>

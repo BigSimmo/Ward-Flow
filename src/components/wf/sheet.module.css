@@ -268,6 +268,8 @@
   .pageBack.pageBack {
     display: inline-flex;
     flex: none;
+    /* Round 3: neutral ink like the Close beside it (the kit ghost button is accent blue). */
+    color: var(--wf-ink-2);
   }
 
   .pageClose {
