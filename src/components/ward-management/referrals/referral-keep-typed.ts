@@ -8,8 +8,6 @@ import { useEffect, useRef, useState } from "react";
  * be changed before sending, and the form says which were kept.
  */
 export type TypedBeforeAdd = {
-  /** A person was already chosen: the answers on the form are theirs, so none are kept. */
-  chosen: boolean;
   ageBand: string;
   catchmentSuburb: string;
   catchmentTeam: string;
@@ -103,7 +101,6 @@ export function useKeepTypedOnAdd(s: DrawerSlice): string[] {
   useEffect(() => {
     if (s.noPatientChosen) {
       typed.current = {
-        chosen: false,
         ageBand: s.ageBand,
         catchmentSuburb: s.catchmentSuburb,
         catchmentTeam: s.catchmentTeam,
@@ -113,6 +110,9 @@ export function useKeepTypedOnAdd(s: DrawerSlice): string[] {
         referralSex: s.referralSex,
         referralGender: s.referralGender,
       };
+    } else if (!s.patientAddedInForm) {
+      // Someone else was chosen: answers typed before are theirs to change, never carried on.
+      typed.current = null;
     }
   });
   const { patientAddedInForm, activePatientKey } = s;
