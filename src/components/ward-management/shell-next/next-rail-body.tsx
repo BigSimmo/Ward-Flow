@@ -2,6 +2,7 @@
 
 // Fork of src/components/ward-management/shell/ward-rail.tsx: the mock-ups' rail, with Josh's 30 Oct 2026 fixes.
 
+import { deskHidesPart } from "@/components/ward-management/desk-inapplicable-parts";
 import { deskWardsAtBedAlertLine } from "@/components/ward-management/ward-bed-alert-wards";
 import { ownUnits } from "@/components/ward-management/reports/use-own-units";
 import { readyBedsWords } from "@/components/ward-management/ward-nav-counts";
@@ -391,7 +392,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
   const servicesByOccupancy = bedAlerts.services.toSorted((a, b) => b.occupancyPercent - a.occupancyPercent);
   // ROLES-6 (13 Dec 2026 audit): the transport officer and the access admin cannot act on beds, so
   // their rail has no Beds nearly full card or compact pip (the executive keeps it).
-  const bedCardDesk = deskAccess.role !== "officer" && deskAccess.role !== "admin";
+  const bedCardDesk = !deskHidesPart(deskAccess.role, "bedsNearlyFull");
   const hottest: ServiceBedAlert | null = bedCardDesk ? (servicesByOccupancy[0] ?? null) : null;
   // H2: with the services ranked above it, the foot line carries Metro as a whole and the ready beds.
   const metroShown = capacityRows.some((row) => row.key === "metro" || row.key === "own");

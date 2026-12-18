@@ -8,13 +8,34 @@
 
 import { useState } from "react";
 import { ArrowLeftRight, List, Phone, Users } from "lucide-react";
-import { Button, Card, CardHead, Count, Segmented, SrOnly, StatusGlyph, type WfTone } from "@/components/wf";
+import {
+  Button,
+  Card,
+  CardHead,
+  Count,
+  Segmented,
+  SrOnly,
+  StatusGlyph,
+  useOptionalToast,
+  type WfTone,
+} from "@/components/wf";
 import home from "@/components/ward-management/ward/ward-home-tab.module.css";
 import { DEMO_FIGURES, MIDLAND_SAMPLE_PEOPLE, SENT, staffName } from "./midland-demo";
 import { useMidlandLiveFigures } from "./midland-live-figures";
 import { useMidlandDay, useMidlandDemo } from "./use-midland-demo";
 import { formatInstant, perthClockTime } from "@/components/ward-management/ward-clock";
-import { openReferrals, recordMidlandContact, todaysMidlandContacts, useMidlandDecisions } from "./midland-decisions";
+import {
+  midlandClearCount,
+  onNextMidlandClear,
+  openReferrals,
+  recordMidlandContact,
+  todaysMidlandContacts,
+  undoMidlandDecision,
+  useMidlandDecisions,
+} from "./midland-decisions";
+import { useWardClock } from "@/components/ward-management/ward-flow-provider";
+import { undoWindowUntil } from "@/components/ward-management/ward-undo-until";
+import { UNDO_WINDOW_TOAST_MS } from "@/components/ward-management/ward-operational-defaults";
 // The team desk's rail badge reads the same figure (R-STRUCT-24, D-220).
 import { teamReferralsToAnswer } from "./team-referral-count";
 import { useMidlandBoardMoment } from "./use-midland-board-moment";
@@ -170,6 +191,27 @@ export function TeamHome({ go, now }: { go: TeamGo; now: string }) {
     ),
     ...TODAY_LOG,
   ];
+  // D-278 keeps this one tap (it records at once, with no dialog); D-421's standard Undo toast
+  // follows it, so a slip of Open next or Record contact is taken back in place.
+  const toast = useOptionalToast();
+  const clock = useWardClock(Number.NaN);
+  const recordContactWithUndo = () => {
+    const id = recordMidlandContact("a", boardMoment);
+    const offeredAt = midlandClearCount();
+    const pushed = toast?.push({
+      tone: "success",
+      title: "Contact recorded",
+      undo: {
+        ...(Number.isFinite(clock) ? { until: undoWindowUntil(clock) } : {}),
+        durationMs: UNDO_WINDOW_TOAST_MS,
+        onUndo: () => {
+          // Nothing to take back once Reset demo has cleared the record since it was offered.
+          if (midlandClearCount() === offeredAt) undoMidlandDecision(id);
+        },
+      },
+    });
+    if (pushed && toast) onNextMidlandClear(() => toast.dismiss(pushed));
+  };
   const [list, setList] = useState<"todo" | "log">("todo");
   const [flow, setFlow] = useState<"ref" | "adm" | "dis">("ref");
   const f = DEMO_FIGURES;
@@ -214,7 +256,7 @@ export function TeamHome({ go, now }: { go: TeamGo; now: string }) {
                       whenSub="of 7"
                       action={cleoContact ? "Open" : "Record contact"}
                       primary={!cleoContact}
-                      go={() => (cleoContact ? go("hospital") : recordMidlandContact("a", boardMoment))}
+                      go={() => (cleoContact ? go("hospital") : recordContactWithUndo())}
                     />,
                     // An answered referral leaves the task list, as it leaves Awaiting your answer.
                     ...(sallowfieldOpen
