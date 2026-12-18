@@ -271,7 +271,7 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   tests: tests/ward-transport-cad-to-follow.test.ts
   Reviewed source: src/components/ward-management/ward-flow-transport-events.ts:1233; SHA256 e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:193; SHA256 dba384921b61bae9c9fa962b44d968e60513714a8dda978bec1c831791d5715d
-  Reviewed source: src/components/ward-management/ward-transport-collection-events.ts:30; SHA256 682379669430864c3bb8028b10c521a07a81d75c280f8418a97cb0374cacafc7
+  Reviewed source: src/components/ward-management/ward-transport-collection-events.ts:30; SHA256 b6cd6b67da63d7fe54aa791cf17d77639a571e14dea7301f50a71d2925b50071
   Reviewed source: src/components/ward-management/ward-access-state.ts:711; SHA256 d971ca78f2fa02e250c7b3e65a5df5c38fd38931768640f57b5383e99b98cb17
 - AMEND_TRANSPORT_BOOKING — modelled; event roles: ed, ward, community, coordinator, officer
   Reviewed command model: FLOW-15 (D-441 item 4) corrects a booked transport's CAD number and ETA in place before collection, keeping each change on the job.
@@ -293,7 +293,7 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   tests: tests/ward-flow15-amend-transport-booking.test.ts
   tests: tests/ward-patient-transport-section.dom.test.tsx
   tests: tests/ward-event-permissions.test.ts
-  Reviewed source: src/components/ward-management/ward-transport-collection-events.ts:51; SHA256 682379669430864c3bb8028b10c521a07a81d75c280f8418a97cb0374cacafc7
+  Reviewed source: src/components/ward-management/ward-transport-collection-events.ts:51; SHA256 b6cd6b67da63d7fe54aa791cf17d77639a571e14dea7301f50a71d2925b50071
   Reviewed source: src/components/ward-management/ward-transport-amend-reducer.ts:16; SHA256 7c892a9af54081275b76da77b66b85a72c3c8be2181324b3348d009ab38cc688
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:194; SHA256 dba384921b61bae9c9fa962b44d968e60513714a8dda978bec1c831791d5715d
   Reviewed source: src/components/ward-management/ward-flow-reducer.ts:1982; SHA256 3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec
@@ -428,7 +428,7 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   Reviewed source: src/components/ward-management/ward-flow-bed-events.ts:708; SHA256 e9ec00af8b410f75d70f013d59d3ba26d87d519f8c64c0bb338eb6b45634ff3b
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:219; SHA256 dba384921b61bae9c9fa962b44d968e60513714a8dda978bec1c831791d5715d
   Reviewed source: src/components/ward-management/ward-flow-events.ts:1476; SHA256 0f7804adb45b7bbf1777fc3fce1bcdb3b70b2744f200c8660479022295933b4b
-  Reviewed source: src/components/ward-management/patients/patient-now-screen.tsx:830; SHA256 7079077414f76b225957980c2a99a46436f91c94111cd6fc559f78e0a4678d24
+  Reviewed source: src/components/ward-management/patients/patient-now-screen.tsx:833; SHA256 981e1fb4bd21385c8c470f64e5a6bd76a4715b801977a289c3446930d270b817
 - RECORD_ABSENT_WITHOUT_LEAVE — modelled; event roles: ward, coordinator
   Source-reviewed command model: Leave-bed record carries absentWithoutLeave {since,steps:[]}; stay remains occupied.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:225
@@ -1429,7 +1429,7 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   payload: admissionId; weekendStart instant; now and role; actingUnitId when acting as ward.
   guards: Admission exists and is pulled or occupied.
   guards: Weekend is within a week of now and not already ticked.
-  effects: Appends to admission.weekendDischargeReviews only; changes no date, bed or plan.
+  effects: Appends to admission.weekendDischargeReviews only; changes no date, bed or plan. A single tick can be taken back within the Undo window by UNDO_BED_STEP (stayStep weekend-review), which restores the stay; the bulk tick offers no Undo.
   tests: tests/ward-weekend-discharge-review.test.ts
   Reviewed source: src/components/ward-management/ward-flow-weekend-review-events.ts:23; SHA256 1360db583261541d85f5978b485e46777413053f2ab988012b22b8aac4280ab2
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:557; SHA256 dba384921b61bae9c9fa962b44d968e60513714a8dda978bec1c831791d5715d
@@ -1557,7 +1557,7 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   tests: tests/ward-h31-order-sighted.test.ts
   tests: tests/ward-h31-order-sighted.dom.test.tsx
   tests: tests/ward-event-permissions.test.ts
-  Reviewed source: src/components/ward-management/ward-transport-collection-events.ts:51; SHA256 682379669430864c3bb8028b10c521a07a81d75c280f8418a97cb0374cacafc7
+  Reviewed source: src/components/ward-management/ward-transport-collection-events.ts:51; SHA256 b6cd6b67da63d7fe54aa791cf17d77639a571e14dea7301f50a71d2925b50071
   Reviewed source: src/components/ward-management/ward-order-sighted-reducer.ts:15; SHA256 466b57135eb922aaa99f7901c8ffd6b3452fec5218a4a98910c1ee7418e5fc5c
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:568; SHA256 dba384921b61bae9c9fa962b44d968e60513714a8dda978bec1c831791d5715d
   Reviewed source: src/components/ward-management/ward-flow-reducer.ts:1980; SHA256 3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec
@@ -1587,7 +1587,7 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   tests: tests/ward-ed-handover-events.test.ts
   Reviewed source: src/components/ward-management/ward-flow-record-legal-events.ts:307; SHA256 b7e447522d2901d07d4ea92c08c6e0e5d669808b0a9fcc0a18f45aa884ebd033
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2285; SHA256 0f7804adb45b7bbf1777fc3fce1bcdb3b70b2744f200c8660479022295933b4b
-  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
+  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
   Reviewed source: src/components/ward-management/ward-access-state.ts:786; SHA256 d971ca78f2fa02e250c7b3e65a5df5c38fd38931768640f57b5383e99b98cb17
 - RECORD_ED_PRESENTATION — modelled; event roles: ed, coordinator
   Reviewed command model: Canonical fixed-list choices, or field removed for an empty selection.
@@ -1607,7 +1607,7 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   tests: tests/ward-ed-handover-events.test.ts
   Reviewed source: src/components/ward-management/ward-flow-record-legal-events.ts:232; SHA256 b7e447522d2901d07d4ea92c08c6e0e5d669808b0a9fcc0a18f45aa884ebd033
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2316; SHA256 0f7804adb45b7bbf1777fc3fce1bcdb3b70b2744f200c8660479022295933b4b
-  Reviewed source: src/components/ward-management/ward-undo.ts:94; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
+  Reviewed source: src/components/ward-management/ward-undo.ts:94; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
   Reviewed source: src/components/ward-management/ward-access-state.ts:711; SHA256 d971ca78f2fa02e250c7b3e65a5df5c38fd38931768640f57b5383e99b98cb17
 - RECORD_LEGAL_FORM_DETAILS — modelled; event roles: ed, coordinator, ward
   Reviewed command model: records the written legal form's typed details on the movement's current form.
@@ -2391,7 +2391,7 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   tests: tests/ward-undo-toast-record-seq.dom.test.tsx
   Reviewed source: src/components/ward-management/ward-flow-undo-events.ts:119; SHA256 456396b49892af1e7dde340f2b0b832f95f9721aaf2aea0da0ee1acf4d8234f1
   Reviewed source: src/components/ward-management/ward-flow-reducer.ts:1708; SHA256 3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec
-  Reviewed source: src/components/ward-management/ward-undo.ts:576; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
+  Reviewed source: src/components/ward-management/ward-undo.ts:580; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
   Reviewed source: src/components/ward-management/ward-access-state.ts:711; SHA256 d971ca78f2fa02e250c7b3e65a5df5c38fd38931768640f57b5383e99b98cb17
 - UNDO_AUDIT_REVIEW — modelled; event roles: coordinator
   Reviewed command model: That review removed while audit history remains.
@@ -2412,7 +2412,7 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   tests: tests/ward-governance.dom.test.tsx
   Reviewed source: src/components/ward-management/ward-flow-protected-record-events.ts:110; SHA256 9c248d0de28811d200a6c528bc17e1f6542bbed1599c7d5d54f541065218fc90
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2717; SHA256 0f7804adb45b7bbf1777fc3fce1bcdb3b70b2744f200c8660479022295933b4b
-  Reviewed source: src/components/ward-management/ward-undo.ts:576; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
+  Reviewed source: src/components/ward-management/ward-undo.ts:580; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
   Reviewed source: src/components/ward-management/ward-access-state.ts:711; SHA256 d971ca78f2fa02e250c7b3e65a5df5c38fd38931768640f57b5383e99b98cb17
 - PLACE_IN_BED — modelled; event roles: ward, coordinator
   Reviewed command model: Same stay recorded in the selected numbered bed and matching bed kind.
@@ -2454,7 +2454,7 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   tests: tests/ward-release-pull-undo-guard.test.ts
   Reviewed source: src/components/ward-management/ward-flow-undo-events.ts:159; SHA256 456396b49892af1e7dde340f2b0b832f95f9721aaf2aea0da0ee1acf4d8234f1
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2744; SHA256 0f7804adb45b7bbf1777fc3fce1bcdb3b70b2744f200c8660479022295933b4b
-  Reviewed source: src/components/ward-management/ward-undo.ts:576; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
+  Reviewed source: src/components/ward-management/ward-undo.ts:580; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
   Reviewed source: src/components/ward-management/ward-access-state.ts:711; SHA256 d971ca78f2fa02e250c7b3e65a5df5c38fd38931768640f57b5383e99b98cb17
 - UNDO_REFER_TO_UNITS — modelled; event roles: coordinator
   Reviewed command model: Movement offer/ward-referral changes reversed.
@@ -2475,9 +2475,9 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   effects: Consumes that step Undo record; a removed stay loses its bed-placement Undo. Audit history remains; a unit allocatable revision advances instead of being rolled back.
   tests: tests/ward-undo-steps.test.ts
   Reviewed source: src/components/ward-management/ward-flow-undo-events.ts:286; SHA256 456396b49892af1e7dde340f2b0b832f95f9721aaf2aea0da0ee1acf4d8234f1
-  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
-  Reviewed source: src/components/ward-management/ward-undo.ts:172; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
-  Reviewed source: src/components/ward-management/ward-undo.ts:432; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
+  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
+  Reviewed source: src/components/ward-management/ward-undo.ts:176; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
+  Reviewed source: src/components/ward-management/ward-undo.ts:436; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
   Reviewed source: src/components/ward-management/ward-access-state.ts:711; SHA256 d971ca78f2fa02e250c7b3e65a5df5c38fd38931768640f57b5383e99b98cb17
 - UNDO_ACCEPT_IN_PRINCIPLE — modelled; event roles: ward, coordinator
   Reviewed command model: Acceptance, held bed/admission and generated notices restored to pre-acceptance.
@@ -2498,9 +2498,9 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   effects: Consumes that step Undo record; a removed stay loses its bed-placement Undo. Audit history remains; a unit allocatable revision advances instead of being rolled back.
   tests: tests/ward-undo-steps.test.ts
   Reviewed source: src/components/ward-management/ward-flow-undo-events.ts:286; SHA256 456396b49892af1e7dde340f2b0b832f95f9721aaf2aea0da0ee1acf4d8234f1
-  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
-  Reviewed source: src/components/ward-management/ward-undo.ts:172; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
-  Reviewed source: src/components/ward-management/ward-undo.ts:432; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
+  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
+  Reviewed source: src/components/ward-management/ward-undo.ts:176; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
+  Reviewed source: src/components/ward-management/ward-undo.ts:436; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
   Reviewed source: src/components/ward-management/ward-access-state.ts:711; SHA256 d971ca78f2fa02e250c7b3e65a5df5c38fd38931768640f57b5383e99b98cb17
 - UNDO_WARD_DECLINE — modelled; event roles: ward, coordinator
   Reviewed command model: D-271 (2). A ward decline, or the waitlist it records instead, restored to pre-decline.
@@ -2520,9 +2520,9 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   effects: Consumes that step Undo record; a removed stay loses its bed-placement Undo. Audit history remains; a unit allocatable revision advances instead of being rolled back.
   tests: tests/ward-undo-steps.test.ts
   Reviewed source: src/components/ward-management/ward-flow-undo-events.ts:286; SHA256 456396b49892af1e7dde340f2b0b832f95f9721aaf2aea0da0ee1acf4d8234f1
-  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
-  Reviewed source: src/components/ward-management/ward-undo.ts:172; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
-  Reviewed source: src/components/ward-management/ward-undo.ts:432; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
+  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
+  Reviewed source: src/components/ward-management/ward-undo.ts:176; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
+  Reviewed source: src/components/ward-management/ward-undo.ts:436; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
   Reviewed source: src/components/ward-management/ward-access-state.ts:711; SHA256 d971ca78f2fa02e250c7b3e65a5df5c38fd38931768640f57b5383e99b98cb17
 - UNDO_LEGAL_FORM_RECORD — modelled; event roles: ed, coordinator, ward, community
   Reviewed command model: Newest recorded form/time/receipt/expiry and accompanying changed rows restored.
@@ -2547,9 +2547,9 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   tests: tests/ward-ed-handover-events.test.ts
   tests: tests/ward-consolidated-authority.test.ts
   Reviewed source: src/components/ward-management/ward-flow-undo-events.ts:286; SHA256 456396b49892af1e7dde340f2b0b832f95f9721aaf2aea0da0ee1acf4d8234f1
-  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
-  Reviewed source: src/components/ward-management/ward-undo.ts:172; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
-  Reviewed source: src/components/ward-management/ward-undo.ts:432; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
+  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
+  Reviewed source: src/components/ward-management/ward-undo.ts:176; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
+  Reviewed source: src/components/ward-management/ward-undo.ts:436; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
   Reviewed source: src/components/ward-management/ward-access-state.ts:711; SHA256 d971ca78f2fa02e250c7b3e65a5df5c38fd38931768640f57b5383e99b98cb17
 - UNDO_SUPPORT_NOTIFICATION — modelled; event roles: ward, coordinator
   Reviewed command model: Newest Tell record removed from the subject's checklist.
@@ -2571,9 +2571,9 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   tests: tests/ward-undo-steps.test.ts
   tests: tests/ward-support-notifications.test.ts
   Reviewed source: src/components/ward-management/ward-flow-undo-events.ts:286; SHA256 456396b49892af1e7dde340f2b0b832f95f9721aaf2aea0da0ee1acf4d8234f1
-  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
-  Reviewed source: src/components/ward-management/ward-undo.ts:172; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
-  Reviewed source: src/components/ward-management/ward-undo.ts:432; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
+  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
+  Reviewed source: src/components/ward-management/ward-undo.ts:176; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
+  Reviewed source: src/components/ward-management/ward-undo.ts:436; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
   Reviewed source: src/components/ward-management/ward-access-state.ts:711; SHA256 d971ca78f2fa02e250c7b3e65a5df5c38fd38931768640f57b5383e99b98cb17
 - UNDO_REPATRIATION — modelled; event roles: coordinator
   Reviewed command model: Return transport record and all generated journey/notice changes restored.
@@ -2594,9 +2594,9 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   effects: Consumes that step Undo record; a removed stay loses its bed-placement Undo. Audit history remains; a unit allocatable revision advances instead of being rolled back.
   tests: tests/ward-out-of-area-repatriation.test.ts
   Reviewed source: src/components/ward-management/ward-flow-undo-events.ts:286; SHA256 456396b49892af1e7dde340f2b0b832f95f9721aaf2aea0da0ee1acf4d8234f1
-  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
-  Reviewed source: src/components/ward-management/ward-undo.ts:172; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
-  Reviewed source: src/components/ward-management/ward-undo.ts:432; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
+  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
+  Reviewed source: src/components/ward-management/ward-undo.ts:176; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
+  Reviewed source: src/components/ward-management/ward-undo.ts:436; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
   Reviewed source: src/components/ward-management/ward-access-state.ts:711; SHA256 d971ca78f2fa02e250c7b3e65a5df5c38fd38931768640f57b5383e99b98cb17
 - UNDO_FLAG_RETURN_EARLY — modelled; event roles: coordinator
   Reviewed command model: takes back the newest early-return flag on a stay within the Undo window.
@@ -2638,9 +2638,9 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   tests: tests/ward-undo-steps.test.ts
   tests: tests/ward-consolidated-authority.test.ts
   Reviewed source: src/components/ward-management/ward-flow-undo-events.ts:286; SHA256 456396b49892af1e7dde340f2b0b832f95f9721aaf2aea0da0ee1acf4d8234f1
-  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
-  Reviewed source: src/components/ward-management/ward-undo.ts:172; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
-  Reviewed source: src/components/ward-management/ward-undo.ts:432; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
+  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
+  Reviewed source: src/components/ward-management/ward-undo.ts:176; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
+  Reviewed source: src/components/ward-management/ward-undo.ts:436; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
   Reviewed source: src/components/ward-management/ward-access-state.ts:711; SHA256 d971ca78f2fa02e250c7b3e65a5df5c38fd38931768640f57b5383e99b98cb17
 - UNDO_SITE_HANDOVER_SIGN_OFF — modelled; event roles: bed_manager
   Reviewed command model: Latest sign-off for that site removed; no ward sign-off changed.
@@ -2662,9 +2662,9 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   tests: tests/ward-undo-steps.test.ts
   tests: tests/ward-site-handover-sign-off.test.ts
   Reviewed source: src/components/ward-management/ward-flow-undo-events.ts:286; SHA256 456396b49892af1e7dde340f2b0b832f95f9721aaf2aea0da0ee1acf4d8234f1
-  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
-  Reviewed source: src/components/ward-management/ward-undo.ts:172; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
-  Reviewed source: src/components/ward-management/ward-undo.ts:432; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
+  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
+  Reviewed source: src/components/ward-management/ward-undo.ts:176; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
+  Reviewed source: src/components/ward-management/ward-undo.ts:436; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
   Reviewed source: src/components/ward-management/ward-access-state.ts:711; SHA256 d971ca78f2fa02e250c7b3e65a5df5c38fd38931768640f57b5383e99b98cb17
   Reviewed source: src/components/ward-management/ward-flow-undo-events.ts:308; SHA256 456396b49892af1e7dde340f2b0b832f95f9721aaf2aea0da0ee1acf4d8234f1
 - UNDO_ED_STEP — modelled; event roles: ed, ward, community, coordinator
@@ -2688,9 +2688,9 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   tests: tests/ward-ed-handover-events.test.ts
   tests: tests/ward-fix-JA-ward-transport-need-undo.test.ts
   Reviewed source: src/components/ward-management/ward-flow-undo-events.ts:286; SHA256 456396b49892af1e7dde340f2b0b832f95f9721aaf2aea0da0ee1acf4d8234f1
-  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
-  Reviewed source: src/components/ward-management/ward-undo.ts:172; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
-  Reviewed source: src/components/ward-management/ward-undo.ts:432; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
+  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
+  Reviewed source: src/components/ward-management/ward-undo.ts:176; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
+  Reviewed source: src/components/ward-management/ward-undo.ts:436; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
   Reviewed source: src/components/ward-management/ward-access-state.ts:711; SHA256 d971ca78f2fa02e250c7b3e65a5df5c38fd38931768640f57b5383e99b98cb17
 - UNDO_TRANSPORT_STEP — modelled; event roles: officer, ward, coordinator
   Reviewed command model: Newest transport stage reversed, including arrival-created stay and affected bed/resource changes.
@@ -2712,9 +2712,9 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   tests: tests/ward-undo-steps.test.ts
   tests: tests/ward-undo-dependent-records.test.ts
   Reviewed source: src/components/ward-management/ward-flow-undo-events.ts:286; SHA256 456396b49892af1e7dde340f2b0b832f95f9721aaf2aea0da0ee1acf4d8234f1
-  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
-  Reviewed source: src/components/ward-management/ward-undo.ts:172; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
-  Reviewed source: src/components/ward-management/ward-undo.ts:432; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
+  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
+  Reviewed source: src/components/ward-management/ward-undo.ts:176; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
+  Reviewed source: src/components/ward-management/ward-undo.ts:436; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
   Reviewed source: src/components/ward-management/ward-access-state.ts:711; SHA256 d971ca78f2fa02e250c7b3e65a5df5c38fd38931768640f57b5383e99b98cb17
 - UNDO_DEPARTURE — modelled; event roles: ward, coordinator
   Reviewed command model: Departure reversed, stay and capacity restored if still safe.
@@ -2735,9 +2735,9 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   effects: Consumes that step Undo record; a removed stay loses its bed-placement Undo. Audit history remains; a unit allocatable revision advances instead of being rolled back.
   tests: tests/ward-departure-undo-integrity.test.ts
   Reviewed source: src/components/ward-management/ward-flow-undo-events.ts:286; SHA256 456396b49892af1e7dde340f2b0b832f95f9721aaf2aea0da0ee1acf4d8234f1
-  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
-  Reviewed source: src/components/ward-management/ward-undo.ts:172; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
-  Reviewed source: src/components/ward-management/ward-undo.ts:432; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
+  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
+  Reviewed source: src/components/ward-management/ward-undo.ts:176; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
+  Reviewed source: src/components/ward-management/ward-undo.ts:436; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
   Reviewed source: src/components/ward-management/ward-access-state.ts:711; SHA256 d971ca78f2fa02e250c7b3e65a5df5c38fd38931768640f57b5383e99b98cb17
 - UNDO_ABSENT_WITHOUT_LEAVE — modelled; event roles: ward, coordinator
   Reviewed command model: Newest absence record and related row changes reversed.
@@ -2758,9 +2758,9 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   effects: Consumes that step Undo record; a removed stay loses its bed-placement Undo. Audit history remains; a unit allocatable revision advances instead of being rolled back.
   tests: tests/ward-engine-safety.test.ts
   Reviewed source: src/components/ward-management/ward-flow-undo-events.ts:286; SHA256 456396b49892af1e7dde340f2b0b832f95f9721aaf2aea0da0ee1acf4d8234f1
-  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
-  Reviewed source: src/components/ward-management/ward-undo.ts:172; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
-  Reviewed source: src/components/ward-management/ward-undo.ts:432; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
+  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
+  Reviewed source: src/components/ward-management/ward-undo.ts:176; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
+  Reviewed source: src/components/ward-management/ward-undo.ts:436; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
   Reviewed source: src/components/ward-management/ward-access-state.ts:711; SHA256 d971ca78f2fa02e250c7b3e65a5df5c38fd38931768640f57b5383e99b98cb17
 - UNDO_BED_MEETING_ACTION — modelled; event roles: coordinator, ward, ed, community, bed_manager
   Reviewed command model: One completed meeting action reopened to its exact prior state.
@@ -2781,9 +2781,9 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   effects: Consumes that step Undo record; a removed stay loses its bed-placement Undo. Audit history remains; a unit allocatable revision advances instead of being rolled back.
   tests: tests/ward-bed-meeting-undo.test.ts
   Reviewed source: src/components/ward-management/ward-flow-undo-events.ts:286; SHA256 456396b49892af1e7dde340f2b0b832f95f9721aaf2aea0da0ee1acf4d8234f1
-  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
-  Reviewed source: src/components/ward-management/ward-undo.ts:172; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
-  Reviewed source: src/components/ward-management/ward-undo.ts:432; SHA256 df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d
+  Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
+  Reviewed source: src/components/ward-management/ward-undo.ts:176; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
+  Reviewed source: src/components/ward-management/ward-undo.ts:436; SHA256 0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7
   Reviewed source: src/components/ward-management/ward-access-state.ts:711; SHA256 d971ca78f2fa02e250c7b3e65a5df5c38fd38931768640f57b5383e99b98cb17
   Reviewed source: src/components/ward-management/ward-bed-meeting-undo-event-type.ts:10; SHA256 a112bd8031c48d720a344b7a3fe9821b6f41db2d88956a2b001f8e5fca8fdb41
 - UNDO_BED_STEP — modelled; event roles: ward, bed_manager, coordinator
@@ -2791,7 +2791,7 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:705
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1724
   Event/dispatch reference: src/components/ward-management/ward-flow-undo-events.ts:301
-  Subject: One bed (unitId and bedNumber) or one leave bed record
+  Subject: One bed, one leave bed record, or one stay step (leave start, hold-up, discharge date, seclusion start, weekend discharge review)
   Before: Bed as the SET_BED_CLOSED or END_LEAVE_BED step left it
   After: Bed or leave record restored to before that step
   Scope: ward, bed_manager or coordinator in the role table.

@@ -34,7 +34,7 @@
         {
           "path": "src/components/ward-management/ward-transport-collection-events.ts",
           "line": 30,
-          "sha256": "682379669430864c3bb8028b10c521a07a81d75c280f8418a97cb0374cacafc7"
+          "sha256": "b6cd6b67da63d7fe54aa791cf17d77639a571e14dea7301f50a71d2925b50071"
         },
         {
           "path": "src/components/ward-management/ward-access-state.ts",
@@ -1825,7 +1825,7 @@
         "Admission exists and is pulled or occupied.",
         "Weekend is within a week of now and not already ticked."
       ],
-      "effects": ["Appends to admission.weekendDischargeReviews only; changes no date, bed or plan."],
+      "effects": ["Appends to admission.weekendDischargeReviews only; changes no date, bed or plan. A single tick can be taken back within the Undo window by UNDO_BED_STEP (stayStep weekend-review), which restores the stay; the bulk tick offers no Undo."],
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-weekend-review-events.ts",
@@ -1917,7 +1917,7 @@
         {
           "path": "src/components/ward-management/ward-transport-collection-events.ts",
           "line": 51,
-          "sha256": "682379669430864c3bb8028b10c521a07a81d75c280f8418a97cb0374cacafc7"
+          "sha256": "b6cd6b67da63d7fe54aa791cf17d77639a571e14dea7301f50a71d2925b50071"
         },
         {
           "path": "src/components/ward-management/ward-order-sighted-reducer.ts",
@@ -2079,7 +2079,7 @@
         {
           "path": "src/components/ward-management/ward-undo.ts",
           "line": 74,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-access-state.ts",
@@ -2123,7 +2123,7 @@
         {
           "path": "src/components/ward-management/ward-undo.ts",
           "line": 94,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-access-state.ts",
@@ -2874,8 +2874,8 @@
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 576,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 580,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-access-state.ts",
@@ -2919,8 +2919,8 @@
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 576,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 580,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-access-state.ts",
@@ -3007,8 +3007,8 @@
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 576,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 580,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-access-state.ts",
@@ -3050,17 +3050,17 @@
         {
           "path": "src/components/ward-management/ward-undo.ts",
           "line": 74,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 172,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 176,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 432,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 436,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-access-state.ts",
@@ -3102,17 +3102,17 @@
         {
           "path": "src/components/ward-management/ward-undo.ts",
           "line": 74,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 172,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 176,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 432,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 436,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-access-state.ts",
@@ -3153,17 +3153,17 @@
         {
           "path": "src/components/ward-management/ward-undo.ts",
           "line": 74,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 172,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 176,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 432,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 436,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-access-state.ts",
@@ -3207,17 +3207,17 @@
         {
           "path": "src/components/ward-management/ward-undo.ts",
           "line": 74,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 172,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 176,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 432,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 436,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-access-state.ts",
@@ -3265,17 +3265,17 @@
         {
           "path": "src/components/ward-management/ward-undo.ts",
           "line": 74,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 172,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 176,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 432,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 436,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-access-state.ts",
@@ -3317,17 +3317,17 @@
         {
           "path": "src/components/ward-management/ward-undo.ts",
           "line": 74,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 172,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 176,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 432,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 436,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-access-state.ts",
@@ -3372,17 +3372,17 @@
         {
           "path": "src/components/ward-management/ward-undo.ts",
           "line": 74,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 172,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 176,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 432,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 436,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-access-state.ts",
@@ -3424,17 +3424,17 @@
         {
           "path": "src/components/ward-management/ward-undo.ts",
           "line": 74,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 172,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 176,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 432,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 436,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-access-state.ts",
@@ -3483,17 +3483,17 @@
         {
           "path": "src/components/ward-management/ward-undo.ts",
           "line": 74,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 172,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 176,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 432,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 436,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-access-state.ts",
@@ -3539,17 +3539,17 @@
         {
           "path": "src/components/ward-management/ward-undo.ts",
           "line": 74,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 172,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 176,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 432,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 436,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-access-state.ts",
@@ -3591,17 +3591,17 @@
         {
           "path": "src/components/ward-management/ward-undo.ts",
           "line": 74,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 172,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 176,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 432,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 436,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-access-state.ts",
@@ -3643,17 +3643,17 @@
         {
           "path": "src/components/ward-management/ward-undo.ts",
           "line": 74,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 172,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 176,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 432,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 436,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-access-state.ts",
@@ -3697,17 +3697,17 @@
         {
           "path": "src/components/ward-management/ward-undo.ts",
           "line": 74,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 172,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 176,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-undo.ts",
-          "line": 432,
-          "sha256": "df64762147a2950839e607503b190aaf400c496f64e3f9ba4c011a325c4ce16d"
+          "line": 436,
+          "sha256": "0479d17c0686a3f27859539d4de3254260a0aeebef035783fadb79124a86a8b7"
         },
         {
           "path": "src/components/ward-management/ward-access-state.ts",
@@ -3866,7 +3866,7 @@
     "reason": "Reviewed command model: takes back a bed closed or reopened, or a return from leave, within the Undo window.",
     "source": "src/components/ward-management/ward-flow-reducer.ts",
     "model": {
-      "subject": "One bed (unitId and bedNumber) or one leave bed record",
+      "subject": "One bed, one leave bed record, or one stay step (leave start, hold-up, discharge date, seclusion start, weekend discharge review)",
       "before": "Bed as the SET_BED_CLOSED or END_LEAVE_BED step left it",
       "after": "Bed or leave record restored to before that step",
       "payload": ["now; role; optional recordSeq; actingUnitId when ward; leaveBedId, or unitId and bedNumber."],
@@ -5094,8 +5094,8 @@
         },
         {
           "path": "src/components/ward-management/patients/patient-now-screen.tsx",
-          "line": 830,
-          "sha256": "7079077414f76b225957980c2a99a46436f91c94111cd6fc559f78e0a4678d24"
+          "line": 833,
+          "sha256": "981e1fb4bd21385c8c470f64e5a6bd76a4715b801977a289c3446930d270b817"
         }
       ],
       "tests": ["tests/ward-d332-legal-leave.test.ts"]
@@ -5175,7 +5175,7 @@
         {
           "path": "src/components/ward-management/ward-transport-collection-events.ts",
           "line": 51,
-          "sha256": "682379669430864c3bb8028b10c521a07a81d75c280f8418a97cb0374cacafc7"
+          "sha256": "b6cd6b67da63d7fe54aa791cf17d77639a571e14dea7301f50a71d2925b50071"
         },
         {
           "path": "src/components/ward-management/ward-transport-amend-reducer.ts",
