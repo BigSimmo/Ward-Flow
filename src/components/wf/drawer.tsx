@@ -247,6 +247,7 @@ export function PanelDrawer<T extends string = string>({
       onClose={onClose}
       labelledBy={resolvedTitleId}
       placement="responsive-right"
+      mobilePage
       contentClassName={cx(s.panel, className)}
       bodyClassName={s.body}
       testId={testId}

@@ -218,7 +218,18 @@ export function HomePlacementDrawer({
       foot={foot}
       footProps={{ className: p.foot, "data-has-alert": entry ? "" : undefined }}
     >
-      {entry ? <ChosenAlertCard entry={entry} now={now} /> : null}
+      {/* Item 169 (mock-up): on a phone the alert and the wait are one block (alert and wait on one
+          line, the wait bar under it) so the wards start higher. From 46.5rem the two stay as they were. */}
+      {entry || movement ? (
+        <div
+          className={p.summary}
+          data-testid="home-placement-summary"
+          data-tone={entry ? (entry.group === "act" ? "danger" : "warning") : undefined}
+        >
+          {entry ? <ChosenAlertCard entry={entry} now={now} /> : null}
+          {movement ? <WaitStatus movement={movement} now={now} /> : null}
+        </div>
+      ) : null}
       {networkNote ? (
         <p className={p.networkNote} data-testid="ward-shortlist-not-scoped">
           {networkNote}
@@ -236,7 +247,6 @@ export function HomePlacementDrawer({
       {entry && !movement ? <AlertFacts entry={entry} /> : null}
       {movement ? (
         <>
-          <WaitStatus movement={movement} now={now} />
           <div className={p.task}>
             <ShortlistPanel
               variant="drawer"
@@ -274,8 +284,8 @@ function WaitStatus({ movement, now }: { movement: Movement; now: Instant }) {
   const tone = !tierWait.recorded ? undefined : tierWait.overdue ? "danger" : tierWait.dueSoon ? "warning" : undefined;
   const sinceReferral = tierWait.recorded ? tierWait.waited : 0;
   return (
-    <div className={d.status}>
-      <p className={d.statusLine}>
+    <div className={`${d.status} ${p.waitStatus}`}>
+      <p className={`${d.statusLine} ${p.waitLine}`}>
         <strong>Waiting in ED</strong>
         <span className={d.spacer} />
         {tone ? <StatusGlyph tone={tone} size={9} /> : null}
@@ -286,10 +296,10 @@ function WaitStatus({ movement, now }: { movement: Movement; now: Instant }) {
           </span>
         )}
       </p>
-      <span className={d.meter} data-tone={tone} aria-hidden="true">
+      <span className={`${d.meter} ${p.waitMeter}`} data-tone={tone} aria-hidden="true">
         <i style={{ width: `${Math.min(100, (sinceReferral / overdue) * 100).toFixed(0)}%` }} />
       </span>
-      <span className={d.ticks}>
+      <span className={`${d.ticks} ${p.waitTicks}`}>
         <span>
           {movement.referredAt === undefined
             ? REFERRAL_TIME_NOT_RECORDED

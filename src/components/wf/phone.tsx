@@ -14,7 +14,7 @@ import {
   type RefObject,
 } from "react";
 import Link from "next/link";
-import { ListFilter, X, type LucideIcon } from "lucide-react";
+import { ChevronLeft, ListFilter, X, type LucideIcon } from "lucide-react";
 import { OverlayPortal } from "./overlay-root";
 import { useWfBandBleed } from "./band";
 import { Button } from "./button";
@@ -222,6 +222,13 @@ export function PhoneSheet({
             <span className={styles.grip} />
           </div>
           <div className={styles.sheetHeader} data-has-pager={pager ? "" : undefined}>
+            {/* Item 182 (mock-up): a tall sheet is a page on a phone, so it has a Back. CSS shows it only there. */}
+            {height === "tall" ? (
+              <button type="button" className={styles.sheetBack} onClick={closeByUser} data-testid="wf-sheet-page-back">
+                <ChevronLeft size={16} aria-hidden="true" />
+                Back
+              </button>
+            ) : null}
             <div className={styles.sheetTitleBlock}>
               <h2 id={titleId} className={styles.sheetTitle}>
                 {title}

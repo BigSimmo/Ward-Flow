@@ -56,6 +56,52 @@
   height: 100%;
 }
 
+/* Item 182 (mock-up): at phone width a tall sheet opens as a full-screen page: no grip, no sliver of
+   the page above, square corners, a Back in the header. From 46.5rem it stays the sheet it was. */
+.sheetBack {
+  display: none;
+}
+
+@media (max-width: 46.4375rem) {
+  .sheetScrim:has(> .sheet[data-height="tall"]:not([data-placement="right"])) {
+    padding: 0;
+  }
+
+  .sheet[data-height="tall"]:not([data-placement="right"]) {
+    max-width: none;
+    border: 0;
+    border-radius: 0;
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .sheet[data-height="tall"]:not([data-placement="right"]) .handle {
+    display: none;
+  }
+
+  .sheet[data-height="tall"]:not([data-placement="right"]) .sheetHeader {
+    align-items: center;
+    padding-top: var(--wf-s-2);
+  }
+
+  .sheet[data-height="tall"]:not([data-placement="right"]) .sheetTitleBlock {
+    padding-top: 0;
+  }
+
+  .sheet[data-height="tall"]:not([data-placement="right"]) .sheetBack {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--wf-s-1);
+    min-height: 40px;
+    padding: 0 var(--wf-s-2) 0 var(--wf-s-1);
+    border: 0;
+    border-radius: var(--wf-r-md);
+    background: transparent;
+    color: var(--wf-accent-ink);
+    font: 600 var(--wf-fs-14, 0.875rem) / 1 var(--wf-font);
+  }
+}
+
 /* Tablet slide-over: the same sheet docked full height to the right edge. */
 .sheetScrim[data-placement="right"] {
   align-items: stretch;

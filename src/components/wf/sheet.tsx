@@ -12,7 +12,7 @@ import {
   type RefObject,
   type UIEventHandler,
 } from "react";
-import { X } from "lucide-react";
+import { ChevronLeft, X } from "lucide-react";
 import { OverlayPortal } from "./overlay-root";
 import { cn } from "@/components/ui-primitives";
 import styles from "./sheet.module.css";
@@ -93,6 +93,12 @@ type SheetBaseProps = {
   /** Side placement is opt-in so existing dialogs keep their centred layout. */
   placement?: "default" | "left" | "right" | "responsive-right";
   mobilePlacement?: "bottom" | "top" | "fullscreen";
+  /**
+   * Item 182 (mock-up): at phone width (under 40rem) a sheet that would reach near full height opens
+   * as a full-screen page: no grip, no blurred sliver of the page above, a Back bar before the
+   * content (when the sheet has no title header of its own). From 40rem up it is unchanged.
+   */
+  mobilePage?: boolean;
   mobileSize?: SheetMobileSize;
   /** Uses the phone bottom-sheet layout through the 48rem phone breakpoint. */
   mobileBreakpoint?: "default" | "phone";
@@ -164,6 +170,7 @@ export function Sheet({
   footerVariant,
   placement = "default",
   mobilePlacement = "bottom",
+  mobilePage = false,
   mobileSize = "content",
   mobileBreakpoint = "default",
   mobileHeaderSafeArea,
@@ -471,6 +478,7 @@ export function Sheet({
         data-testid={testId}
         data-mobile-header-safe-area={resolvedMobileHeaderSafeArea}
         data-sheet-placement={placement}
+        data-mobile-page={mobilePage ? "true" : undefined}
         role="dialog"
         aria-modal="true"
         tabIndex={-1}
@@ -527,6 +535,7 @@ export function Sheet({
             sideSheet && "hidden",
             defaultSheetIsFullscreen && "hidden",
             defaultSheetIsTopAligned && "hidden",
+            mobilePage && "hidden",
           )}
           aria-hidden
           onPointerDown={handleGripPointerDown}
@@ -536,6 +545,14 @@ export function Sheet({
         >
           <span className={cn("h-1 w-9 rounded-full", styles.grip)} />
         </div>
+        {mobilePage && !title ? (
+          <div className={styles.pageBar} data-sheet-page-bar="">
+            <button type="button" className={styles.pageBack} onClick={closeByUser} data-testid="wf-sheet-page-back">
+              <ChevronLeft aria-hidden="true" className="h-4 w-4" />
+              Back
+            </button>
+          </div>
+        ) : null}
         {title ? (
           <div
             ref={headerRef}

@@ -1413,6 +1413,9 @@ export function WardHomeTab({
               opens the grid straight away, as the old phone Bed board did. The grid brings its own
               squares, Show chips and sort, so it takes the squares card's place. */}
           <div className={styles.phoneViewRow}>
+            {/* Item 185 (mock-up): the find icon sits here, beside Picture and Grid, so the Round heading
+                no longer takes a row of its own and the first bed row clears the bottom bar. */}
+            {bedView !== "grid" ? phoneFind : null}
             <Segmented<BedView>
               size="sm"
               label="Bed view"
@@ -1450,7 +1453,6 @@ export function WardHomeTab({
               <span id="ward-home-every-bed">Round</span>
               <Count n={bedRows.length} />
             </h2>
-            {phoneFind}
           </div>
         ) : null}
         {phoneBoardHint !== null && boardWaitingCount > 0 ? phoneBoardHint : null}

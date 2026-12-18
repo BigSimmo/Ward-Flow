@@ -337,3 +337,92 @@
 .task.task :global([data-testid="ward-shortlist-no-destination"]) {
   display: none;
 }
+
+/* Item 169 (mock-up): one scroll area. The drawer's own body scrolls; the ward list inside it no
+   longer carries a second scroller of its own (it was capped at 85dvh on a phone). */
+.task.task > div {
+  max-height: none;
+  overflow: visible;
+}
+
+/* Item 169 (mock-up): on a phone the chosen alert and the wait are one tinted block. The alert's
+   reason and age stay on the left, the wait (value and "over target") sits on the same line at the
+   right, and the wait bar runs under both. The journey stage and the tick words are left to the
+   patient page; the wards start about 90 px higher. From 46.5rem the two parts are as they were. */
+.summary {
+  display: contents;
+}
+
+@media (max-width: 46.4375rem) {
+  .summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    column-gap: var(--wf-s-3);
+    margin: var(--wf-s-3) var(--wf-s-4) 0;
+    padding: var(--wf-s-3);
+    border: 1px solid var(--wf-line);
+    border-radius: var(--wf-r-md);
+    background: var(--wf-surface-2);
+  }
+
+  .summary[data-tone="danger"] {
+    background: color-mix(in srgb, var(--wf-danger) 7%, var(--wf-surface));
+    border-color: color-mix(in srgb, var(--wf-danger) 22%, var(--wf-line));
+  }
+
+  .summary[data-tone="warning"] {
+    background: color-mix(in srgb, var(--wf-warning) 8%, var(--wf-surface));
+    border-color: color-mix(in srgb, var(--wf-warning) 24%, var(--wf-line));
+  }
+
+  .summary .alert[data-tone] {
+    grid-column: 1;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .summary .waitStatus {
+    display: contents;
+  }
+
+  .summary .waitLine {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    padding-top: 1px;
+  }
+
+  /* No alert (a patient opened from a list row): the wait line leads across the block. */
+  .summary:not(:has(.alert)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .summary:not(:has(.alert)) .waitLine {
+    grid-column: 1;
+  }
+
+  /* "Waiting in ED" stays for a screen reader; the figure and its word carry it for the eye. */
+  .summary .waitLine > strong {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .summary .waitMeter {
+    grid-column: 1 / -1;
+    margin-top: var(--wf-s-2);
+    height: 4px;
+  }
+
+  .summary .waitTicks,
+  .summary .stage {
+    display: none;
+  }
+}
