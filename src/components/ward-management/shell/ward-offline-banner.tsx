@@ -175,7 +175,7 @@ function ExecutiveOfflineNotice() {
 }
 
 /** Item 60: the one slow connection line, in the offline banner's own look. No control. */
-export const SLOW_CONNECTION_NOTE = "Slow connection. Saves may take longer than usual. Keep this page open.";
+const SLOW_CONNECTION_NOTE = "Slow connection. Saves may take longer than usual. Keep this page open.";
 
 function SlowConnectionNote({ fullscreenElement }: { fullscreenElement: Element | null }) {
   return (

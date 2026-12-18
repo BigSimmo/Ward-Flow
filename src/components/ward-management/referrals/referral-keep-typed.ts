@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
  * details give always wins. The kept answers stay in their normal fields, so they are seen and can
  * be changed before sending, and the form says which were kept.
  */
-export type TypedBeforeAdd = {
+type TypedBeforeAdd = {
   ageBand: string;
   catchmentSuburb: string;
   catchmentTeam: string;
@@ -19,7 +19,7 @@ export type TypedBeforeAdd = {
 };
 
 /** What the new person's own details already gave. */
-export type FromNewPerson = { ageBand: string; suburb: string; sex: string; gender: string };
+type FromNewPerson = { ageBand: string; suburb: string; sex: string; gender: string };
 
 type Setters = {
   setAgeBand: (value: never) => void;
@@ -33,7 +33,7 @@ type Setters = {
 };
 
 /** Puts back each typed answer the new person did not give; returns the kept answers by field name. */
-export function keepTypedAnswers(typed: TypedBeforeAdd, given: FromNewPerson, set: Setters): Record<string, string> {
+function keepTypedAnswers(typed: TypedBeforeAdd, given: FromNewPerson, set: Setters): Record<string, string> {
   const kept: Record<string, string> = {};
   if (!given.ageBand && typed.ageBand) {
     set.setAgeBand(typed.ageBand as never);
@@ -59,7 +59,7 @@ export function keepTypedAnswers(typed: TypedBeforeAdd, given: FromNewPerson, se
 }
 
 /** The kept answers still holding their value, for the "Check it" note. */
-export function keptTypedStillHeld(
+function keptTypedStillHeld(
   kept: Record<string, string>,
   now: { ageBand: string; suburb: string; sex: string; gender: string },
 ): string[] {

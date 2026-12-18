@@ -22,7 +22,7 @@ import styles from "./time-presets.module.css";
  */
 
 /** Days after today for each button. */
-export const DAY_PRESET_OFFSETS = [0, 1, 2] as const;
+const DAY_PRESET_OFFSETS = [0, 1, 2] as const;
 
 const WORDS = ["Today", "Tomorrow", "+2 days"] as const;
 
