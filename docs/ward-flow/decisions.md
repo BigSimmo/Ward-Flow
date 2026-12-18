@@ -4167,4 +4167,17 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Why:** Ward Flow holds synthetic data only, and D-66 and D-86 already record that Josh does not want a second approver.
 - **Boundary:** no code, migration or setting changes. The audit advised bringing back a second approval before any real data. Josh said "for now", so that question stays open for the real-data gate and is not decided here. Synthetic data only.
 
-The next free number is D-449.
+## D-450. Ticked items 1 to 69 of the 202-item list built in their changed form (18 December 2026)
+
+- **Date:** 18 December 2026, 11:52 pm AWST (15:52 UTC), in the project chat ("My BedChart ticks (134)", then "Ok go ahead" and "Continue autonomously overnight"). **Decided by:** Josh, by ticking items on the 202-item review page from the thread "Recommend highest-yield ease and design changes" (https://claude.ai/artifact/KEMubKM2ndKLJ5UZvVWysB list, 14 December).
+- **Decision:** a tick means the row's "Do, but changed" version where one is given. This entry covers the ticks numbered 1 to 69 (the other three lanes record theirs in their own blocks). Built in PR #1846: 1, 2, 4, 5, 6, 7, 8, 11, 15, 17, 18, 20, 21, 28, 29, 30, 35, 40, 41, 53, 56, 57, 60, 65, 69, with these choices:
+  1. Item 7: Today, Tomorrow and +2 days replace the leaving-date stepper. A quiet "Later date" button keeps days 3 to 42 reachable, because the stepper had them.
+  2. Item 4: the red rule for "Bed agreed: pull the bed" is left as Josh's K9 ruling. Only the synthetic seed mix changed.
+  3. Item 35: one title size, 20 px, with one phone size (15 px) in the kit title itself in place of three overrides.
+- **Held for Josh's card:** 9 (one tap keeps D-278 and gains Undo) and 68 (narrow carry-forward). Both are built in the PR, which carries the `hold` label until he answers.
+- **Mock-up first, not in the PR:** 13 with 25 (first-run offer leads with "Show me my first job", with a quiet phone-alerts line), 48 (one-page executive print) and 51 (one "Next step · Waiting on" line on the person page).
+- **Tried and taken out:** item 3 (one-wave route loading) measured no faster on a phone profile and added CSS files. Item 62 (sticky headings) did not stick inside the tables' scroll boxes and belongs with the shared row (33). Item 27 (rows update at once) showed unsaved steps on rows without a "Saving" mark. Item 43 is a written investigation only.
+- **Not built:** 31, 33 and 39 wait for the staff test and the new Home layout (D-444, D-445). 34 has no clean swap onto the kit tabs. 47 has no walk-through machinery to reuse.
+- **Boundary:** synthetic data only. No setting, migration or deployment.
+
+The next free number is D-449. D-450 to D-459 are reserved for the items 1 to 69 thread.
