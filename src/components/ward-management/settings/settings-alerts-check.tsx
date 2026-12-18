@@ -18,6 +18,13 @@ import { Button, Card, CardHead, SrOnly, StatusGlyph, Switch, buttonClass } from
 
 import styles from "@/components/ward-management/settings/settings.module.css";
 import rx from "./settings-layout.module.css";
+import { useAccessShellRole } from "@/components/ward-management/shell/ward-access-store";
+import {
+  deskSeesStaffRequests,
+  quietHoursText,
+  useAlertPreferences,
+} from "@/components/ward-management/shell/ward-alert-preferences";
+import { WARD_SHELL_ROLE, wardTasksAreActionableForRole } from "@/components/ward-management/ward-chrome-role";
 import { SettingRow } from "./settings-rows";
 import { SettingsFold } from "./settings-fold";
 import { SettingsAlertChoices } from "./settings-alert-choices";
@@ -61,6 +68,8 @@ export function SettingsAlertsPane({
     };
   }, []);
 
+  const role = useAccessShellRole(WARD_SHELL_ROLE);
+  const [preferences] = useAlertPreferences(role);
   const browserOn = notifications && permission === "granted";
   const phoneRow = phonePushRow(phonePush);
   const alertsOn = browserOn || phoneRow.checked;
@@ -90,6 +99,18 @@ export function SettingsAlertsPane({
     showToast(shown ? "Test alert shown here and in the browser." : "Test alert shown here. Nothing needs doing.");
   };
 
+  // The closed row says what is inside, with today's choices, so nothing reads as hidden.
+  const alertOptionsSummary = [
+    wardTasksAreActionableForRole(role) ? `Due soon ${preferences.dueSoon ? "on" : "off"}` : null,
+    deskSeesStaffRequests(role) ? `Staff requests ${preferences.staffRequests ? "on" : "off"}` : null,
+    wardTasksAreActionableForRole(role) || deskSeesStaffRequests(role)
+      ? `Quiet hours ${preferences.quiet.on ? quietHoursText(preferences.quiet) : "off"}`
+      : null,
+    `Buzz ${buzz ? "on" : "off"}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   const alertOptions = (
     <>
       <SettingsAlertChoices />
@@ -117,11 +138,7 @@ export function SettingsAlertsPane({
         {alertsOn ? (
           alertOptions
         ) : (
-          <SettingsFold
-            title="Alert options"
-            sub="Due soon, staff requests, quiet hours and buzz"
-            testId="setting-alert-options-fold"
-          >
+          <SettingsFold title="Alert options" sub={alertOptionsSummary} testId="setting-alert-options-fold">
             {alertOptions}
           </SettingsFold>
         )}

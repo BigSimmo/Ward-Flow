@@ -478,7 +478,9 @@ export function SettingsRulesPane({
             {/* Item 87: rarely changed, so the three rows sit closed; values are unchanged. */}
             <SettingsFold
               title="Three thresholds"
-              sub="Short, ED target lead, drop since you looked"
+              sub={["forecastShort", "forecastEdLead", "forecastWorse"]
+                .map((key) => common(key as RuleKey).display)
+                .join(" · ")}
               testId="setting-forecast-fold"
             >
               <RuleRow
