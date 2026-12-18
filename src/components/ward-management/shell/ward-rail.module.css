@@ -1044,7 +1044,12 @@
 }
 
 .railNav {
-  display: block;
+  /* Item 176 (18 Dec 2026): the nav fills the scroll area, so More (margin-top: auto below) sits at
+     the rail's foot on every page and desk. A page-only row (Pin this ward, Handover on its own
+     page) used to push More down; now it only uses the empty space above it. */
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
 }
 
 .railGroup {
@@ -1144,7 +1149,12 @@
 }
 
 .railMore {
-  margin-top: 0.25rem;
+  margin-top: auto;
+}
+
+/* Keeps the old quarter-rem gap when the list is long enough to reach More. */
+.railNav > :has(+ .railMore) {
+  margin-bottom: 0.25rem;
 }
 
 .railMore[aria-expanded="true"] {
