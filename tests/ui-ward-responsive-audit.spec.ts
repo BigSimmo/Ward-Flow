@@ -43,6 +43,33 @@ async function assertKeyboardTableScroll(page: Page) {
 test.describe("@mockup Ward phone scrolling", () => {
   test.use({ colorScheme: "light", hasTouch: true });
 
+  for (const width of [320, 390]) {
+    test(`phone referral shows the full all-declined status at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/bedchart/referrals");
+
+      const status = page.getByTestId(/^ward-referral-board-card-all-declined-/).first();
+      await expect(status).toBeVisible();
+      await expect(status).toHaveText("All asked wards declined");
+      await page.evaluate(() => document.fonts.ready);
+
+      // The words were present in the DOM even when the route painted an ellipsis.
+      await expect
+        .poll(() =>
+          status.evaluate((label) => {
+            const route = label.parentElement!;
+            const bounds = route.getBoundingClientRect();
+            const words = document.createRange();
+            words.selectNodeContents(label);
+            return [...words.getClientRects()].every(
+              (rect) => rect.right <= bounds.right + 1 && rect.bottom <= bounds.bottom + 1,
+            );
+          }),
+        )
+        .toBe(true);
+    });
+  }
+
   test("manual Reduce motion includes the portaled phone menu and preserves normal and OS motion choices", async ({
     page,
   }) => {
