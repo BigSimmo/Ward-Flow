@@ -19,6 +19,7 @@ import { Button, Card, CardHead, SrOnly, StatusGlyph, Switch, buttonClass } from
 import styles from "@/components/ward-management/settings/settings.module.css";
 import rx from "./settings-layout.module.css";
 import { SettingRow } from "./settings-rows";
+import { SettingsFold } from "./settings-fold";
 import { SettingsAlertChoices } from "./settings-alert-choices";
 import { lastPushLine, readLastPushAt } from "./settings-last-push";
 
@@ -62,6 +63,7 @@ export function SettingsAlertsPane({
 
   const browserOn = notifications && permission === "granted";
   const phoneRow = phonePushRow(phonePush);
+  const alertsOn = browserOn || phoneRow.checked;
   const ready = [browserOn, phoneRow.checked, buzz, installed].filter(Boolean).length;
   // One next step: the first thing that would reach the person and is not on.
   const next = !browserOn
@@ -88,6 +90,19 @@ export function SettingsAlertsPane({
     showToast(shown ? "Test alert shown here and in the browser." : "Test alert shown here. Nothing needs doing.");
   };
 
+  const alertOptions = (
+    <>
+      <SettingsAlertChoices />
+      <SettingRow setting="buzz" title="Buzz sound" sub="Chime on an urgent buzz" testId="setting-buzz-alert-row">
+        <button type="button" className={buttonClass({ variant: "sec", className: styles.pill })} onClick={onTestBuzz}>
+          <Play size={14} aria-hidden="true" />
+          Test
+        </button>
+        <Switch checked={buzz} onCheckedChange={onBuzzChange} label={<SrOnly>Buzz sound</SrOnly>} />
+      </SettingRow>
+    </>
+  );
+
   return (
     <>
       <Card aria-labelledby="alerts-title">
@@ -98,19 +113,19 @@ export function SettingsAlertsPane({
           phonePush={phonePush}
           onChange={onAlertsChange}
         />
-        <SettingsAlertChoices />
-        <SettingsInstallHint />
-        <SettingRow setting="buzz" title="Buzz sound" sub="Chime on an urgent buzz" testId="setting-buzz-alert-row">
-          <button
-            type="button"
-            className={buttonClass({ variant: "sec", className: styles.pill })}
-            onClick={onTestBuzz}
+        {/* Item 86: the options show once alerts are on; until then they sit closed under one row. */}
+        {alertsOn ? (
+          alertOptions
+        ) : (
+          <SettingsFold
+            title="Alert options"
+            sub="Due soon, staff requests, quiet hours and buzz"
+            testId="setting-alert-options-fold"
           >
-            <Play size={14} aria-hidden="true" />
-            Test
-          </button>
-          <Switch checked={buzz} onCheckedChange={onBuzzChange} label={<SrOnly>Buzz sound</SrOnly>} />
-        </SettingRow>
+            {alertOptions}
+          </SettingsFold>
+        )}
+        <SettingsInstallHint />
       </Card>
       <Card aria-labelledby="alerts-check-title" data-setting="alerts-check" data-testid="ward-settings-alerts-check">
         <CardHead

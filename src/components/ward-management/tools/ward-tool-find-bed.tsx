@@ -15,6 +15,7 @@ import { siteByCode } from "@/components/ward-management/ward-sites";
 import { authorisationBlocksPlacement } from "@/components/ward-management/ward-authorisation";
 import { COHORTS, type Cohort } from "@/components/ward-management/ward-model";
 import { unitHref } from "@/components/ward-management/shell/ward-facade";
+import { WARD_CAPACITY_HREF } from "@/components/ward-management/ward-nav";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import {
   BED_FINDER_AUTHORISATION_HINT,
@@ -300,7 +301,7 @@ function OperationalResults({ filters, onNavigate }: { filters: Filters; onNavig
       designation: designationSummary(row.unit),
       href: unitHref(row.unit.id),
     }));
-  return <ResultList rows={rows} onNavigate={onNavigate} />;
+  return <ResultList rows={rows} onNavigate={onNavigate} bedFilter={filters.bed} />;
 }
 
 function ExecutiveResults({ filters, onNavigate }: { filters: Filters; onNavigate: () => void }) {
@@ -335,16 +336,39 @@ function ExecutiveResults({ filters, onNavigate }: { filters: Filters; onNavigat
         ward.lockedReady > 0 && ward.openReady > 0 ? "Locked and open" : ward.lockedReady > 0 ? "Locked" : "Open",
       href: `/bedchart/statistics/ward/${encodeURIComponent(ward.id)}`,
     }));
-  return <ResultList rows={rows} onNavigate={onNavigate} />;
+  return <ResultList rows={rows} onNavigate={onNavigate} bedFilter={filters.bed} />;
 }
 
-function ResultList({ rows, onNavigate }: { rows: FoundRow[]; onNavigate: () => void }) {
+function ResultList({
+  rows,
+  onNavigate,
+  bedFilter,
+}: {
+  rows: FoundRow[];
+  onNavigate: () => void;
+  bedFilter: Filters["bed"];
+}) {
   // Access audit (31 Oct 2026): a ward links only for a desk that may open its page; others read it as text.
   const canOpen = useCanOpenHref();
   const [expanded, setExpanded] = useState(false);
   const listId = useId();
   if (rows.length === 0) {
-    return <EmptyState icon={SearchX} title="No ready bed fits." meta="Try Any bed." />;
+    // Item 92: "Try Any bed" only when the bed filter is narrower. One plain link to the recorded
+    // releases on Capacity; it never ranks or suggests a ward (D-71). Ask wards needs a person, so no link.
+    return (
+      <EmptyState
+        icon={SearchX}
+        title="No ready bed fits."
+        meta={bedFilter === "any" ? "Beds freed by recorded releases show on Capacity." : "Try Any bed."}
+        action={
+          canOpen(WARD_CAPACITY_HREF) ? (
+            <Link href={WARD_CAPACITY_HREF} onClick={onNavigate}>
+              See recorded releases
+            </Link>
+          ) : undefined
+        }
+      />
+    );
   }
   const total = rows.reduce((sum, row) => sum + row.free, 0);
   const shown = expanded ? rows.length : foldLimit(rows.length, LIMIT);

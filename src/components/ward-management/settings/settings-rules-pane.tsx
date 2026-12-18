@@ -40,6 +40,7 @@ import styles from "@/components/ward-management/settings/settings.module.css";
 import rx from "./settings-layout.module.css";
 import { DEFAULT_RULES, RULES, rulesAwayFromDefault, surgeChanges, type RuleKey } from "./settings-rule-catalogue";
 import { IMPACT_NOUNS, bedsPulledNow, impactText, ruleImpact } from "./settings-rule-impact";
+import { SettingsFold } from "./settings-fold";
 import { RuleRow, shownOn, type RuleRange } from "./settings-rows";
 
 function rangeOf(
@@ -474,33 +475,40 @@ export function SettingsRulesPane({
               meta="Coordinators only. Your defaults"
               aside={shownOnTip(["forecastShort", "forecastEdLead", "forecastWorse"])}
             />
-            <RuleRow
-              {...common("forecastShort")}
-              testId="setting-forecast-short"
-              sub="Expected this many short"
-              noun="bed type short alert"
-              range={rangeOf("forecastShort", "setting-forecast-short-range", FORECAST_SHORT_ALERT_RANGE_BEDS)}
-              onChange={(beds) => setRule({ forecastShortBeds: beds })}
-              onReset={() => setRule({ forecastShortBeds: saved.forecastShort })}
-            />
-            <RuleRow
-              {...common("forecastEdLead")}
-              testId="setting-forecast-ed-lead"
-              sub="Passes the ED target within"
-              noun="Access target alert"
-              range={rangeOf("forecastEdLead", "setting-forecast-ed-lead-range", FORECAST_ED_RISK_LEAD_RANGE_MINUTES)}
-              onChange={(minutes) => setRule({ forecastEdLeadMinutes: minutes })}
-              onReset={() => setRule({ forecastEdLeadMinutes: saved.forecastEdLead })}
-            />
-            <RuleRow
-              {...common("forecastWorse")}
-              testId="setting-forecast-worse"
-              sub="Drop since you looked"
-              noun="expected beds worse alert"
-              range={rangeOf("forecastWorse", "setting-forecast-worse-range", FORECAST_WORSE_ALERT_RANGE_BEDS)}
-              onChange={(beds) => setRule({ forecastWorseBeds: beds })}
-              onReset={() => setRule({ forecastWorseBeds: saved.forecastWorse })}
-            />
+            {/* Item 87: rarely changed, so the three rows sit closed; values are unchanged. */}
+            <SettingsFold
+              title="Three thresholds"
+              sub="Short, ED target lead, drop since you looked"
+              testId="setting-forecast-fold"
+            >
+              <RuleRow
+                {...common("forecastShort")}
+                testId="setting-forecast-short"
+                sub="Expected this many short"
+                noun="bed type short alert"
+                range={rangeOf("forecastShort", "setting-forecast-short-range", FORECAST_SHORT_ALERT_RANGE_BEDS)}
+                onChange={(beds) => setRule({ forecastShortBeds: beds })}
+                onReset={() => setRule({ forecastShortBeds: saved.forecastShort })}
+              />
+              <RuleRow
+                {...common("forecastEdLead")}
+                testId="setting-forecast-ed-lead"
+                sub="Passes the ED target within"
+                noun="Access target alert"
+                range={rangeOf("forecastEdLead", "setting-forecast-ed-lead-range", FORECAST_ED_RISK_LEAD_RANGE_MINUTES)}
+                onChange={(minutes) => setRule({ forecastEdLeadMinutes: minutes })}
+                onReset={() => setRule({ forecastEdLeadMinutes: saved.forecastEdLead })}
+              />
+              <RuleRow
+                {...common("forecastWorse")}
+                testId="setting-forecast-worse"
+                sub="Drop since you looked"
+                noun="expected beds worse alert"
+                range={rangeOf("forecastWorse", "setting-forecast-worse-range", FORECAST_WORSE_ALERT_RANGE_BEDS)}
+                onChange={(beds) => setRule({ forecastWorseBeds: beds })}
+                onReset={() => setRule({ forecastWorseBeds: saved.forecastWorse })}
+              />
+            </SettingsFold>
           </Card>
         </div>
       </div>

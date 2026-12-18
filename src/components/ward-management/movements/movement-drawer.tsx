@@ -530,6 +530,7 @@ export function MovementDrawer({
                       onSelect: () =>
                         runUrgentStep(flagUrgentEvent(now, movement.id, reason), {
                           success: `Flagged urgent: ${changeReasonLabels[reason]}`,
+                          who: subject.formalName,
                           undo: (at) => clearUrgentEvent(at, movement.id),
                           undone: "Urgent flag removed",
                         }),
