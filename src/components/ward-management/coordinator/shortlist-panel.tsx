@@ -23,22 +23,18 @@ import { useDirtyStateGuard } from "@/components/ward-management/use-dirty-state
 import { Button, DisabledReason, SrOnly, StatusGlyph, buttonClass, durMinutes, useIsPhone } from "@/components/wf";
 
 import {
-  CANCEL_TRANSPORT_REASONS,
   changeReasonLabels,
   ESCALATION_CONTACTS,
   escalationContactLabel,
   LEGAL_STATUS_CHANGE_REASONS,
-  RELEASE_PULL_REASONS,
   URGENCY_CHANGE_REASONS,
   URGENT_MARK_REASONS,
   type UrgentMarkReason,
-  type CancelTransportReason,
   type EscalationContact,
   GENDER_PLACEMENT_REASONS,
   GENDER_PLACEMENT_REFUSAL,
   type GenderPlacementReason,
   type LegalStatusChangeReason,
-  type ReleasePullReason,
   type UrgencyChangeReason,
   OVERRIDE_REASONS,
   type OverrideReason,
@@ -99,12 +95,12 @@ import {
 } from "@/components/ward-management/ward-flow-provider";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
-import { referToUnitsUndoStep, releaseUndoStep, withdrawUndoStep } from "./shortlist-release-undo";
+import { referToUnitsUndoStep, withdrawUndoStep } from "./shortlist-release-undo";
 import { sendStepsInOrder } from "@/components/ward-management/coordinator/send-steps-in-order";
 import { useWardFormSave } from "../use-ward-form-save";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
-import { patientIdentityLine, resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
+import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { urgencyTierLabel, waitFactors } from "@/components/ward-management/ward-priority";
 import { referenceDistance } from "@/components/ward-management/reference/ward-reference-distances";
 import { CandidateFit, CandidateItem } from "@/components/ward-management/coordinator/shortlist-candidate-fit";
@@ -147,10 +143,6 @@ import {
   FitGroup,
   useShortlistCandidates,
 } from "./shortlist-panel-parts";
-
-/** Same defect, on the two unwind controls: option zero submitted as a stated reason nobody stated. */
-const UNWIND_REASON_UNCHOSEN =
-  "Choose a reason before recording this. None is chosen for you: an unpicked reason would be filed as the coordinator's own stated reason.";
 
 const LEGAL_STATUS_UNCHOSEN =
   "Choose the new legal status before recording the change. None is chosen for you: a status nobody picked would be filed as the patient's legal status.";
@@ -387,7 +379,6 @@ export function ShortlistPanel({
     routeRole: "coordinator",
     onMessage: setOutcomeMessage,
   });
-  const releaseUndo = (success: string, undone: string) => releaseUndoStep(movementId, success, undone);
   /**
    * ⚠️ EVERY WARD, NOT A FILTERED THREE. This was `eligibleCandidatesAmong(…, PARALLEL_REFERRAL_CAP)`,
    * which dropped every unit of a different cohort BEFORE eligibility was computed and then cut the
@@ -599,14 +590,6 @@ export function ShortlistPanel({
   // opened on, as a popup's is, so another desk's change meanwhile is reported, not overwritten.
   const recordFormOpen = urgencyChangeOpen || legalStatusChangeOpen;
   useEffect(() => (recordFormOpen ? holdOpenForm() : undefined), [recordFormOpen]);
-  // Task 3: the undo the prototype has never had. Both forms only ever OPEN when the reducer
-  // would actually accept the event — see `canReleasePull`/`canCancelTransport` below — so
-  // neither control can advertise an action the reducer would silently refuse.
-  const [releasePullOpen, setReleasePullOpen] = useState(false);
-  const [releasePullReason, setReleasePullReason] = useState<ReleasePullReason | undefined>(undefined);
-  const [cancelTransportOpen, setCancelTransportOpen] = useState(false);
-  const [cancelTransportReason, setCancelTransportReason] = useState<CancelTransportReason | undefined>(undefined);
-
   // A confirmation, an open override form, or a referral selection all belong to the movement
   // they were made against — moving to a different movement must never leave a stale "Referred"
   // record from the last one on screen, a half-typed override reason attached to the wrong
@@ -635,10 +618,6 @@ export function ShortlistPanel({
     setLegalStatusChangeOpen(false);
     setLegalStatusDraft({ legalStatus: undefined, reason: undefined });
     setLegalFormDraft({ code: "", time: "", day: 0 });
-    setReleasePullOpen(false);
-    setReleasePullReason(undefined);
-    setCancelTransportOpen(false);
-    setCancelTransportReason(undefined);
     setWithdrawUnitId(undefined);
     setWithdrawReason("");
     setGenderPlacementReason("");
@@ -668,18 +647,6 @@ export function ShortlistPanel({
   // RA1 (item 18): the same discipline, for `toggleReferTarget` below — a live ward's id, read
   // once rather than through `movement.referredUnitIds` inside that closure.
   const liveUnitIds = movement.referredUnitIds;
-
-  // Task 3: each control renders ONLY when the reducer would accept it — never dispatched
-  // optimistically and left for the reducer to refuse silently (the defect Task 5's `canRefer`
-  // exists to prevent, applied here to the undo path). Mirrors `RELEASE_PULL`/`CANCEL_TRANSPORT`'s
-  // own preconditions in `ward-flow-reducer.ts` exactly.
-  const activeTransport = movement.transport !== undefined && movement.transport.cancelledAt === undefined;
-  const canReleasePull = movement.stage === "pulled" && !activeTransport;
-  const canCancelTransport =
-    movement.transport !== undefined &&
-    movement.transport.cancelledAt === undefined &&
-    movement.transport.collectedAt === undefined &&
-    movement.transport.arrivedAt === undefined;
 
   const originEd = allEmergencyDepartments().find((ed) => ed.id === movement.originEdId);
   // Neutral "currently at" language, never framed as an authorisation requirement — authorisation
@@ -1103,41 +1070,6 @@ export function ShortlistPanel({
       setLegalStatusChangeOpen(false);
       setLegalFormDraft({ code: "", time: "", day: 0 });
     });
-  }
-
-  /**
-   * Releases a pulled bed back to allocatable WITHOUT closing the movement, clearing `legalForm`,
-   * or touching `referredUnitIds` — the patient survives and keeps their acceptance; only the
-   * pull itself unwinds. Dispatched as role "coordinator", so no `actingUnitId` is needed — a
-   * coordinator may release a pull at any unit.
-   */
-  function submitReleasePull(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!canReleasePull) return;
-    // A real <form>: Enter inside a field submits it whatever the button advertises.
-    if (releasePullReason === undefined) return;
-    runStep(
-      { type: "RELEASE_PULL", role: "coordinator", now, movementId, reason: releasePullReason },
-      releaseUndo(`Pulled bed released for ${patientIdentity.formalName}.`, "Undone: The bed is pulled again"),
-    );
-    setReleasePullOpen(false);
-  }
-
-  /**
-   * Cancels the transport job WITHOUT closing the movement — the bed itself (pulled or already
-   * occupied) is untouched by this handler. Dispatched as role "coordinator", so no
-   * `actingUnitId` is needed.
-   */
-  function submitCancelTransport(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!canCancelTransport) return;
-    // A real <form>: Enter inside a field submits it whatever the button advertises.
-    if (cancelTransportReason === undefined) return;
-    runStep(
-      { type: "CANCEL_TRANSPORT", role: "coordinator", now, movementId, reason: cancelTransportReason },
-      releaseUndo(`Transport cancelled for ${patientIdentity.formalName}.`, "Undone: The transport is booked again"),
-    );
-    setCancelTransportOpen(false);
   }
 
   // Structurally incapable of claiming an override succeeded when it did not: this checks the
@@ -2567,155 +2499,6 @@ export function ShortlistPanel({
             </form>
           ) : null}
         </section>
-
-        {/* Task 3: the undo the prototype has never had. Before this, the only path that released a
-          pulled bed or cancelled a transport job was closing the movement outright, by recording an
-          examination with outcome community_order or revoked. Each control renders only while the
-          reducer would actually accept it — see `canReleasePull`/`canCancelTransport` above. */}
-        {movement.stage === "pulled" || canCancelTransport ? (
-          <section aria-label="Release or cancel">
-            <h4 className={styles.shortlistSectionHeading}>Release the pulled bed or cancel transport</h4>
-            <div className={styles.shortlistActionRow}>
-              {movement.stage === "pulled" ? (
-                <button
-                  type="button"
-                  data-testid="ward-release-pull-toggle"
-                  aria-expanded={releasePullOpen}
-                  aria-disabled={!canReleasePull ? "true" : undefined}
-                  aria-describedby={!canReleasePull ? "ward-release-pull-transport-blocked" : undefined}
-                  className={`${styles.shortlistOverrideButton} ${shortlistStyles.allocationButtonTouch}`}
-                  onClick={canReleasePull ? () => setReleasePullOpen((open) => !open) : ignoreUnavailableActivation}
-                >
-                  Release the pulled bed
-                </button>
-              ) : null}
-              {canCancelTransport ? (
-                <button
-                  type="button"
-                  data-testid="ward-cancel-transport-toggle"
-                  aria-expanded={cancelTransportOpen}
-                  className={`${styles.shortlistOverrideButton} ${shortlistStyles.allocationButtonTouch}`}
-                  onClick={() => setCancelTransportOpen((open) => !open)}
-                >
-                  Cancel transport
-                </button>
-              ) : null}
-            </div>
-
-            {movement.stage === "pulled" && activeTransport ? (
-              <p id="ward-release-pull-transport-blocked">
-                Cancel the active transport booking before releasing the pulled bed.
-              </p>
-            ) : null}
-            {canReleasePull && releasePullOpen ? (
-              <form
-                className={styles.shortlistOverrideForm}
-                onSubmit={submitReleasePull}
-                data-testid="ward-release-pull"
-              >
-                <label className={styles.shortlistOverrideLabel} htmlFor="ward-release-pull-reason">
-                  {/* Owner, 26 Sept 2026: the patient's name, not the WF journey number. */}
-                  Reason for releasing the pulled bed for {patientWho}
-                </label>
-                <select
-                  id="ward-release-pull-reason"
-                  required
-                  className={styles.shortlistOverrideSelect}
-                  value={releasePullReason ?? ""}
-                  onChange={(event) =>
-                    setReleasePullReason(
-                      event.target.value === "" ? undefined : (event.target.value as ReleasePullReason),
-                    )
-                  }
-                >
-                  <option value="">Choose a reason</option>
-                  {RELEASE_PULL_REASONS.map((reason) => (
-                    <option key={reason} value={reason}>
-                      {changeReasonLabels[reason]}
-                    </option>
-                  ))}
-                </select>
-                {/* Audit 24-7 (CT-19): the final button sits beside the patient's name and UMRN. */}
-                <p id="ward-release-pull-who" data-testid="ward-release-pull-who">
-                  For {patientIdentityLine(patientIdentity)}
-                </p>
-                <button
-                  type="submit"
-                  className={`${styles.shortlistOverrideSubmit} ${shortlistStyles.allocationButtonTouch}`}
-                  aria-disabled={releasePullReason === undefined ? "true" : undefined}
-                  aria-describedby={
-                    releasePullReason === undefined
-                      ? "ward-release-pull-who ward-release-pull-reason-blocked"
-                      : "ward-release-pull-who"
-                  }
-                  title={releasePullReason === undefined ? UNWIND_REASON_UNCHOSEN : undefined}
-                  onClick={releasePullReason === undefined ? ignoreUnavailableActivation : undefined}
-                >
-                  Release the pulled bed
-                </button>
-                {releasePullReason === undefined ? (
-                  <span id="ward-release-pull-reason-blocked" className="sr-only">
-                    {UNWIND_REASON_UNCHOSEN}
-                  </span>
-                ) : null}
-              </form>
-            ) : null}
-
-            {canCancelTransport && cancelTransportOpen ? (
-              <form
-                className={styles.shortlistOverrideForm}
-                onSubmit={submitCancelTransport}
-                data-testid="ward-cancel-transport"
-              >
-                <label className={styles.shortlistOverrideLabel} htmlFor="ward-cancel-transport-reason">
-                  {/* Owner, 26 Sept 2026: the patient's name, not the WF journey number. */}
-                  Reason for cancelling transport for {patientWho}
-                </label>
-                <select
-                  id="ward-cancel-transport-reason"
-                  required
-                  className={styles.shortlistOverrideSelect}
-                  value={cancelTransportReason ?? ""}
-                  onChange={(event) =>
-                    setCancelTransportReason(
-                      event.target.value === "" ? undefined : (event.target.value as CancelTransportReason),
-                    )
-                  }
-                >
-                  <option value="">Choose a reason</option>
-                  {CANCEL_TRANSPORT_REASONS.map((reason) => (
-                    <option key={reason} value={reason}>
-                      {changeReasonLabels[reason]}
-                    </option>
-                  ))}
-                </select>
-                {/* Audit 24-7 (CT-19): the final button sits beside the patient's name and UMRN. */}
-                <p id="ward-cancel-transport-who" data-testid="ward-cancel-transport-who">
-                  For {patientIdentityLine(patientIdentity)}
-                </p>
-                <button
-                  type="submit"
-                  className={`${styles.shortlistOverrideSubmit} ${shortlistStyles.allocationButtonTouch}`}
-                  aria-disabled={cancelTransportReason === undefined ? "true" : undefined}
-                  aria-describedby={
-                    cancelTransportReason === undefined
-                      ? "ward-cancel-transport-who ward-cancel-transport-reason-blocked"
-                      : "ward-cancel-transport-who"
-                  }
-                  title={cancelTransportReason === undefined ? UNWIND_REASON_UNCHOSEN : undefined}
-                  onClick={cancelTransportReason === undefined ? ignoreUnavailableActivation : undefined}
-                >
-                  Cancel transport
-                </button>
-                {cancelTransportReason === undefined ? (
-                  <span id="ward-cancel-transport-reason-blocked" className="sr-only">
-                    {UNWIND_REASON_UNCHOSEN}
-                  </span>
-                ) : null}
-              </form>
-            ) : null}
-          </section>
-        ) : null}
       </details>
 
       {/* Whole-branch review I2 (spec §11): moved into Phase 3 from Phase 4 on the reasoning

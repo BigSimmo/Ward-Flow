@@ -24,7 +24,7 @@ vi.mock("next/navigation", () => ({
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
 import { CommunityScreen } from "@/components/ward-management/community/community-screen";
 import { refusalReasonText, refusedActionText } from "@/components/ward-management/ward-refusal-words";
-import { ShortlistPanel } from "@/components/ward-management/coordinator/shortlist-panel";
+import { ReleaseCancelControls } from "@/components/ward-management/ward-release-cancel-controls";
 import { EdScreen } from "@/components/ward-management/ed/ed-screen";
 import { HandoverPage } from "@/components/ward-management/handover/handover-page";
 import { dueShort, nextStep, toHandoverRow } from "@/components/ward-management/handover/handover-model";
@@ -33,6 +33,7 @@ import { seedWardFlowState, wardFlowReducer } from "@/components/ward-management
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { WardModeWorkspace } from "@/components/ward-management/ward-management-modes";
 import { movementById } from "@/components/ward-management/ward-movements";
+import { ToastProvider } from "@/components/wf";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { WardScreen } from "@/components/ward-management/ward/ward-screen";
 
@@ -218,44 +219,37 @@ describe("the ward screen says pull, never hold, about an incoming patient", () 
   });
 });
 
-/** Mirrors `ShortlistHarness` in ward-shortlist.dom.test.tsx: the real provider state handed to
- *  the panel, so this reads the live reducer's own movement rather than a hand-built one. */
-function ShortlistHarness({ movementId }: { movementId: string }) {
-  const { movements, units, bedReleases, leaveBeds, referrals, now, dispatch, configuration } = useWardFlow();
+/** The live reducer's own movement handed to the release control, as the patient page does. */
+function ReleaseHarness({ movementId }: { movementId: string }) {
+  const { movements, now, dispatch, rejections } = useWardFlow();
   return (
-    <ShortlistPanel
-      movement={movements.find((candidate) => candidate.id === movementId)}
-      now={now}
-      units={units}
-      bedReleases={bedReleases}
-      leaveBeds={leaveBeds}
-      admissions={wardAdmissions}
-      referrals={referrals}
-      selectedUnitId={undefined}
-      onSelectUnit={() => {}}
+    <ReleaseCancelControls
+      movement={movements.find((candidate) => candidate.id === movementId)!}
       dispatch={dispatch}
-      parallelReferralCap={configuration.parallelReferralCap}
+      rejections={rejections}
+      now={now}
+      patientName="Synthetic Patient"
     />
   );
 }
 
-describe("the coordinator's undo section says pull", () => {
-  it("heads the section 'Release the pulled bed or cancel transport' and labels the control accordingly", () => {
+describe("the pulled-bed release control says pull", () => {
+  it("offers 'Release bed' beside Extend pull and names the reason list in plain pull wording", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <ShortlistHarness movementId="WF-004" />
+        <ToastProvider>
+          <ReleaseHarness movementId="WF-004" />
+        </ToastProvider>
       </WardFlowProvider>,
     );
 
-    expect(screen.getByRole("heading", { name: "Release the pulled bed or cancel transport" })).toBeInTheDocument();
-    const toggle = screen.getByTestId("ward-release-pull-toggle");
-    expect(toggle).toHaveTextContent("Release the pulled bed");
+    const toggle = screen.getByTestId("ward-release-bed-open");
+    expect(toggle).toHaveTextContent("Release bed");
 
     fireEvent.click(toggle);
-    expect(
-      screen.getByLabelText(`Reason for releasing the pulled bed for ${seedPatientName("WF-004")}`),
-    ).toBeInTheDocument();
-    expect(screen.getByTestId("ward-release-pull").textContent ?? "").not.toMatch(/hold/i);
+    const reasons = screen.getByRole("group", { name: "Why the bed is released" });
+    expect(within(reasons).getByRole("button", { name: "Pull made in error" })).toBeInTheDocument();
+    expect(reasons.textContent ?? "").not.toMatch(/hold/i);
   });
 });
 

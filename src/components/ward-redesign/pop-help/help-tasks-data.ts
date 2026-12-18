@@ -102,7 +102,7 @@ const FROM_1119: Readonly<Record<string, { go?: readonly string[]; showMe?: read
           { sel: '[data-testid="ward-release-pull-toggle"]' },
         ],
         title: "Cancel transport first, then release",
-        body: "If transport is booked, cancel it first so the officer is not sent. Then use Release the pulled bed.",
+        body: "If transport is booked, cancel it first so the officer is not sent. Then use Release bed.",
       },
     ],
   },

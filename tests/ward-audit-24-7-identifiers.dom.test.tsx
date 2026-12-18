@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({
 
 import { WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
 import { PatientNowScreen } from "@/components/ward-management/patients/patient-now-screen";
-import { ShortlistPanel } from "@/components/ward-management/coordinator/shortlist-panel";
+import { ReleaseCancelControls } from "@/components/ward-management/ward-release-cancel-controls";
 import { CommunityScreenNoteModal } from "@/components/ward-management/community/community-screen-modals";
 import { deriveEdScreen } from "@/components/ward-management/ed/ed-screen-derivations";
 import {
@@ -25,6 +25,7 @@ import { seedWardFlowState, wardFlowReducer, type WardFlowState } from "@/compon
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { patientIdentityLine, resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
+import { setDeskRole } from "@/components/ward-management/ward-role-gate";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { ToastProvider } from "@/components/wf";
 
@@ -104,53 +105,57 @@ describe("patient page placement sheet names the patient (B-05, CT-19)", () => {
   });
 });
 
-describe("coordinator shortlist names the patient on unwind submits (CT-19)", () => {
+describe("release and cancel controls name the patient on the toast (CT-19, 154)", () => {
   const state = seedWardFlowState();
-  function panel(movement: Movement) {
-    render(
-      <ShortlistPanel
-        movement={movement}
-        now={NOW_ANCHOR}
-        units={state.units}
-        bedReleases={state.bedReleases}
-        leaveBeds={state.leaveBeds}
-        admissions={state.admissions}
-        referrals={state.referrals}
-        selectedUnitId={undefined}
-        onSelectUnit={() => {}}
-        dispatch={vi.fn()}
-        parallelReferralCap={state.configuration.parallelReferralCap}
-      />,
+  const pulled = state.movements.find((row) => row.stage === "pulled" && row.transport === undefined);
+  const booked = state.movements.find(
+    (row) =>
+      row.transport &&
+      row.transport.cancelledAt === undefined &&
+      row.transport.collectedAt === undefined &&
+      row.transport.arrivedAt === undefined &&
+      row.closure === undefined,
+  );
+
+  function Live({ movementId, patientName }: { movementId: string; patientName: string }) {
+    const { movements, now, dispatch, rejections } = useWardFlow();
+    return (
+      <ReleaseCancelControls
+        movement={movements.find((row) => row.id === movementId)!}
+        dispatch={dispatch}
+        rejections={rejections}
+        now={now}
+        patientName={patientName}
+      />
     );
   }
-  const pulled = state.movements.find((row) => row.stage === "pulled" && row.transport === undefined);
 
-  it("Release the pulled bed sits beside Name · UMRN", () => {
-    expect(pulled, "the seed must hold a pulled bed with no transport").toBeDefined();
-    panel(pulled!);
-    fireEvent.click(screen.getByTestId("ward-release-pull-toggle"));
-    const who = screen.getByTestId("ward-release-pull-who");
-    expect(who.textContent).toMatch(/^For .+ · .+$/);
-    expect(within(screen.getByTestId("ward-release-pull")).getByRole("button")).toHaveAccessibleDescription(
-      expect.stringContaining(who.textContent!),
+  function controls(movement: Movement, patientName: string) {
+    setDeskRole("coordinator");
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <ToastProvider>
+          <Live movementId={movement.id} patientName={patientName} />
+        </ToastProvider>
+      </WardFlowProvider>,
     );
+  }
+
+  it("Release bed records on one reason tap and the toast names the patient", () => {
+    expect(pulled, "the seed must hold a pulled bed with no transport").toBeDefined();
+    controls(pulled!, "Synthetic Patient · UM000001");
+    fireEvent.click(screen.getByTestId("ward-release-bed-open"));
+    fireEvent.click(screen.getByRole("button", { name: "Pull made in error" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Synthetic Patient · UM000001");
   });
 
-  it("Cancel transport sits beside Name · UMRN", () => {
-    const job = state.movements.find(
-      (row) =>
-        row.transport &&
-        row.transport.cancelledAt === undefined &&
-        row.transport.collectedAt === undefined &&
-        row.transport.arrivedAt === undefined,
-    )!.transport!;
-    panel({ ...state.movements.find((row) => row.stage === "pulled")!, transport: { ...job } });
-    fireEvent.click(screen.getByTestId("ward-cancel-transport-toggle"));
-    const who = screen.getByTestId("ward-cancel-transport-who");
-    expect(who.textContent).toMatch(/^For .+ · .+$/);
-    expect(within(screen.getByTestId("ward-cancel-transport")).getByRole("button")).toHaveAccessibleDescription(
-      expect.stringContaining(who.textContent!),
-    );
+  it("Cancel transport records on one reason tap and the toast names the patient", () => {
+    expect(booked, "the seed must hold a booked transport").toBeDefined();
+    controls(booked!, "Synthetic Patient · UM000001");
+    fireEvent.click(screen.getByTestId("ward-cancel-transport-open"));
+    const group = screen.getByRole("group", { name: "Why the transport is cancelled" });
+    fireEvent.click(within(group).getAllByRole("button")[0]!);
+    expect(screen.getByRole("status")).toHaveTextContent("Synthetic Patient · UM000001");
   });
 });
 
