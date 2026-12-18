@@ -75,8 +75,6 @@ export type SharedView = {
   pendingCount?: number;
   /** D-151: `unitId:bedNumber` of each bed a waiting save will change, for the tile's marker. */
   waitingBeds?: readonly string[];
-  /** Item 27: D-421 stay steps still saving, applied to the rows at once; none once a save fails. */
-  optimisticEvents?: readonly WardFlowEvent[];
   recoveryStorageUnavailable?: boolean;
   recoveryResults?: readonly import("./ward-command-recovery").RecoveryResult[];
 };
