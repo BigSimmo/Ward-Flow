@@ -52,6 +52,25 @@ describe("restore each page's last view", () => {
     expect(nav.replace).not.toHaveBeenCalled();
   });
 
+  it("keeps the chip while any filter is on, once a view was restored on that path", () => {
+    const view = render(<WardLastViewBody />);
+    nav.search = "blocker=transport";
+    view.rerender(<WardLastViewBody />);
+    nav.path = "/bedchart/movements";
+    nav.search = "";
+    view.rerender(<WardLastViewBody />);
+    nav.path = "/bedchart/waiting";
+    view.rerender(<WardLastViewBody />);
+    nav.search = "blocker=transport";
+    view.rerender(<WardLastViewBody />);
+    nav.search = "blocker=beds";
+    view.rerender(<WardLastViewBody />);
+    expect(screen.getByTestId("ward-last-view-chip")).toBeTruthy();
+    nav.search = "";
+    view.rerender(<WardLastViewBody />);
+    expect(screen.queryByTestId("ward-last-view-chip")).toBeNull();
+  });
+
   it("never restores across shifts", () => {
     const view = render(<WardLastViewBody />);
     nav.search = "blocker=transport";

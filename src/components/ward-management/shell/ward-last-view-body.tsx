@@ -45,13 +45,11 @@ export function WardLastViewBody() {
       }
     }
     rememberLastView(pathname, query, shift);
-    setRestored((current) =>
-      !arrived && current && current.pathname === pathname && current.query === query ? current : null,
-    );
+    setRestored((current) => (!arrived && current && current.pathname === pathname && query !== "" ? current : null));
   }, [pathname, search, shift, router]);
 
   const { screen, query } = filterQueryOf(pathname, search);
-  if (!restored || !screen || restored.pathname !== pathname || restored.query !== query) return null;
+  if (!restored || !screen || restored.pathname !== pathname || query === "") return null;
   return (
     <div className={styles.note} role="status" data-testid="ward-last-view-chip" data-print-hide>
       <span className={styles.chip}>Filtered</span>
