@@ -318,7 +318,7 @@ export function MidlandTop({
               tone="danger"
               title={`${f.actNow} need someone today`}
               action={{
-                label: "Open next",
+                label: "Open next: first job today",
                 phoneLabel: "Open next",
                 onClick: () => {
                   open("home");

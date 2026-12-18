@@ -390,6 +390,26 @@ describe("the ward overview — 23-ward directory cards and interactive filters"
     expect(screen.queryByRole("tab", { name: "Shift log" })).not.toBeInTheDocument();
   });
 
+  // Item 1 (18 Dec 2026): the step names what it opens, and with a referral waiting that is the referral.
+  it("labels the hero step and opens the Referrals tab while a referral waits", () => {
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <WardScreen unitId={RPH_ADULT_SECURE} />
+      </WardFlowProvider>,
+    );
+    const step = screen.getByTestId("ward-hero-act-now");
+    const waiting = screen.getByTestId("ward-tab-referrals");
+    const referralsWaiting = Number(waiting.textContent?.match(/\d+/u)?.[0] ?? 0);
+    expect(step).toHaveTextContent(
+      referralsWaiting > 0 ? /^Open next: oldest referral/u : /^Open next: first decision/u,
+    );
+    fireEvent.click(step);
+    expect(screen.getByTestId("ward-tab-referrals")).toHaveAttribute(
+      "aria-selected",
+      referralsWaiting > 0 ? "true" : "false",
+    );
+  });
+
   it("draws every bed as a tile that opens its dossier, with the bed squares in the card's head", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>

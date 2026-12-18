@@ -279,6 +279,24 @@ a.figLink::after,
   outline-offset: 2px;
 }
 
+/* The header's one main button (a chip that is filled, as the hero's light button). */
+.chip.chipMain {
+  border-color: color-mix(in srgb, var(--wf-hero-ink) 60%, transparent);
+  background: var(--wf-hero-ink);
+  color: var(--wf-hero-2);
+  font-weight: 600;
+}
+
+.chip.chipMain .chipIcon {
+  color: var(--wf-hero-2);
+}
+
+@media (hover: hover) {
+  .chip.chipMain:hover {
+    background: color-mix(in srgb, var(--wf-hero-ink) 90%, var(--wf-hero-ink-3));
+  }
+}
+
 .chipIcon {
   display: inline-flex;
   color: var(--wf-hero-ink-2);

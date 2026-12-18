@@ -17,6 +17,7 @@ vi.mock("next/link", () => ({
 }));
 
 import { MIDLAND_ACT_NOW_STEP_ATTR, MidlandTop } from "@/components/ward-management/community/team-2026/midland-top";
+import { ToastProvider } from "@/components/wf/toast-provider";
 import { TeamHome } from "@/components/ward-management/community/team-2026/team-home";
 
 /**
@@ -54,5 +55,41 @@ describe("Community team Open next", () => {
     // Pressed again, the first row's step is now Open, which goes to In hospital.
     fireEvent.click(screen.getByTestId("community-top-act"));
     await waitFor(() => expect(go).toHaveBeenCalledWith("hospital"));
+  });
+
+  it("names what it opens", () => {
+    render(
+      <MidlandTop
+        isPhone={false}
+        section="home"
+        open={vi.fn()}
+        toAnswer={1}
+        onRecordContact={vi.fn()}
+        onReferFromTeam={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId("community-top-act")).toHaveTextContent(/^Open next: first job today/u);
+  });
+
+  // Item 9 (18 Dec 2026): D-278's one tap stays, and D-421's standard Undo toast follows it.
+  it("offers Undo after the one-tap contact, and Undo takes the contact back", async () => {
+    render(
+      <ToastProvider>
+        <MidlandTop
+          isPhone={false}
+          section="home"
+          open={vi.fn()}
+          toAnswer={1}
+          onRecordContact={vi.fn()}
+          onReferFromTeam={vi.fn()}
+        />
+        <TeamHome go={vi.fn()} now="10:00" />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByTestId("community-top-act"));
+    await waitFor(() => expect(screen.getByText(/^Contact recorded at \d{1,2}:\d{2} [ap]m$/)).toBeInTheDocument());
+    const undo = await screen.findByRole("button", { name: /Undo/ });
+    fireEvent.click(undo);
+    await waitFor(() => expect(screen.getByText("7-day follow-up due today")).toBeInTheDocument());
   });
 });
