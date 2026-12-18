@@ -1665,6 +1665,13 @@
   padding: 0.5rem 0.75rem 0.75rem;
 }
 
+/* Item 83 (D-258): beside the open sidebar's shift card, the sheet's Board time and Handover card go. */
+@media (min-width: 62.5625rem) {
+  .moreSheetBesideCard .menuContext {
+    display: none;
+  }
+}
+
 .menuContext {
   display: grid;
   container-type: inline-size;
