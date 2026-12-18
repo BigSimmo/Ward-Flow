@@ -62,6 +62,7 @@ import { WardBarPlaceholder } from "@/components/ward-management/shell/ward-load
 import { WardRailPlaceholder } from "@/components/ward-management/shell/ward-rail-placeholder";
 import { WardGround } from "@/components/ward-management/ward-shell";
 import { WardDeskHold, WardDeskPendingClear } from "@/components/ward-management/shell/ward-access-hold";
+import { WardRouteCodeWarmup } from "@/components/ward-management/shell/ward-route-code-warmup-mount";
 import {
   WARD_DESK_EARLY_SCRIPT,
   WARD_DESK_HELD_COOKIE,
@@ -343,6 +344,7 @@ export default async function WardFlowMockupLayout({ children }: { children: Rea
                     </WardAccessGate>
                   </WardDeskHold>
                   <WardDeskPendingClear />
+                  <WardRouteCodeWarmup />
                   <WardPrintFooter />
                   <WardIdleLock />
                   <WardSignInEnding />
