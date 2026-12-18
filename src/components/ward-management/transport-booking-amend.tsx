@@ -7,6 +7,7 @@
  * Save sends only what changed. Each accepted change is kept on the record, and the list under the
  * booking says "CAD number changed from X to Y". Everything else stays cancel and rebook.
  */
+import { CAD_INPUT_PROPS } from "@/components/ward-management/ward-cad-number";
 import { useState } from "react";
 import { Button, Field, StateLine, TextInput } from "@/components/wf";
 import type { Instant } from "@/components/ward-management/ward-clock";
@@ -81,6 +82,7 @@ export function TransportBookingAmend({
           <Field label="CAD (dispatch) number">
             <TextInput
               data-testid={`${testId}-cad`}
+              {...CAD_INPUT_PROPS}
               autoComplete="off"
               disabled={save.pending}
               value={draft.cad}

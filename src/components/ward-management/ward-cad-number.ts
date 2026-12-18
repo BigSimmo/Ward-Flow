@@ -14,6 +14,13 @@ import { TYPED_TEXT_NOT_KEPT } from "./ward-flow-demo-storage-constants";
 /** Longest number accepted. Dispatch numbers are short; anything longer is free text. */
 export const CAD_NUMBER_MAX_LENGTH = 24;
 
+/**
+ * 170: the CAD number's text box asks a phone for the number keyboard (it stays a text box, so a
+ * leading zero is kept, and `pattern` accepts exactly what `cadNumberProblem` allows, so the
+ * browser never objects to a number the rule accepts). The time boxes stay text (D-254).
+ */
+export const CAD_INPUT_PROPS = { inputMode: "numeric", pattern: "[A-Za-z0-9 \\/\\-]*" } as const;
+
 /** Letters, digits and the separators people type between them. Starts and ends on a letter or digit. */
 const CAD_NUMBER_SHAPE = /^[A-Z0-9](?:[A-Z0-9 /-]*[A-Z0-9])?$/i;
 

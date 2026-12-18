@@ -49,7 +49,7 @@ import {
 import { ReturnTracker, returnStepsDone } from "./out-of-area-return-tracker";
 import styles from "./out-of-area-board.module.css";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
-import { CAD_TO_FOLLOW, cadNumberProblem } from "@/components/ward-management/ward-cad-number";
+import { CAD_TO_FOLLOW, cadNumberProblem, CAD_INPUT_PROPS } from "@/components/ward-management/ward-cad-number";
 import { HomeServiceReturnPanel } from "./home-service-return-panel-lazy";
 import type { ReturnEarlyFlagRecord } from "./return-early";
 import { UNDO_WINDOW_MINUTES } from "@/components/ward-management/ward-undo";
@@ -550,6 +550,7 @@ export function ReturnPlan({
               <Field label="CAD number" layout="row" className={styles.fieldRow} error={cadError}>
                 <TextInput
                   data-testid="ward-out-of-area-repat-cad"
+                  {...CAD_INPUT_PROPS}
                   className={styles.mono}
                   placeholder="CAD number"
                   autoComplete="off"
