@@ -146,6 +146,10 @@ export const UNDO_STEP_ACTIONS = {
     "CANCEL_PLANNED_ADMISSION",
     // M37 (D-129, 10 Nov 2026): a discharge signed off from Ward Decisions, filed against its bed release.
     "CONFIRM_BED_RELEASE",
+    // Item 93 (18 Dec 2026, the D-421 pattern): a planned arrival recorded by mistake comes back,
+    // filed against its booking. The usual "changed since" rule refuses it once the ward, the new
+    // stay or the booking has changed (another arrival or pull on that ward, a bed move, a date).
+    "CONVERT_PLANNED_ADMISSION",
   ],
   UNDO_PATIENT_RECORD: ["RECORD_COMMUNITY_TREATMENT_ORDER", "END_COMMUNITY_TREATMENT_ORDER", "ARCHIVE_PATIENT"],
 } as const;
@@ -216,7 +220,7 @@ export function undoStepSubjectId(event: object): string {
   )
     return `release:${fields.releaseId}`;
   if (
-    (type === "CANCEL_PLANNED_ADMISSION" || type === "UNDO_RELEASE_STEP") &&
+    (type === "CANCEL_PLANNED_ADMISSION" || type === "CONVERT_PLANNED_ADMISSION" || type === "UNDO_RELEASE_STEP") &&
     typeof fields.plannedAdmissionId === "string" &&
     fields.plannedAdmissionId.length > 0
   )

@@ -299,7 +299,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
     category: "bed",
     plainWording: "Bed, leave, hold-up, discharge date, seclusion, weekend review or escalation step undone",
   },
-  UNDO_RELEASE_STEP: { category: "both", plainWording: "Release or cancellation undone" },
+  UNDO_RELEASE_STEP: { category: "both", plainWording: "Release, cancellation or planned arrival undone" },
   UNDO_PATIENT_RECORD: { category: "patient", plainWording: "Order or archive undone" },
 
   // 2.9 World and admin
