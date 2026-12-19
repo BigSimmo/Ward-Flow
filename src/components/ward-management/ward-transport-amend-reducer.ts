@@ -1,7 +1,7 @@
 import type { AuditDecision } from "./ward-audit";
 import { cadNumberProblem } from "./ward-cad-number";
 import type { TransportEventHelpers, WardFlowState } from "./ward-flow-reducer";
-import type { TransportAmendment } from "./ward-model-movement-parts";
+import { BOOKABLE_TRANSPORT_PROVIDERS, type TransportAmendment } from "./ward-model-movement-parts";
 import type { AmendTransportBookingEvent } from "./ward-transport-collection-events";
 
 /**
@@ -51,6 +51,18 @@ export function reduceTransportAmend(
   const amendment: TransportAmendment = { at: event.now, by: event.role };
   let cadNumber = job.cadNumber;
   let estimatedAt = job.estimatedAt;
+  let provider = job.provider;
+  // Item 155: the provider is corrected in place too, from the bookable list, and the record keeps the one it replaced.
+  if (event.provider !== undefined) {
+    if (!(BOOKABLE_TRANSPORT_PROVIDERS as readonly string[]).includes(event.provider)) {
+      return reject(state, event, "AMEND_TRANSPORT_BOOKING provider must be chosen from the bookable providers");
+    }
+    if (event.provider !== job.provider) {
+      amendment.previousProvider = job.provider;
+      amendment.provider = event.provider;
+      provider = event.provider;
+    }
+  }
   if (event.cadNumber !== undefined) {
     if (typeof event.cadNumber !== "string")
       return reject(state, event, "AMEND_TRANSPORT_BOOKING cadNumber must be text");
@@ -77,8 +89,8 @@ export function reduceTransportAmend(
       estimatedAt = event.estimatedAt;
     }
   }
-  if (amendment.cadNumber === undefined && amendment.estimatedAt === undefined) {
-    return reject(state, event, "Nothing changed. Change the CAD number or the ETA first.");
+  if (amendment.cadNumber === undefined && amendment.estimatedAt === undefined && amendment.provider === undefined) {
+    return reject(state, event, "Nothing changed. Change the provider, the CAD number or the ETA first.");
   }
 
   decision.outcome = "accepted";
@@ -87,6 +99,7 @@ export function reduceTransportAmend(
     ...movement,
     transport: {
       ...job,
+      provider,
       ...(cadNumber === undefined ? {} : { cadNumber }),
       ...(estimatedAt === undefined ? {} : { estimatedAt }),
       amendments: [...(job.amendments ?? []), amendment],

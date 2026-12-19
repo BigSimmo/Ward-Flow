@@ -1057,6 +1057,11 @@
     flex: 1 1 100%;
     order: -1;
   }
+
+  /* Item 189 (round 2): Review current referrals is full width like the primary above it. */
+  .bandSplit > .bandLink.bandLink {
+    flex: 1 1 100%;
+  }
 }
 
 /* Print: the phone bed record's body scrolls on screen; on paper it grows to its content so no
@@ -1177,7 +1182,7 @@
    the one scroll; the foot is the light kit band with one filled step full width and the quiet steps
    under it at one height (the dark band went, as on every kit drawer). */
 .kitDrawer {
-  width: min(100%, 31.25rem);
+  width: min(100%, var(--wf-sheet-md));
 }
 
 .kitBody {
@@ -1253,8 +1258,9 @@
   min-width: 0;
 }
 
+/* Item 189 (mock-up): Review current referrals is the kit secondary button, no longer a bare link. */
 .bandLink.bandLink {
-  color: var(--wf-ink-2);
+  flex: none;
 }
 
 /* A quiet text button that opens a folded choice. */
@@ -1347,4 +1353,94 @@ html .phoneBody > .cardInner {
     min-width: 0;
     justify-content: flex-end;
   }
+}
+
+/* Item 189 (mock-up): an empty bed's actions sit right under its status, in one flat block with a
+   hairline above and the reasons for closing opening in place below the button. */
+.underStatus {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wf-s-3);
+  min-width: 0;
+  padding-block: var(--wf-s-1);
+}
+
+.underStatusMain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wf-s-2);
+  min-width: 0;
+}
+
+.underStatusMain > :first-child {
+  flex: 1 1 12rem;
+}
+
+.underStatusMain > .bandLink.bandLink {
+  flex: 1 1 12rem;
+}
+
+/* Item 189 (round 2): on a phone Review current referrals is full width like the primary above it. */
+@media (max-width: 46.4375rem) {
+  .underStatusMain > .bandLink.bandLink {
+    flex: 1 1 100%;
+  }
+}
+
+/* Item 189 (mock-up): the closing reasons as an in-place choice list (D-148, D-263 keep the reasons). */
+.closeAsk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wf-s-2);
+  min-width: 0;
+}
+
+.closeReasons {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--wf-line);
+  border-radius: var(--wf-r-md);
+  background: var(--wf-surface);
+  overflow: hidden;
+}
+
+.closeWhy {
+  margin: 0;
+  padding: var(--wf-s-2) var(--wf-s-3);
+  color: var(--wf-ink-2);
+  font-size: var(--wf-fs-12);
+  line-height: var(--wf-lh-12);
+  font-weight: 650;
+  border-bottom: 1px solid var(--wf-line);
+}
+
+.closeReason {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--wf-s-3);
+  border: 0;
+  border-bottom: 1px solid var(--wf-line);
+  background: transparent;
+  color: var(--wf-ink-1);
+  font: inherit;
+  font-size: var(--wf-fs-13);
+  text-align: start;
+  cursor: pointer;
+}
+
+.closeReason:last-child {
+  border-bottom: 0;
+}
+
+.closeReason:hover {
+  background: var(--wf-hover);
+}
+
+.closeReason:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: -2px;
 }

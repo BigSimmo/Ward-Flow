@@ -441,6 +441,13 @@
   --wf-t-exit: 160ms;
   --wf-t-sheet: 340ms;
   --wf-t-live: 1400ms;
+  /* Item 181 (mock-up): three standard sheet widths and one opening speed. A sheet or drawer takes one of
+     these, never its own number; the speed is the existing enter token and sheet curve, not a new duration. */
+  --wf-sheet-sm: 22rem;
+  --wf-sheet-md: 32rem;
+  --wf-sheet-lg: 56rem;
+  --wf-sheet-open: var(--wf-t-enter);
+  --wf-sheet-open-ease: var(--wf-ease-sheet);
   --wf-ease-out: cubic-bezier(0.2, 0, 0, 1);
   --wf-ease-in: cubic-bezier(0.3, 0, 1, 1);
   --wf-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);

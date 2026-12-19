@@ -9,14 +9,17 @@
  */
 import { CAD_INPUT_PROPS } from "@/components/ward-management/ward-cad-number";
 import { useState } from "react";
-import { Button, Field, StateLine, TextInput } from "@/components/wf";
+import { Button, Field, Select, StateLine, TextInput } from "@/components/wf";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { formatInstant } from "@/components/ward-management/ward-clock";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-events";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 import { useWardShellPublic } from "@/components/ward-management/shell/ward-shell-public-context";
-import type { TransportJob } from "@/components/ward-management/ward-model-movement-parts";
+import {
+  BOOKABLE_TRANSPORT_PROVIDERS,
+  type TransportJob,
+} from "@/components/ward-management/ward-model-movement-parts";
 import { amendEtaNeedsDay, amendSubmission, amendedEtaInstant, type AmendDraft } from "./transport-booking-amend-model";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import styles from "./transport-booking-amend.module.css";
@@ -31,7 +34,7 @@ export function TransportBookingAmend({
   testId,
 }: {
   movementId: string;
-  job: Pick<TransportJob, "id" | "cadNumber" | "estimatedAt">;
+  job: Pick<TransportJob, "id" | "cadNumber" | "estimatedAt" | "provider">;
   now: Instant;
   /** The desk changing the booking, as it would book. */
   role: WardFlowRole;
@@ -57,13 +60,14 @@ export function TransportBookingAmend({
         onClick={() =>
           setDraft({
             scope,
-            base: { cadNumber: job.cadNumber, estimatedAt: job.estimatedAt },
+            base: { cadNumber: job.cadNumber, estimatedAt: job.estimatedAt, provider: job.provider },
+            provider: job.provider,
             cad: job.cadNumber ?? "",
             eta: job.estimatedAt === undefined ? "" : formatInstant(job.estimatedAt),
           })
         }
       >
-        Change CAD number or ETA
+        Change booking
       </Button>
     );
   }
@@ -77,6 +81,25 @@ export function TransportBookingAmend({
   const hasCad = Boolean(job.cadNumber?.trim());
   return (
     <div className={styles.form} data-testid={testId}>
+      <Field label="Who is collecting">
+        <Select
+          data-testid={`${testId}-provider`}
+          disabled={save.pending}
+          value={draft.provider ?? ""}
+          onChange={(event) => setDraft({ ...draft, provider: event.target.value })}
+        >
+          {/* A job on a provider outside the bookable list (an ambulance service) keeps it shown until changed. */}
+          {draft.base?.provider !== undefined &&
+          !(BOOKABLE_TRANSPORT_PROVIDERS as readonly string[]).includes(draft.base.provider) ? (
+            <option value={draft.base.provider}>{draft.base.provider}</option>
+          ) : null}
+          {BOOKABLE_TRANSPORT_PROVIDERS.map((provider) => (
+            <option key={provider} value={provider}>
+              {provider}
+            </option>
+          ))}
+        </Select>
+      </Field>
       <div className={styles.row}>
         {hasCad ? (
           <Field label="CAD (dispatch) number">
@@ -125,7 +148,7 @@ export function TransportBookingAmend({
           <p className={styles.note}>That time has passed today.</p>
         </fieldset>
       ) : null}
-      <p className={styles.note}>Each change is kept in this booking&apos;s history.</p>
+      <p className={styles.note}>Each change is kept in this booking&apos;s history, with who made it and when.</p>
       {save.error ? <StateLine kind="error" compact title={save.error} /> : null}
       <div className={styles.actions}>
         <Button size="sm" variant="ghost" data-testid={`${testId}-cancel`} onClick={() => setDraft(null)}>

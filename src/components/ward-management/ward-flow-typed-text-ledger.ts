@@ -82,7 +82,7 @@ const NOT_TYPED_KEYS: { readonly [T in TypedTextEventType]: readonly string[] } 
   RECORD_REPATRIATION: ["admissionId", "homeHospital", "mode", "provider", "transportLegalStatus"],
   RECORD_TRANSPORT_CAD: ["movementId", "actingUnitId"],
   // FLOW-15: `cadNumber` is typed; `estimatedAt` is an instant.
-  AMEND_TRANSPORT_BOOKING: ["movementId", "actingUnitId", "estimatedAt"],
+  AMEND_TRANSPORT_BOOKING: ["movementId", "actingUnitId", "estimatedAt", "provider"],
   SET_ARRIVAL_DETAILS: ["actingUnitId", "movementId", "arrivalMode"],
   UPLOAD_PATIENT_FORM: ["movementId", "fileType"],
   // H-31: `name` is typed; the ids name the journey and its uploaded order.

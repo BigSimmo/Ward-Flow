@@ -2157,7 +2157,7 @@
    status tag) and the tabs stay put; the body is the one scroll; the foot has the one filled next step
    and quiet buttons of equal height. */
 .detailDrawer {
-  width: min(100%, 32rem);
+  width: min(100%, var(--wf-sheet-md));
 }
 
 .detailDrawerBody {

@@ -120,7 +120,7 @@ describe("FLOW-15: change a booked CAD number and ETA in place", () => {
     const current = { cadNumber: "CAD-55120", estimatedAt: undefined };
     expect(amendSubmission({ cad: "CAD-55120", eta: "" }, current, NOW)).toEqual({
       ok: false,
-      reason: "Change the CAD number or the ETA first",
+      reason: "Change the provider, the CAD number or the ETA first",
     });
     expect(amendSubmission({ cad: "CAD-55121", eta: "" }, current, NOW)).toEqual({
       ok: true,

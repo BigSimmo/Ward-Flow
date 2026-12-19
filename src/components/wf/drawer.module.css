@@ -7,7 +7,7 @@
 
 .panel {
   /* The patient pop-up's width on tablet and desktop. */
-  width: min(100%, 30rem);
+  width: min(100%, var(--wf-sheet-md));
   color: var(--wf-ink-1);
   font-size: var(--wf-fs-13);
 }

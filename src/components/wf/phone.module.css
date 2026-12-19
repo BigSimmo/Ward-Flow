@@ -19,7 +19,7 @@
   box-sizing: border-box;
   background: var(--wf-scrim);
   pointer-events: auto;
-  animation: wfPhoneScrimIn var(--wf-t-sheet) var(--wf-ease-sheet);
+  animation: wfPhoneScrimIn var(--wf-sheet-open) var(--wf-sheet-open-ease);
 }
 
 /* Sheet glass (88% day, 86% night, blur 32px). The panel is a column: the handle, the header, the
@@ -49,7 +49,7 @@
   font: 400 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
   overscroll-behavior: contain;
   transition: transform var(--wf-t-release) var(--wf-ease-out);
-  animation: wfPhoneSheetIn var(--wf-t-sheet) var(--wf-ease-sheet);
+  animation: wfPhoneSheetIn var(--wf-sheet-open) var(--wf-sheet-open-ease);
 }
 
 .sheet[data-height="tall"] {
@@ -133,8 +133,8 @@
 }
 
 .sheet[data-placement="right"] {
-  width: min(440px, 92vw);
-  max-width: 440px;
+  width: min(var(--wf-sheet-md), 92vw);
+  max-width: var(--wf-sheet-md);
   height: 100%;
   border-bottom: 1px solid var(--wf-line-2);
   border-right: 0;

@@ -8,7 +8,12 @@ import { cadNumberProblem } from "@/components/ward-management/ward-cad-number";
 import { formatClockAmPmWithDay } from "@/components/ward-management/ward-clock-am-pm";
 import { formatInstant, MINUTES_PER_DAY, type Instant } from "@/components/ward-management/ward-clock";
 import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-roles";
-import type { TransportAmendment, TransportJob } from "@/components/ward-management/ward-model-movement-parts";
+import {
+  BOOKABLE_TRANSPORT_PROVIDERS,
+  type TransportAmendment,
+  type TransportJob,
+  type TransportProvider,
+} from "@/components/ward-management/ward-model-movement-parts";
 import {
   cadNumberSentence,
   instantFromEstimatedTimeInputs,
@@ -81,11 +86,13 @@ export function amendedEtaInstant(
 }
 
 /** The booking as it stood when the form opened. */
-export type AmendBase = Pick<TransportJob, "cadNumber" | "estimatedAt">;
+export type AmendBase = Pick<TransportJob, "cadNumber" | "estimatedAt"> & Partial<Pick<TransportJob, "provider">>;
 
 export type AmendDraft = {
   cad: string;
   eta: string;
+  /** Item 155: the provider chosen, "" or absent when left as booked. */
+  provider?: string;
   /** The answer to "Today or tomorrow?" for a time already passed today. */
   day?: "today" | "tomorrow";
   /** The booking when the form opened: only a box changed from it is sent (another desk may save meanwhile). */
@@ -102,9 +109,24 @@ export function amendSubmission(
   draft: AmendDraft,
   job: AmendBase,
   now: Instant,
-): { ok: true; change: { cadNumber?: string; estimatedAt?: Instant } } | { ok: false; reason: string } {
+):
+  | { ok: true; change: { cadNumber?: string; estimatedAt?: Instant; provider?: TransportProvider } }
+  | { ok: false; reason: string } {
   const base = draft.base ?? job;
-  const change: { cadNumber?: string; estimatedAt?: Instant } = {};
+  const change: { cadNumber?: string; estimatedAt?: Instant; provider?: TransportProvider } = {};
+  const provider = draft.provider?.trim() ?? "";
+  if (provider !== "" && provider !== base.provider) {
+    if (!(BOOKABLE_TRANSPORT_PROVIDERS as readonly string[]).includes(provider)) {
+      return { ok: false, reason: "Choose who is collecting from the list." };
+    }
+    if (job.provider !== base.provider) {
+      return {
+        ok: false,
+        reason: "Someone else changed the provider while this was open. Cancel and open it again.",
+      };
+    }
+    if (provider !== job.provider) change.provider = provider as TransportProvider;
+  }
   const cad = draft.cad.trim();
   if (cad !== "" && cad !== (base.cadNumber ?? "").trim()) {
     const problem = cadNumberProblem(cad);
@@ -134,8 +156,8 @@ export function amendSubmission(
     const at = amendedEtaInstant(eta, now, draft.day, base.estimatedAt);
     if (at !== undefined && at !== job.estimatedAt) change.estimatedAt = at;
   }
-  if (change.cadNumber === undefined && change.estimatedAt === undefined) {
-    return { ok: false, reason: "Change the CAD number or the ETA first" };
+  if (change.cadNumber === undefined && change.estimatedAt === undefined && change.provider === undefined) {
+    return { ok: false, reason: "Change the provider, the CAD number or the ETA first" };
   }
   return { ok: true, change };
 }
@@ -148,6 +170,13 @@ export function amendmentLines(
   const lines: { key: string; what: string; when: string }[] = [];
   for (const [index, amendment] of (amendments ?? []).entries()) {
     const when = `${formatClockAmPmWithDay(amendment.at, now)}, ${WARD_FLOW_ROLE_LABELS[amendment.by] ?? amendment.by}`;
+    if (amendment.provider !== undefined) {
+      lines.push({
+        key: `${index}-provider`,
+        what: `Provider changed from ${amendment.previousProvider ?? "none"} to ${amendment.provider}`,
+        when,
+      });
+    }
     if (amendment.cadNumber !== undefined) {
       lines.push({
         key: `${index}-cad`,
