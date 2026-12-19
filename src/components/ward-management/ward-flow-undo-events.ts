@@ -17,6 +17,7 @@ import type {
 import {
   applyStepUndo,
   createdStayStillNamed,
+  reopenedJourneyDuplicatesPatient,
   bedPlacementUndoFor,
   referralDecisionUndoFor,
   sameRecord,
@@ -332,6 +333,10 @@ export function reduceUndoEvent(
       // Review fix (item 93): a planned arrival's new stay may since carry records in other slices
       // (a carer callback, a support notification, handed-over work). Undo would orphan them.
       if (event.type === "UNDO_RELEASE_STEP" && createdStayStillNamed(undone, record))
+        return reject(state, event, "This has changed since, so it cannot be undone");
+      // Review fix (item 94): an ED step that closed a journey (Record outcome, Withdraw referral)
+      // freed the person for a new bed request. Reopening the old one would give them two.
+      if (event.type === "UNDO_ED_STEP" && reopenedJourneyDuplicatesPatient(state, undone))
         return reject(state, event, "This has changed since, so it cannot be undone");
       // A later leave or absence is a separate record, so the original step's snapshots cannot
       // detect it. Check the complete inverse before writing any of it: a leave must still name

@@ -8,6 +8,7 @@ import {
   type WardFlowState,
 } from "../src/components/ward-management/ward-flow-reducer";
 import type { Movement } from "../src/components/ward-management/ward-model";
+import { GENERAL_OBSERVATION } from "../src/components/ward-management/ward-observation";
 import { NOW_ANCHOR } from "../src/components/ward-management/ward-sites";
 import { WITHDRAWN_NOTICE_PREFIX } from "../src/components/ward-management/ward-undo";
 
@@ -173,14 +174,97 @@ describe("item 94: Record outcome with the standard Undo", () => {
   it("refuses the whole Undo, and moves nothing, once the journey has changed since", () => {
     const seed = seedWardFlowState();
     const pulled = endable(seed).find((movement) => movement.stage === "pulled")!;
+    const stay = seed.admissions.find((admission) => admission.id === pulled.admissionId)!;
+    expect(stay.bedNumber, "the pulled stay names its bed").toBeDefined();
     const ended = send(seed, outcome(pulled.id));
-    const later: WardFlowState = {
-      ...ended,
-      movements: ended.movements.map((m) => (m.id === pulled.id ? { ...m, flaggedUrgent: !m.flaggedUrgent } : m)),
-    };
-    const refused = wardFlowReducer(later, undo(pulled.id));
+    // The ward closes the bed the outcome freed: the outcome's ward record has moved on since.
+    const later = send(ended, {
+      type: "SET_BED_CLOSED",
+      role: "ward",
+      now: NOW + 2,
+      unitId: pulled.acceptedUnitId!,
+      actingUnitId: pulled.acceptedUnitId!,
+      bedNumber: stay.bedNumber!,
+      closed: true,
+      reason: "building_or_maintenance",
+    });
+    const refused = wardFlowReducer(later, undo(pulled.id, NOW + 3));
     expect(refused.rejections.at(-1)?.reason).toMatch(/^This has changed since, so it cannot be undone/u);
     for (const key of [...KEYS, "notices"] as const) expect(refused[key], key).toBe(later[key]);
+  });
+
+  it("refuses the Undo once the person has a new bed request, so nobody has two open journeys", () => {
+    const seed = seedWardFlowState();
+    const first = seed.movements.find((movement) => movement.id === "WF-001")!;
+    expect(first.patientId, "WF-001 names a person on file").toBeDefined();
+    const ended = send(seed, outcome(first.id));
+    // WF-001 is closed, so the one-open-request rule (item 32) accepts a new request for the same person.
+    const raised = send(ended, {
+      type: "RAISE_REFERRAL",
+      role: "ed",
+      now: NOW + 2,
+      edId: first.originEdId!,
+      patientId: first.patientId,
+      draft: {
+        cohort: "Adult",
+        security: "Open",
+        sex: "Female",
+        gender: "Female",
+        observation: GENERAL_OBSERVATION,
+        highAcuity: false,
+        legalStatus: "Voluntary",
+        urgency: 2,
+        legalFormCode: null,
+      },
+    } as never);
+    const open = (state: WardFlowState) =>
+      state.movements.filter((m) => m.patientId === first.patientId && !m.closure && m.stage !== "arrived");
+    expect(open(raised), "the new request is the person's only open journey").toHaveLength(1);
+    const refused = wardFlowReducer(raised, undo(first.id, NOW + 3));
+    expect(refused.rejections.at(-1)?.reason).toMatch(/^This has changed since, so it cannot be undone/u);
+    for (const key of [...KEYS, "notices"] as const) expect(refused[key], key).toBe(raised[key]);
+    expect(open(refused)).toHaveLength(1);
+  });
+
+  it("refuses a Withdraw referral Undo the same way once the person has a new bed request", () => {
+    const seed = seedWardFlowState();
+    const first = seed.movements.find(
+      (m) => !m.closure && m.originEdId != null && m.referredUnitIds.length > 0 && m.patientId !== undefined,
+    )!;
+    expect(first, "the seed holds an identified ED journey with a live ward request").toBeDefined();
+    const withdrawn = send(seed, {
+      type: "WITHDRAW_REFERRAL",
+      role: "coordinator",
+      now: NOW + 1,
+      movementId: first.id,
+    });
+    expect(withdrawn.movements.find((m) => m.id === first.id)?.closure).toBeDefined();
+    const raised = send(withdrawn, {
+      type: "RAISE_REFERRAL",
+      role: "ed",
+      now: NOW + 2,
+      edId: first.originEdId!,
+      patientId: first.patientId,
+      draft: {
+        cohort: "Adult",
+        security: "Open",
+        sex: "Female",
+        gender: "Female",
+        observation: GENERAL_OBSERVATION,
+        highAcuity: false,
+        legalStatus: "Voluntary",
+        urgency: 2,
+        legalFormCode: null,
+      },
+    } as never);
+    const refused = wardFlowReducer(raised, {
+      type: "UNDO_ED_STEP",
+      role: "coordinator",
+      now: NOW + 3,
+      movementId: first.id,
+    });
+    expect(refused.rejections.at(-1)?.reason).toMatch(/^This has changed since, so it cannot be undone/u);
+    expect(refused.movements).toBe(raised.movements);
   });
 
   it("refuses the Undo once another desk has pulled a bed on the same ward, so no bed is booked twice", () => {
@@ -230,6 +314,14 @@ describe("item 94: Record outcome with the standard Undo", () => {
       expect(orphans(back), movement.id).toEqual([]);
       expect(orphans(seed), "the seed itself is whole").toEqual([]);
     }
+  });
+
+  it("still allows the Undo just inside its five minutes (4 min 59 s)", () => {
+    const seed = seedWardFlowState();
+    const movement = endable(seed)[0];
+    const ended = send(seed, outcome(movement.id));
+    const back = send(ended, undo(movement.id, NOW + 1 + 4 + 59 / 60));
+    expect(back.movements.find((m) => m.id === movement.id)?.closure).toBeUndefined();
   });
 
   it("refuses the Undo after its five minutes", () => {

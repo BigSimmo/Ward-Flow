@@ -1886,8 +1886,8 @@
       },
       {
         "path": "src/components/ward-management/ward-flow-undo-events.ts",
-        "line": 296,
-        "sha256": "40ac9d040e6a3b2158ef2e8434351b9fe1c7dee90e7cf7dc8f44fd399549b201"
+        "line": 297,
+        "sha256": "dee397c22bae3ef6c9fdaa80f1f45727f87e642ffa8b63f792ca0f08048db67c"
       },
       {
         "path": "src/components/ward-management/ward-inbox-reducer.ts",
@@ -1927,7 +1927,7 @@
       {
         "path": "src/components/ward-management/ward-undo.ts",
         "line": 1,
-        "sha256": "991251d4fd9f8635af1e489f8a0f01f368e3bd2799a590be22548131391044e1"
+        "sha256": "3f474ead2f9f6d7a6cb4d7a1509f72728fae3d1c4ab25786fb4493e3b1239d59"
       },
       {
         "path": "src/components/ward-management/ward-observation.ts",
