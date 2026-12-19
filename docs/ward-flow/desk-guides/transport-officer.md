@@ -1,6 +1,6 @@
 # Desk guide: Transport officer
 
-<!-- last-checked: 2026-12-03 -->
+<!-- last-checked: 2026-12-19 -->
 
 You move patients between places for your own health service.
 
@@ -36,9 +36,13 @@ You get phone alerts when a job is new or changes.
   "Saved on this device only."
 - On a shared board a small "Saving…" note shows while a save goes through. If it takes longer
   than 8 seconds, or you are offline, the status line warns you not to reload.
+- If the connection is slow, a line says "Slow connection. Saves may take longer than usual. Keep
+  this page open." Wait; it clears when replies speed up.
 - If it reads "Connection unavailable, so changes are switched off." and shows **Retry**: stay on
   the page and press **Retry**. Do not reload. Reloading loses the unconfirmed action.
 - A message saying an action was not recorded means nothing changed. Read the reason and try again.
+- A sheet that fails shows "Could not save. Press Retry to send it again." Retry sends the same
+  change once. If it says "Check the record before trying again", look at the record first.
 - If Retry keeps failing, phone the coordinator and the receiving ward.
 
 New here? Open **Help** and choose **Take the tour**.

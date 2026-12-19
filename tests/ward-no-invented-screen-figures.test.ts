@@ -167,6 +167,12 @@ const CONSTANT_EXCLUSIONS: ReadonlyArray<{ id: string; why: string; file?: RegEx
     file: /^shell\/ward-sign-in-ending\.tsx$/,
     name: /^SIGN_IN_ENDING_WARNING_MS$/,
   },
+  {
+    id: "slow-connection-timing",
+    why: "Item 60 (18 Dec 2026): how long a reply takes before it counts as slow, and how many in a row raise the slow connection note; a network timing gate, never shown as a figure, not a clinical limit.",
+    file: /^ward-slow-connection\.ts$/,
+    name: /^(?:SLOW_REQUEST_MS|QUICK_REQUEST_MS|SLOW_WINDOW_MS)$/,
+  },
   { id: "seed-data", why: "Seed files build made-up records; their times are data, not limits.", file: /-seed\.ts$/ },
   {
     id: "chart-and-day-part",

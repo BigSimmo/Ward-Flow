@@ -3,6 +3,7 @@
 // The patient record dialog opened from a list name, a Needs you item or the person sheet's "Where
 // their time went". Split out of `ed-screen.tsx` unchanged (fix list 2.5 and 9.6, 15 Oct 2026).
 // A12-04 (Josh, 13 Nov 2026): the sheet's "Open patient" now opens the patient page instead.
+import { Inbox } from "lucide-react";
 import { useId } from "react";
 import { elapsedLabel } from "@/components/ward-management/ward-derivations";
 import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-management/ward-shared-figures";
@@ -17,7 +18,7 @@ import {
   canSetArrivalPlan,
   isArrivalLate,
 } from "@/components/ward-management/referrals/arrival-plan-read";
-import { JourneyStrip, StatusGlyph } from "@/components/wf";
+import { JourneyStrip, StatusGlyph, EmptyState } from "@/components/wf";
 import { edJourneyStages } from "./ed-journey";
 import { EdObservationControl } from "./ed-observation-control";
 import { EdCrewTimesSlot } from "./ed-crew-times-slot";
@@ -255,7 +256,7 @@ export function EdPatientDialog({ ctx, selectedPatient }: { ctx: EdScreenContext
           <section className={styles.pxBlock}>
             <h3>The movement the record holds</h3>
             {selectedPatientJourneyEvents.length === 0 ? (
-              <p className={styles.none}>No movement events recorded.</p>
+              <EmptyState icon={Inbox} title="No movement events recorded." />
             ) : (
               <ol className={`${styles.tl} ${styles.tlTight}`}>
                 {selectedPatientJourneyEvents.map((e, index) => (

@@ -1,0 +1,24 @@
+{
+  "jobs": {
+    "accept-referral": {
+      "desktop": 2,
+      "phone": 2
+    },
+    "set-leaving-date": {
+      "desktop": 5,
+      "phone": 5
+    },
+    "record-arrival": {
+      "desktop": 2,
+      "phone": 2
+    },
+    "ask-wards": {
+      "desktop": 3,
+      "phone": 3
+    },
+    "add-patient": {
+      "desktop": 5,
+      "phone": 5
+    }
+  }
+}

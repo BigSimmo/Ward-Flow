@@ -1,9 +1,10 @@
 "use client";
 
+import { Inbox } from "lucide-react";
 import { PRINT_MARK_NOT_FOR_CLINICAL_USE } from "@/components/ward-management/ward-print-marks";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 
-import { Button, buttonClass, Card, CardBody, CardHead } from "@/components/wf";
+import { Button, buttonClass, Card, CardBody, CardHead, EmptyState } from "@/components/wf";
 
 import type { Admission } from "../ward-admissions";
 import { onWardSessionEnd } from "../ward-browser-data";
@@ -227,7 +228,7 @@ export function MeetingSummary({
       />
       <CardBody>
         {rows.length === 0 ? (
-          <p className={styles.empty}>No actions were recorded in this meeting.</p>
+          <EmptyState icon={Inbox} title="No actions were recorded in this meeting." />
         ) : (
           services.map((service) => (
             <div key={service} className={styles.group}>

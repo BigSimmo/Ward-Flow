@@ -195,6 +195,7 @@
     "tests/ward-print-hides-overlays.test.ts",
     "tests/ward-print-page-breaks.test.ts",
     "tests/ward-print-page-foot.test.ts",
+    "tests/ward-print-waiting-referrals.test.ts",
     "tests/ward-prototype-disclosure.test.ts",
     "tests/ward-prototype-pill-full.dom.test.tsx",
     "tests/ward-provenance-sentences-carry-their-own-marker.test.ts",

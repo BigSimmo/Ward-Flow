@@ -159,6 +159,11 @@ describe("WardScreen & WardIndex audit remediation", () => {
     const h1 = screen.getByRole("heading", { level: 1 });
     expect(h1.textContent).toBe("All wards, Ward beds right now");
     // HeroFigures speaks a space between the figure and its label ("24/ 304 Ready").
-    expect(screen.getByTestId("ward-index-figure-ready").textContent).toMatch(/^\d+\/ \d+ Ready$/u);
+    // Item 2 (D-450): the figure also carries its own age marker as a sub line, which is not part of
+    // the figure's count and words, so the two are read apart.
+    const figure = screen.getByTestId("ward-index-figure-ready");
+    const marker = figure.querySelector('[class*="figSub"]');
+    expect(marker?.textContent).toMatch(/^(Oldest count: confirmed .+ ago|Confirmed .+|Not confirmed)$/u);
+    expect(figure.textContent!.replace(marker!.textContent!, "")).toMatch(/^\d+\/ \d+ Ready$/u);
   });
 });

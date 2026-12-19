@@ -1,0 +1,40 @@
+{
+  "_about": "Screen tags for decisions.md rulings. Read by scripts/ward-flow/owner-rulings-index.mjs to build the By screen section of OWNER-RULINGS.md. A tag naming a ruling that no longer exists, or a screen not in 'screens', fails the script. Rulings numbered from untaggedFrom that have no tag are listed as untagged. To tag a new ruling add one line here; do not edit decisions.md.",
+  "untaggedFrom": 390,
+  "screens": [
+    "all",
+    "home",
+    "waiting",
+    "movements",
+    "capacity",
+    "ward",
+    "search",
+    "transport",
+    "leave",
+    "legal-forms",
+    "seclusion",
+    "alerts",
+    "statistics",
+    "referrals",
+    "ed",
+    "discharges",
+    "community"
+  ],
+  "tags": {
+    "D-401": ["all"],
+    "D-425": ["all"],
+    "D-411": ["legal-forms", "referrals", "leave", "seclusion"],
+    "D-420": ["movements", "waiting", "ed", "statistics"],
+    "D-421": ["waiting", "alerts", "leave", "seclusion", "legal-forms"],
+    "D-430": ["legal-forms", "ward"],
+    "D-431": ["legal-forms", "referrals", "leave"],
+    "D-432": ["seclusion"],
+    "D-435": ["search"],
+    "D-437": ["movements", "waiting"],
+    "D-438": ["capacity", "ward"],
+    "D-441": ["transport", "movements"],
+    "D-443": ["ward", "community", "statistics", "search"],
+    "D-445": ["waiting", "movements", "home"],
+    "D-446": ["waiting", "home", "ward", "statistics", "discharges", "transport"]
+  }
+}

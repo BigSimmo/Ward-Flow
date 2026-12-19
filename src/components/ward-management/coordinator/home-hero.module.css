@@ -10,8 +10,6 @@
 }
 
 .hero.hero.hero h2 {
-  font: 600 1.0625rem / 22px var(--wf-font); /* 17px; no 17px token */
-  letter-spacing: -0.01em;
   color: var(--wf-hero-ink);
 }
 
@@ -257,11 +255,6 @@
   /* The hero's title block (it holds the title line). With no eyebrow it would drop a line under the pill. */
   .hero.hero.hero.hero.hero div:has(> div > h2) {
     padding-top: 6px;
-  }
-
-  .hero.hero.hero h2 {
-    font-size: var(--wf-fs-15, 15px);
-    line-height: 20px;
   }
 
   .edStrip {

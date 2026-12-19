@@ -6,10 +6,11 @@
  * desk stamp (ED or Ward) stands in for the name the officer types; the time comes from the record.
  * It does not change whether the order check passes.
  */
-import { Button, StateLine } from "@/components/wf";
+import { Button } from "@/components/wf";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-events";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
+import { SaveFailedLine } from "@/components/ward-management/ward-save-failed-line";
 import styles from "./transport-order-sighted.module.css";
 
 /** The desk word the record keeps as the sighting's name. */
@@ -51,7 +52,7 @@ export function TransportOrderSighted({
       >
         Sighted
       </Button>
-      {save.error ? <StateLine kind="error" compact title={save.error} /> : null}
+      <SaveFailedLine save={save} />
     </>
   );
 }

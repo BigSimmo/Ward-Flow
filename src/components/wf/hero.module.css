@@ -92,6 +92,14 @@
   max-width: 100%;
 }
 
+/* One phone size for every page title (items 35 and 41): 15px fits a 390px phone on one line. */
+@media (max-width: 46.4375rem) {
+  .title {
+    font-size: var(--wf-fs-15, 15px);
+    line-height: 20px;
+  }
+}
+
 .titleMeta {
   min-width: 0;
   font-size: var(--wf-fs-13);

@@ -26,7 +26,7 @@ async function startFromOffer() {
   await screen.findByTestId("ward-tour-offer");
   fireEvent.click(screen.getByTestId("ward-tour-welcome-next"));
   fireEvent.click(screen.getByTestId("ward-tour-welcome-next"));
-  fireEvent.click(screen.getByRole("button", { name: "Start the tour" }));
+  fireEvent.click(screen.getByRole("button", { name: "Take the full tour" }));
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 700));
@@ -48,7 +48,7 @@ describe("P188: the tour is offered, not forced", () => {
     fireEvent.click(screen.getByTestId("ward-tour-welcome-next"));
     // The time follows the desk's tour length on this device (2 Nov 2026), as the first step says.
     expect(card.textContent).toMatch(/The tour takes about (a minute|\d+ minutes), and you can stop at any step\./u);
-    expect(screen.getByRole("button", { name: "Start the tour" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Take the full tour" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Not now" })).toBeTruthy();
     await settle();
     expect(onStart).not.toHaveBeenCalled();

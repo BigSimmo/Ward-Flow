@@ -1,8 +1,8 @@
 # Desk guide: Executive (read only)
 
-<!-- last-checked: 2026-12-03 -->
+<!-- last-checked: 2026-12-19 -->
 
-_Updated 2026-12-03 — checked against source at `30be6d0`; not re-checked in a browser._
+_Updated 2026-12-19 — re-checked against this branch's source on 2026-12-19 (the 18 December changes included). Earlier: checked against source at `30be6d0`; not re-checked in a browser._
 
 You see how the network or your health service is going, as numbers. You do not see patients.
 

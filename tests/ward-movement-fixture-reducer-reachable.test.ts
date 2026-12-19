@@ -248,9 +248,12 @@ describe("arrived is reducer-reachable — transport.collectedAt set (found duri
 describe("accepted_awaiting_bed is reducer-reachable — acceptedUnitId set (test 33)", () => {
   const atAccepted = byStage("accepted_awaiting_bed");
 
-  it("floor: exactly 8 movements sit at accepted_awaiting_bed", () => {
+  it("floor: exactly 6 movements sit at accepted_awaiting_bed", () => {
     // 6 -> 8 (2026-09-17 sample-data pass): WF-023 (WACHS) and WF-028 (Private) added.
-    expect(atAccepted.length, `found: ${atAccepted.map((movement) => movement.id).join(", ")}`).toBe(8);
+    // 8 -> 6 (D-450, item 4, 18 Dec 2026): the generated rows alternate, so two of them stay at
+    // placement_requested and Home is not a wall of red "Bed agreed: pull the bed" rows. The
+    // hand-authored WF-003, 008, 023, 028, 303 and 317 stay, so WACHS and Private keep their cover.
+    expect(atAccepted.length, `found: ${atAccepted.map((movement) => movement.id).join(", ")}`).toBe(6);
   });
 
   it("every one of them carries an acceptedUnitId, including closed WF-008", () => {
@@ -271,7 +274,7 @@ describe("accepted_awaiting_bed is reducer-reachable — acceptedUnitId set (tes
 // ---------------------------------------------------------------------------------------------
 
 describe("the full per-stage distribution matches the plan's post-sweep table (test 34)", () => {
-  it("counts exactly 18/7/8/8/5/8/6 across the seven stages, totalling 60", () => {
+  it("counts exactly 20/7/6/8/5/8/6 across the seven stages, totalling 60", () => {
     // 18/5/6/7/2/6/6 (total 50) -> 18/7/8/9/5/8/6 (total 61), 2026-09-17 sample-data pass
     // (`docs/history/plans-2026-09/2026-09-17-build-plan-screens.md` §4, task 3): eleven movements added
     // (WF-021..WF-031) so every `HealthService` — WACHS and Private included, neither of which
@@ -287,6 +290,9 @@ describe("the full per-stage distribution matches the plan's post-sweep table (t
     // WF-024 dropped from `pulled`. It duplicated chance coverage WACHS already had there
     // (WF-318, WF-325), and `ward-model.test.ts`'s realistic-pressure cap requires wardMovements
     // to stay at 60 or fewer. See that floor test's own comment, above.
+    //
+    // 18/7/8/8/5/8/6 -> 20/7/6/8/5/8/6 (total still 60), D-450 item 4 (18 Dec 2026): two generated
+    // accepted_awaiting_bed rows now stay at placement_requested. Synthetic seed mix only.
     const distribution: Record<MovementStage, number> = {
       placement_requested: 0,
       destination_review: 0,
@@ -300,9 +306,9 @@ describe("the full per-stage distribution matches the plan's post-sweep table (t
       distribution[movement.stage] += 1;
     }
     expect(distribution).toEqual({
-      placement_requested: 18,
+      placement_requested: 20,
       destination_review: 7,
-      accepted_awaiting_bed: 8,
+      accepted_awaiting_bed: 6,
       pulled: 8,
       handover_ready: 5,
       moving: 8,

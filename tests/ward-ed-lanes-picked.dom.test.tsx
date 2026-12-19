@@ -25,7 +25,7 @@ describe("All EDs — desktop wait lanes", () => {
     // The strip's body loads lazily with the ED preview (phone script budget).
     expect(await screen.findByRole("link", { name: "Patient page" })).toHaveAttribute("href");
     // The act card's "Open next" (WORDS, D-436) also opens an ED; the strip's own link names its ED.
-    expect(screen.getByRole("link", { name: /^Open (?!patient|next$).+/u })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /^Open (?!patient|next).+/u })).toHaveAttribute(
       "href",
       expect.stringMatching(/^\/bedchart\/ed\//u),
     );

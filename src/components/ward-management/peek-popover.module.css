@@ -74,6 +74,10 @@
   font: 600 var(--wf-fs-16) / 1.2 var(--wf-mono);
   font-variant-numeric: tabular-nums;
 }
+.figures dd.age {
+  color: var(--wf-ink-3);
+  font: 400 var(--wf-fs-12) / 1.2 var(--wf-font);
+}
 .note {
   margin: 0;
   color: var(--wf-ink-3);

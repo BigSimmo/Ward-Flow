@@ -5,8 +5,6 @@
  */
 
 .hero.hero.hero h1 {
-  font: 600 1.125rem / 24px var(--wf-font); /* 18px, the approved mock-up; no 18px token */
-  letter-spacing: -0.015em;
   color: var(--wf-hero-ink);
 }
 

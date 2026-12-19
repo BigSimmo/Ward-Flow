@@ -270,6 +270,8 @@ type ColumnDatum = {
   /** Read and shown instead of the number when the number is withheld ("fewer than 5"). */
   valueText?: string;
   fill?: WfFill;
+  /** A part-counted column (a week still running): hatched, so it never reads as a full one. */
+  partial?: boolean;
 };
 
 export type ColumnChartProps = {
@@ -324,8 +326,15 @@ export function ColumnChart({
             <div key={c.id} className={styles.col}>
               <span className={styles.colValue}>{c.display ?? c.valueText ?? c.value}</span>
               <span
-                className={styles.colBar}
-                style={{ height: `${(pct(c.value, max) / 100) * (height - 20)}px`, background: fillVar(c.fill) }}
+                className={cx(styles.colBar, c.partial && styles.colBarPartial)}
+                data-partial={c.partial ? "true" : undefined}
+                style={{
+                  height: `${(pct(c.value, max) / 100) * (height - 20)}px`,
+                  background: c.partial
+                    ? `repeating-linear-gradient(135deg, ${fillVar(c.fill)} 0 2px, transparent 2px 5px)`
+                    : fillVar(c.fill),
+                  color: fillVar(c.fill),
+                }}
               />
             </div>
           ))}

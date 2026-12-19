@@ -2,6 +2,8 @@
 
 // "Lists": the department's tabbed lists, Review, Medical clearance, Expects, Forms and Referred.
 // Split out of `ed-screen.tsx` unchanged (fix list 2.5 and 9.6, 15 Oct 2026).
+import { Inbox } from "lucide-react";
+import { EmptyState } from "@/components/wf";
 import { formatElapsed, formatInstantWithDay, splitDuration } from "@/components/ward-management/ward-clock";
 import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import {
@@ -97,7 +99,7 @@ export function EdClearedPhoneList({ ctx }: { ctx: EdScreenContext }) {
   return (
     <>
       {clearedPatients.length === 0 ? (
-        <p className={styles.none}>No medical clearance recorded.</p>
+        <EmptyState icon={Inbox} title="No medical clearance recorded." />
       ) : (
         <ul className={styles.lst}>
           {clearedPatients.map((m) => {
@@ -228,7 +230,7 @@ export function EdFormsPhoneList({ ctx }: { ctx: EdScreenContext }) {
   return (
     <>
       {underFormPatients.length === 0 ? (
-        <p className={styles.none}>No legal form recorded.</p>
+        <EmptyState icon={Inbox} title="No legal form recorded." />
       ) : (
         <ul className={styles.lst}>
           {underFormPatients.map((m) => {

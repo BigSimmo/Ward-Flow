@@ -12,7 +12,7 @@ import { usePatientNameDisplay } from "@/components/ward-management/settings/dis
 import { edReferralStatus, edStageLabel } from "@/components/ward-management/ed/ed-referral-status";
 import { openWardReferralFor, referredToLabel } from "@/components/ward-management/ed/ed-bed-search-step";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
-import { Card, ShowMoreRow, StatusGlyph, TierTile, buttonClass, durMinutes } from "@/components/wf";
+import { Card, ShowMoreRow, StatusGlyph, TierTile, buttonClass, durMinutes, EmptyState } from "@/components/wf";
 
 import type { EdDeskView } from "./referral-ed-desk";
 import { ReferralRecordButton } from "./referral-sheet-button";
@@ -53,6 +53,7 @@ export function ReferralEdRaisedSection({
   /** D-285: drawn inside the Open tab's card, so it is a plain section rather than a card of its own. */
   bare?: boolean;
 }) {
+  "use no memo";
   const { raised, departmentName } = view;
   const {
     referrals,
@@ -76,7 +77,7 @@ export function ReferralEdRaisedSection({
           <span className={styles.note}>Longest wait first</span>
         </h2>
         {raised.length === 0 ? (
-          <p className={styles.empty}>Nothing raised from this ED is open.</p>
+          <EmptyState title="Nothing raised from this ED is open." />
         ) : (
           <table className={styles.table}>
             <thead>

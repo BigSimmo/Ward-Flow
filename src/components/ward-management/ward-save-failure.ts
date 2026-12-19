@@ -104,6 +104,14 @@ export const saveProblem = (kind: SaveProblemKind): string => SAVE_PROBLEMS[kind
 export const boardNotRefreshed = (accepted: boolean): string =>
   `The action was ${accepted ? "accepted" : "not applied"}, but the shared board could not be refreshed. Press Retry to reload it before making more changes.`;
 
+/**
+ * Item 53 (18 Dec 2026): the one failed-save line a sheet shows (`SaveFailedLine`). Retry is
+ * offered only where sending again reuses the same command, so it cannot be saved twice.
+ */
+export const COULD_NOT_SAVE = "Could not save. Press Retry to send it again.";
+/** The same line where Retry is not safe: the person checks the record first. */
+export const COULD_NOT_SAVE_CHECK = "Could not save. Check the record before trying again.";
+
 /** Said most often: the fallback when a save has no definite answer. */
 export const SAVE_NOT_CONFIRMED = saveProblem("notConfirmed");
 

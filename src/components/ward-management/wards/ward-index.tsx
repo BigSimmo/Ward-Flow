@@ -1,5 +1,6 @@
 "use client";
 
+import { oldestBedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
 import { areCharacterShortcutsEnabled } from "@/components/ward-management/shell/ward-character-shortcuts";
@@ -589,6 +590,10 @@ export function WardIndex({
                     value: readyNow,
                     unit: `/ ${totalBeds}`,
                     label: "Ready",
+                    sub: oldestBedCountMarker(
+                      heroRows.map((row) => row.confirmedAt),
+                      now,
+                    ),
                     testId: "ward-index-figure-ready",
                   },
                   {

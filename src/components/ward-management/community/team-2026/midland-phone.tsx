@@ -7,8 +7,17 @@
  */
 
 import { useCallback, useState, type ReactNode } from "react";
-import { Check, ChevronDown, ChevronRight, FileText, Phone, Search } from "lucide-react";
-import { Button, PhoneListRow, PhoneSheet, ScrollRow, Segmented, SrOnly, StatusGlyph } from "@/components/wf";
+import { Check, ChevronDown, ChevronRight, FileText, Phone, Search, Inbox } from "lucide-react";
+import {
+  Button,
+  PhoneListRow,
+  PhoneSheet,
+  ScrollRow,
+  Segmented,
+  SrOnly,
+  StatusGlyph,
+  EmptyState,
+} from "@/components/wf";
 import { perthWeekdayTime } from "@/components/ward-management/ward-clock";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
 import phone from "../community-team-phone.module.css";
@@ -349,7 +358,7 @@ function CaseloadSection() {
             );
           })}
         </ul>
-        {rows.length === 0 ? <p className={p.empty}>Nobody in this sample matches.</p> : null}
+        {rows.length === 0 ? <EmptyState icon={Inbox} title="Nobody in this sample matches." /> : null}
         <More shown={SHOWN} total={rows.length} open={all} onToggle={() => setAll(!all)} />
       </Card>
     </>

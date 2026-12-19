@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ChevronDown, Check, type LucideIcon } from "lucide-react";
+import { ChevronDown, Check } from "lucide-react";
 import { Button } from "./button";
 import { cx } from "./cx";
 import { clk } from "./format";
@@ -118,32 +118,6 @@ export function Avatar({
       <span aria-hidden="true">{initials ?? initialsOf(name)}</span>
       {online ? <span className={styles.online} aria-hidden="true" /> : null}
     </span>
-  );
-}
-
-export type EmptyStateProps = {
-  /** Short and specific: "No delays waiting on you". */
-  title: ReactNode;
-  /** Age or scope only: "Checked at 10:42". No filler sentence. */
-  meta?: ReactNode;
-  icon?: LucideIcon;
-  action?: ReactNode;
-  className?: string;
-};
-
-/** Empty state: one line and its age. Never a blank box, never an explanation. */
-export function EmptyState({ title, meta, icon = Check, action, className }: EmptyStateProps) {
-  return (
-    <div className={cx(styles.empty, className)}>
-      <span className={styles.emptyMark} aria-hidden="true">
-        <Icon icon={icon} size={16} />
-      </span>
-      <span className={styles.emptyText}>
-        <span className={styles.emptyTitle}>{title}</span>
-        {meta ? <span className={styles.emptyMeta}>{meta}</span> : null}
-      </span>
-      {action}
-    </div>
   );
 }
 

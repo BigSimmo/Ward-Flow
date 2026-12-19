@@ -3150,3 +3150,34 @@
     z-index: 6;
   }
 }
+
+/* Item 51 (mock-up): the header's one next-step line, in the hero's own ink. The step is strong and
+   amber while the bed is still being sought (as "No bed yet" was); "Waiting on" sits under it. */
+.v6NextLine {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  color: var(--wf-hero-ink);
+  font-size: var(--wf-fs-14, 0.875rem);
+}
+
+.v6NextLine > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.v6NextStep {
+  font-weight: 700;
+}
+
+.v6NextWait {
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+.v6NextLine[data-tone="warning"] .v6NextStep {
+  color: var(--wf-hero-warning);
+}

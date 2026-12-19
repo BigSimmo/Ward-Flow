@@ -1,9 +1,10 @@
 "use client";
 
+import { oldestBedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
 import { wardIsAtBedAlertLine } from "@/components/ward-management/ward-bed-alert-wards";
 import { placeDisplayName } from "@/components/ward-management/ward-place-names";
 import { readDeclinesByReason } from "./statistics-decline-reporting";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 import Link from "next/link";
@@ -219,8 +220,10 @@ function ExecutiveStatisticsScreen() {
   const weeklyReportDue = weeklyReportReminderDue("executive", now, dayZero);
   return (
     <>
-      {weeklyReportDue ? <StatisticsWeeklyReportNote /> : null}
       <StatisticsSummaryView
+        // Item 20 (18 Dec 2026): the reminder sits under the hero, not above it. Above it, it pushed
+        // the hero past the top of the page, so the header stayed pale and a gap opened.
+        afterHero={weeklyReportDue ? <StatisticsWeeklyReportNote /> : null}
         model={{
           executive: true,
           directory: {
@@ -482,6 +485,10 @@ function OperationalStatisticsScreen({
         inUseCount,
         occupiedPct,
         availableNow,
+        readyCountMarker: oldestBedCountMarker(
+          siteUnits.flatMap((unit) => (unit.allocatable ? [unit.allocatable.confirmedAt] : [])),
+          now,
+        ),
         pendingPreparation,
         // Bed manager: its own ED's open journeys, the figure the ED table below totals.
         waitingCount: siteCode === undefined ? waitingCount : totalEdWaiting,
@@ -571,9 +578,12 @@ function StatisticsSummaryView({
   model,
   slots,
   siteName,
+  afterHero,
 }: {
   model: SummaryModel;
   slots: SummarySlots;
+  /** A line shown directly under the hero (the executive's weekly report reminder). */
+  afterHero?: ReactNode;
   /** Set for a site bed manager: its wards and ED lead the board, and no closed section is linked. */
   siteName?: string;
 }) {
@@ -594,6 +604,7 @@ function StatisticsSummaryView({
     inUseCount,
     occupiedPct,
     availableNow,
+    readyCountMarker,
     pendingPreparation,
     waitingCount,
     stillOpenCount,
@@ -1014,7 +1025,12 @@ function StatisticsSummaryView({
                         unit: <> / {totalBeds}</>,
                         label: `in use, ${occupancyShare(occupiedPct)}`,
                       },
-                      { id: "ready", value: availableNow, label: availableNow === 1 ? "bed ready" : "beds ready" },
+                      {
+                        id: "ready",
+                        value: availableNow,
+                        label: availableNow === 1 ? "bed ready" : "beds ready",
+                        sub: readyCountMarker,
+                      },
                       ...(notShown(waitingCount)
                         ? []
                         : [{ id: "ed", value: small(waitingCount), label: "Open ED movements" }]),
@@ -1103,6 +1119,7 @@ function StatisticsSummaryView({
             ),
           }}
         />
+        {afterHero}
 
         {/* Role view (executive): one sentence for the small number rule, so "not shown" and "fewer
             than 5" further down are explained once instead of puzzling on every card. */}

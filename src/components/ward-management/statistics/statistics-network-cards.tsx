@@ -349,6 +349,8 @@ export function EmptyToReadyCard({
   capacity: { ready: number; empty: number; allocatable: number };
   closedTotal: number;
   preparingCount: number;
+  /** Item 2: the age of the ready-bed count, in the shared marker's words. Undefined when no ward has a count time. */
+  readyCountMarker?: string;
 }) {
   return (
     <StatCardR
@@ -691,6 +693,8 @@ export type SummaryModel = {
   scopeLabel: string;
   refused: { count: StatisticsCount; openMovementCount: StatisticsCount; escalatedCount: StatisticsCount };
   preparingCount: number;
+  /** Item 2: the age of the ready-bed count, in the shared marker's words. Undefined when no ward has a count time. */
+  readyCountMarker?: string;
   totalBeds: number;
   occupiedCount: number;
   inUseCount: number;

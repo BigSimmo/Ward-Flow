@@ -111,10 +111,13 @@ export function useWardFormSave(scope: string) {
   const isPending = view.flights.has(key) || holding(awaiting);
   const shownError = error?.scope === scopeToken ? error.message : holding(awaiting) ? SAVE_NOT_CONFIRMED : undefined;
   const uncertain = holding(awaiting) || (error?.scope === scopeToken && error.uncertain === true);
+  // Item 53: the shared save still holds this command under its own id, so Retry resends that same
+  // command and the server's receipt for the id stops it being saved twice.
+  const retryable = holding(awaiting);
   // One object per change of what a form shows, not per render (review of PR #1326): callers such
   // as the tasks drawer's escalation guard list this hook's result as a callback dependency.
   return useMemo(
-    () => ({ pending: isPending, uncertain, error: shownError, clearError, forget, submit }),
-    [isPending, uncertain, shownError, clearError, forget, submit],
+    () => ({ pending: isPending, uncertain, retryable, error: shownError, clearError, forget, submit }),
+    [isPending, uncertain, retryable, shownError, clearError, forget, submit],
   );
 }

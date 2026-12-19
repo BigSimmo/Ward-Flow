@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import { occupancyTrend, onePageFigures, weekChange } from "@/components/ward-management/reports/weekly-one-page";
+import { declinedTotal } from "@/components/ward-management/reports/weekly-report";
+
+describe("item 48: one-page weekly print", () => {
+  const base = {
+    hoursText: "4h",
+    edWaits: 3,
+    outOfAreaDays: 12,
+    delayedDays: 7,
+    delayedUnknown: false,
+    occupancy: "91%",
+    declined: 5,
+  };
+  it("has five figures, last week beside each, one sentence each", () => {
+    const figures = onePageFigures({
+      ...base,
+      last: { edWaits: 2, outOfAreaDays: 10, delayedDays: 9, occupancy: "89%", declined: 4 },
+    });
+    expect(figures).toHaveLength(5);
+    expect(figures.map((f) => f.last)).toEqual(["2", "10", "9", "89%", "4"]);
+    for (const f of figures) expect(f.sentence.match(/\./g)).toHaveLength(1);
+  });
+  it("says there is no earlier week and holds back unknown counts", () => {
+    const figures = onePageFigures({ ...base, delayedUnknown: true, declined: "—" });
+    expect(figures.every((f) => f.last === undefined)).toBe(true);
+    expect(figures[2]!.value).toBe("—");
+    expect(figures[4]!.sentence).toMatch(/held back/i);
+    expect(figures.every((f) => f.change.words === "No earlier week")).toBe(true);
+    expect(declinedTotal({ placement: 2, referral: "—" })).toBe("—");
+    expect(declinedTotal({ placement: 2, referral: 3 })).toBe(5);
+  });
+  it("says each week-on-week change in words beside its arrow", () => {
+    const figures = onePageFigures({
+      ...base,
+      last: { edWaits: 0, outOfAreaDays: 12, delayedDays: "—", occupancy: "64%", declined: 9 },
+    });
+    expect(figures.map((f) => [f.change.direction, f.change.words, f.change.from])).toEqual([
+      ["up", "Up 3", "from 0 last week"],
+      ["same", "No change", "from 12 days last week"],
+      ["none", "Last week —", undefined],
+      ["up", "Up 27 points", "from 64% last week"],
+      ["down", "Down 4", "from 9 last week"],
+    ]);
+    expect(weekChange("54.6", "2")).toEqual({ direction: "up", words: "Up 52.6", from: "from 2 last week" });
+    expect(weekChange("80%", "79%").words).toBe("Up 1 point");
+    expect(weekChange("54.6", "2", "days")).toEqual({
+      direction: "up",
+      words: "Up 52.6 days",
+      from: "from 2 days last week",
+    });
+    expect(weekChange("2", "1", "days")).toEqual({ direction: "up", words: "Up 1 day", from: "from 1 day last week" });
+  });
+  it("says the declined split in its sentence, once", () => {
+    const declined = onePageFigures({ ...base, declined: 22, declinedSplit: { placement: 7, referral: 15 } })[4]!;
+    expect(declined.sentence).toBe("7 placement and 15 referral requests that wards declined.");
+  });
+  it("draws the occupied time trend only from the first counted week, and only with two or more", () => {
+    const week = (id: string, percent: number | null) => ({ id, label: id, percent });
+    expect(occupancyTrend([week("a", null), week("b", 60), week("c", null), week("d", 70)]).map((w) => w.id)).toEqual([
+      "b",
+      "c",
+      "d",
+    ]);
+    expect(occupancyTrend([week("a", null), week("b", 60)])).toEqual([]);
+    expect(occupancyTrend([week("a", null)])).toEqual([]);
+  });
+});
