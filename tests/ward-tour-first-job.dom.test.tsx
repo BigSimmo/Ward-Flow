@@ -60,4 +60,28 @@ describe("P36: the welcome's first job", () => {
     expect(onClose).toHaveBeenCalled();
     expect(push).toHaveBeenCalledWith(WARD_ALERTS_HREF);
   });
+
+  it("item 13: the first-run offer leads with Show me my first job, the tour is second, and a quiet alerts line links to Settings", () => {
+    push.mockClear();
+    const onStart = vi.fn();
+    render(<WardTourWelcome onStart={onStart} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByTestId("ward-tour-welcome-next"));
+    fireEvent.click(screen.getByTestId("ward-tour-welcome-next"));
+    const primary = screen.getByTestId("ward-tour-welcome-first-job");
+    expect(primary.className).toMatch(/primary/);
+    expect(screen.getByText("Take the full tour")).toBeTruthy();
+    expect(screen.getByTestId("ward-tour-welcome-alerts").querySelector("a")?.getAttribute("href")).toBe(
+      "/bedchart/settings#alerts",
+    );
+    fireEvent.click(screen.getByText("Take the full tour"));
+    expect(onStart).toHaveBeenCalled();
+  });
+
+  it("item 13: Help's inline replay keeps Start the tour first and shows no alerts line", () => {
+    render(<WardTourWelcome onStart={vi.fn()} onClose={vi.fn()} inline />);
+    fireEvent.click(screen.getByTestId("ward-tour-welcome-next"));
+    fireEvent.click(screen.getByTestId("ward-tour-welcome-next"));
+    expect(screen.getByTestId("ward-tour-welcome-start")).toBeTruthy();
+    expect(screen.queryByTestId("ward-tour-welcome-alerts")).toBeNull();
+  });
 });

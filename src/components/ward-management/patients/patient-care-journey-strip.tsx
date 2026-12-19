@@ -18,11 +18,14 @@ export function PatientCareJourneyStrip({
   steps,
   onOpenHistory,
   extra,
+  hideNext,
 }: {
   steps: CareStep[];
   onOpenHistory?: () => void;
   /** A control that replaces Full history, such as the placement's seven stages. */
   extra?: ReactNode;
+  /** Item 51: the header's next-step line already names the next step, so the phone caption does not. */
+  hideNext?: boolean;
 }) {
   const current = steps.findIndex((step) => step.state === "now");
   // Page tops (QA, 10 Nov 2026): the phone line names the current step and the next one.
@@ -63,7 +66,7 @@ export function PatientCareJourneyStrip({
           {steps[current]!.detail ? ` · ${steps[current]!.detail}` : null}
           <span>
             {` · step ${current + 1} of ${steps.length}`}
-            {next ? ` · next: ${next.label}` : null}
+            {next && !hideNext ? ` · next: ${next.label}` : null}
           </span>
         </p>
       ) : null}
