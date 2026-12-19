@@ -23,7 +23,7 @@ import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-valu
 
 /** Kept local: ward-clock exports minutes per day only. */
 const MINUTES_PER_HOUR = 60;
-const MINUTES_PER_DAY_UNIT = 24 * MINUTES_PER_HOUR;
+const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 
 /** The words every screen shows beside one of these figures. */
 export const OPERATIONAL_DEFAULT_LABEL = "your default";
@@ -86,8 +86,8 @@ export const ACCESS_APPROVED_OPEN_MS = 15_000;
 
 /** Review fix (18 Dec 2026): a decline the screen did not see waiting shows only for this many days.
  *  A display window, not a clinical figure. */
-export const ACCESS_DECLINE_SHOWN_DAYS = 14;
-export const ACCESS_DECLINE_SHOWN_MS = ACCESS_DECLINE_SHOWN_DAYS * MINUTES_PER_DAY_UNIT * 60_000;
+const ACCESS_DECLINE_SHOWN_DAYS = 14;
+export const ACCESS_DECLINE_SHOWN_MS = ACCESS_DECLINE_SHOWN_DAYS * MINUTES_PER_DAY * 60_000;
 
 /** All EDs trend (RowSpark) window: 12 hours, one point every 2 hours, the last point now. A display
  *  window chosen for the prototype, not a clinical target. */
