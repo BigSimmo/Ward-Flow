@@ -26,8 +26,8 @@ export const TRANSPORT_PROVIDER_HOURS = {
  * note. With the list beside the form, the list shows the hours and the note instead.
  */
 export function transportProviderHoursLine(hours: typeof TRANSPORT_PROVIDER_HOURS = TRANSPORT_PROVIDER_HOURS): string {
-  const [start, end] = hours.nonEmergencyWindow;
+  const [nonEmergencyOpensMinute, nonEmergencyClosesMinute] = hours.nonEmergencyWindow;
   return keepTimesWhole(
-    `Patient transport service ${formatInstant(start)} to ${formatInstant(end)}. ${hours.sourceLine}`,
+    `Patient transport service ${formatInstant(nonEmergencyOpensMinute)} to ${formatInstant(nonEmergencyClosesMinute)}. ${hours.sourceLine}`,
   );
 }

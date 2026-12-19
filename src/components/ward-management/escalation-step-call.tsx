@@ -8,7 +8,8 @@ import type { Instant } from "@/components/ward-management/ward-clock";
 import type { EdWaitStep } from "@/components/ward-management/ward-ed-wait-steps";
 import type { Movement } from "@/components/ward-management/ward-model";
 
-import { escalationCallText, interimPlanOf, lastEscalationCall } from "./escalation/escalation-calls";
+import { escalationCallText, lastEscalationCall } from "./escalation/escalation-calls";
+import { interimPlanOf } from "./ward-interim-plan";
 import styles from "./escalation/escalation-call.module.css";
 
 // The sheet loads on its own: the on-call directory it reads is not otherwise on the ED page, and

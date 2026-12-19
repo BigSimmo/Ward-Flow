@@ -16,6 +16,7 @@ import {
   Segmented,
   ShowMoreRow,
   SrOnly,
+  StateLine,
   Switch,
   foldHidden,
   foldLimit,
@@ -29,13 +30,11 @@ import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-rol
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 import {
   REFERRAL_CONTACT_OUTCOMES,
-  referralContactOutcomeLabel,
-  type ReferralContactOutcome,
-} from "@/components/ward-management/referrals/referral-owner-and-calls";
-import {
   minutesAgoLabel,
+  referralContactOutcomeLabel,
   referralContactTargetLabel,
-} from "@/components/ward-management/referrals/referral-owner-and-calls-model";
+  type ReferralContactOutcome,
+} from "@/components/ward-management/ward-referral-contact";
 import { communityTeamById } from "@/components/ward-management/community/community-derivations";
 import { addReminder, DEVICE_ONLY_LABEL, wardNames } from "./ward-tool-remind-store";
 import remind from "./ward-tool-remind-me.module.css";
@@ -359,11 +358,7 @@ export function ToolCallLog() {
           Save call
         </Button>
       </div>
-      {sharedSave.error ? (
-        <p className={styles.saved} role="alert">
-          {sharedSave.error}
-        </p>
-      ) : null}
+      {sharedSave.error ? <StateLine kind="error" compact title={sharedSave.error} /> : null}
       {saved ? (
         <p className={styles.saved} role="status">
           {saved}

@@ -21,7 +21,8 @@ import styles from "./legal-forms.module.css";
  */
 
 export type WeekHearing = {
-  patientId: string;
+  /** The person's own record id (a row key), never a referral or admission link. */
+  personId: string;
   name: string;
   umrn: string;
   date: string;
@@ -48,7 +49,7 @@ export function hearingsThisWeek(patients: readonly Patient[], todayIso: string)
       if (hearing.date < todayIso || hearing.date > last) return [];
       return [
         {
-          patientId: patient.id,
+          personId: patient.id,
           name: patientListName(patient),
           umrn: patient.umrn,
           date: hearing.date,
@@ -72,8 +73,8 @@ function hearingDayWords(iso: string): string {
 /** "2:00 pm": a recorded 24-hour time on the screen's am/pm face; the typed text if it cannot be read. */
 function hearingTimeWords(time: string | undefined): string {
   if (!time) return "Time not recorded";
-  const minutes = minuteOfDayFromClockText(time);
-  return minutes === undefined ? time : formatInstant(minutes);
+  const hearingMinuteOfDay = minuteOfDayFromClockText(time);
+  return hearingMinuteOfDay === undefined ? time : formatInstant(hearingMinuteOfDay);
 }
 
 /**
@@ -93,7 +94,7 @@ export function HearingsThisWeek({ hearings, bare = false }: { hearings: readonl
       <ul className={styles.phoneList} data-testid={bare ? "ward-legal-hearings-week-list" : undefined}>
         {hearings.map((h) => (
           <PhoneListRow
-            key={h.patientId}
+            key={h.personId}
             as="li"
             name={h.name}
             // Review fix (18 Dec 2026): the title already says tribunal hearing; rows don't repeat it.

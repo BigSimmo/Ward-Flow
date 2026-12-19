@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 
-import { Badge, Button, DisabledReason, Field, Select, StatusGlyph } from "@/components/wf";
+import { Badge, Button, DisabledReason, Field, ListPicker, Select, StateLine, StatusGlyph } from "@/components/wf";
 
 import { useWardRecordActors } from "../shell/ward-access";
 import { formatInstantWithDay, type Instant } from "../ward-clock";
@@ -19,8 +19,6 @@ import {
   cancelledMoveCheck,
   cancelledMoveStillHoldsBed,
   currentAcceptanceConditions,
-  currentExpectedBedTime,
-  expectedBedTimeChoices,
   isCancelledMove,
   type AcceptanceConditionAgreedWith,
   type AcceptanceConditionKind,
@@ -31,10 +29,14 @@ import {
   ACCEPTANCE_CONDITION_LABELS,
   CANCELLED_MOVE_CHECK_LABELS,
   CANCELLED_MOVE_MARK_LABELS,
-  aboutClock,
   acceptanceConditionsHeadline,
-  expectedBedTimeLine,
 } from "./ward-loop-checks-view";
+import {
+  aboutClock,
+  currentExpectedBedTime,
+  expectedBedTimeChoices,
+  expectedBedTimeLine,
+} from "../ward-expected-bed-time";
 import styles from "./loop-checks.module.css";
 
 /** Who may record against this move from the current desk: the coordinator, or the accepting ward. */
@@ -380,21 +382,15 @@ function ExpectedBedTimeRow({
       ) : null}
       {actor ? (
         <div className={styles.form}>
-          <Field label={said ? "Change bed from about" : "Bed from about (optional)"}>
-            <Select
-              disabled={save.pending}
-              value={picked}
-              onChange={(event) => setChoice(event.target.value)}
-              data-testid="acceptance-expected-bed-time-choice"
-            >
-              <option value="">Choose a time</option>
-              {choices.map((at) => (
-                <option key={at} value={String(at)}>
-                  {aboutClock(at, now)}
-                </option>
-              ))}
-            </Select>
-          </Field>
+          <ListPicker
+            label={said ? "Change bed from about" : "Bed from about (optional)"}
+            placeholder="Choose a time"
+            disabled={save.pending}
+            value={picked === "" ? null : picked}
+            onChange={(value) => setChoice(value ?? "")}
+            options={choices.map((at) => ({ value: String(at), label: aboutClock(at, now) }))}
+            testId="acceptance-expected-bed-time-choice"
+          />
           <span className={styles.actions}>
             <Button
               size="sm"
@@ -419,11 +415,7 @@ function ExpectedBedTimeRow({
           </span>
         </div>
       ) : null}
-      {save.error ? (
-        <p className={styles.line} role="alert">
-          {save.error}
-        </p>
-      ) : null}
+      {save.error ? <StateLine kind="error" compact title={save.error} /> : null}
     </div>
   );
 }

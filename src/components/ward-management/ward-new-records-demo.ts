@@ -19,7 +19,7 @@ const OPENED_PERSON: Patient = {
   id: "PT-OPEN-01",
   umrn: "UM190111",
   givenName: "Maren",
-  familyName: "Thistlecombe",
+  familyName: "Pellingrove",
   dateOfBirth: "1979-05-14",
   sex: "Female",
   gender: "Female",

@@ -1,4 +1,3 @@
-import { EXPECTED_BED_TIME_CHOICE_HOURS } from "@/components/ward-management/ward-operational-defaults";
 import type { PlannedAdmission } from "../ward-admissions";
 import type { Instant } from "../ward-clock";
 import type { WardFlowRole } from "../ward-flow-roles";
@@ -97,47 +96,6 @@ export function currentAcceptanceConditions(movement: Movement): AcceptanceCondi
 
 export function outstandingAcceptanceConditions(movement: Movement): AcceptanceCondition[] {
   return currentAcceptanceConditions(movement).filter((condition) => condition.met === undefined);
-}
-
-// ── 2b. The ward's expected bed time on an acceptance (item 119, Josh 14 Dec 2026) ─────────────
-
-/**
- * "Bed from about 2 pm": one optional time the accepting ward says on its acceptance. Recorded by
- * the ward, never worked out; nothing changes colour or moves when it passes.
- */
-export type ExpectedBedTime = {
-  /** About when the bed is ready, a whole clock hour on the board clock. */
-  at: Instant;
-  /** When the ward said it. */
-  saidAt: Instant;
-  /** The accepting ward, and the acceptance it was said on. */
-  unitId: string;
-  acceptedAt?: Instant;
-  /** The role label of whoever recorded it. */
-  by: string;
-};
-
-/** The expected bed time on the acceptance that stands now, or `undefined`. */
-export function currentExpectedBedTime(movement: Movement): ExpectedBedTime | undefined {
-  const said = movement.expectedBedTime;
-  if (!said || movement.acceptedUnitId === undefined || movement.closure !== undefined) return undefined;
-  return said.unitId === movement.acceptedUnitId && said.acceptedAt === movement.acceptedAt ? said : undefined;
-}
-
-/** The whole clock hours a ward may pick, from the next hour on, up to the limit. */
-export function expectedBedTimeChoices(now: Instant): Instant[] {
-  const first = Math.floor(now / 60) * 60 + 60;
-  return Array.from({ length: EXPECTED_BED_TIME_CHOICE_HOURS }, (_, index) => first + index * 60);
-}
-
-/**
- * Can the ward save this bed time now? Any whole clock hour from the hour now running up to the
- * last listed choice. The hour now running stays allowed so a time picked at 10:59 and saved at
- * 11:00 (or stamped a little later by the shared server) is not refused.
- */
-export function expectedBedTimeAllowed(at: Instant, now: Instant): boolean {
-  const hourNow = Math.floor(now / 60) * 60;
-  return Number.isInteger(at) && at % 60 === 0 && at >= hourNow && at <= hourNow + EXPECTED_BED_TIME_CHOICE_HOURS * 60;
 }
 
 // ── 3. Review dates for temporary restrictions ──────────────────────────────────────────────────
@@ -290,7 +248,7 @@ export type LoopCheckWardFlowEvent =
   | {
       /**
        * Item 119: the accepting ward's "Bed from about 2 pm" on its acceptance. A whole clock hour
-       * from `expectedBedTimeChoices`. A later one replaces it. Changes no stage, bed or colour.
+       * from `expectedBedTimeChoices` (`ward-expected-bed-time.ts`). A later one replaces it. Changes no stage, bed or colour.
        */
       type: "RECORD_EXPECTED_BED_TIME";
       role: WardFlowRole;

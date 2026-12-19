@@ -10,6 +10,7 @@ import type { WardClosureReason } from "@/components/ward-management/capacity/wa
 import type { ReferralCommitmentEntry } from "@/components/ward-management/referrals/referral-commitments";
 import type { BedMeetingAction } from "@/components/ward-management/bed-meeting/bed-meeting-actions";
 import type * as LoopChecks from "@/components/ward-management/loop-checks/ward-loop-checks";
+import type { ExpectedBedTime } from "@/components/ward-management/ward-expected-bed-time";
 // A TYPE-ONLY import, and it introduces no cycle: `ward-patients.ts` imports nothing at all.
 import type { PatientId } from "@/components/ward-management/ward-patients";
 // A TYPE-ONLY import, and it introduces no cycle: `ward-diagnosis.ts` imports nothing at all —
@@ -995,7 +996,7 @@ export type Movement = MovementBase & {
    * the ward and never worked out. Belongs to the acceptance it was said on (`unitId`, `acceptedAt`);
    * a withdrawn or replaced acceptance carries none. Read through `currentExpectedBedTime`.
    */
-  expectedBedTime?: LoopChecks.ExpectedBedTime;
+  expectedBedTime?: ExpectedBedTime;
   /**
    * Item 116 (Josh, 14 Dec 2026 review): who referred this person (Police, GP, Prison, Court, Self or
    * family, Other service), beside "Brought by". Optional; absent means nobody recorded it. A ward

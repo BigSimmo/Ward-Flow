@@ -62,7 +62,7 @@ import { useAccessNavFilter, useCanOpenHref } from "@/components/ward-management
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { lastPrintedByRole, packLastPrintedWords } from "@/components/ward-management/ward-downtime-pack-prints";
-import { ownUnits } from "@/components/ward-management/reports/use-own-units";
+import { ownUnits } from "@/components/ward-management/ward-own-units";
 import { seesNetworkBedFigures, type WardAccessRole } from "@/components/ward-management/ward-role-access";
 import {
   WardDemoConfirmHold,

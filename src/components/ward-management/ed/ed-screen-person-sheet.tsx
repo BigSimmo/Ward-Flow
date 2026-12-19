@@ -3,8 +3,7 @@
 // A board row's person sheet: the bottom sheet on a phone and the side sheet on wider screens,
 // where every edit to the row happens. Split out of `ed-screen.tsx` unchanged (fix list 2.5 and
 // 9.6, 15 Oct 2026).
-import { currentExpectedBedTime } from "@/components/ward-management/loop-checks/ward-loop-checks";
-import { expectedBedTimeLine } from "@/components/ward-management/loop-checks/ward-loop-checks-view";
+import { currentExpectedBedTime, expectedBedTimeLine } from "@/components/ward-management/ward-expected-bed-time";
 import { REFERRED_BY_LABELS } from "@/components/ward-management/ward-model";
 import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import { useEffect, useState, type ReactNode } from "react";

@@ -141,8 +141,8 @@ import {
   RESTRICTION_REVIEWER_ROLES,
   WARD_RESTRICTION_KINDS,
   closureTransitionItems,
-  expectedBedTimeChoices,
 } from "@/components/ward-management/loop-checks/ward-loop-checks";
+import { expectedBedTimeChoices } from "@/components/ward-management/ward-expected-bed-time";
 // Closing-the-loop (package E): the two new record events.
 import {
   HOME_SERVICE_ANSWERS,

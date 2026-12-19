@@ -14,8 +14,8 @@ import { hearingsThisWeek } from "@/components/ward-management/legal-forms/legal
 import {
   currentExpectedBedTime,
   expectedBedTimeChoices,
-} from "@/components/ward-management/loop-checks/ward-loop-checks";
-import { expectedBedTimeLine } from "@/components/ward-management/loop-checks/ward-loop-checks-view";
+  expectedBedTimeLine,
+} from "@/components/ward-management/ward-expected-bed-time";
 import { buildOnCallDirectory } from "@/components/ward-management/on-call/on-call-directory";
 import { ReferralOpenedLine } from "@/components/ward-management/referrals/referral-no-reply-flag";
 import { ReferredByCountLine, referredByCounts } from "@/components/ward-management/referrals/referred-by-counts";
@@ -492,7 +492,7 @@ describe("Item 125: tribunal hearings in the next 7 days", () => {
       ],
       "2026-12-19",
     );
-    expect(list.map((hearing) => [hearing.patientId, hearing.date, hearing.time])).toEqual([
+    expect(list.map((hearing) => [hearing.personId, hearing.date, hearing.time])).toEqual([
       ["b", "2026-12-19", undefined],
       ["a", "2026-12-23", "14:00"],
       ["c", "2026-12-25", undefined],

@@ -7,9 +7,13 @@
 
 import { useOptionalWardFlowSelect, useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
 import { MIDLAND_AUTHORED_DAY, midlandBoardDay, rebaseMidlandData, rebaseMidlandText } from "./midland-dates";
-import { formatInstant } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import * as demo from "./midland-demo";
-import { CLINICAL_FOLLOW_UP_WORDS, latestFollowUps } from "@/components/ward-management/ward-clinical-follow-up";
+import {
+  CLINICAL_FOLLOW_UP_WORDS,
+  latestFollowUps,
+  type ClinicalFollowUpResult,
+} from "@/components/ward-management/ward-clinical-follow-up";
 
 /** The board's own day (`midlandBoardDay`), so the dates follow the board clock past midnight. */
 function useBoardDayZero(): Date {
@@ -46,6 +50,7 @@ export function useMidlandDemo() {
 export function useMidlandDischarged() {
   const { DISCHARGED } = useMidlandDemo();
   const day = useMidlandDay();
+  const now = useWardFlowClock(0);
   // Item 120: results saved on the team's own contact records (shared when the board is shared).
   const contacts = useOptionalWardFlowSelect("clinicalContacts")?.clinicalContacts;
   const recorded = latestFollowUps(contacts ?? []);
@@ -53,10 +58,10 @@ export function useMidlandDischarged() {
     const hit = recorded.get(d.u);
     const seeded = demo.FOLLOW_UP_SEED[d.u];
     const result = hit?.result ?? seeded?.result;
-    if (!result) return { ...d, followUp: undefined as demo.FollowUpResult | undefined };
+    if (!result) return { ...d, followUp: undefined as ClinicalFollowUpResult | undefined };
     // Review fix (18 Dec 2026): the seeded miss names its own past visit date, short enough for 820.
     const detail = hit
-      ? `Recorded ${formatInstant(hit.at)}`
+      ? `Recorded ${formatInstantWithDay(hit.at, now)}`
       : result === "dna" && seeded
         ? `${day(seeded.visit)} · not rebooked`
         : d.detail;
@@ -66,7 +71,7 @@ export function useMidlandDischarged() {
       state,
       label: CLINICAL_FOLLOW_UP_WORDS[result],
       detail,
-      followUp: result as demo.FollowUpResult | undefined,
+      followUp: result as ClinicalFollowUpResult | undefined,
     };
   });
 }

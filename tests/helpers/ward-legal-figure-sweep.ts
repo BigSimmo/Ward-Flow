@@ -8,8 +8,8 @@ import {
   activeWardRestrictions,
   closureTransitionItems,
   currentAcceptanceConditions,
-  expectedBedTimeChoices,
 } from "@/components/ward-management/loop-checks/ward-loop-checks";
+import { expectedBedTimeChoices } from "@/components/ward-management/ward-expected-bed-time";
 import { buildTurnaroundFixture } from "./ward-turnaround-fixture";
 import { unitTurnaroundSource } from "@/components/ward-management/ward-turnaround-priority";
 /**

@@ -17,9 +17,9 @@ import {
   INTERIM_PLAN_OWNERS,
   INTERIM_PLAN_OWNER_LABELS,
   escalationCallText,
-  interimPlanOf,
   type InterimPlanOwner,
 } from "./escalation-calls";
+import { interimPlanOf } from "../ward-interim-plan";
 import contact from "../staffing/staffing.module.css";
 import styles from "./escalation-call.module.css";
 

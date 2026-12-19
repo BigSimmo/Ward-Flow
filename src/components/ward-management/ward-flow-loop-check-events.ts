@@ -15,11 +15,11 @@ import {
   closureTransitionItems,
   closureTransitionMark,
   currentAcceptanceConditions,
-  expectedBedTimeAllowed,
   isCancelledMove,
   type LoopCheckWardFlowEvent,
   type WardRestrictionReview,
 } from "./loop-checks/ward-loop-checks";
+import { expectedBedTimeAllowed } from "./ward-expected-bed-time";
 import type { findMovement, findUnit, reject, replaceMovement, replaceUnit, WardFlowState } from "./ward-flow-reducer";
 import { WARD_FLOW_ROLE_LABELS } from "./ward-flow-roles";
 import type { Movement, Unit } from "./ward-model";

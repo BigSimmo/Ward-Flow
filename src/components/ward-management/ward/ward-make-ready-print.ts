@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { useSearchParams } from "next/navigation";
 import type { MakeReadyRow } from "./ward-make-ready-model";
+import { useOptionalSearchParams } from "./ward-screen-helpers";
 
 /*
  * "Beds to make ready" on paper (item 123): while Every bed's "Being made ready" filter is on, the
@@ -44,7 +44,8 @@ export function useMakeReadyPrintRows(): readonly MakeReadyRow[] | undefined {
 
 /** The home tab's side: opens on the filter for `?beds=making`, and shares the rows while it is on. */
 export function useMakeReadyFilter(rows: readonly MakeReadyRow[] | undefined, setBedFilter: (next: "making") => void) {
-  const requested = useSearchParams()?.get("beds") === "making";
+  // Outside the app router (a part rendered alone) there are no search params, so no filter is asked for.
+  const requested = useOptionalSearchParams()?.get("beds") === "making";
   const applied = useRef(false);
   useEffect(() => {
     if (!requested || applied.current) return;

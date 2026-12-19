@@ -161,14 +161,6 @@ export function lastEscalationCall(
   return movement.escalationCalls?.find((call) => call.step === step);
 }
 
-/** Item 127 mock-up: "Interim plan in place", with its owner and time, or nothing. */
-export function interimPlanOf(
-  movement: Pick<Movement, "escalationCalls">,
-): (EscalationCallRecord & { planOwner: InterimPlanOwner }) | undefined {
-  const call = lastEscalationCall(movement, 3);
-  return call?.planOwner ? (call as EscalationCallRecord & { planOwner: InterimPlanOwner }) : undefined;
-}
-
 /** "No answer 14:32" (or "14:32 yesterday"): the outcome and the time it was recorded, as a fact. */
 export function escalationCallText(
   call: Pick<EscalationCallRecord, "outcome" | "at" | "planOwner">,

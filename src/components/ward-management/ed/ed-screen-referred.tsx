@@ -2,8 +2,7 @@
 
 // "Referred": the patients this department referred onward who are still here, and its recently
 // answered referrals. Split out of `ed-screen.tsx` unchanged (fix list 2.5 and 9.6, 15 Oct 2026).
-import { currentExpectedBedTime } from "@/components/ward-management/loop-checks/ward-loop-checks";
-import { expectedBedTimeLine } from "@/components/ward-management/loop-checks/ward-loop-checks-view";
+import { currentExpectedBedTime, expectedBedTimeLine } from "@/components/ward-management/ward-expected-bed-time";
 import { useState } from "react";
 
 import { StatusGlyph } from "@/components/wf";

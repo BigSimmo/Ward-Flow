@@ -3,8 +3,7 @@
 // The ED screen's wider-screen board row: one row of the full board table, read-only, with one Next
 // button and every edit in the person sheet. Split out of `ed-screen.tsx` unchanged (fix list 2.5
 // and 9.6, 15 Oct 2026).
-import { currentExpectedBedTime } from "@/components/ward-management/loop-checks/ward-loop-checks";
-import { expectedBedTimeLine } from "@/components/ward-management/loop-checks/ward-loop-checks-view";
+import { currentExpectedBedTime, expectedBedTimeLine } from "@/components/ward-management/ward-expected-bed-time";
 import { holdLiveRowPress } from "../ward-live-row-press";
 import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-management/ward-shared-figures";
 import type { ReactNode } from "react";
@@ -29,7 +28,7 @@ import {
 import { noFormWords as formNotHeldWords } from "@/components/ward-management/ward-legal-status";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { examinationOutcomeShort } from "@/components/ward-management/ward-legal-forms";
-import { interimPlanOf } from "@/components/ward-management/escalation/escalation-calls";
+import { interimPlanOf } from "@/components/ward-management/ward-interim-plan";
 import { edWaitStep } from "@/components/ward-management/ward-ed-wait-steps";
 import {
   EscalationLastOutcome,
@@ -336,7 +335,11 @@ export function renderEdBoardTableRow(
             {journeyWords}
           </span>
         ) : waitStep?.step === 3 && interimPlanOf(movement) ? (
-          <InterimPlanInPlace movement={movement} now={now} />
+          // Item 127: Step 3's plan is recorded, but its out-of-area bed is still owed, so the plan
+          // stands in the next-step slot, with its "Change plan" call beside it.
+          <span className={styles.a2Sub} data-testid={`ward-ed-wait-next-step-${movement.id}`}>
+            <InterimPlanInPlace movement={movement} now={now} />
+          </span>
         ) : waitStep ? (
           <span
             className={styles.a2Sub}

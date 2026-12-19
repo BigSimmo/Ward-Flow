@@ -1,10 +1,14 @@
 import { CHROME_ROLE_LABELS } from "@/components/ward-management/ward-chrome-role";
 import { type Instant } from "@/components/ward-management/ward-clock";
-import { agoText } from "@/components/ward-management/ward-ago-text";
-import type { Referral, ReferralContactEntry, ReferralOwnerEntry, Unit } from "@/components/ward-management/ward-model";
+import type { Referral, ReferralContactEntry, ReferralOwnerEntry } from "@/components/ward-management/ward-model";
 import { referralState } from "@/components/ward-management/ward-referrals";
 
-import type { ReferralContactTarget, ReferralOwnerDesk } from "./referral-owner-and-calls";
+import type { ReferralOwnerDesk } from "./referral-owner-and-calls";
+import { minutesAgoLabel } from "@/components/ward-management/ward-referral-contact";
+
+// The call words live at the ward root (`ward-referral-contact.ts`); re-exported for this file's readers.
+export { minutesAgoLabel };
+export { referralContactTargetLabel } from "@/components/ward-management/ward-referral-contact";
 
 /** Read-only selectors over a referral's owner history and call log (`referral-owner-and-calls.ts`). */
 
@@ -31,26 +35,6 @@ export function referralClosedForFollowUp(referral: Referral): string | undefine
   if (referral.destinations.length > 0 && referral.destinations.every((arm) => arm.withdrawnAt !== undefined))
     return "The referrer has withdrawn this referral.";
   return undefined;
-}
-
-/** "Ward 4B", "Armadale community team", "the referrer". */
-export function referralContactTargetLabel(
-  target: ReferralContactTarget,
-  places: { units: readonly Pick<Unit, "id" | "name">[]; teamName: (teamId: string) => string | undefined },
-): string {
-  switch (target.kind) {
-    case "psychiatric_ward":
-      return places.units.find((unit) => unit.id === target.unitId)?.name ?? "Ward not recorded";
-    case "community_team":
-      return places.teamName(target.teamId) ?? "Team not recorded";
-    case "referrer":
-      return "the referrer";
-  }
-}
-
-/** "5 min ago", "1 h 40 min ago" or "just now": the one shared ago helper (audit two #23). */
-export function minutesAgoLabel(at: Instant, now: Instant): string {
-  return agoText(Math.max(0, Math.round(now - at)));
 }
 
 /**
