@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { ArrowDown, ArrowRight, ArrowUp } from "lucide-react";
 
 import { ColumnChart, FactGrid, SyntheticMark } from "@/components/wf";
-import { StatCardR, Strip, Tile } from "@/components/ward-management/statistics/redesign/statistics-redesign-parts";
+import { FigureCard, Strip, Tile } from "@/components/ward-management/figure-tile-parts";
 import styles from "./weekly-report.module.css";
 
 /** Week on week: the direction, and the words that say it, so the change never rests on an arrow. */
@@ -229,7 +229,7 @@ export function WeeklyOnePage({
       </div>
 
       <div className={styles.opPanels}>
-        <StatCardR id="ward-weekly-one-page-trend" title="Occupied bed time" meta="by week" className={styles.opPanel}>
+        <FigureCard id="ward-weekly-one-page-trend" title="Occupied bed time" meta="by week" className={styles.opPanel}>
           <div className={styles.opPanelBody}>
             {trend.length ? (
               <>
@@ -256,12 +256,12 @@ export function WeeklyOnePage({
             )}
             {trend.length && trendNote ? <p className={styles.opQuiet}>{trendNote}</p> : null}
           </div>
-        </StatCardR>
-        <StatCardR id="ward-weekly-one-page-facts" title="Behind the figures" className={styles.opPanel}>
+        </FigureCard>
+        <FigureCard id="ward-weekly-one-page-facts" title="Behind the figures" className={styles.opPanel}>
           <div className={styles.opPanelBody}>
             <FactGrid className={styles.opFacts} facts={[...facts]} />
           </div>
-        </StatCardR>
+        </FigureCard>
       </div>
 
       <div className={styles.opStamp}>{stamp}</div>
