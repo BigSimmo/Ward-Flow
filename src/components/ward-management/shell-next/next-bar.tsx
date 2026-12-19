@@ -453,7 +453,7 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
   useEffect(() => noteWardRoute(pathname), [pathname]);
 
   // Tasks: the one task list, gated to the signed-in desk (`ward-bar-state.ts`).
-  const { tasksItems, tasksActiveItems, tasksActiveCount } = useWardBarTasks({
+  const { tasksItems, tasksActiveItems, tasksActiveCount, tasksActNowCount } = useWardBarTasks({
     shellRole,
     now,
     movements,
@@ -1215,6 +1215,7 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
         isPhone={isPhone}
         onAlertsScreen={onAlertsScreen}
         tasksActiveCount={tasksActiveCount}
+        tasksActNowCount={tasksActNowCount}
       />
 
       {/*

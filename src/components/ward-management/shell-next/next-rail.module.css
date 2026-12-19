@@ -351,3 +351,41 @@
   text-overflow: clip;
   white-space: nowrap;
 }
+
+/* Item 74 (18 Dec 2026): the Capacity badge carries the one "ready" word on the coordinator's rail.
+   Item 106: rows are one line now; the count's noun sits after the count on that line (.railNoun). The word steps aside in the icon strips, where the badge is a corner pill. */
+.tagWord {
+  margin-left: 0.25rem;
+  font-family: var(--font-sans);
+  font-weight: 400;
+}
+
+:global(:root[data-rail="closed"]) .tagWord {
+  display: none;
+}
+
+@media (min-width: 62.5625rem) and (max-width: 75rem) {
+  .tagWord {
+    display: none;
+  }
+}
+
+/* Item 99: the quiet "· none" after the card's title when no place is at or over the line. */
+.capacityNone {
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+/* Item 106 review fix (18 Dec 2026): the count's noun ("to decide", "late") after the count, on the same
+   line, small and muted. It gives way first and truncates with an ellipsis, so every row stays one
+   height. The rail's own .railState rules still hide it in the icon strips and on short windows. */
+small.railNoun {
+  flex: 0 4 auto;
+  min-width: 0;
+  margin-top: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-wrap: nowrap;
+}

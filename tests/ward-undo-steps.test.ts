@@ -199,7 +199,10 @@ describe("step undos restore exactly, by the role that acted or the coordinator"
             type !== "ARCHIVE_PATIENT" &&
             // D-330 item 7: RECORD_LEFT_DEPARTMENT needs a recorded ED outcome, which no seeded journey
             // has; it is taken back exactly in tests/ward-ed-step-undo-d330.test.ts.
-            type !== "RECORD_LEFT_DEPARTMENT",
+            type !== "RECORD_LEFT_DEPARTMENT" &&
+            // Item 93: the sweep's escalation is recorded after this test's Undo time (it needs a stay
+            // past its escalation point); it is taken back exactly in tests/ward-undo-item93.test.ts.
+            type !== "MARK_STAY_ESCALATED",
         )
         .map((type) => [undoType, type] as const),
     ),

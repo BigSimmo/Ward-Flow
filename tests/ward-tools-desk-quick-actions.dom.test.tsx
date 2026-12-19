@@ -46,7 +46,7 @@ describe("Quick actions for every desk", () => {
 
   it("gives the ED Find a bed, transport booking and form times", () => {
     const tiles = tilesAt({ role: "ed", scope: { kind: "ed", edId: "rph-ed" } });
-    expect(tiles).toEqual(expect.arrayContaining(["Find a bed", "Record transport booking", "Form times", "On-call"]));
+    expect(tiles).toEqual(expect.arrayContaining(["Find a bed", "Record transport booking", "Legal forms", "On-call"]));
   });
 
   it("gives the community team Suburb lookup and legal forms", () => {

@@ -424,10 +424,11 @@ const READERS: Record<ShellFigureId, ScreenReader> = {
       // r10 (28 Nov 2026): the day band is no longer followed by a "Today’s traffic" section; the next
       // sibling is the "Transport right now" card. The hero figure is now "<b>N</b> <span>Open
       // movements</span>", so the count is read between those two sections. WORDS (13 Dec 2026): the
-      // label is "Open, any origin", distinct from the other open-movement counts.
+      // label is "Open, any origin", distinct from the other open-movement counts. Item 77 (19 Dec 2026):
+      // Transport now left the side card, so the next sibling is the "Shape of the day" card.
       const headers = [
         ...markup.matchAll(
-          /<section\b[^>]*\baria-label="The day"[^>]*>([\s\S]*?)<section\b[^>]*\baria-label="Transport right now"/gu,
+          /<section\b[^>]*\baria-label="The day"[^>]*>([\s\S]*?)<section\b[^>]*\baria-label="Shape of the day"/gu,
         ),
       ];
       expect(headers, "Movements must render exactly one day panel header").toHaveLength(1);

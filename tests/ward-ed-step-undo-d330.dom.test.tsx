@@ -53,8 +53,9 @@ describe("item 7: Undo for three ED steps", () => {
     );
     fireEvent.click(within(screen.getByTestId("ward-ed-mark-left-WF-002-confirm")).getAllByRole("button").at(-1)!);
     expect(screen.queryByTestId("ward-ed-patient-WF-002")).not.toBeInTheDocument();
-    expect(screen.getByText(/left the department$/u)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Undo/u }));
+    const leftSaid = screen.getByText(/left the department$/u);
+    // Item 94 (D-471): the outcome recorded first has its own Undo toast too, so press this one's.
+    fireEvent.click(within(leftSaid.closest<HTMLElement>("[data-tone]")!).getByRole("button", { name: /Undo/u }));
     expect(screen.getByTestId("ward-ed-patient-WF-002")).toBeInTheDocument();
     expect(screen.getByTestId("ward-ed-mark-left-WF-002")).toBeInTheDocument();
   });

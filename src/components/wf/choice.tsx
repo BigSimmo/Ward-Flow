@@ -364,6 +364,8 @@ export type FilterChipProps = {
    *  shows as text beside the chip, linked by `aria-describedby`. */
   disabledReason?: string;
   className?: string;
+  /** `data-testid` on the chip's button. */
+  testId?: string;
 };
 
 /** Toggle chip for quick filters (`aria-pressed`). Pressed takes the accent tint and edge. */
@@ -376,6 +378,7 @@ export function FilterChip({
   unavailable = false,
   disabledReason,
   className,
+  testId,
 }: FilterChipProps) {
   const reasonId = useId();
   const off = Boolean(disabledReason);
@@ -392,6 +395,7 @@ export function FilterChip({
       aria-describedby={off ? reasonId : undefined}
       className={cx(styles.chip, (unavailable || off) && styles.unavailableChip, className)}
       data-dim={empty ? "true" : undefined}
+      data-testid={testId}
       onClick={() => {
         if (!off && !empty) onPressedChange(!pressed);
       }}

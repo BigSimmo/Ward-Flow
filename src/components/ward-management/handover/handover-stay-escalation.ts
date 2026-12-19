@@ -11,16 +11,18 @@ import type { useUndoableStep } from "@/components/ward-management/use-undoable-
 type RunStep = ReturnType<typeof useUndoableStep>["run"];
 
 /**
- * The Long stays list's "escalated to" button: records MARK_STAY_ESCALATED and confirms with a plain toast (the step has no Undo). Only a
- * role the event allows is given a handler at all, so the list shows no button to anyone else.
+ * The Long stays list's "escalated to" button: records MARK_STAY_ESCALATED and offers the standard
+ * Undo toast (item 93, the D-421 pattern: `UNDO_BED_STEP`, filed per stay as "stay-escalation"). Only
+ * a role the event allows is given a handler at all, so the list shows no button to anyone else.
  */
 export function stayEscalationHandler(
   runStep: RunStep,
   routeRole: WardFlowRole,
   now: Instant,
-): ((admission: Admission, to: StayEscalationTarget) => void) | undefined {
+): ((admission: Admission, to: StayEscalationTarget, who?: string) => void) | undefined {
   if (!(EVENT_ROLE.MARK_STAY_ESCALATED as readonly string[]).includes(routeRole)) return undefined;
-  return (admission, to) =>
+  return (admission, to, who) => {
+    const label = STAY_ESCALATION_TARGET_LABELS[to].toLowerCase();
     runStep(
       {
         type: "MARK_STAY_ESCALATED",
@@ -30,6 +32,18 @@ export function stayEscalationHandler(
         admissionId: admission.id,
         escalatedTo: to,
       },
-      { success: `Recorded: escalated to ${STAY_ESCALATION_TARGET_LABELS[to].toLowerCase()}` },
+      {
+        success: `Recorded: escalated to ${label}`,
+        ...(who ? { who } : {}),
+        undo: (at) => ({
+          type: "UNDO_BED_STEP",
+          role: routeRole,
+          now: at,
+          admissionId: admission.id,
+          stayStep: "stay-escalation",
+          ...(routeRole === "ward" ? { actingUnitId: admission.unitId } : {}),
+        }),
+      },
     );
+  };
 }

@@ -1465,7 +1465,7 @@ describe("confirming a community decline dispatches a real DECLINE_REFERRAL (eng
     const panel = screen.getByTestId("ward-community-waiting");
     fireEvent.click(within(panel).getByRole("button", { name: /accept referral/i }));
     expect(screen.getByTestId("harness-declined-label").textContent).toBe("Accepted.");
-    expect(screen.getByText("Referral accepted")).toBeTruthy();
+    expect(screen.getByText(/^Referral accepted for \S/u)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^Undo/u }));
     expect(screen.getByTestId("harness-declined-label").textContent).toBe("Queued.");
     expect(within(panel).getByRole("button", { name: /accept referral/i })).toBeTruthy();
@@ -1484,7 +1484,7 @@ describe("confirming a community decline dispatches a real DECLINE_REFERRAL (eng
     fireEvent.click(within(panel).getByRole("button", { name: /decline referral/i }));
     fireEvent.change(within(panel).getByRole("combobox"), { target: { value: "outside_the_teams_catchment" } });
     fireEvent.click(within(panel).getByRole("button", { name: /confirm decline/i }));
-    expect(screen.getByText("Referral declined")).toBeTruthy();
+    expect(screen.getByText(/^Referral declined for \S/u)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^Undo/u }));
     expect(screen.getByTestId("harness-declined-label").textContent).toBe("Queued.");
     expect(within(panel).getByRole("button", { name: /decline referral/i })).toBeTruthy();

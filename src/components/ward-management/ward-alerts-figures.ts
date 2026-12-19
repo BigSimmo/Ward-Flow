@@ -99,3 +99,14 @@ export function acceptedPullTaskRows(toPull: readonly AcceptedAwaitingPull[], no
     };
   });
 }
+
+/**
+ * Item 85 (18 Dec 2026): the bell counts every open alert (act now plus waiting), Home's "Needs you" counts
+ * act now plus referrals to decide, and Alerts leads with Act now. Different questions, so the bell's hover
+ * title names its own split rather than leaving three bare numbers to be read as one.
+ */
+export function bellCountTitle(open: number, actNow: number | undefined): string | undefined {
+  if (actNow === undefined) return undefined;
+  const waiting = Math.max(0, open - actNow);
+  return `${open} open ${open === 1 ? "alert" : "alerts"}: ${actNow} act now, ${waiting} waiting on someone else`;
+}

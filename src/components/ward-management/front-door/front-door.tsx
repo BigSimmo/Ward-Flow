@@ -683,7 +683,8 @@ function SignUpDoor({ form, back }: { form: WardCredentialForm; back: () => void
           />
           <header className={styles.cardHead}>
             <h1>Create a BedChart account</h1>
-            <p>An access admin still gives the account its role.</p>
+            <p>Next: confirm your email if we ask, then sign in.</p>
+            <p>An access admin must give you a role before you can use BedChart.</p>
           </header>
           {mismatch ? (
             <DoorBanner

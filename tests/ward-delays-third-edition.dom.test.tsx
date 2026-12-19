@@ -112,20 +112,24 @@ describe("Delays — the drawing's panel names (task D1)", () => {
     // inside the rail rather than a panel of its own (design brief, Josh, 3 Nov 2026), and is
     // never dropped (Q-12 below).
     // Simplification mock-up (26 Nov 2026): Today's follow-up left the column beside the list and opens
-    // from the list head as a side sheet, so the page's own panels are these three.
-    expect(panelTitlesInOrder()).toEqual(["Whose move", "Waiting", "Delay graphs"]);
+    // from the list head as a side sheet. Item 76 (Josh, 19 Dec 2026): Whose move is one row of filter
+    // chips above the list, not a panel, so the page's own panels are these two, the chips first.
+    expect(panelTitlesInOrder()).toEqual(["Waiting", "Delay graphs"]);
+    const chips = screen.getByRole("region", { name: "Whose move" });
+    const waitingPanel = document.querySelector('[data-ward-primitive="panel"][aria-label="Waiting"]')!;
+    expect(chips.compareDocumentPosition(waitingPanel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     // Choosing somebody opens their drawer; the page's panels stay as drawn.
     const [firstSelectButton] = screen.getAllByTestId(/^delays-select-/u);
     fireEvent.click(firstSelectButton);
     expect(screen.getByTestId(/^delays-detail-/u)).toBeInTheDocument();
-    expect(panelTitlesInOrder()).toEqual(["Whose move", "Waiting", "Delay graphs"]);
+    expect(panelTitlesInOrder()).toEqual(["Waiting", "Delay graphs"]);
 
     // Switching graph changes what the graph panel draws, never which panels exist.
     fireEvent.click(
       within(screen.getByRole("tablist", { name: "Delay graph" })).getByRole("tab", { name: "Next 4 hours" }),
     );
-    expect(panelTitlesInOrder()).toEqual(["Whose move", "Waiting", "Delay graphs"]);
+    expect(panelTitlesInOrder()).toEqual(["Waiting", "Delay graphs"]);
 
     // The follow-up sheet is the one more panel, and it still holds the "no named person" note.
     openFollowUp();

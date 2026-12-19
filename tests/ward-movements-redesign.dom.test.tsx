@@ -119,12 +119,13 @@ describe("Movements redesign: the coordinator's board", () => {
   });
 
   // Movements redesign (1 Nov 2026, Q102): no separate Tier 1 card. The hero's Tier 1 figure
-  // highlights those rows, and the side column opens on Transport now.
+  // highlights those rows. Item 77 (19 Dec 2026): the side column is Shape of the day alone.
   it("puts Tier 1 in the hero figures, not a side card, and the title no longer counts who is moving", () => {
     renderScreen();
     const side = screen.getByRole("complementary", { name: "Movement details" });
     expect(screen.queryByTestId("movements-needs-you")).not.toBeInTheDocument();
-    expect(within(side).getByRole("region", { name: "Transport right now" })).toBeInTheDocument();
+    expect(within(side).getByRole("region", { name: "Shape of the day" })).toBeInTheDocument();
+    expect(within(side).queryByRole("region", { name: "Transport right now" })).toBeNull();
     const figures = screen.getByRole("group", { name: "Highlight movements" });
     const tierOne = within(figures).getByRole("button", { name: /Tier 1$/u });
     fireEvent.click(tierOne);

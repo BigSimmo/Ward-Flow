@@ -13,7 +13,7 @@ import { StatusGlyph, type WfTone } from "@/components/wf";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { LeaveBed, Movement } from "@/components/ward-management/ward-model";
 import type { Patient } from "@/components/ward-management/ward-patients";
-import { observationSummary } from "@/components/ward-management/ward-observation";
+import { isConstantObservation, observationSummary } from "@/components/ward-management/ward-observation";
 import { riskFlagLabel } from "@/components/ward-management/referral-risk-flags";
 import type { FormTimeLeft } from "@/components/ward-management/legal-forms/legal-form-time-left";
 import {
@@ -209,6 +209,9 @@ function observationTile({ mode, movement, admission, stayWithheld }: PatientGla
   const base = { key: "obs", icon: Eye, label: "Obs" };
   if (!placing && stayWithheld) return { ...base, value: "Withheld", quiet: true, sub: "ward and dates only" };
   const observation = placing ? movement?.observation : admission?.observation;
+  // Item 102 (Josh, 18 Dec 2026, D-470): a live placement's constant observation already shows as
+  // the chip beside the name, so the band says it once, there. Any other level stays here.
+  if (placing && observation && isConstantObservation(observation)) return null;
   return {
     ...base,
     value: observation ? observationSummary(observation) : "Not recorded",

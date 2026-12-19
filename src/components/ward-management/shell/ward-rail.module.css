@@ -392,10 +392,13 @@
   min-height: calc(2 * var(--wf-lh-11));
 }
 
+/* Item 107 (18 Dec 2026): one quiet regular line in the shift card's own slot, not a third bold line.
+   It still names the desk and the ward ("Viewing RPH ED as ..."), and it wraps rather than cuts, because
+   it is the wrong-desk safeguard. Back to coordinator stays on the Viewing as strip. */
 .shiftViewing {
   color: var(--wf-ink-2);
   font-size: var(--wf-fs-12);
-  font-weight: 600;
+  font-weight: 400;
   line-height: var(--wf-lh-11);
 }
 
@@ -1041,7 +1044,12 @@
 }
 
 .railNav {
-  display: block;
+  /* Item 176 (18 Dec 2026): the nav fills the scroll area, so More (margin-top: auto below) sits at
+     the rail's foot on every page and desk. A page-only row (Pin this ward, Handover on its own
+     page) used to push More down; now it only uses the empty space above it. */
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
 }
 
 .railGroup {
@@ -1141,7 +1149,38 @@
 }
 
 .railMore {
-  margin-top: 0.25rem;
+  margin-top: auto;
+}
+
+/* Look review (18 Dec): More stays fixed at the rail's foot, and a hairline above it makes the empty
+   space read as deliberate. The hairline is More's own, so the foot group (More, Appearance, user)
+   starts under one divider; the foot's own line is dropped when More leads it. */
+.railNav:has(> .railMore) {
+  padding-bottom: 0.25rem;
+}
+
+.railNav > .railMore {
+  position: relative;
+  margin-top: auto;
+}
+
+.railNav > .railMore::before {
+  content: "";
+  position: absolute;
+  inset: -0.375rem 0 auto;
+  height: 1px;
+  background: var(--wf-line-2);
+  pointer-events: none;
+}
+
+.railNav:has(> .railMore) + .railFoot {
+  border-top: 0;
+  margin-top: 0;
+}
+
+/* Keeps the old quarter-rem gap when the list is long enough to reach More. */
+.railNav > :has(+ .railMore) {
+  margin-bottom: 0.75rem;
 }
 
 .railMore[aria-expanded="true"] {
@@ -1663,6 +1702,13 @@
 
 .moreSheetBody {
   padding: 0.5rem 0.75rem 0.75rem;
+}
+
+/* Item 83 (D-258): beside the open sidebar's shift card, the sheet's Board time and Handover card go. */
+@media (min-width: 62.5625rem) {
+  .moreSheetBesideCard .menuContext {
+    display: none;
+  }
 }
 
 .menuContext {
@@ -2668,11 +2714,11 @@
 /* Audit A5-01 (13 Nov 2026): on a laptop-height window the clock card and the Bed alerts card took
    the top 353px of the open rail, so the menu scrolled inside itself (1366x648 showed Home, Capacity
    and Movements only). Under 850px tall the Beds nearly full card folds to its one-line pill: the place rows
-   and the ready line step aside, and so does the "Beds nearly full" word, which the card's spoken name
-   still starts with. The card still opens the full list. */
+   and the ready line step aside, and so does the "Beds nearly full" word when the amber chip says it (with none over the line the word
+   stays, with "· none", so the pill is never a bare arrow: item 99). The card's spoken name still starts with it. The card still opens the full list. */
 @media screen and (min-width: 62.5625rem) and (max-height: 53.0625rem) {
   .rail[data-rail="open"] .capacityPulseStrip .capacityFold,
-  .rail[data-rail="open"] .capacityPulseStrip .alertsEyebrow {
+  .rail[data-rail="open"] .capacityPulseStrip .alertsEyebrow:has(+ .alertsChip[data-alert]) {
     display: none;
   }
 }

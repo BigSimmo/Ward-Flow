@@ -529,7 +529,7 @@ export function PatientCarePlansCard({
                   </Button>
                 </span>
               ) : (
-                <span className={styles.inline}>
+                <span className={`${styles.inline} ${styles.ghostFlush}`}>
                   <GatedButton
                     permit={permitFromRoleGate(hearingGate)}
                     size="sm"

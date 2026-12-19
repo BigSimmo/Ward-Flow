@@ -5,10 +5,14 @@
  * v6 statistics pages: page frame, card grids, native tables, small figure tiles and the unit
  * finder. Tokens only; the wf primitives carry everything else.
  */
+/* Item 100: the same grey-blue sheet the other pages stand on, so the white cards read as cards
+   instead of white on white. Tokens only; dark follows --wf-canvas. */
 .page {
   display: flex;
   flex-direction: column;
   gap: var(--wf-s-3);
+  background: var(--wf-canvas);
+  --wf-page-canvas: var(--wf-canvas);
   min-width: 0;
   padding: var(--wf-s-4);
   box-sizing: border-box;

@@ -53,14 +53,6 @@ export function StagePipeline({
   selected: JourneyStage["id"] | null;
   onToggle: (stageId: JourneyStage["id"]) => void;
 }) {
-  // Item 2c (D-296): the longest wait leaves out anyone with no ED arrival recorded.
-  const longest = (stage: (typeof stages)[number]) => longestInEd(stage.movements, now) ?? -1;
-  const worst = stages.reduce<(typeof stages)[number] | undefined>(
-    (best, stage) => (best === undefined || longest(stage) > longest(best) ? stage : best),
-    undefined,
-  );
-  const worstStageId = worst !== undefined && longest(worst) >= accessTarget ? worst.id : undefined;
-  const totalOpen = stages.reduce((sum, stage) => sum + stage.movements.length, 0);
   const pastOf = (stage: JourneyStage) =>
     // Item 2 (30 Nov 2026 rulings): no recorded ED arrival is never past the target.
     stage.movements.filter((movement) => edWaitPast(movement, now, accessTarget)).length;
@@ -73,12 +65,7 @@ export function StagePipeline({
             tabs above and the traffic bar below, and names the longest wait itself. */}
         <h2 className={styles.title}>
           Stages
-          {/* The hero's "Open movements" figure says the total; this line keeps only the longest wait. */}
-          {worst !== undefined && worstStageId !== undefined ? (
-            <span
-              className={styles.summary}
-            >{`Longest wait in ${STAGE_SHORT[worst.id]}, ${durMinutes(longest(worst))}`}</span>
-          ) : null}
+          {/* Item 78: the cards below carry each stage's count and longest wait, so the heading does not say it twice. */}
         </h2>
         {/* Each stage's tooltip still gives its count in each wait band (Note 7, 9 Nov 2026). */}
         <span className={styles.aside}>
@@ -110,7 +97,6 @@ export function StagePipeline({
           const bands: BandCounts = [0, 0, 0, 0];
           for (const waited of waits) bands[waitBand(waited)] += 1;
           const pastTarget = pastOf(stage);
-          const share = totalOpen === 0 ? 0 : Math.round((stage.movements.length / totalOpen) * 100);
           return (
             <li key={stage.id} className={styles.item}>
               <button
@@ -127,9 +113,6 @@ export function StagePipeline({
                   </span>
                   <span className={styles.nameText}>{STAGE_SHORT[stage.id]}</span>
                   <span className={styles.stageCount}>{stage.movements.length}</span>
-                  <span className={styles.share}>
-                    {share}%<SrOnly> of open</SrOnly>
-                  </span>
                 </span>
                 <BandBar bands={bands} className={styles.stageBar} />
                 <span className={styles.foot}>

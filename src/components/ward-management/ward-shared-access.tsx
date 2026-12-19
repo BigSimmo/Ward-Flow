@@ -102,7 +102,7 @@ const WardAskForAccess = dynamic(
  * that the feed would otherwise have to treat as complete.
  */
 export type WardSharedAccessApi = SharedAccessApi &
-  Pick<SharedWorkspaceClient, "ownRequest" | "requestAccess"> &
+  Pick<SharedWorkspaceClient, "ownRequest" | "ownRequestStatus" | "requestAccess"> &
   Partial<Pick<SharedWorkspaceClient, "readActivityAudit" | "readActivityAuditPage">>;
 
 export type WardSharedConnection = SharedView & {
@@ -228,6 +228,7 @@ export function useWardShared(enabled: boolean): WardSharedConnection {
       giveCover: async (input) => connected().giveCover(input),
       decideRequest: async (id, decision, minutes) => connected().decideRequest(id, decision, minutes),
       ownRequest: async () => connected().ownRequest(),
+      ownRequestStatus: async () => connected().ownRequestStatus(),
       requestAccess: async (role, scope) => connected().requestAccess(role, scope),
       breakGlass: async (patientId, reason) => connected().breakGlass(patientId, reason),
       readRecordAccess: async () => connected().readRecordAccess(),

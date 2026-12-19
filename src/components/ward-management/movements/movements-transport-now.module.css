@@ -3,63 +3,6 @@
  * dots (no side stripes, D-94). Names and places wrap in full.
  */
 
-/* Movements audit (9 Nov 2026): the figures read as one quiet strip of links, not four boxes that
-   repeat the group headings below; each still opens its patients. */
-.tiles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wf-s-1) var(--wf-s-3);
-  padding: var(--wf-s-3) var(--wf-s-4);
-}
-
-.tile {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-  min-height: 32px;
-  padding: 4px 8px;
-  border: 0;
-  border-radius: var(--wf-r-sm);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .tile:hover:not(:disabled) {
-    background: var(--wf-hover);
-  }
-}
-
-.tile:focus-visible {
-  outline: 2px solid var(--wf-focus-ring);
-  outline-offset: 2px;
-}
-
-.tile:disabled {
-  cursor: default;
-}
-
-.tileV {
-  font: 650 var(--wf-fs-14) / var(--wf-lh-14) var(--wf-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.tile[data-zero="true"] .tileV {
-  color: var(--wf-ink-3);
-}
-
-.tileL {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--wf-ink-2);
-  font: 500 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-}
-
 .feed {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
@@ -268,11 +211,4 @@
 
 .checkIn {
   flex: none;
-}
-
-/* D-251 (size review 5): on a touch tablet the Transport "now" tiles are drawn 36px, the tablet chip size. */
-@media (min-width: 46.5rem) and (pointer: coarse) {
-  .tile.tile {
-    min-height: 36px;
-  }
 }

@@ -95,21 +95,24 @@ describe("Tools sheet mockup (Tools review, 15 Oct 2026)", () => {
     // pill, so the Demo controls sit at the foot of Tools on a desktop too (the board clock opens them).
     expect(screen.getByRole("region", { name: "Demo" })).toBeTruthy();
     expect(screen.getByTestId("ward-tools-toggle-demo")).toBeTruthy();
-    for (const gone of [/New referral/u, /Handover sheet/u, /Out of area/u]) {
+    // Item 80: the pages the Menu already lists are not repeated here, Legal forms among them.
+    for (const gone of [/New referral/u, /Handover sheet/u, /Out of area/u, /Legal forms.*opens its page/u]) {
       expect(screen.queryByRole("button", { name: gone })).toBeNull();
       expect(screen.queryByRole("link", { name: gone })).toBeNull();
     }
     // Item 6c (9 Nov 2026): Record a delay is a short form in Tools, not a link to Waiting.
     expect(screen.getByTestId("ward-tools-toggle-log-delay")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Legal forms/u })).toBeTruthy();
+    // Item 84: the Form times tool takes the Menu's one name, Legal forms (a tool row, not a page link).
+    expect(screen.getByTestId("ward-tools-toggle-form-times")).toHaveTextContent("Legal forms");
   });
 
   it("offers no New referral on a phone (R3: the + holds it), has no Synthetic pill and keeps its Tools", () => {
     const { onNewReferral } = renderSheet(true);
     showAllRows();
     expect(screen.getByRole("region", { name: "Demo" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Handover sheet/u })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Out of area/u })).toBeTruthy();
+    // Item 80: the Menu lists Handover and Out of area, so Tools no longer repeats them on a phone.
+    expect(screen.queryByRole("link", { name: /Handover sheet/u })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Out of area/u })).toBeNull();
     expect(screen.queryByRole("button", { name: /New referral/u })).toBeNull();
     expect(onNewReferral).not.toHaveBeenCalled();
   });
@@ -263,34 +266,31 @@ describe("Tools sheet mockup (Tools review, 15 Oct 2026)", () => {
     renderSheet(true);
     expect(screen.queryByRole("button", { name: /^Show \d+ more$/u })).toBeNull();
     expect(
-      within(screen.getByRole("region", { name: "Look up" })).getByRole("link", { name: /Legal forms/u }),
-    ).toBeTruthy();
+      within(screen.getByRole("region", { name: "Look up" })).queryByRole("link", { name: /Legal forms/u }),
+    ).toBeNull();
   });
 
-  it("adds Find a patient, Bed meeting and Open on TV for the coordinator", () => {
+  it("keeps Open on TV but not the pages the Menu lists: Find a patient, Bed meeting (items 80, 82)", () => {
     renderSheet(true);
-    expect(screen.getByRole("link", { name: /Find a patient.*opens its page/u }).getAttribute("href")).toBe(
-      "/bedchart/search",
-    );
-    expect(screen.getByRole("link", { name: /Bed meeting/u }).getAttribute("href")).toBe(
-      "/bedchart/bed-meeting/agenda",
-    );
+    expect(screen.queryByRole("link", { name: /Find a patient/u })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Bed meeting/u })).toBeNull();
     expect(screen.getByRole("link", { name: /Open on TV/u }).getAttribute("href")).toBe("/bedchart/bed-meeting");
+    expect(screen.getByRole("link", { name: /Downtime pack/u })).toBeTruthy();
   });
 
   it("shows five rows of a long group in two panes, then Show more", async () => {
     renderSheet(false, true);
-    const lookUp = screen.getByRole("region", { name: "Look up" });
-    const more = within(lookUp).getByRole("button", { name: /^Show \d+ more$/u });
-    expect(within(lookUp).queryByRole("link", { name: /Legal forms/u })).toBeNull();
+    const doNow = screen.getByRole("region", { name: "Do now" });
+    const more = within(doNow).getByRole("button", { name: /^Show \d+ more$/u });
+    expect(within(doNow).queryByTestId("ward-tools-toggle-feed")).toBeNull();
     fireEvent.click(more);
     await act(async () => {
       await new Promise((resolve) => window.requestAnimationFrame(() => resolve(null)));
     });
     // Focus moves to the first revealed row, not lost with the button.
-    expect(lookUp.contains(document.activeElement)).toBe(true);
-    expect(within(lookUp).getByRole("link", { name: /Legal forms/u })).toBeTruthy();
-    expect(within(lookUp).queryByRole("button", { name: /^Show \d+ more$/u })).toBeNull();
+    expect(doNow.contains(document.activeElement)).toBe(true);
+    expect(within(doNow).getByTestId("ward-tools-toggle-feed")).toBeTruthy();
+    expect(within(doNow).queryByRole("button", { name: /^Show \d+ more$/u })).toBeNull();
   });
 
   it("opens a Recent tool even when its row sits under Show more", () => {
@@ -300,7 +300,7 @@ describe("Tools sheet mockup (Tools review, 15 Oct 2026)", () => {
     cleanup();
     renderSheet(true);
     const recent = screen.getByRole("region", { name: "Recent" });
-    fireEvent.click(within(recent).getByRole("button", { name: /Form times/u }));
+    fireEvent.click(within(recent).getByRole("button", { name: /Legal forms/u }));
     expect(screen.getByTestId("ward-form-times")).toBeTruthy();
     // Going back shows the row again, so focus is not lost.
     fireEvent.click(screen.getByRole("button", { name: "All tools" }));
@@ -313,11 +313,11 @@ describe("Tools sheet mockup (Tools review, 15 Oct 2026)", () => {
     const doNow = screen.getByRole("region", { name: "Do now" });
     expect(within(doNow).getByTestId("ward-tools-toggle-feed")).toBeTruthy();
     const lookUp = screen.getByRole("region", { name: "Look up" });
-    const rows = within(lookUp).getAllByRole("button").concat(within(lookUp).getAllByRole("link"));
+    const rows = within(lookUp).getAllByRole("button").concat(within(lookUp).queryAllByRole("link"));
     expect(within(lookUp).getAllByRole("button")[0]).toBe(screen.getByTestId("ward-tools-toggle-bed-finder"));
     expect(rows.some((row) => /Legal forms/u.test(row.textContent ?? ""))).toBe(true);
     // A row that opens a page says so; a row that opens here is a plain button with no disclosure state.
-    expect(within(lookUp).getByRole("link", { name: /Legal forms.*opens its page/u })).toBeTruthy();
+    expect(within(lookUp).queryByRole("link", { name: /Legal forms.*opens its page/u })).toBeNull();
     expect(screen.getByTestId("ward-tools-toggle-bed-finder").hasAttribute("aria-expanded")).toBe(false);
   });
 
@@ -435,6 +435,25 @@ describe("Tools offers each desk only the tools its role may use (audit, 1 Nov 2
     for (const id of NETWORK_FIGURE_TOOLS) expect(screen.queryByTestId(`ward-tools-toggle-${id}`)).toBeNull();
     fireEvent.change(screen.getByRole("searchbox", { name: "Search tools" }), { target: { value: "messages" } });
     expect(screen.queryByTestId("ward-tools-toggle-messages")).toBeNull();
+  });
+
+  it("names the form-times tool Legal forms only where the desk can open the Legal forms page (item 84 review)", () => {
+    atDesk({ role: "bed_manager", scope: { kind: "site", siteCode: "FSH" } });
+    let canOpenLegal: boolean | undefined;
+    function Probe() {
+      canOpenLegal = useCanOpenHref()("/bedchart/legal-forms");
+      return null;
+    }
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <Probe />
+        <WardToolsSheet isPhone={false} roleLabel="Site bed manager" onNavigate={vi.fn()} onNewReferral={vi.fn()} />
+      </WardFlowProvider>,
+    );
+    unfoldAllTools();
+    expect(canOpenLegal).toBe(false);
+    expect(screen.getByTestId("ward-tools-toggle-form-times")).toHaveTextContent("Form times");
+    expect(screen.getByTestId("ward-tools-toggle-form-times")).not.toHaveTextContent("Legal forms");
   });
 
   it("offers Record a delay only to a desk whose role may record a delay", () => {

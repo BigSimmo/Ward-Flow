@@ -113,6 +113,7 @@ describe("movement sender presentation and existing action roles", () => {
             onFocusMovement={() => {}}
             marked={false}
             selected={false}
+            onCheckIn={() => {}}
           />
         </ul>
       </WardFlowProvider>,

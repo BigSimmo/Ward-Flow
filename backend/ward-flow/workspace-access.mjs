@@ -773,7 +773,14 @@ export function accessStore({
         return { status: 200, body: { request: presentRequest(stored[0], at) } };
       });
     },
-    /** This account's own open request, so the screen can say it is waiting. */
+    /**
+     * This account's own open request, so the screen can say it is waiting. Item 90 (18 Dec 2026):
+     * with none open, the newest answer to this account's own request too (`answered`: the role and
+     * place asked for, approved or declined, and when), so a person with no role is told. Only the
+     * caller's own rows are read, and who answered is never sent.
+     * @param {string} actorId
+     * @returns {Promise<{ status: number, body: { request: any, answered?: { role: string, scope: string, decision: string, decidedAt: string } } }>}
+     */
     async ownRequest(actorId) {
       if ((await schemaVersion()) < ACCESS_COVER_MIGRATION) return { status: 200, body: { request: null } };
       const at = clock();
@@ -781,7 +788,28 @@ export function accessStore({
         "SELECT * FROM ward_flow.access_requests WHERE workspace_id=$1 AND actor_id=$2 AND decision IS NULL LIMIT 1",
         [workspaceId, actorId],
       );
-      return { status: 200, body: { request: rows[0] ? presentRequest(rows[0], at) : null } };
+      if (rows[0]) return { status: 200, body: { request: presentRequest(rows[0], at) } };
+      const { rows: answers } = await pool.query(
+        "SELECT role, scope, decision, decided_at FROM ward_flow.access_requests WHERE workspace_id=$1 AND actor_id=$2 AND decision IS NOT NULL ORDER BY decided_at DESC LIMIT 1",
+        [workspaceId, actorId],
+      );
+      const answer = answers[0];
+      return {
+        status: 200,
+        body: {
+          request: null,
+          ...(answer
+            ? {
+                answered: {
+                  role: answer.role,
+                  scope: answer.scope,
+                  decision: answer.decision,
+                  decidedAt: new Date(answer.decided_at).toISOString(),
+                },
+              }
+            : {}),
+        },
+      };
     },
     /**
      * An access admin answers a request. Approving grants the asked-for role until `expiresAt`,

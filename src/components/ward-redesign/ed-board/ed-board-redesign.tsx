@@ -54,6 +54,8 @@ import {
   instantFromDateAndTimeInputs,
   type EdStepEvent,
 } from "@/components/ward-management/ed/ed-screen-model";
+import { edOutcomeStep } from "@/components/ward-management/ed/ed-outcome-step";
+import type { EdOutcome } from "@/components/ward-management/ward-model";
 import { EdPatientDialog } from "@/components/ward-redesign/legal-copies/ed-screen-patient-dialog";
 import { EdPhonePanes } from "@/components/ward-management/ed/ed-screen-phone";
 import { EdRaiseIntoMovementSection } from "@/components/ward-management/ed/ed-screen-raise-section";
@@ -187,6 +189,18 @@ export function EdBoardRedesign({ edId }: EdScreenProps) {
           : { type: "UNDO_ED_STEP", role: "ed", now: at, ...subject },
       undone: edStepUndone(who, event),
     });
+  }
+  // Item 94 (D-471): Record outcome with the standard Undo, as on the ED page (`ed-outcome-step.ts`).
+  const ED_ROUTE_ROLE = "ed" as const;
+  function recordEdOutcome(movementId: string, outcome: EdOutcome) {
+    const { event, step } = edOutcomeStep({
+      movementId,
+      outcome,
+      now,
+      who: patientOf({ movementId }).formalName,
+      role: ED_ROUTE_ROLE,
+    });
+    runStep(event, step);
   }
   // Audit two #94: the mock-up board saves the "Record a form" sheet as the ED page does, without
   // that page's Undo offer.
@@ -419,6 +433,7 @@ export function EdBoardRedesign({ edId }: EdScreenProps) {
     boardTable,
     needsRailSlides,
     recordEdStep,
+    recordEdOutcome,
     submitReferral,
     referralFieldsDisabled: referralSave.referralFieldsDisabled,
     referralSaveMessage: referralSave.referralSaveMessage,

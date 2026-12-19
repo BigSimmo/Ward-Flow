@@ -402,6 +402,7 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
   const decisionStep = useCallback(
     (referralId: string, word: "accepted" | "declined") => ({
       success: `Referral ${word}`,
+      who: resolveSubjectPatient({ referralId }, umrnLookup).formalName,
       undo: (at: Instant): WardFlowEvent => ({
         type: "UNDO_REFERRAL_DECISION",
         role: "community",
@@ -410,7 +411,7 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
       }),
       undone: "Undone: Decision · The referral is back in the queue",
     }),
-    [],
+    [umrnLookup],
   );
   const [switchOpen, setSwitchOpen] = useState(false);
   // Phone (v10): the waiting referral and the departure open as bottom sheets.

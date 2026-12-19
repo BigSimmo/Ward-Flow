@@ -41,7 +41,6 @@ import {
   Scale,
   SearchCheck,
   Ambulance,
-  ListChecks,
   Tv,
   UserSearch,
   type LucideIcon,
@@ -63,6 +62,8 @@ import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { lastPrintedByRole, packLastPrintedWords } from "@/components/ward-management/ward-downtime-pack-prints";
 import { ownUnits } from "@/components/ward-management/ward-own-units";
+import { useWardFeatureFlagCheck } from "@/components/ward-management/shell/ward-feature-flag-store";
+import { railEntries } from "@/components/ward-management/shell/ward-rail-entries";
 import { seesNetworkBedFigures, type WardAccessRole } from "@/components/ward-management/ward-role-access";
 import {
   WardDemoConfirmHold,
@@ -128,6 +129,19 @@ type EntryKey =
   | "tv-board";
 
 type GroupId = "do" | "look" | "share";
+
+/**
+ * Item 80 (Josh's review, 18 Dec 2026): the page links a desk's Menu already lists. Each is dropped
+ * from Tools when one of its Menu ids is there for that desk. Find a patient is the Menu's Find (on a
+ * desk whose Find is the hub, People is its tab). The Bed meeting row is gone on every desk (item 82):
+ * Capacity's buttons and the Menu's Bed meeting TV are the ways in. Open on TV and the Downtime pack stay.
+ */
+const MENU_LISTED_PAGES: Partial<Record<EntryKey, readonly string[]>> = {
+  "legal-forms": ["legal-forms"],
+  "out-of-area": ["out-of-area"],
+  handover: ["handover"],
+  "find-patient": ["search", "hub"],
+};
 
 /** Kit rule: a long group shows its first rows, then Show more. */
 const GROUP_SHOWN = 5;
@@ -433,6 +447,7 @@ function ToolsSheetView({
   onRequestHandled,
 }: WardToolsSheetProps & { executive: boolean; counts: SheetCounts }) {
   const accessNav = useAccessNavFilter();
+  const flagOn = useWardFeatureFlagCheck();
   const updateBedHref = accessNav([{ id: "wards", href: `${root}/wards`, label: "Update a bed" }])[0]?.href;
   const canOpen = useCanOpenHref();
   const access = useEffectiveWardAccess();
@@ -723,7 +738,9 @@ function ToolsSheetView({
     "form-times": {
       key: "form-times",
       icon: CalendarClock,
-      name: "Form times",
+      // Item 84: one name, the Menu's: Legal forms. Review fix: only where the desk can open the Legal
+      // forms page (the bed manager and executive desks cannot), so the tool never names a page it lacks.
+      name: canOpen(`${root}/legal-forms`) ? "Legal forms" : "Form times",
       detail: "When a form runs out",
       body: <ToolFormTimes onNavigate={onNavigate} />,
     },
@@ -779,13 +796,8 @@ function ToolsSheetView({
       detail: "By name, UMRN or place",
       href: `${root}/search`,
     },
-    "bed-meeting": {
-      key: "bed-meeting",
-      icon: ListChecks,
-      name: "Bed meeting",
-      detail: "Run meeting",
-      href: `${root}/bed-meeting/agenda`,
-    },
+    // Item 82: one way in to the bed meeting. Capacity's buttons (D-436 item 6) and the Menu hold it.
+    "bed-meeting": null,
     "tv-board": {
       key: "tv-board",
       icon: Tv,
@@ -801,9 +813,18 @@ function ToolsSheetView({
 
   const words = query.trim();
   const order = ROLE_ORDER[role] ?? ROLE_ORDER.coordinator;
+  // Item 80: the pages this desk's Menu lists (the same access and feature-flag filter the rail uses).
+  const menuIds = new Set(accessNav(railEntries(flagOn)).map((entry) => entry.id));
+  const menuListed = (key: EntryKey): boolean => {
+    const ids = MENU_LISTED_PAGES[key];
+    return ids !== undefined && ids.some((id) => menuIds.has(id));
+  };
   const usable = (key: EntryKey): Entry | null => {
     const entry = all[key];
     if (!entry) return null;
+    // Item 80: a page this desk's Menu already lists is not offered a second time. Tools keeps what
+    // is done without leaving the page, the Downtime pack and Open on TV.
+    if (menuListed(key)) return null;
     if (entry.href && !canOpen(entry.href)) return null;
     return entry;
   };

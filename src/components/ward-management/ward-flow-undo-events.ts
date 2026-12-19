@@ -16,6 +16,7 @@ import type {
 } from "./ward-flow-reducer";
 import {
   applyStepUndo,
+  createdStayStillNamed,
   bedPlacementUndoFor,
   referralDecisionUndoFor,
   sameRecord,
@@ -28,7 +29,7 @@ import {
 } from "./ward-undo";
 import { type Admission, bedIsOccupied } from "@/components/ward-management/ward-admissions";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
-import { sameLinkedPatient } from "./ward-flow-bed-events";
+import { reopenedJourneyDuplicatesPatient, sameLinkedPatient } from "./ward-flow-bed-events";
 import { patientHasRetainedUmrnConflict } from "./ward-retained-umrn";
 
 /**
@@ -328,6 +329,18 @@ export function reduceUndoEvent(
         (stepChangedSince(state, record) ? "This has changed since, so it cannot be undone" : null);
       if (refusal) return reject(state, event, refusal);
       const undone = applyStepUndo(state, record);
+      // Review fix (item 93): a planned arrival's new stay may since carry records in other slices
+      // (a carer callback, a support notification, handed-over work). Undo would orphan them.
+      if (event.type === "UNDO_RELEASE_STEP" && createdStayStillNamed(undone, record))
+        return reject(state, event, "This has changed since, so it cannot be undone");
+      // Review fix (item 94): an ED step that closed a journey (Record outcome, Withdraw referral)
+      // freed the person for a new bed request, and so does an arrival. Reopening the old journey
+      // would give them two.
+      if (
+        (event.type === "UNDO_ED_STEP" || event.type === "UNDO_TRANSPORT_STEP") &&
+        reopenedJourneyDuplicatesPatient(state, undone)
+      )
+        return reject(state, event, "This has changed since, so it cannot be undone");
       // A later leave or absence is a separate record, so the original step's snapshots cannot
       // detect it. Check the complete inverse before writing any of it: a leave must still name
       // an occupied stay on its ward, and a stay can have only one active leave.

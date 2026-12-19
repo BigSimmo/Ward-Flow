@@ -2237,6 +2237,53 @@ label.todoMain:has(.todoTick:focus-visible) {
   }
 }
 
+/* Item 103 (Josh, 19 Dec 2026, built from mock-up 103): beside the beds the checks card sits under them
+   and Coming and going takes the whole second column, so the two columns end together instead of the
+   beds stopping short. Below 70rem the page stacks and the checks come first, folded. */
+@media (min-width: 70.0625rem) {
+  .homeTop[data-layout="checks-under-beds"] > .areaBeds {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .homeTop[data-layout="checks-under-beds"] > .deskChecks {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .homeTop[data-layout="checks-under-beds"] > .flowWrap {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+
+/* Item 103: tighter tiles. Less inset, the length of stay and its note on one line where they fit,
+   and no wasted band above the stay. Names stay whole (D-83): they wrap, never an ellipsis. The doubled
+   class keeps these ahead of the phone and tablet tile rules, as the mock-up drew them. */
+.homeTop.homeTop .bedTiles {
+  gap: 6px;
+  padding: var(--wf-s-3);
+}
+
+.homeTop.homeTop .bedTiles .bedTile {
+  padding: 8px 10px;
+  gap: 0;
+}
+
+.homeTop.homeTop .bedTiles .bedTileName {
+  margin-top: 2px;
+}
+
+.homeTop.homeTop .bedTiles .bedTileState {
+  gap: 2px 6px;
+  padding-top: 2px;
+  flex-wrap: wrap;
+}
+
+.homeTop.homeTop .bedTiles .bedTile[data-look="true"] .bedTileNote {
+  padding: 0 6px;
+}
+
 .deskChecks .phoneFiguresFoot {
   padding-bottom: var(--wf-s-3);
 }

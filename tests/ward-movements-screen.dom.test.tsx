@@ -1,5 +1,5 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { dayOf, DEFAULT_DUE_SOON_THRESHOLDS } from "@/components/ward-management/ward-clock";
 import { durMinutes } from "@/components/wf/format";
@@ -43,6 +43,17 @@ vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
 }));
+
+// Item 77 (Josh, 19 Dec 2026): Transport now left the desk's side card (its steps and leg times are on
+// the worklist rows); the phone keeps it as a sheet, so its feed is checked there.
+const device = vi.hoisted(() => ({ phone: false }));
+vi.mock("@/components/wf", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/wf")>()),
+  useIsPhone: () => device.phone,
+}));
+afterEach(() => {
+  device.phone = false;
+});
 
 const NOW = NOW_ANCHOR;
 // r10: the worklist's Open tab lists open movements only, and Arrived ones move to Resolved today.
@@ -92,33 +103,29 @@ function openResolvedTab() {
   fireEvent.click(screen.getByRole("tab", { name: /^Resolved today/u }));
 }
 
+// Item 77 (19 Dec 2026): the desk's side card shows Shape of the day alone.
 function openShapeOfTheDay(): HTMLElement {
-  fireEvent.click(
-    within(screen.getByRole("group", { name: "Movement side view" })).getByRole("button", { name: "Shape of the day" }),
-  );
   return screen.getByRole("region", { name: "Shape of the day" });
 }
 
-// Movements redesign (1 Nov 2026): Transport is the side card's default view, the legs grouped
-// by where they stand; Shape of the day is the other view behind the corner toggle.
+// Item 77 (19 Dec 2026): Transport now, the legs grouped by where they stand, is the phone's sheet.
+// This replaces whatever is rendered with the phone's Movements and opens that sheet.
 function openTransportSummary(): HTMLElement {
-  return screen.getByRole("region", { name: "Transport right now" });
+  cleanup();
+  device.phone = true;
+  render(
+    <WardFlowProvider initialNow={NOW}>
+      <MovementsScreen />
+    </WardFlowProvider>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: /^Transport now/u }));
+  return screen.getByRole("region", { name: "Active transport legs" });
 }
 
 function findTransportRow(container: HTMLElement, id: string): HTMLElement {
   const rows = container.querySelectorAll<HTMLElement>(`[data-transport-key='${id}']`);
   expect(rows.length, `exactly one transport row for ${id}`).toBe(1);
   return rows[0];
-}
-
-// M4 (3 Nov 2026): each figure is a button that opens its patients; its count sits in the value span.
-function transportTile(container: HTMLElement, label: string): HTMLElement {
-  const figures = within(container).getByRole("group", { name: "Transport figures" });
-  return within(figures).getByRole("button", { name: new RegExp(`${label}$`, "u") });
-}
-
-function tileValue(tile: HTMLElement): Element | null {
-  return tile.firstElementChild;
 }
 
 describe("the Movements screen", () => {
@@ -179,7 +186,6 @@ describe("the Movements screen", () => {
   // with a leg renders twice (worklist and Transport now) and every other movement once.
   it("renders every movement once in the worklist and every transport leg once in Transport now", () => {
     renderScreen();
-    const transportPanel = openTransportSummary();
     const ids = Array.from(document.querySelectorAll("[data-ward-primitive='record-row'][data-record-key]")).map(
       (node) => node.getAttribute("data-record-key") ?? "",
     );
@@ -192,6 +198,7 @@ describe("the Movements screen", () => {
         `movement ${id} should render once in the worklist`,
       ).toBe(1);
     }
+    const transportPanel = openTransportSummary();
     const legIds = Array.from(transportPanel.querySelectorAll("[data-transport-key]")).map(
       (node) => node.getAttribute("data-transport-key") ?? "",
     );
@@ -375,10 +382,15 @@ describe("the Movements screen", () => {
     };
 
     try {
-      renderScreen();
       const transportPanel = openTransportSummary();
       // Not a leg, so Transport now never shows it with a booked time it does not have.
       expect(transportPanel.querySelector(`[data-transport-key='${movement!.id}']`)).toBeNull();
+      cleanup();
+      device.phone = false;
+      renderScreen();
+      // Item 77: nor does its worklist row carry a step button or leg times.
+      expect(screen.queryByTestId(`movement-row-check-in-${movement!.id}`)).toBeNull();
+      expect(screen.queryByTestId(`movement-row-leg-times-${movement!.id}`)).toBeNull();
       const worklist = screen.getByRole("region", { name: "Movement worklist" });
       chooseSort(worklist, "Transport");
       const requestGroup = within(worklist).getByRole("heading", { name: "Transport not accepted" }).parentElement!
@@ -389,45 +401,8 @@ describe("the Movements screen", () => {
     }
   });
 
-  /**
-   * ⚠️ A COUNT SHOWN MUST BE HONEST ABOUT ITS DENOMINATOR (design lock rule 8). The transport panel
-   * says how many of the open population have a leg booked and how many do not — never a bare
-   * count with no population to measure it against.
-   */
-  it("states the compact transport summary against the open movement population", () => {
-    renderScreen();
-    const transportPanel = openTransportSummary();
-    // "No transport leg" counts the open movements past the pull that still have no leg, the ones
-    // a coordinator would expect to be moving.
-    const legIds = new Set(legs.map((leg) => leg.movement.id));
-    const shouldHaveLeg = openMovements.filter(
-      (movement) =>
-        (movement.stage === "pulled" || movement.stage === "handover_ready" || movement.stage === "moving") &&
-        !legIds.has(movement.id),
-    );
-    expect(tileValue(transportTile(transportPanel, "No transport leg"))).toHaveTextContent(
-      String(shouldHaveLeg.length),
-    );
-    const legSum = (["On the road", "Booked, not collected", "Arrived"] as const).reduce(
-      (total, label) => total + Number(tileValue(transportTile(transportPanel, label))?.textContent),
-      0,
-    );
-    expect(legSum + counts.Cancelled, "the tiles do not account for every leg").toBe(legs.length);
-  });
-
-  /**
-   * The transport-counts bar in the secondary column must report the real tally from
-   * `transportCounts`, never a recomputed or partial one — `WardBar`'s accessible name states every
-   * segment and its count, so a reader (and this test) get the same numbers either way.
-   */
-  it("reports the real transport-state tally in the 'Transport right now' tiles", () => {
-    renderScreen();
-    const panel = openTransportSummary();
-    const value = (label: string) => tileValue(transportTile(panel, label));
-    expect(value("On the road")).toHaveTextContent(String(counts.Collected + counts["En route"]));
-    expect(value("Booked, not collected")).toHaveTextContent(String(counts.Accepted));
-    expect(value("Arrived")).toHaveTextContent(String(counts.Arrived));
-  });
+  // Item 77 (Josh, 19 Dec 2026): the Transport now tiles went with the desk's panel. The hero's "on the
+  // road or booked" figure below still counts the legs.
 
   // Review fix (1 Nov 2026): the hero's "On the road or booked" counts booked or moving legs only,
   // never arrived or cancelled ones.
@@ -689,7 +664,11 @@ describe("the movements board never shows a closed movement as a person still wa
       expect(expected).toHaveAttribute("aria-selected", "true");
       expect(expected).toHaveAttribute("tabindex", "0");
       expect(expected === open ? resolved : open).toHaveAttribute("tabindex", "-1");
-      expect(screen.getByRole("tabpanel")).toHaveAttribute("aria-labelledby", expected.id);
+      // Item 77: Shape of the day's own tab panel sits beside the worklist's, so the worklist's is read.
+      expect(document.getElementById(expected.getAttribute("aria-controls")!)).toHaveAttribute(
+        "aria-labelledby",
+        expected.id,
+      );
     }
   });
 
@@ -1244,8 +1223,7 @@ describe("M3: the worklist leads and check in lives on Transport (3 Nov 2026)", 
   });
 
   it("opens the Check in drawer here for each leg still to be recorded, with a link on to Transport (Note 7)", async () => {
-    renderScreen();
-    const feed = screen.getByRole("region", { name: "Active transport legs" });
+    const feed = openTransportSummary();
     const buttons = within(feed).getAllByRole("button", { name: /^(Mark en route|Record collected|Record arrival), / });
     expect(buttons.length).toBeGreaterThan(0);
     expect(within(feed).queryByRole("link", { name: /^(Mark en route|Record collected|Record arrival), / })).toBeNull();
@@ -1258,10 +1236,36 @@ describe("M3: the worklist leads and check in lives on Transport (3 Nov 2026)", 
   });
 });
 
+describe("item 77: a transport leg's next step and times sit on its worklist row (19 Dec 2026)", () => {
+  it("puts Mark en route, Record collected or Record arrival on the row, opening the Check in drawer", async () => {
+    renderScreen();
+    expect(screen.queryByRole("region", { name: "Transport right now" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Movement side view" })).toBeNull();
+    const worklist = screen.getByRole("region", { name: "Movement worklist" });
+    const stepWord: Partial<Record<(typeof legs)[number]["state"], string>> = {
+      Accepted: "Mark en route",
+      "En route": "Record collected",
+      Collected: "Record arrival",
+    };
+    const waiting = legs.filter((leg) => stepWord[leg.state] !== undefined && onWorklist(leg.movement));
+    expect(waiting.length, "no leg waits on a step in the fixture, so this proves nothing").toBeGreaterThan(0);
+    for (const leg of waiting) {
+      const button = within(worklist).getByTestId(`movement-row-check-in-${leg.movement.id}`);
+      expect(button).toHaveTextContent(stepWord[leg.state]!);
+      if (leg.movement.transport?.acceptedAt !== undefined)
+        expect(within(worklist).getByTestId(`movement-row-leg-times-${leg.movement.id}`)).toHaveTextContent(
+          /^Booked /u,
+        );
+    }
+    fireEvent.click(within(worklist).getByTestId(`movement-row-check-in-${waiting[0]!.movement.id}`));
+    const drawer = await screen.findByTestId("movement-check-in-drawer");
+    expect(within(drawer).getByRole("list", { name: "Transport steps" })).toBeInTheDocument();
+  });
+});
+
 describe("Note 7: opening a patient keeps the page where it is (8 Nov 2026)", () => {
   it("opens the drawer from a transport leg without scrolling the worklist into view", () => {
-    renderScreen();
-    const feed = screen.getByRole("region", { name: "Active transport legs" });
+    const feed = openTransportSummary();
     const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
     scroll.mockClear();
     fireEvent.click(within(feed).getAllByRole("button", { name: /^Inspect / })[0]);
