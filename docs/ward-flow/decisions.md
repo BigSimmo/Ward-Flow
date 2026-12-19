@@ -422,6 +422,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-448](#d-448-one-admin-can-still-grant-roles-after-the-pr-audit-16-december-2026)                                                                                            | One admin can still grant roles after the PR audit                                                                         | Active                                           |
 | [D-490](#d-490-unsure-new-record-items-answered-and-journey-stamps-refreshed-19-december-2026)                                                                                 | Unsure new-record items answered and journey stamps refreshed                                                              | Active                                           |
 | [D-491](#d-491-yes-to-all-recommendations-on-the-unsure-items-19-december-2026)                                                                                                | "Yes to all recommendations" on the unsure items                                                                           | Active                                           |
+| [D-492](#d-492-yes-keep-out-of-area-words-on-the-24-hour-interim-plan-19-december-2026)                                                                                        | "Yes, keep out-of-area words" on the 24-hour interim plan                                                                  | Active                                           |
 
 ---
 
