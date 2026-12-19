@@ -5172,7 +5172,7 @@
         "A provider change must name a bookable provider"
       ],
       "effects": [
-        "Updates only movement.transport.provider, cadNumber, estimatedAt and amendments; provider, escort, legal status, stage, bed and booking time are unchanged"
+        "Updates only movement.transport.provider, cadNumber, estimatedAt and amendments; escort, legal status, stage, bed and booking time are unchanged"
       ],
       "sources": [
         {

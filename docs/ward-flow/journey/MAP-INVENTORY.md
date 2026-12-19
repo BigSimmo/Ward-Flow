@@ -290,7 +290,7 @@ Source-contract SHA256: e20eab08b2a42b57c906ef45438b752d8d649d784f653003dbc1c807
   guards: At least one value must actually change
   guards: A ward's actingUnitId must identify the sending ward
   guards: A provider change must name a bookable provider
-  effects: Updates only movement.transport.provider, cadNumber, estimatedAt and amendments; provider, escort, legal status, stage, bed and booking time are unchanged
+  effects: Updates only movement.transport.provider, cadNumber, estimatedAt and amendments; escort, legal status, stage, bed and booking time are unchanged
   tests: tests/ward-flow15-amend-transport-booking.test.ts
   tests: tests/ward-patient-transport-section.dom.test.tsx
   tests: tests/ward-event-permissions.test.ts
