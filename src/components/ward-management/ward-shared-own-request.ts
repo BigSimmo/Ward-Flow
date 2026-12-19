@@ -39,3 +39,12 @@ export function ownRequestStatusOf(value: unknown): SharedOwnRequestStatus {
       : {}),
   };
 }
+
+/** Reads this account's own request through the client's request call; refused when the read fails. */
+export async function readOwnRequestStatus(
+  request: (path: string) => Promise<{ response: Response; value: unknown }>,
+): Promise<SharedOwnRequestStatus> {
+  const { response, value } = await request("/v1/workspace/access/request");
+  if (!response.ok) throw new Error("Your request could not be read");
+  return ownRequestStatusOf(value);
+}
