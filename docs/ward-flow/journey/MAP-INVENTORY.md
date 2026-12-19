@@ -3,7 +3,7 @@
 The route is selective. Its action notes and the additional command models have source review evidence; source digests detect later edits. This does not establish runtime or clinical acceptance.
 
 ## 215 CURRENT ENGINE EVENTS
-Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5b64754f6
+Source-contract SHA256: e20eab08b2a42b57c906ef45438b752d8d649d784f653003dbc1c8072a61e355
 - RECORD_ADMISSION_CARE — diagram-reviewed; event roles: ward, coordinator, community
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:20
@@ -150,7 +150,7 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:99
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1973
   Event/dispatch reference: src/components/ward-management/ward-flow-transport-events.ts:269
-  Event/dispatch reference: src/components/ward-management/ward-transport-collection-events.ts:11
+  Event/dispatch reference: src/components/ward-management/ward-transport-collection-events.ts:12
 - PATIENT_ARRIVED — diagram-reviewed; event roles: officer, ward, coordinator
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:100
@@ -258,7 +258,7 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:192
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1980
   Event/dispatch reference: src/components/ward-management/ward-flow-transport-events.ts:1359
-  Event/dispatch reference: src/components/ward-management/ward-transport-collection-events.ts:36
+  Event/dispatch reference: src/components/ward-management/ward-transport-collection-events.ts:37
   Subject: A movementâ€™s current transport job
   Before: Live, unarrived, uncancelled transport with no nonblank CAD number
   After: Same job carrying a trimmed CAD number and cadAdded time/role
@@ -271,30 +271,31 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   tests: tests/ward-transport-cad-to-follow.test.ts
   Reviewed source: src/components/ward-management/ward-flow-transport-events.ts:1233; SHA256 e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:193; SHA256 dba384921b61bae9c9fa962b44d968e60513714a8dda978bec1c831791d5715d
-  Reviewed source: src/components/ward-management/ward-transport-collection-events.ts:30; SHA256 b6cd6b67da63d7fe54aa791cf17d77639a571e14dea7301f50a71d2925b50071
+  Reviewed source: src/components/ward-management/ward-transport-collection-events.ts:31; SHA256 47cc6de0f68fe446d3813fc4a3985df28c7ffb1e133a6940742d91b80899dde0
   Reviewed source: src/components/ward-management/ward-access-state.ts:711; SHA256 d971ca78f2fa02e250c7b3e65a5df5c38fd38931768640f57b5383e99b98cb17
 - AMEND_TRANSPORT_BOOKING — modelled; event roles: ed, ward, community, coordinator, officer
-  Reviewed command model: FLOW-15 (D-441 item 4) corrects a booked transport's CAD number and ETA in place before collection, keeping each change on the job.
+  Reviewed command model: FLOW-15 (D-441 item 4) corrects a booked transport's provider, CAD number and ETA in place (provider added by item 155, Josh 19 Dec 2026) before collection, keeping each change on the job.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:194
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1982
   Event/dispatch reference: src/components/ward-management/ward-flow-transport-events.ts:1399
-  Event/dispatch reference: src/components/ward-management/ward-transport-collection-events.ts:52
+  Event/dispatch reference: src/components/ward-management/ward-transport-collection-events.ts:53
   Subject: A movement's current live transport job, before collection
   Before: Live, uncancelled, unarrived, uncollected job on an open movement
-  After: Same job with the corrected cadNumber and/or estimatedAt, and one more amendments entry { at, by, previousCadNumber?, cadNumber?, previousEstimatedAt?, estimatedAt? }
+  After: Same job with the corrected provider, cadNumber and/or estimatedAt, and one more amendments entry { at, by, previousProvider?, provider?, previousCadNumber?, cadNumber?, previousEstimatedAt?, estimatedAt? }
   Scope: ED, ward, community, coordinator or officer in EVENT_ROLE, as RECORD_TRANSPORT_CAD. Ward acts only for the sending stay/ward; the transport-sender place rule applies in shared scope. EVENT_ROLE alone is not place authority.
-  payload: movementId; optional cadNumber (typed, trimmed, placeholder rule as BOOK_TRANSPORT); optional estimatedAt (finite instant); actingUnitId for ward callers; role and now
+  payload: movementId; optional provider (one of the bookable providers); optional cadNumber (typed, trimmed, placeholder rule as BOOK_TRANSPORT); optional estimatedAt (finite instant); actingUnitId for ward callers; role and now
   guards: Existing open movement with a live job that is not cancelled, arrived or collected
   guards: A CAD change needs a job that already has a CAD number (a to-follow job uses RECORD_TRANSPORT_CAD) and passes cadNumberProblem
   guards: estimatedAt must be finite
   guards: At least one value must actually change
   guards: A ward's actingUnitId must identify the sending ward
-  effects: Updates only movement.transport.cadNumber, estimatedAt and amendments; provider, escort, legal status, stage, bed and booking time are unchanged
+  guards: A provider change must name a bookable provider
+  effects: Updates only movement.transport.provider, cadNumber, estimatedAt and amendments; provider, escort, legal status, stage, bed and booking time are unchanged
   tests: tests/ward-flow15-amend-transport-booking.test.ts
   tests: tests/ward-patient-transport-section.dom.test.tsx
   tests: tests/ward-event-permissions.test.ts
-  Reviewed source: src/components/ward-management/ward-transport-collection-events.ts:51; SHA256 b6cd6b67da63d7fe54aa791cf17d77639a571e14dea7301f50a71d2925b50071
-  Reviewed source: src/components/ward-management/ward-transport-amend-reducer.ts:16; SHA256 7c892a9af54081275b76da77b66b85a72c3c8be2181324b3348d009ab38cc688
+  Reviewed source: src/components/ward-management/ward-transport-collection-events.ts:52; SHA256 47cc6de0f68fe446d3813fc4a3985df28c7ffb1e133a6940742d91b80899dde0
+  Reviewed source: src/components/ward-management/ward-transport-amend-reducer.ts:16; SHA256 a0a31b16fc33ce23ed833e70ac44dab2a4a652769b4268343f538fe534e2e5b8
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:194; SHA256 dba384921b61bae9c9fa962b44d968e60513714a8dda978bec1c831791d5715d
   Reviewed source: src/components/ward-management/ward-flow-reducer.ts:1982; SHA256 3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec
 - RELEASE_HELD_BED — diagram-reviewed; event roles: coordinator, ward, ed
@@ -1541,7 +1542,7 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   Reviewed command model: H-31 records who sighted the latest uploaded transport or transfer order, with name or initials, role and time (D-392).
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:572
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1985
-  Event/dispatch reference: src/components/ward-management/ward-transport-collection-events.ts:71
+  Event/dispatch reference: src/components/ward-management/ward-transport-collection-events.ts:74
   Subject: One movement's latest uploaded transport or transfer order
   Before: The uploaded order has no sighting recorded
   After: The uploaded order carries sighted { role, name, at }; a later replacement upload is a new order and starts unsighted
@@ -1557,7 +1558,7 @@ Source-contract SHA256: 24c9d4c83e38fa79ad2e7a995cbaaa7735c1dd6d3a16fab41855e4c5
   tests: tests/ward-h31-order-sighted.test.ts
   tests: tests/ward-h31-order-sighted.dom.test.tsx
   tests: tests/ward-event-permissions.test.ts
-  Reviewed source: src/components/ward-management/ward-transport-collection-events.ts:51; SHA256 b6cd6b67da63d7fe54aa791cf17d77639a571e14dea7301f50a71d2925b50071
+  Reviewed source: src/components/ward-management/ward-transport-collection-events.ts:52; SHA256 47cc6de0f68fe446d3813fc4a3985df28c7ffb1e133a6940742d91b80899dde0
   Reviewed source: src/components/ward-management/ward-order-sighted-reducer.ts:15; SHA256 466b57135eb922aaa99f7901c8ffd6b3452fec5218a4a98910c1ee7418e5fc5c
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:568; SHA256 dba384921b61bae9c9fa962b44d968e60513714a8dda978bec1c831791d5715d
   Reviewed source: src/components/ward-management/ward-flow-reducer.ts:1980; SHA256 3017a7a7bac5023293122dc194e91482c506679a65158fb91b67e221ddd4d5ec

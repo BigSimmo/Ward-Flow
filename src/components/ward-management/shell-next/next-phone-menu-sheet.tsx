@@ -758,6 +758,9 @@ export function PhoneMenuSheets({
         title="Menu"
         mobileSize="viewport"
         mobileBreakpoint="phone"
+        // Item 182 (Josh, 19 Dec 2026): on a phone the Menu is a full-screen page like every other
+        // full-height sheet: no grip, no sliver of the page behind. Its own X closes it.
+        mobilePage
         returnFocusRef={returnFocusRef}
         headerLeading={<WhoLink />}
         contentClassName={styles.sheet}

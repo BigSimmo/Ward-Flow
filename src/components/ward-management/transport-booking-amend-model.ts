@@ -115,11 +115,13 @@ export function amendSubmission(
   const base = draft.base ?? job;
   const change: { cadNumber?: string; estimatedAt?: Instant; provider?: TransportProvider } = {};
   const provider = draft.provider?.trim() ?? "";
-  if (provider !== "" && provider !== base.provider) {
+  // A draft opened without a booked provider is read against the job as it stands.
+  const baseProvider = base.provider ?? job.provider;
+  if (provider !== "" && provider !== baseProvider) {
     if (!(BOOKABLE_TRANSPORT_PROVIDERS as readonly string[]).includes(provider)) {
       return { ok: false, reason: "Choose who is collecting from the list." };
     }
-    if (job.provider !== base.provider) {
+    if (job.provider !== baseProvider) {
       return {
         ok: false,
         reason: "Someone else changed the provider while this was open. Cancel and open it again.",

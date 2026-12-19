@@ -423,6 +423,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-480](#d-480-friction-fixes-141-to-200-joshs-ticks-built-in-their-checked-forms-18-december-2026)                                                                            | Friction fixes 141 to 200 built in their checked forms; eight held for a card                                              | Active                                           |
 | [D-481](#d-481-cautious-forms-released-for-the-friction-items-that-touch-earlier-rulings-19-december-2026)                                                                     | Cautious forms released for friction items that touch earlier rulings                                                      | Active                                           |
 | [D-482](#d-482-one-word-per-step-check-in-and-record-collected-19-december-2026)                                                                                               | One word per step: Check in and Record collected                                                                           | Active                                           |
+| [D-483](#d-483-friction-mock-ups-built-and-the-held-up-form-reworded-19-december-2026)                                                                                         | Friction mock-ups built; held-up form reworded                                                                             | Active                                           |
 
 ---
 
@@ -4192,4 +4193,11 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Decision:** item 159 stands as built in PR #1848. Ward arrival reads "Check in", and its sheet "Check in at the ward?" with "Record check-in"; pick-up reads "Record collected". The same words are used on every desk, in Help and in tests. This is the word approval that D-481 left open.
 - **Boundary:** wording only. The arrival step and its wristband line stay (item 156 stays out, D-441).
 
-The next free number is D-483.
+## D-483. Friction mock-ups built, and the held-up form reworded (19 December 2026)
+
+- **Date:** 19 December 2026, 10:16 to 10:23 am AWST (02:16 to 02:23 UTC). **Decided by:** Josh, in the project chat ("Ok go ahead and build all improvements now") and in the thread "Build the friction fixes 141 to 200" ("I approve all recommendations in the mockups", then "Except consider keeping the part shown in image two for image 1", then "Go ahead and build all of this now").
+- **Decision:** the seven mock-ups are built in PR #1848 with the recommended answers on the review page (https://claude.ai/artifact/38ikKqnSHHz9BviU6fGDha): 155 Change booking also changes who is collecting (kit list picker, history names the change); 169 the phone placement sheet scrolls once, and, at Josh's request, keeps "Waiting in ED", its referral-time line and the journey step line on the phone; 181 three sheet widths (small 352, medium 512, large 896) and one 220 ms opening speed; 182 on a phone a full-height sheet is a page with Back, title and Close, and the phone Menu is a page too; 184 phone Waiting rows put the status on one line; 185 the phone ward home shows the first bed row, the hero keeps "N decisions due" and the Decisions tab keeps its badge; 189 an empty bed's actions sit under its status and Close this bed opens its reasons in place. 157 is reworded only: both questions stay (D-394(6)) and the second now says why it is asked.
+- **Not built:** the review page's demo-data answer (one patient with both a ward list and a referral time). The demo seed times only steps already decided, so no decision target starts from an invented time; giving a pending referral a time would break that rule. Cancel transport stays under Destination (a later change).
+- **Boundary:** no clinical choice pre-selected, no guard, setting or migration change. Synthetic data only.
+
+The next free number is D-484.

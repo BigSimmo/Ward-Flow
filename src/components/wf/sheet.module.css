@@ -293,8 +293,8 @@
     font: 650 var(--wf-fs-15, 0.9375rem) / 1.2 var(--wf-font);
   }
 
-  /* The drawer's own close and eyebrow are said by the bar on a page. The close stays in the DOM
-     only for a screen reader's sake (the bar's Close and Back do the same job). */
+  /* The drawer's own close and eyebrow are said by the bar on a page. The close is hidden (Back is the
+     labelled way out); the eyebrow stays for a screen reader only. */
   .panel[data-mobile-page="true"] :global([data-drawer-head] [data-sheet-close]) {
     display: none;
   }
