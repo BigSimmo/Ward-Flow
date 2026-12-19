@@ -100,7 +100,7 @@ import { MovementsListMenu } from "./movements-list-tools";
 import { rememberReturnRow, rowWithAttribute, useReturnedView, useReturnToPlace } from "../use-return-to-place";
 import { ShapeOfTheDay } from "./movements-shape-of-day";
 import { MovementPeopleSheet, corridorPeople, type MovementPeopleList } from "./movement-people-sheet";
-import { TransportFeed, TransportTiles } from "./movements-transport-now";
+import { TransportFeed } from "./movements-transport-now";
 import { stageGroupLabel } from "@/components/ward-management/ward-stage-copy";
 import { ED_ARRIVAL_NOT_RECORDED, longestInEd } from "@/components/ward-management/ward-shared-figures";
 import { PhoneGroupHeading, StageRow } from "./movements-stage-row";
@@ -130,7 +130,6 @@ const MOVEMENTS_ROUTE = "/bedchart/movements";
 type MovementsPlace = {
   order: "stands" | "cause" | "transport" | "wait";
   shapeTab: "stage" | "transport" | "waiting" | "resolved";
-  sideView: "transport" | "shape";
   /** Null until the reader opens or closes a group: then the first group with people is open (Q227). */
   phoneOpenGroups: ReadonlySet<string> | null;
   /** Phone groups opened past their first rows with "Show N more". */
@@ -248,7 +247,6 @@ export function MovementsScreen() {
   }, [boardTab]);
   const [order, setOrder] = useState<MovementsPlace["order"]>(returned?.order ?? "stands");
   const [shapeTab, setShapeTab] = useState<MovementsPlace["shapeTab"]>(returned?.shapeTab ?? "stage");
-  const [sideView, setSideView] = useState<"transport" | "shape">(returned?.sideView ?? "transport");
   // Phone (v10): the timeline, corridors and transport panels open as sheets from nav cards.
   const isPhone = useIsPhone();
   const trafficView = useTrafficView();
@@ -281,7 +279,6 @@ export function MovementsScreen() {
   const place: MovementsPlace = {
     order,
     shapeTab,
-    sideView,
     phoneOpenGroups,
     phoneFullGroups,
     showAll,
@@ -813,6 +810,7 @@ export function MovementsScreen() {
       onFocusMovement={setFocusMovementId}
       marked={isMarked(movement)}
       selected={detailId === movement.id}
+      onCheckIn={setCheckInId}
     />
   );
 
@@ -1259,63 +1257,16 @@ export function MovementsScreen() {
           <aside className={styles.secondary} aria-label="Movement details">
             {/* Movements redesign (1 Nov 2026, Q102): no separate Tier 1 card. The hero's Tier 1
                 count highlights those rows in the worklist, so the side column has one job. */}
-            {/* Transport and Shape of the day share one panel. The corner toggle swaps the view;
-                the region name follows whichever view is showing. The transport count stays off
-                the header: the bar caption already says how many legs are booked or moving. */}
-            {/* The region keeps its longer name, "Transport right now", which tests and earlier
-                readers know it by; the visible title is the mockup's shorter "Transport now". */}
-            <Card
-              aria-label={sideView === "transport" ? "Transport right now" : "Shape of the day"}
-              data-ward-primitive="panel"
-              className={styles.sideCard}
-            >
+            {/* Item 77 (Josh, 19 Dec 2026, built from mock-up 77): Transport now left the side card once
+                its step buttons (Mark en route, Record collected, Record arrival) and leg times moved
+                onto the worklist rows, so the card shows Shape of the day alone. */}
+            <Card aria-label="Shape of the day" data-ward-primitive="panel" className={styles.sideCard}>
               <CardHead
-                icon={sideView === "transport" ? Ambulance : ChartColumn}
-                title={sideView === "transport" ? "Transport now" : "Shape of the day"}
-                meta={
-                  sideView === "shape"
-                    ? shapeTab === "resolved"
-                      ? `${closedToday.length} resolved today`
-                      : `${openMovements.length} open`
-                    : undefined
-                }
-                action={
-                  <div className={styles.sideViewToggle} role="group" aria-label="Movement side view">
-                    <button
-                      type="button"
-                      aria-pressed={sideView === "transport"}
-                      onClick={() => startTransition(() => setSideView("transport"))}
-                      aria-label="Transport now"
-                      title="Transport now"
-                    >
-                      <Ambulance size={14} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={sideView === "shape"}
-                      onClick={() => startTransition(() => setSideView("shape"))}
-                      aria-label="Shape of the day"
-                      title="Shape of the day"
-                    >
-                      <ChartColumn size={14} aria-hidden="true" />
-                    </button>
-                  </div>
-                }
+                icon={ChartColumn}
+                title="Shape of the day"
+                meta={shapeTab === "resolved" ? `${closedToday.length} resolved today` : `${openMovements.length} open`}
               />
-              {sideView === "transport" ? (
-                <>
-                  {/* Movements redesign (1 Nov 2026): four plain tiles in place of the stretched bar,
-                      each a count over its words, so the card reads at a glance. */}
-                  <TransportTiles legs={legs} withoutTransport={withoutTransportList} onShow={setPeopleList} />
-                  {legs.length === 0 ? (
-                    <p className={styles.absent}>No transport leg is booked or moving right now.</p>
-                  ) : (
-                    <div className={styles.transportWidget}>{transportFeed()}</div>
-                  )}
-                </>
-              ) : (
-                shapeOfDay
-              )}
+              {shapeOfDay}
             </Card>
           </aside>
 

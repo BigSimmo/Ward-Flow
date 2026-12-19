@@ -68,6 +68,8 @@ import { instantFromEstimatedTimeInputs } from "@/components/ward-management/war
 import { useEdExpirySave } from "./use-ed-expiry-save";
 import { useEdRecordSave } from "./use-ed-record-save";
 import { useEdExaminationSave } from "./use-ed-examination-save";
+import type { EdOutcome } from "@/components/ward-management/ward-model";
+import { edOutcomeStep } from "./ed-outcome-step";
 
 /*
  * Fix list 2.5 and 9.6 (15 Oct 2026): this screen was one 6,500 line file. It is now split into
@@ -205,6 +207,17 @@ export function EdScreen({ edId }: EdScreenProps) {
   // Item 7 (D-330): these three are ED steps too, so their toast offers the standard Undo.
   function recordEdEnding(step: EdEndingStep) {
     recordEdStep({ ...step, role: ED_ROUTE_ROLE, now } as EdStepEvent);
+  }
+  // Item 94 (D-471): Record outcome, after its second question, with the standard Undo (`ed-outcome-step.ts`).
+  function recordEdOutcome(movementId: string, outcome: EdOutcome) {
+    const { event, step } = edOutcomeStep({
+      movementId,
+      outcome,
+      now,
+      who: patientOf({ movementId }).formalName,
+      role: ED_ROUTE_ROLE,
+    });
+    runStep(event, step);
   }
   // Audit two #94: the table's Form cell opens the Forms page's "Record a form" sheet; its Save lands
   // here, records the form with its written time and offers the same Undo the Forms page does.
@@ -470,6 +483,7 @@ export function EdScreen({ edId }: EdScreenProps) {
     needsRailSlides,
     recordEdStep,
     recordEdEnding,
+    recordEdOutcome,
     saveWrittenForm,
     openPatientPage: (patientId) => router?.push(patientHref(patientId)),
     submitReferral,

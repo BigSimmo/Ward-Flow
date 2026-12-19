@@ -51,10 +51,10 @@ import {
 import { referralTimeline } from "@/components/ward-management/referrals/referral-board-parts";
 import type { SenderReferralPartialView } from "@/components/ward-management/ward-partial-view-contract";
 
-function BoardRecord({ referral }: { referral: Referral }) {
+function BoardRecord({ referral, extra = [] }: { referral: Referral; extra?: readonly Referral[] }) {
   const value = useWardFlow();
   return (
-    <WardFlowOverride value={{ ...value, referrals: [referral], movements: [] }}>
+    <WardFlowOverride value={{ ...value, referrals: [referral, ...extra], movements: [] }}>
       <ReferralBoard />
     </WardFlowOverride>
   );
@@ -83,9 +83,9 @@ describe("sender referral presentation from a partial record", () => {
     transportNeeded: false,
   };
   const partialQueued: Referral = { ...queuedSource, destinations: [] };
-  const board = (row: Referral) => (
+  const board = (row: Referral, extra: readonly Referral[] = []) => (
     <WardFlowProvider initialNow={NOW_ANCHOR}>
-      <BoardRecord referral={row} />
+      <BoardRecord referral={row} extra={extra} />
     </WardFlowProvider>
   );
   it("does not classify hidden recipients or announce category zeroes on the desktop", () => {
@@ -101,7 +101,10 @@ describe("sender referral presentation from a partial record", () => {
   });
   it("keeps sender rows when a previously selected phone recipient filter becomes unavailable", () => {
     sender.phone = true;
-    const view = render(board(queuedSource));
+    // Item 79: the type chips show only on a list longer than SHORT_LIST_ROWS (8), so start with nine
+    // queued rows. The chip is pressed there; then the list shrinks to the one row the sender may see.
+    const nine = Array.from({ length: 8 }, (_, index) => ({ ...queuedSource, id: `${queuedSource.id}-more-${index}` }));
+    const view = render(board(queuedSource, nine));
     fireEvent.click(screen.getByTestId("ward-referral-phone-chip-ward"));
     sender.summary = queuedSummary;
     sender.role = "ward";

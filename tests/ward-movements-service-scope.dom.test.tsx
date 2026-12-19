@@ -154,19 +154,14 @@ describe("Movements — service scoping (build plan D2, item 44)", () => {
     // This case pins the unscoped timeline, so it chooses Graph, as a person would.
     window.localStorage.setItem("ward-flow-movements-timeline", "graph");
     const withoutService = renderScreen();
-    const dayMetrics = screen.getAllByTestId("movements-day-metric").map((el) => el.textContent);
+    // Item 77 (19 Dec 2026): Transport now and its day figures left the side card; Shape of the day stays.
     const trafficPanel = screen.getByRole("region", { name: /Today.s traffic/u }).textContent;
-    const transportPanel = screen.getByRole("region", { name: "Transport right now" }).textContent;
-    fireEvent.click(screen.getByRole("button", { name: "Shape of the day" }));
     const shapePanel = screen.getByRole("region", { name: "Shape of the day" }).textContent;
     withoutService.unmount();
 
     setServiceScope(CHOSEN_SERVICE);
     renderScreen();
-    expect(screen.getAllByTestId("movements-day-metric").map((el) => el.textContent)).toEqual(dayMetrics);
     expect(screen.getByRole("region", { name: /Today.s traffic/u }).textContent).toBe(trafficPanel);
-    expect(screen.getByRole("region", { name: "Transport right now" }).textContent).toBe(transportPanel);
-    fireEvent.click(screen.getByRole("button", { name: "Shape of the day" }));
     expect(screen.getByRole("region", { name: "Shape of the day" }).textContent).toBe(shapePanel);
     window.localStorage.removeItem("ward-flow-movements-timeline");
   });
@@ -258,7 +253,6 @@ describe("D-d — a jump link to a movement outside the worklist opens its drawe
     expect(target, "no heat-map square is wholly outside East Metro — this scenario proves nothing").toBeDefined();
     const movementId = target!.movementId;
 
-    fireEvent.click(screen.getByRole("button", { name: "Shape of the day" }));
     const heat = screen.getByRole("tabpanel", { name: "Where they wait" });
     fireEvent.click(
       within(heat).getByTitle(new RegExp(`^${target!.label}, ${WAIT_BANDS[target!.band].toLowerCase()}: \\d+$`, "u")),
@@ -377,9 +371,7 @@ describe("the stage-summary jump prefers an in-scope member over the stage's raw
       </WardFlowProvider>,
     );
 
-    // Shape of the day shares the side panel and starts hidden behind Transport right now.
-    // Its Stage sub-tab is still the default once that view is open.
-    fireEvent.click(screen.getByRole("button", { name: "Shape of the day" }));
+    // Item 77 (19 Dec 2026): Shape of the day has the side panel to itself.
     const heat = screen.getByRole("tabpanel", { name: "Where they wait" });
     const stageLink = within(heat).getByRole("button", { name: "Destination review" });
     fireEvent.click(stageLink);

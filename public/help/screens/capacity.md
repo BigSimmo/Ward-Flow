@@ -6,14 +6,14 @@ Each ward's confirmed beds, what is ready, pulled or closed, and when it was las
 
 ## What is on the screen
 
-1. How full the beds are. Ready beds, people who need a bed, how many short and the share in use, from each ward's last confirmed figures.
+1. How full the beds are. Ready beds, people who need a bed and the share in use, from each ward's last confirmed figures. Home's Beds that fit card says how many beds short.
 2. Counts confirmed. How many wards confirmed their beds this shift, and the oldest count. Ask sends that ward a request to confirm.
 3. Bed meeting and TV. Bed meeting sheet opens the sheet in one tap. Open on TV is in the sheet's footer, when a TV is available, and puts the meeting on the room screen, read only. The arrow beside it, where shown, holds Open the meeting agenda.
 4. Mismatch. People waiting against beds that fit, for each kind of bed. Short means more people than beds. Press a bed type to see who is waiting and where.
 5. Overview and Wards. Overview shows the figures and Wards each ward's beds.
 6. Planned admissions. Admissions booked ahead, on the Planned tab. Press Record arrival when the person reaches the ward.
 7. Highlight wards. Has ready and Count old highlight wards on the map. Every ward stays.
-8. Filter and switch view. Age, Bed and Gender narrow the map; Clear filters shows while one is on. On a computer, Cards and Table switch the wards between cards and a table.
+8. Filter and switch view. Age, Bed and Gender narrow the map; on a phone they are under Filter. Clear filters shows while one is on. On a computer, Cards and Table switch the wards between cards and a table.
 9. Find a bed. Opens the bed finder to see which wards have a bed ready of the kind needed. A person always chooses.
 10. Every ward. Each ward's beds, ready and being made ready, one square a bed. Choose a ward to open its panel.
 11. Held up. Discharges due by tomorrow that are held up, with what is holding each one.

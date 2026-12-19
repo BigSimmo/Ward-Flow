@@ -294,7 +294,7 @@ const AROUND: readonly Around[] = [
     steps: [
       step([named("Network beds", '[role="group"]'), id("wf-occupancy-ring"), HERO], {
         title: "How full the beds are",
-        body: "Ready beds, people who need a bed, how many short and the share in use, from each ward's last confirmed figures.",
+        body: "Ready beds, people who need a bed and the share in use, from each ward's last confirmed figures. Home's Beds that fit card says how many beds short.",
       }),
       step(id("capacity-hero-confirmed"), {
         title: "Counts confirmed",
@@ -333,9 +333,10 @@ const AROUND: readonly Around[] = [
         title: "Highlight wards",
         body: "Has ready and Count old highlight wards on the map. Every ward stays.",
       }),
-      step(id("capacity-map-filters"), {
+      // Item 104 (Josh, 19 Dec 2026): on a phone Age, Bed and Gender are in one Filter sheet.
+      step([id("capacity-map-filters"), id("capacity-map-filter-fold")], {
         title: "Filter and switch view",
-        body: "Age, Bed and Gender narrow the map; Clear filters shows while one is on. On a computer, Cards and Table switch the wards between cards and a table.",
+        body: "Age, Bed and Gender narrow the map; on a phone they are under Filter. Clear filters shows while one is on. On a computer, Cards and Table switch the wards between cards and a table.",
       }),
       step(id("capacity-hero-find-bed"), {
         device: "desk",
@@ -397,10 +398,11 @@ const AROUND: readonly Around[] = [
         title: "The timeline",
         body: "What is coming up for each receiving ward. Graph on the list head shows it above the list; Table hides it.",
       }),
-      step(named("Transport right now", "section"), {
+      // Item 77 (Josh, 19 Dec 2026): Transport now left the side card; Shape of the day has it alone.
+      step(named("Shape of the day", "section"), {
         device: "desk",
-        title: "Transport right now",
-        body: "Each transport leg on the go, grouped by stage, such as Collected and Accepted.",
+        title: "Shape of the day",
+        body: "Where the open movements wait, by stage, transport and wait, and what resolved today.",
       }),
       step(id("ward-movements-arrange-fold"), {
         device: "phone",
@@ -420,7 +422,7 @@ const AROUND: readonly Around[] = [
         ],
         {
           title: "Open a movement",
-          body: "Movements are listed by stage. Open one to see its bed, transport and legal form in one place.",
+          body: "Movements are listed by stage. A transport leg's next step, such as Mark en route, is on its row. Open one to see its bed, transport and legal form in one place.",
         },
       ),
       step(id("ward-movements-share"), {
@@ -441,14 +443,6 @@ const AROUND: readonly Around[] = [
       step(id("ward-referral-next"), {
         title: "Open next",
         body: "The overdue referral that has waited longest. Open next opens it.",
-      }),
-      step(named("Referral highlights", "ul"), {
-        title: "Highlight referrals",
-        body: "Ward bed, ED, More than one and Declined once highlight those referrals in the queue.",
-      }),
-      step(id("ward-referral-meeting"), {
-        title: "Bed meeting",
-        body: "Opens the bed meeting agenda at its referrals, the ones to talk through at the meeting.",
       }),
       step([id("ward-referral-runway"), id("ward-referral-phone-axis")], {
         title: "Since referral",
@@ -552,7 +546,7 @@ const AROUND: readonly Around[] = [
     steps: [
       step([id("delays-top"), id("delays-hero")], {
         title: "Who is waiting",
-        body: "Everyone waiting in an ED, those in transit, and the long waits. The long wait figures filter the list.",
+        body: "Everyone waiting in an ED and the long waits. The long wait figure filters the list.",
       }),
       step(id("delays-next"), {
         title: "Your move",
@@ -564,7 +558,7 @@ const AROUND: readonly Around[] = [
       }),
       step(starts("delays-owner-"), {
         title: "Who the wait is on",
-        body: "Split by who can move it on next: you, the ED, the wards, transport or someone else. Press one to show only theirs.",
+        body: "Split by who can move it on next: you, the ED, the wards, transport or someone else, each with its longest wait. Press one to show only theirs.",
       }),
       // Final look (26 Nov 2026): a phone has no list head, so Filters is on a computer only.
       step(id("delays-filters"), {
@@ -928,7 +922,7 @@ const AROUND: readonly Around[] = [
       }),
       step(named("Common jobs", "ul"), {
         title: "Common jobs",
-        body: "Find a bed, Call and contacts, and Under a form or Accepted to highlight those people.",
+        body: "Find a bed, On-call, and Under a form or Accepted to highlight those people.",
       }),
       step(id("ed-index-tabs"), {
         title: "Views and services",

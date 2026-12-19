@@ -16,6 +16,7 @@ import { formatInstant } from "@/components/ward-management/ward-clock";
 import { isFreeingToday } from "@/components/ward-management/ward-releases-expected-to-free";
 import { closedBedsPastReview } from "@/components/ward-management/ward-bed-closure-review";
 import { CapacityWardTable } from "./capacity-ward-table";
+import { CapacityMapFilterFold } from "./capacity-map-filter-fold-lazy";
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { isConfirmationFresh } from "./capacity-gap-words";
 import type { NetworkWardRow } from "./capacity-derivations";
@@ -122,9 +123,22 @@ function BedMapHighlights({
 }
 
 /** R2b: Age, Bed and Gender narrow the map. One row of three small switches; Clear shows only while one is on. */
-function BedMapFilterRow({ filters, onChange }: { filters: BedMapFilters; onChange: (next: BedMapFilters) => void }) {
+function BedMapFilterRow({
+  filters,
+  onChange,
+  className,
+}: {
+  filters: BedMapFilters;
+  onChange: (next: BedMapFilters) => void;
+  className?: string;
+}) {
   return (
-    <div className={styles.mapFilters} role="group" aria-label="Filter wards" data-testid="capacity-map-filters">
+    <div
+      className={className ? `${styles.mapFilters} ${className}` : styles.mapFilters}
+      role="group"
+      aria-label="Filter wards"
+      data-testid="capacity-map-filters"
+    >
       <div className={styles.mapFilter}>
         <span className={styles.mapFilterLabel}>Age</span>
         <Segmented
@@ -273,7 +287,22 @@ export function BedMapCards({
             onHighlight={onHighlight}
           />
         ) : null}
-        <BedMapFilterRow filters={filters} onChange={setFilters} />
+        {isPhone ? (
+          // Item 104 (Josh, 19 Dec 2026, built from mock-up 104): on a phone Age, Bed and Gender fold into
+          // one Filter sheet, as on Movements, so the map starts one row down; Has ready stays a chip on
+          // the row. D-359 and D-360 keep the desktop line, which this leaves alone.
+          <CapacityMapFilterFold
+            count={[filters.age, filters.bed, filters.gender].filter((value) => value !== "any").length}
+            title="Filter wards"
+            description="Age, bed and gender narrow the map."
+            className={styles.mapFilterFold}
+            data-testid="capacity-map-filter-fold"
+          >
+            <BedMapFilterRow filters={filters} onChange={setFilters} className={styles.mapFiltersInSheet} />
+          </CapacityMapFilterFold>
+        ) : (
+          <BedMapFilterRow filters={filters} onChange={setFilters} />
+        )}
       </div>
       {/* The key sits at the top of the map, not the foot (wave 4, notes item 5). */}
       <div className={styles.mapKeyRow}>

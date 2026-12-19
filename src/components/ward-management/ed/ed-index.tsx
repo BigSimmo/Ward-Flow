@@ -353,7 +353,7 @@ export function EdIndex({
         },
         {
           id: "contacts",
-          label: "Call and contacts",
+          label: "On-call",
           icon: <Phone size={16} strokeWidth={1.75} aria-hidden="true" />,
           onClick: () => requestToolsTool("contacts", focused()),
           testId: "ed-index-contacts",

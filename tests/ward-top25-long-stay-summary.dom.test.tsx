@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { LongStaySummary } from "@/components/ward-management/handover/long-stay-summary";
+import { stayEscalationHandler } from "@/components/ward-management/handover/handover-stay-escalation";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import { seedWardFlowState, wardFlowReducer } from "@/components/ward-management/ward-flow-reducer";
@@ -91,6 +92,30 @@ describe("Top 25 item 20: long stay and delayed discharge summary", () => {
 });
 
 describe("22d: one tap records a delayed discharge escalated to a role", () => {
+  it("offers the standard Undo toast for the person (item 93)", () => {
+    const steps: {
+      event: WardFlowEvent;
+      step: { success: string; who?: string; undo?: (at: number) => WardFlowEvent };
+    }[] = [];
+    const handler = stayEscalationHandler((event, step) => steps.push({ event, step }), "ward", now)!;
+    handler(waiting, "executive", "Person");
+    expect(steps[0]!.event).toMatchObject({
+      type: "MARK_STAY_ESCALATED",
+      admissionId: "ADM-WAIT",
+      escalatedTo: "executive",
+    });
+    expect(steps[0]!.step).toMatchObject({ success: "Recorded: escalated to executive", who: "Person" });
+    expect(steps[0]!.step.undo!(now + 1)).toEqual({
+      type: "UNDO_BED_STEP",
+      role: "ward",
+      now: now + 1,
+      admissionId: "ADM-WAIT",
+      stayStep: "stay-escalation",
+      actingUnitId: waiting.unitId,
+    });
+    expect(stayEscalationHandler(() => undefined, "ed", now)).toBeUndefined();
+  });
+
   it("offers three roles, and a tap hands back the stay and the role", () => {
     const taps: string[] = [];
     render(
@@ -100,11 +125,11 @@ describe("22d: one tap records a delayed discharge escalated to a role", () => {
         now={now}
         nameFor={() => "Person"}
         wardFor={() => "Test ward"}
-        onEscalate={(admission, to) => taps.push(`${admission.id}:${to}`)}
+        onEscalate={(admission, to, who) => taps.push(`${admission.id}:${to}:${who}`)}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Bed manager" }));
-    expect(taps).toEqual(["ADM-WAIT:bed_manager"]);
+    expect(taps).toEqual(["ADM-WAIT:bed_manager:Person"]);
     expect(screen.getAllByRole("button")).toHaveLength(3);
   });
 

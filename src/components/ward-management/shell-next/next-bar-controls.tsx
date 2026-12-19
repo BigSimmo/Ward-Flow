@@ -45,6 +45,7 @@ import {
   SERVICE_SWATCH_KEY,
   type WardBarPopoverId,
 } from "@/components/ward-management/shell/ward-bar-model";
+import { bellCountTitle } from "@/components/ward-management/ward-alerts-figures";
 import styles from "@/components/ward-management/shell/ward-bar.module.css";
 import polish from "@/components/ward-management/shell-next/next-bar.module.css";
 
@@ -370,6 +371,7 @@ export function WardBarDrawerTriggers({
   isPhone,
   onAlertsScreen,
   tasksActiveCount,
+  tasksActNowCount,
 }: {
   activityTriggerRef: RefObject<HTMLButtonElement | null>;
   tasksTriggerRef: RefObject<HTMLButtonElement | null>;
@@ -383,6 +385,8 @@ export function WardBarDrawerTriggers({
   isPhone: boolean;
   onAlertsScreen: boolean;
   tasksActiveCount: number;
+  /** Item 85: the act-now part of the bell's count, for its hover title. */
+  tasksActNowCount?: number;
 }) {
   // Opted out of the React Compiler, like the component above.
   "use no memo";
@@ -415,6 +419,7 @@ export function WardBarDrawerTriggers({
         className={styles.drawerTrigger}
         data-bar-mode="tasks"
         data-testid="ward-bar-tasks-trigger"
+        title={bellCountTitle(tasksActiveCount, tasksActNowCount)}
         aria-haspopup={directToScreen ? undefined : "dialog"}
         aria-expanded={directToScreen ? undefined : openPanel === "tasks"}
         aria-controls={!directToScreen && openPanel === "tasks" ? "ward-bar-tasks-drawer" : undefined}

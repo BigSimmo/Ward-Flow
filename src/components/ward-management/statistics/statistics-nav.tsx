@@ -309,27 +309,33 @@ function StatisticsFolderTabs({
   const held = statisticsHeldToOwnPlace(useEffectiveWardAccess());
   // A unit's own page and the old index addresses belong to Network now (its Browse card).
   const value = shown.some((item) => item.id === activeSection) ? activeSection : "hub";
+  // Item 104 (Josh, 19 Dec 2026, built from mock-up 104): one selector row before the data. The scope
+  // picker and Share sit in the tab row's end slot, so the first card starts straight under the tabs.
   return (
-    <>
-      <FolderTabs label="BedChart statistics sections" value={value} testId={testId}>
-        <Segmented<StatisticsNavSection>
-          className={folderTabClasses.switch}
-          label="Statistics sections"
-          size="md"
-          value={value}
-          items={shown.map((item) => ({ id: item.id, label: item.label, count: item.count, href: item.href }))}
-        />
-      </FolderTabs>
-      {/* Review fix (5 Dec 2026): the scope picker and Share sit on their own row under the tabs, so the
-          tab row stays one even strip at every width. */}
-      <div className={styles.scopeRow} data-testid="ward-statistics-scope-row">
-        {held ? null : (
-          <Suspense fallback={null}>
-            <StatisticsScopePicker />
-          </Suspense>
-        )}
-        <StatisticsShareMenu />
-      </div>
-    </>
+    <FolderTabs
+      label="BedChart statistics sections"
+      value={value}
+      testId={testId}
+      more={
+        <div className={styles.scopeInTabs}>
+          <div className={styles.scopeRow} data-testid="ward-statistics-scope-row">
+            {held ? null : (
+              <Suspense fallback={null}>
+                <StatisticsScopePicker />
+              </Suspense>
+            )}
+            <StatisticsShareMenu />
+          </div>
+        </div>
+      }
+    >
+      <Segmented<StatisticsNavSection>
+        className={folderTabClasses.switch}
+        label="Statistics sections"
+        size="md"
+        value={value}
+        items={shown.map((item) => ({ id: item.id, label: item.label, count: item.count, href: item.href }))}
+      />
+    </FolderTabs>
   );
 }

@@ -3596,3 +3596,32 @@ button.railFoot {
   white-space: normal;
   text-align: end;
 }
+
+/* Item 104 (Josh, 19 Dec 2026, phone): Has ready and the Filter button share one row; the switches
+   stack in the Filter sheet, each with its label above it. */
+.mapFilterFold {
+  margin-inline-start: auto;
+}
+/* The disabled Filter button that holds the sheet's place while it loads: the same box as the
+   kit's fold button (phone-fold.module.css .foldButton), so the row does not move when it arrives. */
+.mapFilterFoldWaiting {
+  flex: none;
+  min-height: var(--spacing-tap, 3rem);
+  white-space: nowrap;
+}
+@media (max-width: 46.4375rem) {
+  .mapFilterFoldWaiting {
+    height: 40px;
+    min-height: 40px;
+  }
+}
+.mapFiltersInSheet.mapFiltersInSheet {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--wf-s-4);
+}
+.mapFiltersInSheet .mapFilter {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--wf-s-2);
+}

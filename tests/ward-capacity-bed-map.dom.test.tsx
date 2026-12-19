@@ -336,6 +336,14 @@ describe("bed map filters (R2b)", () => {
     }));
     renderScreen();
     expect(within(screen.getByTestId("capacity-tabs")).getByRole("radio", { name: /^Wards/ })).toBeChecked();
-    expect(screen.getByTestId("capacity-map-filters")).toBeTruthy();
+    // Item 104 (Josh, 19 Dec 2026): on a phone Age, Bed and Gender fold into one Filter sheet, so the
+    // row before the map is the Filter button (beside Has ready), and the switches open from it.
+    expect(screen.queryByTestId("capacity-map-filters")).toBeNull();
+    const fold = screen.getByTestId("capacity-map-filter-fold");
+    expect(fold).toHaveTextContent(/^Filter$/u);
+    fireEvent.click(fold);
+    const filters = screen.getByTestId("capacity-map-filters");
+    fireEvent.click(within(filters).getByRole("radio", { name: "Youth" }));
+    expect(screen.getByTestId("capacity-map-filter-fold")).toHaveAttribute("data-on", "true");
   });
 });

@@ -231,3 +231,33 @@
     flex: 1 1 10rem;
   }
 }
+
+/* Item 104 (Josh, 19 Dec 2026): the scope picker and Share at the end of the tab row, centred on the
+   tabs, so the first card starts straight under them. */
+.scopeInTabs {
+  display: flex;
+  align-items: center;
+  /* The folder tab row's own height (folder-tabs.module.css). */
+  min-height: 46px;
+  padding-block: var(--wf-s-1);
+}
+.scopeInTabs .scopeRow {
+  justify-content: flex-end;
+}
+
+/* Phone: the picker takes the row's free width beside Share, so it sits balanced under the tabs. */
+@media (max-width: 600px) {
+  .scopeInTabs {
+    width: 100%;
+    box-sizing: border-box;
+    padding-inline: var(--wf-s-3);
+  }
+  .scopeInTabs .scopeRow {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .scopeInTabs .scopePicker {
+    flex: 1 1 auto;
+    max-width: none;
+  }
+}

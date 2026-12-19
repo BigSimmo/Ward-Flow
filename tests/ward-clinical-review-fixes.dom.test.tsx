@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom/vitest";
+import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
 import { readFileSync } from "node:fs";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -110,9 +111,9 @@ describe("R4: the officer's forms cell says rule not signed", () => {
 });
 
 describe("R5: a wait past 24 hours is neutral on the Delays board (D-194 item 3)", () => {
-  // The owner tile's stylesheet colour for data-band 3 is in ward-clinical-source-guards.test.ts.
+  // The chips' Longest line colour is checked in ward-clinical-source-guards.test.ts.
   it.each([
-    ["the desk's owner tiles", false],
+    ["the desk's whose-move chips", false],
     ["the phone's Whose move band", true],
   ])("draws no longest wait in danger red on %s, with a wait past 24 hours on the board", (_where, phone) => {
     const seed = seedWardFlowState();
@@ -130,28 +131,21 @@ describe("R5: a wait past 24 hours is neutral on the Delays board (D-194 item 3)
         <DelaysScreen />
       </WardFlowProvider>,
     );
-    const tiles = phone ? [screen.getByTestId("delays-whose-move")] : screen.getAllByTestId(/^delays-owner-/u);
-    expect(tiles.length).toBeGreaterThan(0);
-    for (const tile of tiles)
-      expect(tile.querySelectorAll('[data-tone="danger"]'), tile.textContent ?? "").toHaveLength(0);
-    // On the desk the past-24-hours tile is marked band 3; its colour is the stylesheet's (source guards).
-    // V3-38: the tile whose longest wait the hero banner already names does not repeat it, so the
-    // past-24-hours wait is marked on a tile, or it is the one the banner names.
-    // Every owner with a wait past 24 hours is checked, so one marked tile cannot hide an unmarked one.
-    if (!phone) {
-      const bannerNamesYours = /^Longest on your move \d+ d /u.test(
-        screen.getByTestId("hero-next-answer").textContent ?? "",
-      );
-      const owners = new Set(rows.filter((row) => row.waited >= OVER_24H).map((row) => row.owner));
-      expect(owners.size).toBeGreaterThan(0);
-      for (const owner of owners) {
-        const tile = screen.getByTestId(`delays-owner-${owner}`);
-        if (owner === "yours" && bannerNamesYours) {
-          expect(tile.querySelector("[data-band]"), owner).toBeNull();
-          continue;
-        }
-        expect(tile.querySelector('[data-band="3"]'), owner).not.toBeNull();
-      }
+    if (phone) {
+      const band = screen.getByTestId("delays-whose-move");
+      expect(band.querySelectorAll('[data-tone="danger"]'), band.textContent ?? "").toHaveLength(0);
+      return;
+    }
+    // Item 76 (19 Dec 2026): on the desk the owner tiles are chips. A chip's red glyph is its act-now
+    // fact (a form due), never a wait; each owner with a wait past 24 hours shows it on a quiet
+    // "Longest" line that carries no tone or band.
+    const owners = new Set(rows.filter((row) => row.waited >= OVER_24H).map((row) => row.owner));
+    expect(owners.size).toBeGreaterThan(0);
+    for (const owner of owners) {
+      const chip = screen.getByTestId(`delays-owner-${owner}`);
+      expect(chip).toHaveTextContent(/Longest \d+ d /u);
+      const longest = [...chip.querySelectorAll("span")].find((span) => /^Longest /u.test(span.textContent ?? ""))!;
+      expect(longest.querySelector("[data-tone], [data-band]"), owner).toBeNull();
     }
   });
 
@@ -162,7 +156,9 @@ describe("R5: a wait past 24 hours is neutral on the Delays board (D-194 item 3)
       NOW_ANCHOR,
     );
     // One synthetic row an hour short of 24 hours, so a 24 hour crossing is on the strip.
-    const nearly = { ...rows[0]!, waited: OVER_24H - 60, dueIn: undefined };
+    // Item 76: someone still waiting in an ED, as only they pass 24 hours in ED.
+    const inEd = rows.find((row) => isWaitingInEd(row.movement))!;
+    const nearly = { ...inEd, waited: OVER_24H - 60, dueIn: undefined };
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <NextCrossings rows={[nearly]} now={NOW_ANCHOR} selectedId={null} onPick={() => {}} />

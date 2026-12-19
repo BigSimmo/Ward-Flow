@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     // H-0882 (26 Oct 2026): the page had no main landmark, so the skip link went nowhere.
-    // Gate r10 F7: the page ground is the one canvas (item 88), so dark is #0d141b, not grey.
+    // Gate r10 F7: the page ground is the one canvas (item 88), so dark is #080d12, not grey.
     <main
       id="main-content"
       className="flex min-h-screen flex-col items-center justify-center bg-[color:var(--wf-canvas,var(--surface-lux))] px-4 font-sans text-[color:var(--text)]"

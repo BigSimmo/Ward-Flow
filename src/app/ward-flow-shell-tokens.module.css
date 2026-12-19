@@ -244,20 +244,20 @@
 @media (prefers-color-scheme: dark) {
   :global(:root:not([data-theme="light"])) .wardShellTokens {
     color-scheme: dark;
-    --ground-hi: #14181d;
+    --ground-hi: #0b1117;
     /* Audit four #88 (28 Nov 2026): one dark page ground on every page, the canvas colour. */
     --ground: var(--wf-canvas, #0d141b);
-    --ground-2: #0c0f12;
+    --ground-2: #06090d;
 
-    --surface: #171b21;
-    --surface-2: #1b2026;
-    --sunk: #13171c;
+    --surface: #182430;
+    --surface-2: #1d2a37;
+    --sunk: #0f1820;
 
     --ink: #e8ecf1;
     --ink-soft: #b2bac5;
-    --muted: #8a929d;
+    --muted: #9aa5b1;
 
-    --line: rgba(255, 255, 255, 0.09);
+    --line: rgba(255, 255, 255, 0.12);
     --line-strong: rgba(255, 255, 255, 0.21);
 
     --accent: #a7bcd2;
@@ -341,19 +341,19 @@
  * on. */
 :global([data-theme="dark"]) .wardShellTokens {
   color-scheme: dark;
-  --ground-hi: #14181d;
+  --ground-hi: #0b1117;
   --ground: var(--wf-canvas, #0d141b);
-  --ground-2: #0c0f12;
+  --ground-2: #06090d;
 
-  --surface: #171b21;
-  --surface-2: #1b2026;
-  --sunk: #13171c;
+  --surface: #182430;
+  --surface-2: #1d2a37;
+  --sunk: #0f1820;
 
   --ink: #e8ecf1;
   --ink-soft: #b2bac5;
-  --muted: #8a929d;
+  --muted: #9aa5b1;
 
-  --line: rgba(255, 255, 255, 0.09);
+  --line: rgba(255, 255, 255, 0.12);
   --line-strong: rgba(255, 255, 255, 0.21);
 
   --accent: #a7bcd2;

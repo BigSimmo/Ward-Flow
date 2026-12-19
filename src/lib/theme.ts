@@ -26,7 +26,7 @@ export const APP_THEME_COLORS = {
    APP_THEME_COLORS.light. Re-check both whenever --wf-hero-1 moves. */
 export const APP_CHROME_COLORS = {
   light: "#22384d",
-  dark: "#22374d",
+  dark: "#17283a",
 } as const satisfies Record<ResolvedTheme, string>;
 
 /** localStorage key for an explicit light/dark pin. */

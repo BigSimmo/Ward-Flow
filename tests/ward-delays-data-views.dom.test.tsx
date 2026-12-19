@@ -467,7 +467,9 @@ describe("the Delays board's data views", () => {
         <DelaysScreen movements={short} />
       </WardFlowProvider>,
     );
-    for (const id of ["delays-stat-over8", "delays-stat-over24"]) {
+    // Item 76 (Josh, 19 Dec 2026): the hero's over 24h figure went; its group heading counts it.
+    expect(screen.queryByTestId("delays-stat-over24")).toBeNull();
+    for (const id of ["delays-stat-over8"]) {
       expect(screen.getByTestId(id).tagName, `${id} is a button at zero`).not.toBe("BUTTON");
     }
   });

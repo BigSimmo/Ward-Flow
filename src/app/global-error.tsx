@@ -79,7 +79,7 @@ export default function GlobalError({ error, retry }: { error: Error & { digest?
 const GLOBAL_ERROR_CSS = `
 .ge-body{--bg:#e8ecf0;--card:#fdfdfe;--line:rgba(22,30,40,.15);--ink:#161a20;--ink2:#414953;--ink3:#5b646f;--tile:rgba(79,115,152,.14);--tileInk:#4f7398;--p1:#2f6aa3;--p2:#234f7a;--onp:#fff;--focus:#245a8c;--well:rgba(22,30,40,.05);
 margin:0;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:1rem;box-sizing:border-box;color-scheme:light dark;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-@media (prefers-color-scheme:dark){.ge-body{--bg:#0d141b;--card:#141d26;--line:rgba(255,255,255,.13);--ink:#e9eef3;--ink2:#bcc8d4;--ink3:#93a4b5;--tile:rgba(127,163,200,.16);--tileInk:#7fa3c8;--p1:#3a72a8;--p2:#2c5c8c;--focus:#8cbcf0;--well:rgba(255,255,255,.05)}}
+@media (prefers-color-scheme:dark){.ge-body{--bg:#080d12;--card:#182430;--line:rgba(255,255,255,.13);--ink:#e9eef3;--ink2:#bcc8d4;--ink3:#93a4b5;--tile:rgba(127,163,200,.16);--tileInk:#7fa3c8;--p1:#3a72a8;--p2:#2c5c8c;--focus:#8cbcf0;--well:rgba(255,255,255,.05)}}
 .ge-card{width:100%;max-width:28rem;box-sizing:border-box;border:1px solid var(--line);border-radius:1rem;background:var(--card);padding:1.5rem;text-align:center;box-shadow:0 10px 30px rgba(10,20,30,.12)}
 .ge-icon{display:flex;align-items:center;justify-content:center;width:48px;height:48px;margin:0 auto;border-radius:50%;background:var(--tile);color:var(--tileInk)}
 .ge-title{margin:1rem 0 0;font-size:1.125rem;line-height:1.5rem;font-weight:600;letter-spacing:-.01em;outline:none}

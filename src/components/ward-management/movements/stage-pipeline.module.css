@@ -25,12 +25,6 @@
   font: 600 var(--wf-fs-14) / var(--wf-lh-14) var(--wf-font);
 }
 
-.summary {
-  color: var(--wf-ink-3);
-  font-size: var(--wf-fs-13);
-  font-weight: 500;
-}
-
 .aside {
   display: flex;
   flex-wrap: wrap;
@@ -172,15 +166,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.share {
-  min-width: 3ch;
-  color: var(--wf-ink-3);
-  font-size: var(--wf-fs-12);
-  font-weight: 500;
-  line-height: 20px;
-  text-align: end;
-}
-
 .stageBar.stageBar {
   width: 100%;
   height: 6px;
@@ -283,11 +268,6 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 0 var(--wf-s-1);
     font-size: var(--wf-fs-12);
-  }
-
-  .share {
-    grid-column: 3;
-    line-height: 16px;
   }
 
   .foot {

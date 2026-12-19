@@ -96,7 +96,7 @@ export const BRAND_ON_DARK: BrandColors = { pillow: "#8cbcf0", bed: "#e9eef3" };
 export const BRAND_MONOCHROME: BrandColors = { pillow: "#ffffff", bed: "#ffffff" };
 
 /** App-icon field: --wf-hero-1 (light) and --wf-surface (dark). */
-export const BRAND_FIELD = { light: "#22384d", dark: "#141d26" } as const;
+export const BRAND_FIELD = { light: "#22384d", dark: "#182430" } as const;
 
 /** 512-unit square app-icon tile with a 3/16 corner radius, as before. */
 export const BRAND_TILE = { size: 512, rx: 96 } as const;

@@ -13,9 +13,9 @@ Every patient moving to a bed, by stage, from referral to arrival.
 5. Stages. How many are at each stage, from Referred to on the way, with the longest wait in each.
 6. All and Resolved today. All shows the open movements and today's resolved ones. Resolved today shows only those closed since midnight.
 7. The timeline. What is coming up for each receiving ward. Graph on the list head shows it above the list; Table hides it.
-8. Transport right now. Each transport leg on the go, grouped by stage, such as Collected and Accepted.
+8. Shape of the day. Where the open movements wait, by stage, transport and wait, and what resolved today.
 9. Find a movement. Type a name, UMRN or ED. Sort beside it sets how the list is sorted.
-10. Open a movement. Movements are listed by stage. Open one to see its bed, transport and legal form in one place.
+10. Open a movement. Movements are listed by stage. A transport leg's next step, such as Mark en route, is on its row. Open one to see its bed, transport and legal form in one place.
 11. Share. Print list for a meeting, or Export list as a spreadsheet.
 
 ## On a phone
