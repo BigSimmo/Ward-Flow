@@ -4204,4 +4204,14 @@ The next free number is D-491.
 - **Why:** each was the recommendation on its card, and Josh accepted all of them in one answer.
 - **Boundary:** this supersedes D-490's boundary line on item 126's hours and on items 111 to 126 being held. Synthetic data only; no app line suggests, ranks or rates.
 
-The next free number is D-492.
+## D-492. "Yes, keep out-of-area words" on the 24-hour interim plan (19 December 2026)
+
+- **Date:** 19 December 2026, 10:29 am AWST (02:29 UTC), decision card "127: approve the interim plan step for the 24-hour mark?", answer "Yes, keep out-of-area words". **Decided by:** Josh.
+- **Decision:** item 127 is approved and built in PR #1849. The ED long-wait step that starts at 24 hours (Step 3) records an interim plan. Its long prompt reads exactly "Record an interim plan and consider an out-of-area bed"; the short row form is "Interim plan". The old words about the bed meeting are gone.
+  1. Owner list (pick one): ED consultant, ED psychiatry registrar, Mental health liaison nurse, Bed coordinator.
+  2. Row link: "Record plan", then "Change plan" once recorded. Sheet title "Interim plan"; button "Interim plan in place" (off until an owner is picked); confirmation "Recorded: interim plan in place."
+  3. Recorded line on the row: "Interim plan in place" then "owner, time" (for example "Mental health liaison nurse, 9:40 am").
+- **Why:** a plan for anyone waiting over 24 hours lands where the old prompt did, and Josh chose to keep the out-of-area words in the prompt.
+- **Boundary:** no fifth prompt. Steps 1, 2 and 4 and all hours are unchanged. The app suggests no owner, ranks nothing and pre-ticks nothing (D-71). Synthetic data only. The change touches the journey-reviewed command schema; stamps are refreshed under D-490.
+
+The next free number is D-493.

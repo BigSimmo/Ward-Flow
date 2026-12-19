@@ -4206,15 +4206,16 @@
     "model": {
       "subject": "One open movement waiting at an ED wait step (D-108)",
       "before": "escalationCalls without a call for the step, or with an earlier one",
-      "after": "escalationCalls holds the latest call for the step: step, roleCalled, outcome, at = now, by = role",
+      "after": "escalationCalls holds the latest call for the step: step, roleCalled, outcome, at = now, by = role; at step 3 it may instead record an interim plan (planOwner from INTERIM_PLAN_OWNERS, item 127, D-492)",
       "payload": [
-        "movementId; step 1 to 4; roleCalled from ESCALATION_CONTACT_ROLES; outcome from ESCALATION_CALL_OUTCOMES",
+        "movementId; step 1 to 4; roleCalled from ESCALATION_CONTACT_ROLES; outcome from ESCALATION_CALL_OUTCOMES; optional planOwner (step 3 only)",
         "role and now"
       ],
       "scope": "ED or coordinator (EVENT_ROLE); shared command scope checks the movement.",
       "guards": [
         "Finite time; step 1 to 4; roleCalled must be the step's role (ESCALATION_STEP_ROLE)",
         "Outcome from the fixed list only; no typed text",
+        "planOwner only at step 3 and only from the fixed list of four owners",
         "Movement must exist, not be closed and be an ED wait (isEdOriginJourney)",
         "The step must have been reached by now, timed as the ED board row times it; an earlier step stays recordable"
       ],
@@ -4225,8 +4226,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/escalation/escalation-calls.ts",
-          "line": 94,
-          "sha256": "13975e30204b668b1d2b3b891095f9eddbcf43fbf9a9c0aa30231420f5ac3c58"
+          "line": 108,
+          "sha256": "9a35311ea6ae1d8fad6a7c7f99cec0146854561e36e5fafb560e3f04e691ad30"
         },
         {
           "path": "src/components/ward-management/ward-flow-review-ready-events.ts",

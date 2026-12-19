@@ -56,7 +56,7 @@ function stepActionDone(step: EdWaitStep["step"], journey: EdJourneyState | unde
 const ED_WAIT_NEXT_STEPS: Readonly<Record<EdWaitStep["step"], string>> = {
   1: "Ask wards with a free bed",
   2: "Call the site bed manager",
-  3: "Record an interim plan",
+  3: "Record an interim plan and consider an out-of-area bed",
   4: "Tell the executive on call",
 };
 

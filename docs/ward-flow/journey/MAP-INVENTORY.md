@@ -1750,19 +1750,20 @@ Source-contract SHA256: e7149d7a35727a9e1d2302027c02b125154d58720dc055b4898b655e
   Event/dispatch reference: src/components/ward-management/ward-flow-review-ready-events.ts:58
   Subject: One open movement waiting at an ED wait step (D-108)
   Before: escalationCalls without a call for the step, or with an earlier one
-  After: escalationCalls holds the latest call for the step: step, roleCalled, outcome, at = now, by = role
+  After: escalationCalls holds the latest call for the step: step, roleCalled, outcome, at = now, by = role; at step 3 it may instead record an interim plan (planOwner from INTERIM_PLAN_OWNERS, item 127, D-492)
   Scope: ED or coordinator (EVENT_ROLE); shared command scope checks the movement.
-  payload: movementId; step 1 to 4; roleCalled from ESCALATION_CONTACT_ROLES; outcome from ESCALATION_CALL_OUTCOMES
+  payload: movementId; step 1 to 4; roleCalled from ESCALATION_CONTACT_ROLES; outcome from ESCALATION_CALL_OUTCOMES; optional planOwner (step 3 only)
   payload: role and now
   guards: Finite time; step 1 to 4; roleCalled must be the step's role (ESCALATION_STEP_ROLE)
   guards: Outcome from the fixed list only; no typed text
+  guards: planOwner only at step 3 and only from the fixed list of four owners
   guards: Movement must exist, not be closed and be an ED wait (isEdOriginJourney)
   guards: The step must have been reached by now, timed as the ED board row times it; an earlier step stays recordable
   effects: Replaces the step's latest call on the movement; earlier calls are not kept on the record
   effects: Does not change the step, its hours, the queue order (D-71), beds or any patient stage
   tests: tests/ward-escalation-calls.test.ts
   tests: tests/ward-event-permissions.test.ts
-  Reviewed source: src/components/ward-management/escalation/escalation-calls.ts:94; SHA256 13975e30204b668b1d2b3b891095f9eddbcf43fbf9a9c0aa30231420f5ac3c58
+  Reviewed source: src/components/ward-management/escalation/escalation-calls.ts:108; SHA256 9a35311ea6ae1d8fad6a7c7f99cec0146854561e36e5fafb560e3f04e691ad30
   Reviewed source: src/components/ward-management/ward-flow-review-ready-events.ts:58; SHA256 5cca0ed3af64cbb191c326720a629279f0faaaebecee685b026910c203e2668d
   Reviewed source: src/components/ward-management/ward-flow-reducer.ts:2201; SHA256 6e2cf5289db70a5036354bd7879315881e5eb102845259012c1b6e53e25b6dd4
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:590; SHA256 e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06
