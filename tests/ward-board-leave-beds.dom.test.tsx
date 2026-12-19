@@ -288,7 +288,7 @@ it("labels a real local arrival refusal explicitly and announces it once", () =>
   fireEvent.click(screen.getByRole("button", { name: "Patient arrived" }));
   // Audit four #45: the board's arrival goes through the one wristband check, as on every desk.
   fireEvent.click(
-    within(screen.getByTestId("ward-board-arrival-identity")).getByRole("button", { name: "Record arrival" }),
+    within(screen.getByTestId("ward-board-arrival-identity")).getByRole("button", { name: "Record check-in" }),
   );
   const refusal = readProviderProbe()?.rejections.at(-1);
   expect(refusal?.attempted).toBe("PATIENT_ARRIVED");

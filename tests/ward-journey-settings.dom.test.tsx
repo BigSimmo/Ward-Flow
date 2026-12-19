@@ -65,7 +65,7 @@ function renderSettings(extra?: ReactNode) {
 // Settings by role (Josh, 3 Nov 2026, ST1): on the demo site, reset and About sit open in Demo tools,
 // a plain section with no fold to open.
 const demoTools = () => screen.getByTestId("ward-settings-demo-tools");
-const edit = () => fireEvent.keyDown(screen.getByRole("spinbutton", { name: "ED access target" }), { key: "Home" });
+const edit = () => fireEvent.keyDown(screen.getByRole("spinbutton", { name: "ED wait target" }), { key: "Home" });
 // Save opens a review first (Settings round 3); its own Save change button saves.
 const save = () => {
   fireEvent.click(screen.getByRole("button", { name: /^Save \d+ change/ }));
@@ -129,7 +129,7 @@ describe("settings audited journey recovery", () => {
     save();
     expect(flow.configuration.edAccessTargetMinutes).toBe(960);
     expect(screen.getByTestId("ward-settings-configuration-refused")).toBeVisible();
-    expect(screen.getByRole("spinbutton", { name: "ED access target" })).toHaveAttribute("aria-valuenow", "720");
+    expect(screen.getByRole("spinbutton", { name: "ED wait target" })).toHaveAttribute("aria-valuenow", "720");
     expect(screen.queryByText(/saved and recorded\./)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
     edit();

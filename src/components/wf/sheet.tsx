@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Suspense,
   useEffect,
   useCallback,
   useId,
@@ -11,11 +12,14 @@ import {
   type RefObject,
   type UIEventHandler,
 } from "react";
-import { X } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
+import { Button } from "./button";
 import { OverlayPortal } from "./overlay-root";
 import { cn } from "@/components/ui-primitives";
 import styles from "./sheet.module.css";
-import { handleModalKeyDown, openingFocusTarget } from "./use-modal-focus";
+import { handleModalKeyDown, openingFocusTarget, redrawnOpener } from "./use-modal-focus";
+import { rememberOpener } from "./focus-opener";
+import { fieldFocusResolver, useTypedInput } from "./sheet-fields";
 import { swallowClickAfterPress, useSwallowRepeatClickAfterClose } from "./swallow-click";
 import { useCloseOnBack } from "./sheet-history";
 /** Re-exported for the shell's own popovers: they reach it through this approved, already-loaded leaf (ward-flow-seam). */
@@ -90,6 +94,14 @@ type SheetBaseProps = {
   /** Side placement is opt-in so existing dialogs keep their centred layout. */
   placement?: "default" | "left" | "right" | "responsive-right";
   mobilePlacement?: "bottom" | "top" | "fullscreen";
+  /**
+   * Item 182 (mock-up): at phone width (under 40rem) a sheet that would reach near full height opens
+   * as a full-screen page: no grip, no blurred sliver of the page above, a Back bar before the
+   * content (when the sheet has no title header of its own). From 40rem up it is unchanged.
+   */
+  mobilePage?: boolean;
+  /** The title shown beside Back in the page bar (a short label such as "Placement"). */
+  mobilePageTitle?: ReactNode;
   mobileSize?: SheetMobileSize;
   /** Uses the phone bottom-sheet layout through the 48rem phone breakpoint. */
   mobileBreakpoint?: "default" | "phone";
@@ -161,6 +173,8 @@ export function Sheet({
   footerVariant,
   placement = "default",
   mobilePlacement = "bottom",
+  mobilePage = false,
+  mobilePageTitle,
   mobileSize = "content",
   mobileBreakpoint = "default",
   mobileHeaderSafeArea,
@@ -206,6 +220,7 @@ export function Sheet({
   // NAV-1: the phone or browser Back closes the sheet first. The sheet's own controls close through
   // `closeByUser`, which also steps Back over the sheet's history entry.
   const closeByUser = useCloseOnBack(open, onClose);
+  const hasTypedInput = useTypedInput(panelRef, open);
 
   useEffect(() => {
     unmountingRef.current = false;
@@ -267,6 +282,10 @@ export function Sheet({
     if (!open) return;
 
     const previousActiveElement = overlayOpener();
+    // Item 168: the opener's redrawn copy is found again by its test id, whichever way the sheet closes.
+    const openerIdentity = rememberOpener(previousActiveElement);
+    // Item 149: on a desktop a form sheet opens in its first empty box, before the close button.
+    const emptyField = fieldFocusResolver(() => panelRef.current);
     const restoreTimers = restoreTimersRef.current;
     // A close-then-reopen inside one frame leaves this instance's own restore
     // scheduled; left pending it pulls focus back to the opener mid-open.
@@ -294,6 +313,7 @@ export function Sheet({
           panelRef.current,
           initialFocusRef?.current ??
             panelRef.current?.querySelector<HTMLElement>(SHEET_AUTOFOCUS_SELECTOR) ??
+            emptyField() ??
             usableCloseButton(closeRef.current),
         ) ?? panelRef.current,
     });
@@ -321,9 +341,12 @@ export function Sheet({
       // item in a menu that has closed), so each is tried in turn, and when none takes it focus goes
       // to the shell's own fallback (the phone Menu button), as Tools already did, never the body.
       const restoreCandidates = () =>
-        [resolveReturnFocusTarget?.() ?? null, resolveReturnFocusRefTarget(), previousActiveElement].filter(
-          (target): target is HTMLElement => Boolean(target?.isConnected),
-        );
+        [
+          resolveReturnFocusTarget?.() ?? null,
+          resolveReturnFocusRefTarget(),
+          previousActiveElement,
+          redrawnOpener(openerIdentity),
+        ].filter((target): target is HTMLElement => Boolean(target?.isConnected));
       const resolveConnectedRestoreTarget = () => restoreCandidates()[0] ?? null;
       // The first try leaves the shell's fallback out: a target can refuse focus for a frame while
       // the page restyles after the panel goes (the phone dock stays hidden by its open-sheet rule
@@ -446,6 +469,10 @@ export function Sheet({
       onClick={(event) => {
         if (event.target !== event.currentTarget || !backdropPointerDownRef.current) return;
         backdropPointerDownRef.current = false;
+        // A stray click does not lose what you typed (Josh, 18 Dec 2026, item 166): an exception to
+        // D-95(3). While the sheet holds typed input a click outside leaves it open; Escape, Cancel,
+        // Close and Back still close it.
+        if (hasTypedInput()) return;
         closeByUser();
       }}
     >
@@ -455,6 +482,7 @@ export function Sheet({
         data-testid={testId}
         data-mobile-header-safe-area={resolvedMobileHeaderSafeArea}
         data-sheet-placement={placement}
+        data-mobile-page={mobilePage ? "true" : undefined}
         role="dialog"
         aria-modal="true"
         tabIndex={-1}
@@ -471,11 +499,11 @@ export function Sheet({
           styles.panel,
           "transition duration-[var(--duration-moderate)] motion-reduce:transition-none sm:duration-[var(--duration-quick)]",
           placement === "left"
-            ? "h-full max-h-full max-w-[min(22rem,calc(100vw-1rem))] rounded-r-2xl border-y-0 border-l-0 pt-safe sm:max-h-dvh sm:max-w-[22rem] sm:rounded-l-none sm:rounded-r-2xl sm:pb-0"
+            ? "h-full max-h-full max-w-[min(var(--wf-sheet-sm),calc(100vw-1rem))] rounded-r-2xl border-y-0 border-l-0 pt-safe sm:max-h-dvh sm:max-w-[var(--wf-sheet-sm)] sm:rounded-l-none sm:rounded-r-2xl sm:pb-0"
             : placement === "right"
-              ? "h-full max-h-full max-w-[min(32rem,calc(100vw-1rem))] rounded-l-2xl border-y-0 border-r-0 pt-safe sm:max-h-dvh sm:max-w-[32rem] sm:rounded-l-2xl sm:rounded-r-none sm:pb-0"
+              ? "h-full max-h-full max-w-[min(var(--wf-sheet-md),calc(100vw-1rem))] rounded-l-2xl border-y-0 border-r-0 pt-safe sm:max-h-dvh sm:max-w-[var(--wf-sheet-md)] sm:rounded-l-2xl sm:rounded-r-none sm:pb-0"
               : placement === "responsive-right"
-                ? "max-h-[calc(100dvh-2rem)] rounded-t-2xl motion-safe:animate-sheet-up sm:h-full sm:max-h-full sm:max-w-[32rem] sm:rounded-l-2xl sm:rounded-r-none sm:border-y-0 sm:border-r-0 sm:pb-0 sm:motion-safe:animate-dialog-rise"
+                ? "max-h-[calc(100dvh-2rem)] rounded-t-2xl motion-safe:animate-sheet-up sm:h-full sm:max-h-full sm:max-w-[var(--wf-sheet-md)] sm:rounded-l-2xl sm:rounded-r-none sm:border-y-0 sm:border-r-0 sm:pb-0 sm:motion-safe:animate-dialog-rise"
                 : cn(
                     defaultSheetIsFullscreen
                       ? // Fullscreen panels size from the inset-0 backdrop (h-full), not
@@ -483,7 +511,7 @@ export function Sheet({
                         // collapse, which strands a dead band under the sheet.
                         "h-full max-h-full rounded-none border-0 motion-safe:animate-pop-in sm:max-w-none sm:rounded-none lg:h-auto lg:max-h-[calc(100dvh-3rem)] lg:rounded-2xl lg:border lg:pb-0 lg:motion-safe:animate-dialog-rise"
                       : cn(
-                          "sm:max-w-lg sm:rounded-2xl sm:pb-0 sm:motion-safe:animate-dialog-rise",
+                          "sm:max-w-[var(--wf-sheet-md)] sm:rounded-2xl sm:pb-0 sm:motion-safe:animate-dialog-rise",
                           defaultSheetIsTopAligned
                             ? cn(
                                 "max-h-[calc(100dvh-1.5rem)] rounded-2xl motion-safe:animate-pop-in",
@@ -511,6 +539,7 @@ export function Sheet({
             sideSheet && "hidden",
             defaultSheetIsFullscreen && "hidden",
             defaultSheetIsTopAligned && "hidden",
+            mobilePage && "hidden",
           )}
           aria-hidden
           onPointerDown={handleGripPointerDown}
@@ -520,6 +549,38 @@ export function Sheet({
         >
           <span className={cn("h-1 w-9 rounded-full", styles.grip)} />
         </div>
+        {mobilePage && !title ? (
+          <div className={styles.pageBar} data-sheet-page-bar="">
+            <Button
+              variant="ghost"
+              iconOnly
+              icon={ArrowLeft}
+              aria-label="Back"
+              className={styles.pageBack}
+              onClick={closeByUser}
+              data-testid="wf-sheet-page-back"
+            />
+            {mobilePageTitle ? (
+              <span className={styles.pageTitle} aria-hidden="true">
+                {mobilePageTitle}
+              </span>
+            ) : (
+              <span className={styles.pageTitle} />
+            )}
+            {/* The bar's X is for the eye and the thumb. Keyboard and screen reader users close with Back
+                (or the sheet's own Close), so this one is kept out of the tab order and the tree. */}
+            <button
+              type="button"
+              className={styles.pageClose}
+              onClick={closeByUser}
+              aria-hidden="true"
+              tabIndex={-1}
+              data-testid="wf-sheet-page-close"
+            >
+              <X aria-hidden="true" className="h-4 w-4" />
+            </button>
+          </div>
+        ) : null}
         {title ? (
           <div
             ref={headerRef}
@@ -593,7 +654,9 @@ export function Sheet({
             bodyClassName,
           )}
         >
-          {children}
+          {/* Item 144: a lazy part inside the sheet waits here. Without this boundary it suspended the
+              whole page, which hid it and lost the page's scroll place. */}
+          <Suspense fallback={null}>{children}</Suspense>
         </div>
         {footer ? (
           <div
@@ -601,7 +664,7 @@ export function Sheet({
             data-sheet-footer="true"
             className={cn("shrink-0 border-t p-3 sm:p-4", styles.footer, footerClassName)}
           >
-            {footer}
+            <Suspense fallback={null}>{footer}</Suspense>
           </div>
         ) : null}
       </div>

@@ -87,7 +87,7 @@ describe("the ward sets the discharge date from the bed drawer (WT-16)", () => {
     const again = screen.getByTestId("ward-drawer-discharge-date");
     expect(within(again).getByRole("button", { name: /^Tomorrow/ })).toHaveAttribute("aria-pressed", "true");
     expect(within(again).getByRole("button", { name: /^Today/ })).toHaveAttribute("aria-pressed", "false");
-    expect(within(again).getByLabelText("Expected discharge time")).toHaveValue("10:00");
+    expect(within(again).getByLabelText("Expected discharge time")).toHaveValue("10:00 am");
     // Kit rule: unavailable with a reason (aria-disabled), never a bare native disabled.
     expect(within(again).getByRole("button", { name: "Save date" })).toHaveAttribute("aria-disabled", "true");
     expect(again).toHaveTextContent("Change the day or time to save");

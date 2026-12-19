@@ -23,6 +23,12 @@ describe("overall review tidy (20 Oct 2026)", () => {
     expect(note).not.toContain("flex-shrink");
   });
 
+  /** Item 196: above the pinned bands and the phone dock, so it is seen while taps do nothing. */
+  it("draws the loading note over the dock and pinned bands, below dialogs and toasts", () => {
+    const note = block("src/app/bedchart/ward-flow-layout.module.css", ".loadingNote");
+    expect(note).toContain("z-index: var(--wf-z-overlay, 80)");
+  });
+
   /**
    * DA-24: "Which handover" squeezed its choices under their own words at 1280px with wider text
    * spacing (and slightly at 1024px without it). Each choice now keeps its width: the countdown

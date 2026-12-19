@@ -269,7 +269,7 @@ describe("the redesigned pop-ups (states the sample cannot reach)", () => {
     };
   }
 
-  it("Record contact: says why Save contact waits, and keeps the dialog's id", () => {
+  it("Record contact: says why Record waits, and keeps the dialog's id", () => {
     render(<CommunityScreenNoteModal view={noteView("contact") as never} />);
     const dialog = screen.getByRole("dialog", { name: "Record clinical contact" });
     expect(dialog).toHaveAttribute("id", "contactModal");

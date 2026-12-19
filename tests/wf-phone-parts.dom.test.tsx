@@ -440,7 +440,7 @@ describe("Phone CSS", () => {
   });
 
   it("slides the sheet up, and fades it under reduced motion", () => {
-    expect(block(".sheet")).toContain("animation: wfPhoneSheetIn var(--wf-t-sheet)");
+    expect(block(".sheet")).toContain("animation: wfPhoneSheetIn var(--wf-sheet-open)");
     const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
     expect(reduced).toMatch(/\.sheet \{\s*animation-name: wfPhoneSheetFade/);
   });

@@ -114,7 +114,7 @@ export const DESK_GUIDES: Readonly<Record<WardTourRole, DeskGuide>> = {
       },
       {
         job: "Arrivals",
-        how: "Open the patient from Coming and going. When they reach the ward, press Record arrival.",
+        how: "Open the patient from Coming and going. When they reach the ward, press Check in.",
         go: "movements",
       },
       {

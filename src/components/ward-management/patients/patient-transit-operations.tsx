@@ -93,12 +93,14 @@ import {
 } from "@/components/ward-management/referrals/find-a-ward";
 import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";
 import { ExtendHoldControl } from "@/components/ward-management/ward-extend-hold";
+import { ReleaseCancelControls } from "@/components/ward-management/ward-release-cancel-controls";
 import { useDeskActingWard } from "@/components/ward-management/ward-desk-acting-ward";
 import { calendarDateOf, type Instant } from "@/components/ward-management/ward-clock";
 import { pullHoldStatusLine, pullHoldSummary } from "@/components/ward-management/ward-bed-hold";
 import { canExtendPullAtStage } from "@/components/ward-management/ward-bed-hold-extension";
 import { historyLineWording } from "@/components/ward-management/ward-history-lines";
 import { observationEditingToken } from "@/components/ward-management/ward-flow-observation-events";
+import { holdUpWords } from "@/components/ward-management/patients/patient-hold-up-words";
 import {
   INTERMITTENT_INTERVAL_MINUTES,
   NO_INTERVAL_ERROR,
@@ -115,22 +117,6 @@ import {
  * `showMetrics={false}` on the Patient page, where the gate board status card above already states
  * the destination, bed, legal authority and transport. The strip stays for any other host.
  */
-/**
- * Audit 19 Nov 2026 (item 11): the recorded hold-up in plain words. The stored "nothing is blocking"
- * values ("None — in transit") read as jargon under the receiving ward; a typed hold-up shows as typed.
- */
-const NO_HOLD_UP_WORDS: Record<string, string> = {
-  "": "No hold-up recorded",
-  "No blocker": "No hold-up recorded",
-  "None — in transit": "No hold-up, in transit",
-  "None — handover complete": "No hold-up, handover complete",
-  "None — the movement did not proceed": "No hold-up, the movement did not proceed",
-  "None — cleared": "Hold-up cleared",
-};
-function holdUpWords(blocker: string | undefined): string {
-  const recorded = (blocker ?? "").trim();
-  return NO_HOLD_UP_WORDS[recorded] ?? recorded;
-}
 
 export function PatientTransitOperations({
   movement,
@@ -1007,6 +993,16 @@ export function PatientTransitOperations({
               showHeldUntil={false}
             />
           )}
+          {open && (
+            <ReleaseCancelControls
+              movement={movement}
+              dispatch={dispatch}
+              rejections={rejections}
+              now={now}
+              patientName={patientName}
+              identityLine={identity}
+            />
+          )}
           {/* The booked provider, CAD number, quoted ETA and escort show once, in the Transport block
               below this workspace (device audit, 11 Oct 2026). */}
           {canAttemptBooking && !booking && (
@@ -1240,7 +1236,7 @@ export function PatientTransitOperations({
                 <TransportExceptionDialog
                   open={arrivalDialog === "exception"}
                   who={identity}
-                  action="Record arrival"
+                  action="Record check-in"
                   gaps={arrivalGaps(movement)}
                   onClose={() => setArrivalDialog(null)}
                   enteredLate

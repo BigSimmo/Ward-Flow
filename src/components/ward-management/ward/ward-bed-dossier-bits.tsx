@@ -114,7 +114,7 @@ export function StaySteps({ steps, current }: { steps: readonly string[]; curren
 
 /** One step the bed record offers, in the order the More list shows them. */
 export type BedAction = {
-  id: "leave" | "start-leave" | "plan" | "blocker" | "ed" | "move" | "referral" | "full-referral";
+  id: "leave" | "start-leave" | "record-return" | "plan" | "blocker" | "ed" | "move" | "referral" | "full-referral";
   label: string;
   onAction?: () => void;
   href?: string;
@@ -282,6 +282,11 @@ export function BedActions({
  */
 export function stayStatus(bedItem: BedItem | undefined): { tone: WfTone; word: string; text: string } | null {
   if (!bedItem?.admissionId) return null;
+  // Item 161: a bed held for leave says so here, as its tile does, with when they are due back.
+  if (bedItem.leaveBack)
+    return bedItem.leaveBack.absentWithoutLeave
+      ? { tone: "danger", word: "Absent", text: `Absent without leave. Due back ${bedItem.leaveBack.dueBack}.` }
+      : { tone: "neutral", word: "On leave", text: `On leave, due back ${bedItem.leaveBack.dueBack}.` };
   if (bedItem.blockReason)
     return { tone: "danger", word: "Held up", text: `Held up: ${whyNotLeavingWord(bedItem.blockReason)}.` };
   if (bedItem.awayAtEdHours != null)

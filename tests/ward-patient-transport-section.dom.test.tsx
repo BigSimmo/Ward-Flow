@@ -252,7 +252,7 @@ describe("Patient Transport & Transfer Coordination section", () => {
     expect(within(section).queryByRole("button", { name: "Update Booking Details" })).not.toBeInTheDocument();
     expect(within(section).queryByTestId("ward-patient-book-transport-btn")).not.toBeInTheDocument();
     // FLOW-15 (D-441 item 4): the CAD number and ETA change here; the rest stays cancel and rebook.
-    expect(section).toHaveTextContent("The CAD number and ETA can be changed here.");
+    expect(section).toHaveTextContent("The provider, CAD number and ETA can be changed here.");
     // A9-12 (Audit 9, 13 Nov 2026): the coordinator's page names its own Cancel transport control.
     expect(section).toHaveTextContent("For anything else, cancel transport under Destination, then book again.");
     expect(within(section).getByTestId("ward-patient-cad-number")).toHaveTextContent("CAD-84920");

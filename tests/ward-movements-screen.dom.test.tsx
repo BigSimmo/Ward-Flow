@@ -1224,9 +1224,9 @@ describe("M3: the worklist leads and check in lives on Transport (3 Nov 2026)", 
 
   it("opens the Check in drawer here for each leg still to be recorded, with a link on to Transport (Note 7)", async () => {
     const feed = openTransportSummary();
-    const buttons = within(feed).getAllByRole("button", { name: /^(Mark en route|Record collected|Record arrival), / });
+    const buttons = within(feed).getAllByRole("button", { name: /^(Mark en route|Record collected|Check in), / });
     expect(buttons.length).toBeGreaterThan(0);
-    expect(within(feed).queryByRole("link", { name: /^(Mark en route|Record collected|Record arrival), / })).toBeNull();
+    expect(within(feed).queryByRole("link", { name: /^(Mark en route|Record collected|Check in), / })).toBeNull();
     fireEvent.click(buttons[0]!);
     const drawer = await screen.findByTestId("movement-check-in-drawer");
     expect(within(drawer).getByRole("list", { name: "Transport steps" })).toBeInTheDocument();
@@ -1237,7 +1237,7 @@ describe("M3: the worklist leads and check in lives on Transport (3 Nov 2026)", 
 });
 
 describe("item 77: a transport leg's next step and times sit on its worklist row (19 Dec 2026)", () => {
-  it("puts Mark en route, Record collected or Record arrival on the row, opening the Check in drawer", async () => {
+  it("puts Mark en route, Record collected or Check in on the row, opening the Check in drawer", async () => {
     renderScreen();
     expect(screen.queryByRole("region", { name: "Transport right now" })).toBeNull();
     expect(screen.queryByRole("group", { name: "Movement side view" })).toBeNull();
@@ -1245,7 +1245,7 @@ describe("item 77: a transport leg's next step and times sit on its worklist row
     const stepWord: Partial<Record<(typeof legs)[number]["state"], string>> = {
       Accepted: "Mark en route",
       "En route": "Record collected",
-      Collected: "Record arrival",
+      Collected: "Check in",
     };
     const waiting = legs.filter((leg) => stepWord[leg.state] !== undefined && onWorklist(leg.movement));
     expect(waiting.length, "no leg waits on a step in the fixture, so this proves nothing").toBeGreaterThan(0);

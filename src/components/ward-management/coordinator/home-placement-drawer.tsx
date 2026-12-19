@@ -196,12 +196,14 @@ export function HomePlacementDrawer({
       eyebrow={title}
       title={name}
       pager={pager}
-      subtitle={
-        <>
-          <span className={d.mono}>{umrn}</span>
-          {where ? <span className={d.trunc}> · {where}</span> : null}
-        </>
-      }
+      // Round 3: a list, so the kit gives the ID and the ED name their own parts, a dot between and an
+      // ellipsis on a long name (as one fragment they ran together on a tablet, with no gap).
+      subtitle={[
+        <span key="id" className={d.mono}>
+          {umrn}
+        </span>,
+        ...(where ? [where] : []),
+      ]}
       tag={
         tier !== undefined ? (
           <span className={d.tier} data-tier={tier} title={`Urgency tier ${tier}`}>
@@ -218,7 +220,18 @@ export function HomePlacementDrawer({
       foot={foot}
       footProps={{ className: p.foot, "data-has-alert": entry ? "" : undefined }}
     >
-      {entry ? <ChosenAlertCard entry={entry} now={now} /> : null}
+      {/* Item 169: the alert, then the wait with its referral-time and journey step lines, on every width
+          (Josh, 19 Dec 2026, kept the step line on the phone). The ward list below scrolls with the sheet. */}
+      {entry || movement ? (
+        <div
+          className={p.summary}
+          data-testid="home-placement-summary"
+          data-tone={entry ? (entry.group === "act" ? "danger" : "warning") : undefined}
+        >
+          {entry ? <ChosenAlertCard entry={entry} now={now} /> : null}
+          {movement ? <WaitStatus movement={movement} now={now} /> : null}
+        </div>
+      ) : null}
       {networkNote ? (
         <p className={p.networkNote} data-testid="ward-shortlist-not-scoped">
           {networkNote}
@@ -236,7 +249,6 @@ export function HomePlacementDrawer({
       {entry && !movement ? <AlertFacts entry={entry} /> : null}
       {movement ? (
         <>
-          <WaitStatus movement={movement} now={now} />
           <div className={p.task}>
             <ShortlistPanel
               variant="drawer"
@@ -274,8 +286,8 @@ function WaitStatus({ movement, now }: { movement: Movement; now: Instant }) {
   const tone = !tierWait.recorded ? undefined : tierWait.overdue ? "danger" : tierWait.dueSoon ? "warning" : undefined;
   const sinceReferral = tierWait.recorded ? tierWait.waited : 0;
   return (
-    <div className={d.status}>
-      <p className={d.statusLine}>
+    <div className={`${d.status} ${p.waitStatus}`}>
+      <p className={`${d.statusLine} ${p.waitLine}`}>
         <strong>Waiting in ED</strong>
         <span className={d.spacer} />
         {tone ? <StatusGlyph tone={tone} size={9} /> : null}
@@ -286,10 +298,15 @@ function WaitStatus({ movement, now }: { movement: Movement; now: Instant }) {
           </span>
         )}
       </p>
-      <span className={d.meter} data-tone={tone} aria-hidden="true">
+      <span
+        className={`${d.meter} ${p.waitMeter}`}
+        data-tone={tone}
+        data-empty={tierWait.recorded ? undefined : "true"}
+        aria-hidden="true"
+      >
         <i style={{ width: `${Math.min(100, (sinceReferral / overdue) * 100).toFixed(0)}%` }} />
       </span>
-      <span className={d.ticks}>
+      <span className={`${d.ticks} ${p.waitTicks}`}>
         <span>
           {movement.referredAt === undefined
             ? REFERRAL_TIME_NOT_RECORDED

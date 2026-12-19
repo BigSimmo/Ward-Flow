@@ -9,6 +9,7 @@ import type { WardCommandDispatch } from "./ward-shared-client";
 /** What each stay-level step says on its Undo toast; the kinds are `STAY_STEP_KIND` in ward-undo.ts. */
 const STAY_STEP_WORDS = {
   "leave-start": { success: "Leave started", undone: "Leave start undone" },
+  "weekend-review": { success: "Weekend discharge reviewed", undone: "Weekend discharge review undone" },
   "discharge-date": { success: "Discharge date changed", undone: "Discharge date change undone" },
 } as const;
 

@@ -136,9 +136,13 @@ interface WardBedDossierDrawerProps {
     admissionId: string,
     observation: Observation,
     expected?: string,
+    /** Who the level is for, so the message can name them. */
+    who?: string,
   ) => ReturnType<WardCommandDispatch>;
   onMarkAtEd?: (bedNumber: number) => void;
   onMarkBack?: (bedNumber: number) => void;
+  /** Item 161: records the return of a person whose bed is held for leave. Absent where this desk may not. */
+  onRecordReturn?: (admissionId: string, who: string) => void;
   /** Steps to the bed before this one. The arrow shows only when the parent passes it. */
   onPrevBed?: () => void;
   /** Steps to the bed after this one. The arrow shows only when the parent passes it. */
@@ -219,6 +223,7 @@ export function WardBedDossierDrawer({
   onMarkReady,
   bedClosure,
   onMarkBack,
+  onRecordReturn,
   onPrevBed,
   onNextBed,
   bedPosition,
@@ -341,8 +346,10 @@ export function WardBedDossierDrawer({
 
   const stayDays = typeof bedItem?.stayDays === "number" ? bedItem.stayDays : null;
   const ageSex = [typeof bedItem?.age === "number" ? String(bedItem.age) : null, bedItem?.sex ?? null];
-  const subline =
-    isReady || closedEmpty
+  // Item 178: a ready bed's hero already says "Empty bed", so the head does not say it again.
+  const subline = isReady
+    ? undefined
+    : closedEmpty
       ? "Empty bed."
       : [
           ...ageSex,
@@ -851,7 +858,18 @@ export function WardBedDossierDrawer({
       : []),
     // L11-3 (4 Dec 2026): leave can be started from the bed; it opens the Patient page's Start
     // leave form, so the leave flow is the one place that records it.
-    ...(isOccupied && hasStay && !isAwayAtEd && personHref
+    // Item 161: a person already on leave is not offered Start leave; they are offered Record return.
+    ...(isOccupied && hasStay && !isAwayAtEd && bedItem?.leaveBack && onRecordReturn && bedItem.admissionId
+      ? [
+          {
+            id: "record-return" as const,
+            label: "Record return",
+            onAction: () => onRecordReturn(bedItem.admissionId!, occupantAlias),
+            testId: "ward-dossier-record-return-btn",
+          },
+        ]
+      : []),
+    ...(isOccupied && hasStay && !isAwayAtEd && personHref && !bedItem?.leaveBack
       ? [{ id: "start-leave" as const, label: "Start leave", href: `${personHref}?leave=1` }]
       : []),
     ...(onMove && bedItem?.stayAdmissionId
@@ -892,7 +910,9 @@ export function WardBedDossierDrawer({
         editingToken={observationToken}
         draftKey={`observation:${bedItem.admissionId}`}
         onSave={
-          onSetObservation ? (next, expected) => onSetObservation(bedItem.admissionId!, next, expected) : undefined
+          onSetObservation
+            ? (next, expected) => onSetObservation(bedItem.admissionId!, next, expected, occupantAlias)
+            : undefined
         }
       />
     ) : null;
@@ -978,7 +998,10 @@ export function WardBedDossierDrawer({
         // someone here); Review current referrals is a quiet link on the left.
         <div className={styles.bandActions}>
           <div className={styles.bandSplit}>
-            <Link className={buttonClass({ variant: "ghost", className: styles.bandLink })} href="/bedchart/referrals">
+            <Link
+              className={buttonClass({ variant: "sec", size: "md", className: styles.bandLink })}
+              href="/bedchart/referrals"
+            >
               Review current referrals
             </Link>
             {isPreparing && onMarkReady ? (
@@ -1032,6 +1055,35 @@ export function WardBedDossierDrawer({
       <BedClosureControls {...bedClosure} />
     </>
   );
+
+  // Item 189 (mock-up): on tablet and desktop an empty bed (ready, being made ready or closed) has no
+  // foot. Its actions sit in one block directly under the status, so nothing floats 330 px away at the
+  // bottom of an empty drawer, and the closing reasons open in place inside that block.
+  const actionsUnderStatus =
+    isReady || closedEmpty ? (
+      <section className={styles.underStatus} aria-label="Bed actions" data-testid="bed-record-actions">
+        {isReady ? (
+          <div className={styles.underStatusMain}>
+            {isPreparing && onMarkReady ? (
+              <Button variant="pri" className={styles.pill} onClick={onMarkReady}>
+                Ready
+              </Button>
+            ) : onOpenBoard && !isPreparing ? (
+              <Button variant="pri" className={styles.pill} onClick={onOpenBoard}>
+                Place someone here
+              </Button>
+            ) : null}
+            <Link
+              className={buttonClass({ variant: "sec", size: "md", className: styles.bandLink })}
+              href="/bedchart/referrals"
+            >
+              Review current referrals
+            </Link>
+          </div>
+        ) : null}
+        <BedClosureControls {...bedClosure}>{closedEmpty ? roleLockNote : null}</BedClosureControls>
+      </section>
+    ) : null;
 
   // Drawer review (6 Nov 2026): the record opens in the kit PanelDrawer, as Transport, Discharges
   // and the bed board do. Head: the person (or the bed's state), one quiet line, and the bed as the
@@ -1243,7 +1295,7 @@ export function WardBedDossierDrawer({
         testId="bed-telemetry-drawer"
         className={styles.kitDrawer}
         bodyClassName={styles.kitBody}
-        foot={foot}
+        foot={isReady || closedEmpty ? undefined : foot}
       >
         {isReady || closedEmpty ? (
           <>
@@ -1288,6 +1340,7 @@ export function WardBedDossierDrawer({
               ) : null}
               {readyNote}
             </section>
+            {actionsUnderStatus}
             {/* Live audit item 13: an empty bed's History holds its closures, so it shows when there are any. */}
             {timeline.length > 0 ? (
               <>

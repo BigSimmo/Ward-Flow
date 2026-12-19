@@ -95,7 +95,7 @@
    head and foot stay put. Flat hairline sections, no cards inside the drawer (D-94: neutral lines,
    tone only in the head's status pill). */
 .recordDrawer {
-  width: min(100%, 30rem);
+  width: min(100%, var(--wf-sheet-md));
 }
 .recordDrawerBody {
   padding: var(--wf-s-4);

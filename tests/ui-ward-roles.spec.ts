@@ -395,7 +395,7 @@ test.describe("@mockup Transport officer screen", () => {
       /En route/,
       /Collected/,
       // Transport mock-up (Josh, 1 Nov 2026): the progress line reads "Arrived"; the step button still
-      // reads "Mark arrived at ward".
+      // reads "Check in".
       /Arrived/,
     ]);
     const stageButtons = sheet.locator(
@@ -425,7 +425,8 @@ test.describe("@mockup Transport officer screen", () => {
 
     // Transport mock-up (Josh, 1 Nov 2026): the foot pins the one next step at every width, so
     // desktop shows the same single En route step, in view without scrolling.
-    await page.getByTestId("ward-officer-detail").getByTestId("wf-drawer-close").click();
+    // Item 182 (D-483): at 390 px the job drawer is a page, and its labelled way out is Back.
+    await page.getByTestId("wf-sheet-page-back").last().click();
     await page.setViewportSize({ width: 1440, height: 1024 });
     await page.getByTestId("ward-officer-select-WF-005").click();
     const desktopSteps = page
@@ -458,7 +459,10 @@ test.describe("@mockup Transport officer screen", () => {
     // Re-measured 2026-09-17 after the sample-data addition: 8 became 13 (`isOfficerJob` itself is
     // unchanged; the seed simply carries more open, unarrived transport jobs now). All of them are
     // on screen — never filtered to an inferred "mine".
-    await expect(page.locator('[data-testid^="ward-officer-job-"]')).toHaveCount(13);
+    // Item 179 (18 Dec 2026): on a phone the Next job card is job 1 and the list starts at job 2, so
+    // 12 rows plus the card show all 13.
+    await expect(page.locator('[data-testid^="ward-officer-job-"]')).toHaveCount(12);
+    await expect(page.getByLabel("Next action")).toBeVisible();
   });
 
   /**
@@ -1538,7 +1542,7 @@ test.describe("@mockup Role switcher — the loop", () => {
       await step.click();
       // FLOW-5 (Josh, 13 Dec 2026): arrival records straight away; Undo covers it, so no confirm dialog.
       if (stage === "arrive")
-        await expect(page.getByRole("alertdialog", { name: "Record arrival at the ward?" })).toHaveCount(0);
+        await expect(page.getByRole("alertdialog", { name: "Check in at the ward?" })).toHaveCount(0);
       // Audit fix (13 Oct 2026): WF-315 has no Form 4A or fit to travel recorded, so Collected asks
       // for a coded reason before it records. The officer is warned, never blocked.
       if (stage === "collect") {
@@ -1566,7 +1570,7 @@ test.describe("@mockup Role switcher — the loop", () => {
     await openAllArrivals(page);
     await page.getByTestId("ward-confirm-arrival-WF-315").click();
     // Walk-through WT-11: the ward checks the name and UMRN before the arrival is recorded.
-    await page.getByTestId("ward-arrival-identity").getByRole("button", { name: "Record arrival" }).click();
+    await page.getByTestId("ward-arrival-identity").getByRole("button", { name: "Record check-in" }).click();
     await expect(page.getByTestId("ward-accepted-WF-315")).toHaveCount(0);
 
     // --- Step 11: Coordinator — the patient has left the system. ---
@@ -1789,8 +1793,7 @@ test.describe("@mockup Live capacity — a ward's own action reaches every scree
     // Ready sits once, in the hero (#1360); the strip keeps Pulled and Closed.
     await expect(wardScreen.getByTestId("ward-hero-ready").first()).toHaveText("0");
     await expect(bedGrid).toContainText(/\b2\sclosed(?![a-z])/u); // the physically-empty pool is unchanged; it is now not offered rather than ready
-    await expect(confirmDialog.getByText(/Currently confirmed 0 at/)).toBeVisible();
-    await confirmDialog.getByRole("button", { name: "Close capacity confirmation" }).click();
+    // Item 158: the dialog closes once the beds are confirmed.
     await expect(confirmDialog).toHaveCount(0);
 
     // --- Step 4: the Hold control must stop advertising an action the reducer would now

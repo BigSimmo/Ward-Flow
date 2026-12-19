@@ -97,7 +97,7 @@ describe("planned admissions panel", () => {
     for (const id of ["ward-planned-patient", "ward-planned-reason", "ward-planned-unit", "ward-planned-legal"]) {
       expect(screen.getByTestId(id)).toHaveValue("");
     }
-    expect(screen.getByTestId("ward-planned-time")).toHaveValue("10:00");
+    expect(screen.getByTestId("ward-planned-time")).toHaveValue("10:00 am");
     expect(screen.getByTestId("ward-planned-stay")).toHaveValue(7);
     expect(screen.getByTestId("ward-planned-submit")).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByText("Choose the patient first")).toBeVisible();
@@ -131,7 +131,7 @@ describe("planned admissions panel", () => {
     fireEvent.change(screen.getByTestId("ward-planned-unit"), { target: { value: "fsh-adult-secure" } });
     fireEvent.click(screen.getByTestId("ward-planned-submit"));
     fireEvent.click(within(screen.getByTestId("ward-planned-PA-01")).getByRole("button", { name: "Arrived" }));
-    fireEvent.click(screen.getByRole("button", { name: "Record arrival" }));
+    fireEvent.click(screen.getByRole("button", { name: "Record check-in" }));
     expect(screen.getByTestId("ward-planned-refusal")).toHaveTextContent(
       /cannot take this patient\. Choose another ward/,
     );
@@ -159,7 +159,7 @@ describe("planned admissions panel", () => {
     fireEvent.change(screen.getByTestId("ward-planned-unit"), { target: { value: "fsh-adult-secure" } });
     fireEvent.click(screen.getByTestId("ward-planned-submit"));
     fireEvent.click(within(screen.getByTestId("ward-planned-PA-01")).getByRole("button", { name: "Arrived" }));
-    fireEvent.click(screen.getByRole("button", { name: "Record arrival" }));
+    fireEvent.click(screen.getByRole("button", { name: "Record check-in" }));
     expect(screen.queryByTestId("ward-planned-refusal")).toBeNull();
     expect(screen.queryByTestId("ward-planned-PA-01")).toBeNull();
   });
@@ -211,12 +211,12 @@ describe("planned admissions panel", () => {
 
     fireEvent.click(within(screen.getByTestId("ward-planned-PA-SEED-03")).getByRole("button", { name: "Arrived" }));
     // Finding 185: the arrival identity check comes first, as on a movement. Not yet changes nothing
-    // (audit four #45: the dialog's words are "Record arrival" and "Not yet").
+    // (audit four #45: the dialog's words are "Record check-in" and "Not yet").
     expect(screen.getByTestId("ward-planned-arrival-identity-check")).toHaveTextContent(/^Name.+UMRN.+Date of birth/u);
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Not yet" }));
     expect(screen.getByTestId("ward-planned-PA-SEED-03")).toBeInTheDocument();
     fireEvent.click(within(screen.getByTestId("ward-planned-PA-SEED-03")).getByRole("button", { name: "Arrived" }));
-    fireEvent.click(screen.getByRole("button", { name: "Record arrival" }));
+    fireEvent.click(screen.getByRole("button", { name: "Record check-in" }));
     expect(screen.queryByTestId("ward-planned-PA-SEED-03")).toBeNull();
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
   });
@@ -226,7 +226,7 @@ describe("planned admissions panel", () => {
     fireEvent.click(within(screen.getByTestId("ward-planned-PA-SEED-03")).getByRole("button", { name: "Change" }));
     // Seed: due 09:30 today and already past. The form shows that day and time, not "now".
     expect(screen.getByTestId("ward-planned-day")).toHaveValue("0");
-    expect(screen.getByTestId("ward-planned-time")).toHaveValue("09:30");
+    expect(screen.getByTestId("ward-planned-time")).toHaveValue("9:30 am");
     fireEvent.change(screen.getByTestId("ward-planned-stay"), { target: { value: "9" } });
     fireEvent.click(screen.getByTestId("ward-planned-submit"));
     expect(screen.queryByTestId("ward-planned-form-refusal")).toBeNull();

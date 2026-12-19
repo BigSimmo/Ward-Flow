@@ -73,7 +73,7 @@ describe("completion owns only its submitted editor draft", () => {
     );
     fireEvent.change(screen.getByLabelText("Date written"), { target: { value: "23/09/2026" } });
     fireEvent.change(screen.getByPlaceholderText("HH:MM"), { target: { value: "08:00" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save time" }));
+    fireEvent.click(screen.getByRole("button", { name: "Record time" }));
     expect(accept).toBeTypeOf("function");
     fireEvent.click(screen.getByRole("button", { name: "Replace editor" }));
     act(() => accept());

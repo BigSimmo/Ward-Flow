@@ -122,11 +122,15 @@ export function ReferralPatientStep({
   const journeyElsewhere = openJourney && openJourney.siteCode !== originSiteCode ? openJourney : undefined;
   const originName = siteDirectory.find((site) => site.code === originSiteCode)?.emergencyDepartment?.name;
   const someoneChosen = !!patientRecord || unidentified !== null;
+  // The band worked out from the date of birth shows as plain text with Change; a band that differs
+  // from it, or one the person chose to change, keeps the select and its warning (D-179(2)).
+  const [ageBandOpen, setAgeBandOpen] = useState(false);
   // 24d: the age the date of birth gives, beside the chosen band.
   const ageCheck =
     patientRecord && s.dayZero instanceof Date
       ? ageBandCheck(patientRecord.dateOfBirth, calendarDateOf(s.now, s.dayZero), ageBand)
       : null;
+  const derivedBand = !!ageCheck && !ageCheck.mismatch && ageBand !== "" && !ageBandOpen;
   // H-0731: choosing a person to refer opens their record, which shows its recorded address. In the
   // signed-in shared workspace the server logs that opening and only then sends the address. Logged
   // as the patient record: a first referral has no referral or journey for the server to match yet.
@@ -214,7 +218,7 @@ export function ReferralPatientStep({
               form, with its own close; the search and the chosen person come back when it closes. */}
           <button
             type="button"
-            hidden={newPatientOpen}
+            hidden={newPatientOpen || s.patientAddedInForm}
             className={`${styles.btn} ${styles.btnGhost}`}
             aria-expanded={newPatientOpen}
             aria-controls={`${sectionId}-new-patient`}
@@ -721,48 +725,73 @@ export function ReferralPatientStep({
           ) : null}
           {!liveMovement && (patientRecord || unidentified !== null) ? (
             <div className={styles.fieldGrid}>
-              <Field
-                label="Age band"
-                htmlFor={`${sectionId}-age-band`}
-                required
-                error={patientShowErrors && !ageBand ? "Choose the age band" : null}
-              >
-                <SelectBox>
-                  <select
-                    autoComplete="off"
-                    id={`${sectionId}-age-band`}
-                    className={styles.fieldSelect}
-                    value={ageBand}
-                    onChange={(e) => setAgeBand(e.target.value as Cohort | "")}
-                  >
-                    <option value="">Choose age band</option>
-                    {COHORTS.map((cohort) => (
-                      <option key={cohort}>{cohort}</option>
-                    ))}
-                  </select>
-                </SelectBox>
-                <CarriedNote note={carriedNotes.ageBand} field="age-band" />
-                <CarriedNote
-                  note={keptTypedNames.length > 0 ? `Kept from what you typed: ${keptTypedNames.join(", ")}` : null}
-                  field="kept-typed"
-                />
-                {ageCheck ? (
-                  <p
-                    className={styles.fieldHint}
-                    role={ageCheck.mismatch ? "status" : undefined}
-                    data-testid="ward-referral-age-band-check"
-                  >
-                    {ageCheck.mismatch
-                      ? `Age ${ageCheck.age} from the date of birth is the ${ageCheck.recordBand} band. Check the band.`
-                      : `Age ${ageCheck.age} from the date of birth.`}
+              {derivedBand ? (
+                <div className={styles.formField} data-testid="ward-referral-age-band-derived">
+                  <span className={styles.required} id={`${sectionId}-age-band-label`}>
+                    Age band
+                  </span>
+                  <p className={styles.fieldHint} id={`${sectionId}-age-band`} tabIndex={-1}>
+                    {ageBand}, age {ageCheck?.age} from the date of birth.{" "}
+                    <button
+                      type="button"
+                      className={styles.textLink}
+                      data-testid="ward-referral-age-band-change"
+                      aria-label="Change age band"
+                      onClick={() => setAgeBandOpen(true)}
+                    >
+                      Change
+                    </button>
                   </p>
-                ) : null}
-                {ageBand === "Adult" && ageBandNote ? (
-                  <p className={styles.fieldHint} data-testid="ward-referral-age-band-note">
-                    {ageBandNote}
-                  </p>
-                ) : null}
-              </Field>
+                  {ageBand === "Adult" && ageBandNote ? (
+                    <p className={styles.fieldHint} data-testid="ward-referral-age-band-note">
+                      {ageBandNote}
+                    </p>
+                  ) : null}
+                </div>
+              ) : (
+                <Field
+                  label="Age band"
+                  htmlFor={`${sectionId}-age-band`}
+                  required
+                  error={patientShowErrors && !ageBand ? "Choose the age band" : null}
+                >
+                  <SelectBox>
+                    <select
+                      autoComplete="off"
+                      id={`${sectionId}-age-band`}
+                      className={styles.fieldSelect}
+                      value={ageBand}
+                      onChange={(e) => setAgeBand(e.target.value as Cohort | "")}
+                    >
+                      <option value="">Choose age band</option>
+                      {COHORTS.map((cohort) => (
+                        <option key={cohort}>{cohort}</option>
+                      ))}
+                    </select>
+                  </SelectBox>
+                  <CarriedNote note={carriedNotes.ageBand} field="age-band" />
+                  {ageCheck ? (
+                    <p
+                      className={styles.fieldHint}
+                      role={ageCheck.mismatch ? "status" : undefined}
+                      data-testid="ward-referral-age-band-check"
+                    >
+                      {ageCheck.mismatch
+                        ? `Age ${ageCheck.age} from the date of birth is the ${ageCheck.recordBand} band. Check the band.`
+                        : `Age ${ageCheck.age} from the date of birth.`}
+                    </p>
+                  ) : null}
+                  {ageBand === "Adult" && ageBandNote ? (
+                    <p className={styles.fieldHint} data-testid="ward-referral-age-band-note">
+                      {ageBandNote}
+                    </p>
+                  ) : null}
+                </Field>
+              )}
+              <CarriedNote
+                note={keptTypedNames.length > 0 ? `Kept from what you typed: ${keptTypedNames.join(", ")}` : null}
+                field="kept-typed"
+              />
             </div>
           ) : null}
         </div>

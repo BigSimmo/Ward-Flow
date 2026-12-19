@@ -9,7 +9,7 @@
  *
  * Simplification mock-up (26 Nov 2026): each step goes through the app's own Undo toast
  * (`useUndoableStep`), so the drawer no longer carries its own inline toast and Undo. Arrival no
- * longer asks "Record arrival at the ward?" first: Undo covers it (FLOW-5, Josh, 13 Dec 2026).
+ * longer asks "Check in at the ward?" first: Undo covers it (FLOW-5, Josh, 13 Dec 2026).
  */
 import { useState } from "react";
 
@@ -145,10 +145,10 @@ export function MovementCheckInDrawer({
           }
         : leg === "Collected" && !arrivalHidden
           ? {
-              verb: "Record arrival",
-              heading: `Record arrival at ${destinationLabel}`,
+              verb: "Record check-in",
+              heading: `Check in at ${destinationLabel}`,
               blocked: arrivedBlockedReason(movement, unit, who) ?? late.block,
-              // FLOW-5 (Josh, 13 Dec 2026): arrival is routine, so no second "Record arrival at the ward?"
+              // FLOW-5 (Josh, 13 Dec 2026): arrival is routine, so no second "Check in at the ward?"
               // confirm; the app's Undo toast is the safety net.
               run: async () => {
                 const happenedAt = late.happenedAt;
@@ -248,7 +248,7 @@ export function MovementCheckInDrawer({
             <section className={s.next} aria-label="Next step">
               {leg === "En route" ? <span className={s.label}>Next step</span> : null}
               <h3 className={s.heading}>{next.heading}</h3>
-              {next.verb === "Record arrival" ? (
+              {next.verb === "Record check-in" ? (
                 <>
                   <p className={s.note}>Check the wristband matches before you record it.</p>
                   {late.field}

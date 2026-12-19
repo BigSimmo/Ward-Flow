@@ -149,18 +149,18 @@ function ArrivedAtWardControl({
   if (!asking) {
     return (
       <Button variant="sec" disabledReason={disabledReason} reasonDisplay="tooltip" onClick={() => setAsking(true)}>
-        Record arrival
+        Check in
       </Button>
     );
   }
   return (
-    <div role="group" aria-label="Record arrival at the ward?">
-      <p>{`Record arrival at the ward? ${displayName} at ${ward}; check the wristband first. The pulled bed becomes occupied.`}</p>
+    <div role="group" aria-label="Check in at the ward?">
+      <p>{`Check in at the ward? ${displayName} at ${ward}; check the wristband first. The pulled bed becomes occupied.`}</p>
       <Button variant="sec" onClick={() => setAsking(false)}>
         Not yet
       </Button>
       <Button variant="pri" disabledReason={disabledReason} reasonDisplay="tooltip" onClick={confirm}>
-        Record arrival
+        Record check-in
       </Button>
     </div>
   );

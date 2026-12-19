@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
+import { Suspense, useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 import { X } from "lucide-react";
 import { OverlayPortal } from "./overlay-root";
 import { Button } from "./button";
@@ -9,6 +9,8 @@ import styles from "./dialog.module.css";
 import { useModalFocus } from "./use-modal-focus";
 import { useScrollBodyFocus } from "./use-scroll-body-focus";
 import { useSwallowRepeatClickAfterClose } from "./swallow-click";
+import { useCloseOnBack } from "./sheet-history";
+import { SHEET_ENTER_SAVE_ATTRIBUTE, useTypedInput } from "./sheet-fields";
 
 export type DialogAction = {
   label: string;
@@ -21,6 +23,12 @@ export type DialogAction = {
   autoFocus?: boolean;
   /** A stable test id for the button, for scripts and tests that press it. */
   testId?: string;
+  /**
+   * Item 150 (Josh, 18 Dec 2026): Enter in a one-line box of the pop-up presses this action while it
+   * is allowed. For the primary Save of a plain form only: never seclusion or restraint times, legal
+   * form times, sign-offs or identity checks (D-308, D-93).
+   */
+  enterSaves?: boolean;
 };
 
 export type DialogProps = {
@@ -49,6 +57,12 @@ export type DialogProps = {
   size?: "sm" | "md" | "lg";
   /** "alertdialog" for a question that needs an answer before going on (a confirm). */
   role?: "dialog" | "alertdialog";
+  /**
+   * Item 164 (Josh, 18 Dec 2026): the phone or browser Back closes the dialog, as it closes a sheet
+   * (D-425). On by default for a dialog with a close cross. A confirmation that needs a choice (no
+   * cross, D-95(3)) is left as it was: Back never quietly picks one of its answers.
+   */
+  closeOnBack?: boolean;
   className?: string;
   "data-testid"?: string;
 };
@@ -75,6 +89,7 @@ export function Dialog({
   returnFocusRef,
   size = "md",
   role = "dialog",
+  closeOnBack = closable,
   className,
   ...data
 }: DialogProps) {
@@ -92,10 +107,16 @@ export function Dialog({
     onCloseRef.current = onClose;
   }, [onClose]);
 
+  // Item 164: Back closes the dialog first (D-425). Its own X, Escape and scrim close through
+  // `closeByUser`, which also steps Back over the dialog's history entry, as a sheet's do.
+  const closeByUser = useCloseOnBack(open && closeOnBack, onClose);
+  const close = closeOnBack ? closeByUser : () => onCloseRef.current();
+  const hasTypedInput = useTypedInput(panelRef, open);
+
   // Stack, inert background, opening focus, Tab wrap, top-layer Escape and focus return.
   const { rootRef: setScrimRef } = useModalFocus({
     open,
-    onClose,
+    onClose: closeOnBack ? closeByUser : onClose,
     panelRef,
     initialFocusRef,
     fallbackFocusRef: closeRef,
@@ -120,7 +141,9 @@ export function Dialog({
         onClick={(event) => {
           const startedOnScrim = scrimPressRef.current;
           scrimPressRef.current = false;
-          if (closeOnScrim && startedOnScrim && event.target === event.currentTarget) onCloseRef.current();
+          // Josh, 18 Dec 2026, item 166 (an exception to D-95(3)): a click outside does not close a
+          // dialog that holds typed input. Escape, Cancel, Close and Back still close it.
+          if (closeOnScrim && startedOnScrim && event.target === event.currentTarget && !hasTypedInput()) close();
         }}
       >
         <div
@@ -146,7 +169,7 @@ export function Dialog({
                 icon={X}
                 aria-label={closeLabel}
                 className={styles.close}
-                onClick={() => onCloseRef.current()}
+                onClick={close}
               />
             ) : null}
           </div>
@@ -157,7 +180,8 @@ export function Dialog({
                   {description}
                 </p>
               ) : null}
-              {children}
+              {/* Item 144: a lazy part of the dialog waits here instead of suspending (and hiding) the page. */}
+              <Suspense fallback={null}>{children}</Suspense>
             </div>
           ) : null}
           {primary || secondary?.length ? (
@@ -182,6 +206,7 @@ export function Dialog({
                   disabledReason={primary.disabledReason}
                   onClick={primary.onAction}
                   data-testid={primary.testId}
+                  {...(primary.enterSaves ? { [SHEET_ENTER_SAVE_ATTRIBUTE]: "" } : {})}
                 >
                   {primary.label}
                 </Button>

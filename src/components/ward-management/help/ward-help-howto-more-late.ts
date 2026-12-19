@@ -420,9 +420,10 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
     id: "support-notifications",
     topic: "Handover and reports",
     title: "Record that the carer, PSP or MHAS were told",
-    keywords: "carer personal support person psp mhas advocacy notification told informed",
+    keywords:
+      "carer personal support person psp mhas advocacy notification told informed alerts check advocacy and other notifications to record",
     answer:
-      "Open the Carer, PSP and MHAS panel on the movement, a discharge or Legal forms. Press Record on a row, choose the outcome, who was told and when, then Save. The panel counts how many of the three are done. It is a reminder, not a legal check.",
+      'Open the Carer, PSP and MHAS panel on the movement, a discharge or Legal forms. Press Record on a row, choose the outcome, who was told and when, then Save. Alerts lists who is left under "Advocacy and other notifications to record". It is a reminder, not a legal check.',
     desks: ["ward", "coordinator"],
     acts: ["RECORD_SUPPORT_NOTIFICATION"],
     go: ["movements", "legal-forms", "home"],
@@ -966,7 +967,7 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
     title: "Set the expected arrival time and transport plan",
     keywords: "arrival time plan expected eta when arriving transport plan update",
     answer:
-      "Press Set arrival plan on the ED row or referral, or Set arrival time on the patient page. Fill in Update arrival time & transport: how they are travelling, the CAD or tracking number and the estimated time of arrival, then press Save arrival plan. The receiving ward sees it.",
+      "Press Set arrival plan on the ED row or referral, or Set arrival time on the patient page. Fill in Update arrival time & transport: how they are travelling, the CAD or tracking number and the estimated time of arrival, then press Save. The receiving ward sees it.",
     desks: ["coordinator", "ed", "ward", "community"],
     acts: ["SET_ARRIVAL_DETAILS"],
     go: ["ed", "home"],
@@ -1005,7 +1006,7 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
       },
       {
         target: { sel: '[data-testid="save-arrival-plan-button"]' },
-        title: "Save arrival plan",
+        title: "Save",
         body: "The receiving ward sees the plan. The button then reads Edit arrival plan.",
       },
     ],
@@ -1119,7 +1120,7 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
     showMe: [
       {
         target: [{ sel: '[data-testid="seclusion-end-open"]' }, { sel: '[data-testid="seclusion-forms-view"]' }],
-        title: "Record end",
+        title: "Save",
         body: "Ends the live episode with the time you type.",
       },
       {
@@ -1133,8 +1134,8 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
         body: "Type the time it ended, as recorded.",
       },
       {
-        target: { sel: '[data-testid="seclusion-end-dialog"] button', text: "Save end time" },
-        title: "Save end time",
+        target: { sel: '[data-testid="seclusion-end-dialog"] button', text: "Save" },
+        title: "Save",
         body: "Records the end. The episode leaves In use now.",
       },
     ],

@@ -61,7 +61,7 @@ function renderRules(access: typeof SERVICE_COORDINATOR | typeof STATEWIDE_COORD
   );
 }
 
-const edStepper = () => screen.getByRole("spinbutton", { name: "ED access target" });
+const edStepper = () => screen.getByRole("spinbutton", { name: "ED wait target" });
 
 describe("the Rules page for a coordinator who is not the statewide one", () => {
   // Redesign (Josh, 30 Oct 2026): a desk that cannot change a rule reads its value in words, not a
@@ -73,9 +73,9 @@ describe("the Rules page for a coordinator who is not the statewide one", () => 
 
     const readOnlyLine = screen.getAllByText("Read only")[0].closest("p") as HTMLElement;
     expect(readOnlyLine).toHaveTextContent(`Read only${sentence}`);
-    expect(screen.queryByRole("spinbutton", { name: "ED access target" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Increase ED access target" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Decrease ED access target" })).toBeNull();
+    expect(screen.queryByRole("spinbutton", { name: "ED wait target" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Increase ED wait target" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Decrease ED wait target" })).toBeNull();
     expect(screen.queryByRole("radio", { name: "Surge" })).toBeNull();
     expect(screen.getByText(/^(Standard|Surge) timings$/)).toBeInTheDocument();
     // The reason also travels with each value for a screen reader.
@@ -122,7 +122,7 @@ describe("the Rules page for the statewide coordinator", () => {
   it("keeps working steppers and shows no explanation", () => {
     renderRules(STATEWIDE_COORDINATOR);
     expect(edStepper()).not.toHaveAttribute("aria-disabled");
-    expect(screen.getByRole("button", { name: "Increase ED access target" })).not.toHaveAttribute("aria-disabled");
+    expect(screen.getByRole("button", { name: "Increase ED wait target" })).not.toHaveAttribute("aria-disabled");
     expect(screen.queryByText(saveCheckSentence())).not.toBeInTheDocument();
     fireEvent.keyDown(edStepper(), { key: "Home" });
     expect(screen.getByRole("button", { name: /^Save 1 change$/ })).not.toHaveAttribute("aria-disabled");

@@ -326,7 +326,7 @@ const AROUND: readonly Around[] = [
         device: "desk",
         acts: ["CONVERT_PLANNED_ADMISSION"],
         title: "Planned admissions",
-        body: "Admissions booked ahead, on the Planned tab. Press Record arrival when the person reaches the ward.",
+        body: "Admissions booked ahead, on the Planned tab. Press Check in when the person reaches the ward.",
       }),
       step(named("Highlight wards", '[role="group"]'), {
         device: "desk",
@@ -1261,9 +1261,12 @@ export const MORE_JOBS: readonly HowTo[] = [
         },
       ),
       step(
-        [id("ward-legal-forms-register-confirm"), { sel: '[data-testid="ward-legal-record"] button', text: "Save" }],
+        [
+          id("ward-legal-forms-register-confirm"),
+          { sel: '[data-testid="ward-legal-record"] button', text: "Record form" },
+        ],
         {
-          title: "Save form",
+          title: "Record form",
           body: "Records the written time only. No end time is calculated. If it is refused, the reason shows in the sheet.",
         },
       ),
@@ -1431,7 +1434,7 @@ export const MORE_JOBS: readonly HowTo[] = [
       ),
       step([id("seclusion-end-open"), id("seclusion-figure-live")], {
         title: "Record end",
-        body: "When it finishes, press Record end on their row, type Ended at, then Save end time.",
+        body: "When it finishes, press Record end on their row, type Ended at, then Save.",
       }),
       step(
         { sel: '[data-testid="seclusion-incident-open"]' },

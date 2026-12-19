@@ -170,6 +170,10 @@ test("Community referral: a community team refers from its own desk, the ward it
   await newPatient.getByRole("button", { name: "Add and use for this referral" }).click();
   await expect(newPatient).toHaveCount(0);
   await expect(sheet).toContainText(`${PERSON.familyName}, ${PERSON.givenName}`);
+  // Item 148: a band worked out from the date of birth shows as text with Change; wait for either.
+  const ageBandChange = sheet.getByRole("button", { name: "Change age band" });
+  await expect(sheet.getByLabel("Age band", { exact: true }).or(ageBandChange)).toBeVisible();
+  if (await ageBandChange.isVisible()) await ageBandChange.click();
   await sheet.getByLabel("Age band", { exact: true }).selectOption("Adult");
   // RF1 (3 Nov 2026): Albany points to one country team, so no region is suggested and the region
   // field shows. Once a region is chosen the card offers the whole catchment as one suggestion.
@@ -279,7 +283,9 @@ test("Community referral: a community team refers from its own desk, the ward it
   await expect(page.getByRole("complementary", { name: "Decide referral", exact: true })).toContainText(PERSON.umrn);
   await expectAccessible(page, testInfo, "coordinator referral placement");
   // The drawer sits over the page on every screen size; close it, as a coordinator would.
-  await page.getByRole("button", { name: "Close placement and clear selection" }).click();
+  // Item 182 (D-483): under 40rem the placement drawer opens as a page, and its labelled way out is Back.
+  if (isPhoneLayout(page)) await page.getByTestId("wf-sheet-page-back").last().click();
+  else await page.getByRole("button", { name: "Close placement and clear selection" }).click();
   await expect(placement).toHaveCount(0);
 
   // --- The Referral board: queued, no transport asked for, and the asked ward accepts it. ---
@@ -301,6 +307,11 @@ test("Community referral: a community team refers from its own desk, the ward it
   await expect(page.getByTestId(`ward-referral-match-phone-cand-${UNIT_ID}`)).toHaveAttribute("data-kind", "yes");
   const closeDetail = page.getByRole("button", { name: "Close referral detail (Esc)" });
   if (await closeDetail.isVisible()) await closeDetail.click();
+  // Item 182 (D-483): on a phone the detail opens as a page whose X is hidden; its way out is Back.
+  else if (isPhoneLayout(page)) {
+    const pageBack = page.getByTestId("wf-sheet-page-back").filter({ visible: true });
+    if ((await pageBack.count()) > 0) await pageBack.last().click();
+  }
   await expectNoReloadSince(page, "the coordinator reviewing the referral");
 
   // --- The ward answers from its own desk: accept into a held bed on its Bed board. ---
@@ -431,7 +442,7 @@ test("Community referral: a community team refers from its own desk, the ward it
     await arriveCheck.getByRole("button", { name: /record reason/u }).click();
   } else {
     // Walk-through WT-11: with nothing open, the ward still checks the name and UMRN first.
-    await page.getByTestId("ward-arrival-identity").getByRole("button", { name: "Record arrival" }).click();
+    await page.getByTestId("ward-arrival-identity").getByRole("button", { name: "Record check-in" }).click();
   }
   await expect(arrive).toHaveCount(0);
   await expectAccessible(page, testInfo, "ward admissions after the community arrival");

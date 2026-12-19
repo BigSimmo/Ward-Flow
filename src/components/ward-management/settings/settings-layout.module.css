@@ -28,7 +28,7 @@
   /* Final round: the effect column is at least 13rem, so "No referrals past target if saved" fits
    * on one line beside the stepper instead of running into it. */
   .ruleRow {
-    grid-template-columns: minmax(8rem, 1fr) 28px 9rem minmax(13rem, 1fr);
+    grid-template-columns: minmax(8rem, 1fr) 28px 11rem minmax(13rem, 1fr);
     min-height: 56px;
   }
 
@@ -37,7 +37,7 @@
    * leaves each column about 35rem, too tight for four tracks (the range ran under the stepper). */
   @container (max-width: 38rem) {
     .ruleRow {
-      grid-template-columns: minmax(0, 1fr) 28px 9rem;
+      grid-template-columns: minmax(0, 1fr) 28px 11rem;
     }
 
     .ruleRow .effectCell {
@@ -80,7 +80,7 @@
 
   .ruleStepper > span:first-child > [role="spinbutton"] {
     flex: 1 1 auto;
-    min-width: 4.5rem;
+    min-width: 6rem;
     border-inline: 1px solid var(--wf-line);
     white-space: nowrap;
   }

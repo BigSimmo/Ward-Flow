@@ -1301,7 +1301,8 @@ button.strip:disabled {
 }
 
 /* Phone only: the form line's own full-width cell under the row (see delays-board.tsx). */
-.phFormCell {
+.phFormCell,
+.phStatusCell {
   display: none;
 }
 
@@ -1400,6 +1401,34 @@ button.strip:disabled {
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
   line-height: var(--wf-lh-12);
+}
+
+/* Item 184 (mock-up): on a phone the status is one line under the name, across the row's full width:
+   "in ED · 5 h 07 min since referral · 5 min quiet". The wait figure keeps the right of line one. */
+@media (max-width: 46.4375rem) {
+  .phStatusCell {
+    display: flex;
+    flex-wrap: nowrap;
+    grid-area: stat;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--wf-ink-2);
+    font-size: var(--wf-fs-12);
+    line-height: var(--wf-lh-12);
+    white-space: nowrap;
+  }
+
+  .phStatusCell > span + span::before {
+    content: "\00b7";
+    padding: 0 var(--wf-s-1);
+    color: var(--wf-ink-3);
+  }
+
+  .phStatusCell > span:last-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 /* Item 76 (Josh, 19 Dec 2026, built from mock-up 76): the whose-move tiles as one chip row above the

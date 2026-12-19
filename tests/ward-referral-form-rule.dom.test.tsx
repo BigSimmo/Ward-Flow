@@ -9,6 +9,13 @@ import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-m
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { chooseSampleReferralPerson } from "./helpers/referral-drawer-person";
 
+// Item 148: a band worked out from the date of birth shows as text with Change; open the select first.
+function ageBandSelect() {
+  const change = screen.queryByRole("button", { name: "Change age band" });
+  if (change) fireEvent.click(change);
+  return screen.getByLabelText("Age band");
+}
+
 /**
  * Form rule (design audit FORM-REF and LEGAL-REF, Josh's card 2, 5 Nov 2026): New referral blocks
  * only on identity (and the existing-bed check), gender, legal status, medical clearance, age band
@@ -122,10 +129,10 @@ describe("New referral catchment after another patient-step error", () => {
       </WardFlowProvider>,
     );
     chooseSampleReferralPerson("UM100005");
-    fireEvent.change(screen.getByLabelText("Age band"), { target: { value: "" } });
+    fireEvent.change(ageBandSelect(), { target: { value: "" } });
     next("Next");
     // The age band blocks and is marked.
-    expect(screen.getByLabelText("Age band")).toHaveAttribute("aria-invalid", "true");
+    expect(ageBandSelect()).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByRole("link", { name: "Choose the age band" })).toBeInTheDocument();
     // The catchment and home region only warn: nothing in the card says it is required or invalid.
     expect(screen.queryByText("Confirm the catchment before continuing")).toBeNull();
@@ -147,7 +154,7 @@ describe("New referral legal status (LEGAL-REF)", () => {
       </WardFlowProvider>,
     );
     // The age band blocks too (card 2); answer it so the legal status is what stops the step.
-    fireEvent.change(screen.getByLabelText("Age band"), { target: { value: "Adult" } });
+    fireEvent.change(ageBandSelect(), { target: { value: "Adult" } });
     tab("Referral");
     fireEvent.click(within(screen.getByRole("group", { name: "Source" })).getByRole("button", { name: "Community" }));
     fillOrigin();
@@ -176,7 +183,7 @@ describe("New referral location from the sending desk", () => {
         <Probe />
       </WardFlowProvider>,
     );
-    fireEvent.change(screen.getByLabelText("Age band"), { target: { value: "Adult" } });
+    fireEvent.change(ageBandSelect(), { target: { value: "Adult" } });
     tab("Referral");
     expect(screen.getByLabelText(/Referring emergency department/)).toHaveValue("RPH");
     fireEvent.change(screen.getByLabelText("Legal status"), { target: { value: "Not yet recorded" } });
@@ -192,7 +199,7 @@ describe("New referral location from the sending desk", () => {
         <Probe />
       </WardFlowProvider>,
     );
-    fireEvent.change(screen.getByLabelText("Age band"), { target: { value: "Adult" } });
+    fireEvent.change(ageBandSelect(), { target: { value: "Adult" } });
     tab("Referral");
     const origin = screen.getByLabelText(/Referring emergency department/);
     fireEvent.change(origin, { target: { value: "" } });
@@ -219,7 +226,7 @@ describe("New referral location from the sending desk", () => {
         <Probe />
       </WardFlowProvider>,
     );
-    fireEvent.change(screen.getByLabelText("Age band"), { target: { value: "Adult" } });
+    fireEvent.change(ageBandSelect(), { target: { value: "Adult" } });
     tab("Referral");
     fireEvent.click(within(screen.getByRole("group", { name: "Source" })).getByRole("button", { name: "Community" }));
     const origin = screen.getByLabelText(/Referring service location/) as HTMLSelectElement;

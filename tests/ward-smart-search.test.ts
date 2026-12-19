@@ -8,6 +8,7 @@ import {
   searchWardFlow,
   type SearchIntent,
 } from "@/components/ward-management/search/ward-smart-search";
+import { smartSearchGroups } from "@/components/ward-management/ward-global-search-groups";
 import { buildActionInbox, isOpen, searchMovements } from "@/components/ward-management/ward-derivations";
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
 import { SELECTABLE_LEGAL_FORMS, legalFormName } from "@/components/ward-management/ward-legal-forms";
@@ -370,5 +371,42 @@ describe("search result truncation", () => {
     const results = searchWardFlow({ query: "Synthetic", patients, movements: [], units: [], limitPerGroup: 40 });
     expect(results.people).toHaveLength(40);
     expect(results.truncatedGroups.includes("people")).toBe(count > 40);
+  });
+});
+
+describe("search: people in flow first, once each (item 151)", () => {
+  const flowPatient = () =>
+    wardPatients.find((patient) =>
+      wardMovements.some((movement) => isOpen(movement) && movement.patientId === patient.id),
+    )!;
+
+  it("puts a person with an open movement ahead of others who match the same way", () => {
+    const active = flowPatient();
+    const idle: Patient = { ...active, id: "PT-9999", umrn: "0000001", givenName: "Zed" };
+    const earlier: Patient[] = [idle, ...wardPatients.filter((patient) => patient.id !== active.id)];
+    const result = searchWardFlow({
+      query: active.familyName,
+      patients: [...earlier, active],
+      units,
+      movements: wardMovements,
+    });
+    expect(result.people[0]?.id).toBe(active.id);
+  });
+
+  it("lists a person once in the on-screen groups, not under People and Movements", () => {
+    const active = flowPatient();
+    const lookup = { patients: wardPatients, movements: wardMovements, referrals: [] };
+    const result = searchWardFlow({
+      query: active.familyName,
+      patients: wardPatients,
+      units,
+      movements: wardMovements,
+    });
+    expect(result.movements.length).toBeGreaterThan(0);
+    const groups = smartSearchGroups(result, active.familyName, units, lookup);
+    const people = groups.find((group) => group.key === "people")!;
+    expect(people.items.some((item) => item.umrn === active.umrn)).toBe(true);
+    const moved = groups.find((group) => group.key === "movements");
+    expect(moved?.items.some((item) => item.subjectUmrn === active.umrn) ?? false).toBe(false);
   });
 });

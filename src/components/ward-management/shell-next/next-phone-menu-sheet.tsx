@@ -91,8 +91,13 @@ const CREATE_LINKS: readonly {
   icon: LucideIcon;
   href?: string;
 }[] = [
-  { id: "delays", label: "Record a delay", meta: "Choose the patient, then the reason", icon: Clock3 },
-  { id: "wards", label: "Update a bed", meta: "Open or close a bed", icon: BedSingle },
+  {
+    id: "delays",
+    label: "Go to Waiting",
+    meta: "To record a delay: choose the patient, then the reason",
+    icon: Clock3,
+  },
+  { id: "wards", label: "Go to Wards", meta: "To update a bed: open or close it", icon: BedSingle },
   {
     id: "add-patient",
     label: "Add patient",
@@ -753,6 +758,9 @@ export function PhoneMenuSheets({
         title="Menu"
         mobileSize="viewport"
         mobileBreakpoint="phone"
+        // Item 182 (Josh, 19 Dec 2026): on a phone the Menu is a full-screen page like every other
+        // full-height sheet: no grip, no sliver of the page behind. Its own X closes it.
+        mobilePage
         returnFocusRef={returnFocusRef}
         headerLeading={<WhoLink />}
         contentClassName={styles.sheet}

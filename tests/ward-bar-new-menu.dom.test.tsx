@@ -59,8 +59,8 @@ describe("the app bar's New menu", () => {
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
       "TriageMental health triage and risk assessment",
       "ReferralRefer to a ward, community team or ED",
-      "Record a delayChoose the patient, then the reason",
-      "Update a bedOpen or close a bed",
+      "Go to WaitingTo record a delay: choose the patient, then the reason",
+      "Go to WardsTo update a bed: open or close it",
       "Add patientNew record",
     ]);
     await waitFor(() => expect(screen.getByTestId("ward-new-triage")).toHaveFocus());

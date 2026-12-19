@@ -196,7 +196,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   STOP_TRANSPORT: { category: "patient", plainWording: "Patient transport stopped in transit" },
   RECORD_TRANSPORT_CAD: { category: "patient", plainWording: "Transport CAD number added" },
   // FLOW-15 (D-441 item 4): the from and to values are typed, so they stay on the record, not here.
-  AMEND_TRANSPORT_BOOKING: { category: "patient", plainWording: "Transport CAD number or ETA changed" },
+  AMEND_TRANSPORT_BOOKING: { category: "patient", plainWording: "Transport provider, CAD number or ETA changed" },
   RELEASE_HELD_BED: { category: "both", plainWording: "Pulled bed released after stopped transport" },
   RECORD_DIVERSION: { category: "patient", plainWording: "Transport diverted to alternative location" },
   RELEASE_DIVERTED_BED: { category: "both", plainWording: "Pulled bed released after transport diversion" },

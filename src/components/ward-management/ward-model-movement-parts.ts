@@ -423,6 +423,9 @@ export type TransportAmendment = {
   cadNumber?: string;
   previousEstimatedAt?: Instant;
   estimatedAt?: Instant;
+  /** Item 155: the provider corrected in place, and the one it replaced. */
+  previousProvider?: TransportProvider;
+  provider?: TransportProvider;
 };
 
 /**

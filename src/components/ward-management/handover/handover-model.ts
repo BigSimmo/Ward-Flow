@@ -628,7 +628,7 @@ export function nextStep(
   } else if (row.stage === "moving") {
     text =
       row.transport?.leg === "Collected"
-        ? `Record arrival at ${row.to?.name ?? "the ward"}`
+        ? `Check in at ${row.to?.name ?? "the ward"}`
         : `Confirm collection for ${row.to?.name ?? "the ward"}`;
   } else if (row.stage === "handover_ready") {
     text = `Send to ${row.to?.name ?? "the ward"}`;

@@ -147,7 +147,6 @@ export function RuleRow({
   saved,
   display,
   displayTestId,
-  noun,
   max,
   range,
   clampNote,
@@ -170,8 +169,6 @@ export function RuleRow({
   saved: number;
   display: string;
   displayTestId?: string;
-  /** Stepper button names: "Decrease <noun>", "Increase <noun>". */
-  noun: string;
   /** Stepper ceiling when it is tighter than the range (the first warning stays below the second). */
   max?: number;
   /** Why the live range is tighter than the full one ("Stays below Form early warning (3h)."). */
@@ -249,7 +246,8 @@ export function RuleRow({
             min={range.min}
             max={max ?? range.max}
             step={range.step}
-            noun={noun}
+            // Friction item 177: the stepper is announced under the name the row shows, one name per rule.
+            noun={/^[A-Z][a-z]/u.test(title) ? title.charAt(0).toLowerCase() + title.slice(1) : title}
             valueText={display}
             display={display}
             valueTestId={displayTestId}

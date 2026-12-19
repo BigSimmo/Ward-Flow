@@ -790,7 +790,7 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
               : ` ${count(f.referralsWaiting, "referral is", "referrals are")} waiting for a decision.`
           } Flow lists every open movement, and Later today what is planned for the rest of the shift.`,
         ),
-        phoneCreate("New referral, New triage, Record a delay, Update a bed and Add patient"),
+        phoneCreate("New referral, New triage, Go to Waiting, Go to Wards and Add patient"),
         phoneDock(
           `Home, Capacity, Alerts and Tools. Referrals${f.referralsWaiting === undefined ? "" : `, with ${f.referralsWaiting} awaiting a decision,`} is in the menu.`,
         ),
@@ -845,7 +845,7 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Referrals to answer",
           `Referrals sent to ${place ?? "your ward"} wait here for your answer.`,
         ),
-        phoneCreate("New referral, New triage, Record a delay, Update a bed and Add patient"),
+        phoneCreate("New referral, New triage, Go to Waiting, Go to Wards and Add patient"),
         phoneDock(
           "My ward, Referrals, Alerts and Movements. Handover, the sheet you pass to the next nurse in charge, is in the menu.",
         ),
@@ -882,7 +882,7 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Tier, bay, time in ED and the next step.",
           "Tap a row to see that person's details.",
         ),
-        phoneCreate("New referral, New triage, Record a delay and Add patient"),
+        phoneCreate("New referral, New triage, Go to Waiting and Add patient"),
         phoneDock("My ED, Referrals, Alerts and Find a bed."),
         step(
           "Finding your way",
@@ -927,7 +927,7 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "One row per person",
           "The ward, legal status and days in the bed, with how long the person was with your team before.",
         ),
-        phoneCreate("New referral, New triage, Record a delay and Add patient"),
+        phoneCreate("New referral, New triage, Go to Waiting and Add patient"),
         phoneDock("My team, Referrals, Alerts and Movements."),
         PHONE_HELP,
       ];

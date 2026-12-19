@@ -11,6 +11,7 @@ import { reviewAtFrom } from "../ward-closure-choice";
 import { admissionCriteriaEligibility } from "@/components/ward-management/ward-flow-reducer";
 import { useWardCommandCompletion, wardCommandFailure } from "./use-ward-command-completion";
 import { useUndoableStep } from "../use-undoable-step";
+import { returnFromLeaveUndo } from "../use-stay-step-undo";
 import { bedLabel, wardClosureReasonLabel, type WardClosureReason } from "../ward-bed-closure-reason";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 import { WardBedDossierDrawer } from "./ward-screen-lazy";
@@ -106,6 +107,7 @@ export function WardScreenBedDrawer({
   // INV-ACTION-067 (14 Nov 2026): "Move to another bed" is offered only to a desk that may place a
   // stay (D-192), so the site bed manager is not refused after pressing it.
   const moveGate = useRoleGate()("PLACE_IN_BED");
+  const endLeaveGate = useRoleGate()("END_LEAVE_BED");
   const { run: runBedStep, runRecorded: runBedRecorded } = useUndoableStep({
     dispatch,
     rejections,
@@ -298,7 +300,7 @@ export function WardScreenBedDrawer({
             }
             onSetObservation={
               !pathname || routeRole === "ward" || routeRole === "coordinator"
-                ? (admissionId, observation, expected) => {
+                ? (admissionId, observation, expected, who) => {
                     // Audit 24-3 SV-4: the same answer also keeps the control open until accepted.
                     let completion: ReturnType<WardCommandDispatch> = undefined;
                     recordFeedback(
@@ -308,7 +310,7 @@ export function WardScreenBedDrawer({
                           observation,
                           expected,
                         })),
-                      `Observation level recorded: ${observationSummary(observation)}.`,
+                      `Observation level recorded${who ? ` for ${who}` : ""}: ${observationSummary(observation)}.`,
                     );
                     return completion;
                   }
@@ -334,6 +336,21 @@ export function WardScreenBedDrawer({
                 `Bed ${bedNum} patient marked away at ED.`,
               );
             }}
+            onRecordReturn={
+              endLeaveGate.allowed
+                ? (admissionId, who) => {
+                    const held = leaveBeds.find((bed) => bed.admissionId === admissionId);
+                    if (!held) return;
+                    // D-421 (as the patient page does): a return tapped by mistake comes back from its toast.
+                    runBedRecorded(() => raise("END_LEAVE_BED", { leaveBedId: held.id, actingUnitId: unitId }), {
+                      success: "Returned from leave",
+                      who,
+                      undo: (at) => returnFromLeaveUndo(bedClosureRole, at, held),
+                      undone: "Undone: Back on leave",
+                    });
+                  }
+                : undefined
+            }
             onMarkBack={(bedNum) => {
               if (!selectedBedItem?.admissionId) return;
               recordFeedback(

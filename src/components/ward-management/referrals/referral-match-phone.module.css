@@ -205,7 +205,9 @@
   margin: auto calc(var(--wf-s-4) * -1) 0;
   padding: 12px var(--wf-s-4) calc(12px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--wf-line);
-  background: var(--wf-surface-2);
+  /* Item 162: an opaque band of its own, so the footer's text never prints over the ward row behind it. */
+  isolation: isolate;
+  background-color: var(--wf-surface-2);
 }
 
 /* Decline keeps its full label; the main button takes the rest and wraps to two lines in a narrow

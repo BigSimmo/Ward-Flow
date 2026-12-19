@@ -280,7 +280,7 @@ const JOBS: readonly HowTo[] = [
     title: "Ask more wards",
     keywords: "send another ward more destinations parallel enquiry",
     answer:
-      "When the first ward is full, open the referral, press Ask more wards, tick the wards and press Ask. Fits, no bed now can be ticked; Needs a recorded reason only when none fits. If every ward declines, use Record escalation. Wards are never ranked. Wards asked at once in Settings sets how many may wait.",
+      "When the first ward is full, open the referral, press Ask more wards, tick the wards and press Ask. Fits, no bed now can be ticked; Does not fit: ask only with a reason, only when none fits. If every ward declines, use Record escalation. Wards are never ranked. Wards asked at once in Settings sets how many may wait.",
     desks: ["coordinator"],
     acts: ["REFER_TO_UNITS"],
     go: "referrals",
@@ -306,7 +306,7 @@ const JOBS: readonly HowTo[] = [
       {
         target: [{ sel: '[data-testid="ward-referral-ask-list"] input' }, tid("ward-referral-ask-list")],
         title: "Search and tick the wards",
-        body: "Type a ward or hospital, then tick each ward to ask. A ward under Fits, no bed now can be ticked. Needs a recorded reason can be ticked only when no ward fits, and needs a reason.",
+        body: "Type a ward or hospital, then tick each ward to ask. A ward under Fits, no bed now can be ticked. Does not fit: ask only with a reason can be ticked only when no ward fits, and then the ask records a reason.",
       },
       {
         target: [tid("ward-referral-ask-submit"), tid("ward-referral-ask-cancel")],

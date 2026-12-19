@@ -54,7 +54,8 @@ export function nextStepWord(state: MovementLegState): string | undefined {
   // refuses collection before en route and arrival before collection.
   if (state === "Accepted") return "Mark en route";
   if (state === "En route") return "Record collected";
-  if (state === "Collected") return "Record arrival";
+  // Item 156 (D-441): the entry reads "Check in" and the drawer's last button "Record check-in", two steps.
+  if (state === "Collected") return "Check in";
   return undefined;
 }
 

@@ -1,8 +1,10 @@
 "use client";
 
-import { Pin, PinOff } from "lucide-react";
+import { ChevronDown, Pin, PinOff } from "lucide-react";
+import { useId, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
 
 import { Select } from "@/components/wf";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -69,9 +71,11 @@ export function WardMyWards({ variant, onNavigate }: { variant: "rail" | "sheet"
 
   if (shown.length === 0 && !offerPin && pinnable.length === 0) return null;
 
-  return (
-    <section aria-label="My wards" className={styles.section} data-variant={variant} data-testid="ward-my-wards">
-      <p className={styles.heading}>My wards</p>
+  // Friction item 171 (Josh, 18 Dec 2026): on the phone Menu, My wards is one row that opens in place,
+  // so Legal forms and Settings sit within the first screen. The rail keeps its open list.
+  const folded = variant === "sheet";
+  const body = (
+    <>
       <ul className={styles.list}>
         {shown.map((unit) => {
           const href = unitHref(unit.id);
@@ -140,6 +144,49 @@ export function WardMyWards({ variant, onNavigate }: { variant: "rail" | "sheet"
           ))}
         </Select>
       ) : null}
+    </>
+  );
+  return (
+    <section aria-label="My wards" className={styles.section} data-variant={variant} data-testid="ward-my-wards">
+      {folded ? (
+        <FoldedWards count={shown.length} offerPin={offerPin}>
+          {body}
+        </FoldedWards>
+      ) : (
+        <>
+          <p className={styles.heading}>My wards</p>
+          {body}
+        </>
+      )}
     </section>
+  );
+}
+
+/** One row, "My wards", with how many are pinned; it opens the list and the pin controls in place. */
+function FoldedWards({ count, offerPin, children }: { count: number; offerPin: boolean; children: ReactNode }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className={styles.foldRow}
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((was) => !was)}
+        data-testid="ward-my-wards-toggle"
+      >
+        <span>
+          My wards
+          <span className={styles.foldMeta}>
+            {count > 0 ? ` · ${count} pinned` : offerPin ? " · pin this ward" : ""}
+          </span>
+        </span>
+        <ChevronDown aria-hidden="true" className={styles.foldCaret} data-open={open || undefined} strokeWidth={1.75} />
+      </button>
+      <div id={id} hidden={!open}>
+        {children}
+      </div>
+    </>
   );
 }

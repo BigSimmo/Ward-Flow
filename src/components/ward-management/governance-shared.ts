@@ -103,7 +103,7 @@ export const actionLabels: Record<AuditEvent["action"], string> = {
   RELEASE_REFERRAL_BED: "Release referral bed",
   DECLINE: "Decline referral",
   DECLINE_REFERRAL: "Decline referral",
-  PATIENT_ARRIVED: "Record arrival",
+  PATIENT_ARRIVED: "Checked in at ward",
   CHANGE_LEGAL_STATUS: "Change legal status",
   RAISE_REFERRAL: "Record legal form",
   // T2 (2026-09-17 build plan). Covers both the first typed expiry and a later extension — see

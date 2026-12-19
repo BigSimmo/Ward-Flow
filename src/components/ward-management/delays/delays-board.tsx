@@ -8,7 +8,7 @@
  */
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { CoordinatorFootMenu } from "./delays-board-foot";
-import { edById, edShortName } from "@/components/ward-management/ward-sites";
+import { edById } from "@/components/ward-management/ward-sites";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { holdInPlace, returnFocusInPlace, wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -42,7 +42,7 @@ import { patientAgeText } from "@/components/ward-management/ward-patients";
 import { type Movement, type Unit } from "@/components/ward-management/ward-model";
 import { referralBelongsToService } from "@/components/ward-management/ward-service-scope";
 import { bandIncludes, originCode, WAIT_BANDS, windowText, type WaitBandId } from "./wait-bands";
-import { FormalName, ShowMoreRow, InfoTip, StatusGlyph, buttonClass } from "@/components/wf";
+import { ShowMoreRow, InfoTip, StatusGlyph, buttonClass } from "@/components/wf";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import { askWardsHref } from "@/components/ward-management/movements/movement-next-step";
 import { useKeepPlaceOnResize } from "./use-keep-place-on-resize";
@@ -77,7 +77,6 @@ import {
   OVER_24H,
   SILENT_MINUTES,
   H8,
-  WAIT_THRESHOLD_LABELS,
   boardCatchments,
   boardRows,
   catchmentName,
@@ -112,6 +111,10 @@ import {
 } from "@/components/ward-management/use-return-to-place";
 import { WaitBar, phoneUpdate, updateCell, wardAskedNote } from "./delays-board-rows";
 import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
+import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
+import { LegalFormsLegend } from "./legal-forms-legend";
+import { WhoLabel } from "./delays-board-who-label";
+import { filterChips } from "./delays-board-filter-chips";
 import { legalCell, legalTimeAsTypedWords, phonePrefix } from "./delays-board-rows";
 import waitingKeys from "./waiting.module.css";
 import polish from "./waiting-polish.module.css";
@@ -438,80 +441,7 @@ export function DelaysBoard({
   // The applied filters with no other home on screen, each with a remove. The whose-move tile shows its
   // own pressed state, and the Filters menu ticks its views, Locked bed and No update, so none of
   // those repeats here (simplification mock-up, 26 Nov 2026).
-  const chips: { key: string; label: string; clear: () => void }[] = [];
-  if (filters.edId != null)
-    chips.push({
-      key: "ed",
-      // Perfection (26 Nov mock-up): the short name ("Rockingham ED"), so the chip fits the tab row
-      // beside the views when Home's ED tiles open this list filtered.
-      label: (() => {
-        const ed = edById(filters.edId);
-        return ed ? edShortName(ed) : filters.edId;
-      })(),
-      clear: () => {
-        set({ edId: null });
-      },
-    });
-  if (filters.origin !== null)
-    chips.push({
-      key: "origin",
-      label: catchmentName(filters.origin),
-      clear: () => {
-        set({ origin: null });
-      },
-    });
-  if (filters.cause !== null)
-    chips.push({
-      key: "cause",
-      label: desk.causeTitle(filters.cause),
-      clear: () => {
-        set({ cause: null });
-      },
-    });
-  if (filters.dueSoon)
-    chips.push({
-      key: "due",
-      label: dueSoonLabel,
-      clear: () => {
-        set({ dueSoon: false });
-      },
-    });
-  if (filters.severe)
-    chips.push({
-      key: "severe",
-      label: `At a time limit or nowhere to go · ${rows.filter((row) => row.severe).length}`,
-      clear: () => {
-        set({ severe: false });
-      },
-    });
-  if (filters.breached)
-    chips.push({
-      key: "breached",
-      label: "Form past its time",
-      clear: () => {
-        set({ breached: false });
-      },
-    });
-  // The 12h step has no control of its own (overall review, 20 Oct 2026), so when a link turns it on
-  // it shows here, with a remove.
-  if (filters.threshold === 2)
-    chips.push({
-      key: "threshold",
-      label: `Waited ${WAIT_THRESHOLD_LABELS[2]}`,
-      clear: () => {
-        set({ threshold: 0 });
-      },
-    });
-  if (filters.bin !== null) {
-    const bin = bins[filters.bin];
-    chips.push({
-      key: "bin",
-      label: `Crossing ${formatInstantWithDay(now + bin.from, now)} to ${formatInstantWithDay(now + bin.to, now)}`,
-      clear: () => {
-        set({ bin: null });
-      },
-    });
-  }
+  const chips = filterChips({ filters, desk, dueSoonLabel, rows, bins, now, set });
 
   // Phone: only the first act-now row of yours in reading order carries the red edge, so one row
   // reads as the next thing to do rather than every urgent row shouting at once.
@@ -568,37 +498,54 @@ export function DelaysBoard({
           <TierTile tier={movement.urgency} label={urgencyTierLabel(movement.urgency)} size="sm" />
         </td>
         <td role="cell" className={styles.who}>
-          <button
-            type="button"
-            className={styles.whoBtn}
-            aria-expanded={isSelected}
-            onClick={() => {
-              select(movement.id);
-            }}
-            data-testid={`delays-select-${movement.id}`}
-          >
-            <b className={`${styles.ellBlock} ${waitingKeys.phWrapLine}`}>
-              <FormalName name={patient.formalName} />
-            </b>
-            <span className={`${styles.ellBlock} ${waitingKeys.phWrapLine}`} data-ward-type-floor="delays-profile">
-              {isPhone && !formLine ? phonePrefix(row, now, thresholds, dayZero) : null}
-              {/* Josh, 30 Oct 2026: on a phone the ED leads, so a form shown first never cuts it off.
-                  Role view (as ED clinician): every row is this ED's, so its code is left off. */}
-              {(isPhone
-                ? [
-                    edDesk ? undefined : originCode(movement),
-                    transitNote(movement, now),
-                    `${patient.umrn}${patientAgeText(patient.patient, dayZero, now)}`,
-                  ]
-                : [
-                    `${patient.umrn}${patientAgeText(patient.patient, dayZero, now)}`,
-                    edDesk ? undefined : originCode(movement),
-                  ]
-              )
-                .filter(Boolean)
-                .join(" · ")}
-            </span>
-          </button>
+          {/* Friction item 175 (Josh, 18 Dec 2026): on a laptop or desktop the name is a real link to the
+              person's page (a code in the address, never the record number, D-39), so ctrl, cmd or a middle
+              click opens a new tab. A plain click still opens the sheet. Phones keep the button. */}
+          {isPhone || !patient.patient?.id ? (
+            <button
+              type="button"
+              className={styles.whoBtn}
+              aria-expanded={isSelected}
+              onClick={() => {
+                select(movement.id);
+              }}
+              data-testid={`delays-select-${movement.id}`}
+            >
+              <WhoLabel
+                row={row}
+                patient={patient}
+                isPhone={isPhone}
+                formLine={formLine}
+                edDesk={edDesk}
+                now={now}
+                thresholds={thresholds}
+                dayZero={dayZero}
+              />
+            </button>
+          ) : (
+            <a
+              href={patientHref(patient.patient.id)}
+              className={styles.whoBtn}
+              aria-expanded={isSelected}
+              onClick={(event) => {
+                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                select(movement.id);
+              }}
+              data-testid={`delays-select-${movement.id}`}
+            >
+              <WhoLabel
+                row={row}
+                patient={patient}
+                isPhone={isPhone}
+                formLine={formLine}
+                edDesk={edDesk}
+                now={now}
+                thresholds={thresholds}
+                dayZero={dayZero}
+              />
+            </a>
+          )}
           {/* D-275: the automatic plan-review flag, under the name, as the Movements row shows it. */}
           {expectReview && !isPhone ? (
             <span className={polish.reviewFlag} data-testid={`delays-review-flag-${movement.id}`}>
@@ -612,12 +559,16 @@ export function DelaysBoard({
             <span className={`${styles.wt} ${styles.num}`} data-ward-type-floor="delays-wait">
               <Glyph tone={waitTone(row.waited)} />
               {splitDuration(row.waited)}
-              <span className={styles.lg} data-inline={row.sinceReferral === undefined ? undefined : "true"}>
-                {" in ED"}
-              </span>
+              {/* Item 184 (mock-up): on a phone "in ED", the referral clock and the quiet time are one
+                  full-width status line under the name (the cell below), so the figure keeps its column. */}
+              {isPhone ? null : (
+                <span className={styles.lg} data-inline={row.sinceReferral === undefined ? undefined : "true"}>
+                  {" in ED"}
+                </span>
+              )}
               {/* V1-47, WORDS-30: the bold figure is always the ED clock; the referral clock is the muted
                   second line, on its own line on every width. */}
-              {row.sinceReferral !== undefined ? (
+              {row.sinceReferral !== undefined && !isPhone ? (
                 <span className={`${styles.lg} ${polish.waitTwo}`}>
                   <span>{`${splitDuration(row.sinceReferral)} since referral`}</span>
                 </span>
@@ -639,11 +590,22 @@ export function DelaysBoard({
         <td role="cell" className={styles.cLegal}>
           {legalCell(row, now, thresholds, dayZero)}
         </td>
-        <td role="cell" className={styles.cUpd} data-ward-type-floor="delays-since">
-          {/* Gate r10 (1b F3): Ask wards stays off the phone row, which keeps the r9 grid; the phone
-              asks wards from the person sheet. */}
-          {isPhone ? phoneUpdate(row) : updateCell(row, now)}
-        </td>
+        {isPhone ? (
+          <td role="cell" className={polish.phStatusCell} data-ward-type-floor="delays-since">
+            {/* Item 184 (mock-up): one status line, "in ED · 5 h 07 min since referral · 5 min quiet". */}
+            <span>in ED</span>
+            {row.sinceReferral !== undefined ? (
+              <span>{`${splitDuration(row.sinceReferral)} since referral`}</span>
+            ) : null}
+            <span>{phoneUpdate(row)}</span>
+          </td>
+        ) : (
+          <td role="cell" className={styles.cUpd} data-ward-type-floor="delays-since">
+            {/* Gate r10 (1b F3): Ask wards stays off the phone row, which keeps the r9 grid; the phone
+                asks wards from the person sheet. */}
+            {updateCell(row, now)}
+          </td>
+        )}
         {formLine ? (
           <td role="cell" className={polish.phFormCell}>
             {formLine}
@@ -665,11 +627,10 @@ export function DelaysBoard({
   /** Up, down, Home and End move between the people in the table. */
   const onListKey = (event: React.KeyboardEvent<HTMLElement>) => {
     if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
-    const current = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-testid^="delays-select-"]');
+    const rowLink = '[data-testid^="delays-select-"]';
+    const current = (event.target as HTMLElement).closest<HTMLElement>(rowLink);
     if (current === null) return;
-    const buttons = Array.from(
-      event.currentTarget.querySelectorAll<HTMLButtonElement>('button[data-testid^="delays-select-"]'),
-    );
+    const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(rowLink));
     const index = buttons.indexOf(current);
     const next =
       event.key === "Home"
@@ -1368,9 +1329,14 @@ export function DelaysBoard({
                 {/* Audit four item 54: the head says "Waiting"; the hero already gives the in ED and in
                     transit counts, so a count shows here only when the list is narrowed. */}
                 {shown.length === rows.length ? null : (
-                  <span className={styles.meta} data-testid="delays-shown-count">
-                    {`${shown.length} of ${rows.length}`}
-                  </span>
+                  <>
+                    <span className={styles.meta} data-testid="delays-shown-count">
+                      {`${shown.length} of ${rows.length}`}
+                    </span>
+                    {/* Item 193 (D-420): the hero's "in ED" figure counts only people waiting in an ED;
+                        this counts everyone on the list, so the two read as different measures. */}
+                    <span className={styles.meta}>on this list, all waiting</span>
+                  </>
                 )}
                 {/* R-HOME-15: what the total is made of, in a tip, not a line of words. The tier key and
                     the wait bar's key moved in here too, so the table starts with its people. */}
@@ -1455,6 +1421,7 @@ export function DelaysBoard({
                   </tbody>
                 </table>
               </div>
+              <LegalFormsLegend className={styles.footNote} />
               {referralsLine}
             </section>
           </div>

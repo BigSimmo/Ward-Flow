@@ -48,7 +48,7 @@ export function ArrivalIdentityDialog({
   onConfirm: (late: { happenedAt?: Instant }) => void;
   onClose: () => void;
   testId?: string;
-  /** Why Record arrival cannot be pressed yet, drawn under it; left out, it can. */
+  /** Why Record check-in cannot be pressed yet, drawn under it; left out, it can. */
   confirmDisabledReason?: string;
   /** A field the arrival needs before it is recorded (D-223: a reason for an old bed count). */
   children?: ReactNode;
@@ -76,7 +76,7 @@ export function ArrivalIdentityDialog({
       onClose={onClose}
       size="sm"
       // Audit four #45: one arrival confirm on every desk, Josh's wording of 26 Nov 2026.
-      title={step === "collection" ? "Record the person collected?" : "Record arrival at the ward?"}
+      title={step === "collection" ? "Record the person collected?" : "Check in at the ward?"}
       description={
         step === "collection"
           ? `Check the wristband matches before transport takes the person to ${wardName}.`
@@ -84,7 +84,7 @@ export function ArrivalIdentityDialog({
       }
       secondary={[{ label: "Not yet", onAction: onClose }]}
       primary={{
-        label: step === "collection" ? "Identity checked · collected" : "Record arrival",
+        label: step === "collection" ? "Identity checked · collected" : "Record check-in",
         onAction: () => onConfirm(offerLate && late.happenedAt !== undefined ? { happenedAt: late.happenedAt } : {}),
         ...(disabledReason ? { disabledReason } : {}),
       }}

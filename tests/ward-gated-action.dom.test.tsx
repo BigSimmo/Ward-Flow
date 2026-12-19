@@ -43,7 +43,7 @@ describe("GatedButton draws each permit() answer", () => {
         onPress={onPress}
         data-testid="gated"
       >
-        Record arrival
+        Check in
       </GatedButton>,
     );
     const button = screen.getByTestId("gated");
@@ -99,7 +99,7 @@ describe("GatedAction asks permit() with the desk's records (R3-10)", () => {
           Book transport
         </GatedAction>
         <GatedAction change={{ type: "PATIENT_ARRIVED", movementId }} onPress={vi.fn()} data-testid="arrived">
-          Record arrival
+          Check in
         </GatedAction>
       </WardFlowProvider>,
     );

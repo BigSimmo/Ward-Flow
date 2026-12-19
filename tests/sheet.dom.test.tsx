@@ -263,7 +263,7 @@ describe("Sheet stacked-overlay coordination", () => {
     expect(dialog).toHaveClass(
       "rounded-t-2xl",
       "sm:h-full",
-      "sm:max-w-[32rem]",
+      "sm:max-w-[var(--wf-sheet-md)]",
       "sm:rounded-l-2xl",
       "sm:rounded-r-none",
     );

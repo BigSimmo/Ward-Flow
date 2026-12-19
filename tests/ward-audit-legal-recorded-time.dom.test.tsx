@@ -67,7 +67,7 @@ describe("Legal Forms current paper facts", () => {
     expect(screen.getByTestId("ward-legal-forms-clock-preview-WF-AUDIT-LEGAL")).toHaveTextContent(
       "No end time is calculated.",
     );
-    fireEvent.click(screen.getByRole("button", { name: "Save time written" }));
+    fireEvent.click(screen.getByRole("button", { name: "Record time written" }));
     expect(context.dispatch).toHaveBeenCalledWith(
       expect.objectContaining({
         type: "RECORD_LEGAL_FORM_WRITTEN",

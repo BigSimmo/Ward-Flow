@@ -103,7 +103,7 @@ describe("the alerts screen scopes buildActionInbox to open movements only", () 
    * a journey from Home (GP and community referrals) now list too, with "Open bed board", and WF-015's
    * accepting ward is closed to admissions, so it has that row as well: 20 and 20.
    * K9 (Josh, 5 Dec 2026): the seven seeded journeys at "bed agreed" with no bed pulled each get one
-   * "Bed agreed: pull the bed" row, so the figures are 27 and 27.
+   * "Accepted, bed not pulled" row, so the figures are 27 and 27.
    * D-450 item 4 (18 Dec 2026): two of those generated journeys now stay at "placement_requested" in the
    * synthetic seed, so two fewer red rows: 25 and 25. The K9 rule itself is unchanged.
    */

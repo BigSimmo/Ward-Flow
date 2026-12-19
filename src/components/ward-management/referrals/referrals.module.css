@@ -3548,7 +3548,7 @@
 }
 
 .detailDrawer.detailDrawer {
-  width: min(100%, 36rem);
+  width: min(100%, var(--wf-sheet-md));
 }
 
 .drawerContent {

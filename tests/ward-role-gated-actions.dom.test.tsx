@@ -213,7 +213,7 @@ function renderModal() {
       <RejectionCount />
     </WardFlowProvider>,
   );
-  return screen.getByRole("button", { name: "Save arrival plan" });
+  return screen.getByRole("button", { name: "Save" });
 }
 
 describe("actions limited by the route's role (feature 11)", () => {

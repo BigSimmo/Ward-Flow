@@ -222,6 +222,10 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     await newPatient.getByLabel("Suburb", { exact: true }).fill("Albany");
     await newPatient.getByRole("button", { name: "Add and use for this referral" }).click();
     await expect(sheet).toContainText("Communityfield, Synthetic");
+    // Item 148: a band worked out from the date of birth shows as text with Change; wait for either.
+    const ageBandChange = sheet.getByRole("button", { name: "Change age band" });
+    await expect(sheet.getByLabel("Age band", { exact: true }).or(ageBandChange)).toBeVisible();
+    if (await ageBandChange.isVisible()) await ageBandChange.click();
     await sheet.getByLabel("Age band", { exact: true }).selectOption("Adult");
     // RF1 (3 Nov 2026): Albany points to one country team, so no region is suggested and the region
     // field shows. Once a region is chosen the card offers the whole catchment as one suggestion.
@@ -585,7 +589,7 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     await clearToasts(page);
     await arrived.click();
     // FLOW-5 (Josh, 13 Dec 2026): arrival records straight away; Undo covers it, so no confirm dialog.
-    await expect(page.getByRole("alertdialog", { name: "Record arrival at the ward?" })).toHaveCount(0);
+    await expect(page.getByRole("alertdialog", { name: "Check in at the ward?" })).toHaveCount(0);
     // The arrival itself is the proof: its notice (with the Undo that replaces the confirm) appears.
     await expect(page.getByText(/Arrival at ward recorded for/)).toBeVisible();
     await expect(page.getByTestId("ward-officer-toast-undo")).toBeVisible();
@@ -618,7 +622,7 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     await openAllArrivals(page);
     await wardScreenAfterArrival.getByTestId(`ward-confirm-arrival-${movementId}`).click();
     // Walk-through WT-11: the ward checks the name and UMRN before the arrival is recorded.
-    await page.getByTestId("ward-arrival-identity").getByRole("button", { name: "Record arrival" }).click();
+    await page.getByTestId("ward-arrival-identity").getByRole("button", { name: "Record check-in" }).click();
     await expect(wardScreenAfterArrival.getByTestId(`ward-accepted-${movementId}`)).toHaveCount(0);
     await page.locator("#tabBtn-attn").click();
     await expect(wardScreenAfterArrival.getByTestId(`ward-pull-${movementId}`)).toHaveCount(0);

@@ -231,3 +231,13 @@
   margin-left: auto;
   color: var(--wf-accent-ink);
 }
+
+/* 152 (friction, 18 Dec 2026): on a phone no tap target is under 40px. These links keep their drawn size and
+   spacing: 12px of padding above and below, taken back by the same negative margin. */
+@media (max-width: 46.4375rem) {
+  .name {
+    min-height: 0;
+    margin-block: -12px;
+    padding-block: 12px;
+  }
+}

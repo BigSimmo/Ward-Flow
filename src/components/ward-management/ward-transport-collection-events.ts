@@ -1,6 +1,7 @@
 import type { Instant } from "./ward-clock";
 import type { TransportExceptionInput } from "./ward-flow-events";
 import type { WardFlowRole } from "./ward-flow-roles";
+import type { TransportProvider } from "./ward-model-movement-parts";
 
 /*
  * Transport collection and late CAD events. They live beside `ward-flow-events.ts` so the event
@@ -25,7 +26,7 @@ export type PatientCollectedEvent = {
 
 /** Item 5 (30 Nov 2026 rulings): the engine's refusal of a collection with no identity check. */
 export const COLLECTION_IDENTITY_REFUSAL =
-  "Check the person's name, UMRN and date of birth with the sending team before collection";
+  "Check the person's name and date of birth with the sending team before collection";
 
 /**
  * Form friction audit (Josh, 27 Oct 2026): a dispatched job booked with "CAD to follow" gets its
@@ -57,6 +58,8 @@ export type AmendTransportBookingEvent = {
   cadNumber?: string;
   /** The corrected estimated time, resolved from the typed HH:MM by the form, as the booking does. */
   estimatedAt?: Instant;
+  /** Item 155: the corrected provider, chosen from the bookable list (never typed). */
+  provider?: TransportProvider;
   /** Same claim as `BOOK_TRANSPORT.actingUnitId`: a ward names itself as the sending ward. */
   actingUnitId?: string;
 };

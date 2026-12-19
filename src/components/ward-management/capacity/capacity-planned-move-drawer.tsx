@@ -86,7 +86,7 @@ export function PlannedMoveDrawer({
   const linked = patientOf(planned).patient;
   const recordHref = linked ? patientHref(linked.id) : null;
   const boardHref = wardBoardHref(planned.unitId);
-  // R-BEDS-3: the age of the ward's confirmed count, beside "N ready now", before Record arrival.
+  // R-BEDS-3: the age of the ward's confirmed count, beside "N ready now", before Record check-in.
   const step = dueToday ? 1 : 0;
   const run = (action: ((target: PlannedAdmission) => void) | undefined) =>
     action
@@ -98,7 +98,7 @@ export function PlannedMoveDrawer({
   const arrived = run(api.arrived);
   const change = run(api.change);
   const cancel = run(api.cancel);
-  // One filled action in the foot: Record arrival when it is due, otherwise the first page link.
+  // One filled action in the foot: Record check-in when it is due, otherwise the first page link.
   const lead =
     arrived && dueToday
       ? "arrival"
@@ -122,7 +122,7 @@ export function PlannedMoveDrawer({
         <>
           {arrived && dueToday ? (
             <Button variant="pri" className={styles.pmFootWide} icon={CalendarCheck} onClick={arrived}>
-              Record arrival on {ward}
+              Check in on {ward}
             </Button>
           ) : (
             <p className={styles.pmFootNext}>
@@ -146,7 +146,7 @@ export function PlannedMoveDrawer({
               variant={lead === "board" ? "pri" : "sec"}
             />
             {/* Audit three #3 (Josh, 28 Nov 2026): Change and Cancel booking sit behind the foot's More
-                menu, as on the alert drawer, so Cancel never touches the filled Record arrival. */}
+                menu, as on the alert drawer, so Cancel never touches the filled Record check-in. */}
             {change || cancel ? (
               <Menu
                 label={`More actions for ${api.whoText(planned)}`}

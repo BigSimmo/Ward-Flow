@@ -20,8 +20,8 @@ import { dispatchPermission } from "@/components/ward-management/ward-role-permi
 
 /**
  * Audit four item 13 (A3-30, approved "with the shared control"): a planned-arrival alert that is
- * due offers Record arrival as its filled foot step. It asks through the one shared arrival confirm
- * (`ArrivalIdentityDialog`, item 45, "Record arrival at the ward?") and records the booking's own
+ * due offers Record check-in as its filled foot step. It asks through the one shared arrival confirm
+ * (`ArrivalIdentityDialog`, item 45, "Check in at the ward?") and records the booking's own
  * arrival (`CONVERT_PLANNED_ADMISSION`), as the Planned panel does. A booking whose ward's bed count
  * is old needs a reason the Planned panel asks for, so then this returns null and Open bookings
  * stays the filled step. Item 93: the identity check stays, and the arrival then offers the standard
@@ -80,7 +80,7 @@ export function AlertPlannedArrival({
     <>
       <Button variant="pri" className={className} onClick={() => setAsking(true)} data-testid="alerts-planned-arrival">
         {/* Safety rule 5: every main button names the person. */}
-        Record arrival for {displayName}
+        Check in for {displayName}
       </Button>
       <ArrivalIdentityDialog
         open={asking}

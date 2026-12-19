@@ -2440,7 +2440,7 @@ button.gLaneL:hover {
     grid-template-columns: auto minmax(0, 1fr) 7rem;
     grid-template-areas:
       "tier who wait"
-      "tier who upd";
+      "tier stat stat";
     align-items: center;
     gap: 2px 10px;
     padding: var(--wf-s-2) var(--wf-s-3);

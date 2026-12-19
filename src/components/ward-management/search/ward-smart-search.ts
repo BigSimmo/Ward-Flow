@@ -946,7 +946,26 @@ export function searchWardFlow(input: SmartSearchInput): SmartSearchResults {
   }
   const names = movementDisplayNames(input.movements, input.patients, input.referrals);
 
-  const people = rankGroup("people", findPatients(input.patients, trimmed), trimmed, (patient) => [
+  // Item 151: people in flow (an open movement) lead their match tier. Each person is listed once on screen
+  // (`smartSearchGroups` drops a movement row for someone already under People). No "did you mean" or typo
+  // matching (Josh ruled it out, 31 Oct 2026).
+  const resolvePerson = createPatientResolver({
+    patients: input.patients,
+    movements: input.movements,
+    referrals: input.referrals ?? [],
+  });
+  const inFlowIds = new Set<string>();
+  for (const movement of input.movements) {
+    if (!isOpen(movement)) continue;
+    const patient = resolvePerson(movement).patient;
+    if (patient) inFlowIds.add(patient.id);
+  }
+  const foundPatients = findPatients(input.patients, trimmed);
+  const inFlowFirst = [
+    ...foundPatients.filter((patient) => inFlowIds.has(patient.id)),
+    ...foundPatients.filter((patient) => !inFlowIds.has(patient.id)),
+  ];
+  const people = rankGroup("people", inFlowFirst, trimmed, (patient) => [
     patientDisplayName(patient),
     patient.givenName,
     patient.familyName,

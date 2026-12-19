@@ -14,7 +14,7 @@ On a phone, the bar at the bottom has **My jobs, Alerts, On-call, Activity**.
 ## Jobs you do most
 
 1. **Open a job.** Choose a job from the list to see the booking, the forms and the arrival plan.
-2. **Move it along.** Press **Accepted**, then **En route**, **Collected** and **Arrived at ward** as
+2. **Move it along.** Press **Accepted**, then **En route**, **Record collected** and **Check in** as
    each step happens. On the list the first step reads **Accept**.
 3. **Undo a slip.** If you pressed the wrong step, use **Undo** on the message straight away.
 4. **Divert.** After collection, if the patient must go somewhere else, use **Divert**, say why, and press **Record diversion**.

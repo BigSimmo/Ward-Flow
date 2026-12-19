@@ -474,7 +474,16 @@ select.ctl {
 }
 .dActions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+}
+/* Item 141: the decline reasons take their own full-width row, so Accept keeps its width. */
+.dActions > fieldset {
+  flex: 1 1 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 .dActions .accept {
   flex: 1;

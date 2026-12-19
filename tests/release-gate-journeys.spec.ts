@@ -198,7 +198,9 @@ test("ED referral to bed offer: the ED raises a referral, the coordinator offers
   await expectNoReloadSince(page, "offering the ward");
   // Placement is the patient drawer over the page on every screen size (H7, Josh 3 Nov 2026);
   // close it, as a coordinator would, before going to the ward.
-  await page.getByRole("button", { name: "Close placement and clear selection" }).click();
+  // Item 182 (D-483): under 40rem the placement drawer opens as a page, and its labelled way out is Back.
+  if (isPhoneLayout(page)) await page.getByTestId("wf-sheet-page-back").last().click();
+  else await page.getByRole("button", { name: "Close placement and clear selection" }).click();
   await expect(shortlist).toHaveCount(0);
 
   // The ward accepts and pulls the patient into a bed.
@@ -250,10 +252,8 @@ test("Morning bed meeting: a ward confirms its numbers and the coordinator's cap
   await confirmDialog.getByTestId("ward-capacity-input").fill("0");
   await expectAccessible(page, testInfo, "confirm capacity figures dialog");
   // The beds alone are confirmed by "Confirm beds only" while the morning numbers are due, or by
-  // "Confirm beds" once they are in; Cancel closes the dialog.
+  // "Confirm beds" once they are in. Item 158: the dialog closes once the beds are confirmed.
   await confirmDialog.getByRole("button", { name: /^Confirm beds( only)?$/u }).click();
-  await expect(confirmDialog.getByText(/Currently confirmed 0 at/u)).toBeVisible();
-  await confirmDialog.getByRole("button", { name: "Cancel" }).click();
   await expect(confirmDialog).toHaveCount(0);
   await expect.poll(() => wardFigure(page, "ready")).toBe(0);
   await expectNoReloadSince(page, "confirming the ward's numbers");
@@ -336,14 +336,17 @@ test("Transfer with transport: the ED books transport, the officer delivers, and
   const select = page.getByTestId(`ward-officer-select-${movementId}`);
   const detail = page.getByTestId("ward-officer-detail");
   await expect(async () => {
-    // The officer desk initially folds long job lists, including this job on desktop.
     if (!(await select.isVisible())) {
-      await page.getByRole("button", { name: /^Show all \d+$/u }).click({ timeout: 1_000 });
+      // The officer desk initially folds long job lists, including this job on desktop. Item 179: on a
+      // phone the Next job card is job 1 and the list starts at job 2, so this job may be the card's.
+      const showAll = page.getByRole("button", { name: /^Show all \d+$/u });
+      if (await showAll.isVisible()) await showAll.click({ timeout: 1_000 });
+      else await page.getByLabel("Next action").getByRole("button", { name: "Open" }).click({ timeout: 1_000 });
     }
-    if ((await select.getAttribute("aria-expanded", { timeout: 1_000 })) !== "true") {
+    if ((await select.isVisible()) && (await select.getAttribute("aria-expanded", { timeout: 1_000 })) !== "true") {
       await select.click({ timeout: 1_000 });
     }
-    await expect(detail).toBeVisible({ timeout: 1_000 });
+    await expect(detail.getByTestId(`ward-officer-cad-number-${movementId}`)).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 15_000 });
   await expect(detail.getByTestId(`ward-officer-cad-number-${movementId}`)).toContainText(cadNumber);
   await expectAccessible(page, testInfo, "officer job detail");
@@ -360,7 +363,7 @@ test("Transfer with transport: the ED books transport, the officer delivers, and
     await button.click();
     // FLOW-5 (Josh, 13 Dec 2026): arrival records straight away; Undo covers it, so no confirm dialog.
     if (stage === "arrive")
-      await expect(page.getByRole("alertdialog", { name: "Record arrival at the ward?" })).toHaveCount(0);
+      await expect(page.getByRole("alertdialog", { name: "Check in at the ward?" })).toHaveCount(0);
     // Collected warns and asks for a recorded reason when Form 4A or fit to travel is missing.
     if (stage === "collect") {
       const check = page.getByTestId("ward-officer-collect-check");
@@ -389,7 +392,7 @@ test("Transfer with transport: the ED books transport, the officer delivers, and
   await wardScreen.getByTestId(`ward-confirm-arrival-${movementId}`).click();
   // Walk-through WT-11: the ward checks the name and UMRN before the arrival is recorded.
   await expect(page.getByTestId("ward-arrival-identity-check")).toBeVisible();
-  await page.getByTestId("ward-arrival-identity").getByRole("button", { name: "Record arrival" }).click();
+  await page.getByTestId("ward-arrival-identity").getByRole("button", { name: "Record check-in" }).click();
   await expect(wardScreen.getByTestId(`ward-accepted-${movementId}`)).toHaveCount(0);
   await openWardHome(page);
   // One patient, one bed: Occupied rises by exactly one.
@@ -487,7 +490,9 @@ test("Discharge with bed release: a ward confirms a release, the person leaves, 
   await markReady.click();
   await expect(page.getByText("Bed marked Ready. It is offered again.").first()).toBeVisible();
   await expect(markReady).toHaveCount(0);
-  await bedPanel.getByRole("button", { name: "Close bed drawer" }).click();
+  // Item 182 (D-483): under 40rem the bed drawer opens as a page, and its labelled way out is Back.
+  if (isPhoneLayout(page)) await page.getByTestId("wf-sheet-page-back").last().click();
+  else await bedPanel.getByRole("button", { name: "Close bed drawer" }).click();
   await expect(bedPanel).toHaveCount(0);
   await expectNoReloadSince(page, "marking the bed ready");
 

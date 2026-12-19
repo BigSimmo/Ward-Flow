@@ -107,11 +107,11 @@ describe("Arrived at ward from the real Alerts list (P069)", () => {
 
     fireEvent.click(within(row!).getByTestId("ward-alerts-open"));
     const panel = screen.getByRole("complementary", { name: "Selected alert" });
-    fireEvent.click(within(panel).getByRole("button", { name: "Record arrival" }));
+    fireEvent.click(within(panel).getByRole("button", { name: "Check in" }));
     await act(async () => {
       fireEvent.click(
-        within(within(panel).getByRole("group", { name: "Record arrival at the ward?" })).getByRole("button", {
-          name: "Record arrival",
+        within(within(panel).getByRole("group", { name: "Check in at the ward?" })).getByRole("button", {
+          name: "Record check-in",
         }),
       );
     });

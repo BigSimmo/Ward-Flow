@@ -259,6 +259,16 @@ describe("the Delays screen", () => {
     expect(screen.getByRole("tab", { name: /Attention/u })).toBeInTheDocument();
   });
 
+  it("makes a person's name a real link on a desktop and keeps the legal form legend (items 174, 175)", () => {
+    renderScreen();
+    const first = screen.getAllByTestId(/^delays-select-/u)[0]!;
+    expect(first.tagName).toBe("A");
+    expect(first.getAttribute("href")).toMatch(/^\/bedchart\/people\/[^/]+$/u);
+    // A plain click opens the sheet and does not follow the link.
+    expect(fireEvent.click(first)).toBe(false);
+    expect(screen.getByTestId("delays-legal-legend")).toHaveTextContent("Form 4A");
+  });
+
   /**
    * ⚠️ THE WHOLE POINT OF THE MERGE. The three old screens listed the same person up to three times
    * — WF-009 stood on all three at once, as a long wait, as "five wards have declined", and as a

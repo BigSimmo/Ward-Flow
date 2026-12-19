@@ -356,7 +356,7 @@ export function StageRow({
     .filter(Boolean)
     .join(" · ");
   // Item 77 (Josh, 19 Dec 2026, built from mock-up 77): the step the Transport now panel offered
-  // (Mark en route, Record collected, Record arrival) sits on the row, for those who may open Transport.
+  // (Mark en route, Record collected, Check in) sits on the row, for those who may open Transport.
   const checkInWord =
     !closure && canOpen("/bedchart/transport/officer") && legState && legState !== "Requested"
       ? nextStepWord(legState as MovementLegState)

@@ -21,7 +21,7 @@ describe("planned arrival Undo (item 93)", () => {
     );
     fireEvent.click(within(screen.getByTestId("ward-planned-PA-SEED-03")).getByRole("button", { name: "Arrived" }));
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Record arrival" }));
+      fireEvent.click(screen.getByRole("button", { name: "Record check-in" }));
     });
     expect(screen.queryByTestId("ward-planned-PA-SEED-03")).toBeNull();
     expect(await screen.findByText(/^Arrival recorded for /)).toBeInTheDocument();

@@ -34,7 +34,7 @@ import { deliveredAwaitingWard, movementStatusLabel } from "@/components/ward-ma
 const WARD_ACTION_REJECTION_LABELS: Record<string, string> = {
   ACCEPT_IN_PRINCIPLE: "Accept",
   PULL_PATIENT: "Pull the bed",
-  PATIENT_ARRIVED: "Record arrival",
+  PATIENT_ARRIVED: "Check-in",
   RELEASE_HELD_BED: "Release pulled bed",
   RELEASE_DIVERTED_BED: "Release pulled bed",
 };
@@ -459,7 +459,7 @@ export function WardArrivalsCorridor({
                         }
                       >
                         {/* U6 (friction review, 30 Nov 2026): the dialog's own words. */}
-                        Record arrival
+                        Check in
                       </Button>
                       {arriveBlocked ? (
                         <span id={`ward-confirm-arrival-unavailable-${movement.id}`} className="sr-only">
@@ -662,7 +662,7 @@ export function WardArrivalsCorridor({
         open={arriveCheckMovement !== undefined}
         who={arriveCheckMovement ? resolvePatientIdentity(arriveCheckMovement).formalName : "this patient"}
         identity={arriveCheckMovement ? patientIdentityLine(resolvePatientIdentity(arriveCheckMovement)) : undefined}
-        action="Record arrival"
+        action="Record check-in"
         gaps={arriveCheckMovement ? arrivalGaps(arriveCheckMovement) : []}
         onClose={() => setArriveCheckId(null)}
         enteredLate

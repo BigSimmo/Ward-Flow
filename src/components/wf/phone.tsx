@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Suspense,
   useCallback,
   useEffect,
   useId,
@@ -13,7 +14,7 @@ import {
   type RefObject,
 } from "react";
 import Link from "next/link";
-import { ListFilter, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ListFilter, X, type LucideIcon } from "lucide-react";
 import { OverlayPortal } from "./overlay-root";
 import { useWfBandBleed } from "./band";
 import { Button } from "./button";
@@ -31,6 +32,7 @@ import { useModalFocus } from "./use-modal-focus";
 import { useScrollRegionFocus } from "./use-scroll-region-focus";
 import { useSwallowRepeatClickAfterClose } from "./swallow-click";
 import { useCloseOnBack } from "./sheet-history";
+import { SHEET_ENTER_SAVE_ATTRIBUTE, useTypedInput } from "./sheet-fields";
 
 /*
  * v9 phone parts (design system v9 section 7, "Phone"). Phone is its own design at 390 by 844,
@@ -122,6 +124,7 @@ export function PhoneSheet({
   }, [onClose]);
   // NAV-1: the phone or browser Back closes the sheet first; its own controls close through `closeByUser`.
   const closeByUser = useCloseOnBack(open, onClose);
+  const hasTypedInput = useTypedInput(panelRef, open);
 
   // Stack, inert background, opening focus, Tab wrap, top-layer Escape and focus return.
   const { rootRef: setScrimRef } = useModalFocus({
@@ -190,7 +193,9 @@ export function PhoneSheet({
         onClick={(event) => {
           const startedOnScrim = scrimPressRef.current;
           scrimPressRef.current = false;
-          if (closeOnScrim && startedOnScrim && event.target === event.currentTarget) closeByUser();
+          // Josh, 18 Dec 2026, item 166 (an exception to D-95(3)): a click outside does not close a
+          // sheet that holds typed input. Escape, Cancel, Close and Back still close it.
+          if (closeOnScrim && startedOnScrim && event.target === event.currentTarget && !hasTypedInput()) closeByUser();
         }}
       >
         <div
@@ -217,6 +222,18 @@ export function PhoneSheet({
             <span className={styles.grip} />
           </div>
           <div className={styles.sheetHeader} data-has-pager={pager ? "" : undefined}>
+            {/* Item 182 (mock-up): a tall sheet is a page on a phone, so it has a Back. CSS shows it only there. */}
+            {height === "tall" ? (
+              <Button
+                variant="ghost"
+                iconOnly
+                icon={ArrowLeft}
+                aria-label="Back"
+                className={styles.sheetBack}
+                onClick={closeByUser}
+                data-testid="wf-sheet-page-back"
+              />
+            ) : null}
             <div className={styles.sheetTitleBlock}>
               <h2 id={titleId} className={styles.sheetTitle}>
                 {title}
@@ -239,6 +256,13 @@ export function PhoneSheet({
               onClick={closeByUser}
             />
           </div>
+          {/* Item 182 (mock-up review): on a phone page the bar holds one line (Back, title, Close); the count
+              sits under it as a muted line. Hidden from a screen reader: the header's description says it. */}
+          {height === "tall" && present(description) ? (
+            <p className={styles.pageDescription} aria-hidden="true" data-phone-page-description="">
+              {description}
+            </p>
+          ) : null}
           <div
             className={styles.sheetBody}
             data-phone-sheet-body=""
@@ -246,7 +270,8 @@ export function PhoneSheet({
             role={bodyScrollLabel ? "region" : undefined}
             aria-label={bodyScrollLabel}
           >
-            {children}
+            {/* Item 144: a lazy part of the sheet waits here instead of suspending (and hiding) the page. */}
+            <Suspense fallback={null}>{children}</Suspense>
           </div>
           {hasFooter ? (
             <div className={styles.sheetFooter} data-phone-sheet-footer="">
@@ -272,6 +297,7 @@ export function PhoneSheet({
                   reasonDisplay="tooltip"
                   className={styles.sheetPrimary}
                   onClick={primary.onAction}
+                  {...(primary.enterSaves ? { [SHEET_ENTER_SAVE_ATTRIBUTE]: "" } : {})}
                 >
                   {primary.label}
                 </Button>

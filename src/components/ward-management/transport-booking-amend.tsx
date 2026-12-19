@@ -7,8 +7,9 @@
  * Save sends only what changed. Each accepted change is kept on the record, and the list under the
  * booking says "CAD number changed from X to Y". Everything else stays cancel and rebook.
  */
+import { CAD_INPUT_PROPS } from "@/components/ward-management/ward-cad-number";
 import { useState } from "react";
-import { Button, Field, TextInput } from "@/components/wf";
+import { Button, Field, ListPicker, TextInput } from "@/components/wf";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { formatInstant } from "@/components/ward-management/ward-clock";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-events";
@@ -16,7 +17,10 @@ import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 import { SaveFailedLine } from "@/components/ward-management/ward-save-failed-line";
 import { useWardShellPublic } from "@/components/ward-management/shell/ward-shell-public-context";
-import type { TransportJob } from "@/components/ward-management/ward-model-movement-parts";
+import {
+  BOOKABLE_TRANSPORT_PROVIDERS,
+  type TransportJob,
+} from "@/components/ward-management/ward-model-movement-parts";
 import { amendEtaNeedsDay, amendSubmission, amendedEtaInstant, type AmendDraft } from "./transport-booking-amend-model";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import styles from "./transport-booking-amend.module.css";
@@ -31,7 +35,7 @@ export function TransportBookingAmend({
   testId,
 }: {
   movementId: string;
-  job: Pick<TransportJob, "id" | "cadNumber" | "estimatedAt">;
+  job: Pick<TransportJob, "id" | "cadNumber" | "estimatedAt" | "provider">;
   now: Instant;
   /** The desk changing the booking, as it would book. */
   role: WardFlowRole;
@@ -57,13 +61,14 @@ export function TransportBookingAmend({
         onClick={() =>
           setDraft({
             scope,
-            base: { cadNumber: job.cadNumber, estimatedAt: job.estimatedAt },
+            base: { cadNumber: job.cadNumber, estimatedAt: job.estimatedAt, provider: job.provider },
+            provider: job.provider,
             cad: job.cadNumber ?? "",
             eta: job.estimatedAt === undefined ? "" : formatInstant(job.estimatedAt),
           })
         }
       >
-        Change CAD number or ETA
+        Change booking
       </Button>
     );
   }
@@ -77,11 +82,29 @@ export function TransportBookingAmend({
   const hasCad = Boolean(job.cadNumber?.trim());
   return (
     <div className={styles.form} data-testid={testId}>
+      {/* Q36: the kit list picker, not a browser drop-down. A job on a provider outside the bookable
+          list (an ambulance service) keeps it shown until changed. */}
+      <ListPicker
+        label="Who is collecting"
+        testId={`${testId}-provider`}
+        disabled={save.pending}
+        required
+        value={draft.provider ?? null}
+        onChange={(value) => setDraft({ ...draft, provider: value ?? undefined })}
+        options={[
+          ...(draft.base?.provider !== undefined &&
+          !(BOOKABLE_TRANSPORT_PROVIDERS as readonly string[]).includes(draft.base.provider)
+            ? [draft.base.provider]
+            : []),
+          ...BOOKABLE_TRANSPORT_PROVIDERS,
+        ].map((provider) => ({ value: provider, label: provider }))}
+      />
       <div className={styles.row}>
         {hasCad ? (
           <Field label="CAD (dispatch) number">
             <TextInput
               data-testid={`${testId}-cad`}
+              {...CAD_INPUT_PROPS}
               autoComplete="off"
               disabled={save.pending}
               value={draft.cad}
@@ -124,7 +147,7 @@ export function TransportBookingAmend({
           <p className={styles.note}>That time has passed today.</p>
         </fieldset>
       ) : null}
-      <p className={styles.note}>Each change is kept in this booking&apos;s history.</p>
+      <p className={styles.note}>Each change is kept in this booking&apos;s history, with who made it and when.</p>
       <SaveFailedLine save={save} />
       <div className={styles.actions}>
         <Button size="sm" variant="ghost" data-testid={`${testId}-cancel`} onClick={() => setDraft(null)}>

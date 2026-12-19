@@ -953,7 +953,7 @@ function MovementPhoneSheet({
   const target = step && step.kind !== "wait" ? nextStepTarget(step, movement.id) : undefined;
   // Audit four item 11 (A3-13): a person whose leg is booked, en route or collected gets Check in in
   // the foot, for the same desks as the desktop row (those that may open Transport). It opens the
-  // same Check in drawer, which holds Record arrival and its kept confirm; nothing is skipped.
+  // same Check in drawer, which holds Record check-in and its kept confirm; nothing is skipped.
   const leg = open ? transportLeg(movement.transport) : undefined;
   const checksIn =
     onCheckIn !== undefined &&
@@ -993,7 +993,7 @@ function MovementPhoneSheet({
       primary={
         checksIn
           ? {
-              label: leg === "Accepted" ? "Mark en route" : leg === "En route" ? "Record collected" : "Record arrival",
+              label: leg === "Accepted" ? "Mark en route" : leg === "En route" ? "Record collected" : "Check in",
               onAction: () => onCheckIn?.(movement.id),
             }
           : step && target

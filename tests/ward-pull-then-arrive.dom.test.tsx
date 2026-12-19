@@ -97,7 +97,7 @@ describe("Ward: Confirm arrival with no pulled bed (F-2)", () => {
 
   it("asks which ready bed, never offers a closed bed, pulls into it, then opens the arrival with an inline Undo", async () => {
     const { movement, row } = renderWard();
-    fireEvent.click(within(row).getByRole("button", { name: /^Record arrival/u }));
+    fireEvent.click(within(row).getByRole("button", { name: /^Pull the bed/u }));
     const step = screen.getByTestId("ward-pull-then-arrive");
     // Nothing happens to the record until a bed is chosen.
     expect(current!.movements.find((candidate) => candidate.id === movement.id)!.stage).toBe("accepted_awaiting_bed");
@@ -151,7 +151,7 @@ describe("Ward: Confirm arrival with no pulled bed (F-2)", () => {
 
   it("draws the bed lock line once: the kit draws no second touch copy (check B4)", () => {
     const { row } = renderWard();
-    fireEvent.click(within(row).getByRole("button", { name: /^Record arrival/u }));
+    fireEvent.click(within(row).getByRole("button", { name: /^Pull the bed/u }));
     const step = screen.getByTestId("ward-pull-then-arrive");
     expect(within(step).getByRole("button", { name: /^Pull the bed/u })).toHaveAttribute("aria-disabled", "true");
     // The sheet's own lock line says it; the kit's touch-only copy would say it again on a phone.
@@ -164,7 +164,7 @@ describe("Ward: Confirm arrival with no pulled bed (F-2)", () => {
 
   it("never lists a closed bed and sends nothing on Cancel", () => {
     const { movement, row } = renderWard();
-    fireEvent.click(within(row).getByRole("button", { name: /^Record arrival/u }));
+    fireEvent.click(within(row).getByRole("button", { name: /^Pull the bed/u }));
     const step = screen.getByTestId("ward-pull-then-arrive");
     const unit = current!.units.find((candidate) => candidate.id === UNIT)!;
     const offered = within(step)
@@ -222,12 +222,24 @@ describe("Ward pulls ask for an observation level the record does not hold (D-18
   });
 
   const stored = (id: string) => current!.movements.find((candidate) => candidate.id === id)!;
+  // Item 153: the ward row has one Pull the bed button, so every pull from it asks for the bed first
+  // and the nurse picks it (D-71). A bed radio is any radio outside the level, interval and form groups.
+  const pickBed = (step: HTMLElement) => {
+    const beds = within(step)
+      .getAllByRole("radio")
+      .filter((radio) => !radio.closest("[data-testid^='ward-pull-then-arrive-']"));
+    fireEvent.click(beds[beds.length - 1] as HTMLInputElement);
+  };
 
-  it("a row's Pull the bed with a recorded level pulls at once, as before", async () => {
+  it("a row's Pull the bed with a recorded level asks only for the bed, then pulls and keeps the level", async () => {
     const { movement, row } = renderWard();
     expect(movement.observation.level).not.toBe("not_recorded");
+    fireEvent.click(within(row).getByRole("button", { name: /^Pull the bed/u }));
+    const step = screen.getByTestId("ward-pull-then-arrive");
+    expect(stored(movement.id).stage).toBe("accepted_awaiting_bed");
+    pickBed(step);
     await act(async () => {
-      fireEvent.click(within(row).getByRole("button", { name: /^Pull the bed/u }));
+      fireEvent.click(within(step).getByRole("button", { name: /^Pull the bed/u }));
     });
     expect(screen.queryByTestId("ward-pull-then-arrive")).toBeNull();
     expect(stored(movement.id).stage).toBe("pulled");
@@ -243,9 +255,8 @@ describe("Ward pulls ask for an observation level the record does not hold (D-18
     fireEvent.click(within(row).getByRole("button", { name: /^Pull the bed/u }));
     const step = screen.getByTestId("ward-pull-then-arrive");
     expect(stored(movement.id).stage).toBe("accepted_awaiting_bed");
-    // Only the level is asked on this path: no bed choice.
-    expect(within(step).queryByRole("group", { name: /^Bed/u })).toBeNull();
     const group = within(step).getByTestId("ward-pull-then-arrive-observation");
+    pickBed(step);
     expect(group).toHaveTextContent("Not recorded");
     const levels = within(group).getAllByRole("radio");
     expect(levels.every((level) => !(level as HTMLInputElement).checked)).toBe(true);
@@ -297,6 +308,7 @@ describe("Ward pulls ask for an observation level the record does not hold (D-18
     expect(forms).toHaveLength(9);
     expect(new Set(forms.map((form) => form.value)).size).toBe(9);
     expect(forms.at(-1)!.value).toBe("none");
+    pickBed(step);
     const pull = () => within(step).getByRole("button", { name: /^Pull the bed/u });
     expect(pull()).toHaveAttribute("aria-disabled", "true");
     expect(step).toHaveTextContent("Choose legal form");
@@ -309,14 +321,18 @@ describe("Ward pulls ask for an observation level the record does not hold (D-18
     expect(pulled.legalForm).toBeUndefined();
   });
 
-  it("a Voluntary journey with no form holds No form, so the row's Pull the bed still pulls at once", async () => {
+  it("a Voluntary journey with no form holds No form, so the sheet asks for the bed alone", async () => {
     patchAwaiting((movement) => {
       movement.legalStatus = "Voluntary";
       delete movement.legalForm;
     });
     const { movement, row } = renderWard();
+    fireEvent.click(within(row).getByRole("button", { name: /^Pull the bed/u }));
+    const step = screen.getByTestId("ward-pull-then-arrive");
+    expect(within(step).queryByTestId("ward-pull-then-arrive-legal-form")).toBeNull();
+    pickBed(step);
     await act(async () => {
-      fireEvent.click(within(row).getByRole("button", { name: /^Pull the bed/u }));
+      fireEvent.click(within(step).getByRole("button", { name: /^Pull the bed/u }));
     });
     expect(screen.queryByTestId("ward-pull-then-arrive")).toBeNull();
     expect(stored(movement.id).stage).toBe("pulled");
@@ -327,7 +343,7 @@ describe("Ward pulls ask for an observation level the record does not hold (D-18
       movement.observation = { ...NOT_RECORDED_OBSERVATION };
     });
     const { movement, row } = renderWard();
-    fireEvent.click(within(row).getByRole("button", { name: /^Record arrival/u }));
+    fireEvent.click(within(row).getByRole("button", { name: /^Pull the bed/u }));
     const step = screen.getByTestId("ward-pull-then-arrive");
     const group = within(step).getByTestId("ward-pull-then-arrive-observation");
     const beds = within(step)
@@ -367,7 +383,7 @@ describe("Ward pull step keeps a bed already held for the person (review P4-3)",
   it("offers the held bed first, chosen and marked Held for them, and pulls them into it", async () => {
     // First learn a ready bed that fits, then hold it for this person in a fresh world.
     const first = renderWard();
-    fireEvent.click(within(first.row).getByRole("button", { name: /^Record arrival/u }));
+    fireEvent.click(within(first.row).getByRole("button", { name: /^Pull the bed/u }));
     const offered = within(screen.getByTestId("ward-pull-then-arrive"))
       .getAllByRole("radio")
       .map((bed) => Number((bed as HTMLInputElement).value));
@@ -381,7 +397,7 @@ describe("Ward pull step keeps a bed already held for the person (review P4-3)",
 
     const { movement, row } = renderWard();
     expect(movement.heldBedNumber).toBe(heldBed);
-    fireEvent.click(within(row).getByRole("button", { name: /^Record arrival/u }));
+    fireEvent.click(within(row).getByRole("button", { name: /^Pull the bed/u }));
     const step = screen.getByTestId("ward-pull-then-arrive");
     const beds = within(step).getAllByRole("radio") as HTMLInputElement[];
     expect(Number(beds[0]!.value)).toBe(heldBed);

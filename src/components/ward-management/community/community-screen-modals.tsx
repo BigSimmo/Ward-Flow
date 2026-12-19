@@ -270,7 +270,7 @@ export function CommunityScreenNoteModal({ view }: { view: CommunityScreenView }
                   )
                 }
               >
-                Save contact
+                Record
               </Button>
             </div>
           </>

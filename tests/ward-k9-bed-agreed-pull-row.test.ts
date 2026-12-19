@@ -28,13 +28,13 @@ const rows = (state: WardFlowState) =>
     NOW,
   );
 
-describe("K9: Bed agreed, pull the bed", () => {
+describe("K9: Accepted, bed not pulled (movement row)", () => {
   it("shows once per movement, as an Act now row that opens the movement's Pull the bed", () => {
     const state = seedWardFlowState();
     const found = rows(state).filter((item) => item.id === ROW_ID);
     expect(found).toHaveLength(1);
     const row = found[0]!;
-    expect(row).toMatchObject({ title: "Bed agreed: pull the bed", tone: "danger", movementId: MOVEMENT });
+    expect(row).toMatchObject({ title: "Accepted, bed not pulled", tone: "danger", movementId: MOVEMENT });
     expect(inboxItemIsActNow(row.id)).toBe(true);
     expect(alertGroupOf(row)).toBe("act");
     expect(alertKindOf(row.id)).toBe("agreed");

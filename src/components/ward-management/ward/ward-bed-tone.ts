@@ -100,6 +100,11 @@ export interface BedItem {
   /** True only when the ward has confirmed the discharge. Absent means not this person's bed. */
   dischargeConfirmed?: boolean | null;
   dischargeConfirmedBy?: string | null;
+  /**
+   * Set only on a bed held for leave: when the person is due back, worded for this moment, and whether
+   * they are missing. The drawer reads it so it says what the tile says (item 161).
+   */
+  leaveBack?: { dueBack: string; absentWithoutLeave: boolean };
   /** The ward's own expected leaving time, already worded for this moment. */
   expectedDischargeLabel?: string | null;
   dischargeBarrier?: string | null;

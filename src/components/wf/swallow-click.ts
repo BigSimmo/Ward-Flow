@@ -71,7 +71,8 @@ type Point = { x: number; y: number; at: number };
  * newly opened dialog or sheet, or anywhere else on the page, is left alone. Only a click inside an
  * overlay (its panel or scrim) counts as the closing click: a tap on the page that happens to come
  * just before some layer closes (a "Show all" row, say) is a tap on the page, and the next tap near it
- * is meant. Likewise the first tap away from the closing spot ends the window.
+ * is meant. Likewise the first tap away from the closing spot ends the window, and so does a tap on a
+ * menu or popover trigger, which is never held back.
  */
 export function useSwallowRepeatClickAfterClose(open: boolean): void {
   useEffect(() => {
@@ -98,6 +99,9 @@ export function useSwallowRepeatClickAfterClose(open: boolean): void {
       function swallow(event: MouseEvent) {
         if (Date.now() - closing!.at > SWALLOW_CLICK_MS) return remove();
         if (event.target instanceof Element && event.target.closest(OPEN_LAYER)) return;
+        // A menu or popover trigger always opens first time, as with NAV-2: a phone page's Back sits
+        // where the bar's Menu is, so Back then Menu is not a double tap.
+        if (event.target instanceof Element && event.target.closest(POPUP_TRIGGER)) return remove();
         const near = Math.hypot(event.clientX - closing!.x, event.clientY - closing!.y) <= SWALLOW_REPEAT_RADIUS_PX;
         // A tap somewhere else is the user acting on the page: the double-tap window is over.
         if (!near) return remove();

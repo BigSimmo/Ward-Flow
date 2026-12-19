@@ -563,11 +563,12 @@ export function useWardReferralDrawerState({
     initialFocusRef: guardKeepRef,
     focusOnOpen: "immediate",
   });
-  // Opened from an entry point with step 1 nearly answered, focus goes to what is still unanswered.
+  // Opened from an entry point with step 1 nearly answered, focus goes to the first REQUIRED field
+  // still unanswered (the age band), never the optional catchment field.
   useEffect(() => {
     if (!fromEntryPoint || activeSection !== "patient" || isPhone) return;
     const frame = requestAnimationFrame(() => {
-      if (!homeRegion) document.getElementById(`${sectionId}-region`)?.focus();
+      if (!ageBand && !liveMovement) document.getElementById(`${sectionId}-age-band`)?.focus();
     });
     return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- Once, on opening.

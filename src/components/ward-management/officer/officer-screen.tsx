@@ -273,6 +273,7 @@ export function OfficerScreen() {
   const matchesPill = (movement: Movement, which: HighlightPill): boolean => {
     const leg = movement.transport ? officerLeg(movement.transport) : undefined;
     if (which === "requested") return readyToAccept(movement);
+    if (which === "waiting") return leg === "Requested" && !readyToAccept(movement);
     if (which === "accepted") return leg === "Accepted";
     if (which === "en_route") return leg === "En route";
     if (which === "collected") return leg === "Collected";
@@ -363,13 +364,17 @@ export function OfficerScreen() {
   // ROLE BRANCH (officer): with one provider the providers row repeats the jobs line and highlights
   // every job, so the officer's desk shows it only for two or more.
   const showProviders = !officerDesk || activeProviders.length >= 2;
+  // 179: on a phone the Next job card is job 1, so the list below it starts at job 2 and the person is
+  // listed once. A highlight or search lights rows, so it keeps the whole list (the card does not light).
+  const nextCardShown = isPhone && sortedJobs[0]?.transport !== undefined && !anyHighlight;
+  const tableJobs = nextCardShown ? sortedJobs.slice(1) : sortedJobs;
   const listedJobs =
     !officerDesk ||
     showAllJobs ||
     anyHighlight ||
-    (selectedJob !== undefined && sortedJobs.indexOf(selectedJob) >= OFFICER_JOB_ROWS)
-      ? sortedJobs
-      : sortedJobs.slice(0, OFFICER_JOB_ROWS);
+    (selectedJob !== undefined && tableJobs.indexOf(selectedJob) >= OFFICER_JOB_ROWS)
+      ? tableJobs
+      : tableJobs.slice(0, OFFICER_JOB_ROWS);
 
   const [formModalJob, setFormModalJob] = useState<Movement | null>(null);
   const { toastMessage, setToastMessage, reportOutcome } = useTransportCommandFeedback();
@@ -470,6 +475,8 @@ export function OfficerScreen() {
     (job) => job.transport?.collectedAt !== undefined && job.transport?.arrivedAt === undefined,
   ).length;
   const awaitingDeparture = jobs.filter(readyToAccept).length;
+  // 179: a requested job whose bed is not yet at handover is in the Jobs count, so the stage strip names it.
+  const waitingOnSender = legCount("Requested") - awaitingDeparture;
   const crewToSend = legCount("Accepted");
   const crewEnRoute = legCount("En route");
   const pastEta = jobs.filter(late).length;
@@ -588,7 +595,7 @@ export function OfficerScreen() {
     }
     return {
       leg,
-      verb: "Record arrival",
+      verb: "Check in",
       blocked: arrivedBlockedReason(movement, unitFor(movement), who),
       run: runDelivered,
     };
@@ -915,6 +922,7 @@ export function OfficerScreen() {
             cells={(
               [
                 ["requested", "To accept", awaitingDeparture],
+                ...(waitingOnSender > 0 ? ([["waiting", "Waiting on sender", waitingOnSender]] as const) : []),
                 ["accepted", "Crew to send", crewToSend],
                 ["en_route", "En route", crewEnRoute],
                 ["collected", "Collected", inCustody],
@@ -1162,7 +1170,7 @@ export function OfficerScreen() {
                   <p className={styles.placeholder} data-testid="ward-officer-empty">
                     No outstanding jobs: each has arrived or its movement has closed.
                   </p>
-                ) : delayed.jobs.length === 0 ? null : (
+                ) : delayed.jobs.length === 0 || listedJobs.length === 0 ? null : (
                   <div className={styles.tableScroll}>
                     <table
                       className={`${tableClasses.table} ${styles.jobsTable}`}
@@ -1327,11 +1335,11 @@ export function OfficerScreen() {
                         })}
                       </tbody>
                     </table>
-                    {listedJobs.length < sortedJobs.length || (showAllJobs && sortedJobs.length > OFFICER_JOB_ROWS) ? (
+                    {listedJobs.length < tableJobs.length || (showAllJobs && tableJobs.length > OFFICER_JOB_ROWS) ? (
                       <ShowMoreRow
                         onClick={() => setShowAllJobs((open) => !open)}
                         expanded={showAllJobs}
-                        total={sortedJobs.length}
+                        total={tableJobs.length}
                       />
                     ) : null}
                   </div>

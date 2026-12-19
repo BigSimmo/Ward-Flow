@@ -72,7 +72,7 @@ describe("planned commands retain the working desk", () => {
       </WardFlowProvider>,
     );
     fireEvent.click(within(screen.getByTestId("ward-planned-PA-SEED-03")).getByRole("button", { name: "Arrived" }));
-    fireEvent.click(screen.getByRole("button", { name: "Record arrival" }));
+    fireEvent.click(screen.getByRole("button", { name: "Record check-in" }));
     expect(dispatch).toHaveBeenCalledWith(
       expect.objectContaining({
         type: "CONVERT_PLANNED_ADMISSION",
@@ -94,8 +94,11 @@ it("keeps an open changed booking's arrival date when midnight passes", () => {
   );
   fireEvent.click(within(screen.getByTestId("ward-planned-PA-SEED-01")).getByRole("button", { name: "Change" }));
   const offset = Number((screen.getByTestId("ward-planned-day") as HTMLSelectElement).value);
-  const time = (screen.getByTestId("ward-planned-time") as HTMLInputElement).value.split(":").map(Number);
-  const selected = (dayOf(before) + offset) * MINUTES_PER_DAY + time[0] * 60 + time[1];
+  // The box shows am/pm on screen (item 167); read it back as 24-hour minutes.
+  const shown = (screen.getByTestId("ward-planned-time") as HTMLInputElement).value.trim().toLowerCase();
+  const [, h, m, ap] = /^(\d{1,2}):(\d{2})\s*(am|pm)?$/.exec(shown) ?? [];
+  const hour = (Number(h) % 12) + (ap === "pm" ? 12 : ap === "am" ? 0 : Number(h) >= 12 ? 12 : 0);
+  const selected = (dayOf(before) + offset) * MINUTES_PER_DAY + hour * 60 + Number(m);
   view.rerender(
     <WardFlowProvider initialNow={before}>
       <Panel now={before + 1} dispatch={dispatch} />

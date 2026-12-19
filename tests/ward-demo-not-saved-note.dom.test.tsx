@@ -88,6 +88,37 @@ describe("Not saved on this device note (S-1)", () => {
     );
   });
 
+  it("shows the typed-text note once per browser session, not again after a reload (item 197)", () => {
+    const typeBlocker = () => {
+      const movement = current!.movements.find((candidate) => !candidate.closure)!;
+      act(() => {
+        current!.dispatch({
+          type: "RECORD_MOVEMENT_BLOCKER",
+          role: "coordinator",
+          now: current!.now,
+          movementId: movement.id,
+          blocker: "Synthetic typed blocker words",
+        });
+      });
+    };
+    const page = () =>
+      render(
+        <WardFlowProvider>
+          <Capture />
+          <WardDemoTypedTextNote />
+        </WardFlowProvider>,
+      );
+    const first = page();
+    typeBlocker();
+    expect(screen.getByTestId("ward-demo-typed-text-not-kept")).toBeInTheDocument();
+    first.unmount();
+    window.localStorage.clear();
+    // The same session, a fresh page: the first action no longer adds the note again.
+    page();
+    typeBlocker();
+    expect(screen.queryByTestId("ward-demo-typed-text-not-kept")).toBeNull();
+  });
+
   it("is never shown on a fixed-clock render, which never saves anyway", () => {
     render(
       <WardFlowProvider initialNow={0}>

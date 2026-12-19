@@ -64,7 +64,7 @@ describe("Legal forms redesign, coordinator desk", () => {
     expect(
       within(dialog).getByText("Only the written time is recorded. No end time is calculated."),
     ).toBeInTheDocument();
-    const save = within(dialog).getByRole("button", { name: /^Save time/ });
+    const save = within(dialog).getByRole("button", { name: /^Record time/ });
     expect(save).toHaveAttribute("aria-disabled", "true");
     // Nothing typed, so Cancel closes at once.
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));

@@ -33,8 +33,8 @@
         },
         {
           "path": "src/components/ward-management/ward-transport-collection-events.ts",
-          "line": 30,
-          "sha256": "682379669430864c3bb8028b10c521a07a81d75c280f8418a97cb0374cacafc7"
+          "line": 31,
+          "sha256": "47cc6de0f68fe446d3813fc4a3985df28c7ffb1e133a6940742d91b80899dde0"
         },
         {
           "path": "src/components/ward-management/ward-access-state.ts",
@@ -1920,8 +1920,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-transport-collection-events.ts",
-          "line": 51,
-          "sha256": "682379669430864c3bb8028b10c521a07a81d75c280f8418a97cb0374cacafc7"
+          "line": 52,
+          "sha256": "47cc6de0f68fe446d3813fc4a3985df28c7ffb1e133a6940742d91b80899dde0"
         },
         {
           "path": "src/components/ward-management/ward-order-sighted-reducer.ts",
@@ -5113,8 +5113,8 @@
         },
         {
           "path": "src/components/ward-management/patients/patient-now-screen.tsx",
-          "line": 830,
-          "sha256": "3e5427dd8a66ee7032e8dac2746d9e65fdadf925c96cb0ec1468f6f1381b8cfb"
+          "line": 831,
+          "sha256": "21e09108a2effb6fa9e2e01c0f36a752bfb7f5e08a0ffecd2b570b5644736747"
         }
       ],
       "tests": ["tests/ward-d332-legal-leave.test.ts"]
@@ -5170,14 +5170,14 @@
   {
     "event": "AMEND_TRANSPORT_BOOKING",
     "status": "modelled",
-    "reason": "Reviewed command model: FLOW-15 (D-441 item 4) corrects a booked transport's CAD number and ETA in place before collection, keeping each change on the job.",
+    "reason": "Reviewed command model: FLOW-15 (D-441 item 4) corrects a booked transport's provider, CAD number and ETA in place (provider added by item 155, Josh 19 Dec 2026) before collection, keeping each change on the job.",
     "source": "src/components/ward-management/ward-transport-collection-events.ts",
     "model": {
       "subject": "A movement's current live transport job, before collection",
       "before": "Live, uncancelled, unarrived, uncollected job on an open movement",
-      "after": "Same job with the corrected cadNumber and/or estimatedAt, and one more amendments entry { at, by, previousCadNumber?, cadNumber?, previousEstimatedAt?, estimatedAt? }",
+      "after": "Same job with the corrected provider, cadNumber and/or estimatedAt, and one more amendments entry { at, by, previousProvider?, provider?, previousCadNumber?, cadNumber?, previousEstimatedAt?, estimatedAt? }",
       "payload": [
-        "movementId; optional cadNumber (typed, trimmed, placeholder rule as BOOK_TRANSPORT); optional estimatedAt (finite instant); actingUnitId for ward callers; role and now"
+        "movementId; optional provider (one of the bookable providers); optional cadNumber (typed, trimmed, placeholder rule as BOOK_TRANSPORT); optional estimatedAt (finite instant); actingUnitId for ward callers; role and now"
       ],
       "scope": "ED, ward, community, coordinator or officer in EVENT_ROLE, as RECORD_TRANSPORT_CAD. Ward acts only for the sending stay/ward; the transport-sender place rule applies in shared scope. EVENT_ROLE alone is not place authority.",
       "guards": [
@@ -5185,21 +5185,22 @@
         "A CAD change needs a job that already has a CAD number (a to-follow job uses RECORD_TRANSPORT_CAD) and passes cadNumberProblem",
         "estimatedAt must be finite",
         "At least one value must actually change",
-        "A ward's actingUnitId must identify the sending ward"
+        "A ward's actingUnitId must identify the sending ward",
+        "A provider change must name a bookable provider"
       ],
       "effects": [
-        "Updates only movement.transport.cadNumber, estimatedAt and amendments; provider, escort, legal status, stage, bed and booking time are unchanged"
+        "Updates only movement.transport.provider, cadNumber, estimatedAt and amendments; escort, legal status, stage, bed and booking time are unchanged"
       ],
       "sources": [
         {
           "path": "src/components/ward-management/ward-transport-collection-events.ts",
-          "line": 51,
-          "sha256": "682379669430864c3bb8028b10c521a07a81d75c280f8418a97cb0374cacafc7"
+          "line": 52,
+          "sha256": "47cc6de0f68fe446d3813fc4a3985df28c7ffb1e133a6940742d91b80899dde0"
         },
         {
           "path": "src/components/ward-management/ward-transport-amend-reducer.ts",
           "line": 16,
-          "sha256": "7c892a9af54081275b76da77b66b85a72c3c8be2181324b3348d009ab38cc688"
+          "sha256": "a0a31b16fc33ce23ed833e70ac44dab2a4a652769b4268343f538fe534e2e5b8"
         },
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",

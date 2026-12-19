@@ -226,10 +226,10 @@ to travel** and **Transport** ("Needs the bed pulled").
 **Do:** in the **Queue** list, open **Coldharbour, Cyril**, the last row (not the rows above him,
 such as Vallowen, Orla, whose referral names one ward). His referral opens on the **Place** tab.
 Scroll down inside the panel and point to the three groups: **Fits, bed ready**, **Fits, no bed
-now** and **Needs a recorded reason**. One line above the list reads "Travel time not recorded": the prototype holds no
+now** and **Does not fit: ask only with a reason**. One line above the list reads "Travel time not recorded": the prototype holds no
 travel times, so do not quote any. Choose a ward under **Fits, bed ready** to show that **Accept at
 …** only appears after a person chooses (until then the button reads "Choose a ward first"); a ward
-under **Fits, no bed now** shows **Cannot accept at …**, and a ward under **Needs a recorded reason** shows
+under **Fits, no bed now** shows **Cannot accept at …**, and a ward under **Does not fit: ask only with a reason** shows
 **Clinical override for …**. Do not press Accept. Press
 **Esc** to close. Ward counts go out of date within the hour, so press **Reset demo** less than an
 hour before this act, or the first group can be empty.
@@ -321,8 +321,8 @@ choose **Paper copy sighted** and press **Mark moving, record reason**.
 
 **Screen:** still Keira's page, **Destination and placement** panel.
 
-**Do:** press **Confirm arrival · receiving ward**. A check, "Record arrival at the ward?", names Dabakarn, shows her name,
-UMRN, date of birth and where she is coming from, to check against her wristband. Press **Record arrival**.
+**Do:** press **Confirm arrival · receiving ward**. A check, "Check in at the ward?", names Dabakarn, shows her name,
+UMRN, date of birth and where she is coming from, to check against her wristband. Press **Record check-in**.
 Press **Esc**, and point to "Arrived · transfer complete" on her page.
 
 **Say:**
@@ -594,7 +594,7 @@ Things that happen without a wrong press:
 | 2   | All EDs, Enter (RPH ED)                          | Pellingworth, Keira; Esc; Home, Later today, Pellingworth, Keira; Placement steps                                                                                   |
 | 3   | Referrals, Coldharbour, Cyril (Place tab)        | Scroll to the groups; choose a ward under Fits, bed ready (do not accept); Esc; browser Back; Pull the bed, Pull the bed; Esc                                       |
 | 4   | Keira's page                                     | Record clearance; Record booking; Mark ready to move; X on both messages; Destination row; Provider accepted job, Vehicle en route, Mark moving · patient collected |
-| 5   | Destination and placement                        | Confirm arrival · receiving ward, Record arrival; Esc; More, All wards, Open Dabakarn                                                                               |
+| 5   | Destination and placement                        | Confirm arrival · receiving ward, Record check-in; Esc; More, All wards, Open Dabakarn                                                                              |
 | 6   | Graylands Adult Secure; More, Legal forms; clock | Loxbury, Saoirse, Esc; Seclusion tab; Board time, Demo clock                                                                                                        |
 | -   | Home                                             | -                                                                                                                                                                   |
 

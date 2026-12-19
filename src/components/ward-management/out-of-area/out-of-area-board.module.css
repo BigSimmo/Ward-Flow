@@ -1755,7 +1755,7 @@ fieldset.formRow {
    the count still to answer and the pager, the one filled next step, then quiet buttons of equal
    height in one row. */
 .planDrawer {
-  width: min(100%, 32rem);
+  width: min(100%, var(--wf-sheet-md));
 }
 
 .planDrawerBody {

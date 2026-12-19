@@ -101,7 +101,7 @@ describe("the patient-now screen", () => {
     const arrivalDialog = await screen.findByRole("dialog", { name: "Update arrival time & transport" });
     // The shared modal contract enters the first control after the lazy chunk mounts.
     await waitFor(() => expect(within(arrivalDialog).getByRole("button", { name: "Close" })).toHaveFocus());
-    expect(within(arrivalDialog).getByRole("button", { name: "Save arrival plan" })).toBeInTheDocument();
+    expect(within(arrivalDialog).getByRole("button", { name: "Save" })).toBeInTheDocument();
     fireEvent.click(within(arrivalDialog).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog", { name: "Update arrival time & transport" })).not.toBeInTheDocument();
     await waitFor(() => expect(arrivalAction).toHaveFocus());

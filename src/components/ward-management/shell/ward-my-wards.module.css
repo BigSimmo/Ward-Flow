@@ -102,3 +102,50 @@
 .pinSelect {
   margin: 0.375rem 0.625rem 0;
 }
+
+/* Phone Menu (item 171): My wards folds to one row. */
+.foldRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+  inline-size: 100%;
+  min-block-size: var(--spacing-tap, 3rem);
+  margin-block-start: 0.5rem;
+  padding: 0 0.625rem;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: var(--wf-r-md);
+  background: transparent;
+  color: var(--wf-ink-2);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.foldRow:hover {
+  background: var(--wf-hover);
+}
+
+.foldMeta {
+  color: var(--wf-ink-3);
+  font-weight: 500;
+}
+
+.foldCaret {
+  flex: 0 0 auto;
+  inline-size: 1rem;
+  block-size: 1rem;
+  transition: transform var(--wf-t-micro) var(--wf-ease);
+}
+
+.foldCaret[data-open] {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foldCaret {
+    transition: none;
+  }
+}

@@ -217,6 +217,19 @@ export function timeTextWrong(text: string): boolean {
   return (trimmed.match(/\d/gu)?.length ?? 0) >= 4;
 }
 
+/**
+ * Item 167 (Josh, 18 Dec 2026; D-254, D-264(1)): a stored "HH:MM" as the screen shows times, am/pm
+ * ("14:30" reads "2:30 pm", "00:05" reads "12:05 am"). Text that is not a stored time is returned as
+ * it is. Only what the box shows changes: the value saved, printed and exported stays 24-hour.
+ */
+export function timeOnScreen(time: string): string {
+  const match = /^(\d{2}):(\d{2})$/u.exec(time);
+  if (!match) return time;
+  const hours = Number(match[1]);
+  if (hours > 23) return time;
+  return `${hours % 12 === 0 ? 12 : hours % 12}:${match[2]} ${hours < 12 ? "am" : "pm"}`;
+}
+
 /** The Field error a caller shows when its submit finds a TimeField unfinished or not a real time. */
 export const TIME_FIELD_ERROR = "Type a time, like 2:30 pm or 14:30";
 
@@ -238,7 +251,8 @@ export type TimeFieldProps = Omit<TextInputProps, "value" | "defaultValue" | "on
  * caller's value stays 24-hour "HH:MM" (or "" while unfinished or not a real time), the shape
  * `type="time"` gave, so reducers and checks are unchanged. Nothing is filled in for the person (D5,
  * D-70). A finished entry that is not a real time (25:00, "13:00 pm") is marked invalid and says
- * `TIME_FIELD_ERROR` under the box (spec item 13); on leaving the box it shows the stored HH:MM. A caller whose submit finds the value "" shows `TIME_FIELD_ERROR`
+ * `TIME_FIELD_ERROR` under the box (spec item 13); on leaving the box it shows the time back am/pm,
+ * as every screen does (item 167: "2:30pm" and "1430" both read back "2:30 pm"). A caller whose submit finds the value "" shows `TIME_FIELD_ERROR`
  * through its Field and does not save.
  *
  *     <Field label="Arrival time" hint="HH:MM">
@@ -256,13 +270,13 @@ export function TimeField({
   "aria-describedby": describedBy,
   ...inputProps
 }: TimeFieldProps) {
-  const [typed, setTyped] = useState(value);
+  const [typed, setTyped] = useState(() => timeOnScreen(value));
   // A new value from the caller (a reset, or a record loaded) replaces the typed text; the person's
   // own unfinished typing (value "") is left alone.
   const [lastValue, setLastValue] = useState(value);
   if (value !== lastValue) {
     setLastValue(value);
-    if (value !== (parseTypedTime(typed) ?? "")) setTyped(value);
+    if (value !== (parseTypedTime(typed) ?? "")) setTyped(timeOnScreen(value));
   }
   const wrong = timeTextWrong(typed);
   const { errorId, line } = useControlError(wrong && errorText !== false ? errorText : null);
@@ -280,9 +294,10 @@ export function TimeField({
         invalid={invalid || wrong}
         aria-describedby={cx(describedBy, errorId) || undefined}
         onBlur={(event) => {
-          // Show the time that will be saved ("1430" and "9:05" read back as 14:30 and 09:05).
+          // Show the time that will be saved in the screen's am/pm face ("1430" and "2:30pm" read
+          // back as 2:30 pm). The value handed on stays 24-hour.
           const stored = parseTypedTime(typed);
-          if (stored !== null && stored !== typed) setTyped(stored);
+          if (stored !== null && timeOnScreen(stored) !== typed) setTyped(timeOnScreen(stored));
           onBlur?.(event);
         }}
         onChange={(event) => {
@@ -352,7 +367,7 @@ export function DateTimeField({
   const current = value ?? own;
   const parts = splitDateTime(current);
   const [date, setDate] = useState(parts.date);
-  const [timeText, setTimeText] = useState(parts.time);
+  const [timeText, setTimeText] = useState(() => timeOnScreen(parts.time));
   const [dateText, setDateText] = useState(() => isoDateAsTyped(parts.date));
   const [dateLeft, setDateLeft] = useState(false);
   // A new value from the caller (a reset, or a record loaded) replaces both parts. `lastValue` is
@@ -361,7 +376,7 @@ export function DateTimeField({
   if (current !== lastValue) {
     setLastValue(current);
     setDate(parts.date);
-    setTimeText(parts.time);
+    setTimeText(timeOnScreen(parts.time));
     setDateText(isoDateAsTyped(parts.date));
   }
   const emit = (nextDate: string, nextTime: string) => {
@@ -409,6 +424,11 @@ export function DateTimeField({
         aria-describedby={errorId}
         aria-label={`${label} time, for example 2:30 pm or 14:30`}
         data-testid={testId ? `${testId}-time` : undefined}
+        onBlur={() => {
+          // Item 167: the typed time reads back am/pm, as the screen shows times.
+          const stored = parseTypedTime(timeText);
+          if (stored !== null && timeOnScreen(stored) !== timeText) setTimeText(timeOnScreen(stored));
+        }}
         onChange={(event) => {
           setTimeText(event.target.value);
           emit(date, event.target.value);

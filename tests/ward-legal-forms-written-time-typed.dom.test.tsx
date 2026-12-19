@@ -67,7 +67,7 @@ describe("Record the time written takes a typed 24-hour time", () => {
     // Date written is the kit DD/MM/YYYY box (Legal forms redesign, 31 Oct 2026).
     fireEvent.change(within(form).getByLabelText("Date written"), { target: { value: "23/09/2026" } });
     fireEvent.change(time, { target: { value: "0005" } });
-    fireEvent.click(within(form).getByRole("button", { name: /Save time written/ }));
+    fireEvent.click(within(form).getByRole("button", { name: /Record time written/ }));
     expect(onSaveWritten).toHaveBeenCalledOnce();
     expect(onSaveWritten.mock.calls[0][0].writtenAt).toBe(
       instantFromDateAndTimeInputs("2026-09-23", "00:05", DAY_ZERO),

@@ -146,7 +146,7 @@ describe("Ward Flow Advanced Clinical Features DOM Suite", () => {
       fireEvent.click(screen.getByRole("button", { name: /^\+1h/u }));
 
       // Submit
-      const confirmBtn = dialogPrimary("arrival-time-dialog", /^Save arrival plan$/u);
+      const confirmBtn = dialogPrimary("arrival-time-dialog", /^Save$/u);
       fireEvent.click(confirmBtn);
 
       // Verify banner updated with tracking info

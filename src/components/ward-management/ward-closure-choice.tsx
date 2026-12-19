@@ -12,8 +12,11 @@ export function ClosureChoice({
   value,
   items,
   onChange,
+  hint,
 }: {
   label: string;
+  /** One sentence under the label saying what the choice is for. */
+  hint?: string;
   testId: string;
   value: string;
   items: { id: string; label: string }[];
@@ -24,6 +27,7 @@ export function ClosureChoice({
       <p className={styles.subheading} aria-hidden="true">
         {label}
       </p>
+      {hint ? <p className={styles.hint}>{hint}</p> : null}
       <ChipGroup label={label} className={styles.chips}>
         {items.map((item) => (
           <FilterChip

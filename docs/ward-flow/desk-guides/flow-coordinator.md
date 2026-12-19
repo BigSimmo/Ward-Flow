@@ -53,7 +53,7 @@ Source: [Home queue order](../../../src/components/ward-management/ward-priority
 3. **Pull the bed.** Once a ward accepts, press **Pull the bed**. The bed is kept for that patient
    until arrival or release, within the pull time limit set in Settings.
 4. **Book transport.** Press **Record transport booking**, or record that none is needed. Use
-   **Cancel transport** before **Release the pulled bed** if plans change.
+   **Cancel transport** before **Release bed** if plans change.
 5. **Log a call.** On a referral, use **Log a call** so the next person can see who was rung.
 6. **Hand over.** Open **Handover** to see what the next shift needs, then **Sign off**.
 7. **Record departure.** On **Discharges**, use **Record departure** for a confirmed discharge.

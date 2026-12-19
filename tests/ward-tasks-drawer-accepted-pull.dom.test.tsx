@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
@@ -43,6 +43,9 @@ describe("the bell's drawer lists what the badge counts", () => {
     expect(within(drawer).getByTestId("ward-tasks-drawer-count")).toHaveTextContent(`${badge} open`);
     // A9-13: the seed now has more than one such row, which the drawer groups under the one title.
     expect(drawer).toHaveTextContent("Accepted, bed not pulled");
+    // Item 146: a ward's yes and an accepted referral share the one group name, so both kinds sit in
+    // one group that folds after six rows; open it to reach the referral rows.
+    for (const more of within(drawer).queryAllByRole("button", { name: /^Show all \d+/ })) fireEvent.click(more);
     expect(within(drawer).getByTestId(`ward-task-${rows[0]!.id}`)).toBeInTheDocument();
     const action = within(drawer).getByTestId(`ward-task-action-${rows[0]!.id}`);
     expect(action).toHaveTextContent("Pull the bed");

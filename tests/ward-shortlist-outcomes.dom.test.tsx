@@ -4,7 +4,15 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ShortlistPanel } from "@/components/ward-management/coordinator/shortlist-panel";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
-import { ESCALATION_CONTACTS, CANCEL_TRANSPORT_REASONS } from "@/components/ward-management/ward-change-reasons";
+import {
+  ESCALATION_CONTACTS,
+  CANCEL_TRANSPORT_REASONS,
+  changeReasonLabels,
+} from "@/components/ward-management/ward-change-reasons";
+import { ReleaseCancelControls } from "@/components/ward-management/ward-release-cancel-controls";
+import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
+import { setDeskRole } from "@/components/ward-management/ward-role-gate";
+import { ToastProvider } from "@/components/wf";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import type { Movement } from "@/components/ward-management/ward-model";
 import type { WardCommandOutcome } from "@/components/ward-management/ward-shared-client";
@@ -45,27 +53,28 @@ function pending() {
   return { promise, finish };
 }
 describe("shortlist confirmed outcomes", () => {
-  it("keeps blocked Release focusable and explained without opening a form or dispatching", async () => {
+  it("keeps blocked Release focusable and explained, and offers Cancel transport, in the Home drawer panel", async () => {
     const user = userEvent.setup();
     const base = state.movements.find((row) => row.stage === "pulled")!;
     const dispatch = vi.fn<() => Promise<WardCommandOutcome>>();
+    setDeskRole("coordinator");
     panel({ ...base, transport: { ...activeBooking() } }, dispatch);
-    const release = screen.getByTestId("ward-release-pull-toggle");
-    expect(release).not.toBeDisabled();
+    const release = screen.getByTestId("ward-release-bed-open");
     expect(release).toHaveAttribute("aria-disabled", "true");
-    expect(release).toHaveAccessibleDescription("Cancel the active transport booking before releasing the pulled bed.");
+    expect(release).toHaveAccessibleDescription("Cancel the active transport booking first");
     release.focus();
     expect(release).toHaveFocus();
     await user.tab();
-    expect(screen.getByTestId("ward-cancel-transport-toggle")).toHaveFocus();
-    await user.tab({ shift: true });
-    expect(release).toHaveFocus();
-    for (const activate of [() => user.keyboard("{Enter}"), () => user.keyboard(" "), () => user.click(release)]) {
-      await activate();
-      expect(release).toHaveAttribute("aria-expanded", "false");
-      expect(screen.queryByTestId("ward-release-pull")).not.toBeInTheDocument();
-      expect(dispatch).not.toHaveBeenCalled();
-    }
+    expect(screen.getByTestId("ward-cancel-transport-open")).toHaveFocus();
+    await user.click(release);
+    expect(screen.queryByTestId("ward-release-cancel-reasons")).not.toBeInTheDocument();
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+  it("mounts Release bed for a pulled movement with no transport in the panel", () => {
+    const base = state.movements.find((row) => row.stage === "pulled" && row.transport === undefined)!;
+    setDeskRole("coordinator");
+    panel(base, vi.fn<() => Promise<WardCommandOutcome>>());
+    expect(screen.getByTestId("ward-release-bed-open")).not.toHaveAttribute("aria-disabled", "true");
   });
   it.each(["accepted", "refused"] as const)("reports only the confirmed escalation %s", async (status) => {
     const result = pending();
@@ -109,23 +118,25 @@ describe("shortlist confirmed outcomes", () => {
     await act(async () => confirmation.finish({ commandId: "uncertain", status: "accepted" }));
     expect(screen.queryByTestId("ward-shortlist-escalation-contact")).not.toBeInTheDocument();
   });
-  it("reports a refused cancellation at the form's own surface", async () => {
+  it("reports a refused cancellation on the toast, in the control's own place", async () => {
     const result = pending();
     const base = state.movements.find((row) => row.stage === "pulled")!;
-    panel(
-      {
-        ...base,
-        transport: {
-          ...activeBooking(),
-        },
-      },
-      () => result.promise,
+    setDeskRole("coordinator");
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <ToastProvider>
+          <ReleaseCancelControls
+            movement={{ ...base, transport: { ...activeBooking() } }}
+            dispatch={(() => result.promise) as never}
+            rejections={[]}
+            now={NOW_ANCHOR}
+            patientName="Synthetic Patient"
+          />
+        </ToastProvider>
+      </WardFlowProvider>,
     );
-    fireEvent.click(screen.getByTestId("ward-cancel-transport-toggle"));
-    fireEvent.change(screen.getByLabelText(/Reason for cancelling transport/), {
-      target: { value: CANCEL_TRANSPORT_REASONS[0] },
-    });
-    fireEvent.submit(screen.getByTestId("ward-cancel-transport"));
+    fireEvent.click(screen.getByTestId("ward-cancel-transport-open"));
+    fireEvent.click(screen.getAllByRole("button", { name: changeReasonLabels[CANCEL_TRANSPORT_REASONS[0]!] })[0]!);
     await act(async () => {
       result.finish({ commandId: "mine", status: "refused", message: "Transport changed. Review the booking." });
       await result.promise;

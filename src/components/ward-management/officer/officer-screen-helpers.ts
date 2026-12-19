@@ -138,7 +138,7 @@ export function enRouteBlockedReason(movement: Movement, who?: string): string |
  * deliberate omission and was silent about an accidental one. See the block above the group. */
 /** Item 5 (30 Nov 2026 rulings): why Collected waits when the identity tick is not yet made. */
 export const COLLECTION_IDENTITY_NEEDED =
-  "Check the name, UMRN and date of birth with the sending team first, then tick Identity checked.";
+  "Check the name and date of birth with the sending team first, then tick Identity checked.";
 
 export function collectedBlockedReason(
   movement: Movement,
@@ -246,7 +246,7 @@ export function nextActionVerb(leg: OfficerLeg): string {
   return "Arrived at ward";
 }
 
-export type HighlightPill = "requested" | "accepted" | "en_route" | "collected" | "late" | "forms";
+export type HighlightPill = "requested" | "waiting" | "accepted" | "en_route" | "collected" | "late" | "forms";
 
 export type SortKey = "next" | "wait" | "eta";
 

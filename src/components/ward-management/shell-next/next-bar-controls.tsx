@@ -499,10 +499,11 @@ function WardBarNewMenuButton({
       () => setOpen({ trigger, row }),
       () => onReferral(),
     );
+  const pathname = usePathname() ?? "";
   const choose = (kind: NewMenuKind) => {
     setOpen(null);
     const href = hrefs?.[kind];
-    if (href !== undefined) router.push(href);
+    if (href !== undefined) goToStart(router, pathname, href, kind);
     else if (kind === "triage") router.push(WARD_TRIAGE_NEW_HREF);
     // After the menu has gone, so the slide-out hands focus back to the button as today.
     else window.setTimeout(onReferral, 0);
@@ -559,10 +560,38 @@ function WardBarNewMenuButton({
 const QUICK_START_WORDS: Record<NewMenuKind, string> = {
   triage: "New triage",
   referral: "New referral",
-  delay: "Record a delay",
-  bed: "Update a bed",
+  delay: "Go to Waiting",
+  bed: "Go to Wards",
   patient: "Add patient",
 };
+
+/** The words said when a start's page is the one already open (it has nowhere to go). */
+const ALREADY_THERE: Partial<Record<NewMenuKind, string>> = {
+  bed: "You are on Wards. Choose a bed to open or close.",
+  delay: "You are on Waiting. Choose the patient to record a delay.",
+};
+
+/**
+ * 163: a start that is a page link goes there. When that page is already open (the bed manager's own
+ * page is its wards), a push changes nothing visible, so the page's content is brought to the top and
+ * focus lands on it, with the words said. Otherwise it is an ordinary push.
+ */
+function goToStart(router: ReturnType<typeof useRouter>, pathname: string, href: string, kind: NewMenuKind) {
+  const target = href.split(/[?#]/u)[0];
+  if (target !== pathname.replace(/\/$/u, "")) {
+    router.push(href);
+    return;
+  }
+  const main = document.getElementById("main-content");
+  if (main) {
+    if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1");
+    main.scrollIntoView({ block: "start" });
+    main.focus({ preventScroll: true });
+  }
+  announceToWardShell(ALREADY_THERE[kind] ?? "You are already on this page.");
+  // The same page may carry a changed query (a view the person left); that still needs the push.
+  if (href.includes("?")) router.push(href);
+}
 
 /** U20 fix: a desk with one start gets that start as the bar's button, in the New button's place. */
 function WardBarQuickStartButton({
@@ -575,6 +604,7 @@ function WardBarQuickStartButton({
   triggerRef: RefObject<HTMLButtonElement | null>;
 }) {
   const router = useRouter();
+  const pathname = usePathname() ?? "";
   return (
     <div className={styles.primaryWrap}>
       <button
@@ -582,7 +612,7 @@ function WardBarQuickStartButton({
         ref={triggerRef}
         className={`${styles.primary} ${styles.referralPrimary} ${polish.primaryEven}`}
         data-testid="ward-bar-quick-start"
-        onClick={() => router.push(href)}
+        onClick={() => goToStart(router, pathname, href, kind)}
       >
         <Plus className={styles.primaryIcon} aria-hidden="true" strokeWidth={1.75} />
         <span className={styles.primaryMain}>{QUICK_START_WORDS[kind]}</span>

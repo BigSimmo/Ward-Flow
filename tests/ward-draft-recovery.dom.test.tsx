@@ -233,12 +233,12 @@ describe("synthetic form integration", () => {
     act(() => vi.advanceTimersByTime(500));
     const key = sessionDraftKey("standard/0", "legal-record", "new");
     expect(readSessionDraft(key)).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Save form" }));
+    fireEvent.click(screen.getByRole("button", { name: "Record form" }));
     expect(readSessionDraft(key)).not.toBeNull();
     await act(async () => complete(false));
     expect(readSessionDraft(key)).not.toBeNull();
     expect(screen.getByLabelText("Time on form")).toHaveValue("00:00");
-    fireEvent.click(screen.getByRole("button", { name: "Save form" }));
+    fireEvent.click(screen.getByRole("button", { name: "Record form" }));
     await act(async () => complete(true));
     act(() => vi.advanceTimersByTime(1000));
     expect(readSessionDraft(key)).toBeNull();
@@ -390,7 +390,7 @@ it("does not clear a newer legal draft after Clear during a pending accepted sav
   );
   pickRecordField("Patient", wardMovements[0]!.id);
   fireEvent.change(screen.getByLabelText("Time on form"), { target: { value: "00:00" } });
-  fireEvent.click(screen.getByRole("button", { name: "Save form" }));
+  fireEvent.click(screen.getByRole("button", { name: "Record form" }));
   expect(screen.getByLabelText("Time on form")).toBeDisabled();
   fireEvent.click(screen.getByRole("button", { name: "Clear" }));
   pickRecordField("Patient", wardMovements[0]!.id);
@@ -412,7 +412,7 @@ it("asks a Form 1A's region, opening blank, and sends it only when chosen (findi
   fireEvent.change(region, { target: { value: "country" } });
   pickRecordField("Patient", wardMovements[0]!.id);
   fireEvent.change(screen.getByLabelText("Time on form"), { target: { value: "00:00" } });
-  fireEvent.click(screen.getByRole("button", { name: "Save form" }));
+  fireEvent.click(screen.getByRole("button", { name: "Record form" }));
   expect(save).toHaveBeenCalledWith(expect.objectContaining({ formCode: "1A", region: "country" }));
   view.unmount();
   clearReferralDraftSession();

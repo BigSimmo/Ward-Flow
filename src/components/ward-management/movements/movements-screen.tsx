@@ -1258,7 +1258,7 @@ export function MovementsScreen() {
             {/* Movements redesign (1 Nov 2026, Q102): no separate Tier 1 card. The hero's Tier 1
                 count highlights those rows in the worklist, so the side column has one job. */}
             {/* Item 77 (Josh, 19 Dec 2026, built from mock-up 77): Transport now left the side card once
-                its step buttons (Mark en route, Record collected, Record arrival) and leg times moved
+                its step buttons (Mark en route, Record collected, Check in) and leg times moved
                 onto the worklist rows, so the card shows Shape of the day alone. */}
             <Card aria-label="Shape of the day" data-ward-primitive="panel" className={styles.sideCard}>
               <CardHead

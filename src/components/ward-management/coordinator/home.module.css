@@ -1088,7 +1088,7 @@
 
 /* DA-25: on a touch tablet, "Open in Delays" and Clear gain the same invisible 16px above and
  * below as on the phone, a 48px tap area in the same layout. */
-@media (pointer: coarse) {
+@media (max-width: 46.4375rem), (pointer: coarse) {
   .footLink,
   .footButton {
     display: inline-block;

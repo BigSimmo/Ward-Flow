@@ -13,6 +13,32 @@
   border-bottom: 1px solid var(--wf-line);
 }
 
+/* Item 185 (mock-up): the progress sits beside the round's one button, not on a row of its own. */
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--wf-s-2) var(--wf-s-3);
+  align-items: center;
+}
+
+.head > :first-child {
+  grid-column: 1 / -1;
+}
+
+.head > .progressLine {
+  grid-column: 2;
+  grid-row: 2;
+  flex-direction: column-reverse;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 6.5rem;
+}
+
+.head > .progressLine + button {
+  grid-column: 1;
+  grid-row: 2;
+}
+
 .progressLine {
   display: flex;
   align-items: center;

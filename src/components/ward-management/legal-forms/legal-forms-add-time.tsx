@@ -179,7 +179,7 @@ export function AddTimeDialog({
             disabledReason={command.pending ? "Saving" : (recordUnavailable ?? writtenProblem)}
             onClick={save}
           >
-            Save time
+            Record time
           </Button>
         </div>
         {command.error ? (

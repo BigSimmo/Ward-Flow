@@ -321,7 +321,7 @@ function ArrivalTimeModalContent({ isOpen, onClose, movement, role = "coordinato
               disabled={saving || saveGate.buttonProps.disabled}
               aria-busy={saving || undefined}
             >
-              {saving ? "Saving…" : "Save arrival plan"}
+              {saving ? "Saving…" : "Save"}
             </button>
             {saveGate.note}
           </div>

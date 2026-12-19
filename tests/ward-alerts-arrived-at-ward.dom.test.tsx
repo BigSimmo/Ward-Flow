@@ -88,17 +88,17 @@ describe("Arrived at ward on a pulled-bed alert (P069)", () => {
   it("asks first with the approved wording, records the arrival, and offers Undo for the whole Undo window (D-187)", async () => {
     const { unitName } = renderFor(false);
     expect(screen.getByTestId("stage")).toHaveTextContent("pulled");
-    fireEvent.click(screen.getByRole("button", { name: "Record arrival" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check in" }));
     expect(
       screen.getByText(
-        `Record arrival at the ward? Synthetic patient at ${unitName}; check the wristband first. The pulled bed becomes occupied.`,
+        `Check in at the ward? Synthetic patient at ${unitName}; check the wristband first. The pulled bed becomes occupied.`,
       ),
     ).toBeInTheDocument();
     expect(screen.getByTestId("stage")).toHaveTextContent("pulled");
     await act(async () => {
       fireEvent.click(
-        within(screen.getByRole("group", { name: "Record arrival at the ward?" })).getByRole("button", {
-          name: "Record arrival",
+        within(screen.getByRole("group", { name: "Check in at the ward?" })).getByRole("button", {
+          name: "Record check-in",
         }),
       );
     });
@@ -113,7 +113,7 @@ describe("Arrived at ward on a pulled-bed alert (P069)", () => {
 
   it("Not yet records nothing", () => {
     renderFor(false);
-    fireEvent.click(screen.getByRole("button", { name: "Record arrival" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check in" }));
     fireEvent.click(screen.getByRole("button", { name: "Not yet" }));
     expect(screen.getByTestId("stage")).toHaveTextContent("pulled");
     expect(screen.queryByText(/The pulled bed becomes occupied/)).not.toBeInTheDocument();
@@ -122,7 +122,7 @@ describe("Arrived at ward on a pulled-bed alert (P069)", () => {
   it("is not offered when transport is needed, because the engine would refuse the arrival", () => {
     renderFor(true);
     expect(screen.getByTestId("stage")).toHaveTextContent("pulled");
-    expect(screen.queryByRole("button", { name: "Record arrival" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Check in" })).not.toBeInTheDocument();
   });
 
   describe("Fable S1 (item 31): only the receiving side records the arrival", () => {
@@ -135,13 +135,13 @@ describe("Arrived at ward on a pulled-bed alert (P069)", () => {
 
     it("is not offered to a coordinator whose service does not hold the receiving ward", () => {
       const { service } = renderFor(false);
-      expect(screen.getByRole("button", { name: "Record arrival" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Check in" })).toBeInTheDocument();
       const other = HEALTH_SERVICES.find((candidate) => candidate !== service)!;
       act(() => setWardFeatureFlagOnDevice("role-access", true));
       act(() => setWardAccess({ role: "coordinator", scope: { kind: "service", service: other } }));
-      expect(screen.queryByRole("button", { name: "Record arrival" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Check in" })).not.toBeInTheDocument();
       act(() => setWardAccess({ role: "coordinator", scope: { kind: "service", service: service! } }));
-      expect(screen.getByRole("button", { name: "Record arrival" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Check in" })).toBeInTheDocument();
     });
   });
 });

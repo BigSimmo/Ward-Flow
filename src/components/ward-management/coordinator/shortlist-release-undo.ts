@@ -5,7 +5,7 @@ import type { UndoableStep } from "../use-undoable-step";
  * transport cancelled or a ward request withdrawn from the coordinator's panel comes back from its
  * toast's Undo, with the notice it sent. Kept here so the panel stays under its line cap.
  */
-export function releaseUndoStep(movementId: string, success: string, undone: string): UndoableStep {
+function releaseUndoStep(movementId: string, success: string, undone: string): UndoableStep {
   return {
     success,
     undone,

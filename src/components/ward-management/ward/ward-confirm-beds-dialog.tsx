@@ -79,6 +79,16 @@ export function WardConfirmBedsDialog({
     const word = Math.abs(delta) === 1 ? "bed" : "beds";
     return delta > 0 ? `+${delta} ${word}` : delta < 0 ? `${delta} ${word}` : "No change";
   })();
+  // Item 158: the sheet closes once its job is done; the screen's toast says what was confirmed. It
+  // stays open when the figure is not a whole number in range, or the count is stale (the screen
+  // refuses both with its own message and "Use current count" is on the sheet).
+  const closesAfter = (confirm: () => void) => () => {
+    const valid = Number.isInteger(parsedValue) && parsedValue >= 0 && parsedValue <= unit.beds;
+    confirm();
+    if (valid && !staleRevision) onClose();
+  };
+  const confirmBeds = closesAfter(onConfirmBeds);
+  const confirmBedsAndRollup = closesAfter(onConfirmBedsAndRollup);
   const step = (by: number) => {
     const base = isNaN(parsedValue) ? unit.allocatable.value : parsedValue;
     setCapacityValue(String(Math.min(unit.beds, Math.max(0, base + by))));
@@ -87,8 +97,8 @@ export function WardConfirmBedsDialog({
   // in, it confirms the beds alone. Item 29 (30 Nov 2026 rulings, friction challenge Q6): "Confirm
   // beds only" leaves the footer for a small link under the bed count, and the due time moves there.
   const primary: DialogAction = isRollupConfirmedToday
-    ? { label: "Confirm beds", onAction: onConfirmBeds }
-    : { label: "Confirm beds and morning numbers", onAction: onConfirmBedsAndRollup };
+    ? { label: "Confirm beds", onAction: confirmBeds }
+    : { label: "Confirm beds and morning numbers", onAction: confirmBedsAndRollup };
   const secondary: DialogAction[] = [{ label: "Cancel", onAction: onClose }];
   const facts = [
     { label: "Staffed beds", value: String(unit.beds), sub: null },
@@ -194,7 +204,7 @@ export function WardConfirmBedsDialog({
             <button
               type="button"
               className={styles.linkish}
-              onClick={onConfirmBeds}
+              onClick={confirmBeds}
               data-testid="ward-capacity-beds-only"
             >
               Confirm beds only

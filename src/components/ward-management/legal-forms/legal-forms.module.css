@@ -937,6 +937,11 @@ button.taskLabel[aria-pressed="true"] {
   margin-left: auto;
 }
 
+/* Cancel sits beside Clear at the left; Save stays alone at the right. */
+.recordFoot > :nth-child(2):not(:last-child) {
+  margin-right: auto;
+}
+
 .recordFoot button {
   flex-shrink: 0;
 }

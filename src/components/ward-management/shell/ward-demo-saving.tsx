@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 
 import { WardDemoSavingNote } from "./ward-demo-saving-note";
 
@@ -26,8 +26,34 @@ export function WardDemoNotSavedNote() {
   return saving === false ? <WardDemoSavingNote saving={false} /> : null;
 }
 
-/** The quieter note while the day still saves except typed text. It keeps the lowest rank. */
+/** Friction item 197 (Josh, 18 Dec 2026): the quiet note has been shown in this browser session. */
+const TYPED_TEXT_NOTE_SEEN = "ward-flow:demo-typed-text-note-seen:v1";
+
+/**
+ * The quieter note while the day still saves except typed text. It keeps the lowest rank. It shows
+ * once per browser session (sessionStorage), not once per device: a shared PC (D-300) starts each
+ * session afresh, and the same session no longer repeats it on top of every first action after a reload.
+ */
 export function WardDemoTypedTextNote() {
   const saving = useContext(WardDemoNotSavedContext);
-  return saving === true ? <WardDemoSavingNote saving /> : null;
+  // Read once, when this page opens: a note already shown earlier in this session stays hidden here.
+  // It renders nothing until `saving` is true, which only happens after a first action, so reading the
+  // storage on the client cannot differ from the server's first paint.
+  const [seenEarlier] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return window.sessionStorage.getItem(TYPED_TEXT_NOTE_SEEN) === "1";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    if (saving !== true) return;
+    try {
+      window.sessionStorage.setItem(TYPED_TEXT_NOTE_SEEN, "1");
+    } catch {
+      /* session storage refused: the note simply shows on every page, as before */
+    }
+  }, [saving]);
+  return saving === true && !seenEarlier ? <WardDemoSavingNote saving /> : null;
 }

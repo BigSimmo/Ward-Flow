@@ -268,7 +268,7 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
             : // FLOW-15 (D-441 item 4): the CAD number and ETA change here; the rest is cancel and rebook.
               // A9-12 (Audit 9, 13 Nov 2026): name the control that is really there.
               // The first sentence only when the change control is really on this screen.
-              `${amendShown ? "The CAD number and ETA can be changed here. For anything else, " : "To change the booking, "}${
+              `${amendShown ? "The provider, CAD number and ETA can be changed here. For anything else, " : "To change the booking, "}${
                 routeRole === "coordinator" || routeRole === "ed"
                   ? "cancel transport under Destination, then book again."
                   : "ask the bed coordinator or the team that booked it."

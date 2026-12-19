@@ -193,6 +193,35 @@ describe("the Access tab", () => {
     expect(screen.queryByTestId("ward-access-waiting")).not.toBeInTheDocument();
   });
 
+  it("names the person on a declined or given request and offers Undo (item 172)", async () => {
+    act(() => {
+      setWardFeatureFlagOnDevice("role-access", true);
+      setWardAccess({ role: "admin", scope: { kind: "statewide" } });
+    });
+    settings();
+    const requests = screen.getByTestId("ward-access-requests");
+    fireEvent.click(within(requests).getAllByRole("button", { name: "Decline" })[0]!);
+    await act(async () => confirmStepUp());
+    expect(await screen.findByTestId("ward-access-result")).toHaveTextContent("Request from Demo staff F declined.");
+    expect(screen.getByTestId("ward-access-requests")).toHaveTextContent("1 open request");
+    fireEvent.click(screen.getByTestId("ward-access-undo"));
+    await waitFor(() =>
+      expect(screen.getByTestId("ward-access-result")).toHaveTextContent(
+        "Undone: request from Demo staff F is open again.",
+      ),
+    );
+    expect(screen.getByTestId("ward-access-requests")).toHaveTextContent("2 open requests");
+
+    // Give, then Undo: the request is open again and the role is ended, inside the same sign-in window.
+    fireEvent.click(
+      within(screen.getByTestId("ward-access-requests")).getAllByRole("button", { name: /^Give for/u })[0]!,
+    );
+    expect(await screen.findByTestId("ward-access-result")).toHaveTextContent("Request from Demo staff F given for");
+    fireEvent.click(screen.getByTestId("ward-access-undo"));
+    await waitFor(() => expect(screen.getByTestId("ward-access-result")).toHaveTextContent("the role is ended"));
+    expect(screen.getByTestId("ward-access-requests")).toHaveTextContent("2 open requests");
+  });
+
   const sharedRow = (approved: boolean, kind: "role" | "cover" = "role") => ({
     id: "membership-admin",
     actorId: "synthetic-admin",

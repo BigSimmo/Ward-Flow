@@ -27,6 +27,18 @@
   border-color: color-mix(in srgb, var(--wf-warning) 24%, var(--wf-line));
 }
 
+/* Item 169 (mock-up): the dark surfaces are deep, so the same danger / warning token needs more of
+   the mix to read as a tint there (7% / 8% turned grey). Light is as it was. */
+:global(:root[data-theme="dark"]) .alert[data-tone="danger"] {
+  background: color-mix(in srgb, var(--wf-danger) 16%, var(--wf-surface));
+  border-color: color-mix(in srgb, var(--wf-danger) 30%, var(--wf-line));
+}
+
+:global(:root[data-theme="dark"]) .alert[data-tone="warning"] {
+  background: color-mix(in srgb, var(--wf-warning) 16%, var(--wf-surface));
+  border-color: color-mix(in srgb, var(--wf-warning) 30%, var(--wf-line));
+}
+
 .alert > :first-child {
   margin-top: 5px;
 }
@@ -336,4 +348,17 @@
 /* In the drawer the destination line only restated the alert and the ward groups below it. */
 .task.task :global([data-testid="ward-shortlist-no-destination"]) {
   display: none;
+}
+
+/* Item 169 (mock-up): one scroll area. The drawer's own body scrolls; the ward list inside it no
+   longer carries a second scroller of its own (it was capped at 85dvh on a phone). */
+.task.task > div {
+  max-height: none;
+  overflow: visible;
+}
+
+/* Item 169: the alert and the wait stay two parts on every width. Josh (19 Dec 2026) kept "Waiting in
+   ED", its referral-time line and the journey step line on the phone, so this wrapper adds no box. */
+.summary {
+  display: contents;
 }

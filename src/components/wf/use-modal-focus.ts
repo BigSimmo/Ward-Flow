@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useId, useRef, type RefObject } from "react";
 import { modalFocusTargets } from "./focus-targets";
+import { rememberOpener } from "./focus-opener";
+import { fieldFocusResolver, handleEnterSave } from "./sheet-fields";
 import {
   canRestoreFocusTo,
   isTopmostSheet,
@@ -85,6 +87,16 @@ export function openingFocusTarget(panel: HTMLElement | null, target: HTMLElemen
   return heading;
 }
 
+/** Item 168: the opener's redrawn copy, by its test id, when the opener itself has left the page. */
+export function redrawnOpener(opener: { element: HTMLElement | null; testId: string | null }): HTMLElement | null {
+  if (opener.element?.isConnected || !opener.testId || typeof document === "undefined") return null;
+  const copies = Array.from(document.querySelectorAll<HTMLElement>("[data-testid]")).filter(
+    (element) => element.getAttribute("data-testid") === opener.testId,
+  );
+  // Only an unambiguous copy: two controls with one test id cannot say which opened the pop-up.
+  return copies.length === 1 ? copies[0] : null;
+}
+
 export type ModalKeyOptions = {
   /** The layer's id in the sheet stack: only the top layer acts. */
   modalId: string;
@@ -122,6 +134,11 @@ export function handleModalKeyDown(event: KeyboardEvent, options: ModalKeyOption
   // Only the top layer reacts: a dialog over a drawer closes alone, and the drawer's own Tab
   // trap stays out of the way.
   if (!isTopmostSheet(modalId)) return;
+  // Item 150: Enter in a box presses Save, only where the pop-up marked its Save for it.
+  if (event.key === "Enter") {
+    handleEnterSave(event, panel);
+    return;
+  }
   if (event.key === "Escape") {
     // A14-19 (18 Nov 2026): a kit Menu open inside a capture-phase panel (the phone bed sheet) takes
     // Escape itself, closing only the menu and returning focus to its trigger, as the bubble phase
@@ -234,6 +251,9 @@ export function useModalFocus({
   useEffect(() => {
     if (!open) return;
     const opener = overlayOpener();
+    // Item 168: a redrawn opener (its row re-rendered by the step just taken) is found again by its
+    // test id, so every close (X, Escape, Back) gives focus back to the same control.
+    const openerIdentity = rememberOpener(opener);
     const openPanel = panelRef.current;
     const capture = keyPhase === "capture";
 
@@ -242,6 +262,8 @@ export function useModalFocus({
       rootElementRef.current ?? openPanel,
       interactionRootsRef.current?.filter((root): root is HTMLElement => Boolean(root?.isConnected)) ?? [],
     );
+    // Item 149: on a desktop a form opens in its first empty box, before the close button.
+    const emptyField = fieldFocusResolver(() => panelRef.current);
     const resolveTarget = () => {
       const panel = panelRef.current;
       return (
@@ -249,6 +271,7 @@ export function useModalFocus({
           panel,
           initialFocusRef?.current ??
             panel?.querySelector<HTMLElement>(SHEET_AUTOFOCUS_SELECTOR) ??
+            emptyField() ??
             (hasFallback ? fallbackFocusRef?.current : firstControlIn(panel)) ??
             null,
         ) ?? panel
@@ -284,8 +307,8 @@ export function useModalFocus({
       openFocusRef.current?.cancel();
       openFocusRef.current = null;
       popSheet(modalId);
-      const target = [resolveReturnTarget(), opener].find((element): element is HTMLElement =>
-        Boolean(element?.isConnected),
+      const target = [resolveReturnTarget(), opener, redrawnOpener(openerIdentity)].find(
+        (element): element is HTMLElement => Boolean(element?.isConnected),
       );
       // The panel is usually gone, so focus has fallen to the page; a panel that stays mounted
       // while closed may still hold it. Hand it back to the opener unless another layer has taken

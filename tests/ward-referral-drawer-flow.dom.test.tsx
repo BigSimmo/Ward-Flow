@@ -16,6 +16,13 @@ import { chooseSampleReferralPerson } from "./helpers/referral-drawer-person";
 import { typeDate } from "./helpers/type-date-time";
 import { ConfirmHost } from "@/components/wf";
 
+/** The age band worked out from a date of birth shows as text with Change; open it to reach the select. */
+function openAgeBand() {
+  const change = screen.queryByRole("button", { name: "Change age band" });
+  if (change) fireEvent.click(change);
+  return screen.getByLabelText("Age band");
+}
+
 vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }: { children: ReactNode; href: string }) => (
     <a href={href} {...rest}>
@@ -278,7 +285,7 @@ describe("errors mark and move to the field at fault (DA-12)", () => {
         <Probe />
       </WardFlowProvider>,
     );
-    fireEvent.change(screen.getByLabelText("Age band"), { target: { value: "Adult" } });
+    fireEvent.change(openAgeBand(), { target: { value: "Adult" } });
     // Gender (WS-01) now sits on the Referral step, with urgency; answer both so the legal status is the one thing left.
     next("Next");
     const source = within(screen.getByRole("group", { name: "Source" }));
@@ -305,13 +312,21 @@ describe("errors mark and move to the field at fault (DA-12)", () => {
     expect(legal()).toHaveAccessibleDescription(legalError);
     // Error summary (Josh approved 24 Oct 2026): focus lands on the step's summary; its link reaches the field.
     await waitFor(() =>
-      expect(screen.getByRole("heading", { name: "1 thing to fix before the next step" })).toHaveFocus(),
+      expect(screen.getByRole("heading", { name: "3 things to fix before the next step" })).toHaveFocus(),
     );
+    // Item 147: bed security and risk flags are listed in the same summary, not found one Next at a time.
+    expect(screen.getByRole("link", { name: "Choose the bed security" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Tick the risks that apply/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: legalError }));
     expect(legal()).toHaveFocus();
 
     fireEvent.change(legal(), { target: { value: "Voluntary" } });
     expect(legal()).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("marks Risk flags as required", () => {
+    setupUnanswered();
+    expect(screen.getByText(/Risk flags/, { selector: "legend" }).className).toMatch(/required/);
   });
 
   it("opens the step at fault when Send finds a problem on an earlier step", async () => {
@@ -330,7 +345,7 @@ describe("errors mark and move to the field at fault (DA-12)", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(legalError);
     expect(legal()).toBeVisible();
     await waitFor(() =>
-      expect(screen.getByRole("heading", { name: "1 thing to fix before the next step" })).toHaveFocus(),
+      expect(screen.getByRole("heading", { name: "3 things to fix before the next step" })).toHaveFocus(),
     );
     fireEvent.click(screen.getByRole("link", { name: legalError }));
     expect(legal()).toHaveFocus();

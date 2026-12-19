@@ -62,7 +62,7 @@ describe("closing the exact bed from the bed drawer", () => {
     const bed = Math.min(...ready);
     fireEvent.click(card(bed));
     fireEvent.click(screen.getByTestId("ward-drawer-close-bed"));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Not given" }));
+    fireEvent.click(screen.getByTestId("ward-drawer-close-reason-not-given"));
 
     expect(flow!.units.find((unit) => unit.id === UNIT)!.closedBeds?.map((mark) => mark.bedNumber)).toEqual([bed]);
     expect(card(bed)).toHaveAttribute("data-state", "closed");
@@ -92,7 +92,7 @@ describe("closing the exact bed from the bed drawer", () => {
     const bed = Math.min(...bedsIn("ready"));
     fireEvent.click(card(bed));
     fireEvent.click(screen.getByTestId("ward-drawer-close-bed"));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Not given" }));
+    fireEvent.click(screen.getByTestId("ward-drawer-close-reason-not-given"));
     fireEvent.click(screen.getByTestId("ward-drawer-reopen-bed"));
     const toggle = screen.getByTestId("bed-drawer-history-toggle");
     fireEvent.click(toggle);
@@ -123,7 +123,7 @@ describe("closing a bed with a review time (item 6)", () => {
     fireEvent.click(screen.getByRole("button", { name: "In 4 hours" }));
     expect(choice).toHaveAttribute("data-value", "4");
     fireEvent.click(screen.getByTestId("ward-drawer-close-bed"));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Not given" }));
+    fireEvent.click(screen.getByTestId("ward-drawer-close-reason-not-given"));
 
     const now = flow!.now;
     const mark = flow!.units.find((unit) => unit.id === UNIT)!.closedBeds!.at(-1)!;
@@ -150,16 +150,17 @@ describe("closing a bed with a review time (item 6)", () => {
     fireEvent.click(screen.getByRole("button", { name: "In 4 hours" }));
     const before = flow!.units.find((unit) => unit.id === UNIT)!.closedBeds?.length ?? 0;
     fireEvent.click(screen.getByTestId("ward-drawer-close-bed"));
-    const menu = screen.getByRole("menu", { name: "Why is this bed closing?" });
+    // Item 189: the reasons open in place as a choice list under the button.
+    const menu = screen.getByRole("group", { name: "Why is this bed closing?" });
     expect(
       within(menu)
-        .getAllByRole("menuitem")
+        .getAllByRole("button")
         .map((item) => item.textContent),
     ).toEqual(["Infection outbreak", "Staffing", "Building or maintenance", "Other operational reason", "Not given"]);
     // Nothing is closed until a reason (or Not given) is pressed.
     expect(flow!.units.find((unit) => unit.id === UNIT)!.closedBeds?.length ?? 0).toBe(before);
     const reviewAt = flow!.now + 240;
-    fireEvent.click(within(menu).getByRole("menuitem", { name: "Staffing" }));
+    fireEvent.click(within(menu).getByRole("button", { name: "Staffing" }));
     const mark = flow!.units.find((unit) => unit.id === UNIT)!.closedBeds!.at(-1)!;
     expect(mark).toMatchObject({ bedNumber: bed, reason: "staffing", reviewAt });
     const toast = screen.getByTestId("toast");
@@ -184,18 +185,18 @@ describe("closing a bed with a review time (item 6)", () => {
     const trigger = screen.getByTestId("ward-drawer-close-bed");
     fireEvent.click(trigger);
     // Focus moves into the choice, on its first reason.
-    expect(screen.getByRole("menuitem", { name: "Infection outbreak" })).toHaveFocus();
-    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
-    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.getByRole("button", { name: "Infection outbreak" })).toHaveFocus();
+    const list = () => screen.queryByRole("group", { name: "Why is this bed closing?" });
+    fireEvent.keyDown(screen.getByRole("button", { name: "Infection outbreak" }), { key: "Escape" });
+    expect(list()).toBeNull();
     expect(trigger).toHaveFocus();
     // The drawer is still open on the same bed.
     expect(screen.getByTestId("ward-drawer-close-bed")).toBeInTheDocument();
-    // r10: the kit menu has no Cancel item; Escape is the way out.
+    // Item 189: pressing the button again also backs out; the list has no Cancel.
     fireEvent.click(trigger);
-    expect(screen.queryByRole("menuitem", { name: "Cancel" })).toBeNull();
-    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
-    expect(screen.queryByRole("menu")).toBeNull();
-    expect(trigger).toHaveFocus();
+    expect(within(list()!).queryByRole("button", { name: "Cancel" })).toBeNull();
+    fireEvent.click(trigger);
+    expect(list()).toBeNull();
     expect(flow!.units.find((unit) => unit.id === UNIT)!.closedBeds?.length ?? 0).toBe(before);
     expect(card(bed)).toHaveAttribute("data-state", "ready");
   });
