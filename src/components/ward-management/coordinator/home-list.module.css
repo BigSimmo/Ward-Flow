@@ -1033,14 +1033,3 @@
     inset: -10px 0;
   }
 }
-
-/* Item 105 (look review, 18 Dec): the Act now heading is NOT sticky. It sat inside the card that clips
-   overflow, so it drew over the first row's title. On a phone it takes 8px above and below its words so a
-   second line ("oldest first") keeps clear of the first row. */
-@media (max-width: 46.4375rem) {
-  .actGroup > h2:first-child {
-    padding-block: var(--wf-s-2);
-    flex-wrap: wrap;
-    row-gap: 2px;
-  }
-}

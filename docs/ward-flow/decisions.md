@@ -421,6 +421,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-447](#d-447-ward-flow-pr-audit-fixes-merged-demo-code-limit-tightened-and-gate-limits-set-16-december-2026)                                                                 | Ward Flow PR audit fixes merged; demo code limit tightened; gate limits set                                                | Active                                           |
 | [D-448](#d-448-one-admin-can-still-grant-roles-after-the-pr-audit-16-december-2026)                                                                                            | One admin can still grant roles after the PR audit                                                                         | Active                                           |
 | [D-470](#d-470-say-once-and-look-fixes-built-observation-level-shown-beside-the-name-18-december-2026)                                                                         | Say-once and look fixes built; observation level beside the name                                                           | Active                                           |
+| [D-471](#d-471-ruling-touching-ticks-go-ahead-in-the-cautious-form-only-19-december-2026)                                                                                      | Ruling-touching ticks built in the cautious form only                                                                      | Active                                           |
 
 ---
 
@@ -4178,4 +4179,16 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Why:** each place says a fact once, with no safety fact removed. The observation level is a safety fact, so Josh chose which copy stays.
 - **Boundary:** no migration, setting or credential change. The access-answer change reads only the caller's own request. Synthetic data only. Numbering: D-449 is reserved for other threads, noted in PR #1847. D-450 is reserved for other threads, noted in PR #1847. D-451 is reserved for other threads, noted in PR #1847. D-452 is reserved for other threads, noted in PR #1847. D-453 is reserved for other threads, noted in PR #1847. D-454 is reserved for other threads, noted in PR #1847. D-455 is reserved for other threads, noted in PR #1847. D-456 is reserved for other threads, noted in PR #1847. D-457 is reserved for other threads, noted in PR #1847. D-458 is reserved for other threads, noted in PR #1847. D-459 is reserved for other threads, noted in PR #1847. D-460 is reserved for other threads, noted in PR #1847. D-461 is reserved for other threads, noted in PR #1847. D-462 is reserved for other threads, noted in PR #1847. D-463 is reserved for other threads, noted in PR #1847. D-464 is reserved for other threads, noted in PR #1847. D-465 is reserved for other threads, noted in PR #1847. D-466 is reserved for other threads, noted in PR #1847. D-467 is reserved for other threads, noted in PR #1847. D-468 is reserved for other threads, noted in PR #1847. D-469 is reserved for other threads, noted in PR #1847.
 
-The next free number is D-471. D-471 to D-479 are held by this task; other numbers belong to the other threads' blocks.
+## D-471. Ruling-touching ticks go ahead in the cautious form only (19 December 2026)
+
+- **Date:** 19 December 2026, 9:41 am AWST (01:41 UTC), in the task "Recommend highest-yield ease and design changes". **Decided by:** Josh, who chose "Yes, cautious form for all 13" on the card there and typed "Yes to all recommendations here".
+- **Decision:** the 13 ticked items that touch an earlier ruling (9, 68, 75, 78, 82, 94, 105, 141, 143, 159, 166, 172, 195) are built only in the cautious form listed with that card. Item 156 stays out (D-441's arrival drawer and wristband line are kept). For this task:
+  1. Item 78: Movements stage cards keep their counts, own longest wait and over-24 h chip (D-265); only the percentage and the summary "longest wait" line go.
+  2. Item 82: the bed meeting's Tools row, Referrals chip and M shortcut go; the Capacity buttons (D-436) stay as the way in.
+  3. Item 105: nothing changes on Home until the red-mark rule is settled; then it is mocked up. The quieter Act now rows built under D-470 are taken back out of PR #1847.
+  4. Item 75: mocked up with and without the "Beds that fit" card; nothing is removed yet.
+  5. Item 94 (clinical): the second question stays; Undo is added only if the bed and ward requests can truly be restored. Mock-up first, and Josh signs it off.
+- **Why:** each item gets its benefit while every earlier ruling, guard and clinical step holds.
+- **Boundary:** no migration, setting or credential change. Synthetic data only.
+
+The next free number is D-472. D-472 to D-479 are held by this task; other numbers belong to the other threads' blocks.
