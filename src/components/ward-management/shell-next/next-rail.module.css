@@ -356,7 +356,7 @@
    Item 106: rows are one line now; the count's noun sits after the count on that line (.railNoun). The word steps aside in the icon strips, where the badge is a corner pill. */
 .tagWord {
   margin-left: 0.25rem;
-  font-family: var(--wf-sans, inherit);
+  font-family: var(--font-sans);
   font-weight: 400;
 }
 

@@ -23,6 +23,7 @@ import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-valu
 
 /** Kept local: ward-clock exports minutes per day only. */
 const MINUTES_PER_HOUR = 60;
+const MINUTES_PER_DAY_UNIT = 24 * MINUTES_PER_HOUR;
 
 /** The words every screen shows beside one of these figures. */
 export const OPERATIONAL_DEFAULT_LABEL = "your default";
@@ -73,6 +74,20 @@ export const SLOW_SAVE_NOTE_MS = 5000;
 /** How long after one Done a list of actions ignores another, longer than a double click, so the
  *  second click never lands on the row that moved up (Audit 7 NB-02). A software setting. */
 export const DONE_PAUSE_MS = 1000;
+
+/** Item 90 (18 Dec 2026): how often a waiting access-request screen checks for an answer, while the
+ *  tab is visible. A software setting, not a clinical figure. */
+export const ACCESS_ANSWER_POLL_MS = 30_000;
+
+/** Review fix (18 Dec 2026): how long an approved answer waits for the board to open before the
+ *  screen shows the form again with a plain line. Matches the connecting screen's "up to 15 seconds".
+ *  A software setting. */
+export const ACCESS_APPROVED_OPEN_MS = 15_000;
+
+/** Review fix (18 Dec 2026): a decline the screen did not see waiting shows only for this many days.
+ *  A display window, not a clinical figure. */
+export const ACCESS_DECLINE_SHOWN_DAYS = 14;
+export const ACCESS_DECLINE_SHOWN_MS = ACCESS_DECLINE_SHOWN_DAYS * MINUTES_PER_DAY_UNIT * 60_000;
 
 /** All EDs trend (RowSpark) window: 12 hours, one point every 2 hours, the last point now. A display
  *  window chosen for the prototype, not a clinical target. */

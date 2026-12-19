@@ -21,6 +21,7 @@ import styles from "./ward-shared-access.module.css";
 import { Arrow, DoorBanner, DoorScreen, Spinner } from "./front-door/front-door-parts";
 import door from "./front-door/front-door.module.css";
 import gate from "./ward-shared-role-gate.module.css";
+import { ACCESS_ANSWER_POLL_MS, ACCESS_APPROVED_OPEN_MS, ACCESS_DECLINE_SHOWN_MS } from "./ward-operational-defaults";
 
 /** #791: which account this is, so a person with several accounts can tell them apart. */
 function SignedInAs({ email }: { email?: string | null }) {
@@ -97,18 +98,8 @@ type RequestApi = {
   requestAccess(role: string, scope: unknown): Promise<SharedChangeResult>;
 };
 
-/** Item 90 (18 Dec 2026): how often a waiting screen checks for an answer, while the tab is visible. */
-export const ACCESS_ANSWER_POLL_MS = 30_000;
-
-/**
- * Review fix (18 Dec 2026): how long an approved answer waits for the board to open before this
- * screen stops saying "Opening BedChart" and shows the form again with a plain line. Matches the
- * connecting screen's "up to 15 seconds".
- */
-export const ACCESS_APPROVED_OPEN_MS = 15_000;
-
-/** Review fix (18 Dec 2026): a decline this screen did not see waiting shows only within 14 days. */
-export const ACCESS_DECLINE_SHOWN_MS = 14 * 24 * 60 * 60 * 1000;
+// The timings are named software settings in ward-operational-defaults.ts; re-exported for the poll test.
+export { ACCESS_ANSWER_POLL_MS, ACCESS_APPROVED_OPEN_MS, ACCESS_DECLINE_SHOWN_MS };
 
 /** True when an answer's server time is within the last 14 days. An unreadable time never is. */
 export function recentlyDecided(decidedAt: string, now = Date.now()): boolean {

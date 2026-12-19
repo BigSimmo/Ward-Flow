@@ -17,9 +17,10 @@ import { undoWindowEnds, undoWindowUntil } from "@/components/ward-management/wa
 import { undoRecordSeqFor, undoStepSubjectId } from "@/components/ward-management/ward-undo";
 
 export type WeekendReviewMark = Extract<WardFlowEvent, { type: "MARK_WEEKEND_DISCHARGE_REVIEWED" }>;
+type WeekendReviewUndoEvent = Extract<WardFlowEvent, { type: "UNDO_BED_STEP" }>;
 
 /** The tick's Undo (`UNDO_BED_STEP`, filed per stay as "weekend-review"); a ward names itself. */
-function weekendReviewUndo(mark: WeekendReviewMark, now: Instant, recordSeq?: number): WardFlowEvent {
+function weekendReviewUndo(mark: WeekendReviewMark, now: Instant, recordSeq?: number): WeekendReviewUndoEvent {
   return {
     type: "UNDO_BED_STEP",
     role: mark.role,
@@ -39,13 +40,19 @@ function recordSeqOf(mark: WeekendReviewMark, outcome: WardCommandOutcome): numb
   return undoRecordSeqFor(outcome.undoRecords, "UNDO_BED_STEP", subjectId);
 }
 
-async function settle(dispatch: WardCommandDispatch, event: WardFlowEvent): Promise<WardCommandOutcome> {
+async function confirmed(sent: () => ReturnType<WardCommandDispatch>): Promise<WardCommandOutcome> {
   try {
-    return await confirmedWardCommand(dispatch(event));
+    return await confirmedWardCommand(sent());
   } catch {
     return { commandId: "", status: "failed", message: SAVE_NOT_CONFIRMED };
   }
 }
+
+// Each dispatch below names its event type as a literal, so the override-surface guard reads it.
+const settleMark = (dispatch: WardCommandDispatch, mark: WeekendReviewMark) =>
+  confirmed(() => dispatch({ ...mark, type: "MARK_WEEKEND_DISCHARGE_REVIEWED" }));
+const settleUndo = (dispatch: WardCommandDispatch, undo: WeekendReviewUndoEvent) =>
+  confirmed(() => dispatch({ ...undo, type: "UNDO_BED_STEP" }));
 
 /**
  * Item 93 (18 Dec 2026, the D-421 pattern): the weekend discharge "Reviewed" tick offers the
@@ -88,7 +95,7 @@ export function useWeekendReviewMarks({
   };
 
   const markAll = async (marks: readonly WeekendReviewMark[]) => {
-    const outcomes = await Promise.all(marks.map((mark) => settle(dispatch, mark)));
+    const outcomes = await Promise.all(marks.map((mark) => settleMark(dispatch, mark)));
     const done = marks.flatMap((mark, index) =>
       outcomes[index]!.status === "accepted" ? [{ mark, outcome: outcomes[index]! }] : [],
     );
@@ -120,7 +127,7 @@ export function useWeekendReviewMarks({
       }
       const at = Math.max(nowRef.current, stepAt);
       void Promise.all(
-        done.map(({ mark, outcome }) => settle(dispatch, weekendReviewUndo(mark, at, recordSeqOf(mark, outcome)))),
+        done.map(({ mark, outcome }) => settleUndo(dispatch, weekendReviewUndo(mark, at, recordSeqOf(mark, outcome)))),
       ).then((undos) => {
         const back = undos.filter((outcome) => outcome.status === "accepted").length;
         const kept = undos.find((outcome) => outcome.status !== "accepted");
@@ -137,7 +144,7 @@ export function useWeekendReviewMarks({
       return undefined;
     };
     if (!toast) {
-      announceToWardShell(`Marked ${done.length} reviewed`);
+      announceToWardShell(`Marked ${done.length} synthetic records reviewed`);
       return;
     }
     const toastId = toast.push({
