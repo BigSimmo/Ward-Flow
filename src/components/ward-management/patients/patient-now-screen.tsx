@@ -1156,6 +1156,7 @@ export function PatientNowScreen({
     showTransportForm,
     transportAnswers,
     transportLegalReason,
+    units,
   });
   const arrivalSection = renderArrivalSection({
     acceptingWardName,

@@ -60,7 +60,9 @@ import { DOWNTIME_PACK_HREF, PATIENT_CHRONOLOGY_HREF } from "@/components/ward-m
 import { handoverHref } from "@/components/ward-management/shell/ward-facade";
 import { useAccessNavFilter, useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
-import { useRoleGate } from "@/components/ward-management/ward-role-gate";
+import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
+import { lastPrintedByRole, packLastPrintedWords } from "@/components/ward-management/ward-downtime-pack-prints";
+import { ownUnits } from "@/components/ward-management/reports/use-own-units";
 import { seesNetworkBedFigures, type WardAccessRole } from "@/components/ward-management/ward-role-access";
 import {
   WardDemoConfirmHold,
@@ -372,6 +374,8 @@ type SheetCounts = {
   unconfirmed?: number;
   /** Open legal forms whose typed end time has passed or is close (the Legal forms "act now"). */
   formsActNow?: number;
+  /** Item 52 (D-491): "Last printed 18 Dec, 6:10 pm" or "Never printed", for the Downtime pack row. */
+  packPrinted?: string;
 };
 
 /** Open forms at "act now" on the Legal forms page: the same rule, read from the typed time only. */
@@ -380,6 +384,15 @@ function useFormsActNow(): number {
   const now = useWardFlowClock();
   const thresholds = useDueSoonThresholds();
   return legalFormPopulation(movements).filter((movement) => isActNow(clockStanding(movement, now, thresholds))).length;
+}
+
+/** Item 52 (D-491): when this desk last printed its wards' downtime pack, as the pack page reads it. */
+function usePackPrintedWords(): string {
+  const { units, downtimePackPrints, dayZero } = useWardFlowSelect("units", "downtimePackPrints", "dayZero");
+  const access = useEffectiveWardAccess();
+  const role = useRouteRole();
+  const unitIds = ownUnits(access, units).map((unit) => unit.id);
+  return packLastPrintedWords(lastPrintedByRole(downtimePackPrints, unitIds, role), dayZero);
 }
 
 // Audit four #53 (28 Nov 2026): the once-per-device "Moved" label on the Demo group is gone.
@@ -399,11 +412,12 @@ function OperationalToolsSheet(props: WardToolsSheetProps) {
   const leave = useLeaveDueCount();
   const unconfirmed = useUnconfirmedWards().waiting.length;
   const formsActNow = useFormsActNow();
+  const packPrinted = usePackPrintedWords();
   return (
     <ToolsSheetView
       {...props}
       executive={false}
-      counts={{ bedsReady: counts.capacity?.value, feed, reminders, leave, unconfirmed, formsActNow }}
+      counts={{ bedsReady: counts.capacity?.value, feed, reminders, leave, unconfirmed, formsActNow, packPrinted }}
     />
   );
 }
@@ -745,7 +759,8 @@ function ToolsSheetView({
       key: "downtime",
       icon: Printer,
       name: "Downtime pack",
-      detail: "Print a snapshot",
+      // Item 52 (D-491): when it was last printed; the executive desk keeps the plain line.
+      detail: counts.packPrinted ?? "Print a snapshot",
       href: DOWNTIME_PACK_HREF,
     },
     chronology: {

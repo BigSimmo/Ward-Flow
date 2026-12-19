@@ -421,6 +421,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-447](#d-447-ward-flow-pr-audit-fixes-merged-demo-code-limit-tightened-and-gate-limits-set-16-december-2026)                                                                 | Ward Flow PR audit fixes merged; demo code limit tightened; gate limits set                                                | Active                                           |
 | [D-448](#d-448-one-admin-can-still-grant-roles-after-the-pr-audit-16-december-2026)                                                                                            | One admin can still grant roles after the PR audit                                                                         | Active                                           |
 | [D-490](#d-490-unsure-new-record-items-answered-and-journey-stamps-refreshed-19-december-2026)                                                                                 | Unsure new-record items answered and journey stamps refreshed                                                              | Active                                           |
+| [D-491](#d-491-yes-to-all-recommendations-on-the-unsure-items-19-december-2026)                                                                                                | "Yes to all recommendations" on the unsure items                                                                           | Active                                           |
 
 ---
 
@@ -4184,3 +4185,23 @@ The next free number is D-449.
 - **Numbering:** this thread holds D-490 to D-499; other lanes hold D-450 (PR #1846), D-470 to D-479 (PR #1847) and D-480 (PR #1848). D-449 is reserved for other threads, noted in PR #1849. D-450 is reserved for other threads, noted in PR #1849. D-451 is reserved for other threads, noted in PR #1849. D-452 is reserved for other threads, noted in PR #1849. D-453 is reserved for other threads, noted in PR #1849. D-454 is reserved for other threads, noted in PR #1849. D-455 is reserved for other threads, noted in PR #1849. D-456 is reserved for other threads, noted in PR #1849. D-457 is reserved for other threads, noted in PR #1849. D-458 is reserved for other threads, noted in PR #1849. D-459 is reserved for other threads, noted in PR #1849. D-460 is reserved for other threads, noted in PR #1849. D-461 is reserved for other threads, noted in PR #1849. D-462 is reserved for other threads, noted in PR #1849. D-463 is reserved for other threads, noted in PR #1849. D-464 is reserved for other threads, noted in PR #1849. D-465 is reserved for other threads, noted in PR #1849. D-466 is reserved for other threads, noted in PR #1849. D-467 is reserved for other threads, noted in PR #1849. D-468 is reserved for other threads, noted in PR #1849. D-469 is reserved for other threads, noted in PR #1849. D-470 is reserved for other threads, noted in PR #1849. D-471 is reserved for other threads, noted in PR #1849. D-472 is reserved for other threads, noted in PR #1849. D-473 is reserved for other threads, noted in PR #1849. D-474 is reserved for other threads, noted in PR #1849. D-475 is reserved for other threads, noted in PR #1849. D-476 is reserved for other threads, noted in PR #1849. D-477 is reserved for other threads, noted in PR #1849. D-478 is reserved for other threads, noted in PR #1849. D-479 is reserved for other threads, noted in PR #1849. D-480 is reserved for other threads, noted in PR #1849. D-481 is reserved for other threads, noted in PR #1849. D-482 is reserved for other threads, noted in PR #1849. D-483 is reserved for other threads, noted in PR #1849. D-484 is reserved for other threads, noted in PR #1849. D-485 is reserved for other threads, noted in PR #1849. D-486 is reserved for other threads, noted in PR #1849. D-487 is reserved for other threads, noted in PR #1849. D-488 is reserved for other threads, noted in PR #1849. D-489 is reserved for other threads, noted in PR #1849.
 
 The next free number is D-491.
+
+## D-491. "Yes to all recommendations" on the unsure items (19 December 2026)
+
+- **Date:** 19 December 2026, 9:51 am AWST (01:51 UTC), typed in the thread "Build new records and explain unsure items" against the unsure-item cards: "Yes to all recommendations". **Decided by:** Josh.
+- **Decision:** each unsure item takes the recommendation on its card.
+  1. Item 16 (missing information): a "Has gaps" filter on an existing list, not a new page. Built as a Highlight chip on the Patients list: people with an open record and no update, no recorded time or no legal status.
+  2. Item 52: Home is unchanged. In Tools, the Downtime pack row says when this desk last printed it ("Last printed 18 Dec, 6:10 pm" or "Never printed"), from the existing print record (D-135, D-142).
+  3. Item 55: the copy-link control is skipped.
+  4. Item 103: fix the hole and the tile height, and keep names whole. Built by the look lane (PR #1847).
+  5. Item 118: a read-only grey line on a booked transport, "Still missing for this booking: transport order, CAD number, risk form", from what is already recorded, and nothing when complete. No ticks and no risk rating.
+  6. Item 126: Josh confirmed the transport hours: non-emergency bookings 6 am to 10 pm (the provider may decline outside them); mental health transport (Forms 4A, 4B and 7D) 24 hours. "Not yet confirmed" is removed; the note now names the WA Health transport page (reviewed Aug 2023) and Josh's confirmation.
+  7. Item 127: mocked up as a replacement for one of the four ED long-wait prompts. The words go to Josh for clinical sign-off before anything is built.
+  8. Item 135: photos are skipped. D-189 stands.
+  9. Item 140 stays held (D-363).
+  10. The mock-ups for items 111 to 126 in PR #1849 are approved.
+- **Reading:** "Yes to all recommendations" is read as also approving the review page for items 111 to 126, whose recommendation was approval. If Josh meant only the unsure-item cards, item 10 is withdrawn and those mock-ups stay held.
+- **Why:** each was the recommendation on its card, and Josh accepted all of them in one answer.
+- **Boundary:** this supersedes D-490's boundary line on item 126's hours and on items 111 to 126 being held. Synthetic data only; no app line suggests, ranks or rates.
+
+The next free number is D-492.
