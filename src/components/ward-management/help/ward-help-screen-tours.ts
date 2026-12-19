@@ -294,7 +294,7 @@ const AROUND: readonly Around[] = [
     steps: [
       step([named("Network beds", '[role="group"]'), id("wf-occupancy-ring"), HERO], {
         title: "How full the beds are",
-        body: "Ready beds, people who need a bed, how many short and the share in use, from each ward's last confirmed figures.",
+        body: "Ready beds, people who need a bed and the share in use, from each ward's last confirmed figures. Home's Beds that fit card says how many beds short.",
       }),
       step(id("capacity-hero-confirmed"), {
         title: "Counts confirmed",
