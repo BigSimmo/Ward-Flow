@@ -260,4 +260,12 @@
     flex: 1 1 auto;
     max-width: none;
   }
+  /* The loading slot is empty, so on its own it would be zero wide and the end slot would sit beside
+     the tabs, then drop under them once the picker arrived (a layout shift of about 0.12). It holds
+     the picker's phone size instead (161 by 50 with "Whole network" chosen), so the row is drawn
+     where it ends up. */
+  .scopeInTabs .scopePickerSlot {
+    min-width: 10rem;
+    min-height: 50px;
+  }
 }
