@@ -254,6 +254,7 @@
     "tests/ward-test-discovery.test.ts",
     "tests/ward-text-floor-12.test.ts",
     "tests/ward-text-size-ratchet-bites.test.ts",
+    "tests/ward-toast-names-person.test.ts",
     "tests/ward-token-layer.test.ts",
     "tests/ward-transport-page-name.test.ts",
     "tests/ward-travel-bands.test.ts",
