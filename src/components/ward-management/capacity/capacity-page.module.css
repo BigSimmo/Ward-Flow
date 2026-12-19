@@ -3602,6 +3602,19 @@ button.railFoot {
 .mapFilterFold {
   margin-inline-start: auto;
 }
+/* The disabled Filter button that holds the sheet's place while it loads: the same box as the
+   kit's fold button (phone-fold.module.css .foldButton), so the row does not move when it arrives. */
+.mapFilterFoldWaiting {
+  flex: none;
+  min-height: var(--spacing-tap, 3rem);
+  white-space: nowrap;
+}
+@media (max-width: 46.4375rem) {
+  .mapFilterFoldWaiting {
+    height: 40px;
+    min-height: 40px;
+  }
+}
 .mapFiltersInSheet.mapFiltersInSheet {
   flex-direction: column;
   align-items: stretch;
