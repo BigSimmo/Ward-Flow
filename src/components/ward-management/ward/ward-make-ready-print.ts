@@ -26,7 +26,7 @@ const keyOf = (rows: readonly MakeReadyRow[] | undefined) =>
   rows?.map((row) => `${row.bedNumber}:${row.minutes}:${row.note ?? ""}`).join("|");
 
 /** The home tab's rows while the filter is on; `undefined` when it is off. Same rows, no re-render. */
-export function shareMakeReadyPrintRows(rows: readonly MakeReadyRow[] | undefined) {
+function shareMakeReadyPrintRows(rows: readonly MakeReadyRow[] | undefined) {
   const key = keyOf(rows);
   if (key === sharedKey) return;
   shared = rows;

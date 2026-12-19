@@ -64,13 +64,13 @@ export function hearingsThisWeek(patients: readonly Patient[], todayIso: string)
 }
 
 /** "Mon 21 Dec": a recorded ISO day in the app's one written-day format (no numeric date on screen). */
-export function hearingDayWords(iso: string): string {
+function hearingDayWords(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number) as [number, number, number];
   return perthDateText(perthMidnight(y, m - 1, d), { weekday: "short", day: "numeric", month: "short" });
 }
 
 /** "2:00 pm": a recorded 24-hour time on the screen's am/pm face; the typed text if it cannot be read. */
-export function hearingTimeWords(time: string | undefined): string {
+function hearingTimeWords(time: string | undefined): string {
   if (!time) return "Time not recorded";
   const minutes = minuteOfDayFromClockText(time);
   return minutes === undefined ? time : formatInstant(minutes);

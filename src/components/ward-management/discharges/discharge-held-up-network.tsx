@@ -27,17 +27,15 @@ export function heldUpNetworkNamesShown(role: string | undefined): boolean {
   return role === "coordinator" || role === "bed_manager";
 }
 
-export type HeldUpNetworkPerson = { release: BedRelease; name: string | null; umrn: string | null };
-
 /** The open releases with a recorded hold-up, any date, the same set as the Held up chip. */
-export function heldUpNetworkReleases(releases: readonly BedRelease[]): BedRelease[] {
+function heldUpNetworkReleases(releases: readonly BedRelease[]): BedRelease[] {
   return releases.filter((release) => release.state !== "discharged" && release.blocker !== null);
 }
 
 export type HeldUpReasonCount = { id: string; label: string; count: number };
 
 /** Counts by reason, largest first; reasons with none are left out. */
-export function heldUpReasonCounts(releases: readonly BedRelease[]): HeldUpReasonCount[] {
+function heldUpReasonCounts(releases: readonly BedRelease[]): HeldUpReasonCount[] {
   return [...BLOCKER_CATEGORIES.map((category) => category.id as string), "other"]
     .map((id) => ({
       id,
