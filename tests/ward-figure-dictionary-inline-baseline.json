@@ -76,7 +76,6 @@
       "src/components/ward-management/bed-meeting/tv-clinical-derivations.ts": 1,
       "src/components/ward-management/capacity/bed-meeting-derivations.ts": 1,
       "src/components/ward-management/capacity/service-capacity-tracker.ts": 1,
-      "src/components/ward-management/delays/delays-board-graphs.tsx": 2,
       "src/components/ward-management/delays/delays-board-model.ts": 6,
       "src/components/ward-management/delays/wait-bands.ts": 2,
       "src/components/ward-management/ed/ed-handover-board.tsx": 1,

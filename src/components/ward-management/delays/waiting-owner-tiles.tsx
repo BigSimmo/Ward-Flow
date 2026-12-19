@@ -42,6 +42,8 @@ export function WaitingOwnerTiles({
       <ChipGroup label="Whose move" labelledBy="delays-owner-chips-label">
         {tiles.map((tile) => {
           const longest = chipLongest(tile);
+          // A control never carries the triangle, so an overdue owner's chip takes the neutral glyph.
+          const overdue = tile.sub.tone === "danger" && tile.sub.count > 0;
           return (
             <FilterChip
               key={tile.owner}
@@ -49,7 +51,7 @@ export function WaitingOwnerTiles({
               pressed={pressed === tile.owner}
               onPressedChange={() => onPress(tile.owner)}
               count={tile.rows.length}
-              tone={tile.sub.tone === "danger" && tile.sub.count > 0 ? "danger" : undefined}
+              tone={overdue ? "neutral" : undefined}
             >
               <span className={styles.ownChipText}>
                 <span className={styles.ownChipTop}>
@@ -57,9 +59,7 @@ export function WaitingOwnerTiles({
                   <BandBar bands={tile.bands} className={styles.ownChipBar} />
                 </span>
                 {longest === null ? null : <span className={styles.ownChipLongest}>{longest}</span>}
-                {tile.sub.count > 0 && tile.sub.tone === "danger" ? (
-                  <span className="sr-only">{`, ${tile.sub.count} ${tile.sub.text}`}</span>
-                ) : null}
+                {overdue ? <span className="sr-only">{`, ${tile.sub.count} ${tile.sub.text}`}</span> : null}
               </span>
             </FilterChip>
           );
