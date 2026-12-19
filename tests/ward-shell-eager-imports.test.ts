@@ -107,11 +107,11 @@ describe("the header's first load", () => {
     expect(browser.wfOverlay.test.test("/app/src/components/wf/dialog.tsx")).toBe(false);
     expect(browser.wfOverlay.test.test("/app/src/components/wf/sheet-restore.ts")).toBe(false);
     // Next's lazy-load runtime: one copy, never a page's own second copy.
-    expect(browser.nextDynamic.name).toBe("next-client-shared");
-    expect(browser.nextDynamic.enforce).toBe(true);
+    expect(browser.nextLazyShared.name).toBe("next-lazy-shared");
+    expect(browser.nextLazyShared.enforce).toBe(true);
     for (const file of ["shared/lib/lazy-dynamic/loadable.js", "shared/lib/app-dynamic.js", "api/app-dynamic.js"])
-      expect(browser.nextDynamic.test.test(`/app/node_modules/next/dist/${file}`), file).toBe(true);
-    expect(browser.nextDynamic.test.test("/app/node_modules/next/dist/client/app-dir/link.js")).toBe(false);
+      expect(browser.nextLazyShared.test.test(`/app/node_modules/next/dist/${file}`), file).toBe(true);
+    expect(browser.nextLazyShared.test.test("/app/node_modules/next/dist/client/app-dir/link.js")).toBe(false);
     expect(groupsFor(true, false)).toEqual({});
     expect(groupsFor(false, true)).toEqual({});
   });

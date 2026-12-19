@@ -107,11 +107,16 @@ describe("first-load imports", () => {
     const ICONS = "/app/node_modules/lucide-react/dist/esm/icons";
     expect(browser.wfShellIcons.name).toBe("wf-desk-shared");
     expect(browser.wfShellIcons.enforce).toBe(true);
-    for (const icon of ["ambulance", "bell-ring", "calendar-clock", "clipboard-list", "timer", "user-x", "x"])
+    for (const icon of ["menu", "search", "printer", "wrench", "arrow-left"])
       expect(browser.wfShellIcons.test.test(`${ICONS}/${icon}.mjs`), icon).toBe(true);
+    // The icons the lazy parts share (the close cross among them) sit in next-lazy-shared instead.
+    for (const icon of ["ambulance", "bell-ring", "calendar-clock", "clipboard-list", "timer", "user-x", "x"]) {
+      expect(browser.wfShellIcons.test.test(`${ICONS}/${icon}.mjs`), icon).toBe(false);
+      expect(browser.nextLazyShared.test.test(`${ICONS}/${icon}.mjs`), icon).toBe(true);
+    }
     // Whole names only: "x" is the close cross, not every icon whose name ends in x.
-    expect(browser.wfShellIcons.test.test(`${ICONS}/box.mjs`)).toBe(false);
-    expect(browser.wfShellIcons.test.test(`${ICONS}/siren.mjs`)).toBe(false);
+    expect(browser.nextLazyShared.test.test(`${ICONS}/box.mjs`)).toBe(false);
+    expect(browser.wfShellIcons.test.test(`${ICONS}/menu-square.mjs`)).toBe(false);
 
     for (const file of ["components/primitive-recipes/recipes", "lib/cn", "lib/tailwind-merge"]) {
       expect(browser.wfControlRecipes.test.test("/app/src/" + file + ".ts")).toBe(true);

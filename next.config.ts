@@ -202,9 +202,10 @@ const nextConfig: NextConfig = {
         // Phone size trim 5 (18 Dec 2026): the sheet's Back handling, click swallowing and form
         // behaviours (sheet-history, swallow-click, sheet-fields) are used by Sheet and by the
         // dialog and phone sheet too, so each rode in two first-load chunks of every page. One copy
-        // each, here with Sheet. Scripts only, so no stylesheet moves.
+        // each, here with Sheet. Scripts only, so no stylesheet moves. Trim 6 adds focus-return and
+        // focus-opener, which had a copy in the loading chunk and a lazy chunk.
         wfOverlay: {
-          test: /[\\/]src[\\/]components[\\/]wf[\\/](sheet|sheet-fields|sheet-history|swallow-click|use-modal-focus|focus-targets|band)\.tsx?$/,
+          test: /[\\/]src[\\/]components[\\/]wf[\\/](sheet|sheet-fields|sheet-history|swallow-click|use-modal-focus|focus-targets|focus-return|focus-opener|band)\.tsx?$/,
           name: "wf-overlay",
           chunks: "all",
           enforce: true,
@@ -217,8 +218,11 @@ const nextConfig: NextConfig = {
         // stylesheet moves and the cascade is unchanged.
         // Phone size trim 5 (18 Dec 2026): the staff refusal words, the undo toasts and the downtime
         // pack's print list load on every desk page and had a second copy in one page chunk each.
+        // Phone size trim 6 (19 Dec 2026): the clipboard helpers, the settings rule catalogue and
+        // model, the local settings note and the Back rules also had a second copy in the Bed meeting
+        // page chunk (about 4 KB). The bell icon rode in two Ward chunks. One copy each. Scripts only.
         wfDeskShared: {
-          test: /[\\/]src[\\/]components[\\/](ward-management[\\/](ward-refusal-words|ward-undo-journey-toasts|ward-downtime-pack-prints|use-dirty-state-guard|ward-role-gate|ward-role-permissions|shell[\\/](ward-bar-page-tools|ward-service-store|ward-prototype-footer))|contextual-back-link)\.tsx?$/,
+          test: /[\\/]src[\\/]components[\\/](ward-management[\\/](ward-refusal-words|ward-undo-journey-toasts|ward-downtime-pack-prints|ward-clipboard|settings[\\/](settings-rule-catalogue|settings-screen-model)|shell[\\/](local-settings-note|ward-back)|use-dirty-state-guard|ward-role-gate|ward-role-permissions|shell[\\/](ward-bar-page-tools|ward-service-store|ward-prototype-footer))|contextual-back-link)\.tsx?$/,
           name: "wf-desk-shared",
           chunks: "all",
           enforce: true,
@@ -229,7 +233,7 @@ const nextConfig: NextConfig = {
         // copied them into the page instead. One copy each, in the desk chunk every desk page already
         // loads. The icons the lazy parts share are in next-lazy-shared below. Scripts only.
         wfShellIcons: {
-          test: /[\\/]node_modules[\\/]lucide-react[\\/]dist[\\/]esm[\\/]icons[\\/](activity|arrow-left|circle-question-mark|menu|monitor|plus|presentation|printer|rotate-ccw-clock|search|user-cog|wrench)\.mjs$/,
+          test: /[\\/]node_modules[\\/]lucide-react[\\/]dist[\\/]esm[\\/]icons[\\/](activity|arrow-left|bell|circle-question-mark|menu|monitor|plus|presentation|printer|rotate-ccw-clock|search|user-cog|wrench)\.mjs$/,
           name: "wf-desk-shared",
           chunks: "all",
           enforce: true,
