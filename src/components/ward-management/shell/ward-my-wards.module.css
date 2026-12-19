@@ -137,7 +137,7 @@
   flex: 0 0 auto;
   inline-size: 1rem;
   block-size: 1rem;
-  transition: transform 120ms ease;
+  transition: transform var(--wf-t-micro) var(--wf-ease);
 }
 
 .foldCaret[data-open] {
