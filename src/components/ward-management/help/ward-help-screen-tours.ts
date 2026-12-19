@@ -442,10 +442,6 @@ const AROUND: readonly Around[] = [
         title: "Open next",
         body: "The overdue referral that has waited longest. Open next opens it.",
       }),
-      step(named("Referral highlights", "ul"), {
-        title: "Highlight referrals",
-        body: "Ward bed, ED, More than one and Declined once highlight those referrals in the queue.",
-      }),
       step([id("ward-referral-runway"), id("ward-referral-phone-axis")], {
         title: "Since referral",
         body: "Each referral's wait against its tier's decision window. Press a group to show those referrals.",

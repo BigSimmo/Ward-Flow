@@ -154,12 +154,12 @@ describe("final Tell command feedback survives its outstanding-queue removal (WF
       fireEvent.submit(form);
     });
     if (deferred) {
-      expect(screen.queryByText("Carer record saved")).not.toBeInTheDocument();
+      expect(screen.queryByText(/^Carer record saved/u)).not.toBeInTheDocument();
       await act(async () => {
         control.accept!();
       });
     }
-    expect(await screen.findByText("Carer record saved")).toBeVisible();
+    expect(await screen.findByText(/^Carer record saved for \S/u)).toBeVisible();
     expect(screen.getByTestId("ward-support-notifications")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(await screen.findByText("Undone: Tell record")).toBeVisible();
