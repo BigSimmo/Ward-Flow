@@ -4,6 +4,7 @@ import { Fragment, useState } from "react";
 import { ChevronDown, ChevronRight, Network } from "lucide-react";
 import { Button, Card, CardHead } from "@/components/wf";
 import { formatDatedMoment, type Instant } from "@/components/ward-management/ward-clock";
+import { heldUpAnyDate, type HeldUpRelease } from "@/components/ward-management/ward-bed-availability";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { BLOCKER_CATEGORIES, barrierCategory, barrierLabel, unitLabel } from "./discharge-board-model";
@@ -27,20 +28,15 @@ export function heldUpNetworkNamesShown(role: string | undefined): boolean {
   return role === "coordinator" || role === "bed_manager";
 }
 
-/** The open releases with a recorded hold-up, any date, the same set as the Held up chip. */
-function heldUpNetworkReleases(releases: readonly BedRelease[]): BedRelease[] {
-  return releases.filter((release) => release.state !== "discharged" && release.blocker !== null);
-}
-
 export type HeldUpReasonCount = { id: string; label: string; count: number };
 
 /** Counts by reason, largest first; reasons with none are left out. */
-function heldUpReasonCounts(releases: readonly BedRelease[]): HeldUpReasonCount[] {
+function heldUpReasonCounts(releases: readonly HeldUpRelease[]): HeldUpReasonCount[] {
   return [...BLOCKER_CATEGORIES.map((category) => category.id as string), "other"]
     .map((id) => ({
       id,
       label: barrierLabel(id),
-      count: releases.filter((release) => release.blocker !== null && barrierCategory(release.blocker) === id).length,
+      count: releases.filter((release) => barrierCategory(release.blocker) === id).length,
     }))
     .filter((reason) => reason.count > 0)
     .sort((a, b) => b.count - a.count);
@@ -72,7 +68,8 @@ export function DischargeHeldUpNetwork({
   // Review fix (18 Dec 2026): counts by reason and by who recorded it; the names stay behind one tap
   // per reason, so the page never lists the same held-up people a third time by default.
   const [openReason, setOpenReason] = useState<string | null>(null);
-  const all = heldUpNetworkReleases(releases);
+  // The open releases with a recorded hold-up, any date, the same set as the Held up chip.
+  const all = heldUpAnyDate(releases);
   const counts = heldUpReasonCounts(all);
   const recorders = [...new Set(all.map((release) => release.blockedBy ?? "Not recorded"))]
     .map((who) => ({ who, count: all.filter((release) => (release.blockedBy ?? "Not recorded") === who).length }))
@@ -151,9 +148,7 @@ export function DischargeHeldUpNetwork({
                       <td colSpan={2} className={styles.namesCell}>
                         <ul className={styles.rows}>
                           {all
-                            .filter(
-                              (release) => release.blocker !== null && barrierCategory(release.blocker) === item.id,
-                            )
+                            .filter((release) => barrierCategory(release.blocker) === item.id)
                             .map((release) => {
                               const unit = units.find((candidate) => candidate.id === release.unitId);
                               const name = nameFor?.(release) ?? null;
