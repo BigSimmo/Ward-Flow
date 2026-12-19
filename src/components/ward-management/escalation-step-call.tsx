@@ -9,6 +9,7 @@ import type { EdWaitStep } from "@/components/ward-management/ward-ed-wait-steps
 import type { Movement } from "@/components/ward-management/ward-model";
 
 import { escalationCallText, lastEscalationCall } from "./escalation/escalation-calls";
+import { interimPlanOf } from "./ward-interim-plan";
 import styles from "./escalation/escalation-call.module.css";
 
 // The sheet loads on its own: the on-call directory it reads is not otherwise on the ED page, and
@@ -28,10 +29,34 @@ export function EscalationLastOutcome({
   now: Instant;
 }) {
   const last = lastEscalationCall(movement, step);
-  if (!last) return null;
+  if (!last || last.planOwner) return null;
   return (
     <span className={styles.lastOutcome} data-testid={`ward-escalation-last-${movement.id}`}>
       {` · ${escalationCallText(last, now)}`}
+    </span>
+  );
+}
+
+const InterimPlanSheet = dynamic(
+  withLoadRetry(() => import("./escalation/interim-plan-sheet").then((m) => m.InterimPlanSheet)),
+);
+
+/** Item 127 mock-up: the recorded interim plan beside Step 3, "Interim plan in place" then owner and time. */
+export function InterimPlanInPlace({
+  movement,
+  now,
+}: {
+  movement: Pick<Movement, "id" | "escalationCalls">;
+  now: Instant;
+}) {
+  const plan = interimPlanOf(movement);
+  if (!plan) return null;
+  return (
+    <span className={styles.plan}>
+      <span className={styles.planDone} data-testid={`ward-interim-plan-${movement.id}`}>
+        Interim plan in place
+      </span>
+      <span className={styles.planOwner}>{escalationCallText(plan, now).replace("Interim plan in place, ", "")}</span>
     </span>
   );
 }
@@ -55,19 +80,36 @@ export function EscalationStepCall({
 }) {
   const [open, setOpen] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
+  // Item 127 mock-up: Step 3 records an interim plan instead of a call.
+  const isPlan = step === 3;
+  const planned = isPlan && interimPlanOf(movement) !== undefined;
   return (
     <>
       <button
         ref={opener}
         type="button"
         className={styles.trigger}
-        aria-label={`Who to call for ${patientName}, Step ${step}`}
+        aria-label={
+          isPlan
+            ? // The visible words lead the name so voice users can say what they see (axe label-content-name-mismatch).
+              `${planned ? "Change" : "Record"} plan for ${patientName}, interim plan`
+            : `Who to call for ${patientName}, Step ${step}`
+        }
         data-testid={`ward-escalation-who-${movement.id}`}
         onClick={() => setOpen(true)}
       >
-        Who to call
+        {isPlan ? (planned ? "Change plan" : "Record plan") : "Who to call"}
       </button>
-      {open ? (
+      {open && isPlan ? (
+        <InterimPlanSheet
+          open
+          onClose={() => setOpen(false)}
+          movement={movement}
+          patientName={patientName}
+          now={now}
+          returnFocusRef={opener}
+        />
+      ) : open ? (
         <EscalationCallSheet
           open
           onClose={() => setOpen(false)}

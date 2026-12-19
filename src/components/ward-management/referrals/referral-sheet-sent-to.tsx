@@ -4,7 +4,7 @@
 // sent, with that place's own answer and when it gave it. Shown only to the coordinator and the
 // desk that sent the referral (`referralSentToVisible`). Read from the record; nothing inferred.
 
-import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, keepTimesWhole, type Instant } from "@/components/ward-management/ward-clock";
 import type { Referral, ReferralAddressing, Unit } from "@/components/ward-management/ward-model";
 import { COORDINATOR_TO_PLACE, referralDestinationLabel } from "@/components/ward-management/ward-referrals";
 import { edById, edShortName } from "@/components/ward-management/ward-sites";
@@ -63,7 +63,6 @@ function answer(addressing: ReferralAddressing, units: readonly Unit[]): { word:
 
 function whenLine(addressing: ReferralAddressing, referral: Referral, now: Instant): string {
   const parts = [`Asked ${formatInstantWithDay(addressing.referredAt ?? referral.raisedAt, now)}`];
-  if (addressing.openedAt !== undefined) parts.push(`opened ${formatInstantWithDay(addressing.openedAt, now)}`);
   if (addressing.waitlistedAt !== undefined && addressing.state === "queued")
     parts.push(`waitlisted ${formatInstantWithDay(addressing.waitlistedAt, now)}`);
   if (addressing.withdrawnAt !== undefined)
@@ -94,6 +93,12 @@ export function ReferralSentTo({ referral, units, now }: { referral: Referral; u
                 <div className={s.sentPlace}>
                   <b>{placeName(addressing, units)}</b>
                   <span>{placeKind(addressing)}</span>
+                  {/* Item 111: the ward's own first opening, beside that ward. Quiet grey, no name. */}
+                  {addressing.openedAt !== undefined ? (
+                    <span className={s.sentOpened} data-testid={`ward-referral-sent-to-opened-${index}`}>
+                      Opened {keepTimesWhole(formatInstantWithDay(addressing.openedAt, now))}
+                    </span>
+                  ) : null}
                 </div>
                 <Badge tone={result.tone} size="sm">
                   {result.word}

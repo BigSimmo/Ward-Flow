@@ -12,10 +12,10 @@ import { CommitmentStatusLine, CommitmentTimeSelect } from "../referrals/referra
 import { callSheetGroups, type CallSheetGroup } from "../referrals/referral-commitments-model";
 import {
   REFERRAL_CONTACT_OUTCOMES,
+  minutesAgoLabel,
   referralContactOutcomeLabel,
   type ReferralContactOutcome,
-} from "../referrals/referral-owner-and-calls";
-import { minutesAgoLabel } from "../referrals/referral-owner-and-calls-model";
+} from "../ward-referral-contact";
 import { formatInstantWithDay, type Instant } from "../ward-clock";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
 import { useWardRaise } from "../ward-flow-raise";

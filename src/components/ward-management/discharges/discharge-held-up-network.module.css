@@ -1,0 +1,173 @@
+/* One network view of held-up people (item 122 mock-up). Kit tokens only. */
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin-bottom: var(--wf-s-4);
+}
+
+.reasonToggle {
+  display: flex;
+  align-items: center;
+  gap: var(--wf-s-1);
+  width: 100%;
+  /* 40px touch target (design sweep, R-TARGET). */
+  min-height: 2.5rem;
+  padding: 0 var(--wf-s-4);
+  border: 0;
+  background: transparent;
+  color: var(--wf-ink-1);
+  font: 600 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+  text-align: start;
+  cursor: pointer;
+}
+
+.reasonToggle:hover {
+  background: var(--wf-hover);
+}
+
+.reasonToggle:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: -2px;
+}
+
+.rows {
+  background: var(--wf-surface-2);
+  box-shadow: 0 -1px 0 var(--wf-line);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows > li + li {
+  box-shadow: 0 -1px 0 var(--wf-line);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name side"
+    "meta side";
+  gap: 2px var(--wf-s-3);
+  width: 100%;
+  min-height: 3rem;
+  padding: var(--wf-s-2) var(--wf-s-4);
+  border: 0;
+  background: transparent;
+  color: var(--wf-ink-1);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.row:hover {
+  background: var(--wf-hover);
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: -2px;
+}
+
+.rowName {
+  grid-area: name;
+  font: 600 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+}
+
+.rowMeta {
+  grid-area: meta;
+  color: var(--wf-ink-3);
+  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+}
+
+.rowSide {
+  grid-area: side;
+  align-self: center;
+  color: var(--wf-ink-2);
+  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+  text-align: end;
+}
+
+.mono {
+  font-family: var(--wf-mono);
+}
+
+/* The reasons list keeps the old two-column look: reason on the left, count on the right. */
+.reasonsHead,
+.reasonHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wf-s-3);
+}
+
+.reasonsHead {
+  padding: var(--wf-s-2) var(--wf-s-4);
+  border-bottom: 1px solid var(--wf-line);
+  color: var(--wf-ink-3);
+  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+}
+
+.reasons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reason {
+  border-bottom: 1px solid var(--wf-line);
+}
+
+.reasonHead {
+  min-height: 2.5rem;
+  font: 400 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+}
+
+.reasonHead > .reasonLabel {
+  padding-inline-start: var(--wf-s-4);
+}
+
+.reasonHead > .num {
+  padding-inline-end: var(--wf-s-4);
+}
+
+.reasonLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.num {
+  flex: none;
+  font-weight: 400;
+  text-align: end;
+  font-family: var(--wf-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.empty,
+.foot {
+  margin: 0;
+  padding: var(--wf-s-3) var(--wf-s-4);
+  color: var(--wf-ink-3);
+  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+}
+
+@media (max-width: 46.4375rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "name"
+      "meta"
+      "side";
+  }
+
+  .rowSide {
+    text-align: start;
+  }
+}
+
+/* Review fix: the "Recorded by" count sits tight above the as-at line. */
+.footTight {
+  padding-bottom: 0;
+}

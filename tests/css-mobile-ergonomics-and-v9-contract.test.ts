@@ -323,7 +323,7 @@ describe("states", () => {
     expect(rule).toContain("transform: none !important");
     const layout = read("src/app/bedchart/ward-flow-layout.module.css");
     const paper = layout.slice(layout.lastIndexOf("@media print {"));
-    expect(paper).toMatch(/\.bannerHolder:not\(:empty\)\)::after \{\s*display: none;/u);
+    expect(paper).toMatch(/\.bannerHolder > :not\(template\)\)::after \{\s*display: none;/u);
   });
 
   it("K11 (PR #1474 review): a refused select takes no taps", () => {
@@ -336,7 +336,7 @@ describe("states", () => {
     expect(block(css, ".banner")).toContain("pointer-events: none");
     expect(block(css, ".banner :is(a, button)")).toContain("pointer-events: auto");
     const layout = read("src/app/bedchart/ward-flow-layout.module.css");
-    const room = block(layout, ".shellContent:has(> .bannerHolder:not(:empty))::after");
+    const room = block(layout, ".shellContent:has(> .bannerHolder > :not(template))::after");
     expect(room).toContain('content: ""');
     expect(room).toMatch(/block-size: \d/u);
   });

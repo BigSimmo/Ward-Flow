@@ -246,6 +246,18 @@ export type LoopCheckWardFlowEvent =
       readyAt?: Instant;
     }
   | {
+      /**
+       * Item 119: the accepting ward's "Bed from about 2 pm" on its acceptance. A whole clock hour
+       * from `expectedBedTimeChoices` (`ward-expected-bed-time.ts`). A later one replaces it. Changes no stage, bed or colour.
+       */
+      type: "RECORD_EXPECTED_BED_TIME";
+      role: WardFlowRole;
+      now: Instant;
+      movementId: string;
+      actingUnitId?: string;
+      at: Instant;
+    }
+  | {
       /** Closing the loop D2: a person says this condition is now met. */
       type: "MARK_ACCEPTANCE_CONDITION_MET";
       role: WardFlowRole;

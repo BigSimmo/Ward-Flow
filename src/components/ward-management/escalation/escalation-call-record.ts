@@ -22,6 +22,18 @@ export type EscalationContactRole = (typeof ESCALATION_CONTACT_ROLES)[number];
 export const ESCALATION_CALL_OUTCOMES = ["agreed_plan", "no_bed", "no_answer", "left_message"] as const;
 export type EscalationCallOutcome = (typeof ESCALATION_CALL_OUTCOMES)[number];
 
+/**
+ * Item 127 mock-up: who owns an interim plan for someone waiting over 24 hours (Step 3). Picked from
+ * this fixed list, never typed. A plan is recorded as a Step 3 record that carries `planOwner`.
+ */
+export const INTERIM_PLAN_OWNERS = [
+  "ed_consultant",
+  "ed_psychiatry_registrar",
+  "mental_health_liaison_nurse",
+  "bed_coordinator",
+] as const;
+export type InterimPlanOwner = (typeof INTERIM_PLAN_OWNERS)[number];
+
 /** One recorded call on `Movement.escalationCalls`: the latest per step. Never a person, never typed text. */
 export type EscalationCallRecord = {
   step: EdWaitStep["step"];
@@ -29,4 +41,6 @@ export type EscalationCallRecord = {
   outcome: EscalationCallOutcome;
   at: Instant;
   by: WardFlowRole;
+  /** Step 3 only: set when the record is an interim plan, not a call. */
+  planOwner?: InterimPlanOwner;
 };

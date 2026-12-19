@@ -8,6 +8,8 @@ import type { Movement } from "@/components/ward-management/ward-model";
 import {
   ESCALATION_CALL_OUTCOMES,
   ESCALATION_CONTACT_ROLES,
+  INTERIM_PLAN_OWNERS,
+  type InterimPlanOwner,
   type EscalationCallOutcome,
   type EscalationCallRecord,
   type EscalationContactRole,
@@ -16,6 +18,8 @@ import {
 export {
   ESCALATION_CALL_OUTCOMES,
   ESCALATION_CONTACT_ROLES,
+  INTERIM_PLAN_OWNERS,
+  type InterimPlanOwner,
   type EscalationCallOutcome,
   type EscalationCallRecord,
   type EscalationContactRole,
@@ -60,6 +64,14 @@ export const ESCALATION_CALL_OUTCOME_LABELS: Readonly<Record<EscalationCallOutco
   left_message: "Left a message",
 };
 
+/** Item 127 mock-up: the owner picker's words. */
+export const INTERIM_PLAN_OWNER_LABELS: Readonly<Record<InterimPlanOwner, string>> = {
+  ed_consultant: "ED consultant",
+  ed_psychiatry_registrar: "ED psychiatry registrar",
+  mental_health_liaison_nurse: "Mental health liaison nurse",
+  bed_coordinator: "Bed coordinator",
+};
+
 const STEPS: readonly EdWaitStep["step"][] = [1, 2, 3, 4];
 
 function isEscalationCallOutcome(value: unknown): value is EscalationCallOutcome {
@@ -83,6 +95,8 @@ export type EscalationCallEvent = {
   step: EdWaitStep["step"];
   roleCalled: EscalationContactRole;
   outcome: EscalationCallOutcome;
+  /** Step 3 only: records an interim plan with this owner instead of a call. */
+  planOwner?: InterimPlanOwner;
 };
 
 type Reject = (state: WardFlowState, event: WardFlowEvent, reason: string) => WardFlowState;
@@ -104,6 +118,11 @@ export function reduceEscalationCall(
     return reject(state, event, "RECORD_ESCALATION_CALL roleCalled is not the role for that step");
   if (!isEscalationCallOutcome(event.outcome))
     return reject(state, event, "RECORD_ESCALATION_CALL outcome is not on the fixed list");
+  if (event.planOwner !== undefined) {
+    if (event.step !== 3) return reject(state, event, "An interim plan is recorded at Step 3 only.");
+    if (!(INTERIM_PLAN_OWNERS as readonly string[]).includes(event.planOwner))
+      return reject(state, event, "RECORD_ESCALATION_CALL planOwner is not on the fixed list");
+  }
   const movement = findMovement(state, event.movementId);
   if (!movement) return reject(state, event, `no movement found for id ${event.movementId}`);
   if (movement.closure) return reject(state, event, "This movement is closed.");
@@ -127,6 +146,7 @@ export function reduceEscalationCall(
     outcome: event.outcome,
     at: event.now,
     by: event.role,
+    ...(event.planOwner !== undefined ? { planOwner: event.planOwner } : {}),
   };
   // The latest call per step is kept; the audit log holds each one.
   const others = (movement.escalationCalls ?? []).filter((call) => call.step !== event.step);
@@ -142,6 +162,11 @@ export function lastEscalationCall(
 }
 
 /** "No answer 14:32" (or "14:32 yesterday"): the outcome and the time it was recorded, as a fact. */
-export function escalationCallText(call: Pick<EscalationCallRecord, "outcome" | "at">, now: Instant): string {
+export function escalationCallText(
+  call: Pick<EscalationCallRecord, "outcome" | "at" | "planOwner">,
+  now: Instant,
+): string {
+  if (call.planOwner)
+    return `Interim plan in place, ${INTERIM_PLAN_OWNER_LABELS[call.planOwner]}, ${formatInstantWithDay(call.at, now)}`;
   return `${ESCALATION_CALL_OUTCOME_LABELS[call.outcome]} ${formatInstantWithDay(call.at, now)}`;
 }

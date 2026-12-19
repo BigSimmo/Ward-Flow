@@ -16,11 +16,26 @@ import {
   Segmented,
   ShowMoreRow,
   SrOnly,
+  StateLine,
   Switch,
   foldHidden,
   foldLimit,
 } from "@/components/wf";
 import { addCallLog, removeCallLog, useCallLog, type CallOutcome } from "./ward-tool-call-log-store";
+import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
+import { isAwaitingAnswer } from "@/components/ward-management/ward-referrals";
+import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
+import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
+import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
+import {
+  REFERRAL_CONTACT_OUTCOMES,
+  minutesAgoLabel,
+  referralContactOutcomeLabel,
+  referralContactTargetLabel,
+  type ReferralContactOutcome,
+} from "@/components/ward-management/ward-referral-contact";
+import { communityTeamById } from "@/components/ward-management/community/community-derivations";
 import { addReminder, DEVICE_ONLY_LABEL, wardNames } from "./ward-tool-remind-store";
 import remind from "./ward-tool-remind-me.module.css";
 import styles from "./ward-tool-call-log.module.css";
@@ -47,14 +62,24 @@ function laterAt(step: LaterStep, now: number): number {
  * browser only; it never changes a ward's figures, which only the ward confirms.
  */
 export function ToolCallLog() {
-  const { units, admissions, bedReleases, movements, referrals, dayZero } = useWardFlowSelect(
+  const { units, admissions, bedReleases, movements, referrals, patients, dayZero } = useWardFlowSelect(
     "units",
     "admissions",
     "bedReleases",
     "movements",
     "referrals",
+    "patients",
     "dayZero",
   );
+  // Item 113 (Josh, 14 Dec 2026 review): a call about a person with a referral goes on that
+  // referral's shared call log, which every desk with the referral reads.
+  const role = useRouteRole();
+  const raise = useWardRaise(role);
+  const gate = useRoleGate();
+  const sharedSave = useWardFormSave("call-log-shared");
+  const nameFor = usePatientNameDisplay();
+  const [personId, setPersonId] = useState<string | null>(null);
+  const [said, setSaid] = useState<ReferralContactOutcome | null>(null);
   const now = useWardFlowClock();
   const log = useCallLog();
 
@@ -80,6 +105,25 @@ export function ToolCallLog() {
   );
 
   const ward = wards.find((unit) => unit.id === wardId);
+  // Open referrals asking for a ward bed, longest waiting first. Never ranked or suggested (D-71).
+  const resolver = useMemo(() => ({ patients, referrals, movements }), [patients, referrals, movements]);
+  const people = useMemo(
+    () =>
+      referrals
+        .filter((referral) =>
+          referral.destinations.some((arm) => arm.destination.kind === "psychiatric_ward" && isAwaitingAnswer(arm)),
+        )
+        .sort((left, right) => left.raisedAt - right.raisedAt)
+        .map((referral) => {
+          const info = resolveSubjectPatient(referral, resolver);
+          return { referral, name: nameFor(info.formalName, info.umrn) };
+        }),
+    [referrals, resolver, nameFor],
+  );
+  const person = people.find((entry) => entry.referral.id === personId);
+  const sharedGate = gate("LOG_REFERRAL_CONTACT");
+  const rung = person ? [...(person.referral.contactLog ?? [])].reverse() : [];
+  const places = { units, teamName: (teamId: string) => communityTeamById(teamId)?.name };
   const folded = wards.slice(0, foldLimit(wards.length, WARD_LIMIT));
   const shownWards = allWards ? wards : ward && !folded.includes(ward) ? [...folded, ward] : folded;
   const hiddenWards = foldHidden(wards.length, WARD_LIMIT);
@@ -92,9 +136,20 @@ export function ToolCallLog() {
   // A ring-back fits only when there is something to chase.
   const offersRingBack = outcome === "later" || outcome === "no-answer";
   const ringAt = outcome === "later" && bedAt !== undefined ? bedAt : now + 30;
-  const missing = !ward ? "Pick a ward" : !outcome ? "Pick what the ward said" : undefined;
+  const missing = !ward
+    ? "Pick a ward"
+    : person
+      ? (sharedGate.reason ??
+        (!said ? "Pick what the ward said" : sharedSave.pending ? "Waiting for save confirmation" : undefined))
+      : !outcome
+        ? "Pick what the ward said"
+        : undefined;
 
   function save() {
+    if (person) {
+      saveShared();
+      return;
+    }
     if (!ward || !outcome) return;
     const day = dayZero.getTime();
     addCallLog({ wardId: ward.id, wardLabel, outcome, bedAt, at: now, dayZero: day });
@@ -113,6 +168,28 @@ export function ToolCallLog() {
     );
     setWardId(null);
     setOutcome(null);
+  }
+
+  /** Item 113: the call goes on the person's referral, the record every desk with it reads. */
+  function saveShared() {
+    if (!ward || !person || !said || sharedSave.pending) return;
+    const sentWard = ward;
+    const sentPerson = person;
+    const sentSaid = said;
+    sharedSave.submit(
+      () =>
+        raise("LOG_REFERRAL_CONTACT", {
+          referralId: sentPerson.referral.id,
+          contact: { kind: "psychiatric_ward", unitId: sentWard.id },
+          outcome: sentSaid,
+        }),
+      () => {
+        setSaved(
+          `Saved to the shared call record: ${names.get(sentWard.id) ?? sentWard.name}, ${referralContactOutcomeLabel(sentSaid).toLowerCase()}.`,
+        );
+        setSaid(null);
+      },
+    );
   }
 
   // The same Ready count as the Capacity page, never the raw ward observation (review, 8 Nov 2026).
@@ -151,29 +228,106 @@ export function ToolCallLog() {
         ) : null}
       </div>
 
-      <fieldset className={styles.said}>
-        <legend className={remind.label}>What did the ward say?</legend>
-        <div className={styles.card}>
-          {(Object.keys(OUTCOME_WORDS) as CallOutcome[]).map((id) => (
-            <Radio
-              key={id}
-              name="call-log-outcome"
-              className={styles.option}
-              checked={outcome === id}
-              onChange={() => setOutcome(id)}
-              disabledReason={id === "later" && steps.length === 0 ? "Too late in the day" : undefined}
-              label={
-                <span className={styles.optionText}>
-                  <strong>{OUTCOME_WORDS[id]}</strong>
-                  <span>{detail[id]}</span>
-                </span>
-              }
-            />
-          ))}
+      {/* Review fix: offered only on a desk that can save to the shared record. */}
+      {people.length > 0 && !sharedGate.reason ? (
+        <div className={remind.step}>
+          <span className={remind.label}>About a person (optional)</span>
+          <ChipGroup label="About a person" className={remind.chips}>
+            {people.map((entry) => (
+              <FilterChip
+                key={entry.referral.id}
+                pressed={entry.referral.id === personId}
+                onPressedChange={(on) => {
+                  setPersonId(on ? entry.referral.id : null);
+                  setSaid(null);
+                  setSaved(null);
+                }}
+              >
+                {entry.name}
+              </FilterChip>
+            ))}
+          </ChipGroup>
+          <p className={remind.note}>
+            {person
+              ? "Goes on this person's referral. Every desk with the referral sees it; a ward sees only its own calls."
+              : "Pick a person to put the call on their referral for every desk to see."}
+          </p>
         </div>
-      </fieldset>
+      ) : null}
 
-      {outcome === "later" ? (
+      {person ? (
+        <>
+          <fieldset className={styles.said}>
+            <legend className={remind.label}>What did the ward say?</legend>
+            <div className={styles.card}>
+              {REFERRAL_CONTACT_OUTCOMES.map((entry) => (
+                <Radio
+                  key={entry.id}
+                  name="call-log-shared-outcome"
+                  className={styles.option}
+                  checked={said === entry.id}
+                  onChange={() => setSaid(entry.id)}
+                  label={
+                    <span className={styles.optionText}>
+                      <strong>{entry.label}</strong>
+                    </span>
+                  }
+                />
+              ))}
+            </div>
+          </fieldset>
+          <section className={remind.yours} aria-labelledby="call-log-rung" data-testid="call-log-already-rung">
+            <h4 className={remind.label} id="call-log-rung">
+              Already rung about {person.name}
+            </h4>
+            {rung.length === 0 ? (
+              <p className={remind.quiet}>No calls on the shared record yet.</p>
+            ) : (
+              <ul className={remind.list}>
+                {rung.map((call, index) => (
+                  // Append-only, shown newest first: the position from the oldest is a stable key.
+                  <li key={rung.length - index} className={remind.reminder}>
+                    <span className={`${remind.time} ${remind.mono}`}>{formatInstantWithDay(call.at, now)}</span>
+                    {/* Review fix (18 Dec 2026): what the ward said comes first and wraps, never cut off. */}
+                    <span className={`${remind.what} ${remind.whatWrap}`}>
+                      <strong>{referralContactOutcomeLabel(call.outcome)}</strong>
+                      <span className={remind.meta}>
+                        {referralContactTargetLabel(call.contact, places)} · {call.by},{" "}
+                        {/* Review fix (18 Dec 2026): "26 min ago" stays on one line. */}
+                        <span className={remind.nowrap}>{minutesAgoLabel(call.at, now)}</span>
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      ) : (
+        <fieldset className={styles.said}>
+          <legend className={remind.label}>What did the ward say?</legend>
+          <div className={styles.card}>
+            {(Object.keys(OUTCOME_WORDS) as CallOutcome[]).map((id) => (
+              <Radio
+                key={id}
+                name="call-log-outcome"
+                className={styles.option}
+                checked={outcome === id}
+                onChange={() => setOutcome(id)}
+                disabledReason={id === "later" && steps.length === 0 ? "Too late in the day" : undefined}
+                label={
+                  <span className={styles.optionText}>
+                    <strong>{OUTCOME_WORDS[id]}</strong>
+                    <span>{detail[id]}</span>
+                  </span>
+                }
+              />
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      {!person && outcome === "later" ? (
         <div className={remind.step}>
           <span className={remind.label}>About when</span>
           <Segmented
@@ -186,7 +340,7 @@ export function ToolCallLog() {
         </div>
       ) : null}
 
-      {offersRingBack ? (
+      {!person && offersRingBack ? (
         <Switch
           block
           checked={ringBack}
@@ -204,50 +358,54 @@ export function ToolCallLog() {
           Save call
         </Button>
       </div>
+      {sharedSave.error ? <StateLine kind="error" compact title={sharedSave.error} /> : null}
       {saved ? (
         <p className={styles.saved} role="status">
           {saved}
         </p>
       ) : null}
 
-      <section className={remind.yours} aria-labelledby="call-log-yours">
-        <h4 className={remind.label} id="call-log-yours">
-          Your calls
-        </h4>
-        <p className={remind.note} data-testid="call-log-device-only">
-          {DEVICE_ONLY_LABEL}. Not part of the shared record.
-        </p>
-        {log.length === 0 ? (
-          <p className={remind.quiet}>None logged.</p>
-        ) : (
-          <ul className={remind.list}>
-            {log.map((entry) => (
-              <li key={entry.id} className={remind.reminder}>
-                <span className={`${remind.time} ${remind.mono}`}>{formatInstantWithDay(entry.at, now)}</span>
-                <span className={remind.what}>
-                  <span>{entry.wardLabel}</span>
-                  <span className={remind.meta}>
-                    {OUTCOME_WORDS[entry.outcome]}
-                    {entry.bedAt !== undefined ? `, about ${formatInstantWithDay(entry.bedAt, now)}` : ""}
+      {/* Review fix: the device-only list stays out of the way while a call goes on the shared record. */}
+      {person ? null : (
+        <section className={remind.yours} aria-labelledby="call-log-yours">
+          <h4 className={remind.label} id="call-log-yours">
+            Your calls
+          </h4>
+          <p className={remind.note} data-testid="call-log-device-only">
+            {DEVICE_ONLY_LABEL}. Not part of the shared record.
+          </p>
+          {log.length === 0 ? (
+            <p className={remind.quiet}>None logged.</p>
+          ) : (
+            <ul className={remind.list}>
+              {log.map((entry) => (
+                <li key={entry.id} className={remind.reminder}>
+                  <span className={`${remind.time} ${remind.mono}`}>{formatInstantWithDay(entry.at, now)}</span>
+                  <span className={remind.what}>
+                    <span>{entry.wardLabel}</span>
+                    <span className={remind.meta}>
+                      {OUTCOME_WORDS[entry.outcome]}
+                      {entry.bedAt !== undefined ? `, about ${formatInstantWithDay(entry.bedAt, now)}` : ""}
+                    </span>
                   </span>
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  icon={X}
-                  onClick={() => removeCallLog(entry.id)}
-                  aria-label={`Remove call to ${entry.wardLabel} at ${formatInstantWithDay(entry.at, now)}`}
-                >
-                  Remove
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className={remind.note}>
-          For your own follow-up. It does not change the ward&apos;s bed figures; only the ward confirms those.
-        </p>
-      </section>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={X}
+                    onClick={() => removeCallLog(entry.id)}
+                    aria-label={`Remove call to ${entry.wardLabel} at ${formatInstantWithDay(entry.at, now)}`}
+                  >
+                    Remove
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className={remind.note}>
+            For your own follow-up. It does not change the ward&apos;s bed figures; only the ward confirms those.
+          </p>
+        </section>
+      )}
     </div>
   );
 }

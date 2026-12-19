@@ -23,7 +23,7 @@ import { forecastByKind, forecastTotalsByKind } from "@/components/ward-manageme
 import { horizonDays, sevenDayHorizon } from "@/components/ward-management/forecast/forecast-horizon";
 import { useForecastModel } from "@/components/ward-management/forecast/use-forecast-model";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
-import { ownUnits } from "@/components/ward-management/reports/use-own-units";
+import { ownUnits } from "@/components/ward-management/ward-own-units";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { heldUpReleases } from "./capacity-held-up";
 

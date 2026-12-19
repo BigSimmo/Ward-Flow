@@ -293,6 +293,7 @@ const HIGHLIGHT_HINT: Partial<Record<CensusHighlight, string>> = {
   long: "Your default",
   edd: "On a ward, date passed",
   aed: "Bed kept on the ward",
+  gaps: "No update, time or legal status recorded",
 };
 
 export const countPeople = (rows: readonly CensusRow[]) =>

@@ -23,9 +23,10 @@ const WAITLIST_MOVEMENT_IDS = ["WF-017", "WF-022"] as const;
 const WAITING_REQUEST_MOVEMENT_ID = "WF-010";
 const REGISTRAR_SEEN_ID = "WF-020";
 const REVIEW_ASKED_ID = "WF-319";
+const INTERIM_PLAN_ID = "WF-020";
 
 export function applyWaitlistDemoOverlay<T extends { movements: Movement[] }>(state: T, now: Instant): T {
-  const movements = state.movements.map((movement): Movement => {
+  const movements = state.movements.map(withInterimPlanDemo(now)).map((movement): Movement => {
     if (movement.closure || movement.acceptedUnitId !== undefined) return movement;
     if (
       (WAITLIST_MOVEMENT_IDS as readonly string[]).includes(movement.id) &&
@@ -63,4 +64,28 @@ export function applyWaitlistDemoOverlay<T extends { movements: Movement[] }>(st
     return movement;
   });
   return { ...state, movements };
+}
+
+/**
+ * Item 127 mock-up: WF-020 (over 24 hours in ED) has an interim plan recorded at 9:40 by the Mental
+ * health liaison nurse; WF-023, also over 24 hours, has none, so both states show.
+ */
+function withInterimPlanDemo(now: Instant) {
+  return (movement: Movement): Movement => {
+    if (movement.id !== INTERIM_PLAN_ID || movement.closure || movement.escalationCalls) return movement;
+    if (movement.openedAt >= now - 24 * 60) return movement;
+    return {
+      ...movement,
+      escalationCalls: [
+        {
+          step: 3,
+          roleCalled: "state_bed_desk",
+          outcome: "agreed_plan",
+          planOwner: "mental_health_liaison_nurse",
+          at: now - 62,
+          by: "ed",
+        },
+      ],
+    };
+  };
 }

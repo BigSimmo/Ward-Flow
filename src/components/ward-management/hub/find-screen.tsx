@@ -72,5 +72,9 @@ export function FindScreen({ tab: requested }: { tab: FindTab }) {
         />
       );
   }
-  return <div className={styles.frame}>{page}</div>;
+  return (
+    <div className={styles.frame} data-testid="ward-find-screen">
+      {page}
+    </div>
+  );
 }

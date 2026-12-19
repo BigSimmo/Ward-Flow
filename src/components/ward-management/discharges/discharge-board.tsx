@@ -110,6 +110,7 @@ import { dischargeChartDays } from "./discharge-chart-days";
 // server's copy vanished on hydration and came back, and the whole list jumped (layout shift 0.21).
 import { DischargeWeekendPrep } from "./discharge-weekend-prep";
 import { DischargeWeekendCard } from "./discharge-weekend-card";
+import * as heldUp from "./discharge-held-up-network-board";
 import { DischargeWeekendReview } from "./discharge-weekend-review-card";
 import { weekendReviewLeads } from "./discharge-weekend-review";
 import { DischargeSlippingList } from "./discharge-slipping-list";
@@ -280,6 +281,8 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
   // wording, and the ward line under each person (always this ward) is left out. Site bed manager: the
   // site's name, and each row names the ward alone (one site, one service).
   const { ownWard, siteName, deskPlace } = useDischargeDeskView(units);
+  // Item 122: held up across the network, with names, on the coordinator and bed manager desks only.
+  const networkCardShown = heldUp.useHeldUpNetworkShown() && guarded.status === "allowed" && population === "releases";
   // Site bed manager: only the ward or the coordinator can change an expected date, so an expected
   // release offers Open (on its milestones), not Confirm date (Josh, 30 Oct).
   const canChangeDate = siteName === undefined;
@@ -900,22 +903,13 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
               reasons.length > 0 &&
               // Audit three #61 (mock): the reasons strip shows with the Held up tab, the one list it
               // narrows (and while one of its reasons is on). A phone, with no such tab, keeps it.
-              (isPhone || statusHighlight === "blocked" || highlight?.kind === "barrier") ? (
+              // Item 122: on a phone the network card below counts by reason, so the band is left out.
+              (isPhone ? !networkCardShown : statusHighlight === "blocked" || highlight?.kind === "barrier") ? (
                 // Redesign (Josh, 30 Oct): held-up releases by reason; a reason highlights its rows.
                 <HeroBand
                   title="Held up by reason"
                   testId="ward-discharge-barrier-bars"
-                  cells={reasons.map((barrier) => ({
-                    id: barrier.id,
-                    label: barrier.label,
-                    value: barrier.count,
-                    pressed: highlight?.kind === "barrier" && highlight.id === barrier.id,
-                    ariaLabel: `${barrier.label}: ${barrier.count} held up`,
-                    onClick: () =>
-                      highlight?.kind === "barrier" && highlight.id === barrier.id
-                        ? setHighlight(null)
-                        : highlightOn({ kind: "barrier", id: barrier.id }),
-                  }))}
+                  cells={heldUp.heldUpReasonCells(reasons, highlight, () => setHighlight(null), highlightOn)}
                 />
               ) : undefined
             }
@@ -983,6 +977,12 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
         {/* Josh, 30 Oct: the weekend and holiday cut-offs are a compact notice above the list, not a
             panel under about 60 rows. */}
         {weekendReviewFirst ? weekendCard : weekendShown ? weekendPrepFor(false) : null}
+        {networkCardShown ? (
+          <heldUp.DischargeHeldUpNetworkOnBoard
+            {...{ releases: s.bedReleases, units, records, now, dayZero, onExportFailed: base.setCopyNote }}
+            onOpen={(id, opener) => openReleaseOn(id, opener, "barriers")}
+          />
+        ) : null}
         {/* Feature 6 (9 Nov 2026): stays whose expected date has slipped past the flag, most slipped first.
             A row opens its bed release when that release is on the Now list. Otherwise (no release yet, or
             one due in 2+ days that the list leaves out) it opens the stay's discharge record in the drawer,

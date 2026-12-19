@@ -53,6 +53,7 @@ import type { AuditReview } from "@/components/ward-management/ward-audit";
 import { isBreakGlassReviewId } from "@/components/ward-management/ward-break-glass-review-id";
 import type { RecordRead, WardRecordActor } from "@/components/ward-management/ward-discharge-records";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
+import { teamIsOwn } from "@/components/ward-management/ward-permit-place-rules";
 import {
   formatClock24,
   formatClock24WithDay,
@@ -561,6 +562,11 @@ export function WardAccessScope({ children }: { children: ReactNode }) {
         undoRecords: wholeNetwork ? context.undoRecords : [],
         saveScenarioFile: wholeNetwork ? context.saveScenarioFile : undefined,
         repatriations: coordinator ? context.repatriations : [],
+        // Item 120: a team's contacts (and follow-up results) go to that team's own desk only, as the
+        // shared server's projection sends them.
+        clinicalContacts: (context.clinicalContacts ?? []).filter((contact) =>
+          teamIsOwn(access, contact.teamId, places),
+        ),
         plannedAdmissions,
         supportNotifications: supportNotificationsForDesk(context.supportNotifications, {
           coordinator,

@@ -99,9 +99,10 @@ describe("Command narrows to a chosen service (item 44, task B1)", () => {
 
     // Home flow (Q340, Q345, 3 Nov 2026): the old Referrals tab is gone; referrals are listed only
     // under the default "Needs you" list, in its "Referrals to decide" group, a few rows then
-    // "Show N more", which this suite opens so every member is on screen.
+    // "Show N more", which this suite opens so every member is on screen. The kit's fold now reads
+    // "Show all N" (audit two #79); either wording opens it.
     const decide = screen.getByRole("region", { name: "Referrals to decide" });
-    const more = within(decide).queryByRole("button", { name: /^Show \d+ more/u });
+    const more = within(decide).queryByRole("button", { name: /^Show (?:\d+ more|all \d+)/u });
     if (more) fireEvent.click(more);
     const listed = (referralId: string) => decide.querySelector(`[data-referral-id="${referralId}"]`);
 

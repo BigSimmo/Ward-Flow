@@ -34,6 +34,7 @@
  * - Deliberately not a `<form>`: Enter inside a field must not submit a half-answered booking.
  * - The host keeps the answers until its save is accepted, and passes `pending` and `error` back.
  */
+import { transportProviderHoursLine } from "../ward-transport-provider-hours";
 import {
   useEffect,
   useLayoutEffect,
@@ -489,6 +490,14 @@ export function TransportBookingForm({
           </p>
         ) : null}
       </div>
+
+      {/* Item 126 (review fix 18 Dec 2026): the hours show once. With the provider list beside the form,
+          the list carries them and its own source note, so the form adds nothing. */}
+      {providerPickedBeside ? null : (
+        <p className={styles.note} data-testid="transport-provider-hours">
+          {transportProviderHoursLine()}
+        </p>
+      )}
 
       {/* The person is named by the screen around the form (popup title, sheet or panel). */}
       <div className={styles.pair} data-single={providerPickedBeside || undefined}>

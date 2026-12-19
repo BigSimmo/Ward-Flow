@@ -1120,7 +1120,8 @@ describe("seeding", () => {
     // as the Midland demonstration rows below.
     // 31 -> 36 (3 Nov 2026, S6 example data): RF-EX-001..005, appended last by
     // `applyExampleListsOverlay`, one per group of wards whose inbox was otherwise empty.
-    expect(state.referrals).toHaveLength(36);
+    // 36 -> 37 (18 Dec 2026, item 111 mock-up): RF-OPEN-01, added by the standard night's demo overlay.
+    expect(state.referrals).toHaveLength(37);
     expect(state.referrals.map((r) => r.id)).toEqual([
       "RF-001",
       "RF-002",
@@ -1182,6 +1183,8 @@ describe("seeding", () => {
       // The rulings demo overlay's own referral (`ward-rulings-demo.ts`), appended after the base
       // fixture by `applyRulingsDemoOverlay` — not part of the Midland demonstration rows above.
       "RF-RD06",
+      // Item 111 mock-up (`ward-new-records-demo.ts`): one new opened named ask.
+      "RF-OPEN-01",
       // S6 example data (`ward-demo-example-lists.ts`), appended after every other overlay.
       "RF-EX-001",
       "RF-EX-002",

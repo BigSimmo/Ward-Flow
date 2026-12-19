@@ -5868,3 +5868,12 @@
     overflow-wrap: break-word;
   }
 }
+
+/* Item 127 mock-up: the interim plan line in the phone sheet, quiet, under the time strip. */
+.phoneSheetPlan {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--wf-s-1);
+  margin-block: var(--wf-s-2);
+}

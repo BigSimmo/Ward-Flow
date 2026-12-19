@@ -39,6 +39,7 @@ import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { crewLimitFor } from "./officer-crew-only";
 import { useOfficerPanelHeight } from "./officer-job-panel";
 import { OfficerBookingContacts } from "./officer-booking-contacts";
+import { TRANSPORT_PROVIDER_HOURS } from "@/components/ward-management/ward-transport-provider-hours";
 import { Sheet } from "@/components/wf/sheet";
 import { PhoneSheet } from "@/components/wf/phone";
 
@@ -416,6 +417,7 @@ export function OfficerBookingPanel({
             selected={answers.provider}
             onPick={(provider) => setAnswers((current) => ({ ...current, provider }))}
             everyProvider
+            hoursNote={TRANSPORT_PROVIDER_HOURS.sourceLine}
           />
         </div>
       </Sheet>
@@ -439,6 +441,7 @@ export function OfficerBookingPanel({
         selected={answers.provider}
         onPick={(provider) => setAnswers((current) => ({ ...current, provider }))}
         everyProvider
+        hoursNote={TRANSPORT_PROVIDER_HOURS.sourceLine}
       />
       {form}
     </PhoneSheet>

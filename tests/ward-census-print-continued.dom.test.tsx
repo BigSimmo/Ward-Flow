@@ -41,7 +41,7 @@ function renderCensus() {
         onSort={() => {}}
         highlight={null}
         onHighlight={() => {}}
-        highlightCounts={{ t1: 0, long: 0, form: 0, edd: 0, aed: 0 }}
+        highlightCounts={{ t1: 0, long: 0, form: 0, edd: 0, aed: 0, gaps: 0 }}
         lifted={() => false}
         openGroups={{ ask: false, wait: false, found: false, move: false, ward: false, off: false }}
         onToggleGroup={() => {}}

@@ -1,0 +1,65 @@
+"use client";
+
+import { Button, PhoneListRow, StatusGlyph, durMinutes } from "@/components/wf";
+import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
+import type { MakeReadyRow } from "./ward-make-ready-model";
+import { ListPrintButton } from "@/components/ward-management/ward-list-print-button";
+import styles from "./ward-make-ready-list.module.css";
+
+/*
+ * "Beds to make ready" (mock-up, item 123, Josh 14 Dec 2026): the Ward's Every bed filter "Being
+ * made ready", as a list: only those beds, oldest first, each with how long it has waited. It reads
+ * the same release the ward's own one-hour reminder reads (`stalePreparingReleases`), timed from the
+ * release's last recorded change. Read only: it opens nothing and changes no count. Printing is the
+ * page's own print; the printed bed list switches to the same beds (`WardBedListPrint`).
+ */
+
+export function WardMakeReadyList({
+  unitName,
+  rows,
+  onShowAll,
+}: {
+  unitName: string;
+  rows: readonly MakeReadyRow[];
+  /** Phone only (no highlight row there): back to every bed. */
+  onShowAll?: (filter: "all") => void;
+}) {
+  return (
+    <section className={styles.list} aria-label="Beds to make ready" data-testid="ward-make-ready-list">
+      <div className={styles.head}>
+        <h3 className={styles.title}>
+          Beds to make ready <span className={styles.where}>{unitName}</span>
+        </h3>
+        <span className={styles.sub}>Longest waiting first</span>
+        {onShowAll ? (
+          <Button variant="ghost" size="sm" onClick={() => onShowAll("all")} data-testid="ward-make-ready-all">
+            All beds
+          </Button>
+        ) : null}
+        <ListPrintButton disabled={rows.length === 0} testId="ward-make-ready-print" />
+      </div>
+      {rows.length === 0 ? (
+        // A plain line, not the kit EmptyState: that would bring the feed component into Ward's first load.
+        <p className={styles.empty}>No bed is being made ready. Every empty bed here is ready or held.</p>
+      ) : (
+        <ol className={styles.rows}>
+          {rows.map((row) => {
+            const late = row.minutes >= CLINICAL_VALUES.preparingBedStale.value;
+            return (
+              <PhoneListRow
+                key={row.bedNumber}
+                as="li"
+                leading={<StatusGlyph tone={late ? "warning" : "neutral"} size={12} />}
+                name={row.bedLabel}
+                // Review fix (18 Dec 2026): the row says its time once, as how long it has waited.
+                meta={row.note ?? "Being made ready"}
+                value={durMinutes(row.minutes)}
+                time="waiting"
+              />
+            );
+          })}
+        </ol>
+      )}
+    </section>
+  );
+}

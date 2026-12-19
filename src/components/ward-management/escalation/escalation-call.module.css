@@ -67,3 +67,29 @@
     min-height: 40px;
   }
 }
+
+/* Item 127 mock-up: the recorded interim plan, quiet, under the step. */
+.planDone {
+  display: block;
+  font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+  color: var(--wf-ink-1);
+}
+
+.planOwner {
+  display: block;
+  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+  color: var(--wf-ink-2);
+}
+
+.ownerList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wf-s-2);
+  margin: var(--wf-s-2) 0;
+}
+
+.plan {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

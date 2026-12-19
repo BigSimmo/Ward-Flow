@@ -1,3 +1,4 @@
+import type { ClinicalFollowUp } from "./ward-clinical-follow-up";
 import { movementWithUrgentFlagCleared } from "@/components/ward-management/ward-urgent-flag-clear";
 import { reducerSlices } from "./ward-flow-reducer-slice-registry";
 import { bedKindFiguresAgree, wardOnlyKind, withDerivedStayBeds } from "./ward-bed-numbers";
@@ -548,6 +549,8 @@ export type ClinicalContactRecord = {
   teamId: string;
   at: Instant;
   by: WardFlowRole;
+  /** Item 120: a 7-day follow-up result picked with this contact. Optional; absent on older saves. */
+  followUp?: ClinicalFollowUp;
 };
 
 /**
@@ -1867,6 +1870,7 @@ export function reduceClinicalEvent(
     case "RECORD_SUPPORT_NOTIFICATION":
     case "RECORD_CREW_TIMES":
     case "RECORD_ARRIVAL_MODE":
+    case "RECORD_REFERRED_BY":
       return reducerSlices().reduceRecordedFactEvent(state, event, decision, RECORDED_FACT_EVENT_HELPERS);
     case "RECORD_OBSERVATION_LEVEL":
       return reduceObservationLevelEvent(state, event, RECORDED_FACT_EVENT_HELPERS, decision);
@@ -1941,6 +1945,7 @@ export function reduceClinicalEvent(
     case "MARK_CANCELLED_MOVE_CHECK":
     case "RECORD_ACCEPTANCE_CONDITION":
     case "MARK_ACCEPTANCE_CONDITION_MET":
+    case "RECORD_EXPECTED_BED_TIME":
     case "RECORD_RESTRICTION_REVIEW":
     case "MARK_CLOSURE_TRANSITION_ITEM":
       return reducerSlices().reduceLoopCheckEvent(state, event, decision, {

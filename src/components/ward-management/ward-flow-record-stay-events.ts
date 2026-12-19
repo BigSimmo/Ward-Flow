@@ -1,6 +1,7 @@
 // The RECORD_* events about a person's stay on the ward: leaving, trips to an emergency department,
 // discharge blockers, leave, absence, handover, repatriation, clinical contact and support
 // notifications. Moved out of `ward-flow-record-events.ts` unchanged, which hands these events here.
+import { isClinicalFollowUp } from "./ward-clinical-follow-up";
 import { plannedAdmissionLegalStatus, stayLegalStatusIsInvoluntary } from "./ward-discharge-records";
 import { classifyLegalStatus } from "./ward-legal-status";
 import { openRestrictivePracticeRefusal } from "./restrictive-practice/ward-restrictive-practice";
@@ -775,9 +776,17 @@ export function reduceRecordedStayEvent(
       const team = communityTeamById(event.teamId);
       if (!team)
         return reject(state, event, `RECORD_CLINICAL_CONTACT teamId ${event.teamId} does not name a real team`);
+      if (event.followUp !== undefined && !isClinicalFollowUp(event.followUp))
+        return reject(state, event, "RECORD_CLINICAL_CONTACT followUp must be a UMRN and a listed result");
       decision.outcome = "accepted";
       decision.reasonCode = "none";
-      const recorded: ClinicalContactRecord = { teamId: team.id, at: event.now, by: event.role };
+      const recorded: ClinicalContactRecord = {
+        teamId: team.id,
+        at: event.now,
+        by: event.role,
+        // Item 120: only the two checked fields are kept.
+        ...(event.followUp ? { followUp: { umrn: event.followUp.umrn, result: event.followUp.result } } : {}),
+      };
       const existing = Array.isArray(state.clinicalContacts) ? state.clinicalContacts : [];
       return { ...state, clinicalContacts: [...existing, recorded] };
     }

@@ -286,6 +286,7 @@ function TransportForm({
     },
     // D-187 item 10: the seeded movement has no medical clearance recorded, so a reason is an answer too.
     transportLegalReason: "treating_team_confirmed",
+    units: [],
   } satisfies PatientTransportSectionContext;
   return <>{renderTransportSection(ctx)}</>;
 }

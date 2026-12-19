@@ -1,10 +1,15 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Button, Segmented, StateLine, type ChoiceItem } from "@/components/wf";
+import { Button, ChipGroup, FilterChip, Segmented, StateLine, type ChoiceItem } from "@/components/wf";
 import { crewArrivalMode, type CrewArrivalMode } from "@/components/ward-management/ward-crew-handover";
 import type { WardRaise } from "@/components/ward-management/ward-flow-raise";
-import type { Movement } from "@/components/ward-management/ward-model";
+import {
+  REFERRED_BY_KINDS,
+  REFERRED_BY_LABELS,
+  type Movement,
+  type ReferredByKind,
+} from "@/components/ward-management/ward-model";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 import edStyles from "./ed.module.css";
 import styles from "./ed-crew-times.module.css";
@@ -71,6 +76,76 @@ export function EdBroughtBy({ movement, raise }: { movement: Movement; raise: Wa
       </div>
       {recorded === undefined && !changed ? (
         <p className={styles.note}>Optional. Mark it to type the crew&apos;s handover times.</p>
+      ) : null}
+      {save.error ? (
+        <StateLine kind="error" compact title={save.error} />
+      ) : status ? (
+        <p className={styles.note} role="status">
+          {status}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+/**
+ * Item 116 (Josh, 14 Dec 2026 review): "Referred by", beside "Brought by". Brought by is HOW the
+ * person arrived; this is WHO sent them. Optional, nothing chosen for the person, and choosing does
+ * not save until Save (`RECORD_REFERRED_BY`). A ward desk never sees it.
+ */
+export function EdReferredBy({ movement, raise }: { movement: Movement; raise: WardRaise }) {
+  const baseId = useId();
+  const recorded = movement.referredBy;
+  const [draft, setDraft] = useState<ReferredByKind>();
+  const [status, setStatus] = useState<string>();
+  const save = useWardFormSave(`ed-referred-by:${movement.id}`);
+  const chosen = draft ?? recorded;
+  const changed = draft !== undefined && draft !== recorded;
+  const submit = () => {
+    const referredBy = draft;
+    if (referredBy === undefined || !changed || save.pending) return;
+    setStatus(undefined);
+    save.submit(
+      () => raise("RECORD_REFERRED_BY", { movementId: movement.id, referredBy }),
+      () => {
+        setDraft(undefined);
+        setStatus("Referred by saved.");
+      },
+    );
+  };
+  return (
+    <section className={edStyles.pxBlock} aria-labelledby={`${baseId}-title`} data-testid="ward-ed-referred-by">
+      <h3 id={`${baseId}-title`}>Referred by</h3>
+      <div className={styles.broughtByRow}>
+        <ChipGroup label="Referred by" labelledBy={`${baseId}-title`}>
+          {REFERRED_BY_KINDS.map((kind) => (
+            <FilterChip
+              key={kind}
+              pressed={chosen === kind}
+              onPressedChange={(on) => {
+                setStatus(undefined);
+                save.clearError();
+                if (on) setDraft(kind);
+              }}
+            >
+              {REFERRED_BY_LABELS[kind]}
+            </FilterChip>
+          ))}
+        </ChipGroup>
+        {changed ? (
+          <Button
+            type="button"
+            variant="pri"
+            aria-disabled={save.pending ? "true" : undefined}
+            onClick={submit}
+            data-testid="ward-ed-referred-by-save"
+          >
+            Save
+          </Button>
+        ) : null}
+      </div>
+      {recorded === undefined && !changed ? (
+        <p className={styles.note}>Optional. Who sent them, not how they came. Wards do not see this.</p>
       ) : null}
       {save.error ? (
         <StateLine kind="error" compact title={save.error} />

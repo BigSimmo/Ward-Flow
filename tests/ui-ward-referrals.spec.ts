@@ -298,7 +298,11 @@ const WRONG_AGE_UNIT_ID = "rph-older-adult";
 // SEVEN from 2026-09-22 (RF-RD06 arrived with the rulings-demo overlay), and SIX again since
 // A16-14 (13 Nov 2026): the overlay's worked examples are off by default and switched on by the
 // presenter, so the ordinary day the browser loads holds no RF-RD06.
-const SEEDED_QUEUED = 6;
+//
+// SEVEN since 18 Dec 2026 (item 111 mock-up): the standard day's new-records demo overlay
+// (`ward-new-records-demo.ts`) adds RF-OPEN-01, one queued GP referral already opened by Fremantle
+// Adult Open. Unlike RF-RD06 it is on by default, so the browser's ordinary day holds it.
+const SEEDED_QUEUED = 7;
 // Seven since 2026-09-01, not six: RF-007 was split into a ward-only referral and RF-010, a
 // community-only one accepted by a clinic 24 days before the anchor. So the decided section gained
 // a row and the queued section did not. Updated deliberately here rather than found later —
@@ -491,7 +495,12 @@ const REVIEWED_ACCEPTING = 1;
 // the very function it exists to check. The order is copied from the independent pin in
 // `tests/ward-referral-model.test.ts` ("orders the real fixture's queued referrals by waiting
 // time, longest first"), so a divergence between the two pins can be found by reading.
-const SEEDED_QUEUED_IDS = new Set(["RF-015", "RF-014", "RF-011", "RF-001", "RF-009", "RF-005"]);
+//
+// RF-OPEN-01 added 18 Dec 2026 (item 111 mock-up), raised 45 minutes before the anchor, so it sits
+// between RF-011 (50) and RF-001 (40). It comes from the demo overlay, not the raw fixture, so the
+// model test's pin (which reads the raw fixture) does not hold it; `ward-referral-screens.dom.test.tsx`
+// pins the same overlay order.
+const SEEDED_QUEUED_IDS = new Set(["RF-015", "RF-014", "RF-011", "RF-OPEN-01", "RF-001", "RF-009", "RF-005"]);
 if (SEEDED_QUEUED_IDS.size !== SEEDED_QUEUED) {
   throw new Error(
     `SEEDED_QUEUED is ${SEEDED_QUEUED} and SEEDED_QUEUED_IDS now holds ${SEEDED_QUEUED_IDS.size} ids. Update ` +

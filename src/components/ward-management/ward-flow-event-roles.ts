@@ -360,6 +360,10 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
   // review and closure list, as for the closure itself (D-80); or the coordinator.
   MARK_CANCELLED_MOVE_CHECK: ["coordinator", "ward"],
   RECORD_ACCEPTANCE_CONDITION: ["coordinator", "ward"],
+  // Item 119 (Josh, 14 Dec 2026): the accepting ward says "Bed from about"; the coordinator for it.
+  RECORD_EXPECTED_BED_TIME: ["coordinator", "ward"],
+  // Item 116 (Josh, 14 Dec 2026): the department holding the person records who referred them.
+  RECORD_REFERRED_BY: ["ed", "coordinator"],
   MARK_ACCEPTANCE_CONDITION_MET: ["coordinator", "ward"],
   RECORD_RESTRICTION_REVIEW: ["ward", "bed_manager", "coordinator"],
   MARK_CLOSURE_TRANSITION_ITEM: ["ward", "bed_manager", "coordinator"],

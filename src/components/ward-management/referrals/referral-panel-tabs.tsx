@@ -27,6 +27,7 @@ import {
 import { REFERRAL_SOURCE_WORDS, isOverdue, openArms, referralTimeline, wardArm } from "./referral-board-parts";
 import { CLEARANCE_CHECKS, CLEARANCE_CHECK_LABELS, CLEARANCE_STATUS_LABELS } from "./referral-clearance-checks";
 import { ReferralOwnerAndCalls } from "./referral-owner-and-calls-lazy";
+import { ReferralOpenedLine } from "./referral-no-reply-flag";
 import { ReferralCommitments } from "./referral-commitments-lazy";
 import { ReferralInformationNeedsPanel } from "./referral-information-needs-lazy";
 import { useSenderPresentation } from "@/components/ward-management/ward-sender-presentation";
@@ -138,6 +139,13 @@ export function PatientTab({
             </dd>
           </div>
         </dl>
+        {/* Item 111: the sender's quiet receipt that the ward has opened it. */}
+        <ReferralOpenedLine
+          referral={referral}
+          now={now}
+          className={s.muted}
+          testId={`ward-referral-detail-opened-${referral.id}`}
+        />
       </Block>
 
       {asksForBed || referral.transportNeeded ? (

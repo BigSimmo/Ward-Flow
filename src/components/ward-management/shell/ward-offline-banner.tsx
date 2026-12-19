@@ -11,7 +11,7 @@ import {
 } from "@/components/ward-management/reports/downtime-pack";
 import { useDowntimePackOwner } from "@/components/ward-management/reports/downtime-pack-context";
 import { lastPrintedByRole } from "@/components/ward-management/ward-downtime-pack-prints";
-import { ownUnits } from "@/components/ward-management/reports/use-own-units";
+import { ownUnits } from "@/components/ward-management/ward-own-units";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";

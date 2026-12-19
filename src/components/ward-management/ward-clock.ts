@@ -304,6 +304,14 @@ export function formatInstantWithDay(instant: Instant, now: Instant): string {
   return withDayWords(formatInstant(instant), instant, now);
 }
 
+/**
+ * Glue every clock time's am/pm to its digits with a no-break space, so "10:11 am" never splits
+ * across lines in a narrow cell (review fix, 18 Dec 2026).
+ */
+export function keepTimesWhole(text: string): string {
+  return text.replace(/(\d) (am|pm)\b/gu, "$1\u00a0$2");
+}
+
 /** `formatInstantWithDay` on the 24-hour face, for a legal form time shown as entered. */
 export function formatClock24WithDay(instant: Instant, now: Instant): string {
   return withDayWords(formatClock24(instant), instant, now);

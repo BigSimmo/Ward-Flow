@@ -19,6 +19,7 @@ import {
   type LoopCheckWardFlowEvent,
   type WardRestrictionReview,
 } from "./loop-checks/ward-loop-checks";
+import { expectedBedTimeAllowed } from "./ward-expected-bed-time";
 import type { findMovement, findUnit, reject, replaceMovement, replaceUnit, WardFlowState } from "./ward-flow-reducer";
 import { WARD_FLOW_ROLE_LABELS } from "./ward-flow-roles";
 import type { Movement, Unit } from "./ward-model";
@@ -133,6 +134,31 @@ export function reduceLoopCheckEvent(
         acceptanceConditions: all.map((condition) =>
           condition === existing ? { ...condition, met: { at: event.now, by } } : condition,
         ),
+      });
+    }
+
+    case "RECORD_EXPECTED_BED_TIME": {
+      const movement = helpers.findMovement(state, event.movementId);
+      if (!movement) return reject(state, event, `no movement found for id ${event.movementId}`);
+      if (movement.acceptedUnitId === undefined || movement.closure !== undefined) {
+        return reject(state, event, "No acceptance stands on this bed request");
+      }
+      const refusal = movementWardRefusal(event, movement);
+      if (refusal) return reject(state, event, refusal);
+      // Item 119: a whole clock hour the ward picked, never a time worked out from anything else.
+      if (!expectedBedTimeAllowed(event.at, event.now)) {
+        return reject(state, event, "Choose the bed time from the listed hours");
+      }
+      accept(decision);
+      return helpers.replaceMovement(state, movement.id, {
+        ...movement,
+        expectedBedTime: {
+          at: event.at,
+          saidAt: event.now,
+          unitId: movement.acceptedUnitId,
+          ...(movement.acceptedAt !== undefined ? { acceptedAt: movement.acceptedAt } : {}),
+          by,
+        },
       });
     }
 

@@ -19,7 +19,8 @@ describe("complete synthetic referral form content", () => {
       // A16-14 (D-175 item 1): worked examples on, so RF-RD06's intake is still checked (36, not 35).
       const state = seedWardFlowState(scenario, { workedExamples: true });
       // S6 example data (3 Nov 2026): 5 example referrals on the standard nights, 9 on the networks.
-      expect(state.referrals.length, scenario).toBe(scenario === "standard" || scenario === "scarce" ? 36 : 18);
+      // Item 111 mock-up (18 Dec 2026): the standard nights' demo overlay adds one opened named ask (37).
+      expect(state.referrals.length, scenario).toBe(scenario === "standard" || scenario === "scarce" ? 37 : 18);
       const before = structuredClone(state.referrals);
       const completed = completeSyntheticReferralIntakes(state.referrals, { movements: state.movements });
       expect(completed).toHaveLength(before.length);

@@ -50,7 +50,8 @@ describe("K1 — seedWardFlowState() referral census (2026-09-17 pin)", () => {
     // sourced psychiatric_ward (a new source with no prior referral of this kind).
     // 31 -> 36 (3 Nov 2026, S6 example data): RF-EX-001..005, one per group of wards whose inbox
     // was empty, each declined by every ward it names (`ward-demo-example-lists.ts`).
-    expect(referrals.length).toBe(36);
+    // 36 -> 37 (18 Dec 2026, item 111 mock-up): RF-OPEN-01, one new queued GP referral named to Fremantle Adult Open and already opened by it (`ward-new-records-demo.ts`).
+    expect(referrals.length).toBe(37);
   });
 
   it("counts referrals by source", () => {
@@ -82,7 +83,7 @@ describe("K1 — seedWardFlowState() referral census (2026-09-17 pin)", () => {
       ambulance: 6,
       inter_hospital: 5, // includes RF-010 (the Inner City Clinic referral)
       ed_medical: 0,
-      gp: 3, // RF-016, this fixture's first, and RF-EX-001 and RF-EX-005
+      gp: 4, // RF-016, this fixture's first, RF-EX-001 and RF-EX-005, and RF-OPEN-01 (item 111 mock-up)
       psychiatric_ward: 1, // RF-RD06, this fixture's first
     });
     // Anti-vacuity: every referral was bucketed exactly once, none dropped and none double-counted.
@@ -113,7 +114,7 @@ describe("K1 — seedWardFlowState() referral census (2026-09-17 pin)", () => {
     // 2026-09-25: queued 6->7 (RF-RD06, the new referral, is queued).
     // 3 Nov 2026 (S6 example data): declined 2 -> 7, the five example referrals. Queued unchanged.
     expect(byState).toEqual({
-      queued: 7,
+      queued: 8, // 7 -> 8: RF-OPEN-01 (item 111 mock-up)
       accepted: 22, // includes all nine Midland rows and RF-010, each accepted to its one community team
       declined: 7,
     });
@@ -134,7 +135,7 @@ describe("K1 — seedWardFlowState() referral census (2026-09-17 pin)", () => {
     // display order).
     // 2026-09-25: RF-RD06 (the new referral) joins the queue, sorting last (lexicographic "RF-0"
     // < "RF-R").
-    expect(queuedIds).toEqual(["RF-001", "RF-005", "RF-009", "RF-011", "RF-014", "RF-015", "RF-RD06"]);
+    expect(queuedIds).toEqual(["RF-001", "RF-005", "RF-009", "RF-011", "RF-014", "RF-015", "RF-OPEN-01", "RF-RD06"]);
     expect(queuedIds.length).toBeGreaterThan(0); // anti-vacuity: the queue is not empty
   });
 
@@ -195,7 +196,8 @@ describe("K1 — seedWardFlowState() referral census (2026-09-17 pin)", () => {
     // seeded referral carries `withdrawnAt`, so this equals the queued count pinned above (7,
     // 2026-09-25: was 6 before RF-RD06). R-BEDS-13 (14 Nov 2026): plus the one community referral
     // every asked ward declined, which stays on the coordinator's queue, so 8.
-    expect(counts.referrals).toEqual({ value: 8, noun: "to decide", urgent: false });
+    // 8 -> 9 (18 Dec 2026, item 111 mock-up): RF-OPEN-01.
+    expect(counts.referrals).toEqual({ value: 9, noun: "to decide", urgent: false });
     expect(counts.referrals?.value).toBeGreaterThan(0); // anti-vacuity
   });
 
@@ -212,7 +214,8 @@ describe("K1 — seedWardFlowState() referral census (2026-09-17 pin)", () => {
       // 30 -> 31 (2026-09-25): RF-RD06 joins the searched population; no admission references it,
       // so the other three figures stay untouched.
       // 31 -> 36 (3 Nov 2026): the five example referrals; no admission references them.
-      referralsSearchedCount: 36, // the full seeded referral population, i.e. this file's own total above
+      referralsSearchedCount: 37, // 36 -> 37: RF-OPEN-01 (item 111 mock-up); no admission references it.
+      // the full seeded referral population, i.e. this file's own total above
     });
     expect(join.referralsSearchedCount).toBe(referrals.length); // ties this figure to the census total, not a second hand-typed 24
     expect(join.withReferralIdCount).toBeGreaterThan(0); // anti-vacuity

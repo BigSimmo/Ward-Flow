@@ -1,4 +1,4 @@
-import type { Instant } from "@/components/ward-management/ward-clock";
+import { formatInstant, perthDateLabel, type Instant } from "@/components/ward-management/ward-clock";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 
@@ -154,4 +154,14 @@ export function oldPackWords({ neverPrinted, overAge }: { neverPrinted: number; 
   const never = neverPrinted > 0 ? `${packs(neverPrinted)} never printed` : "";
   if (overAge === 0) return never;
   return never ? `${never}, ${overAge} over ${hours} h old` : `${packs(overAge)} over ${hours} h old`;
+}
+
+/**
+ * Item 52 (Josh, 19 Dec 2026, D-491): the Tools row for the downtime pack says when this desk last
+ * printed it, "Last printed 18 Dec, 6:10 pm", or "Never printed". Home is unchanged. Read from the
+ * same print record as the pack's own "Last printed" line (`lastPrintedByRole`); ids and times only.
+ */
+export function packLastPrintedWords(at: Instant | null, dayZero: Date): string {
+  if (at === null) return "Never printed";
+  return `Last printed ${perthDateLabel(at, dayZero, { day: "numeric", month: "short" })}, ${formatInstant(at)}`;
 }

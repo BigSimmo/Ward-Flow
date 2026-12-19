@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { downtimePack } from "../src/components/ward-management/reports/downtime-pack";
-import { ownUnits } from "../src/components/ward-management/reports/use-own-units";
+import { ownUnits } from "../src/components/ward-management/ward-own-units";
 import { reportWeek, weeklyOperationsReport } from "../src/components/ward-management/reports/weekly-report";
 import { wardPlaceLookup } from "../src/components/ward-management/ward-access-places";
 import { scopeWorkspace } from "../src/components/ward-management/ward-access-scope";

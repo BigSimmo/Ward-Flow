@@ -229,6 +229,8 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   // Closing the loop, package D (24 Oct 2026).
   MARK_CANCELLED_MOVE_CHECK: { category: "patient", plainWording: "Cancelled move check marked" },
   RECORD_ACCEPTANCE_CONDITION: { category: "patient", plainWording: "Acceptance condition recorded" },
+  RECORD_EXPECTED_BED_TIME: { category: "patient", plainWording: "Ward said when the bed is expected" },
+  RECORD_REFERRED_BY: { category: "patient", plainWording: "Referred by recorded" },
   MARK_ACCEPTANCE_CONDITION_MET: { category: "patient", plainWording: "Acceptance condition met" },
   RECORD_RESTRICTION_REVIEW: { category: "bed", plainWording: "Ward restriction review set" },
   MARK_CLOSURE_TRANSITION_ITEM: { category: "bed", plainWording: "Closed ward item dealt with" },

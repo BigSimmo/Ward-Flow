@@ -8,10 +8,13 @@ import {
   escortNotAnsweredOnWardMove,
   holdEndsBeforeEta,
   legalNowText,
+  stillMissingForBooking,
+  stillMissingLine,
   transportExceptionText,
   transportStatusClashes,
   TRANSPORT_EXCEPTION_STEP_LABELS,
   type TransportBookingAnswers,
+  type TransportSiteUnits,
 } from "@/components/ward-management/ward-transport-checks";
 import type { TransportBookingSubmission } from "@/components/ward-management/transport/transport-booking-form";
 import type { WardFlowEventType } from "@/components/ward-management/ward-role-permissions";
@@ -138,6 +141,8 @@ export type PatientTransportSectionContext = {
   displayProvider: "Not recorded" | TransportProvider;
   displayName: string;
   gate: (eventType: WardFlowEventType, key?: string) => RoleGate;
+  /** The wards, to read which site the move goes to for the transport order rule (item 118). */
+  units: TransportSiteUnits;
   /** The desk this page acts as, and a ward's sending unit, for adding a CAD number to follow. */
   routeRole: WardFlowRole;
   transportActingUnitId: string | undefined;
@@ -181,6 +186,7 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
     showTransportForm,
     transportAnswers,
     transportLegalReason,
+    units,
   } = ctx;
   const bookGate = gate("BOOK_TRANSPORT");
   const cadGate = gate("RECORD_TRANSPORT_CAD");
@@ -198,6 +204,9 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
   const sightedWords = order && liveMovement ? transportOrderSightedWords(liveMovement, now) : undefined;
   const canSight = canBook && (routeRole === "ed" || routeRole === "ward") && gate("RECORD_ORDER_SIGHTED").allowed;
   const amendments = amendmentLines(liveMovement?.transport?.amendments, now);
+  // Item 118 (D-491): one grey line naming what the booking still lacks; nothing when complete.
+  const missingLine =
+    isTransportBooked && liveMovement ? stillMissingLine(stillMissingForBooking(liveMovement, units)) : undefined;
   return (mode === "held" || mode === "transit") && liveMovement ? (
     <section
       className={`${styles.sec} ${styles.transportSec}`}
@@ -266,6 +275,11 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
               }`}
         </p>
       )}
+      {missingLine && !showTransportForm ? (
+        <p className={styles.transportEmptyText} data-testid="ward-patient-transport-still-missing">
+          {missingLine}
+        </p>
+      ) : null}
       {/* A34: the one transport booking form every screen uses. */}
       {canBook && liveMovement && showTransportForm && (
         <div data-testid="ward-patient-transport-form" aria-busy={transportPending || undefined}>

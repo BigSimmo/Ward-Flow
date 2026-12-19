@@ -31,3 +31,25 @@ export function referralNotOpenedUnitIds(referral: Referral, now: Instant): stri
   }
   return unitIds;
 }
+
+/**
+ * Item 111 (Josh, 14 Dec 2026 review, "Opened by the ward 10:42"): the wards still deciding that
+ * have opened this referral, with when each first opened it. The sender's quiet receipt, beside the
+ * "Not opened yet" prompt. No staff name and no count of opens: only the first opening is kept.
+ */
+export function referralOpenedReceipts(referral: Referral): { unitId: string; at: Instant }[] {
+  const receipts: { unitId: string; at: Instant }[] = [];
+  for (const arm of referral.destinations) {
+    if (arm.destination.kind !== "psychiatric_ward" || arm.destination.unitId === undefined) continue;
+    if (!isAwaitingAnswer(arm) || arm.openedAt === undefined) continue;
+    receipts.push({ unitId: arm.destination.unitId, at: arm.openedAt });
+  }
+  return receipts.sort((left, right) => left.at - right.at);
+}
+
+/** How many named wards this referral asked, answered or not. */
+export function referralNamedWardCount(referral: Referral): number {
+  return referral.destinations.filter(
+    (arm) => arm.destination.kind === "psychiatric_ward" && arm.destination.unitId !== undefined,
+  ).length;
+}
