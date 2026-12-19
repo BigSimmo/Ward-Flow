@@ -347,9 +347,9 @@ test.describe("@mockup Ward scroll geometry", () => {
       await expect(page.getByTestId("ward-bar")).toHaveAttribute("data-band", "light");
       const box = await panel.boundingBox();
       expect(box!.y + box!.height).toBeLessThanOrEqual(844);
-      const body = panel.getByRole("region", { name: "Active transport legs" });
+      // The transport feed left this card with item 77, so the card itself must not scroll inside.
       await expect
-        .poll(() => body.evaluate((element) => element.scrollHeight - element.clientHeight))
+        .poll(() => panel.evaluate((element) => element.scrollHeight - element.clientHeight))
         .toBeLessThanOrEqual(1);
     }
   });
