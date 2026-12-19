@@ -80,6 +80,31 @@ export function sameLinkedPatient(a: Pick<Admission, "patientId">, b: Pick<Admis
   return a.patientId !== null && a.patientId === b.patientId;
 }
 
+/**
+ * Review fix (19 Dec 2026, item 94): whether taking an ED step or an arrival back would reopen a bed
+ * request for a person who has since been given another one. Kept here, on the patient-link
+ * allowlist, beside `sameLinkedPatient`. Ending a journey frees the person for a new request
+ * (`RAISE_REFERRAL`'s one-open-request rule, item 32), so the old journey's rows still match and
+ * `stepChangedSince` cannot see the new one. Open is the same rule that check uses: not closed and
+ * not arrived. A journey with no patient on file is never anyone's duplicate.
+ */
+export function reopenedJourneyDuplicatesPatient(
+  state: { movements: readonly OpenJourney[] },
+  undone: { movements: readonly OpenJourney[] },
+): boolean {
+  const open = (movement: OpenJourney) => !movement.closure && movement.stage !== "arrived";
+  return undone.movements.some((movement) => {
+    if (movement.patientId === undefined || !open(movement)) return false;
+    const before = state.movements.find((candidate) => candidate.id === movement.id);
+    if (before && open(before)) return false;
+    return undone.movements.some(
+      (other) => other.id !== movement.id && other.patientId === movement.patientId && open(other),
+    );
+  });
+}
+
+type OpenJourney = { id: string; patientId?: string; closure?: unknown; stage: string };
+
 export function reduceBedEvent(
   state: WardFlowState,
   event: BedEvent,
