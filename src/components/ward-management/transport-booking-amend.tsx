@@ -9,7 +9,7 @@
  */
 import { CAD_INPUT_PROPS } from "@/components/ward-management/ward-cad-number";
 import { useState } from "react";
-import { Button, Field, Select, StateLine, TextInput } from "@/components/wf";
+import { Button, Field, ListPicker, StateLine, TextInput } from "@/components/wf";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { formatInstant } from "@/components/ward-management/ward-clock";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-events";
@@ -81,25 +81,23 @@ export function TransportBookingAmend({
   const hasCad = Boolean(job.cadNumber?.trim());
   return (
     <div className={styles.form} data-testid={testId}>
-      <Field label="Who is collecting">
-        <Select
-          data-testid={`${testId}-provider`}
-          disabled={save.pending}
-          value={draft.provider ?? ""}
-          onChange={(event) => setDraft({ ...draft, provider: event.target.value })}
-        >
-          {/* A job on a provider outside the bookable list (an ambulance service) keeps it shown until changed. */}
-          {draft.base?.provider !== undefined &&
-          !(BOOKABLE_TRANSPORT_PROVIDERS as readonly string[]).includes(draft.base.provider) ? (
-            <option value={draft.base.provider}>{draft.base.provider}</option>
-          ) : null}
-          {BOOKABLE_TRANSPORT_PROVIDERS.map((provider) => (
-            <option key={provider} value={provider}>
-              {provider}
-            </option>
-          ))}
-        </Select>
-      </Field>
+      {/* Q36: the kit list picker, not a browser drop-down. A job on a provider outside the bookable
+          list (an ambulance service) keeps it shown until changed. */}
+      <ListPicker
+        label="Who is collecting"
+        testId={`${testId}-provider`}
+        disabled={save.pending}
+        required
+        value={draft.provider ?? null}
+        onChange={(value) => setDraft({ ...draft, provider: value ?? undefined })}
+        options={[
+          ...(draft.base?.provider !== undefined &&
+          !(BOOKABLE_TRANSPORT_PROVIDERS as readonly string[]).includes(draft.base.provider)
+            ? [draft.base.provider]
+            : []),
+          ...BOOKABLE_TRANSPORT_PROVIDERS,
+        ].map((provider) => ({ value: provider, label: provider }))}
+      />
       <div className={styles.row}>
         {hasCad ? (
           <Field label="CAD (dispatch) number">

@@ -177,7 +177,7 @@ export function ClinicallyReadyControl({
           <span className={styles.readyReasonLabel}>Why not gone</span>
           {holdUp ? (
             <p className={styles.personLine} data-testid="ward-board-ready-reason-ask">
-              {holdUp} is not a delay reason. Choose the one that applies.
+              {holdUp} is recorded. Choose the delay reason it comes under, so it counts in the delay reports.
             </p>
           ) : null}
           <ChoiceChips

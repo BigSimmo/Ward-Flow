@@ -220,8 +220,8 @@ export function HomePlacementDrawer({
       foot={foot}
       footProps={{ className: p.foot, "data-has-alert": entry ? "" : undefined }}
     >
-      {/* Item 169 (mock-up): on a phone the alert and the wait are one block (alert and wait on one
-          line, the wait bar under it) so the wards start higher. From 46.5rem the two stay as they were. */}
+      {/* Item 169: the alert, then the wait with its referral-time and journey step lines, on every width
+          (Josh, 19 Dec 2026, kept the step line on the phone). The ward list below scrolls with the sheet. */}
       {entry || movement ? (
         <div
           className={p.summary}

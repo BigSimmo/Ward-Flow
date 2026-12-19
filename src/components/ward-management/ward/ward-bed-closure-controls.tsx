@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/wf";
 import { ClosureChoice, REVIEW_AFTER_CHOICES } from "../ward-closure-choice";
@@ -61,6 +61,11 @@ export function BedClosureControls({
   // Item 189 (mock-up): the closing reasons open in place under the button as a choice list, so
   // "Review in" stays in view above them. Closing is still two taps and Escape or the button again backs out.
   const [asking, setAsking] = useState(false);
+  const askRef = useRef<HTMLDivElement>(null);
+  // Focus moves to the first reason when the list opens, and back to Close this bed on Escape.
+  useEffect(() => {
+    if (asking) askRef.current?.querySelector<HTMLButtonElement>("#ward-drawer-close-bed-reasons button")?.focus();
+  }, [asking]);
   if (!onCloseBed && !onReopenBed) return <>{children}</>;
   const closeWith = (reason: string) => {
     onCloseBed?.(reviewAfter, reason);
@@ -91,11 +96,13 @@ export function BedClosureControls({
       {onCloseBed ? (
         // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape bubbles up from the focused reason or button to back out
         <div
+          ref={askRef}
           className={styles.closeAsk}
           onKeyDown={(event) => {
             if (event.key === "Escape" && asking) {
               event.stopPropagation();
               setAsking(false);
+              askRef.current?.querySelector<HTMLButtonElement>('[data-testid="ward-drawer-close-bed"]')?.focus();
             }
           }}
         >

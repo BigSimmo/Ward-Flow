@@ -147,8 +147,6 @@ export type HeroActProps = {
    */
   tone: "danger" | "warning" | "neutral" | "calm";
   title: ReactNode;
-  /** A shorter title for a phone, where another part of the screen already says what the title counts. */
-  phoneTitle?: ReactNode;
   /** One quiet line under the title; it ends in an ellipsis rather than wrap. */
   sub?: ReactNode;
   action?: HeroActAction;
@@ -160,7 +158,7 @@ export type HeroActProps = {
 };
 
 /** The one next step on the slate: a slim soft card, its single light button on the right. */
-export function HeroAct({ tone, title, phoneTitle, sub, action, testId, titleTestId, kind }: HeroActProps) {
+export function HeroAct({ tone, title, sub, action, testId, titleTestId, kind }: HeroActProps) {
   "use no memo";
   const label = action ? (
     action.phoneLabel ? (
@@ -186,14 +184,7 @@ export function HeroAct({ tone, title, phoneTitle, sub, action, testId, titleTes
       {tone === "calm" ? null : <StatusGlyph tone={tone} size={tone === "danger" ? 14 : tone === "neutral" ? 10 : 8} />}
       <div className={styles.actText}>
         <p className={styles.actTitle} data-testid={titleTestId}>
-          {phoneTitle ? (
-            <>
-              <span className={styles.wideOnly}>{title}</span>
-              <span className={styles.phoneOnly}>{phoneTitle}</span>
-            </>
-          ) : (
-            title
-          )}
+          {title}
         </p>
         {sub ? <p className={styles.actSub}>{sub}</p> : null}
       </div>
