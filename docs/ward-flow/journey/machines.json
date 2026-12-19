@@ -1912,7 +1912,7 @@
       {
         "path": "src/components/ward-management/ward-model.ts",
         "line": 1,
-        "sha256": "67b527b83150e777da2003118ea27d22012f49f342ca993d06b69df6a70a188d"
+        "sha256": "6501aa9971cc06c8222574a085ec471815e060d29da709249dff18d9b2f231aa"
       },
       {
         "path": "src/components/ward-management/ward-patient-registration-reducer.ts",
