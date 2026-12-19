@@ -3,16 +3,7 @@
 import { useId, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 
-import {
-  Button,
-  Card,
-  CardHead,
-  FilterChip,
-  PhoneFilterFold,
-  Segmented,
-  durMinutes,
-  useIsPhone,
-} from "@/components/wf";
+import { Button, Card, CardHead, FilterChip, Segmented, durMinutes, useIsPhone } from "@/components/wf";
 import {
   BedSquares,
   BedSquaresKey,
@@ -25,6 +16,7 @@ import { formatInstant } from "@/components/ward-management/ward-clock";
 import { isFreeingToday } from "@/components/ward-management/ward-releases-expected-to-free";
 import { closedBedsPastReview } from "@/components/ward-management/ward-bed-closure-review";
 import { CapacityWardTable } from "./capacity-ward-table";
+import { CapacityMapFilterFold } from "./capacity-map-filter-fold-lazy";
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { isConfirmationFresh } from "./capacity-gap-words";
 import type { NetworkWardRow } from "./capacity-derivations";
@@ -299,7 +291,7 @@ export function BedMapCards({
           // Item 104 (Josh, 19 Dec 2026, built from mock-up 104): on a phone Age, Bed and Gender fold into
           // one Filter sheet, as on Movements, so the map starts one row down; Has ready stays a chip on
           // the row. D-359 and D-360 keep the desktop line, which this leaves alone.
-          <PhoneFilterFold
+          <CapacityMapFilterFold
             count={[filters.age, filters.bed, filters.gender].filter((value) => value !== "any").length}
             title="Filter wards"
             description="Age, bed and gender narrow the map."
@@ -307,7 +299,7 @@ export function BedMapCards({
             data-testid="capacity-map-filter-fold"
           >
             <BedMapFilterRow filters={filters} onChange={setFilters} className={styles.mapFiltersInSheet} />
-          </PhoneFilterFold>
+          </CapacityMapFilterFold>
         ) : (
           <BedMapFilterRow filters={filters} onChange={setFilters} />
         )}
