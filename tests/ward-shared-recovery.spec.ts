@@ -191,7 +191,9 @@ test("Activity Undo: a desk reviews its own bed closure and waits for the server
   await ready(page);
   if (phone) await expect(page.getByTestId("ward-drawer-reopen-bed")).toBeVisible();
   else await expect(page.getByTestId(bedId!)).toHaveAttribute("data-state", "closed");
-  await page.getByRole("button", { name: "Close bed drawer", exact: true }).click();
+  // Item 182 (D-483): under 40rem the bed drawer opens as a page, and its labelled way out is Back.
+  if (phone) await page.getByTestId("wf-sheet-page-back").last().click();
+  else await page.getByRole("button", { name: "Close bed drawer", exact: true }).click();
   // Josh, 8 Nov 2026: the coordinator's phone dock carries Tools in Activity's place, so a phone
   // opens Activity from the Menu's Activity row. On a ward page Back stands in the Menu's place,
   // and Back follows this shared desk's history from earlier tests, so the phone goes Home from the

@@ -487,7 +487,9 @@ test("Discharge with bed release: a ward confirms a release, the person leaves, 
   await markReady.click();
   await expect(page.getByText("Bed marked Ready. It is offered again.").first()).toBeVisible();
   await expect(markReady).toHaveCount(0);
-  await bedPanel.getByRole("button", { name: "Close bed drawer" }).click();
+  // Item 182 (D-483): under 40rem the bed drawer opens as a page, and its labelled way out is Back.
+  if (isPhoneLayout(page)) await page.getByTestId("wf-sheet-page-back").last().click();
+  else await bedPanel.getByRole("button", { name: "Close bed drawer" }).click();
   await expect(bedPanel).toHaveCount(0);
   await expectNoReloadSince(page, "marking the bed ready");
 
