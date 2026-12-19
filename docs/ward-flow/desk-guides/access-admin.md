@@ -1,14 +1,16 @@
 # Desk guide: Access admin
 
-<!-- last-checked: 2026-12-03 -->
+<!-- last-checked: 2026-12-19 -->
 
 You give staff access to the right desk and place. You never see patients.
 
 ## What you see first
 
 **Governance**, which lists overrides, refused actions and record access waiting for review.
-Access is managed in **Settings**. On a phone, the bar at the bottom has **Governance** and
-**Activity**; **Settings** is under **Menu**.
+When people have asked for access, it says how many requests are waiting, for example "2 access
+requests waiting". Answer them under **Staff access**, which is in your menu and in **Settings**.
+On a phone, the bar at the bottom has **Governance, Staff access** and **Activity**; **Settings**
+is under **Menu**.
 
 ## Jobs you do most
 
@@ -31,6 +33,8 @@ Access is managed in **Settings**. On a phone, the bar at the bottom has **Gover
 - After a change, a short message says it was recorded.
 - On a shared board a small "Saving…" note shows while a save goes through. If it takes longer
   than 8 seconds, or you are offline, the status line warns you not to reload.
+- If the connection is slow, a line says "Slow connection. Saves may take longer than usual. Keep
+  this page open." Wait; it clears when replies speed up.
 - If it reads "Connection unavailable, so changes are switched off." and shows **Retry**: stay on the
   page and press **Retry**. Do not reload. Reloading loses the unconfirmed change.
 - A message saying a change was not recorded means nothing changed. Read the reason and try again.

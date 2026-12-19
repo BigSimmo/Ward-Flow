@@ -1,6 +1,6 @@
 # BedChart desk guides
 
-<!-- last-checked: 2026-12-03 -->
+<!-- last-checked: 2026-12-19 -->
 
 _Updated 2026-12-03 - every guide re-checked against source on `main` at `30be6d0`: menus, phone bars and renamed buttons corrected. Not re-checked in a browser. 2026-11-10 - the four every-desk guides added to the index._
 
