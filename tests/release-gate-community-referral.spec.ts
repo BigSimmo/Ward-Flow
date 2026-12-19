@@ -307,6 +307,11 @@ test("Community referral: a community team refers from its own desk, the ward it
   await expect(page.getByTestId(`ward-referral-match-phone-cand-${UNIT_ID}`)).toHaveAttribute("data-kind", "yes");
   const closeDetail = page.getByRole("button", { name: "Close referral detail (Esc)" });
   if (await closeDetail.isVisible()) await closeDetail.click();
+  // Item 182 (D-483): on a phone the detail opens as a page whose X is hidden; its way out is Back.
+  else if (isPhoneLayout(page)) {
+    const pageBack = page.getByTestId("wf-sheet-page-back").filter({ visible: true });
+    if ((await pageBack.count()) > 0) await pageBack.last().click();
+  }
   await expectNoReloadSince(page, "the coordinator reviewing the referral");
 
   // --- The ward answers from its own desk: accept into a held bed on its Bed board. ---
