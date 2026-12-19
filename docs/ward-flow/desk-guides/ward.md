@@ -28,7 +28,7 @@ On a phone, the bar at the bottom has **My ward, Referrals, Create, Alerts, Move
    **Accept and pull bed** does both steps. A full ward can still accept and wait for a bed. The
    message that appears has **Undo** if you pressed it by mistake. Or press **Decline**, pick a
    reason and **Confirm decline**; a decline has **Undo** too.
-4. **Arrivals.** When the patient reaches the ward, press **Record arrival**.
+4. **Arrivals.** When the patient reaches the ward, press **Check in**, then **Record check-in**.
 5. **Away and discharge.** On a bed, use **Mark at an ED** when your patient goes to an ED, and
    **Mark them back** when they return. Record a discharge with **They have left**; tick
    **Bed ready now** only if the bed is ready, otherwise it shows as being made ready.
