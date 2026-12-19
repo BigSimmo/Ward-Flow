@@ -194,6 +194,19 @@ describe("Dialog repeat click", () => {
     expect(onUnder).not.toHaveBeenCalled();
   });
 
+  it("never holds back a menu trigger at the closing spot (a phone page's Back sits over the bar's Menu)", () => {
+    const onMenu = vi.fn();
+    render(<ConfirmPage onUnder={vi.fn()} />);
+    render(
+      <button type="button" aria-haspopup="dialog" onClick={onMenu}>
+        Menu
+      </button>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }), { detail: 1, ...at(300, 200) });
+    fireEvent.click(screen.getByRole("button", { name: "Menu", hidden: true }), { detail: 1, ...at(302, 203) });
+    expect(onMenu).toHaveBeenCalledTimes(1);
+  });
+
   it("lets a click elsewhere, a click in the newly opened dialog, and a late click through", () => {
     const onUnder = vi.fn();
     const first = render(<ConfirmPage onUnder={onUnder} />);

@@ -272,7 +272,8 @@ test.describe("@mockup BedChart coordinator screen", () => {
     // Phone: the queue survives, the diagram does not, and nothing overflows. Below 48rem the
     // shortlist is a bottom sheet over the page, so it is closed first, as a coordinator would.
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByRole("button", { name: "Close placement and clear selection" }).click();
+    // Item 182 (D-483): under 40rem the placement drawer is a page, and its labelled way out is Back.
+    await page.getByTestId("wf-sheet-page-back").last().click();
     await expect(page.getByRole("complementary", { name: "Placement", exact: true })).toHaveCount(0);
     await expect(page.getByTestId("home-my-list")).toBeVisible();
     await expect(page.getByRole("region", { name: "State Bedflow", exact: true })).toBeHidden();

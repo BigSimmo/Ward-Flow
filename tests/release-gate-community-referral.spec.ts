@@ -283,7 +283,9 @@ test("Community referral: a community team refers from its own desk, the ward it
   await expect(page.getByRole("complementary", { name: "Decide referral", exact: true })).toContainText(PERSON.umrn);
   await expectAccessible(page, testInfo, "coordinator referral placement");
   // The drawer sits over the page on every screen size; close it, as a coordinator would.
-  await page.getByRole("button", { name: "Close placement and clear selection" }).click();
+  // Item 182 (D-483): under 40rem the placement drawer opens as a page, and its labelled way out is Back.
+  if (isPhoneLayout(page)) await page.getByTestId("wf-sheet-page-back").last().click();
+  else await page.getByRole("button", { name: "Close placement and clear selection" }).click();
   await expect(placement).toHaveCount(0);
 
   // --- The Referral board: queued, no transport asked for, and the asked ward accepts it. ---
