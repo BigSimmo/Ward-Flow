@@ -59,6 +59,7 @@ import {
   type ComingRow,
 } from "./ward-coming-and-going-rows";
 import { WardMakeReadyList } from "./ward-make-ready-list";
+import { WardDeskChecks } from "./ward-desk-checks";
 import { makeReadyListProps } from "./ward-make-ready-model";
 import { useMakeReadyFilter } from "./ward-make-ready-print";
 import { WardEverySquares, bedSquareFor, squareCounts } from "./ward-every-bed-squares";
@@ -1415,23 +1416,13 @@ export function WardHomeTab({
   const checksUnderBeds = !bedArea && bedView !== "grid" && !phoneSheets && !stackedLayout;
   const deskChecksCard =
     !phoneSheets && phoneHeroFoot ? (
-      <details
+      <WardDeskChecks
         key={checksFolded ? "stacked" : "side"}
-        open={!checksFolded}
-        className={`${styles.phoneFigures} ${styles.deskChecks}`}
-        data-testid="ward-desk-checks"
-      >
-        <summary>
-          <span className={styles.phoneFiguresTitle}>Checks and ward details</span>
-          {(checksFolded ? checksSummary : phoneFiguresSummary) ? (
-            <span className={styles.phoneFiguresLine}>{checksFolded ? checksSummary : phoneFiguresSummary}</span>
-          ) : null}
-        </summary>
-        <div className={styles.phoneFiguresBody}>
-          <div className={styles.phoneFiguresFoot}>{phoneHeroFoot}</div>
-          {refreshMark}
-        </div>
-      </details>
+        folded={checksFolded}
+        line={checksFolded ? checksSummary : phoneFiguresSummary}
+        foot={phoneHeroFoot}
+        refreshMark={refreshMark}
+      />
     ) : null;
 
   return (
