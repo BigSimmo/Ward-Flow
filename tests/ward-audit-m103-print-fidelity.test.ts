@@ -131,8 +131,8 @@ const FALSE_LEADS: Readonly<Record<string, readonly Property[]>> = {
   "Discharge board": ["print time"],
   // "Generated Tue 10 Nov 2026, 10:42 AWST" is on the page.
   "Patient chronology": ["print time"],
-  // "Generated ... AWST" is on the page and the report names nobody.
-  "Weekly report": ["print time", "second identifier"],
+  // The report names nobody. (Its print time is now seen by the static read too: item 48's one page.)
+  "Weekly report": ["second identifier"],
 };
 
 /**

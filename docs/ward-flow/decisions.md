@@ -422,6 +422,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-448](#d-448-one-admin-can-still-grant-roles-after-the-pr-audit-16-december-2026)                                                                                            | One admin can still grant roles after the PR audit                                                                         | Active                                           |
 | [D-450](#d-450-ticked-items-1-to-69-of-the-202-item-list-built-in-their-changed-form-18-december-2026)                                                                         | Ticked items 1 to 69 of the 202-item list built in their changed form                                                      | Active                                           |
 | [D-451](#d-451-joshs-answers-on-items-9-68-and-the-mock-ups-19-december-2026)                                                                                                  | Josh's answers on items 9, 68 and the mock-ups                                                                             | Active                                           |
+| [D-452](#d-452-item-48-one-page-weekly-summary-built-after-its-redesign-19-december-2026)                                                                                      | Item 48 one-page weekly summary built after its redesign                                                                   | Active                                           |
 
 ---
 
@@ -4190,8 +4191,15 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
   1. Item 9 keeps D-278's one tap and gains Undo, as built.
   2. Item 68 is the narrow carry-forward, as built and shown.
   3. Mock-ups 13 with 25 (first-run welcome leads with "Show me my first job", plus a quiet phone-alerts line) and 51 (one amber "Next step · Waiting on" line on the person page) are approved and built in PR #1846.
-  4. Item 48 (weekly one-page executive print) is to be improved visually and shown again. It is not built and not in the PR.
+  4. Item 48 (weekly one-page executive print) is to be improved visually and shown again. It is not built and not in the PR (built in D-452).
 - **Why:** Josh's answers to the held cards (D-450) and the mock-ups shown after it.
 - **Boundary:** synthetic data only. No setting, migration or deployment.
 
-D-449 is reserved for another thread, noted in PR #1846. D-452 to D-459 are reserved for the items 1 to 69 thread, noted in PR #1846. The next free number is D-460.
+## D-452. Item 48 one-page weekly summary built after its redesign (19 December 2026)
+
+- **Date:** 19 December 2026, 10:16 am AWST (02:16 UTC), in the items 1 to 69 thread. **Decided by:** Josh: "Ok go ahead and build all improvements now". This follows his earlier answer at 9:40 am AWST (D-451): "I approve all changes except improve the executive summary item 48 visually".
+- **Decision:** Item 48 is built in its redesigned form, in PR #1846. It is a print and share page only, opened from the Print button in the Weekly report hero. It has five figure tiles, each with its week-on-week change in words. It has a six-week occupancy trend, with the part-week marked "so far". Every figure is computed from the report, and none is typed in.
+- **Why:** Josh approved the improved mock-up shown after D-451.
+- **Boundary:** synthetic data only. No setting, migration or deployment.
+
+D-449 is reserved for another thread, noted in PR #1846. D-453 to D-459 are reserved for the items 1 to 69 thread, noted in PR #1846. The next free number is D-460.
