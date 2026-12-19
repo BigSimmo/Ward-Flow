@@ -422,6 +422,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-448](#d-448-one-admin-can-still-grant-roles-after-the-pr-audit-16-december-2026)                                                                                            | One admin can still grant roles after the PR audit                                                                         | Active                                           |
 | [D-470](#d-470-say-once-and-look-fixes-built-observation-level-shown-beside-the-name-18-december-2026)                                                                         | Say-once and look fixes built; observation level beside the name                                                           | Active                                           |
 | [D-471](#d-471-ruling-touching-ticks-go-ahead-in-the-cautious-form-only-19-december-2026)                                                                                      | Ruling-touching ticks built in the cautious form only                                                                      | Active                                           |
+| [D-472](#d-472-say-once-mock-ups-five-built-page-start-move-kept-as-it-was-ed-outcome-undo-signed-off-19-december-2026)                                                        | Say-once mock-ups built; page-start move kept; ED outcome Undo signed off                                                  | Active                                           |
 
 ---
 
@@ -4191,4 +4192,18 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Why:** each item gets its benefit while every earlier ruling, guard and clinical step holds.
 - **Boundary:** no migration, setting or credential change. Synthetic data only.
 
-The next free number is D-472. D-472 to D-479 are held by this task; other numbers belong to the other threads' blocks.
+## D-472. Say-once mock-ups: five built, page-start move kept as it was, ED outcome Undo signed off (19 December 2026)
+
+- **Date:** 19 December 2026, 10:13 to 10:24 am AWST (02:13 to 02:24 UTC), in the task "Build the say-once and look fixes". **Decided by:** Josh: "I prefer the original for all of these" then "Just those" about the page-start mock-ups; "Ok go ahead and build all improvements now"; on cards, "A: Home keeps the card" (item 75) and "Yes, I sign it off as mocked" (item 94).
+- **Decision:**
+  1. Items 96, 97 and the page-start part of 104 are not built: the strips stay in each page's dark band.
+  2. Item 75, option A: Home keeps the full "Beds that fit" card; Capacity drops its duplicate "Beds short" figure.
+  3. Item 76: Waiting's owner cards become one row of chips, each with a "Longest" line, and the over 8 h and over 24 h counts include only people in ED on every Waiting part.
+  4. Item 77: Movements' transport steps and leg times sit on the rows; the desktop Transport now panel goes (the phone keeps its sheet).
+  5. Item 103: Ward page bed tiles are shorter and the checks card sits under the beds; names stay whole (D-83).
+  6. Item 104, selector row only: Capacity's phone filters fold into one Filter sheet; Statistics' scope picker sits in the tab row.
+  7. Item 94 (clinical, Josh's sign-off): ED Record outcome keeps its confirm question, which now says Undo is offered for 5 minutes. Undo restores everything the outcome changed, and is refused if another desk has changed any of it since. Phone alerts already sent are not recalled.
+- **Why:** each fact is said once and the pages are shorter, while every earlier ruling and clinical step holds.
+- **Boundary:** no migration, setting or credential change. Synthetic data only.
+
+The next free number is D-473. D-473 to D-479 are held by this task; other numbers belong to the other threads' blocks.
