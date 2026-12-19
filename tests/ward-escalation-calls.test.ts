@@ -125,7 +125,7 @@ describe("D-108 guard: escalation calls change no step, hour or order", () => {
     expect(steps.map((step) => [step?.step, step?.fromMinutes, step?.nextStep])).toEqual([
       [1, thresholds[0], "Ask wards with a free bed"],
       [2, thresholds[1], "Call the site bed manager"],
-      [3, thresholds[2], "Consider an out-of-area bed and add to the bed meeting"],
+      [3, thresholds[2], "Record an interim plan"],
       [4, thresholds[3], "Tell the executive on call"],
     ]);
     expect(edWaitStep(thresholds[0]! - 1)).toBeUndefined();

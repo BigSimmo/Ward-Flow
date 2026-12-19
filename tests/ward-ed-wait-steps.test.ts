@@ -41,7 +41,7 @@ describe("ED long wait steps (Top 25 item 13)", () => {
   it("gives each step its signed-off next step (Josh, 9 Nov 2026)", () => {
     expect(edWaitStep(elevated)?.nextStep).toBe("Ask wards with a free bed");
     expect(edWaitStep(severe)?.nextStep).toBe("Call the site bed manager");
-    expect(edWaitStep(long)?.nextStep).toBe("Consider an out-of-area bed and add to the bed meeting");
+    expect(edWaitStep(long)?.nextStep).toBe("Record an interim plan"); // Item 127 mock-up: Step 3 now records an interim plan.
     expect(edWaitStep(veryLong)?.nextStep).toBe("Tell the executive on call");
   });
 });

@@ -15,6 +15,8 @@ import { legalStatusShort } from "@/components/ward-management/ward-legal-forms"
 import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { Button, JourneyStrip, PhoneSheet } from "@/components/wf";
 import { CardSafetyTagsLazy as CardSafetyTags } from "@/components/ward-management/patients/card-safety-tags-lazy";
+import { EscalationStepCall, InterimPlanInPlace } from "@/components/ward-management/escalation-step-call";
+import { isLongWait } from "@/components/ward-management/ward-operational-defaults";
 import { edJourneyStages } from "./ed-journey";
 import { edRowReferralStatus, edStageLabel, edWardsAskedLine } from "./ed-referral-status";
 import type { EdBoardRowModel } from "./ed-screen-board-row";
@@ -210,6 +212,19 @@ export function renderEdPersonSheet(
           label="Time in the department"
           note={false}
         />
+        {/* Item 127 mock-up: over 24 hours, the interim plan (or the quiet link to record one). */}
+        {minutesInDepartment !== undefined && isLongWait(minutesInDepartment) && !movement.closure ? (
+          <div className={styles.phoneSheetPlan} data-testid={`ward-ed-sheet-plan-${movement.id}`}>
+            <InterimPlanInPlace movement={movement} now={now} />
+            <EscalationStepCall
+              movement={movement}
+              step={3}
+              minutesInDepartment={minutesInDepartment}
+              patientName={patientInfo.formalName}
+              now={now}
+            />
+          </div>
+        ) : null}
         {/* A12-04: the department's time record (crew times, observation level, arrival plan),
             which "Open patient" opened before it went to the patient page. */}
         <Button

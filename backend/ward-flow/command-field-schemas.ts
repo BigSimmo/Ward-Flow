@@ -480,6 +480,7 @@ export const commandFieldSchemas = {
     step: number,
     roleCalled: text,
     outcome: text,
+    planOwner: text.optional(),
   }),
   RECORD_EXAMINATION: z.looseObject({
     movementId: text,

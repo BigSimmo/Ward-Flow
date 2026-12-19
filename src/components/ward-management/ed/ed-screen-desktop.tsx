@@ -29,8 +29,13 @@ import {
 import { noFormWords as formNotHeldWords } from "@/components/ward-management/ward-legal-status";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { examinationOutcomeShort } from "@/components/ward-management/ward-legal-forms";
+import { interimPlanOf } from "@/components/ward-management/escalation/escalation-calls";
 import { edWaitStep } from "@/components/ward-management/ward-ed-wait-steps";
-import { EscalationLastOutcome, EscalationStepCall } from "@/components/ward-management/escalation-step-call";
+import {
+  EscalationLastOutcome,
+  EscalationStepCall,
+  InterimPlanInPlace,
+} from "@/components/ward-management/escalation-step-call";
 import { buttonClass, StatusGlyph } from "@/components/wf";
 import { CardSafetyTagsLazy as CardSafetyTags } from "@/components/ward-management/patients/card-safety-tags-lazy";
 import { EdActionsMenu } from "./ed-board-controls";
@@ -330,6 +335,8 @@ export function renderEdBoardTableRow(
           <span className={styles.a2Sub} data-testid={`ward-ed-wait-journey-${movement.id}`}>
             {journeyWords}
           </span>
+        ) : waitStep?.step === 3 && interimPlanOf(movement) ? (
+          <InterimPlanInPlace movement={movement} now={now} />
         ) : waitStep ? (
           <span
             className={styles.a2Sub}
@@ -340,6 +347,8 @@ export function renderEdBoardTableRow(
             <span className="sr-only">Next escalation step: {waitStep.nextStep}</span>
           </span>
         ) : null}
+        {/* Item 127 mock-up: past Step 3, a recorded plan stays visible beside the step 4 prompt. */}
+        {waitStep && waitStep.step > 3 ? <InterimPlanInPlace movement={movement} now={now} /> : null}
         {/* Escalation calls (item 3, D-133): who to call at this step, and what happened. A closed
             movement keeps its last outcome above but offers no call, which the engine would refuse.
             3.1: nor does a step whose action the journey already records. */}
