@@ -909,8 +909,8 @@
         },
         {
           "path": "src/components/ward-management/ed/ed-screen.tsx",
-          "line": 408,
-          "sha256": "cf6c3237623b52189bae0c98ed00e2abe0865480fb5849361e9040f4ebdab454"
+          "line": 421,
+          "sha256": "986d36cb834f5cd507548983629f25aac80568e7f008a236e4fb2cba3c897c30"
         },
         {
           "path": "src/components/ward-management/referrals/pull-accepted-referral.tsx",
@@ -1539,8 +1539,8 @@
         },
         {
           "path": "src/components/ward-management/ed/ed-screen-row-forms.tsx",
-          "line": 721,
-          "sha256": "455a6e3374b54470eb3609d91dfb5e99009c3c1461f9b3e7e9df43e4b1cd0baf"
+          "line": 725,
+          "sha256": "9d79d131caba312cc481222e2a2efb580de27e30b97925b2cd252155e174a974"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-send-events.ts",
@@ -1572,7 +1572,7 @@
     "lane": "end",
     "nodes": ["edOutcome", "edAnswers"],
     "roles": ["ed", "coordinator"],
-    "does": "Records that the patient no longer needs a psychiatric bed and why, from six endings (D-330 Q3): for discharge, for community follow-up, medical admission, transferred to another hospital, left before being seen, or died. It unwinds everything already in motion. It is not undoable.",
+    "does": "Records that the patient no longer needs a psychiatric bed and why, from six endings (D-330 Q3): for discharge, for community follow-up, medical admission, transferred to another hospital, left before being seen, or died. It unwinds everything already in motion. Item 94 (D-471, Josh's sign-off 19 Dec 2026): the confirm step stays and says Undo is offered for 5 minutes; the ED board then offers the standard Undo (UNDO_ED_STEP, filed against the movement). Undo puts the journey, its ward requests, a pulled bed and its stay and an uncollected transport job back exactly, or is refused whole (\"This has changed since, so it cannot be undone\") once another desk has changed any of them. Notices it raised are withdrawn (a read one stays, marked Withdrawn); a phone alert already sent is not recalled.",
     "needs": "The record is open and transport has not collected the patient. Any of the six endings is accepted (ED_OUTCOMES). For “for discharge” on a legal form, a conclusive examination outcome must already be recorded; the other five endings are not gated by it.",
     "changes": "Releases a held bed, cancels an uncollected transport job, drops live ward requests, closes the movement, and notifies every ward affected.",
     "reasons": [],
@@ -1604,10 +1604,10 @@
     ],
     "screen": {
       "screen": "ed/ed-screen-row-forms.tsx",
-      "control": "For discharge, For community follow-up and four other endings (Medical admission, Transferred to another hospital, Left before being seen, Died), each behind the same confirm step"
+      "control": "For discharge, For community follow-up and four other endings (Medical admission, Transferred to another hospital, Left before being seen, Died), each behind the same confirm step, which says Undo is offered for 5 minutes; the toast offers Undo (ed-screen.tsx recordEdOutcome, ed-outcome-step.ts)"
     },
     "review": {
-      "reviewedOn": "2026-11-14",
+      "reviewedOn": "2026-12-19",
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -1621,8 +1621,8 @@
         },
         {
           "path": "src/components/ward-management/ed/ed-screen-row-forms.tsx",
-          "line": 309,
-          "sha256": "455a6e3374b54470eb3609d91dfb5e99009c3c1461f9b3e7e9df43e4b1cd0baf"
+          "line": 313,
+          "sha256": "9d79d131caba312cc481222e2a2efb580de27e30b97925b2cd252155e174a974"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-events.ts",

@@ -50,8 +50,13 @@ const OTHER_ED_ENDINGS: readonly {
   { outcome: "died", slug: "died" },
 ];
 
+/**
+ * Item 94 (D-471, Josh's sign-off 19 Dec 2026): the second question stays and says, in one line,
+ * that Undo is offered for 5 minutes. Undo puts everything back only while nothing has changed since
+ * (`UNDO_ED_STEP`, `ward-undo.ts`).
+ */
 const OUTCOME_CONSEQUENCE =
-  "This ends the bed search: live ward requests are withdrawn, a pulled bed is released and uncollected transport is cancelled.";
+  "This ends the bed search: live ward requests are withdrawn, a pulled bed is released and uncollected transport is cancelled. You can undo this for 5 minutes, unless another desk changes it first.";
 
 /**
  * Search and forms review (31 Oct 2026): on a larger screen a row's form opens with the cursor in
@@ -91,7 +96,6 @@ export function renderEdRowForms(row: EdBoardRowModel, ctx: EdScreenContext): Re
     receiptCorrectionOpen,
   } = row;
   const {
-    raise,
     setWithdrawOpenFor,
     communityReferralOpenFor,
     examinationOutcome,
@@ -306,7 +310,7 @@ export function renderEdRowForms(row: EdBoardRowModel, ctx: EdScreenContext): Re
                   testId={`ward-ed-outcome-discharge-${movement.id}`}
                   className={styles.acceptButton}
                   onConfirm={() => {
-                    raise("RECORD_ED_OUTCOME", { movementId: movement.id, outcome: "for_discharge" });
+                    ctx.recordEdOutcome(movement.id, "for_discharge");
                     setEdOutcomeOpenFor(undefined);
                   }}
                 />
@@ -320,7 +324,7 @@ export function renderEdRowForms(row: EdBoardRowModel, ctx: EdScreenContext): Re
                 testId={`ward-ed-outcome-community-${movement.id}`}
                 className={styles.acceptButton}
                 onConfirm={() => {
-                  raise("RECORD_ED_OUTCOME", { movementId: movement.id, outcome: "for_community_follow_up" });
+                  ctx.recordEdOutcome(movement.id, "for_community_follow_up");
                   setEdOutcomeOpenFor(undefined);
                 }}
               />
@@ -336,7 +340,7 @@ export function renderEdRowForms(row: EdBoardRowModel, ctx: EdScreenContext): Re
                   testId={`ward-ed-outcome-${slug}-${movement.id}`}
                   className={styles.acceptButton}
                   onConfirm={() => {
-                    raise("RECORD_ED_OUTCOME", { movementId: movement.id, outcome });
+                    ctx.recordEdOutcome(movement.id, outcome);
                     setEdOutcomeOpenFor(undefined);
                   }}
                 />

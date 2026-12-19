@@ -108,6 +108,10 @@ export const UNDO_STEP_ACTIONS = {
     "WITHDRAW_REFERRAL",
     // Bug-hunt card 4 (7 Dec 2026): "Escalate to State bed desk" comes back from its toast.
     "RECORD_ESCALATION",
+    // Item 94 (D-471, signed off by Josh 19 Dec 2026): "Record outcome" keeps its second question and
+    // comes back the same exact-or-nothing way as "Withdraw referral". The usual "changed since" rule
+    // refuses it once the journey, the pulled bed, a ward's request or the transport job has moved on.
+    "RECORD_ED_OUTCOME",
   ],
   UNDO_TRANSPORT_STEP: ["TRANSPORT_ACCEPTED", "TRANSPORT_EN_ROUTE", "PATIENT_COLLECTED", "PATIENT_ARRIVED"],
   // Audit A1-12 / A4-24 (13 Oct 2026): "Has left" is reversible from its toast, like Move bed.
