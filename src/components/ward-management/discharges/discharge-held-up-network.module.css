@@ -7,29 +7,33 @@
 }
 
 .reasonToggle {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: var(--wf-s-1);
-  min-height: 2rem;
-  padding: 0;
+  width: 100%;
+  /* 40px touch target (design sweep, R-TARGET). */
+  min-height: 2.5rem;
+  padding: 0 var(--wf-s-4);
   border: 0;
   background: transparent;
   color: var(--wf-ink-1);
   font: 600 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+  text-align: start;
   cursor: pointer;
+}
+
+.reasonToggle:hover {
+  background: var(--wf-hover);
 }
 
 .reasonToggle:focus-visible {
   outline: 2px solid var(--wf-focus-ring);
-  outline-offset: 2px;
-}
-
-.table td.namesCell {
-  padding: 0;
-  background: var(--wf-surface-2);
+  outline-offset: -2px;
 }
 
 .rows {
+  background: var(--wf-surface-2);
+  box-shadow: 0 -1px 0 var(--wf-line);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -89,26 +93,54 @@
   font-family: var(--wf-mono);
 }
 
-.table {
-  width: 100%;
-  border-collapse: collapse;
+/* The reasons list keeps the old two-column look: reason on the left, count on the right. */
+.reasonsHead,
+.reasonHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wf-s-3);
 }
 
-.table th,
-.table td {
+.reasonsHead {
   padding: var(--wf-s-2) var(--wf-s-4);
   border-bottom: 1px solid var(--wf-line);
-  font: 400 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
-  text-align: start;
+  color: var(--wf-ink-3);
+  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
 }
 
-.table thead th {
-  color: var(--wf-ink-3);
-  font-size: var(--wf-fs-12);
+.reasons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reason {
+  border-bottom: 1px solid var(--wf-line);
+}
+
+.reasonHead {
+  min-height: 2.5rem;
+  font: 400 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+}
+
+.reasonHead > .reasonLabel {
+  padding-inline-start: var(--wf-s-4);
+}
+
+.reasonHead > .num {
+  padding-inline-end: var(--wf-s-4);
+}
+
+.reasonLabel {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .num {
-  text-align: end !important;
+  flex: none;
+  font-weight: 400;
+  text-align: end;
   font-family: var(--wf-mono);
   font-variant-numeric: tabular-nums;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { ChevronDown, ChevronRight, Network } from "lucide-react";
 import { Button, Card, CardHead } from "@/components/wf";
 import { formatDatedMoment, type Instant } from "@/components/ward-management/ward-clock";
@@ -105,82 +105,87 @@ export function DischargeHeldUpNetwork({
       {counts.length === 0 ? (
         <p className={styles.empty}>Nobody is held up across the network.</p>
       ) : (
-        <table className={styles.table} data-testid="ward-network-counts">
-          <caption className="sr-only">Held up across the network by reason</caption>
-          <thead>
-            <tr>
-              <th scope="col">Reason</th>
-              <th scope="col" className={styles.num}>
-                People
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+        // Not a table (review fix, 19 Dec 2026): the page's discharges worklist is its one table, so
+        // this card is a list of reasons, each with its count and, on a names desk, its people.
+        <>
+          <div className={styles.reasonsHead} aria-hidden="true">
+            <span>Reason</span>
+            <span>People</span>
+          </div>
+          <ul
+            className={styles.reasons}
+            aria-label="Held up across the network by reason"
+            data-testid="ward-network-counts"
+          >
             {counts.map((item) => {
               const open = showNames && openReason === item.id;
+              const countText = item.count === 1 ? "person" : "people";
               return (
-                <Fragment key={item.id}>
-                  <tr>
-                    <th scope="row">
-                      {showNames ? (
-                        <button
-                          type="button"
-                          className={styles.reasonToggle}
-                          aria-expanded={open}
-                          onClick={() => setOpenReason(open ? null : item.id)}
-                          data-testid={`ward-network-reason-${item.id}`}
-                        >
-                          {open ? (
-                            <ChevronDown size={14} aria-hidden="true" />
-                          ) : (
-                            <ChevronRight size={14} aria-hidden="true" />
-                          )}
-                          {item.label}
-                        </button>
-                      ) : (
-                        item.label
-                      )}
-                    </th>
-                    <td className={styles.num}>{item.count}</td>
-                  </tr>
+                <li key={item.id} className={styles.reason}>
+                  <div className={styles.reasonHead}>
+                    {showNames ? (
+                      <button
+                        type="button"
+                        className={styles.reasonToggle}
+                        aria-expanded={open}
+                        onClick={() => setOpenReason(open ? null : item.id)}
+                        data-testid={`ward-network-reason-${item.id}`}
+                      >
+                        {open ? (
+                          <ChevronDown size={14} aria-hidden="true" />
+                        ) : (
+                          <ChevronRight size={14} aria-hidden="true" />
+                        )}
+                        <span className={styles.reasonLabel}>{item.label}</span>
+                        <span className={styles.num}>
+                          {item.count}
+                          <span className="sr-only"> {countText}</span>
+                        </span>
+                      </button>
+                    ) : (
+                      <>
+                        <span className={styles.reasonLabel}>{item.label}</span>
+                        <span className={styles.num}>
+                          {item.count}
+                          <span className="sr-only"> {countText}</span>
+                        </span>
+                      </>
+                    )}
+                  </div>
                   {open ? (
-                    <tr>
-                      <td colSpan={2} className={styles.namesCell}>
-                        <ul className={styles.rows}>
-                          {all
-                            .filter((release) => barrierCategory(release.blocker) === item.id)
-                            .map((release) => {
-                              const unit = units.find((candidate) => candidate.id === release.unitId);
-                              const name = nameFor?.(release) ?? null;
-                              const umrn = umrnFor?.(release) ?? null;
-                              return (
-                                <li key={release.id}>
-                                  <button
-                                    type="button"
-                                    className={styles.row}
-                                    onClick={(event) => onOpen?.(release.id, event.currentTarget)}
-                                  >
-                                    <span className={styles.rowName}>{name ?? "Name not recorded"}</span>
-                                    <span className={styles.rowMeta}>
-                                      {umrn ? <span className={styles.mono}>{umrn} · </span> : null}
-                                      {unitLabel(unit, release.unitId)} · {siteName(release.unitId)}
-                                    </span>
-                                    <span className={styles.rowSide}>
-                                      Out {formatDatedMoment(release.expectedAt, dayZero)}
-                                    </span>
-                                  </button>
-                                </li>
-                              );
-                            })}
-                        </ul>
-                      </td>
-                    </tr>
+                    <ul className={styles.rows}>
+                      {all
+                        .filter((release) => barrierCategory(release.blocker) === item.id)
+                        .map((release) => {
+                          const unit = units.find((candidate) => candidate.id === release.unitId);
+                          const name = nameFor?.(release) ?? null;
+                          const umrn = umrnFor?.(release) ?? null;
+                          return (
+                            <li key={release.id}>
+                              <button
+                                type="button"
+                                className={styles.row}
+                                onClick={(event) => onOpen?.(release.id, event.currentTarget)}
+                              >
+                                <span className={styles.rowName}>{name ?? "Name not recorded"}</span>
+                                <span className={styles.rowMeta}>
+                                  {umrn ? <span className={styles.mono}>{umrn} · </span> : null}
+                                  {unitLabel(unit, release.unitId)} · {siteName(release.unitId)}
+                                </span>
+                                <span className={styles.rowSide}>
+                                  Out {formatDatedMoment(release.expectedAt, dayZero)}
+                                </span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                    </ul>
                   ) : null}
-                </Fragment>
+                </li>
               );
             })}
-          </tbody>
-        </table>
+          </ul>
+        </>
       )}
       {recorders.length > 0 ? (
         <p className={`${styles.foot} ${styles.footTight}`} data-testid="ward-network-recorded-by">

@@ -91,7 +91,8 @@ export function EscalationStepCall({
         className={styles.trigger}
         aria-label={
           isPlan
-            ? `${planned ? "Change" : "Record"} interim plan for ${patientName}`
+            ? // The visible words lead the name so voice users can say what they see (axe label-content-name-mismatch).
+              `${planned ? "Change" : "Record"} plan for ${patientName}, interim plan`
             : `Who to call for ${patientName}, Step ${step}`
         }
         data-testid={`ward-escalation-who-${movement.id}`}
