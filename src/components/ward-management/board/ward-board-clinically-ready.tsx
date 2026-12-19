@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 
-import { Button, DateField, Field, isoDateAsTyped, parseTypedDate } from "@/components/wf";
+import { Button, DateField, DayPresets, Field, isoDateAsTyped, parseTypedDate } from "@/components/wf";
 import {
   DEFAULT_DELAY_OWNER,
   DELAY_OWNER_LABELS,
@@ -13,6 +13,8 @@ import {
 } from "@/components/ward-management/ward-admissions";
 import {
   dayOf,
+  MINUTES_PER_DAY,
+  perthDayLabel,
   perthIsoDay,
   calendarDateOf,
   perthMidnight,
@@ -114,6 +116,11 @@ export function ClinicallyReadyControl({
       chaseBy !== null && chaseDay !== recordedChase && dayOf(chaseBy) < dayOf(now)
       ? "Choose today or a later day."
       : null;
+  // Item 194 (friction, Josh 18 Dec 2026): Today, Tomorrow and +2 days set the chase day in one tap.
+  // A day further out is still typed in the box below, which shows it, so no fourth button is added.
+  const today = dayOf(now);
+  const chaseOffset = chaseBy !== null ? dayOf(chaseBy) - today : null;
+  const offsetDay = (offset: number) => perthIsoDay(calendarDateOf((today + offset) * MINUTES_PER_DAY, dayZero));
   const since = day === "" ? null : dayInstant(day, dayZero);
   const notADay = typed.replace(/\D/gu, "").length >= 8 && parseTypedDate(typed) === null;
   const tooLate = since !== null && dayOf(since) > dayOf(now);
@@ -203,6 +210,16 @@ export function ClinicallyReadyControl({
       ) : null}
       {reason !== "" ? (
         <Field label="Chase by" hint="DD/MM/YYYY, optional" id="ward-board-ready-chase" error={chaseError}>
+          <DayPresets
+            label="Chase by"
+            value={chaseOffset}
+            onPick={(offset) => {
+              const iso = offsetDay(offset);
+              setChaseDay(iso);
+              setChaseTyped(isoDateAsTyped(iso));
+            }}
+            dayLabel={(offset) => perthDayLabel((today + offset) * MINUTES_PER_DAY, dayZero)}
+          />
           <DateField
             data-testid="ward-board-ready-chase"
             value={chaseDay}
