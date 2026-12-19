@@ -780,6 +780,20 @@
   container: ward-search / inline-size;
 }
 
+/* Item 101 (18 Dec 2026): the search box stays put on a wide bar. The title keeps a floor so the
+   box starts at the same left edge on every page (it drifted about 27px with the page name), and the
+   box keeps a floor so a ward page's wider title and tools can no longer squeeze it to a stub (D-258's
+   380px width stands above the floor). A long page name still ends in an ellipsis (`.place`). */
+@media (min-width: 80rem) {
+  .title {
+    min-width: 16rem;
+  }
+
+  .searchWrap {
+    min-width: 13rem;
+  }
+}
+
 /* Too narrow for the field, its "/" hint and a readable placeholder, the box ran under Activity
  * (visual desk, 21 Oct 2026). It folds to the magnifier instead, as a tablet's does. */
 @container ward-search (max-width: 9rem) {

@@ -1400,6 +1400,30 @@ export function WardHomeTab({
     phoneSheets && !bedArea && !walkingOnPhone && onOpenBoard ? (
       <WardPlaceOrMove variant="phone" waiting={boardWaitingCount} onOpen={onOpenBoard} />
     ) : null;
+  // Item 103 (Josh, 19 Dec 2026): beside the beds (not stacked, no grid or board) the checks card sits
+  // under the beds so the two columns end together; stacked, it comes first, folded.
+  const checksUnderBeds = !bedArea && bedView !== "grid" && !phoneSheets && !stackedLayout;
+  const deskChecksCard =
+    !phoneSheets && phoneHeroFoot ? (
+      <details
+        key={checksFolded ? "stacked" : "side"}
+        open={!checksFolded}
+        className={`${styles.phoneFigures} ${styles.deskChecks}`}
+        data-testid="ward-desk-checks"
+      >
+        <summary>
+          <span className={styles.phoneFiguresTitle}>Checks and ward details</span>
+          {(checksFolded ? checksSummary : phoneFiguresSummary) ? (
+            <span className={styles.phoneFiguresLine}>{checksFolded ? checksSummary : phoneFiguresSummary}</span>
+          ) : null}
+        </summary>
+        <div className={styles.phoneFiguresBody}>
+          <div className={styles.phoneFiguresFoot}>{phoneHeroFoot}</div>
+          {refreshMark}
+        </div>
+      </details>
+    ) : null;
+
   return (
     <div className={styles.homeWrap}>
       {/* Visual desk, 22 Oct 2026: an absence is silence, never "0 being made ready". */}
@@ -1442,6 +1466,7 @@ export function WardHomeTab({
         className={styles.homeTop}
         data-board={bedArea ? "true" : undefined}
         data-view={bedView === "grid" ? "grid" : undefined}
+        data-layout={checksUnderBeds ? "checks-under-beds" : undefined}
       >
         {bedArea ? <div className={styles.boardArea}>{bedArea}</div> : null}
         {/* Final look (26 Nov 2026): on a phone with Grid on, the grid above stands for every bed, so
@@ -1455,28 +1480,10 @@ export function WardHomeTab({
           </div>
         ) : null}
         {phoneBoardHint !== null && boardWaitingCount > 0 ? phoneBoardHint : null}
-        {/* UX review (D-270, pattern D; placement D-276): what left the hero. Beside the beds it sits
-            open above Coming and going; once the page is one column it comes first, folded, with its
-            counts on one line, so it is not a scroll below the whole bed grid. */}
-        {!phoneSheets && phoneHeroFoot ? (
-          <details
-            key={checksFolded ? "stacked" : "side"}
-            open={!checksFolded}
-            className={`${styles.phoneFigures} ${styles.deskChecks}`}
-            data-testid="ward-desk-checks"
-          >
-            <summary>
-              <span className={styles.phoneFiguresTitle}>Checks and ward details</span>
-              {(checksFolded ? checksSummary : phoneFiguresSummary) ? (
-                <span className={styles.phoneFiguresLine}>{checksFolded ? checksSummary : phoneFiguresSummary}</span>
-              ) : null}
-            </summary>
-            <div className={styles.phoneFiguresBody}>
-              <div className={styles.phoneFiguresFoot}>{phoneHeroFoot}</div>
-              {refreshMark}
-            </div>
-          </details>
-        ) : null}
+        {/* UX review (D-270, pattern D; placement D-276): what left the hero. Once the page is one
+            column it comes first, folded, with its counts on one line, so it is not a scroll below the
+            whole bed grid. Item 103 (19 Dec 2026): beside the beds it sits open under them instead. */}
+        {checksUnderBeds ? null : deskChecksCard}
         <Card
           hidden={bedArea || (phoneSheets && !walkingOnPhone && bedView === "grid") ? true : undefined}
           className={`${styles.areaBeds} ${styles.v6Card}`}
@@ -1681,6 +1688,8 @@ export function WardHomeTab({
             </ChipGroup>
           )}
         </Card>
+        {/* Item 103: beside the beds, the checks card sits under them. */}
+        {checksUnderBeds ? deskChecksCard : null}
         {/* V5-9 (D-436): on a phone the beds come first; Movements follows the round. */}
         {phoneSheets && !bedArea && !walkingOnPhone ? renderFlowCard() : null}
         {phoneBoardHint !== null && boardWaitingCount === 0 ? phoneBoardHint : null}

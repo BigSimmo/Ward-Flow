@@ -47,7 +47,7 @@ describe("Quick bar (Josh, 8 Nov 2026)", () => {
     expect(QUICK_BAR.coordinator.map((control) => control.label)).toEqual([
       "Check counts",
       "Find a bed",
-      "Call and contacts",
+      "On-call",
       "Handover",
     ]);
   });

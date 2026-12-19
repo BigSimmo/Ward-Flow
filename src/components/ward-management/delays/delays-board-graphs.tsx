@@ -34,6 +34,7 @@ import {
   bandCounts,
   catchmentName,
   hasFilters,
+  isOver8hInEd,
   rowTone,
   spreadX,
   type BoardFilters,
@@ -200,7 +201,8 @@ function Spread({
         }
         const rowsUsed = Math.max(1, ...placed.map((p) => p.y + 1));
         const height = rowsUsed * DOT + 26;
-        const over8 = lane.rows.filter((row) => row.waited >= OVER_8H).length;
+        // Item 76: over 8h counts only people still in an ED, as the hero and the tiles do.
+        const over8 = lane.rows.filter(isOver8hInEd).length;
         return (
           <div key={lane.id} className={styles.gLane}>
             {/* An empty lane is a label, not a filter that would empty the table. An already pressed
@@ -357,7 +359,7 @@ function Matrix({
             ...columns.map((column) => {
               const cell = inOrigin.filter(column.match);
               const n = cell.length;
-              const over8 = cell.filter((row) => row.waited >= OVER_8H).length;
+              const over8 = cell.filter(isOver8hInEd).length;
               const on = isOn(origin, column.id);
               return (
                 <button

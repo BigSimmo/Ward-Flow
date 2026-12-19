@@ -76,7 +76,6 @@ import {
   OVER_8H,
   OVER_24H,
   SILENT_MINUTES,
-  H24,
   H8,
   boardCatchments,
   boardRows,
@@ -86,12 +85,12 @@ import {
   isPinned,
   ownerTiles,
   runwayBins,
+  under8hInEd,
   waitingOrderLine,
   waitBand,
   waitTone,
   type BoardFilters,
   type BoardRow,
-  isOver24hInEd,
   isOver8hInEd,
 } from "./delays-board-model";
 import { replaceSearchParams, useLocationSearch } from "@/components/ward-management/ward-url-state";
@@ -408,7 +407,6 @@ export function DelaysBoard({
 
   // Audit 6 (Josh, 20 Oct 2026) and Audit 24-4 NA2-10 (24 Oct): both count people still in an ED, as the TV does.
   const over8 = rows.filter(isOver8hInEd).length;
-  const over24 = rows.filter(isOver24hInEd).length;
   // Overall review, 20 Oct 2026: the figures lead with the one "waiting" figure (`waitingInEds`, the
   // menu badge's figure too), then name whoever else is on this list ("8 in transit"), so they add
   // up to the list's own count.
@@ -1039,7 +1037,8 @@ export function DelaysBoard({
   );
   // Round 4 (`waiting-hero-bar.tsx`), now a hero chip (page tops, 9 Nov 2026): who passes 8h next,
   // and how many more within the hour. The chip opens that person's row.
-  const under8 = rows.filter((row) => row.waited < OVER_8H).sort((x, y) => y.waited - x.waited);
+  // BUGFIX (item 76): in ED only, so the chip names someone the figure will count.
+  const under8 = under8hInEd(rows);
   const next8 = under8[0];
   const next8Within = under8.filter((row) => OVER_8H - row.waited <= 60).length;
   // Plan item 2i (proposal): the hero's next step is the desk's own move. A coordinator's is "yours",
@@ -1115,8 +1114,7 @@ export function DelaysBoard({
       >
         <HeroTop
           testId="delays-top"
-          // Page tops (Josh, 9 Nov 2026): the waiting figure and who is not waiting, then the 8h
-          // and 24h counts, each of which filters the list.
+          // Page tops (Josh, 9 Nov 2026): the waiting figure, then the 8h count, which filters the list.
           figures={
             <HeroFigures
               label="Filter by the headline counts"
@@ -1127,10 +1125,14 @@ export function DelaysBoard({
                   label: "in ED",
                   testId: "delays-stat-waiting",
                 },
-                ...notWaitingParts(split).map((part) => {
-                  const space = part.indexOf(" ");
-                  return { id: part, value: part.slice(0, space), label: part.slice(space + 1) };
-                }),
+                // Item 76 (Josh, 19 Dec 2026): in transit and over 24h are counted once, on their group
+                // headings; anyone else not waiting (moving between wards) still shows here.
+                ...notWaitingParts(split)
+                  .filter((part) => !part.endsWith(" in transit"))
+                  .map((part) => {
+                    const space = part.indexOf(" ");
+                    return { id: part, value: part.slice(0, space), label: part.slice(space + 1) };
+                  }),
                 ...(isPhone
                   ? []
                   : [
@@ -1150,15 +1152,6 @@ export function DelaysBoard({
                         onClick: over8 > 0 || filters.threshold === 1 ? () => toggle("threshold", 1) : undefined,
                       },
                     ]),
-                {
-                  id: "over24",
-                  value: over24,
-                  // Audit two #9 (P2): "over 24h", as the other wait figures say it.
-                  label: `over ${H24}`,
-                  testId: "delays-stat-over24",
-                  linkTestId: "delays-stat-over24-filter",
-                  onClick: over24 > 0 || filters.threshold === 3 ? () => toggle("threshold", 3) : undefined,
-                },
               ]}
             />
           }
@@ -1306,8 +1299,6 @@ export function DelaysBoard({
             <WaitingOwnerTiles
               tiles={tiles}
               pressed={filters.owner}
-              isPhone={isPhone}
-              bannerOwner={ownCount > 0 ? ownOwner : undefined}
               onPress={(owner) =>
                 setFilters((current) => ({ ...current, owner: current.owner === owner ? null : owner, cause: null }))
               }

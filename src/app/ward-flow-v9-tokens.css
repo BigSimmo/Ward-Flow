@@ -130,21 +130,21 @@
 .night {
   --wf-brand-pillow: #8cbcf0;
   --wf-brand-bed: #e9eef3;
-  --wf-canvas: #0d141b;
-  --wf-surface: #141d26;
-  --wf-surface-2: #18232e;
-  --wf-track: #223040;
-  --wf-hover: #1b2733;
-  --wf-selected: #1f2e3c;
-  --wf-line: rgba(255, 255, 255, 0.07);
-  --wf-line-2: rgba(255, 255, 255, 0.13);
+  --wf-canvas: #080d12;
+  --wf-surface: #182430;
+  --wf-surface-2: #1d2a37;
+  --wf-track: #263646;
+  --wf-hover: #1f2d3a;
+  --wf-selected: #263a4d;
+  --wf-line: rgba(255, 255, 255, 0.1);
+  --wf-line-2: rgba(255, 255, 255, 0.17);
   --wf-line-3: rgba(255, 255, 255, 0.24);
   --wf-hl: rgba(255, 255, 255, 0.06);
   --wf-ink-1: #e9eef3;
   --wf-ink-2: #bcc8d4;
   --wf-ink-3: #93a4b5;
-  --wf-ink-off: #8c9bab; /* U49: 4.7:1 or better on every dark surface (was #8291a1: 4.2 on --wf-track, 4.3 on --wf-selected) */
-  --wf-line-ctl: #6e7d8d;
+  --wf-ink-off: #9aa9b9; /* U49: 4.7:1 or better on every dark surface (was #8291a1: 4.2 on --wf-track, 4.3 on --wf-selected) */
+  --wf-line-ctl: #7d8c9c; /* 3:1 or more on every dark surface, --wf-selected and --wf-overlay included (was #6e7d8d: 2.8) */
   --wf-accent: #8cbcf0;
   --wf-accent-strong: #8cbcf0;
   --wf-accent-tint: #1d3349;
@@ -153,25 +153,25 @@
   --wf-pri-1: #3a72a8;
   --wf-pri-2: #2c5c8c;
   --wf-pri-edge: #5a8fc4;
-  --wf-hero-1: #22374d;
-  --wf-hero-2: #1c2e41;
-  --wf-hero-edge: rgba(143, 176, 212, 0.1);
+  --wf-hero-1: #17283a;
+  --wf-hero-2: #101e2c;
+  --wf-hero-edge: rgba(143, 176, 212, 0.22);
   --wf-hero-ink-2: #c3d1de;
   --wf-hero-ink-3: #b0c3d6;
-  --wf-danger: #e27a68;
+  --wf-danger: #ea8a79; /* 4.5:1 or more on every dark surface (was #e27a68: 4.0 on --wf-selected) */
   --wf-danger-ink: #f2a495;
   --wf-warning: #d9a441;
   --wf-warning-ink: #f0cc85;
   --wf-success: #4cb383;
   --wf-success-ink: #8fd6b3;
-  --wf-info: #7fa3c8;
+  --wf-info: #86aad0; /* 4.5:1 or more on every dark surface (was #7fa3c8: 4.4 on --wf-selected) */
   --wf-info-ink: #b9cfe6;
-  --wf-neutral: #8fa0b1;
+  --wf-neutral: #9aabbc;
   --wf-data-1: #8fb0d4;
   --wf-data-2: #4f6d8c;
   --wf-data-3: #2a3a4b;
   --wf-data-ready: #4cb383;
-  --wf-data-closed: #5f7185; /* V4-5: 3:1 or more on the dark card */
+  --wf-data-closed: #71849a; /* V4-5: 3:1 or more on every dark surface (was #5f7185: 2.9 on --wf-surface-2) */
   --wf-glass: var(--wf-glass-pop);
   --wf-glass-thick: var(--wf-glass-sheet);
   --wf-glass-rim: linear-gradient(
@@ -193,21 +193,21 @@
   :root:not([data-theme="light"]) {
     --wf-brand-pillow: #8cbcf0;
     --wf-brand-bed: #e9eef3;
-    --wf-canvas: #0d141b;
-    --wf-surface: #141d26;
-    --wf-surface-2: #18232e;
-    --wf-track: #223040;
-    --wf-hover: #1b2733;
-    --wf-selected: #1f2e3c;
-    --wf-line: rgba(255, 255, 255, 0.07);
-    --wf-line-2: rgba(255, 255, 255, 0.13);
+    --wf-canvas: #080d12;
+    --wf-surface: #182430;
+    --wf-surface-2: #1d2a37;
+    --wf-track: #263646;
+    --wf-hover: #1f2d3a;
+    --wf-selected: #263a4d;
+    --wf-line: rgba(255, 255, 255, 0.1);
+    --wf-line-2: rgba(255, 255, 255, 0.17);
     --wf-line-3: rgba(255, 255, 255, 0.24);
     --wf-hl: rgba(255, 255, 255, 0.06);
     --wf-ink-1: #e9eef3;
     --wf-ink-2: #bcc8d4;
     --wf-ink-3: #93a4b5;
-    --wf-ink-off: #8c9bab;
-    --wf-line-ctl: #6e7d8d;
+    --wf-ink-off: #9aa9b9;
+    --wf-line-ctl: #7d8c9c; /* 3:1 or more on every dark surface, --wf-selected and --wf-overlay included (was #6e7d8d: 2.8) */
     --wf-accent: #8cbcf0;
     --wf-accent-strong: #8cbcf0;
     --wf-accent-tint: #1d3349;
@@ -216,25 +216,25 @@
     --wf-pri-1: #3a72a8;
     --wf-pri-2: #2c5c8c;
     --wf-pri-edge: #5a8fc4;
-    --wf-hero-1: #22374d;
-    --wf-hero-2: #1c2e41;
-    --wf-hero-edge: rgba(143, 176, 212, 0.1);
+    --wf-hero-1: #17283a;
+    --wf-hero-2: #101e2c;
+    --wf-hero-edge: rgba(143, 176, 212, 0.22);
     --wf-hero-ink-2: #c3d1de;
     --wf-hero-ink-3: #b0c3d6;
-    --wf-danger: #e27a68;
+    --wf-danger: #ea8a79; /* 4.5:1 or more on every dark surface (was #e27a68: 4.0 on --wf-selected) */
     --wf-danger-ink: #f2a495;
     --wf-warning: #d9a441;
     --wf-warning-ink: #f0cc85;
     --wf-success: #4cb383;
     --wf-success-ink: #8fd6b3;
-    --wf-info: #7fa3c8;
+    --wf-info: #86aad0; /* 4.5:1 or more on every dark surface (was #7fa3c8: 4.4 on --wf-selected) */
     --wf-info-ink: #b9cfe6;
-    --wf-neutral: #8fa0b1;
+    --wf-neutral: #9aabbc;
     --wf-data-1: #8fb0d4;
     --wf-data-2: #4f6d8c;
     --wf-data-3: #2a3a4b;
     --wf-data-ready: #4cb383;
-    --wf-data-closed: #5f7185; /* V4-5: 3:1 or more on the dark card */
+    --wf-data-closed: #71849a; /* V4-5: 3:1 or more on every dark surface (was #5f7185: 2.9 on --wf-surface-2) */
     --wf-glass: var(--wf-glass-pop);
     --wf-glass-thick: var(--wf-glass-sheet);
     --wf-glass-rim: linear-gradient(
@@ -503,17 +503,17 @@
    because the v6 night blocks set them directly. ---------- */
 :root[data-theme="dark"],
 .night {
-  --wf-raised: #1b2733;
-  --wf-overlay: #202d3a;
+  --wf-raised: #213040;
+  --wf-overlay: #293949;
   --wf-pri-1-hover: #3c74ab;
   --wf-pri-2-hover: #30639a;
   --wf-pri-1-press: #2f5f8f;
   --wf-pri-2-press: #27507a;
   --wf-accent-hover: #a6cbf3;
   --wf-accent-press: #76a9e0;
-  --wf-glass-bar: rgba(27, 39, 51, 0.78);
-  --wf-glass-pop: rgba(27, 39, 51, 0.82);
-  --wf-glass-sheet: rgb(32, 45, 58);
+  --wf-glass-bar: rgba(33, 48, 64, 0.78);
+  --wf-glass-pop: rgba(33, 48, 64, 0.82);
+  --wf-glass-sheet: rgb(41, 57, 73);
   --wf-glass-hl: rgba(255, 255, 255, 0.1);
   --wf-scrim-strong: rgba(0, 0, 0, 0.56);
   /* Deeper than the modal scrim at night so the lit control stands out. */
@@ -524,17 +524,17 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --wf-raised: #1b2733;
-    --wf-overlay: #202d3a;
+    --wf-raised: #213040;
+    --wf-overlay: #293949;
     --wf-pri-1-hover: #3c74ab;
     --wf-pri-2-hover: #30639a;
     --wf-pri-1-press: #2f5f8f;
     --wf-pri-2-press: #27507a;
     --wf-accent-hover: #a6cbf3;
     --wf-accent-press: #76a9e0;
-    --wf-glass-bar: rgba(27, 39, 51, 0.78);
-    --wf-glass-pop: rgba(27, 39, 51, 0.82);
-    --wf-glass-sheet: rgb(32, 45, 58);
+    --wf-glass-bar: rgba(33, 48, 64, 0.78);
+    --wf-glass-pop: rgba(33, 48, 64, 0.82);
+    --wf-glass-sheet: rgb(41, 57, 73);
     --wf-glass-hl: rgba(255, 255, 255, 0.1);
     --wf-scrim-strong: rgba(0, 0, 0, 0.56);
     --wf-scrim-tour: rgba(0, 0, 0, 0.68);

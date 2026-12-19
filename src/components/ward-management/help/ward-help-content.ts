@@ -1431,7 +1431,6 @@ const PAGE_SHORTCUTS: Record<ShortcutPage, readonly PageShortcut[]> = {
     { keys: "A", short: "Accept (at the chosen ward)" },
     { keys: "D", short: "Decline (choose a reason)" },
     { keys: "S", short: "Referral" },
-    { keys: "M", short: "Bed meeting agenda, at its referrals", notDesks: ["ed"] },
     { keys: "Esc", short: "Close the referral" },
   ],
   Handover: [

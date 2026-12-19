@@ -149,8 +149,11 @@ export function useWardBarTasks({
   // Q260 (pre-launch review T1, 2 Nov 2026): the bell and the Tasks dock show the Alerts heading's
   // figure, act now plus waiting. The accepted-referral rows are in the list above, so a running
   // countdown (not yet late) is the only row it leaves out, as the drawer's header does.
-  const tasksActiveCount = alertsNowFigures(tasksActiveItems, 0).outstanding;
-  return { tasksItems, tasksActiveItems, tasksActiveCount };
+  const tasksFigures = alertsNowFigures(tasksActiveItems, 0);
+  const tasksActiveCount = tasksFigures.outstanding;
+  // Item 85: the bell counts act now plus waiting; Home's Needs you is act now plus referrals. The bell's
+  // hover title says its split so the two numbers are never read as one.
+  return { tasksItems, tasksActiveItems, tasksActiveCount, tasksActNowCount: tasksFigures.actNow };
 }
 
 /**

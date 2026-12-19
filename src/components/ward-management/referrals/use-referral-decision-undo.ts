@@ -21,7 +21,7 @@ export function useReferralDecisionUndo(role: WardFlowRole, actingUnitId?: strin
     step.offer(
       {
         success: title,
-        ...(who ? { who } : {}),
+        who,
         undo: (at) => ({ type: "UNDO_REFERRAL_DECISION", role, now: at, referralId, actingUnitId }),
         undone: "Undone: Decision",
         // A refused decision is already said beside the control that raised it (the original

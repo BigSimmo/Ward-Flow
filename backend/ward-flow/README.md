@@ -86,7 +86,10 @@ these source contracts; they do not establish the deployed token, database or al
 - From migration 9, `GET` and `POST /v1/workspace/access/cover` list cover and let a
   coordinator, nurse in charge or ED clinician give cover of one ward or ED for one shift at most.
   An account with no role may hold one open `POST /v1/workspace/access/request`, and an access admin answers
-  it with `/access/decide`. Before 9 these routes answer 409 and say migration 9 is not applied.
+  it with `/access/decide`. `GET /v1/workspace/access/request` returns that open request, or with none
+  open the newest answer to the caller's own request (`answered`: role, place, decision and time, never
+  who answered), so the waiting screen can say approved or declined. Before 9 these routes answer 409
+  and say migration 9 is not applied.
 - Phone alerts: before 9 they stay with the bootstrap statewide coordinators. From 9 each device
   records the membership that turned it on, and alerts reach bed managers, nurses in charge, ED
   clinicians, transport officers and community teams for their own place, cover included.

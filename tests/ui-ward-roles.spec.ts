@@ -533,10 +533,15 @@ test.describe("@mockup Movements — transport panel", () => {
    * "Who is being carried" was removed on 18 Sept (aa139ece55); under the 25 Sept "current design
    * is the reference" ruling this re-points to where the same facts now render.
    */
+  // Item 77 (Josh, 19 Dec 2026): Transport now left the desk's side card; the phone keeps it as a
+  // sheet, so the legs are read there. Callers set a phone viewport and open the sheet first.
+  async function openPhoneTransport(page: Page) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: /^Transport now/u }).click();
+  }
   function transportLegRows(page: Page) {
     return (
       page
-        .getByRole("region", { name: "Transport right now" })
         .getByRole("region", { name: "Active transport legs" })
         // Movements M4 (3 Nov 2026): each leg row now has a Check in button beside it, so count the
         // rows by their own name ("Inspect …"), not every button in the feed.
@@ -577,6 +582,7 @@ test.describe("@mockup Movements — transport panel", () => {
     // scopes to) so a design-lock DOM test's "renders exactly twice" invariant stays true without
     // a second copy of the shared row primitive. `getByRole("listitem")` is semantic rather than
     // a CSS-module class, so it survives the next rename the way the primitive selector used to.
+    await openPhoneTransport(page);
     const rows = transportLegRows(page);
     await expect(rows.first()).toBeVisible();
     expect(await rows.count()).toBeGreaterThan(0);
@@ -632,28 +638,9 @@ test.describe("@mockup Movements — transport panel", () => {
     await expect(page.getByTestId("ward-movements-page")).toHaveCount(1, { timeout: 15_000 });
     await expect(page.getByTestId("ward-movements-page")).toBeVisible({ timeout: 15_000 });
 
-    // 13 legs as re-measured 17 Sept; the worked examples (off by default since A16-14) add none.
-    await expect(transportLegRows(page)).toHaveCount(13);
-    // The explicit absence now lives in "The day"'s own figures. Each is read from its own metric
-    // (`movements-day-metric`), anchored on the label, so the excluded count cannot be satisfied by
-    // the included one.
-    // Movements redesign (1 Nov 2026): Transport now's tiles read each count under its words (dt/dd);
-    // the hero's Open figure keeps its <strong>.
-    // Movements M4 (3 Nov 2026): each tile is a button with its figure first, then its words.
-    const tile = (label: RegExp) =>
-      page
-        .getByRole("region", { name: "Transport right now" })
-        .getByTestId("movements-day-metric")
-        .filter({ hasText: label })
-        .locator("span")
-        .first();
     // Page tops (Josh, 9 Nov 2026): the hero's figures put the number first (<b>), then its words.
     const dayMetric = (label: RegExp) =>
       page.getByTestId("movements-day-metric").filter({ hasText: label }).locator("b");
-    // Audit round 2, A4-18 (13 Oct 2026): "No transport leg" now counts only movements that need a
-    // vehicle (pulled, ready to move or moving) and have none, so 57 became 8. Re-derived from the
-    // seed with the screen's own `withoutTransport` filter, not adjusted by guesswork.
-    await expect(tile(/No transport leg$/)).toHaveText("8");
     // The default seed (worked examples off), counted with the screen's own `isOpen`.
     // FLOW-1 (D-420): the Open figure also counts accepted referrals whose bed is not yet pulled.
     const seed = seedWardFlowState();
@@ -662,6 +649,13 @@ test.describe("@mockup Movements — transport panel", () => {
       acceptedNotPulled(acceptedReferralsAwaitingPull(seed.referrals, seed.units, seed.movements)).length;
     // r10: the hero figure reads "Open, any origin", capitalised as a figure label.
     await expect(dayMetric(/open, any origin$/iu)).toHaveText(String(openInSeed));
+    // 13 legs as re-measured 17 Sept; the worked examples (off by default since A16-14) add none.
+    // Item 77: read on the phone's Transport now sheet, whose card states the explicit absence
+    // ("8 without"; audit round 2, A4-18: movements that need a vehicle and have none).
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByRole("button", { name: /^Transport now/u })).toContainText(/\b8 without/u);
+    await openPhoneTransport(page);
+    await expect(transportLegRows(page)).toHaveCount(13);
   });
 });
 
@@ -725,7 +719,8 @@ test.describe("@mockup Movements — operating structure in dark, forced-colours
       // That section is the region a coordinator actually reaches in every mode now, so this
       // checks it instead of a title that no longer exists on this screen.
       page.getByRole("region", { name: "Movement worklist" }),
-      page.getByRole("region", { name: "Transport right now" }),
+      // Item 77 (19 Dec 2026): the side card is Shape of the day alone.
+      page.getByRole("region", { name: "Shape of the day" }),
     ];
 
     for (const part of structure()) await expect(part).toBeVisible();

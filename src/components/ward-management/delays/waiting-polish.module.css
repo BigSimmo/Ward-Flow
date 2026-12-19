@@ -99,64 +99,7 @@ button.strip:disabled {
   font-weight: 700;
 }
 
-/* ---------- Whose move tiles (round 5) ---------- */
-.owners {
-  overflow: hidden;
-}
-/* Phone: the tiles stay direct children of the sliding chip row. */
-.ownContents {
-  display: contents;
-}
-.ownGrid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.own.own {
-  gap: 8px;
-}
-.own.own[aria-pressed="true"] {
-  box-shadow: none;
-}
-.ownTop.ownTop {
-  align-items: baseline;
-}
-/* Q279 (pre-launch check D1, 2 Nov 2026): narrow tiles (a portrait tablet's four columns) wrap. */
-.ownGrid > .own {
-  container-type: inline-size;
-}
-@container (max-width: 12rem) {
-  .ownTop.ownTop {
-    flex-wrap: wrap;
-  }
-  /* W2: on a narrow tile the pressed tint alone says it is the chosen group. */
-  .ownCta {
-    display: none;
-  }
-}
-.ownFacts.ownFacts {
-  flex-wrap: wrap;
-  gap: 2px 12px;
-  color: var(--wf-ink-2);
-  white-space: normal;
-}
-.ownFacts > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.ownKey {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px var(--wf-s-4);
-  margin: 0;
-  padding: 5px 16px;
-  border-top: 1px solid var(--wf-line);
-  background: var(--wf-surface-2);
-  color: var(--wf-ink-3);
-  font-size: var(--wf-fs-12);
-}
+/* ---------- Whose move chips (item 76, 19 Dec 2026): the bar's colour key at the row's end ---------- */
 .ownKeyBands {
   display: inline-flex;
   flex-wrap: wrap;
@@ -1114,104 +1057,6 @@ button.strip:disabled {
   flex-wrap: wrap;
 }
 
-/* ---------- Note 8, issue 1 (Josh, 8 Nov 2026): compact whose-move tiles ----------
-   One headline row (count, name, longest wait toned by its band), the bar, then one quiet line for
-   who has waited longest and one for the facts. No inset box, so each tile is about a third shorter. */
-.ownGrid > .own {
-  gap: 7px;
-  padding: 12px 16px 11px;
-  transition: background-color 120ms ease;
-}
-.ownTop.ownTop b:first-child {
-  font-size: var(--wf-fs-20);
-  line-height: 1.1;
-}
-.ownLongest.ownLongest {
-  margin-left: auto;
-  padding-left: 8px;
-  font-size: var(--wf-fs-13);
-  line-height: 1.1;
-  color: var(--wf-ink-1);
-  white-space: nowrap;
-}
-.ownLongest[data-band="2"] {
-  color: var(--wf-warning-ink);
-}
-/* D-24, restored by D-194 item 3 (review R5): past 24 hours is neutral here too, never act-now red. */
-.ownLongest[data-band="3"] {
-  color: var(--wf-ink-1);
-}
-.ownBar.ownBar {
-  height: 6px;
-}
-.ownFirst {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-  font-size: var(--wf-fs-12);
-}
-.ownFirstName {
-  /* Owner rule: names wrap in full, never "…". */
-  min-width: 0;
-  color: var(--wf-ink-1);
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-/* Perfection (26 Nov mock-up): on a laptop the tile has room for the longest word, so a surname is
-   never split mid-word ("Zelmswort / h,"); narrower tiles keep breaking anywhere. */
-@media (min-width: 1200px) {
-  .ownFirstName {
-    min-width: min-content;
-    overflow-wrap: break-word;
-  }
-}
-/* Perfection (26 Nov mock-up): a tablet's narrow tile put one letter per line ("Ze / l / m ...").
-   Below a laptop the longest wait sits beside "Longest" and the name takes the line under them. */
-@media (max-width: 1199px) {
-  .ownFirst {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas:
-      "label time"
-      "name name";
-    row-gap: 2px;
-  }
-  .ownFirstLabel {
-    grid-area: label;
-  }
-  .ownFirst .ownLongest {
-    grid-area: time;
-    justify-self: end;
-  }
-  .ownFirstName {
-    grid-area: name;
-    overflow-wrap: break-word;
-  }
-}
-.ownFirstLabel {
-  flex: none;
-  color: var(--wf-ink-3);
-}
-/* "Show" says the tile is a filter; "Showing" once it is the one chosen. */
-.ownCta {
-  padding: 2px 8px;
-  border-radius: var(--wf-r-pill);
-  color: var(--wf-accent-ink);
-  font-size: var(--wf-fs-12);
-  font-weight: 600;
-  opacity: 0;
-  transition: opacity 120ms ease;
-}
-.own:hover .ownCta,
-.own:focus-visible .ownCta,
-.own[aria-pressed="true"] .ownCta {
-  opacity: 1;
-}
-.own[aria-pressed="true"] .ownCta {
-  background: var(--wf-surface);
-}
-
 /* ---------- Diagnosed issues W3 (3 Nov 2026): Today's follow-up ---------- */
 /* Note 8, issue 3 (Josh, 8 Nov 2026): the three tabs are one slim segmented row (icon, name,
    count), the selected one lifted white on a grey track, so the people start higher up. */
@@ -1584,4 +1429,45 @@ button.strip:disabled {
     overflow: hidden;
     text-overflow: ellipsis;
   }
+}
+
+/* Item 76 (Josh, 19 Dec 2026, built from mock-up 76): the whose-move tiles as one chip row above the
+   list, each with its wait bar and a quiet "Longest" line. */
+.ownChips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wf-s-2) var(--wf-s-4);
+}
+.ownChipsLabel {
+  margin: 0;
+  color: var(--wf-ink-2);
+  font-size: var(--wf-fs-13);
+  font-weight: 600;
+}
+.ownChipText {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.ownChipTop {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wf-s-2);
+}
+/* D-194 item 3 (review R5): the longest wait is quiet ink, never act-now red, past 24 hours too. */
+.ownChipLongest {
+  color: var(--wf-ink-3);
+  font-size: var(--wf-fs-12);
+  font-weight: 500;
+}
+.ownChipBar.ownChipBar {
+  width: var(--wf-s-8);
+  height: 6px;
+}
+.ownChips > .ownKeyBands {
+  margin-inline-start: auto;
+  color: var(--wf-ink-3);
+  font-size: var(--wf-fs-12);
 }

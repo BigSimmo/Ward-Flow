@@ -8,7 +8,7 @@ Every emergency department, with the people there waiting for a mental health be
 
 1. Waiting in EDs. How many wait across the EDs, the long waits and those with no bed yet. Each figure highlights those people.
 2. Longest wait. The ED with the longest wait. Open goes to its board.
-3. Common jobs. Find a bed, Call and contacts, and Under a form or Accepted to highlight those people.
+3. Common jobs. Find a bed, On-call, and Under a form or Accepted to highlight those people.
 4. Views and services. Cards, Table or Lanes, and one health service's EDs.
 5. Filter and Sort. Filter by status, and Sort by longest wait or most waiting. Once a filter is on, a count says how many EDs show.
 6. Each ED. Every emergency department, with the people there waiting for a mental health bed.

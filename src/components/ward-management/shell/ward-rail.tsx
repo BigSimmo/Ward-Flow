@@ -1159,7 +1159,11 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
           </span>
         }
         headerClassName={styles.moreSheetHeader}
-        contentClassName={styles.moreSheet}
+        // Item 83 (D-258): where the open sidebar draws its shift card, the sheet's Board time and
+        // Handover card step aside (CSS, at desktop widths); tablet and phone keep them.
+        contentClassName={
+          shownOpen && showHandover ? `${styles.moreSheet} ${styles.moreSheetBesideCard}` : styles.moreSheet
+        }
         bodyClassName={styles.moreSheetBody}
         footerClassName={styles.moreSheetFoot}
         footer={

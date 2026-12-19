@@ -63,9 +63,7 @@ function firstAttentionTarget(): { button: HTMLElement; movementId: string } {
     (candidate) => candidate.id !== "arrived" && candidate.movements.length > 0,
   );
   expect(stage, "the real fixture must have an open stage with a journey").toBeDefined();
-  fireEvent.click(
-    within(screen.getByRole("group", { name: "Movement side view" })).getByRole("button", { name: "Shape of the day" }),
-  );
+  // Item 77 (19 Dec 2026): Shape of the day has the side card to itself, with no view toggle.
   const heat = screen.getByRole("tabpanel", { name: "Where they wait" });
   return { button: within(heat).getByRole("button", { name: stage!.label }), movementId: stage!.movements[0].id };
 }

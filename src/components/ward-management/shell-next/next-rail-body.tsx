@@ -397,20 +397,29 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
   // H2: with the services ranked above it, the foot line carries Metro as a whole and the ready beds.
   const metroShown = capacityRows.some((row) => row.key === "metro" || row.key === "own");
   const readyScope = readyScopeWord(deskAccess, capacityRows.find((row) => row.key === "own")?.name);
-  const readyLine = (
-    <RailReadyLine
-      metro={metroShown ? null : bedAlerts.metroOccupancyPercent}
-      ready={readyWords.known ? readyBeds : null}
-      scope={readyScope}
-    />
-  );
+  // Item 74 (18 Dec 2026): the coordinator's rail says the network ready count once, on the Capacity
+  // row's badge, so the card drops its own copy. Other desks keep the line (it is their only network figure).
+  const readyOnBadge = role === "coordinator" && readyScope === NETWORK_SCOPE_WORD && canOpen(WARD_CAPACITY_HREF);
+  const metroForLine = metroShown ? null : bedAlerts.metroOccupancyPercent;
+  const readyLine =
+    readyOnBadge && metroForLine === null ? null : (
+      <RailReadyLine
+        metro={metroForLine}
+        ready={readyWords.known ? readyBeds : null}
+        scope={readyScope}
+        hideReady={readyOnBadge}
+      />
+    );
+  const readySpoken = readyOnBadge
+    ? ""
+    : `, ${readyScopeShown(readyScope)} ${readyWords.known ? `${readyBeds} ready` : "bed count unknown"}`;
   const metroSpoken =
     metroShown || bedAlerts.metroOccupancyPercent === null
       ? ""
       : `, Metro wards ${formatOccupancyPercent(bedAlerts.metroOccupancyPercent)}`;
   // CB-3 (axe 4.14 label-content-name-mismatch): the name reads the card's visible words in order
   // first ("East Metro 87%, North Metro 86%, ..."), then which places are over the line.
-  const capacityCardLabel = `Beds nearly full: ${overLine.label}. ${capacityRowsLabel}${metroSpoken}, ${readyScopeShown(readyScope)} ${readyWords.known ? `${readyBeds} ready` : "bed count unknown"}, ${cardScopeNote(capacityRows, deskAccess, service)}.${capacityRowsOver(capacityRows)}`;
+  const capacityCardLabel = `Beds nearly full: ${overLine.label}. ${capacityRowsLabel}${metroSpoken}${readySpoken}, ${cardScopeNote(capacityRows, deskAccess, service)}.${capacityRowsOver(capacityRows)}`;
   const handoverText = shiftProgress.handoverDue ? null : durMinutes(shiftProgress.remainingMinutes);
   // Feature 15 (9 Nov 2026): within 30 minutes of handover the open rail's card offers the Shift digest.
   const digestSoon = !shiftProgress.handoverDue && shiftProgress.remainingMinutes <= 30;
@@ -650,7 +659,14 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
     const Icon = entry.icon;
     const active = isActiveRailEntry(pathname, entry);
     const count = counts[entry.id as keyof typeof counts];
-    const label = count ? `${wardNavCountLabel(entry.label, count)}, ${countNote}` : entry.label;
+    // Item 74: where the Capacity badge reads "23 ready", the name keeps those words together so the
+    // visible text stays inside it (axe label-content-name-mismatch).
+    const readyBadge = readyOnBadge && entry.id === "capacity" && count !== undefined && count.unknown !== true;
+    const label = count
+      ? readyBadge
+        ? `${entry.label}, ${count.value} ready beds now, ${countNote}`
+        : `${wardNavCountLabel(entry.label, count)}, ${countNote}`
+      : entry.label;
     const compactLabel = COMPACT_LABELS[entry.id] ?? entry.label;
     const abbreviated = compactLabel !== entry.label;
     const showClosedRailCard = !options.sheet && !shownOpen && isClosedRailCardViewport;
@@ -663,7 +679,6 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
         href={entry.href}
         className={styles.railLink}
         data-active={active ? "true" : undefined}
-        data-two-line={count ? "true" : undefined}
         aria-current={active ? "page" : undefined}
         aria-label={label}
         title={showClosedRailCard ? undefined : count ? countTitle(entry.label, count, countNote) : entry.label}
@@ -690,10 +705,25 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
               <span className={styles.tag} data-tone={count.urgent ? "warning" : undefined}>
                 {count.urgent ? <Dot tone="warning" className={styles.tagDot} /> : null}
                 {count.value}
+                {/* Item 74: the one "ready" word the coordinator's rail keeps, where the card's copy was. */}
+                {readyBadge ? (
+                  <>
+                    {" "}
+                    <span className={railParts.tagWord}>ready</span>
+                  </>
+                ) : null}
               </span>
             ) : null}
-          </span>{" "}
-          {count ? <small className={styles.railState}>{count.noun}</small> : null}
+            {/* Review fix (item 106): the count's noun stays visible, small and muted on the count's own
+                line, so rows keep one height; it truncates rather than wrapping. Capacity on the
+                coordinator's rail already says "ready" on its badge. */}
+            {count && !(readyOnBadge && entry.id === "capacity") ? (
+              <>
+                {" "}
+                <small className={`${styles.railState} ${railParts.railNoun}`}>{count.noun}</small>
+              </>
+            ) : null}
+          </span>
         </span>
         {options.sheet ? <ChevronRight aria-hidden="true" className={styles.sheetChevron} /> : null}
       </Link>
@@ -941,7 +971,12 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
             {/* The name is screen-reader text, not an aria-label, so it never disagrees with the visible card. */}
             <SrOnly>{capacityCardLabel}</SrOnly>
             <span className={railParts.capacityHead} aria-hidden="true">
-              <span className={styles.alertsEyebrow}>Beds nearly full</span>{" "}
+              <span className={styles.alertsEyebrow}>
+                Beds nearly full
+                {/* Item 99: with no place at or over the line the chip is hidden (D-438), so on the folded
+                    pill the title and arrow stood alone. One quiet word says there is none. */}
+                {overLine.over === 0 ? <span className={railParts.capacityNone}> · none</span> : null}
+              </span>{" "}
               <span className={styles.alertsChip} data-alert={overLine.over > 0 ? "true" : undefined}>
                 {overLine.over > 0 ? <Dot tone="warning" /> : null}
                 {overLine.label}
@@ -962,9 +997,11 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
                 </span>
               ))}
             </span>{" "}
-            <span className={`${railParts.capacityReady} ${styles.capacityFold}`} aria-hidden="true">
-              {readyLine}
-            </span>
+            {readyLine ? (
+              <span className={`${railParts.capacityReady} ${styles.capacityFold}`} aria-hidden="true">
+                {readyLine}
+              </span>
+            ) : null}
           </button>
 
           {alertsOpen ? (
@@ -1362,7 +1399,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
                 </span>
               </span>
               {renderBedAlertRows()}
-              <span className={railParts.capacityReady}>{readyLine}</span>
+              {readyLine ? <span className={railParts.capacityReady}>{readyLine}</span> : null}
             </Link>
           ) : (
             <div className={sheetAlertsClass}>
@@ -1374,7 +1411,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
                 </span>
               </span>
               {renderBedAlertRows()}
-              <span className={railParts.capacityReady}>{readyLine}</span>
+              {readyLine ? <span className={railParts.capacityReady}>{readyLine}</span> : null}
             </div>
           )
         ) : null}

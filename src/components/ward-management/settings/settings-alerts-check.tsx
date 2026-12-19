@@ -18,7 +18,15 @@ import { Button, Card, CardHead, SrOnly, StatusGlyph, Switch, buttonClass } from
 
 import styles from "@/components/ward-management/settings/settings.module.css";
 import rx from "./settings-layout.module.css";
+import { useAccessShellRole } from "@/components/ward-management/shell/ward-access-store";
+import {
+  deskSeesStaffRequests,
+  quietHoursText,
+  useAlertPreferences,
+} from "@/components/ward-management/shell/ward-alert-preferences";
+import { WARD_SHELL_ROLE, wardTasksAreActionableForRole } from "@/components/ward-management/ward-chrome-role";
 import { SettingRow } from "./settings-rows";
+import { SettingsFold } from "./settings-fold";
 import { SettingsAlertChoices } from "./settings-alert-choices";
 import { lastPushLine, readLastPushAt } from "./settings-last-push";
 
@@ -60,8 +68,11 @@ export function SettingsAlertsPane({
     };
   }, []);
 
+  const role = useAccessShellRole(WARD_SHELL_ROLE);
+  const [preferences] = useAlertPreferences(role);
   const browserOn = notifications && permission === "granted";
   const phoneRow = phonePushRow(phonePush);
+  const alertsOn = browserOn || phoneRow.checked;
   const ready = [browserOn, phoneRow.checked, buzz, installed].filter(Boolean).length;
   // One next step: the first thing that would reach the person and is not on.
   const next = !browserOn
@@ -88,6 +99,31 @@ export function SettingsAlertsPane({
     showToast(shown ? "Test alert shown here and in the browser." : "Test alert shown here. Nothing needs doing.");
   };
 
+  // The closed row says what is inside, with today's choices, so nothing reads as hidden.
+  const alertOptionsSummary = [
+    wardTasksAreActionableForRole(role) ? `Due soon ${preferences.dueSoon ? "on" : "off"}` : null,
+    deskSeesStaffRequests(role) ? `Staff requests ${preferences.staffRequests ? "on" : "off"}` : null,
+    wardTasksAreActionableForRole(role) || deskSeesStaffRequests(role)
+      ? `Quiet hours ${preferences.quiet.on ? quietHoursText(preferences.quiet) : "off"}`
+      : null,
+    `Buzz ${buzz ? "on" : "off"}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const alertOptions = (
+    <>
+      <SettingsAlertChoices />
+      <SettingRow setting="buzz" title="Buzz sound" sub="Chime on an urgent buzz" testId="setting-buzz-alert-row">
+        <button type="button" className={buttonClass({ variant: "sec", className: styles.pill })} onClick={onTestBuzz}>
+          <Play size={14} aria-hidden="true" />
+          Test
+        </button>
+        <Switch checked={buzz} onCheckedChange={onBuzzChange} label={<SrOnly>Buzz sound</SrOnly>} />
+      </SettingRow>
+    </>
+  );
+
   return (
     <>
       <Card aria-labelledby="alerts-title">
@@ -98,19 +134,15 @@ export function SettingsAlertsPane({
           phonePush={phonePush}
           onChange={onAlertsChange}
         />
-        <SettingsAlertChoices />
+        {/* Item 86: the options show once alerts are on; until then they sit closed under one row. */}
+        {alertsOn ? (
+          alertOptions
+        ) : (
+          <SettingsFold title="Alert options" sub={alertOptionsSummary} testId="setting-alert-options-fold">
+            {alertOptions}
+          </SettingsFold>
+        )}
         <SettingsInstallHint />
-        <SettingRow setting="buzz" title="Buzz sound" sub="Chime on an urgent buzz" testId="setting-buzz-alert-row">
-          <button
-            type="button"
-            className={buttonClass({ variant: "sec", className: styles.pill })}
-            onClick={onTestBuzz}
-          >
-            <Play size={14} aria-hidden="true" />
-            Test
-          </button>
-          <Switch checked={buzz} onCheckedChange={onBuzzChange} label={<SrOnly>Buzz sound</SrOnly>} />
-        </SettingRow>
       </Card>
       <Card aria-labelledby="alerts-check-title" data-setting="alerts-check" data-testid="ward-settings-alerts-check">
         <CardHead

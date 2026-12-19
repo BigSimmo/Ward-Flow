@@ -108,6 +108,10 @@ export const UNDO_STEP_ACTIONS = {
     "WITHDRAW_REFERRAL",
     // Bug-hunt card 4 (7 Dec 2026): "Escalate to State bed desk" comes back from its toast.
     "RECORD_ESCALATION",
+    // Item 94 (D-471, signed off by Josh 19 Dec 2026): "Record outcome" keeps its second question and
+    // comes back the same exact-or-nothing way as "Withdraw referral". The usual "changed since" rule
+    // refuses it once the journey, the pulled bed, a ward's request or the transport job has moved on.
+    "RECORD_ED_OUTCOME",
   ],
   UNDO_TRANSPORT_STEP: ["TRANSPORT_ACCEPTED", "TRANSPORT_EN_ROUTE", "PATIENT_COLLECTED", "PATIENT_ARRIVED"],
   // Audit A1-12 / A4-24 (13 Oct 2026): "Has left" is reversible from its toast, like Move bed.
@@ -130,9 +134,10 @@ export const UNDO_STEP_ACTIONS = {
     "SET_DISCHARGE_BARRIER",
     "UPDATE_EXPECTED_DISCHARGE",
     "RECORD_RESTRICTIVE_PRACTICE_START",
-    // Friction item 180 (Josh, 18 Dec 2026): a weekend discharge "Mark reviewed" tick comes back from
-    // its toast, filed against its own stay. The tick and its history stay: the Undo restores the stay.
+    // Item 93 (18 Dec 2026, D-421 pattern): the weekend discharge "Reviewed" tick and a long stay's
+    // "Escalated to" come back from their toast too, each filed against its own stay.
     "MARK_WEEKEND_DISCHARGE_REVIEWED",
+    "MARK_STAY_ESCALATED",
   ],
   UNDO_RELEASE_STEP: [
     "RELEASE_PULL",
@@ -145,6 +150,10 @@ export const UNDO_STEP_ACTIONS = {
     "CANCEL_PLANNED_ADMISSION",
     // M37 (D-129, 10 Nov 2026): a discharge signed off from Ward Decisions, filed against its bed release.
     "CONFIRM_BED_RELEASE",
+    // Item 93 (18 Dec 2026, the D-421 pattern): a planned arrival recorded by mistake comes back,
+    // filed against its booking. The usual "changed since" rule refuses it once the ward, the new
+    // stay or the booking has changed (another arrival or pull on that ward, a bed move, a date).
+    "CONVERT_PLANNED_ADMISSION",
   ],
   UNDO_PATIENT_RECORD: ["RECORD_COMMUNITY_TREATMENT_ORDER", "END_COMMUNITY_TREATMENT_ORDER", "ARCHIVE_PATIENT"],
 } as const;
@@ -167,6 +176,7 @@ export const STAY_STEP_KIND: Readonly<Record<string, string>> = {
   UPDATE_EXPECTED_DISCHARGE: "discharge-date",
   RECORD_RESTRICTIVE_PRACTICE_START: "seclusion-start",
   MARK_WEEKEND_DISCHARGE_REVIEWED: "weekend-review",
+  MARK_STAY_ESCALATED: "stay-escalation",
 };
 const STAY_STEP_KINDS: readonly string[] = [...new Set(Object.values(STAY_STEP_KIND))];
 /** Steps filed against the patient record they change; see `stepUndoSubjectId` (archived D-14 allowlisted). */
@@ -214,7 +224,7 @@ export function undoStepSubjectId(event: object): string {
   )
     return `release:${fields.releaseId}`;
   if (
-    (type === "CANCEL_PLANNED_ADMISSION" || type === "UNDO_RELEASE_STEP") &&
+    (type === "CANCEL_PLANNED_ADMISSION" || type === "CONVERT_PLANNED_ADMISSION" || type === "UNDO_RELEASE_STEP") &&
     typeof fields.plannedAdmissionId === "string" &&
     fields.plannedAdmissionId.length > 0
   )
@@ -439,6 +449,28 @@ function appendedRowsAt(list: readonly unknown[], change: { start: number; rows:
   for (let at = Math.min(change.start, list.length - change.rows.length); at >= 0; at -= 1)
     if (holdsRows(at)) return at;
   return -1;
+}
+
+/**
+ * Review fix (18 Dec 2026, item 93): whether a stay the step created is still named by a record the
+ * step did not make once it is taken back, such as a carer callback, a support notification or a
+ * handed-over chase filed against the new stay in another slice. Undoing would leave those records
+ * pointing at no stay, so the caller refuses. Notices are left out: the step's own read notices stay
+ * as "Withdrawn" lines by design. Undo records and the audit trail are history, not live records.
+ */
+export function createdStayStillNamed(undone: object, record: StepUndo): boolean {
+  const created = record.changes.flatMap((change) =>
+    change.slice === "admissions" && change.mode === "id" && change.before === null && change.after !== null
+      ? [change.id]
+      : [],
+  );
+  if (created.length === 0) return false;
+  const world = undone as Record<string, unknown>;
+  const text = Object.keys(world)
+    .filter((slice) => !STEP_UNDO_IGNORED_KEYS.has(slice) && slice !== "notices")
+    .map((slice) => JSON.stringify(world[slice] ?? null))
+    .join("\n");
+  return created.some((id) => text.includes(JSON.stringify(id)));
 }
 
 /** Rule 2 for a step: whether any record it changed reads differently now. */

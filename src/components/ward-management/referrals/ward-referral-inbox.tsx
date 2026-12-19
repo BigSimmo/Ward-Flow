@@ -108,6 +108,7 @@ export function WardReferralInbox({ unitId, embedded = false }: { unitId: string
   const answered = entries.filter((entry) => !isWaiting(entry));
   const renderEntry = (entry: (typeof entries)[number]) => {
     const patient = resolvePatientIdentity({ patientId: entry.patientId });
+    const who = referralInboxName(entry, patient.displayName);
     const live = entry.state === "queued" && entry.withdrawnAt === undefined;
     const coordinatorAccepts = wardTransferNeedsCoordinator(entry, unitId, units);
     // The inbox entry is ward-scoped and carries no earlier coordinator placement record, so a
@@ -218,7 +219,7 @@ export function WardReferralInbox({ unitId, embedded = false }: { unitId: string
                 setLocalNote(null);
                 answer(
                   entry.id,
-                  `Accepted ${patient.displayName}`,
+                  "Referral accepted",
                   {
                     type: "ACCEPT_REFERRAL",
                     ...decisionBase,
@@ -227,7 +228,7 @@ export function WardReferralInbox({ unitId, embedded = false }: { unitId: string
                       ? { genderPlacementReason: genderReason, genderPlacementChecked: true as const }
                       : {}),
                   },
-                  patient.displayName,
+                  who,
                 );
               }}
             >
@@ -254,13 +255,18 @@ export function WardReferralInbox({ unitId, embedded = false }: { unitId: string
               aria-disabled={save.pending ? "true" : undefined}
               onClick={() => {
                 if (save.pending) return;
-                answer(entry.id, "Referral put on the waiting list", {
-                  type: "DECLINE_REFERRAL",
-                  ...decisionBase,
-                  referralId: entry.id,
-                  reason: "no_suitable_bed",
-                  waitlist: true,
-                });
+                answer(
+                  entry.id,
+                  "Referral put on the waiting list",
+                  {
+                    type: "DECLINE_REFERRAL",
+                    ...decisionBase,
+                    referralId: entry.id,
+                    reason: "no_suitable_bed",
+                    waitlist: true,
+                  },
+                  who,
+                );
               }}
             >
               Waiting list
@@ -293,12 +299,17 @@ export function WardReferralInbox({ unitId, embedded = false }: { unitId: string
                       const reason = reasons[entry.id];
                       if (!reason || save.pending) return;
                       // F-109 (A14-18): this ward declined; the referral's other destinations may still be waiting.
-                      answer(entry.id, `${unitName} declined`, {
-                        type: "DECLINE_REFERRAL",
-                        ...decisionBase,
-                        referralId: entry.id,
-                        reason,
-                      });
+                      answer(
+                        entry.id,
+                        `${unitName} declined`,
+                        {
+                          type: "DECLINE_REFERRAL",
+                          ...decisionBase,
+                          referralId: entry.id,
+                          reason,
+                        },
+                        who,
+                      );
                     }}
                   >
                     Decline referral

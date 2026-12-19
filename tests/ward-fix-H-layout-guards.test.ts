@@ -89,7 +89,7 @@ describe("A5-01 the left-hand menu fits a laptop-height window", () => {
   it("under 850px tall the Beds nearly full card folds to its pill", () => {
     const fold = mediaBlock(css, "screen and (min-width: 62.5625rem) and (max-height: 53.0625rem)");
     expect(fold).toMatch(
-      /\.rail\[data-rail="open"\] \.capacityPulseStrip \.capacityFold,\s*\.rail\[data-rail="open"\] \.capacityPulseStrip \.alertsEyebrow\s*\{\s*display:\s*none;/u,
+      /\.rail\[data-rail="open"\] \.capacityPulseStrip \.capacityFold,\s*\.rail\[data-rail="open"\] \.capacityPulseStrip \.alertsEyebrow:has\(\+ \.alertsChip\[data-alert\]\)\s*\{\s*display:\s*none;/u,
     );
     // Both the place rows and the ready line carry the fold class.
     expect(tsx.match(/\$\{styles\.capacityFold\}/gu)?.length).toBe(2);

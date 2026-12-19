@@ -9,6 +9,7 @@ import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { CalendarPlus, Ellipsis } from "lucide-react";
 
 import { useUndoableStep } from "../use-undoable-step";
+import { plannedArrivalUndoStep } from "./planned-arrival-undo";
 import {
   Button,
   buttonClass,
@@ -476,9 +477,10 @@ export function PlannedAdmissionsPanel({
   }
 
   function recordArrival(planned: PlannedAdmission, overrideReason?: OverrideReason) {
+    let completion: ReturnType<typeof dispatch> | undefined;
     save.submit(
       () =>
-        dispatch({
+        (completion = dispatch({
           type: "CONVERT_PLANNED_ADMISSION",
           role,
           ...wardActor(planned.unitId),
@@ -486,8 +488,12 @@ export function PlannedAdmissionsPanel({
           plannedAdmissionId: planned.id,
           unitId: planned.unitId,
           overrideReason,
-        }),
-      () => setRefusal(null),
+        })),
+      () => {
+        setRefusal(null);
+        // Item 93 (18 Dec 2026, the D-421 pattern): an arrival recorded by mistake comes back.
+        offerUndo(plannedArrivalUndoStep(planned, role, whoText(planned)), { completion });
+      },
     );
   }
 

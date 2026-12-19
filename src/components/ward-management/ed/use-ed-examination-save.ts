@@ -5,6 +5,7 @@ import type { WardFlowContextValue } from "../ward-flow-provider";
 import { useOptionalWardFlowSelect } from "../ward-flow-provider";
 import type { WardCommandOutcome } from "../ward-shared-client";
 import type { useUndoableStep } from "../use-undoable-step";
+import { usePatientOf } from "../ward-patient-name";
 import { useWardSharedSave } from "../shell/ward-shared-save-context";
 import { useWardCommandCompletion, wardCommandFailure, wardCommandKey } from "../ward/use-ward-command-completion";
 import type { EdStepEvent } from "./ed-screen-model";
@@ -52,6 +53,7 @@ export function useEdExaminationSave({
   offerStep: ReturnType<typeof useUndoableStep>["offer"];
 }) {
   const world = useOptionalWardFlowSelect("worldGeneration")?.worldGeneration;
+  const patientOf = usePatientOf();
   const shared = useWardSharedSave();
   const [pendingFor, setPendingFor] = useState<string>();
   const [message, setMessage] = useState<string>();
@@ -197,6 +199,7 @@ export function useEdExaminationSave({
         offerStep(
           {
             success: "Examination recorded",
+            who: patientOf({ movementId }).formalName,
             undo: (at) => ({ type: "UNDO_ED_STEP", role: "ed", now: at, movementId }),
             undone: "Undone: Back as it was",
           },

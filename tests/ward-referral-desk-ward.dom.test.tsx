@@ -99,8 +99,8 @@ describe("Referrals as the nurse in charge", () => {
     renderBoardAs("coordinator");
     expect(within(hero()).getByText(/\d+ to decide/)).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Highlight referrals" })).toBeInTheDocument();
-    // Page tops (Josh, 9 Nov 2026): the bed meeting agenda is the slate's first quick chip.
-    expect(within(hero()).getByTestId("ward-referral-meeting")).toBeInTheDocument();
+    // Item 82: no Bed meeting chip on Referrals; item 79: a short list shows no highlight chips.
+    expect(within(hero()).queryByTestId("ward-referral-meeting")).not.toBeInTheDocument();
     expect(screen.queryByTestId("ward-referral-board-own-ward-empty")).not.toBeInTheDocument();
   });
 
@@ -136,7 +136,8 @@ describe("Referrals as the nurse in charge", () => {
     // D-285 (Josh, 29 Nov 2026): a bed offered straight to the ward is a row in its Queue tab, so the
     // tab counts it as the title and the rail do. No key hint row sits under the desk's list.
     renderBoardAs("ward", [TO_WARD]);
-    expect(screen.getByRole("tab", { name: /^Queue\D*1/ })).toBeInTheDocument();
+    // Item 79: the count is in the title and the rail badge; the tab no longer repeats it.
+    expect(screen.getByRole("tab", { name: /^Queue$/ })).toBeInTheDocument();
     expect(within(hero()).getByText(`1 for ${WARD.name} to answer`)).toBeInTheDocument();
     expect(within(hero()).queryByText(/^Referrals · /)).not.toBeInTheDocument();
     expect(document.querySelector("[data-kbd-hint]")).toBeNull();

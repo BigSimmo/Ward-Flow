@@ -84,7 +84,8 @@ describe("Referrals, ED desk", () => {
     expect(screen.queryByTestId("ward-referral-next-overdue")).toBeNull();
     expect(screen.queryAllByTestId(/^ward-referral-highlight-/)).toEqual([]);
     // D-285: one set. The Open tab counts the rows it lists; no empty queue list sits under them.
-    expect(screen.getByRole("tab", { name: new RegExp(`^Open\\D*${peelOpen.length}`) })).toBeTruthy();
+    // Item 79: the count shows in the title and the rail badge, not on the tab.
+    expect(screen.getByRole("tab", { name: /^Open$/ })).toBeTruthy();
     expect(screen.queryByText("No referrals queued.")).toBeNull();
     expect(document.querySelector("[data-kbd-hint]")).toBeNull();
 
@@ -140,7 +141,7 @@ describe("Referrals, coordinator desk is unchanged by the ED branches", () => {
   it("keeps its Queue tab and the key hint row under the queue (D-285 changes the desks only)", () => {
     desk.role = "coordinator";
     renderBoard(oneQueued);
-    expect(screen.getByRole("tab", { name: /^To decide\D*1/ })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^To decide$/ })).toBeTruthy();
     expect(document.querySelector("[data-kbd-hint]")).not.toBeNull();
   });
 
@@ -151,14 +152,10 @@ describe("Referrals, coordinator desk is unchanged by the ED branches", () => {
     expect(within(hero).getByText("Referrals")).toBeTruthy();
     expect(within(hero).getByText("1 to decide")).toBeTruthy();
     expect(screen.queryByTestId("ward-referral-ed-raised")).toBeNull();
-    // Page tops (Josh, 9 Nov 2026): the bed meeting agenda is the slate's first quick chip, a link.
-    expect(within(hero).getByRole("link", { name: /Bed meeting/ })).toHaveAttribute(
-      "href",
-      "/bedchart/bed-meeting/agenda#agenda-referrals",
-    );
-    // R5 fold (Josh, 3 Nov 2026): M still opens the agenda at its referrals.
+    // Item 82: one way in to the bed meeting. Referrals has no Bed meeting chip and no M key.
+    expect(within(hero).queryByRole("link", { name: /Bed meeting/ })).toBeNull();
     push.mockClear();
     fireEvent.keyDown(window, { key: "m" });
-    expect(push).toHaveBeenCalledWith("/bedchart/bed-meeting/agenda#agenda-referrals");
+    expect(push).not.toHaveBeenCalled();
   });
 });

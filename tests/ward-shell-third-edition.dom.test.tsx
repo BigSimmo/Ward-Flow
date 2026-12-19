@@ -192,6 +192,23 @@ describe("assertion 1 — owner-selected rail destinations", () => {
     expect(destinations).toContain("/bedchart/on-call");
   });
 
+  it("keeps each count's noun visible on the count's own line, inside the row's name (item 106 review)", () => {
+    renderShell();
+    const menu = screen.getByTestId("ward-rail-role-menu");
+    const counted = within(menu)
+      .getAllByTestId("ward-rail-link")
+      .filter((link) => link.querySelector("small"));
+    expect(counted.length).toBeGreaterThan(0);
+    const words = (text: string) => text.replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    for (const link of counted) {
+      const noun = link.querySelector("small")!;
+      // On the title line beside the count, not a second line under it.
+      expect(noun.parentElement?.querySelector("[class*='tag']")).not.toBeNull();
+      expect(noun.textContent?.trim()).not.toBe("");
+      expect(words(link.getAttribute("aria-label") ?? "")).toContain(words(link.textContent ?? ""));
+    }
+  });
+
   it("leaves the bed meeting TV view off the rail while its feature flag is off", async () => {
     act(() => setWardFeatureFlagOnDevice("bed-meeting-tv", false));
     try {

@@ -9,7 +9,7 @@
  * (ward, ED, community, site bed manager) take the same structure through `ReferralDeskTop` (D-285).
  */
 import type { ReactNode } from "react";
-import { ChevronRight, ListOrdered } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
 import {
   FolderTabs,
@@ -25,15 +25,12 @@ import {
   type HeroChipItem,
   type HeroFigureItem,
 } from "@/components/wf";
-import { BED_MEETING_REFERRALS_HREF } from "@/components/ward-management/bed-meeting/bed-meeting-actions";
 import { OVERDUE_AFTER_MINUTES_BY_TIER } from "@/components/ward-management/ward-operational-defaults";
 import { durMinutes } from "@/components/wf";
 
 import type { BedsReadySummary } from "./referral-board-parts";
 import pageTop from "../page-top-hero.module.css";
 import top from "./referral-board-top.module.css";
-
-const CHIP_ICON = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
 
 export type ReferralTopChip = { key: string; label: string; count: number };
 
@@ -99,13 +96,7 @@ export function ReferralCoordinatorTop({
   // added to the Referrals phone download (script-budget.json) and changed nothing visible.
   "use no memo";
   const chipItems: HeroChipItem[] = [
-    {
-      id: "meeting",
-      label: "Bed meeting",
-      icon: <ListOrdered {...CHIP_ICON} />,
-      href: BED_MEETING_REFERRALS_HREF,
-      testId: "ward-referral-meeting",
-    },
+    // Item 82: no Bed meeting chip here; Capacity's buttons and the Menu are the ways in.
     ...chips.map((chip) => ({
       id: chip.key,
       label: chip.label,
@@ -177,7 +168,7 @@ export function ReferralCoordinatorTop({
               <HeroAct tone="calm" testId="ward-referral-next" title="No decision overdue" />
             )
           }
-          chips={<HeroQuickChips label="Referral highlights" items={chipItems} />}
+          chips={chipItems.length > 0 ? <HeroQuickChips label="Referral highlights" items={chipItems} /> : undefined}
           band={
             <>
               {isPhone ? (
@@ -308,17 +299,6 @@ export function ReferralDeskTop({
       {children}
     </div>
   );
-}
-
-/** The bed meeting agenda as the chip row's first quick link, as on the coordinator's top. */
-export function bedMeetingChip(): HeroChipItem {
-  return {
-    id: "meeting",
-    label: "Bed meeting",
-    icon: <ListOrdered {...CHIP_ICON} />,
-    href: BED_MEETING_REFERRALS_HREF,
-    testId: "ward-referral-meeting",
-  };
 }
 
 /** ROLE BRANCH (bed_manager): the title carries the site, as the coordinator's carries the count. */

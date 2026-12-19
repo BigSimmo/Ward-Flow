@@ -5,6 +5,7 @@ import type { PatientId } from "../ward-patients";
 import { roleLimitReason } from "../ward-role-permissions";
 import { undoRoleRefusal, undoWindowRefusal, type UndoRecord } from "../ward-undo";
 import { BED_MEETING_ACTION_KINDS } from "../bed-meeting/bed-meeting-actions";
+import type { StayStepKind } from "../ward-tier1-undo-event-types";
 
 type Subjects = Pick<WardFlowState, "movements" | "referrals" | "admissions">;
 // This forwarding surface cannot submit a placement/override command. If an Undo later gains an
@@ -78,15 +79,15 @@ export function activityUndo(
       break;
     case "UNDO_BED_STEP": {
       if (id.startsWith("leave:")) return { event: { ...base, type: record.undoType, leaveBedId: id.slice(6) } };
-      const stayStep = /^(leave-start|hold-up|discharge-date|seclusion-start|weekend-review):(.+)$/.exec(id);
+      const stayStep =
+        /^(leave-start|hold-up|discharge-date|seclusion-start|weekend-review|stay-escalation):(.+)$/.exec(id);
       if (stayStep)
         return {
           event: {
             ...base,
             type: record.undoType,
             admissionId: stayStep[2],
-            stayStep: stayStep[1] as
-              "leave-start" | "hold-up" | "discharge-date" | "seclusion-start" | "weekend-review",
+            stayStep: stayStep[1] as StayStepKind,
           },
         };
       const bed = /^bed:(.+):(\d+)$/.exec(id);

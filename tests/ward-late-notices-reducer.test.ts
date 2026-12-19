@@ -27,6 +27,9 @@ function start(): { state: WardFlowState; movement: Movement } {
   expect(source, "a seeded pulled journey").toBeDefined();
   const movement: Movement = { ...source, id: "WF-SYN-LATE", arrivalDetails: undefined, transport: undefined };
   delete movement.arrivalLateNotifiedAt;
+  // The clone is not the source's person: one person has one open bed request (item 32), and an
+  // arrival Undo is refused when it would reopen a second one.
+  delete movement.patientId;
   return { state: { ...seed, movements: [...seed.movements, movement] }, movement };
 }
 

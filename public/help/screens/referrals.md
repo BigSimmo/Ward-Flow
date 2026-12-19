@@ -8,13 +8,11 @@ Referrals waiting for an answer, and those decided recently.
 
 1. Referrals at a glance. How many are awaiting a decision, the longest wait, and any decision overdue.
 2. Open next. The overdue referral that has waited longest. Open next opens it.
-3. Highlight referrals. Ward bed, ED, More than one and Declined once highlight those referrals in the queue.
-4. Bed meeting. Opens the bed meeting agenda at its referrals, the ones to talk through at the meeting.
-5. Since referral. Each referral's wait against its tier's decision window. Press a group to show those referrals.
-6. Beds ready. Beds ready now, by kind, so you can see what is free before asking a ward.
-7. Queue and History. Queue holds the referrals still to decide, History the decided ones. Export saves the list as a spreadsheet.
-8. Awaiting decision. Longest wait first, never ranked by the app. Choose a name to open the referral.
-9. Offered to wards. Referrals waiting on a ward's answer, with who was asked. Chase or Escalate a ward that is late to answer.
+3. Since referral. Each referral's wait against its tier's decision window. Press a group to show those referrals.
+4. Beds ready. Beds ready now, by kind, so you can see what is free before asking a ward.
+5. Queue and History. Queue holds the referrals still to decide, History the decided ones. Export saves the list as a spreadsheet.
+6. Awaiting decision. Longest wait first, never ranked by the app. Choose a name to open the referral.
+7. Offered to wards. Referrals waiting on a ward's answer, with who was asked. Chase or Escalate a ward that is late to answer.
 
 ## Jobs done here
 

@@ -81,7 +81,12 @@ describe("P154: one type chip set on phone and desktop, each referral counted on
   it("phone chips read Ward bed · ED · More than one · Community · Declined once; types sum to the queue", () => {
     setPhone(true);
     const queued = renderBoard();
-    // Page tops (Josh, 9 Nov 2026): the type chips are the slate's quick chips (Bed meeting is a link).
+    // Item 79 (18 Dec 2026): on a short list (eight rows or fewer) the chip row is hidden altogether.
+    if (queued <= 8) {
+      expect(screen.queryByRole("list", { name: "Referral highlights" })).toBeNull();
+      return;
+    }
+    // Page tops (Josh, 9 Nov 2026): the type chips are the slate's quick chips.
     const group = screen.getByRole("list", { name: "Referral highlights" });
     const chips = within(group).getAllByRole("button").map(split);
     // Referrals redesign (31 Oct 2026): a chip with nobody in it hides, so the chips shown keep this
@@ -96,7 +101,11 @@ describe("P154: one type chip set on phone and desktop, each referral counted on
 
   it("desktop pills read Ward bed · ED · More than one · Community (+ Declined once), same counts as phone", () => {
     setPhone(true);
-    renderBoard();
+    if (renderBoard() <= 8) {
+      // Item 79: a short list shows no chips on either layout.
+      expect(screen.queryByTestId("ward-referral-phone-chip-ward")).toBeNull();
+      return;
+    }
     // Referrals redesign (31 Oct 2026): empty type chips hide on both, so compare the ones shown.
     const phone = TYPE_KEYS.flatMap((key) => {
       const chip = screen.queryByTestId(`ward-referral-phone-chip-${key}`);

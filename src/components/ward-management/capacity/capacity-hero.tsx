@@ -117,7 +117,6 @@ export function CapacityHero({
       })
     : gapRows;
   const openRow = gapRows.find((row) => row.id === openKind) ?? null;
-  const gap = gapTotals.gap;
   // D-191 item 4: the 85% figure keeps its amber dot, the rail's own rule (`isBedAlert`, the whole percent shown).
   const occupancyAlert = occupancy.percent !== null && isBedAlert(occupancy.percent);
   const occupancyLabel = (
@@ -307,28 +306,8 @@ export function CapacityHero({
                 ),
                 testId: "capacity-hero-need",
               },
-              {
-                // PR C owns the rule (ruling 6: add each type's shortfall); this reads `gapTotals`.
-                id: "gap",
-                // D-251: a gap of 0 reads "Enough" with no number, not "Short 0".
-                value: gap === 0 ? "Enough" : Math.abs(gap),
-                label: (
-                  <span className={styles.figLabel}>
-                    {gap === 0 ? (
-                      "Bed gap"
-                    ) : gap > 0 ? (
-                      "Spare"
-                    ) : isPhone ? (
-                      <>
-                        <SrOnly>Beds </SrOnly>Short
-                      </>
-                    ) : (
-                      "Beds short"
-                    )}
-                  </span>
-                ),
-                testId: "capacity-hero-gap",
-              },
+              // Item 75 option A (Josh, 19 Dec 2026): Home's Beds that fit card owns the network shortage,
+              // so the hero has no Beds short figure; the By bed type band keeps each type's gap and pop-up.
               {
                 id: "occupancy",
                 value: formatWardOccupancy(occupancy, "Not known"),

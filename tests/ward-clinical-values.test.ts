@@ -374,6 +374,11 @@ const NOT_CLINICAL: ReadonlyArray<{ file: string; name: string; why: string }> =
   { file: "ward-operational-defaults.ts", name: "UNDO_WINDOW_MINUTES", why: "software undo window" },
   {
     file: "ward-operational-defaults.ts",
+    name: "ACCESS_DECLINE_SHOWN_DAYS",
+    why: "how long a sign-in screen keeps showing an access decline it did not see arrive (item 90); a display window, not a clinical limit",
+  },
+  {
+    file: "ward-operational-defaults.ts",
     name: "LATE_ENTRY_BOUNDARY_TOLERANCE_MINUTES",
     why: "device and server clock tolerance at the 24 hour late-entry boundary (D-345), not a clinical limit",
   },

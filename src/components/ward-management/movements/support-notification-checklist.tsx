@@ -11,6 +11,7 @@ import { wardChromeRole } from "../ward-chrome-role";
 import type { WardFlowRole } from "../ward-flow-events";
 import { canDispatch } from "../ward-role-permissions";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
+import { usePatientOf } from "../ward-patient-name";
 import {
   SUPPORT_NOTIFICATION_OCCASION_LABELS,
   SUPPORT_NOTIFICATION_PARTIES,
@@ -123,6 +124,7 @@ export function SupportNotificationChecklist({
   const [timeError, setTimeError] = useState<string | null>(null);
   const openParty = editing;
 
+  const patientOf = usePatientOf();
   const subject = useMemo(() => {
     if (movementId) {
       const movement = movements.find((candidate) => candidate.id === movementId);
@@ -206,6 +208,10 @@ export function SupportNotificationChecklist({
       },
       {
         success: `${SUPPORT_NOTIFICATION_PARTY_SHORT[party]} record saved`,
+        who: (subject.occasion === "discharge"
+          ? patientOf(admissions.find((candidate) => candidate.id === subject.subjectId))
+          : patientOf({ movementId: subject.subjectId })
+        ).formalName,
         undo: (at) => ({ type: "UNDO_SUPPORT_NOTIFICATION", role, now: at, ...target }),
         undone: "Undone: Tell record",
       },

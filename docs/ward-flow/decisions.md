@@ -423,6 +423,9 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-450](#d-450-ticked-items-1-to-69-of-the-202-item-list-built-in-their-changed-form-18-december-2026)                                                                         | Ticked items 1 to 69 of the 202-item list built in their changed form                                                      | Active                                           |
 | [D-451](#d-451-joshs-answers-on-items-9-68-and-the-mock-ups-19-december-2026)                                                                                                  | Josh's answers on items 9, 68 and the mock-ups                                                                             | Active                                           |
 | [D-452](#d-452-item-48-one-page-weekly-summary-built-after-its-redesign-19-december-2026)                                                                                      | Item 48 one-page weekly summary built after its redesign                                                                   | Active                                           |
+| [D-470](#d-470-say-once-and-look-fixes-built-observation-level-shown-beside-the-name-18-december-2026)                                                                         | Say-once and look fixes built; observation level beside the name                                                           | Active                                           |
+| [D-471](#d-471-ruling-touching-ticks-go-ahead-in-the-cautious-form-only-19-december-2026)                                                                                      | Ruling-touching ticks built in the cautious form only                                                                      | Active                                           |
+| [D-472](#d-472-say-once-mock-ups-five-built-page-start-move-kept-as-it-was-ed-outcome-undo-signed-off-19-december-2026)                                                        | Say-once mock-ups built; page-start move kept; ED outcome Undo signed off                                                  | Active                                           |
 | [D-480](#d-480-friction-fixes-141-to-200-joshs-ticks-built-in-their-checked-forms-18-december-2026)                                                                            | Friction fixes 141 to 200 built in their checked forms; eight held for a card                                              | Active                                           |
 | [D-481](#d-481-cautious-forms-released-for-the-friction-items-that-touch-earlier-rulings-19-december-2026)                                                                     | Cautious forms released for friction items that touch earlier rulings                                                      | Active                                           |
 | [D-482](#d-482-one-word-per-step-check-in-and-record-collected-19-december-2026)                                                                                               | One word per step: Check in and Record collected                                                                           | Active                                           |
@@ -4206,7 +4209,41 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Why:** Josh approved the improved mock-up shown after D-451.
 - **Boundary:** synthetic data only. No setting, migration or deployment.
 
-D-449 is reserved for another thread, noted in PR #1846. D-453 is reserved for the items 1 to 69 thread, noted in PR #1846. D-454 is reserved for the items 1 to 69 thread, noted in PR #1846. D-455 is reserved for the items 1 to 69 thread, noted in PR #1846. D-456 is reserved for the items 1 to 69 thread, noted in PR #1846. D-457 is reserved for the items 1 to 69 thread, noted in PR #1846. D-458 is reserved for the items 1 to 69 thread, noted in PR #1846. D-459 is reserved for the items 1 to 69 thread, noted in PR #1846.
+## D-470. Say-once and look fixes built; observation level shown beside the name (18 December 2026)
+
+- **Date:** 19 December 2026, 12:07 am AWST (18 December, 16:07 UTC), in the task "Build the say-once and look fixes". **Decided by:** Josh, who ticked items 74 to 110 of the 202-item list on 18 December ("Ok go ahead"), and on the item 102 card chose "Keep the chip beside the name".
+- **Decision:**
+  1. Items 74 to 110 are built in their "Do, but changed" form, plus item 176 (the sidebar stays the same length). The list is in PR #1847.
+  2. Item 102: on the person page a constant observation level shows once, as the chip beside the name; the status row no longer repeats it. Any other level still shows in the status row.
+  3. Items 78, 82 and 105 touch D-265, D-436 and D-437 and wait on their own cards. Items 75, 76, 77, 94 and 96, 97 and 104 are mock-ups first. Items 81 and 89 are held: coordinator Home has no "Due back from leave" row, and Help's Questions tab cannot be merged without reworking its deep links.
+- **Why:** each place says a fact once, with no safety fact removed. The observation level is a safety fact, so Josh chose which copy stays.
+- **Boundary:** no migration, setting or credential change. The access-answer change reads only the caller's own request. Synthetic data only. Numbering: D-449 is reserved for other threads, noted in PR #1847. D-450 is reserved for other threads, noted in PR #1847. D-451 is reserved for other threads, noted in PR #1847. D-452 is reserved for other threads, noted in PR #1847. D-453 is reserved for other threads, noted in PR #1847. D-454 is reserved for other threads, noted in PR #1847. D-455 is reserved for other threads, noted in PR #1847. D-456 is reserved for other threads, noted in PR #1847. D-457 is reserved for other threads, noted in PR #1847. D-458 is reserved for other threads, noted in PR #1847. D-459 is reserved for other threads, noted in PR #1847. D-460 is reserved for other threads, noted in PR #1847. D-461 is reserved for other threads, noted in PR #1847. D-462 is reserved for other threads, noted in PR #1847. D-463 is reserved for other threads, noted in PR #1847. D-464 is reserved for other threads, noted in PR #1847. D-465 is reserved for other threads, noted in PR #1847. D-466 is reserved for other threads, noted in PR #1847. D-467 is reserved for other threads, noted in PR #1847. D-468 is reserved for other threads, noted in PR #1847. D-469 is reserved for other threads, noted in PR #1847.
+
+## D-471. Ruling-touching ticks go ahead in the cautious form only (19 December 2026)
+
+- **Date:** 19 December 2026, 9:41 am AWST (01:41 UTC), in the task "Recommend highest-yield ease and design changes". **Decided by:** Josh, who chose "Yes, cautious form for all 13" on the card there and typed "Yes to all recommendations here".
+- **Decision:** the 13 ticked items that touch an earlier ruling (9, 68, 75, 78, 82, 94, 105, 141, 143, 159, 166, 172, 195) are built only in the cautious form listed with that card. Item 156 stays out (D-441's arrival drawer and wristband line are kept). For this task:
+  1. Item 78: Movements stage cards keep their counts, own longest wait and over-24 h chip (D-265); only the percentage and the summary "longest wait" line go.
+  2. Item 82: the bed meeting's Tools row, Referrals chip and M shortcut go; the Capacity buttons (D-436) stay as the way in.
+  3. Item 105: nothing changes on Home until the red-mark rule is settled; then it is mocked up. The quieter Act now rows built under D-470 are taken back out of PR #1847.
+  4. Item 75: mocked up with and without the "Beds that fit" card; nothing is removed yet.
+  5. Item 94 (clinical): the second question stays; Undo is added only if the bed and ward requests can truly be restored. Mock-up first, and Josh signs it off.
+- **Why:** each item gets its benefit while every earlier ruling, guard and clinical step holds.
+- **Boundary:** no migration, setting or credential change. Synthetic data only.
+
+## D-472. Say-once mock-ups: five built, page-start move kept as it was, ED outcome Undo signed off (19 December 2026)
+
+- **Date:** 19 December 2026, 10:13 to 10:24 am AWST (02:13 to 02:24 UTC), in the task "Build the say-once and look fixes". **Decided by:** Josh: "I prefer the original for all of these" then "Just those" about the page-start mock-ups; "Ok go ahead and build all improvements now"; on cards, "A: Home keeps the card" (item 75) and "Yes, I sign it off as mocked" (item 94).
+- **Decision:**
+  1. Items 96, 97 and the page-start part of 104 are not built: the strips stay in each page's dark band.
+  2. Item 75, option A: Home keeps the full "Beds that fit" card; Capacity drops its duplicate "Beds short" figure.
+  3. Item 76: Waiting's owner cards become one row of chips, each with a "Longest" line, and the over 8 h and over 24 h counts include only people in ED on every Waiting part.
+  4. Item 77: Movements' transport steps and leg times sit on the rows; the desktop Transport now panel goes (the phone keeps its sheet).
+  5. Item 103: Ward page bed tiles are shorter and the checks card sits under the beds; names stay whole (D-83).
+  6. Item 104, selector row only: Capacity's phone filters fold into one Filter sheet; Statistics' scope picker sits in the tab row.
+  7. Item 94 (clinical, Josh's sign-off): ED Record outcome keeps its confirm question, which now says Undo is offered for 5 minutes. Undo restores everything the outcome changed, and is refused if another desk has changed any of it since. Phone alerts already sent are not recalled.
+- **Why:** each fact is said once and the pages are shorter, while every earlier ruling and clinical step holds.
+- **Boundary:** no migration, setting or credential change. Synthetic data only.
 
 ## D-480. Friction fixes 141 to 200: Josh's ticks built in their checked forms (18 December 2026)
 
@@ -4237,5 +4274,7 @@ D-449 is reserved for another thread, noted in PR #1846. D-453 is reserved for t
 - **Not built:** the review page's demo-data answer (one patient with both a ward list and a referral time). The demo seed times only steps already decided, so no decision target starts from an invented time; giving a pending referral a time would break that rule. Cancel transport stays under Destination (a later change).
 - **Item 194, built once the shared quick-day part landed (PR #1846):** the clinically ready form's Chase by day takes Today, Tomorrow or +2 days in one tap (the shared part's three days, not the brief's +7). A later day is still typed in the date box. The since day (a past date) and legal times get no presets.
 - **Boundary:** no clinical choice pre-selected, no guard, setting or migration change. Synthetic data only.
+
+D-449 is reserved for another thread, noted in PR #1846. D-453 is reserved for the items 1 to 69 thread, noted in PR #1846. D-454 is reserved for the items 1 to 69 thread, noted in PR #1846. D-455 is reserved for the items 1 to 69 thread, noted in PR #1846. D-456 is reserved for the items 1 to 69 thread, noted in PR #1846. D-457 is reserved for the items 1 to 69 thread, noted in PR #1846. D-458 is reserved for the items 1 to 69 thread, noted in PR #1846. D-459 is reserved for the items 1 to 69 thread, noted in PR #1846. D-473 is reserved for the say-once task, noted in PR #1847. D-474 is reserved for the say-once task, noted in PR #1847. D-475 is reserved for the say-once task, noted in PR #1847. D-476 is reserved for the say-once task, noted in PR #1847. D-477 is reserved for the say-once task, noted in PR #1847. D-478 is reserved for the say-once task, noted in PR #1847. D-479 is reserved for the say-once task, noted in PR #1847.
 
 The next free number is D-484.
