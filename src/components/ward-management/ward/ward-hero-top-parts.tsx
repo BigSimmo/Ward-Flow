@@ -108,6 +108,9 @@ export function wardHeroTopParts({
       <HeroAct
         tone={decisionsOverdue ? "danger" : "warning"}
         title={`${decisionsDue} ${decisionsDue === 1 ? "decision" : "decisions"} due`}
+        // Item 185 (mock-up review): on a phone the Decisions tab's red circle says the count, so the
+        // hero's line does not say it again.
+        phoneTitle="Next decision due"
         action={{ label: "Open next", phoneLabel: "Open", onClick: openNextDecision, testId: "ward-hero-act-now" }}
       />
     ) : (

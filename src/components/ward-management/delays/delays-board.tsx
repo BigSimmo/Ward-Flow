@@ -561,12 +561,16 @@ export function DelaysBoard({
             <span className={`${styles.wt} ${styles.num}`} data-ward-type-floor="delays-wait">
               <Glyph tone={waitTone(row.waited)} />
               {splitDuration(row.waited)}
-              <span className={styles.lg} data-inline={row.sinceReferral === undefined ? undefined : "true"}>
-                {" in ED"}
-              </span>
+              {/* Item 184 (mock-up): on a phone "in ED", the referral clock and the quiet time are one
+                  full-width status line under the name (the cell below), so the figure keeps its column. */}
+              {isPhone ? null : (
+                <span className={styles.lg} data-inline={row.sinceReferral === undefined ? undefined : "true"}>
+                  {" in ED"}
+                </span>
+              )}
               {/* V1-47, WORDS-30: the bold figure is always the ED clock; the referral clock is the muted
                   second line, on its own line on every width. */}
-              {row.sinceReferral !== undefined ? (
+              {row.sinceReferral !== undefined && !isPhone ? (
                 <span className={`${styles.lg} ${polish.waitTwo}`}>
                   <span>{`${splitDuration(row.sinceReferral)} since referral`}</span>
                 </span>
@@ -588,11 +592,22 @@ export function DelaysBoard({
         <td role="cell" className={styles.cLegal}>
           {legalCell(row, now, thresholds, dayZero)}
         </td>
-        <td role="cell" className={styles.cUpd} data-ward-type-floor="delays-since">
-          {/* Gate r10 (1b F3): Ask wards stays off the phone row, which keeps the r9 grid; the phone
-              asks wards from the person sheet. */}
-          {isPhone ? phoneUpdate(row) : updateCell(row, now)}
-        </td>
+        {isPhone ? (
+          <td role="cell" className={polish.phStatusCell} data-ward-type-floor="delays-since">
+            {/* Item 184 (mock-up): one status line, "in ED · 5 h 07 min since referral · 5 min quiet". */}
+            <span>in ED</span>
+            {row.sinceReferral !== undefined ? (
+              <span>{`${splitDuration(row.sinceReferral)} since referral`}</span>
+            ) : null}
+            <span>{phoneUpdate(row)}</span>
+          </td>
+        ) : (
+          <td role="cell" className={styles.cUpd} data-ward-type-floor="delays-since">
+            {/* Gate r10 (1b F3): Ask wards stays off the phone row, which keeps the r9 grid; the phone
+                asks wards from the person sheet. */}
+            {updateCell(row, now)}
+          </td>
+        )}
         {formLine ? (
           <td role="cell" className={polish.phFormCell}>
             {formLine}

@@ -1753,12 +1753,23 @@ label.todoMain:has(.todoTick:focus-visible) {
   gap: var(--wf-s-2);
 }
 
-/* Josh review (4 Nov 2026): the find field opens in the heading's place. */
-.phoneBedsHead:has([data-open]) > h2 {
-  display: none;
+/* Item 185 (mock-up): the Round heading is read out but no longer drawn as a row: the card's own
+   People only and All beds counts say how many, and the find icon moved up beside Picture and Grid. */
+.phoneBedsHead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-.phoneBedsHead > :last-child[data-open] {
+.phoneViewRow > :last-child {
+  margin-inline-start: auto;
+}
+
+/* Josh review (4 Nov 2026): the find field opens in the icon's place. */
+.phoneViewRow > [data-open] {
   flex: 1 1 auto;
 }
 
@@ -2342,7 +2353,9 @@ label.todoMain:has(.todoTick:focus-visible) {
    and the grid in a card of its own when Grid is on. */
 .phoneViewRow {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wf-s-2);
   /* Up into the sheet's top inset, so the switch sits the usual phone gap under the tabs, and the
      card below follows at the 8px a control row keeps from its list. */
   margin-top: -14px;

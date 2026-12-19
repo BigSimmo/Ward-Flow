@@ -200,7 +200,6 @@ export function WardHomeTab({
   phoneHeroFoot,
   phoneFiguresSummary,
   checksSummary,
-  phoneFind,
   phoneShiftLabel,
   onWalkingChange,
   onOpenBoard,
@@ -1413,6 +1412,9 @@ export function WardHomeTab({
               opens the grid straight away, as the old phone Bed board did. The grid brings its own
               squares, Show chips and sort, so it takes the squares card's place. */}
           <div className={styles.phoneViewRow}>
+            {/* Item 185 (mock-up): no find icon here. The ward page header already has Search at phone
+                width, so a second icon only repeated it; the Round heading no longer takes a row either,
+                so the first bed row clears the bottom bar. */}
             <Segmented<BedView>
               size="sm"
               label="Bed view"
@@ -1450,7 +1452,6 @@ export function WardHomeTab({
               <span id="ward-home-every-bed">Round</span>
               <Count n={bedRows.length} />
             </h2>
-            {phoneFind}
           </div>
         ) : null}
         {phoneBoardHint !== null && boardWaitingCount > 0 ? phoneBoardHint : null}

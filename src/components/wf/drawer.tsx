@@ -140,7 +140,9 @@ export function PanelDrawer<T extends string = string>({
       <div className={s.who}>
         {eyebrow ? (
           <>
-            <h2 className={s.eyebrow}>{eyebrow}</h2>
+            <h2 className={s.eyebrow} data-drawer-eyebrow="">
+              {eyebrow}
+            </h2>
             <p id={resolvedTitleId} className={s.title}>
               {title}
             </p>
@@ -247,6 +249,8 @@ export function PanelDrawer<T extends string = string>({
       onClose={onClose}
       labelledBy={resolvedTitleId}
       placement="responsive-right"
+      mobilePage
+      mobilePageTitle={eyebrow}
       contentClassName={cx(s.panel, className)}
       bodyClassName={s.body}
       testId={testId}

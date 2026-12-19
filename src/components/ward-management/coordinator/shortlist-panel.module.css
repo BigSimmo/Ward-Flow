@@ -838,6 +838,14 @@
   }
 }
 
+/* Item 169 (mock-up review): on a phone the ward card's text starts at the card edge (the choice circle
+   sits above it), so More lines up with that text: 1px border + 8px padding less the toggle's own 4px. */
+@media (max-width: 46.4375rem) {
+  .fitMore {
+    padding-left: 0.3125rem;
+  }
+}
+
 .candidateNotice {
   justify-self: start;
   font-size: var(--wf-fs-12);
