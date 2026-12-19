@@ -235,6 +235,11 @@
   border-radius: var(--wf-r-xs) var(--wf-r-xs) 2px 2px;
 }
 
+.colBarPartial {
+  box-sizing: border-box;
+  border: 1px dashed currentColor;
+}
+
 .colLabels {
   display: flex;
   gap: var(--wf-s-2);

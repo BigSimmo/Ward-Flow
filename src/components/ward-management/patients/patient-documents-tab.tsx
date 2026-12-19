@@ -11,6 +11,7 @@ import {
   Stethoscope,
   Users,
   type LucideIcon,
+  Inbox,
 } from "lucide-react";
 
 import {
@@ -28,6 +29,7 @@ import {
   cx,
   useIsPhone,
   type WfTone,
+  EmptyState,
 } from "@/components/wf";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import type { ReferralChart } from "@/components/ward-management/referrals/referral-submission";
@@ -540,7 +542,7 @@ export function PatientDocumentsTab({
         </dl>
 
         {rows.length === 0 ? (
-          <p className={styles.emptyAll}>No documents recorded</p>
+          <EmptyState icon={Inbox} title="No documents recorded" />
         ) : (
           <>
             <div className={styles.toolbar}>

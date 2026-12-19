@@ -27,6 +27,8 @@ export type WardHeroTopInput = {
   decisionsOverdue: boolean;
   /** Audit two #115: opens the first decision still due. */
   openNextDecision: () => void;
+  /** Referrals still waiting for this ward's answer: the step opens the longest wait first. */
+  waitingReferrals?: number;
   /** Ruling 10: stays with no observation level recorded (`obsNotRecordedCount`, ward-screen-derivations). */
   obsNotRecorded: number;
   /** The bed board's filter, so a figure that sets it says it is pressed. */
@@ -49,6 +51,7 @@ export function wardHeroTopParts({
   decisionsDue,
   decisionsOverdue,
   openNextDecision,
+  waitingReferrals = 0,
   bedFilter,
   pickBedFilter,
   openShiftTodo,
@@ -108,7 +111,12 @@ export function wardHeroTopParts({
       <HeroAct
         tone={decisionsOverdue ? "danger" : "warning"}
         title={`${decisionsDue} ${decisionsDue === 1 ? "decision" : "decisions"} due`}
-        action={{ label: "Open next", phoneLabel: "Open", onClick: openNextDecision, testId: "ward-hero-act-now" }}
+        action={{
+          label: waitingReferrals > 0 ? "Open next: oldest referral" : "Open next: first decision",
+          phoneLabel: "Open",
+          onClick: openNextDecision,
+          testId: "ward-hero-act-now",
+        }}
       />
     ) : (
       <HeroAct

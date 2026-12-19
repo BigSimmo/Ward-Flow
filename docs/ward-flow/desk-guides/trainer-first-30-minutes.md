@@ -1,8 +1,8 @@
 # Trainer guide: the first 30 minutes
 
-<!-- last-checked: 2026-12-05 -->
+<!-- last-checked: 2026-12-19 -->
 
-_Written 2026-12-05 from the desk guides and the Help screens on `main`. Not tested with real trainees yet; adjust after the first session. All data is synthetic._
+_Written 2026-12-05, re-checked 2026-12-19 from the desk guides and the Help screens on `main`. Not tested with real trainees yet; adjust after the first session. All data is synthetic._
 
 For the person running a first session with one or two staff. It uses **training**, so nothing anyone does is saved for anyone else.
 
@@ -17,7 +17,8 @@ For the person running a first session with one or two staff. It uses **training
 
 - Say it plainly: BedChart is a prototype on invented patients. It is not the record and not decision support.
 - Show the main menu for the desk and the phone bar. Name the first screen the desk lands on.
-- Show **Help** and the question box. Show **Show me** on one answer.
+- Show **Help** and the question box. Show **Show me** on one answer. It opens the screen as it normally is, not on its last view.
+- On a first sign-in the welcome cards end with **Show me my first job**. Press it to land on the desk's first job.
 
 ## Minutes 5 to 20: three jobs, hands on
 

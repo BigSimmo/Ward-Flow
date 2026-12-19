@@ -68,6 +68,7 @@ import { GovernancePhone } from "./governance-phone";
 import { EverythingTodayGroup } from "./review/todays-review-screen";
 import {
   REVIEWING_ROLES,
+  accessRequestsWaitingText,
   actionLabels,
   actor,
   categoryLabels,
@@ -87,6 +88,8 @@ import { GAP_KEYS, GAP_LABEL, GapPill, cellTone, siteGaps } from "./governance-s
 import { coverEvents, isPattern, openingEvents, viewsOfRecord } from "./governance-access-review";
 import { WhoOpenedList } from "./governance-record-views";
 import { AccessLog } from "./settings/access-log";
+import { deskHidesPart } from "./desk-inapplicable-parts";
+import { useOpenAccessRequestCount } from "./settings/access-settings";
 import { useGovernanceAccessReview } from "./use-governance-access-review";
 
 export { EventFacts } from "./governance-event-facts";
@@ -664,11 +667,19 @@ function GovernanceSession({
   // Role (access admin): with nothing to review, the counts, filters and review controls have nothing
   // to act on, so the page shows the title, the tabs and one empty state with its Access log link.
   const adminEmpty = adminDesk && toReview.length === 0;
+  // Item 5 (18 Dec 2026): the access admin's real work is access requests, so when some wait the page
+  // says how many (a count only) in place of "Nothing waiting for review". They are answered under Staff access.
+  const accessRequestsOpen = useOpenAccessRequestCount(now);
+  const adminRequestsWaiting = adminDesk ? accessRequestsOpen : 0;
+  const deskRole = useEffectiveWardAccess().role;
+  const hideCaptured = !allowed && deskHidesPart(deskRole, "capturedEvents");
   // Page tops (Josh, 9 Nov 2026): the newest event still waiting, named in the act row, opens with one tap.
   const newest = toReview.find((event) => reviewState(event) === "unreviewed") ?? toReview[0] ?? null;
   const newestTitle = newest
     ? `Newest ${newest.at === null ? "time unavailable" : formatInstantWithDay(newest.at, now)} · ${actionLabels[newest.action]}`
-    : "Nothing waiting for review";
+    : adminRequestsWaiting > 0
+      ? accessRequestsWaitingText(adminRequestsWaiting)
+      : "Nothing waiting for review";
   // Page tops QA (10 Nov 2026): patterns are not repeated under the act row; the Pattern chip counts them.
   const newestSub = followUp > 0 ? `${followUp} follow-up required` : undefined;
   const reviewedOf = reviewable.length;
@@ -736,6 +747,7 @@ function GovernanceSession({
     <GovernancePhone
       accessCount={accessCount}
       adminDesk={adminDesk}
+      adminRequestsWaiting={adminRequestsWaiting}
       allowed={allowed}
       announcement={announcement}
       canReview={canReview}
@@ -790,106 +802,109 @@ function GovernanceSession({
         }
         aside={<LiveChip state="live" onHero age={formatInstant(now)} />}
       >
-        <HeroTop
-          figures={
-            adminEmpty ? undefined : (
-              <HeroFigures
+        {/* Item 20: the access admin with nothing to review has no figures, step or chips, so no empty band. */}
+        {adminEmpty ? null : (
+          <HeroTop
+            figures={
+              adminEmpty ? undefined : (
+                <HeroFigures
+                  items={[
+                    // Each figure highlights its events in the review list; tap again to clear.
+                    {
+                      id: "override",
+                      value: overrideCount,
+                      label: "overrides",
+                      testId: "ward-governance-figure-override",
+                      onClick: () => toggleChip("override"),
+                      pressed: chip === "override",
+                    },
+                    {
+                      id: "refused",
+                      value: refusedCount,
+                      label: "steps not saved",
+                      onClick: () => toggleChip("refused"),
+                      pressed: chip === "refused",
+                    },
+                    {
+                      id: "access",
+                      value: accessCount,
+                      label: "record access",
+                      onClick: () => toggleChip("access"),
+                      pressed: chip === "access",
+                    },
+                    {
+                      id: "reviewed",
+                      value: reviewedCount,
+                      label: `of ${reviewedOf} reviewed`,
+                      testId: "ward-governance-figure-reviewed",
+                    },
+                  ]}
+                />
+              )
+            }
+            act={
+              adminEmpty ? undefined : (
+                <HeroAct
+                  tone="calm"
+                  title={newestTitle}
+                  sub={newestSub}
+                  testId="ward-governance-act"
+                  action={
+                    newest
+                      ? {
+                          label: "Open newest",
+                          phoneLabel: "Open",
+                          testId: "ward-governance-review-next",
+                          onClick: () => choose(newest),
+                        }
+                      : undefined
+                  }
+                />
+              )
+            }
+            chips={
+              <HeroQuickChips
+                label="Governance actions"
                 items={[
-                  // Each figure highlights its events in the review list; tap again to clear.
-                  {
-                    id: "override",
-                    value: overrideCount,
-                    label: "overrides",
-                    testId: "ward-governance-figure-override",
-                    onClick: () => toggleChip("override"),
-                    pressed: chip === "override",
-                  },
-                  {
-                    id: "refused",
-                    value: refusedCount,
-                    label: "steps not saved",
-                    onClick: () => toggleChip("refused"),
-                    pressed: chip === "refused",
-                  },
-                  {
-                    id: "access",
-                    value: accessCount,
-                    label: "record access",
-                    onClick: () => toggleChip("access"),
-                    pressed: chip === "access",
-                  },
-                  {
-                    id: "reviewed",
-                    value: reviewedCount,
-                    label: `of ${reviewedOf} reviewed`,
-                    testId: "ward-governance-figure-reviewed",
-                  },
+                  // Role (access admin): a patient's chronology is not this desk's to open.
+                  ...(adminDesk
+                    ? []
+                    : [
+                        {
+                          id: "pir",
+                          label: "PIR chronology",
+                          icon: <Clock strokeWidth={1.75} aria-hidden="true" />,
+                          href: PATIENT_CHRONOLOGY_HREF,
+                        },
+                      ]),
+                  // The two highlights the list's own filter does not offer, shown only while any wait.
+                  ...(patternCount > 0
+                    ? [
+                        {
+                          id: "pattern",
+                          label: "Repeat break glass",
+                          count: patternCount,
+                          pressed: chip === "pattern",
+                          onClick: () => toggleChip("pattern"),
+                        },
+                      ]
+                    : []),
+                  ...(followUp > 0
+                    ? [
+                        {
+                          id: "follow-up",
+                          label: adminDesk ? "For follow-up" : "Follow-up",
+                          count: followUp,
+                          pressed: chip === "follow-up",
+                          onClick: () => toggleChip("follow-up"),
+                        },
+                      ]
+                    : []),
                 ]}
               />
-            )
-          }
-          act={
-            adminEmpty ? undefined : (
-              <HeroAct
-                tone="calm"
-                title={newestTitle}
-                sub={newestSub}
-                testId="ward-governance-act"
-                action={
-                  newest
-                    ? {
-                        label: "Open newest",
-                        phoneLabel: "Open",
-                        testId: "ward-governance-review-next",
-                        onClick: () => choose(newest),
-                      }
-                    : undefined
-                }
-              />
-            )
-          }
-          chips={
-            <HeroQuickChips
-              label="Governance actions"
-              items={[
-                // Role (access admin): a patient's chronology is not this desk's to open.
-                ...(adminDesk
-                  ? []
-                  : [
-                      {
-                        id: "pir",
-                        label: "PIR chronology",
-                        icon: <Clock strokeWidth={1.75} aria-hidden="true" />,
-                        href: PATIENT_CHRONOLOGY_HREF,
-                      },
-                    ]),
-                // The two highlights the list's own filter does not offer, shown only while any wait.
-                ...(patternCount > 0
-                  ? [
-                      {
-                        id: "pattern",
-                        label: "Repeat break glass",
-                        count: patternCount,
-                        pressed: chip === "pattern",
-                        onClick: () => toggleChip("pattern"),
-                      },
-                    ]
-                  : []),
-                ...(followUp > 0
-                  ? [
-                      {
-                        id: "follow-up",
-                        label: adminDesk ? "For follow-up" : "Follow-up",
-                        count: followUp,
-                        pressed: chip === "follow-up",
-                        onClick: () => toggleChip("follow-up"),
-                      },
-                    ]
-                  : []),
-              ]}
-            />
-          }
-        />
+            }
+          />
+        )}
       </Hero>
       <FolderTabs label="Governance views" value={tab} testId="ward-governance-tabs">
         <Segmented<GovernanceTab>
@@ -947,7 +962,11 @@ function GovernanceSession({
             {adminEmpty ? (
               <div className={thirdEdition.emptyBlock}>
                 <ClipboardList aria-hidden="true" size={16} />
-                <h3>Nothing waiting for review</h3>
+                <h3 data-testid="ward-governance-empty-title">
+                  {adminRequestsWaiting > 0
+                    ? accessRequestsWaitingText(adminRequestsWaiting)
+                    : "Nothing waiting for review"}
+                </h3>
                 <p>
                   {reviewable.length > 0
                     ? "Every recorded event has been reviewed."
@@ -1159,160 +1178,163 @@ function GovernanceSession({
 
       {tab === "audit" ? (
         <div className={thirdEdition.stackGap}>
-          <Card className={thirdEdition.registerCard} aria-labelledby="governance-captured-title">
-            <CardHead
-              id="governance-captured-title"
-              icon={History}
-              title="Captured this session"
-              meta={
-                <span className={thirdEdition.metaRow}>
-                  <Count n={allowed ? events.length : "–"} />
-                  <span>resets with demo</span>
-                </span>
-              }
-            />
-            <div className={thirdEdition.filterRow}>
-              <Select
-                id="governance-filter-category"
-                name="governanceFilterCategory"
-                aria-label="Filter event category"
-                value={category}
-                onChange={(event) => {
-                  setCategory(event.target.value as typeof category);
-                  choose(null);
-                }}
-              >
-                <option value="all">All categories</option>
-                {Object.entries(categoryLabels).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </Select>
-              <Select
-                id="governance-filter-outcome"
-                name="governanceFilterOutcome"
-                aria-label="Filter event outcome"
-                value={outcome}
-                onChange={(event) => {
-                  setOutcome(event.target.value as typeof outcome);
-                  choose(null);
-                }}
-              >
-                <option value="all">All outcomes</option>
-                {Object.entries(outcomeLabels).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </Select>
-              <Select
-                id="governance-filter-review"
-                name="governanceFilterReview"
-                aria-label="Filter review state"
-                value={reviewFilter}
-                onChange={(event) => {
-                  setReviewFilter(event.target.value as typeof reviewFilter);
-                  choose(null);
-                }}
-              >
-                <option value="all">All review states</option>
-                <option value="unreviewed">Unreviewed</option>
-                <option value="reviewed">Reviewed</option>
-                <option value="follow-up-required">Follow-up required</option>
-              </Select>
-              <ListPicker
-                id="governance-filter-by"
-                name="governanceFilterBy"
-                testId="governance-filter-by"
-                label="By whom"
-                placeholder="By anyone"
-                value={byFilter === "all" ? null : byFilter}
-                options={byOptions.map((label) => ({ value: label, label }))}
-                onChange={(next) => {
-                  setByFilter(next ?? "all");
-                  choose(null);
-                }}
+          {/* Item 21: the access admin cannot read captured events, so it sees the Access log only. */}
+          {hideCaptured ? null : (
+            <Card className={thirdEdition.registerCard} aria-labelledby="governance-captured-title">
+              <CardHead
+                id="governance-captured-title"
+                icon={History}
+                title="Captured this session"
+                meta={
+                  <span className={thirdEdition.metaRow}>
+                    <Count n={allowed ? events.length : "–"} />
+                    <span>resets with demo</span>
+                  </span>
+                }
               />
-              <DateField
-                id="governance-filter-from"
-                name="governanceFilterFrom"
-                aria-label="From date"
-                placeholder="From DD/MM/YYYY"
-                value={fromDay}
-                onValueChange={(day) => {
-                  setFromDay(day);
-                  choose(null);
-                }}
-              />
-              <DateField
-                id="governance-filter-to"
-                name="governanceFilterTo"
-                aria-label="To date"
-                placeholder="To DD/MM/YYYY"
-                value={toDay}
-                onValueChange={(day) => {
-                  setToDay(day);
-                  choose(null);
-                }}
-              />
-              {allowed && exportAccess.role !== "admin" ? (
-                <ListExportButton
-                  load={exportEvents}
-                  disabled={visible.length === 0}
-                  testId="governance-audit-export"
+              <div className={thirdEdition.filterRow}>
+                <Select
+                  id="governance-filter-category"
+                  name="governanceFilterCategory"
+                  aria-label="Filter event category"
+                  value={category}
+                  onChange={(event) => {
+                    setCategory(event.target.value as typeof category);
+                    choose(null);
+                  }}
+                >
+                  <option value="all">All categories</option>
+                  {Object.entries(categoryLabels).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </Select>
+                <Select
+                  id="governance-filter-outcome"
+                  name="governanceFilterOutcome"
+                  aria-label="Filter event outcome"
+                  value={outcome}
+                  onChange={(event) => {
+                    setOutcome(event.target.value as typeof outcome);
+                    choose(null);
+                  }}
+                >
+                  <option value="all">All outcomes</option>
+                  {Object.entries(outcomeLabels).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </Select>
+                <Select
+                  id="governance-filter-review"
+                  name="governanceFilterReview"
+                  aria-label="Filter review state"
+                  value={reviewFilter}
+                  onChange={(event) => {
+                    setReviewFilter(event.target.value as typeof reviewFilter);
+                    choose(null);
+                  }}
+                >
+                  <option value="all">All review states</option>
+                  <option value="unreviewed">Unreviewed</option>
+                  <option value="reviewed">Reviewed</option>
+                  <option value="follow-up-required">Follow-up required</option>
+                </Select>
+                <ListPicker
+                  id="governance-filter-by"
+                  name="governanceFilterBy"
+                  testId="governance-filter-by"
+                  label="By whom"
+                  placeholder="By anyone"
+                  value={byFilter === "all" ? null : byFilter}
+                  options={byOptions.map((label) => ({ value: label, label }))}
+                  onChange={(next) => {
+                    setByFilter(next ?? "all");
+                    choose(null);
+                  }}
                 />
-              ) : null}
-            </div>
-            <EventTable
-              label="Captured events"
-              rows={visible}
-              selected={selected}
-              now={now}
-              patientOf={patientOf}
-              reviewState={reviewState}
-              onChoose={choose}
-              onKey={(event) => rowKey(event, visible)}
-              empty={
-                <div className={thirdEdition.emptyBlock}>
-                  <ClipboardList aria-hidden="true" size={16} />
-                  <h3>{events.length ? "No matching events" : "No events captured yet"}</h3>
-                  {events.length ? <p>Change the filters to see other captured events.</p> : null}
-                  {events.length > 0 &&
-                  (category !== "all" ||
-                    outcome !== "all" ||
-                    reviewFilter !== "all" ||
-                    byFilter !== "all" ||
-                    dateFiltered) ? (
-                    <button
-                      type="button"
-                      className={buttonClass({ variant: "sec", size: "sm" })}
-                      onClick={() => {
-                        setCategory("all");
-                        setOutcome("all");
-                        setReviewFilter("all");
-                        setByFilter("all");
-                        setFromDay("");
-                        setToDay("");
-                        choose(null);
-                      }}
-                    >
-                      Clear filters
-                    </button>
-                  ) : null}
-                </div>
-              }
-              allowed={allowed}
-            />
-            <CardFoot
-              meta={
-                allowed
-                  ? `${reviewedCount} reviewed · ${followUp} follow-up · ${unreviewed} unreviewed`
-                  : "Record access unavailable"
-              }
-            />
-          </Card>
-          {placedDetail}
+                <DateField
+                  id="governance-filter-from"
+                  name="governanceFilterFrom"
+                  aria-label="From date"
+                  placeholder="From DD/MM/YYYY"
+                  value={fromDay}
+                  onValueChange={(day) => {
+                    setFromDay(day);
+                    choose(null);
+                  }}
+                />
+                <DateField
+                  id="governance-filter-to"
+                  name="governanceFilterTo"
+                  aria-label="To date"
+                  placeholder="To DD/MM/YYYY"
+                  value={toDay}
+                  onValueChange={(day) => {
+                    setToDay(day);
+                    choose(null);
+                  }}
+                />
+                {allowed && exportAccess.role !== "admin" ? (
+                  <ListExportButton
+                    load={exportEvents}
+                    disabled={visible.length === 0}
+                    testId="governance-audit-export"
+                  />
+                ) : null}
+              </div>
+              <EventTable
+                label="Captured events"
+                rows={visible}
+                selected={selected}
+                now={now}
+                patientOf={patientOf}
+                reviewState={reviewState}
+                onChoose={choose}
+                onKey={(event) => rowKey(event, visible)}
+                empty={
+                  <div className={thirdEdition.emptyBlock}>
+                    <ClipboardList aria-hidden="true" size={16} />
+                    <h3>{events.length ? "No matching events" : "No events captured yet"}</h3>
+                    {events.length ? <p>Change the filters to see other captured events.</p> : null}
+                    {events.length > 0 &&
+                    (category !== "all" ||
+                      outcome !== "all" ||
+                      reviewFilter !== "all" ||
+                      byFilter !== "all" ||
+                      dateFiltered) ? (
+                      <button
+                        type="button"
+                        className={buttonClass({ variant: "sec", size: "sm" })}
+                        onClick={() => {
+                          setCategory("all");
+                          setOutcome("all");
+                          setReviewFilter("all");
+                          setByFilter("all");
+                          setFromDay("");
+                          setToDay("");
+                          choose(null);
+                        }}
+                      >
+                        Clear filters
+                      </button>
+                    ) : null}
+                  </div>
+                }
+                allowed={allowed}
+              />
+              <CardFoot
+                meta={
+                  allowed
+                    ? `${reviewedCount} reviewed · ${followUp} follow-up · ${unreviewed} unreviewed`
+                    : "Record access unavailable"
+                }
+              />
+            </Card>
+          )}
+          {hideCaptured ? null : placedDetail}
           {/* Audit two #124 (Josh, 28 Nov 2026): the Access log's one home. The card and the log it
               reads are unchanged; it replaces the Record views filter and the Staff access card. */}
           <AccessLog />

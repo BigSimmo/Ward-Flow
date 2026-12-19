@@ -1797,6 +1797,12 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
   const cockpitAcceptMovement = cockpitAccept
     ? visibleIncoming.find((movement) => movement.id === cockpitAccept.movementId)
     : undefined;
+  // Referrals still waiting for this ward's answer: the inbox's queued ones plus an ED's bed requests
+  // (the Referrals tab's own count). The hero's step opens the longest wait first.
+  const inboxWaiting = (wardReferralInbox?.(unit.id) ?? []).filter(
+    (entry) => entry.state === "queued" && entry.withdrawnAt === undefined,
+  ).length;
+  const referralsWaiting = inboxWaiting + incoming.length;
   // The same count the Decisions cockpit heading and windows show.
   const decisionsDue = openDecisionCount({
     intakes: intakeDecisions,
@@ -1917,8 +1923,14 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
   };
   // Audit two #115 ward part: the hero's step opens the first decision still due, on the Decisions
   // tab, rather than a list to pick from. The tab badge keeps the whole list.
+  // Item 1 (18 Dec 2026): a referral waiting is the ward's main job, so the step opens the Referrals
+  // tab, which opens the longest wait. With none waiting it opens the first decision as before.
   const openNextDecision = () => {
     setPhonePanel(null);
+    if (referralsWaiting > 0) {
+      setActiveTab("referrals");
+      return;
+    }
     setActiveTab("return");
     window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
@@ -1942,6 +1954,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
     decisionsDue,
     decisionsOverdue: !isRollupConfirmedToday && morningRollupDeadlinePassed,
     openNextDecision,
+    waitingReferrals: referralsWaiting,
     obsNotRecorded,
     bedFilter,
     pickBedFilter,
@@ -2127,10 +2140,6 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
   // own Referrals tab, counted here by everything in it still waiting for this ward's answer: the
   // inbox's referrals plus the bed requests from an emergency department, so the tab never says 0
   // while Ward flow shows one waiting.
-  const inboxWaiting = (wardReferralInbox?.(unit.id) ?? []).filter(
-    (entry) => entry.state === "queued" && entry.withdrawnAt === undefined,
-  ).length;
-  const referralsWaiting = inboxWaiting + incoming.length;
   const referralsLabel = `${referralsWaiting} ${referralsWaiting === 1 ? "referral" : "referrals"} waiting`;
   const tabReferrals = (
     <button

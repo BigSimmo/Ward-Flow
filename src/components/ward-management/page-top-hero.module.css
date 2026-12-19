@@ -10,8 +10,6 @@
 }
 
 .hero.hero.hero :is(h1, h2) {
-  font: 600 1.0625rem / 22px var(--wf-font); /* 17px, as Home's; no 17px token */
-  letter-spacing: -0.01em;
   color: var(--wf-hero-ink);
 }
 
@@ -24,10 +22,5 @@
 @media (max-width: 46.4375rem) {
   .hero.hero.hero.hero.hero div:has(> div > :is(h1, h2)) {
     padding-top: 6px;
-  }
-
-  .hero.hero.hero :is(h1, h2) {
-    font-size: var(--wf-fs-15, 15px);
-    line-height: 20px;
   }
 }

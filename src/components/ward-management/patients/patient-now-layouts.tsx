@@ -1,9 +1,9 @@
 "use client";
 
-import { Check, ChevronRight, Copy, Phone, Printer } from "lucide-react";
+import { Check, ChevronRight, Copy, Phone, Printer, Inbox } from "lucide-react";
 import { Fragment, useState, type ReactNode } from "react";
 
-import { Button, Card, CardHead, useIsPhone, useIsTabletPortrait } from "@/components/wf";
+import { Button, Card, CardHead, useIsPhone, useIsTabletPortrait, EmptyState } from "@/components/wf";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 
 import type { CallRow } from "./patient-call-list";
@@ -237,7 +237,7 @@ function PatientCallCard({ rows, title = "Who to call" }: { rows: CallRow[]; tit
           ))}
         </ul>
       ) : (
-        <p className={styles.empty}>No contacts recorded for this record.</p>
+        <EmptyState icon={Inbox} title="No contacts recorded for this record." />
       )}
     </Card>
   );

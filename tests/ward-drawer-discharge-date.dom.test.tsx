@@ -73,8 +73,8 @@ describe("the ward sets the discharge date from the bed drawer (WT-16)", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Leaving" }));
     fireEvent.click(screen.getAllByTestId("ward-drawer-discharge-date-open")[0]);
     const form = screen.getByTestId("ward-drawer-discharge-date");
-    // WH1: the day is a kit stepper, one press on from Today.
-    fireEvent.click(within(form).getByRole("button", { name: "Increase discharge day" }));
+    // Item 7: the day is three quick picks; Tomorrow is one press.
+    fireEvent.click(within(form).getByRole("button", { name: /^Tomorrow/ }));
     fireEvent.change(within(form).getByLabelText("Expected discharge time"), { target: { value: "10:00" } });
     fireEvent.click(within(form).getByRole("button", { name: "Save date" }));
     const tomorrowTen = Math.floor(NOW_ANCHOR / MINUTES_PER_DAY) * MINUTES_PER_DAY + MINUTES_PER_DAY + 600;
@@ -85,7 +85,8 @@ describe("the ward sets the discharge date from the bed drawer (WT-16)", () => {
     // Form-friction 63: changing a recorded date opens on that day and time, and Save waits for a change.
     fireEvent.click(screen.getAllByTestId("ward-drawer-discharge-date-open")[0]);
     const again = screen.getByTestId("ward-drawer-discharge-date");
-    expect(within(again).getByRole("spinbutton", { name: "Discharge day" })).toHaveAttribute("aria-valuenow", "1");
+    expect(within(again).getByRole("button", { name: /^Tomorrow/ })).toHaveAttribute("aria-pressed", "true");
+    expect(within(again).getByRole("button", { name: /^Today/ })).toHaveAttribute("aria-pressed", "false");
     expect(within(again).getByLabelText("Expected discharge time")).toHaveValue("10:00");
     // Kit rule: unavailable with a reason (aria-disabled), never a bare native disabled.
     expect(within(again).getByRole("button", { name: "Save date" })).toHaveAttribute("aria-disabled", "true");
@@ -93,6 +94,19 @@ describe("the ward sets the discharge date from the bed drawer (WT-16)", () => {
     fireEvent.change(within(again).getByLabelText("Expected discharge time"), { target: { value: "11:00" } });
     fireEvent.click(within(again).getByRole("button", { name: "Save date" }));
     expect(screen.getByTestId("edd").textContent).toBe(String(tomorrowTen + 60));
+
+    // Item 7: a date past +2 days stays reachable through "Later date" (from day 3).
+    fireEvent.click(screen.getAllByTestId("ward-drawer-discharge-date-open")[0]);
+    const later = screen.getByTestId("ward-drawer-discharge-date");
+    fireEvent.click(within(later).getByTestId("ward-drawer-discharge-later"));
+    // The stepper is showing, so the Later date button is gone; a quick pick hides the stepper again.
+    expect(within(later).queryByTestId("ward-drawer-discharge-later")).toBeNull();
+    fireEvent.click(within(later).getByRole("button", { name: /^Tomorrow/ }));
+    expect(within(later).getByTestId("ward-drawer-discharge-later")).toBeInTheDocument();
+    fireEvent.click(within(later).getByTestId("ward-drawer-discharge-later"));
+    fireEvent.change(within(later).getByLabelText("Expected discharge time"), { target: { value: "10:00" } });
+    fireEvent.click(within(later).getByRole("button", { name: "Save date" }));
+    expect(screen.getByTestId("edd").textContent).toBe(String(tomorrowTen - MINUTES_PER_DAY + 3 * MINUTES_PER_DAY));
   });
 
   // Form rule (design audit, Josh's card 3, 5 Nov 2026): a past time warns and still saves as typed.

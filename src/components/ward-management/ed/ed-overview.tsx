@@ -234,7 +234,16 @@ export function EdOverview({
                 tone="danger"
                 title={`${past.value} ${past.word ?? past.label.toLowerCase()} in ED`}
                 action={
-                  onOpenNext ? { label: "Open next", onClick: onOpenNext, testId: "ward-ed-act-show" } : undefined
+                  onOpenNext
+                    ? {
+                        label: "Open next: longest wait",
+                        phoneLabel: "Open next",
+                        // Item 11: Add patient is the header's one main button when it shows.
+                        secondary: canOpen(addPatientHref),
+                        onClick: onOpenNext,
+                        testId: "ward-ed-act-show",
+                      }
+                    : undefined
                 }
                 testId="ward-ed-act"
               />
@@ -285,6 +294,7 @@ export function EdOverview({
                       {
                         id: "add",
                         label: "Add patient",
+                        main: true,
                         icon: <UserPlus {...ICON} />,
                         href: addPatientHref,
                         testId: "ward-ed-add-patient",

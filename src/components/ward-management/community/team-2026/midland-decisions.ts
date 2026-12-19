@@ -143,8 +143,10 @@ export function openReferrals<T extends { id: string }>(all: readonly T[], decid
 const CONTACT_PREFIX = "contact:";
 export type MidlandContact = { about: string; at: number };
 
-export function recordMidlandContact(about: string, at: number | undefined = Date.now()) {
-  recordMidlandDecision(`${CONTACT_PREFIX}${about}:${at}`, about, at);
+export function recordMidlandContact(about: string, at: number | undefined = Date.now()): string {
+  const id = `${CONTACT_PREFIX}${about}:${at}`;
+  recordMidlandDecision(id, about, at);
+  return id;
 }
 
 /** Recorded contacts, newest first. */

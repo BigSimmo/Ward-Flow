@@ -1,6 +1,6 @@
 # Desk guide: Keys and interactions
 
-<!-- last-checked: 2026-12-03 -->
+<!-- last-checked: 2026-12-19 -->
 
 The keys BedChart answers to. Each line is copied from Help in the app, under Keyboard shortcuts.
 

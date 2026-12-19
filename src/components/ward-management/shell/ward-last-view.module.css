@@ -1,0 +1,49 @@
+/* Item 17: the "Filtered" chip under the app bar while a restored filter is on. Same slim strip as the
+   Viewing as bar: surface and ink tokens, a hairline below, no coloured side edge. */
+.note {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: var(--wf-s-2);
+  align-items: center;
+  min-height: 36px;
+  padding: var(--wf-s-1) var(--wf-s-4);
+  border-bottom: 1px solid var(--wf-line-2);
+  background: var(--wf-surface);
+  color: var(--wf-ink-2);
+  font-size: var(--wf-fs-13);
+  line-height: var(--wf-lh-13);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 var(--wf-s-2);
+  border: 1px solid var(--wf-line-2);
+  border-radius: var(--wf-r-pill);
+  color: var(--wf-ink-1);
+  font-weight: 600;
+}
+
+.text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.clear {
+  min-height: var(--spacing-tap, 2.75rem);
+  padding: 0 var(--wf-s-2);
+  border: 0;
+  background: none;
+  color: var(--wf-accent-ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.clear:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: 2px;
+}

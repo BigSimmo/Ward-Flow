@@ -138,6 +138,8 @@ export type ReportContext = {
   readonly desk: string;
   /** The newest What's new entry, standing in for a version number. */
   readonly version?: { readonly id: string; readonly date: string };
+  /** The build number (item 57), a short code label. Left out, the report does not say. */
+  readonly build?: string;
   readonly browser: string;
   readonly viewport?: { readonly width: number; readonly height: number };
   readonly time: string;
@@ -151,6 +153,7 @@ export function reportLines(context: ReportContext): readonly (readonly [string,
     ["Screen", context.screen ? `${context.screen} (${context.path})` : context.path],
     ["Desk", context.desk],
     ["Version", context.version ? `latest change ${context.version.date} (${context.version.id})` : "not known"],
+    ...(context.build === undefined ? ([] as const) : [["Build", context.build] as const]),
     ["Browser", context.browser],
     ...(context.viewport
       ? [["Window", `${context.viewport.width} × ${context.viewport.height}`] as const]

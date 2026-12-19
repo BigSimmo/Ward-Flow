@@ -1,13 +1,11 @@
 /*
- * Page tops (Josh, 9 Nov 2026): the slate hero's one plain title, sized and placed as Home's
+ * Page tops (Josh, 9 Nov 2026): the slate hero's one plain title, placed as Home's (size is the kit's 20px, item 35)
  * (coordinator/home-hero.module.css). On a phone the title shares its line with the Live pill; with
  * no eyebrow the hero would otherwise drop the title a line under the pill. Pages that put `HeroTop`
  * in their `Hero` add `.hero` to it. Tokens only.
  */
 
 .hero.hero.hero [data-wf-hero-title] {
-  font: 600 1.0625rem / 22px var(--wf-font); /* 17px, as Home; no 17px token */
-  letter-spacing: -0.01em;
   color: var(--wf-hero-ink);
 }
 
@@ -20,11 +18,6 @@
 @media (max-width: 46.4375rem) {
   .hero.hero.hero.hero.hero div:has(> [data-wf-hero-title-line]) {
     padding-top: 6px;
-  }
-
-  .hero.hero.hero [data-wf-hero-title] {
-    font-size: var(--wf-fs-15, 15px);
-    line-height: 20px;
   }
 }
 

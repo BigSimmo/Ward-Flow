@@ -6,11 +6,12 @@
  * to follow field. The engine refuses a UMRN already on another record, so records never split.
  */
 import { useState } from "react";
-import { Button, StateLine, StatusGlyph, TextInput } from "@/components/wf";
+import { Button, StatusGlyph, TextInput } from "@/components/wf";
 import { UMRN_TO_ALLOCATE } from "@/components/ward-management/ward-patients";
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
+import { SaveFailedLine } from "@/components/ward-management/ward-save-failed-line";
 import { useWardShellPublic } from "@/components/ward-management/shell/ward-shell-public-context";
 import styles from "./patient-umrn-add.module.css";
 
@@ -80,7 +81,7 @@ export function PatientUmrnAdd({ patientId }: { patientId: string }) {
         </Button>
       </span>
       {warning}
-      {save.error ? <StateLine kind="error" compact title={save.error} /> : null}
+      <SaveFailedLine save={save} />
     </span>
   );
 }

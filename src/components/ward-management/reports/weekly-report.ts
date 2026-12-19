@@ -187,6 +187,13 @@ function dischargeDatesRecordedFrom(
   return { recordedFrom: latestInWeek > week.start ? (latestInWeek as Instant) : null, unmeasuredStays };
 }
 
+/** Placement and referral declines as one figure; "—" when either count is held back. */
+export function declinedTotal(declines: { placement: number | string; referral: number | string }): number | string {
+  return typeof declines.placement === "number" && typeof declines.referral === "number"
+    ? declines.placement + declines.referral
+    : "—";
+}
+
 /** The headline figures as text or numbers, for the "Last week" line beside each (D-331). */
 export function headlineFigures(
   report: {
@@ -194,6 +201,8 @@ export function headlineFigures(
     outOfArea: { bedDays: number };
     delayedDischarge: { bedDays: number; recordedFrom: Instant | null };
     occupancy: { averagePercent: number | null };
+    /** Optional: the one-page print's fifth figure. Absent for callers that do not print it. */
+    declines?: { placement: number | string; referral: number | string };
   },
   week: ReportWeek,
 ) {
@@ -204,6 +213,7 @@ export function headlineFigures(
     outOfAreaDays: report.outOfArea.bedDays,
     delayedDays: delayedUnknown ? "—" : report.delayedDischarge.bedDays,
     occupancy: report.occupancy.averagePercent === null ? "—" : `${report.occupancy.averagePercent}%`,
+    declined: report.declines ? declinedTotal(report.declines) : undefined,
   };
 }
 

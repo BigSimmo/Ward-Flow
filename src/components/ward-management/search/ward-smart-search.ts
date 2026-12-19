@@ -67,6 +67,7 @@ import type { ExecutiveReportingFoundation } from "../statistics/executive-stati
 import { isReadyBedQuery, searchBeds, type BedSearchResult } from "./search-places";
 import { searchContacts, searchSuburbs, type ContactSearchResult, type SuburbSearchResult } from "./search-directory";
 import { fieldsMatchEveryWord, fieldsNearlyMatch } from "./search-text";
+import { wardShortNames } from "./ward-short-names";
 
 export type CoreSearchView = {
   key: string;
@@ -276,7 +277,13 @@ function searchWards(
   // "free beds": every ward with a recorded ready bed, in the network's own order (search-places.ts).
   const readyOnly = isReadyBedQuery(needle);
 
-  const wardFields = (unit: Unit) => [unit.name, unit.siteCode, unit.id, siteByCode(unit.siteCode)?.name ?? ""];
+  const wardFields = (unit: Unit) => [
+    unit.name,
+    unit.siteCode,
+    unit.id,
+    siteByCode(unit.siteCode)?.name ?? "",
+    ...wardShortNames(unit),
+  ];
   const exact = candidateUnits.filter((unit) => {
     if (readyOnly) return (unitReadyBedCount(unit, admissions, referrals, bedReleases) ?? 0) > 0;
     if (isWardKeyword) return true;
@@ -1000,7 +1007,7 @@ export function searchWardFlow(input: SmartSearchInput): SmartSearchResults {
         input.bedReleases,
       ),
       query,
-      (ward) => [ward.unit.name, ward.unit.siteCode, ward.unit.id, ward.siteName],
+      (ward) => [ward.unit.name, ward.unit.siteCode, ward.unit.id, ward.siteName, ...wardShortNames(ward.unit)],
     );
   const edsFor = (query: string, similar: boolean) =>
     rankGroup("eds", searchEmergencyDepartments(query, undefined, similar), query, (department) => [

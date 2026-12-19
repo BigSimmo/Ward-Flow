@@ -1,8 +1,8 @@
 # Desk guide: Community team
 
-<!-- last-checked: 2026-12-03 -->
+<!-- last-checked: 2026-12-19 -->
 
-_Updated 2026-12-03 — menu checked against source at `30be6d0`; not re-checked in a browser._
+_Updated 2026-12-19 — re-checked against this branch's source on 2026-12-19 (the 18 December changes included). Earlier: menu checked against source at `30be6d0`; not re-checked in a browser._
 
 You work for one community mental health team. You send referrals and answer the ones sent to
 your team.
@@ -45,9 +45,13 @@ holds **New referral**, and **Activity** is under **Menu**.
 - A contact is shown as saved only once the save is confirmed.
 - On a shared board a small "Saving…" note shows while a save goes through. If it takes longer
   than 8 seconds, or you are offline, the status line warns you not to reload.
+- If the connection is slow, a line says "Slow connection. Saves may take longer than usual. Keep
+  this page open." Wait; it clears when replies speed up.
 - If it reads "Connection unavailable, so changes are switched off." and shows **Retry**: stay on
   the page and press **Retry**. Do not reload. Reloading loses the unconfirmed action.
 - A message saying an action was not recorded means nothing changed. Read the reason and try again.
+- A sheet that fails shows "Could not save. Press Retry to send it again." Retry sends the same
+  change once. If it says "Check the record before trying again", look at the record first.
 - If Retry keeps failing, phone the coordinator and keep paper notes.
 
 You also get phone alerts when a referral is answered, or when a client in your catchment is

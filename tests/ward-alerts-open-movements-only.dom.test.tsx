@@ -104,6 +104,8 @@ describe("the alerts screen scopes buildActionInbox to open movements only", () 
    * accepting ward is closed to admissions, so it has that row as well: 20 and 20.
    * K9 (Josh, 5 Dec 2026): the seven seeded journeys at "bed agreed" with no bed pulled each get one
    * "Bed agreed: pull the bed" row, so the figures are 27 and 27.
+   * D-450 item 4 (18 Dec 2026): two of those generated journeys now stay at "placement_requested" in the
+   * synthetic seed, so two fewer red rows: 25 and 25. The K9 rule itself is unchanged.
    */
   it("counts and shows the alert while the movement is still open", () => {
     renderScreen();
@@ -116,8 +118,8 @@ describe("the alerts screen scopes buildActionInbox to open movements only", () 
       actNowFigure(),
       // Q111 (1 Nov 2026), A9-13: the figure includes the fixture's three accepted referrals with no bed
       // pulled; D-221: and WF-015's late arrival.
-      "WF-014's breach plus the fixture's other act-now items must read 27 while it is still open",
-    ).toBe(27);
+      "WF-014's breach plus the fixture's other act-now items must read 25 while it is still open",
+    ).toBe(25);
   });
 
   it("drops the journey's alert once it closes, leaving only the admitted stay's own row (D-210 ruling 2)", () => {
@@ -139,6 +141,6 @@ describe("the alerts screen scopes buildActionInbox to open movements only", () 
     expect(
       actNowFigure(),
       "the Act now figure changed on arrival: the closed journey's row must give way to the stay's one row, not sit beside it",
-    ).toBe(27);
+    ).toBe(25);
   });
 });

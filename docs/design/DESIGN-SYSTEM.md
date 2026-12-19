@@ -82,7 +82,7 @@ Dark mode and the Bright light setting come from the same tokens. Check every sc
 
 ### Motion
 
-`--wf-t-press` 80ms, `--wf-t-micro` 100ms, `--wf-t-enter` 220ms, `--wf-t-exit` 160ms, `--wf-t-sheet` 340ms, `--wf-t-live` 1400ms, with `--wf-ease-out`, `--wf-ease-in` and `--wf-ease-sheet`. A press answers within 100ms. Reduced motion turns movement into a fade or nothing.
+`--wf-t-press` 80ms, `--wf-t-micro` 100ms, `--wf-t-enter` 220ms, `--wf-t-exit` 160ms, `--wf-t-sheet` 340ms, `--wf-t-live` 1400ms, with `--wf-ease-out`, `--wf-ease-in` and `--wf-ease-sheet`. A press answers within 100ms. Reduced motion turns movement into a fade or nothing. **Standard (item 40):** sheets use `--wf-t-sheet` with `--wf-ease-sheet`; toasts and row changes use `--wf-t-enter` in and `--wf-t-exit` out with `--wf-ease-out` and `--wf-ease-in`; presses use `--wf-t-press`. A new hand-typed duration or easing in a screen stylesheet fails `npm run check:ward-raw-motion`; the existing ones are baselined per file and shrink as screens are touched.
 
 ### Focus
 

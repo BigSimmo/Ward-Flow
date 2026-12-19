@@ -25,6 +25,7 @@
     "check:ward-expected-reds": "node scripts/check-ward-expected-reds.mjs",
     "check:browser-floor": "node scripts/ward-flow/check-browser-floor.mjs",
     "check:ward-raw-colour": "node scripts/ward-flow/check-raw-colour.mjs",
+    "check:ward-raw-motion": "node scripts/ward-flow/check-raw-motion.mjs",
     "check:ward-text-size": "node scripts/ward-flow/check-text-size-floor.mjs",
     "check:explanatory-buttons": "node scripts/ward-flow/check-explanatory-buttons.mjs",
     "check:ward-source-control-chars": "node scripts/ward-flow/check-source-control-chars.mjs",

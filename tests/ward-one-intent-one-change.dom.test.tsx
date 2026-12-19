@@ -123,7 +123,7 @@ describe("one intent sends one command (M9, #1576)", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Leaving" }));
     fireEvent.click(screen.getAllByTestId("ward-drawer-discharge-date-open")[0]!);
     const form = screen.getByTestId("ward-drawer-discharge-date");
-    fireEvent.click(within(form).getByRole("button", { name: "Increase discharge day" }));
+    fireEvent.click(within(form).getByRole("button", { name: /^Tomorrow/ }));
     fireEvent.change(within(form).getByLabelText("Expected discharge time"), { target: { value: "10:00" } });
 
     await expectOneCommandThroughRetry(server, () => doubleEnter(form));

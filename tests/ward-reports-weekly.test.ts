@@ -420,6 +420,7 @@ describe("referral pressure and last week (D-331)", () => {
       outOfAreaDays: 0,
       delayedDays: 0,
       occupancy: "0%",
+      declined: 0,
     });
     expect(
       headlineFigures({ ...report, delayedDischarge: { ...report.delayedDischarge, recordedFrom: before.end } }, before)

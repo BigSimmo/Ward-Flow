@@ -283,3 +283,8 @@ export const OUTCOME_TONE: Record<keyof typeof outcomeLabels, WfTone> = {
   denied: "closed",
   stale: "neutral",
 };
+
+/** Item 5 (18 Dec 2026): the access admin's count of access requests still waiting, a count only. */
+export function accessRequestsWaitingText(count: number): string {
+  return `${count} access ${count === 1 ? "request" : "requests"} waiting`;
+}

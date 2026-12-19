@@ -202,6 +202,18 @@ export function AccessSettings() {
   return <CoverPanel />;
 }
 
+/**
+ * Item 5 (18 Dec 2026): how many access requests still wait for an answer, from the same source
+ * Staff access reads (the shared list when there is one, else the demo list). A count only, for the
+ * access admin's Governance home to say so; the requests themselves stay under Staff access.
+ */
+export function useOpenAccessRequestCount(now: Instant): number {
+  const local = useLocalAccessAdmin(now);
+  const shared = useSharedAdminSource(useContext(SharedAccessContext), now, true);
+  const requests = shared ? shared.requests : local.requests;
+  return requests.filter((request) => request.decision === null).length;
+}
+
 function AccessAdminPanel() {
   const { desk } = useWardAccessSnapshot();
   const { units, now } = useUnscopedWardFlow();

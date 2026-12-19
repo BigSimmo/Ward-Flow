@@ -6,6 +6,7 @@ import { CircleHelp, FlaskConical, LayoutDashboard, type LucideIcon } from "luci
 
 import { OverlayPortal, useModalFocus } from "@/components/wf";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { navigateWithDirtyGuard } from "@/components/ward-management/use-dirty-state-guard";
@@ -85,6 +86,8 @@ export function WardTourWelcome({
   const primaryRef = useRef<HTMLButtonElement>(null);
   const card = cards[at] ?? cards[0]!;
   const lastCard = at === cards.length - 1;
+  // The first-run offer leads with one real job; Help's replay (inline) keeps Start the tour first.
+  const firstRun = !inline;
 
   const { rootRef } = useModalFocus({
     open: !inline,
@@ -143,6 +146,15 @@ export function WardTourWelcome({
           {card.body}
         </p>
       </div>
+      {lastCard && firstRun ? (
+        <p className={styles.quiet} data-testid="ward-tour-welcome-alerts">
+          Want phone alerts for urgent jobs?{" "}
+          <Link href="/bedchart/settings#alerts" onClick={onClose}>
+            Turn them on in Settings
+          </Link>
+          .
+        </p>
+      ) : null}
       {/* Heard on each move, in place of reading the whole card again. The dots carry the total, so
           the live text says only which card this is, as the tour's own title does. */}
       <p className="sr-only" aria-live="polite" aria-atomic="true" data-testid="ward-tour-welcome-live">
@@ -169,7 +181,7 @@ export function WardTourWelcome({
             Back
           </button>
         ) : null}
-        {lastCard ? (
+        {lastCard && !firstRun ? (
           <button
             type="button"
             className={styles.secondary}
@@ -182,15 +194,31 @@ export function WardTourWelcome({
             Show me my first job
           </button>
         ) : null}
+        {lastCard && firstRun ? (
+          <button type="button" className={styles.secondary} onClick={onStart} data-testid="ward-tour-welcome-start">
+            Take the full tour
+          </button>
+        ) : null}
         <button
           ref={primaryRef}
           type="button"
           className={styles.primary}
-          onClick={lastCard ? onStart : () => move(at + 1)}
+          onClick={
+            lastCard && firstRun
+              ? () => {
+                  onClose();
+                  navigateWithDirtyGuard(() => router.push(firstJobHref));
+                }
+              : lastCard
+                ? onStart
+                : () => move(at + 1)
+          }
           aria-keyshortcuts={lastCard ? undefined : "ArrowRight"}
-          data-testid={lastCard ? "ward-tour-welcome-start" : "ward-tour-welcome-next"}
+          data-testid={
+            lastCard ? (firstRun ? "ward-tour-welcome-first-job" : "ward-tour-welcome-start") : "ward-tour-welcome-next"
+          }
         >
-          {lastCard ? "Start the tour" : "Next"}
+          {lastCard ? (firstRun ? "Show me my first job" : "Start the tour") : "Next"}
         </button>
       </div>
     </div>
