@@ -333,9 +333,10 @@ const AROUND: readonly Around[] = [
         title: "Highlight wards",
         body: "Has ready and Count old highlight wards on the map. Every ward stays.",
       }),
-      step(id("capacity-map-filters"), {
+      // Item 104 (Josh, 19 Dec 2026): on a phone Age, Bed and Gender are in one Filter sheet.
+      step([id("capacity-map-filters"), id("capacity-map-filter-fold")], {
         title: "Filter and switch view",
-        body: "Age, Bed and Gender narrow the map; Clear filters shows while one is on. On a computer, Cards and Table switch the wards between cards and a table.",
+        body: "Age, Bed and Gender narrow the map; on a phone they are under Filter. Clear filters shows while one is on. On a computer, Cards and Table switch the wards between cards and a table.",
       }),
       step(id("capacity-hero-find-bed"), {
         device: "desk",

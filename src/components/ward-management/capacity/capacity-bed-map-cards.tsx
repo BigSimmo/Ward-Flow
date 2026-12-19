@@ -3,7 +3,16 @@
 import { useId, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 
-import { Button, Card, CardHead, FilterChip, Segmented, durMinutes, useIsPhone } from "@/components/wf";
+import {
+  Button,
+  Card,
+  CardHead,
+  FilterChip,
+  PhoneFilterFold,
+  Segmented,
+  durMinutes,
+  useIsPhone,
+} from "@/components/wf";
 import {
   BedSquares,
   BedSquaresKey,
@@ -122,9 +131,22 @@ function BedMapHighlights({
 }
 
 /** R2b: Age, Bed and Gender narrow the map. One row of three small switches; Clear shows only while one is on. */
-function BedMapFilterRow({ filters, onChange }: { filters: BedMapFilters; onChange: (next: BedMapFilters) => void }) {
+function BedMapFilterRow({
+  filters,
+  onChange,
+  className,
+}: {
+  filters: BedMapFilters;
+  onChange: (next: BedMapFilters) => void;
+  className?: string;
+}) {
   return (
-    <div className={styles.mapFilters} role="group" aria-label="Filter wards" data-testid="capacity-map-filters">
+    <div
+      className={className ? `${styles.mapFilters} ${className}` : styles.mapFilters}
+      role="group"
+      aria-label="Filter wards"
+      data-testid="capacity-map-filters"
+    >
       <div className={styles.mapFilter}>
         <span className={styles.mapFilterLabel}>Age</span>
         <Segmented
@@ -273,7 +295,22 @@ export function BedMapCards({
             onHighlight={onHighlight}
           />
         ) : null}
-        <BedMapFilterRow filters={filters} onChange={setFilters} />
+        {isPhone ? (
+          // Item 104 (Josh, 19 Dec 2026, built from mock-up 104): on a phone Age, Bed and Gender fold into
+          // one Filter sheet, as on Movements, so the map starts one row down; Has ready stays a chip on
+          // the row. D-359 and D-360 keep the desktop line, which this leaves alone.
+          <PhoneFilterFold
+            count={[filters.age, filters.bed, filters.gender].filter((value) => value !== "any").length}
+            title="Filter wards"
+            description="Age, bed and gender narrow the map."
+            className={styles.mapFilterFold}
+            data-testid="capacity-map-filter-fold"
+          >
+            <BedMapFilterRow filters={filters} onChange={setFilters} className={styles.mapFiltersInSheet} />
+          </PhoneFilterFold>
+        ) : (
+          <BedMapFilterRow filters={filters} onChange={setFilters} />
+        )}
       </div>
       {/* The key sits at the top of the map, not the foot (wave 4, notes item 5). */}
       <div className={styles.mapKeyRow}>

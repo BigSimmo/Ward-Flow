@@ -2,6 +2,8 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { StatisticsNav } from "@/components/ward-management/statistics/statistics-nav";
+import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
+import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 const routing = vi.hoisted(() => ({ pathname: "/bedchart/statistics", push: vi.fn() }));
 vi.mock("next/navigation", () => ({ usePathname: () => routing.pathname, useRouter: () => ({ push: routing.push }) }));
@@ -87,5 +89,18 @@ describe("one shared statistics navigation", () => {
     expect(routing.push).toHaveBeenCalledWith("/bedchart/statistics?browse=wards");
     choose("Services");
     expect(routing.push).toHaveBeenCalledWith("/bedchart/statistics?browse=services");
+  });
+});
+
+describe("item 104: one selector row before the data on Statistics (Josh, 19 Dec 2026)", () => {
+  it("puts the scope picker and Share in the folder tab row, not on a row of their own under it", () => {
+    routing.pathname = "/bedchart/statistics";
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <StatisticsNav variant="folder" testId="statistics-folder-tabs" />
+      </WardFlowProvider>,
+    );
+    const tabs = screen.getByTestId("statistics-folder-tabs");
+    expect(within(tabs).getByTestId("ward-statistics-scope-row")).toBeInTheDocument();
   });
 });

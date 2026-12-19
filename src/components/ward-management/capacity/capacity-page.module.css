@@ -3596,3 +3596,19 @@ button.railFoot {
   white-space: normal;
   text-align: end;
 }
+
+/* Item 104 (Josh, 19 Dec 2026, phone): Has ready and the Filter button share one row; the switches
+   stack in the Filter sheet, each with its label above it. */
+.mapFilterFold {
+  margin-inline-start: auto;
+}
+.mapFiltersInSheet.mapFiltersInSheet {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--wf-s-4);
+}
+.mapFiltersInSheet .mapFilter {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--wf-s-2);
+}
