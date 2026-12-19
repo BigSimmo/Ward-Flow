@@ -60,6 +60,7 @@ import {
   STEP_BACK_REASONS,
   TRANSPORT_LEGAL_STATUSES,
   ORDER_SIGHTING_NAME_MAX,
+  REFERRED_BY_KINDS,
   TRANSPORT_PROVIDERS,
   type Movement,
 } from "@/components/ward-management/ward-model";
@@ -141,6 +142,7 @@ import {
   WARD_RESTRICTION_KINDS,
   closureTransitionItems,
 } from "@/components/ward-management/loop-checks/ward-loop-checks";
+import { expectedBedTimeChoices } from "@/components/ward-management/ward-expected-bed-time";
 // Closing-the-loop (package E): the two new record events.
 import {
   HOME_SERVICE_ANSWERS,
@@ -2887,6 +2889,35 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
         role: "coordinator",
         movementId: movement?.id ?? MISSING_ID,
         estimatedAt: movement?.transport?.estimatedAt === eta ? eta + 15 : eta,
+      };
+    },
+  ],
+  // Items 116 and 119 (18 Dec 2026): weight 0 and last, the same convention, so the weighted draws
+  // stay as they were. "Referred by" on an ED-origin journey, a different choice from the one held.
+  [
+    0,
+    (state, random) => {
+      const movement = prefer(random, state.movements, (m) => m.originEdId !== undefined && !m.closure);
+      return {
+        type: "RECORD_REFERRED_BY",
+        movementId: id(movement),
+        referredBy: pick(
+          random,
+          REFERRED_BY_KINDS.filter((kind) => kind !== movement?.referredBy),
+        ),
+      };
+    },
+  ],
+  // The ward's expected bed time on an open accepted move: a whole hour from the listed choices.
+  [
+    0,
+    (state, random) => {
+      const movement = prefer(random, state.movements, (m) => m.acceptedUnitId !== undefined && !m.closure);
+      return {
+        type: "RECORD_EXPECTED_BED_TIME",
+        movementId: id(movement),
+        ...(movement?.acceptedUnitId ? { actingUnitId: movement.acceptedUnitId } : {}),
+        at: pick(random, expectedBedTimeChoices(currentNow)),
       };
     },
   ],

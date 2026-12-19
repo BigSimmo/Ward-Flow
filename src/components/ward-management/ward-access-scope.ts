@@ -144,6 +144,9 @@ function movementUnitIds(movement: Movement): string[] {
  * escalation attempt, and no other ward's acceptance or bed. The stage itself stays, so the journey
  * still reads in order.
  */
+/** Desks whose copies keep `referredBy` (item 116). Every other desk loses it. */
+const REFERRED_BY_ROLES: ReadonlySet<WardAccess["role"]> = new Set(["coordinator", "ed", "admin", "executive"]);
+
 function ownReferredUnits(movement: Movement, unitIn: (unitId: string) => boolean, sent: boolean): Movement {
   const copy = { ...movement, referredUnitIds: movement.referredUnitIds.filter(unitIn) };
   const placementIn = (unitId: string) => unitIn(unitId) || (sent && movement.acceptedUnitId === unitId);
@@ -216,6 +219,8 @@ function ownReferredUnits(movement: Movement, unitIn: (unitId: string) => boolea
     delete copy.heldBedNumber;
     delete copy.allocatedBed;
   }
+  // The expected bed time names the accepting ward and its acceptance, so it goes with them too.
+  if (movement.expectedBedTime && !placementIn(movement.expectedBedTime.unitId)) delete copy.expectedBedTime;
   // The legal mismatch names the accepting ward too, so it goes with that ward's acceptance.
   if (movement.legalMismatch && !placementIn(movement.legalMismatch.unitId)) delete copy.legalMismatch;
   return copy;
@@ -542,6 +547,8 @@ function countsOnlyMovement(movement: Movement): Movement {
       "legalFormReceivedAt",
       "legalFormReceivedTyped",
       "arrivalMode",
+      // Item 116: a fixed code, counted without names.
+      "referredBy",
       "pullExpiresAt",
       "plannedMoveAt",
       "admissionId",
@@ -1519,6 +1526,17 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
   // Apply after grant expansion too, so a grant cannot restore hidden destination text/IDs.
   if (access.role === "ward" || access.role === "bed_manager")
     movements = movements.map((movement) => destinationClosureCopy(movement, workspace.referrals, referrals));
+
+  // Item 116 (Josh, 14 Dec 2026): who referred the person is for the coordinator's and the ED's
+  // views. Kept only for those desks (and admin and the counts-only executive); every other desk's
+  // copy drops it. Applied after grant expansion so a break glass grant cannot restore it.
+  if (!REFERRED_BY_ROLES.has(access.role))
+    movements = movements.map((movement) => {
+      if (movement.referredBy === undefined) return movement;
+      const copy = { ...movement };
+      delete copy.referredBy;
+      return copy;
+    });
 
   // Apply after grant expansion as well: community and count-only executive snapshots never
   // carry typed criterion text. Both keep the same criterion count and tick times.

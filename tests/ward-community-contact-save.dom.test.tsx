@@ -17,6 +17,8 @@ import { useCommunityContactSave } from "@/components/ward-management/community/
 
 vi.mock("@/components/ward-management/ward-flow-provider", () => ({
   useOptionalWardFlowSelect: () => undefined,
+  // The Midland follow-up strip (item 120) reads the board clock; with no board it uses its fallback.
+  useWardFlowClock: (fallback?: number) => fallback ?? 0,
 }));
 
 const at = 640 as Instant;

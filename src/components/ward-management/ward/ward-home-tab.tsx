@@ -58,6 +58,10 @@ import {
   shortDateLabel,
   type ComingRow,
 } from "./ward-coming-and-going-rows";
+import { WardMakeReadyList } from "./ward-make-ready-list";
+import { WardDeskChecks } from "./ward-desk-checks";
+import { makeReadyListProps } from "./ward-make-ready-model";
+import { useMakeReadyFilter } from "./ward-make-ready-print";
 import { WardEverySquares, bedSquareFor, squareCounts } from "./ward-every-bed-squares";
 import { BedSquare, BedSquaresKey, bedSquaresNotes, bedSquaresTag } from "@/components/ward-management/bed-squares";
 import { useWardTomorrowOutlook } from "./ward-home-outlook";
@@ -549,6 +553,9 @@ export function WardHomeTab({
         return row.bed.status === "occupied" || row.bed.status === "leave";
       case "shift-end":
         return row.readyByShiftEnd;
+      case "making":
+        // Item 123 (mock-up): beds being made ready, the list below shows only these.
+        return row.bed.preparing === true;
       default:
         return true;
     }
@@ -567,6 +574,9 @@ export function WardHomeTab({
   const highlighting = bedFilter !== "all" || query !== "" || alsoOn !== null;
   const isLit = (row: (typeof bedRows)[number]) => matchesFilter(row) && matchesQuery(row) && matchesAlso(row);
   const litCount = bedRows.filter(isLit).length;
+  const makeReady = makeReadyListProps(unit.name, bedRows, bedReleases, now);
+  // Item 123 (mock-up): `?beds=making` opens on this filter; the printed bed list follows it.
+  useMakeReadyFilter(bedFilter === "making" ? makeReady.rows : undefined, setBedFilter);
   const makingReady = bedRows.filter(
     (row) => row.bed.status === "ready" && row.bed.heldFor === undefined && row.bed.preparing === true,
   ).length;
@@ -1405,23 +1415,13 @@ export function WardHomeTab({
   const checksUnderBeds = !bedArea && bedView !== "grid" && !phoneSheets && !stackedLayout;
   const deskChecksCard =
     !phoneSheets && phoneHeroFoot ? (
-      <details
+      <WardDeskChecks
         key={checksFolded ? "stacked" : "side"}
-        open={!checksFolded}
-        className={`${styles.phoneFigures} ${styles.deskChecks}`}
-        data-testid="ward-desk-checks"
-      >
-        <summary>
-          <span className={styles.phoneFiguresTitle}>Checks and ward details</span>
-          {(checksFolded ? checksSummary : phoneFiguresSummary) ? (
-            <span className={styles.phoneFiguresLine}>{checksFolded ? checksSummary : phoneFiguresSummary}</span>
-          ) : null}
-        </summary>
-        <div className={styles.phoneFiguresBody}>
-          <div className={styles.phoneFiguresFoot}>{phoneHeroFoot}</div>
-          {refreshMark}
-        </div>
-      </details>
+        folded={checksFolded}
+        line={checksFolded ? checksSummary : phoneFiguresSummary}
+        foot={phoneHeroFoot}
+        refreshMark={refreshMark}
+      />
     ) : null;
 
   return (
@@ -1521,6 +1521,7 @@ export function WardHomeTab({
                           count: bedRows.filter((row) => row.leaving).length,
                         },
                         { id: "free", label: "Ready", count: bedRows.filter((row) => row.readyNow).length },
+                        { id: "making", label: "Being made ready", count: makeReady.rows.length },
                         // The hero's Occupied figure sets a filter this group does not list, so it joins
                         // the group while on and a radio is always checked.
                         ...(bedFilter === "occupied"
@@ -1561,7 +1562,7 @@ export function WardHomeTab({
               <span ref={setGridControls} className={styles.gridControls} data-testid="ward-grid-controls" />
             </div>
           ) : null}
-          {highlighting && bedRows.length > 0 && bedView !== "grid" ? (
+          {highlighting && bedRows.length > 0 && bedView !== "grid" && bedFilter !== "making" ? (
             <p className={styles.highlightNote} data-testid="ward-bed-highlight-note">
               <span>
                 <b>{litCount}</b> of <b>{bedRows.length}</b> beds highlighted.
@@ -1586,6 +1587,8 @@ export function WardHomeTab({
           ) : null}
           {bedRows.length === 0 ? (
             <p className={styles.v6Empty}>No beds are recorded for {unit.name}.</p>
+          ) : bedFilter === "making" && bedView !== "grid" ? (
+            <WardMakeReadyList {...makeReady} onShowAll={phoneSheets ? setBedFilter : undefined} />
           ) : isPhone && isSiteBedManager ? (
             // Site bed manager: the bed list without Start the round; a row opens the bed.
             phoneRoundList(

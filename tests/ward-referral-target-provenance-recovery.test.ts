@@ -68,10 +68,12 @@ describe("generated referral intake survives reanchored device recovery", () => 
     );
     expect(reset.auditCaptureStartedAt).toBe(NOW_ANCHOR + 77);
     // 31 -> 36 (3 Nov 2026): the five S6 example referrals carry intakes too.
-    expect(reset.referrals.filter((referral) => referral.intake)).toHaveLength(36);
+    // 36 -> 37 (18 Dec 2026, item 111 mock-up): RF-OPEN-01, the standard night's opened named ask
+    // (`ward-new-records-demo.ts`), carries a complete synthetic intake like every other seeded referral.
+    expect(reset.referrals.filter((referral) => referral.intake)).toHaveLength(37);
     const copy = redactTypedTextForDevice(reset, [], fixtureWorlds);
     expect(copy).not.toBeNull();
-    expect(copy!.referrals.filter((referral) => referral.intake)).toHaveLength(36);
+    expect(copy!.referrals.filter((referral) => referral.intake)).toHaveLength(37);
     expect(copy!.referrals).toEqual(stored(reset.referrals));
     expect(isValidStoredWardFlowState(copy)).toBe(true);
   });

@@ -9,6 +9,7 @@ import {
   expectAccessible,
   expectNoReloadSince,
   goToDesk,
+  goToFindPeople,
   goViaNav,
   isPhoneLayout,
   openBedBeingMadeReady,
@@ -52,7 +53,7 @@ test.describe.configure({ timeout: 120_000 });
 async function openBedBoardFromWards(page: Page, unitName: string, unitId: string): Promise<void> {
   // The Wards index belongs to the coordinator; a ward desk cannot navigate to it.
   await goToDesk(page, (drawer) => drawer.getByTestId("workstation-open-coordinator"), "ward-coordinator");
-  await goViaNav(page, "/bedchart/hub", "ward-patient-search");
+  await goToFindPeople(page);
   await clearToasts(page);
   await page.locator('a[href="/bedchart/hub?tab=wards"]:visible').first().click();
   await page.waitForURL((url) => url.pathname === "/bedchart/hub" && url.searchParams.get("tab") === "wards");

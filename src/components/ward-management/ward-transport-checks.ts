@@ -6,7 +6,11 @@
  * ahead records which checks were open and a coded reason (`TransportException`).
  */
 import { CLINICAL_VALUES } from "./ward-clinical-values";
-import { cadNumberProblem, providerNeedsCadNumber } from "@/components/ward-management/ward-cad-number";
+import {
+  cadNumberProblem,
+  cadNumberToFollow,
+  providerNeedsCadNumber,
+} from "@/components/ward-management/ward-cad-number";
 import {
   minuteOfDay as boardMinuteOfDay,
   minuteOfDayFromClockText,
@@ -120,6 +124,29 @@ export function packForm(
     if (PACK_SLOT_PATTERN[key].test(forms[index]!.formName)) return forms[index];
   }
   return undefined;
+}
+
+/**
+ * Item 118 (Josh, 19 Dec 2026, D-491): what a booked job still lacks, read from what is already
+ * recorded, in this order: the transport order (the one paperwork rule), the CAD number (a dispatched
+ * job still "CAD to follow") and the risk form (the forms pack's risk slot, when the pack is needed).
+ * Empty when nothing is missing. Words only: no ticks, no rating, never a block.
+ */
+export function stillMissingForBooking(
+  movement: TransportPaperworkRecord & Pick<Movement, "uploadedForms" | "transport">,
+  units: TransportSiteUnits,
+): string[] {
+  const missing: string[] = [];
+  if (transportOrderGap(movement, units)) missing.push("transport order");
+  if (cadNumberToFollow(movement.transport)) missing.push("CAD number");
+  if (packRequirement(movement) !== "not_required" && packForm(movement, "risk") === undefined)
+    missing.push("risk form");
+  return missing;
+}
+
+/** "Still missing for this booking: transport order, CAD number, risk form.", or undefined when complete. */
+export function stillMissingLine(missing: readonly string[]): string | undefined {
+  return missing.length === 0 ? undefined : `Still missing for this booking: ${missing.join(", ")}.`;
 }
 
 /* ------------------------------------------------------------------ bed hold and ETA */

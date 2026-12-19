@@ -42,7 +42,12 @@ import {
 } from "./referral-board-parts";
 import a from "./referral-board.module.css";
 import { openInformationNeeds } from "./referral-information-needs";
-import { ReferralNoReplyFlag, ReferralNotOpenedTag } from "./referral-no-reply-flag";
+import {
+  ReferralNoReplyFlag,
+  ReferralNotOpenedTag,
+  ReferralOpenedLine,
+  useOpenedLineShown,
+} from "./referral-no-reply-flag";
 import { referralFollowUpLine } from "./referral-owner-and-calls-model";
 import redesign from "./referral-page.module.css";
 import { personLine } from "./referral-panel-parts";
@@ -104,6 +109,8 @@ export function QueuedSection({
 }) {
   // H7 (D-210 (Josh, 14 Nov 2026)): the Fit column reads the shared Ready, as the Place tab does.
   const readyLookup = useSharedReadyLookup();
+  // Item 111 review fix: when the grey "Opened by the ward" line shows, the chip drops ", opened".
+  const openedLineShown = useOpenedLineShown();
   const queuedResolverState = useMemo(
     () => ({ patients, referrals: allReferrals, movements }),
     [patients, allReferrals, movements],
@@ -267,6 +274,13 @@ export function QueuedSection({
                         className={a.rowNote}
                         testId={`ward-referral-board-not-opened-${referral.id}`}
                       />
+                      {/* Item 111: the quiet receipt that a ward has opened it. */}
+                      <ReferralOpenedLine
+                        referral={referral}
+                        now={now}
+                        className={a.rowNote}
+                        testId={`ward-referral-board-opened-${referral.id}`}
+                      />
                     </td>
                     <td className={a.numCell} data-testid={`ward-referral-board-wait-${referral.id}`}>
                       <span className="sr-only">{referralWaitLine(referral, now)}</span>
@@ -292,7 +306,7 @@ export function QueuedSection({
                         {(summary === undefined
                           ? referralAllWardsDeclined(referral)
                             ? [{ words: ALL_ASKED_DECLINED_TAG, refused: true, titles: refusals }]
-                            : armChips(referral, units)
+                            : armChips(referral, units, openedLineShown)
                           : [{ words: "Awaiting answer", refused: false, titles: [] }]
                         ).map(({ words, refused, titles }) => (
                           <span
@@ -511,6 +525,12 @@ export function QueuedSection({
                     className={a.cardNote}
                     testId={`ward-referral-board-card-not-opened-${referral.id}`}
                   />
+                  <ReferralOpenedLine
+                    referral={referral}
+                    now={now}
+                    className={a.cardNote}
+                    testId={`ward-referral-board-card-opened-${referral.id}`}
+                  />
                 </li>
               );
             })}
@@ -528,18 +548,20 @@ const SHORT_KIND: Record<Referral["destinations"][number]["destination"]["kind"]
 };
 
 /** One chip per distinct need, so three wards asked read "Ward bed" once, with each ward in the title. */
-function armChips(referral: Referral, units: readonly Unit[]) {
+function armChips(referral: Referral, units: readonly Unit[], openedLineShown = false) {
   const chips = new Map<string, { words: string; refused: boolean; titles: string[] }>();
   for (const arm of referral.destinations) {
     const open = arm.state === "queued" && arm.withdrawnAt === undefined;
     const refused = arm.state === "declined";
     if (!open && !refused) continue;
     const asked = open ? openInformationNeeds(arm.informationNeeds).length : 0;
+    // Item 111 review fix: a named ward's "opened" lives on the grey receipt line, with its time.
+    const namedWard = arm.destination.kind === "psychiatric_ward" && arm.destination.unitId !== undefined;
     // Item 28 (D-305): the coordinator's own list names the arm the referrer sent to them.
     const kind = awaitsCoordinatorPlacement(arm) ? COORDINATOR_TO_PLACE : shortKind(arm.destination.kind);
     const words = `${kind}${
       open && arm.waitlistedAt !== undefined ? ", on the waiting list" : refused ? " refused" : ""
-    }${asked > 0 ? `, needs ${asked} item${asked === 1 ? "" : "s"}` : open && arm.openedAt !== undefined ? ", opened" : ""}`;
+    }${asked > 0 ? `, needs ${asked} item${asked === 1 ? "" : "s"}` : open && arm.openedAt !== undefined && !(openedLineShown && namedWard) ? ", opened" : ""}`;
     const title = refused
       ? `${destinationWords(arm.destination, units)} refused: ${declineReasonWords(arm.declineReason)}`
       : destinationWords(arm.destination, units);

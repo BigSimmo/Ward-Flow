@@ -1,5 +1,10 @@
 # What changed on the ward journey map
 
-Nothing changed since the last run.
+**2 change(s) since the last run.**
 
-_Written 2026-12-05T00:11:58.252Z by `npm run ward:journey`._
+## Refusals named, by action (2)
+
+- Take the bed: 6 → 7
+- Record that a team was contacted: 1 → 2
+
+_Written 2026-12-19T03:57:36.761Z by `npm run ward:journey`._

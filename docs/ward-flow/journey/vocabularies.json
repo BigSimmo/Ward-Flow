@@ -389,6 +389,17 @@
     "not_known"
    ]
   },
+  "REFERRED_BY_KINDS": {
+   "file": "ward-model-referral-parts.ts",
+   "members": [
+    "police",
+    "gp",
+    "prison",
+    "court",
+    "self_family",
+    "other_service"
+   ]
+  },
   "ABSENCE_STEPS": {
    "file": "ward-model-leave.ts",
    "members": [

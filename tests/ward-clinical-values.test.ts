@@ -392,6 +392,16 @@ const NOT_CLINICAL: ReadonlyArray<{ file: string; name: string; why: string }> =
   },
   { file: "ward-operational-defaults.ts", name: "WAIT_FILTER_SHORT_MINUTES", why: "a search filter band" },
   { file: "ward-operational-defaults.ts", name: "MORNING_HANDOVER_MINUTES", why: "a clock time" },
+  {
+    file: "ward-operational-defaults.ts",
+    name: "EXPECTED_BED_TIME_CHOICE_HOURS",
+    why: "how many whole clock hours the 'Bed from about' pick list offers (item 119); a list length, never a clinical limit",
+  },
+  {
+    file: "legal-forms/legal-forms-hearings-week.tsx",
+    name: "WEEK_DAYS",
+    why: "the calendar length of the 'Next 7 days' hearings list (item 125); a recorded-dates window, never a legal or clinical limit",
+  },
   { file: "ward-operational-defaults.ts", name: "BED_MEETING_MINUTES", why: "a clock time" },
   { file: "ward-operational-defaults.ts", name: "READY_AT_AHEAD_LIMIT_MINUTES", why: "input bound on a typed time" },
   {

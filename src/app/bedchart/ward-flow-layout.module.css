@@ -484,8 +484,11 @@
   }
 }
 
-/* While a note shows, the page ends with room for it, so its last lines are never left under it. */
-.shellContent:has(> .bannerHolder:not(:empty))::after {
+/* While a note shows, the page ends with room for it, so its last lines are never left under it.
+   A real note only: while the page streams in, React leaves hidden <template> markers in the holder
+   for the notes that draw on the phone, and counting those put an 80px room under the loading page
+   that the real page then pushed off screen, a layout shift of about 0.09 on a slow phone. */
+.shellContent:has(> .bannerHolder > :not(template))::after {
   content: "";
   display: block;
   flex-shrink: 0;
@@ -554,7 +557,7 @@
   }
 
   /* The room left for a note at the foot is screen only. */
-  .shellContent:has(> .bannerHolder:not(:empty))::after {
+  .shellContent:has(> .bannerHolder > :not(template))::after {
     display: none;
   }
 }

@@ -89,6 +89,15 @@ const MAY_ASSERT_TODAY = new Map([
     "configuredMinuteOfDay",
     "Reports pilot measures (WORDS-11, D-436): the configured daily bed-numbers deadline, a minute of the day rather than a point in history.",
   ],
+  [
+    "nonEmergencyOpensMinute",
+    "Transport provider hours (item 126, D-491): the provider's fixed daily booking window, a minute of the day rather than a point in history.",
+  ],
+  ["nonEmergencyClosesMinute", "Transport provider hours: the closing end of the same fixed daily window."],
+  [
+    "hearingMinuteOfDay",
+    "Legal forms hearings week (18 Dec 2026): a typed hearing time of day, shown beside its own written day (hearingDayWords), so the row still names the day.",
+  ],
   ["quiet.start", "Alert quiet hours: a daily window the person chose, a minute of the day."],
   ["quiet.end", "Alert quiet hours: the closing end of the same daily window."],
   [

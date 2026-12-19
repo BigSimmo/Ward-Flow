@@ -204,6 +204,10 @@ const WARD_FLOW_TEXT_SAFE_EVENT_TYPE_TUPLE = [
   "MARK_CANCELLED_MOVE_CHECK",
   "RECORD_ACCEPTANCE_CONDITION",
   "MARK_ACCEPTANCE_CONDITION_MET",
+  // Item 119: a movement id and a whole clock hour picked from a list. Nothing typed.
+  "RECORD_EXPECTED_BED_TIME",
+  // Item 116: a movement id and a fixed "Referred by" choice. Nothing typed.
+  "RECORD_REFERRED_BY",
   "RECORD_RESTRICTION_REVIEW",
   "MARK_CLOSURE_TRANSITION_ITEM",
   "COMPLETE_INBOX_ITEM",
@@ -253,7 +257,8 @@ const WARD_FLOW_TEXT_SAFE_EVENT_TYPE_TUPLE = [
   // `role` — no human-typed field.
   "RECORD_ED_OUTCOME",
   // teamId resolves to a registered team; a refused id is quoted only in a refusal record, which is
-  // never saved (D-18).
+  // never saved (D-18). Item 120: an optional follow-up result, a UMRN checked against the synthetic
+  // shape and one closed-list word. Nothing typed.
   "RECORD_CLINICAL_CONTACT",
   "RECORD_EXAMINATION",
   "RECORD_HANDOVER_SIGN_OFF",

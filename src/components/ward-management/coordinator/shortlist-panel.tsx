@@ -1,7 +1,7 @@
 "use client";
 
 import { securityWord } from "@/components/ward-management/ward-model-vocabulary";
-import { HOME_REGION_NOT_RECORDED } from "@/components/ward-management/ward-model";
+import { HOME_REGION_NOT_RECORDED, REFERRED_BY_LABELS } from "@/components/ward-management/ward-model";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 import {
   currentLegalDueAt,
@@ -1600,6 +1600,14 @@ export function ShortlistPanel({
               }
               testId="ward-shortlist-transit-mode"
             />
+            {/* Item 116 (Josh, 14 Dec 2026): who referred them. A ward desk's copy never carries it. */}
+            {movement.referredBy ? (
+              <Fact
+                label="Referred by"
+                value={REFERRED_BY_LABELS[movement.referredBy]}
+                testId="ward-shortlist-referred-by"
+              />
+            ) : null}
             {movement.arrivalDetails?.trackingNumber ? (
               <Fact
                 label="Tracking number"

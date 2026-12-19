@@ -7,7 +7,7 @@ import {
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 import type { WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { RecordedFactEventHelpers } from "@/components/ward-management/ward-flow-record-events";
-import type { Movement } from "@/components/ward-management/ward-model";
+import { REFERRED_BY_KINDS, type Movement, type ReferredByKind } from "@/components/ward-management/ward-model";
 
 /**
  * Item 9 (police and ambulance handover times). A police or ambulance crew that brings someone to
@@ -65,8 +65,21 @@ export type RecordArrivalModeEvent = {
   arrivalMode: CrewArrivalMode;
 };
 
+/**
+ * `RECORD_REFERRED_BY` (item 116, Josh 14 Dec 2026): who referred the person, picked beside
+ * "Brought by" on an ED arrival. A fixed choice from `REFERRED_BY_KINDS` and a movement id; no typed
+ * text. Marking it again with another choice corrects it.
+ */
+export type RecordReferredByEvent = {
+  type: "RECORD_REFERRED_BY";
+  role: WardFlowRole;
+  now: Instant;
+  movementId: string;
+  referredBy: ReferredByKind;
+};
+
 /** The crew events this file declares, as one member of `WardFlowEvent`. */
-export type CrewHandoverEvent = RecordCrewTimesEvent | RecordArrivalModeEvent;
+export type CrewHandoverEvent = RecordCrewTimesEvent | RecordArrivalModeEvent | RecordReferredByEvent;
 
 /**
  * Why a set of crew times cannot be recorded, or `undefined` when it can. Times are read off a clock
@@ -163,4 +176,20 @@ export function reduceArrivalModeEvent(
     return reject(state, event, "RECORD_ARRIVAL_MODE needs Police or Ambulance");
   if (movement.arrivalMode === event.arrivalMode) return state;
   return replaceMovement(state, movement.id, { ...movement, arrivalMode: event.arrivalMode });
+}
+
+/** `RECORD_REFERRED_BY` (item 116). The role check has already run in the reducer. */
+export function reduceReferredByEvent(
+  state: WardFlowState,
+  event: RecordReferredByEvent,
+  { findMovement, reject, replaceMovement }: CrewTimesHelpers,
+): WardFlowState {
+  const movement = findMovement(state, event.movementId);
+  if (!movement) return reject(state, event, `no movement found for id ${event.movementId}`);
+  if (!isEdOriginJourney(movement))
+    return reject(state, event, `movement ${movement.id} did not arrive at an emergency department`);
+  if (!(REFERRED_BY_KINDS as readonly unknown[]).includes(event.referredBy))
+    return reject(state, event, "RECORD_REFERRED_BY needs a choice from the Referred by list");
+  if (movement.referredBy === event.referredBy) return state;
+  return replaceMovement(state, movement.id, { ...movement, referredBy: event.referredBy });
 }

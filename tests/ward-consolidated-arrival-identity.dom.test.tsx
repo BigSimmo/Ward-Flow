@@ -45,7 +45,7 @@ it("gives the independently scrolling census a labelled keyboard focus target", 
         onSort={() => {}}
         highlight={null}
         onHighlight={() => {}}
-        highlightCounts={{ t1: 0, long: 0, form: 0, edd: 0, aed: 0 }}
+        highlightCounts={{ t1: 0, long: 0, form: 0, edd: 0, aed: 0, gaps: 0 }}
         lifted={() => false}
         openGroups={{ ask: true, wait: true, found: true, move: true, ward: true, off: true }}
         onToggleGroup={() => {}}

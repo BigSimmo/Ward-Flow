@@ -251,6 +251,8 @@ export const AUDIT_CATEGORY: Readonly<Record<WardFlowEvent["type"], HistoryCateg
   MARK_CANCELLED_MOVE_CHECK: "journey",
   RECORD_ARRIVAL_CHECK: "journey",
   RECORD_ACCEPTANCE_CONDITION: "journey",
+  RECORD_EXPECTED_BED_TIME: "journey",
+  RECORD_REFERRED_BY: "journey",
   MARK_ACCEPTANCE_CONDITION_MET: "journey",
   WITHDRAW_ACCEPTANCE: "journey",
   WITHDRAW_REFERRAL_ACCEPTANCE: "journey",

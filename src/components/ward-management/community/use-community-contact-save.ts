@@ -6,9 +6,10 @@ import type { Instant } from "../ward-clock";
 import type { WardCommandOutcome } from "../ward-shared-client";
 import { confirmedWardCommand } from "../ward-command-completion";
 import { wardCommandFailure, WARD_STILL_SAVING } from "../ward/use-ward-command-completion";
+import type { ClinicalFollowUp } from "../ward-clinical-follow-up";
 
 type Source = "modal" | "quick";
-type ContactRecord = { role: "community"; at: Instant; teamId: string };
+type ContactRecord = { role: "community"; at: Instant; teamId: string; followUp?: ClinicalFollowUp };
 type Attempt = {
   record: ContactRecord;
   source: Source;
@@ -129,7 +130,8 @@ export function useCommunityContactSave(options: Options) {
     [current, release, say, accept],
   );
 
-  function saveContact(source: Source) {
+  /** Item 120: `followUp` is saved on the same record as the contact, or not at all. */
+  function saveContact(source: Source, followUp?: ClinicalFollowUp) {
     if (active.current || (shared?.enabled && shared.status !== "ready")) {
       const message =
         active.current?.outcome?.status === "failed"
@@ -141,7 +143,7 @@ export function useCommunityContactSave(options: Options) {
       return;
     }
     const started: Attempt = {
-      record: { role: "community", at: now, teamId },
+      record: { role: "community", at: now, teamId, ...(followUp ? { followUp } : {}) },
       source,
       generation,
     };
@@ -151,7 +153,13 @@ export function useCommunityContactSave(options: Options) {
     const failed = () => finish(started, { commandId: "", status: "failed" });
     try {
       const completion = confirmedWardCommand(
-        dispatch({ type: "RECORD_CLINICAL_CONTACT", role: "community", now, teamId }),
+        dispatch({
+          type: "RECORD_CLINICAL_CONTACT",
+          role: "community",
+          now,
+          teamId,
+          ...(followUp ? { followUp } : {}),
+        }),
       );
       if ("then" in completion) void completion.then((outcome) => finish(started, outcome), failed);
       else finish(started, completion);

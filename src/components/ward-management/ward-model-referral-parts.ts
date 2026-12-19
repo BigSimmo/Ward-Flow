@@ -438,3 +438,21 @@ export type ReferralCorrection = {
    *  never truncated — the same two rules `history` itself is held to. */
   note: string;
 };
+
+/**
+ * Item 116 (Josh, 14 Dec 2026 review, "do, but changed"): who referred this person to the emergency
+ * department. A separate pick from "Brought by" (`Movement.arrivalMode`), which is HOW they arrived;
+ * this is WHO sent them. Optional, chosen from this list only, never typed. Hidden from ward desks;
+ * shown on the coordinator's and the ED's views and counted without names.
+ */
+export const REFERRED_BY_KINDS = ["police", "gp", "prison", "court", "self_family", "other_service"] as const;
+export type ReferredByKind = (typeof REFERRED_BY_KINDS)[number];
+
+export const REFERRED_BY_LABELS: Record<ReferredByKind, string> = {
+  police: "Police",
+  gp: "GP",
+  prison: "Prison",
+  court: "Court",
+  self_family: "Self or family",
+  other_service: "Other service",
+};

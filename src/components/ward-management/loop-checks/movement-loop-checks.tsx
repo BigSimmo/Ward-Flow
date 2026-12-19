@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 
-import { Badge, Button, DisabledReason, Field, Select, StatusGlyph } from "@/components/wf";
+import { Badge, Button, DisabledReason, Field, ListPicker, Select, StateLine, StatusGlyph } from "@/components/wf";
 
 import { useWardRecordActors } from "../shell/ward-access";
 import { formatInstantWithDay, type Instant } from "../ward-clock";
@@ -31,6 +31,12 @@ import {
   CANCELLED_MOVE_MARK_LABELS,
   acceptanceConditionsHeadline,
 } from "./ward-loop-checks-view";
+import {
+  aboutClock,
+  currentExpectedBedTime,
+  expectedBedTimeChoices,
+  expectedBedTimeLine,
+} from "../ward-expected-bed-time";
 import styles from "./loop-checks.module.css";
 
 /** Who may record against this move from the current desk: the coordinator, or the accepting ward. */
@@ -208,6 +214,7 @@ export function AcceptanceConditionsPanel({ movement, now }: { movement: Movemen
         <StatusGlyph tone={outstanding > 0 ? "warning" : headline ? "success" : "neutral"} size={8} />
         {headline ?? "Accepted with no conditions recorded"}
       </h3>
+      <ExpectedBedTimeRow movement={movement} now={now} actor={actor} />
       {conditions.length > 0 ? (
         <ul className={styles.list}>
           {conditions.map((condition) => (
@@ -343,5 +350,72 @@ export function AcceptanceConditionsPanel({ movement, now }: { movement: Movemen
         </div>
       ) : null}
     </section>
+  );
+}
+
+/**
+ * Item 119 (Josh, 14 Dec 2026 review): one optional "Bed from about 2 pm" on the acceptance, in the
+ * conditions area. Said by the ward, never worked out; the line never changes colour when it passes.
+ */
+function ExpectedBedTimeRow({
+  movement,
+  now,
+  actor,
+}: {
+  movement: Movement;
+  now: Instant;
+  actor: ReturnType<typeof useMoveActor>;
+}) {
+  const raise = useWardRaise(actor?.role ?? "coordinator");
+  const save = useWardFormSave(`expected-bed-time:${movement.id}`);
+  const [choice, setChoice] = useState("");
+  const said = currentExpectedBedTime(movement);
+  const choices = expectedBedTimeChoices(now);
+  // A pick that has dropped off the list (the hour rolled over) is cleared, never kept hidden.
+  const picked = choice !== "" && choices.includes(Number(choice)) ? choice : "";
+  return (
+    <div className={styles.expected} data-testid="acceptance-expected-bed-time">
+      {said ? (
+        <p className={styles.line} data-testid="acceptance-expected-bed-time-line">
+          {expectedBedTimeLine(said, now)}
+        </p>
+      ) : null}
+      {actor ? (
+        <div className={styles.form}>
+          <ListPicker
+            label={said ? "Change bed from about" : "Bed from about (optional)"}
+            placeholder="Choose a time"
+            disabled={save.pending}
+            value={picked === "" ? null : picked}
+            onChange={(value) => setChoice(value ?? "")}
+            options={choices.map((at) => ({ value: String(at), label: aboutClock(at, now) }))}
+            testId="acceptance-expected-bed-time-choice"
+          />
+          <span className={styles.actions}>
+            <Button
+              size="sm"
+              variant="sec"
+              aria-disabled={picked === "" || save.pending ? "true" : undefined}
+              data-testid="acceptance-expected-bed-time-save"
+              onClick={() => {
+                if (picked === "" || save.pending) return;
+                save.submit(
+                  () =>
+                    raise("RECORD_EXPECTED_BED_TIME", {
+                      movementId: movement.id,
+                      ...(actor.actingUnitId ? { actingUnitId: actor.actingUnitId } : {}),
+                      at: Number(picked),
+                    }),
+                  () => setChoice(""),
+                );
+              }}
+            >
+              Save time
+            </Button>
+          </span>
+        </div>
+      ) : null}
+      {save.error ? <StateLine kind="error" compact title={save.error} /> : null}
+    </div>
   );
 }

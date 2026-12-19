@@ -14,7 +14,8 @@ import home from "@/components/ward-management/ward/ward-home-tab.module.css";
 import { foldPatientSearchHaystack, foldPatientSearchText } from "@/components/ward-management/ward-patients";
 import { DEMO_FIGURES, STAFF, staffName } from "./midland-demo";
 import { useMidlandLiveFigures } from "./midland-live-figures";
-import { useMidlandDemo } from "./use-midland-demo";
+import { useMidlandDemo, useMidlandDischarged } from "./use-midland-demo";
+import { setMidlandFollowUpTarget } from "./midland-follow-up-target";
 import { CaseManagerCell, Initials, Person, SeenCell, Tag } from "./parts";
 import wt from "@/components/ward-management/ward-table/ward-table.module.css";
 import t from "./team-2026.module.css";
@@ -175,8 +176,9 @@ export function TeamCaseload({
   );
 }
 
-export function TeamHospital() {
-  const { INPATIENTS, IN_BED, DISCHARGED } = useMidlandDemo();
+export function TeamHospital({ onRecord }: { onRecord?: () => void } = {}) {
+  const { INPATIENTS, IN_BED } = useMidlandDemo();
+  const DISCHARGED = useMidlandDischarged();
   const live = useMidlandLiveFigures();
   return (
     <>
@@ -321,8 +323,24 @@ export function TeamHospital() {
                     {d.state === "seen" ? (
                       <span className={t.muted}>Done</span>
                     ) : (
-                      <Button variant={d.state === "due" ? "pri" : "sec"} size="sm">
-                        {d.state === "booked" ? "Open" : d.state === "due" ? "Record contact" : "Book"}
+                      <Button
+                        variant={d.state === "due" ? "pri" : "sec"}
+                        size="sm"
+                        onClick={
+                          // Item 120 review fix: Record contact opens the sheet for this row's person.
+                          (d.state === "due" || d.state === "dna") && onRecord
+                            ? () => {
+                                setMidlandFollowUpTarget(d.u);
+                                onRecord();
+                              }
+                            : undefined
+                        }
+                      >
+                        {d.state === "booked"
+                          ? "Open"
+                          : d.state === "due" || d.state === "dna"
+                            ? "Record contact"
+                            : "Book"}
                         <SrOnly> {d.n}</SrOnly>
                       </Button>
                     )}

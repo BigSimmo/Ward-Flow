@@ -20,11 +20,14 @@ export function MidlandTeamSections({
   open,
   now,
   find = "",
+  onRecordContact,
 }: {
   panel: (section: CommunityTeamSection) => HTMLAttributes<HTMLDivElement>;
   open: (section: CommunityTeamSection) => void;
   now: Instant;
   find?: string;
+  /** Opens Record contact (item 120: from a 7-day follow-up row). */
+  onRecordContact?: () => void;
 }) {
   const [caseManager, setCaseManager] = useState("");
   const go = (section: CommunityTeamSection, cm?: string) => {
@@ -40,7 +43,7 @@ export function MidlandTeamSections({
         <TeamCaseload caseManager={caseManager} setCaseManager={setCaseManager} find={find} />
       </div>
       <div {...panel("hospital")}>
-        <TeamHospital />
+        <TeamHospital onRecord={onRecordContact} />
       </div>
       <div {...panel("referrals")}>
         <TeamReferrals />

@@ -7,6 +7,8 @@ import type { Unit } from "@/components/ward-management/ward-model";
 import { bedListRow } from "@/components/ward-management/ward-bed-list-rows";
 import type { WardScreenBed } from "./ward-screen-derivations";
 import styles from "./ward-bed-list-print.module.css";
+import { useMakeReadyPrintRows } from "./ward-make-ready-print";
+import { durMinutes } from "@/components/wf";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 
 const subscribePrintReadiness = () => () => {};
@@ -42,6 +44,14 @@ export function WardBedListPrint({
   const zone = useClockZoneLabel();
   // A streamed server table may still be hidden; only its own hydration proves it is printable.
   const ready = useSyncExternalStore(subscribePrintReadiness, clientPrintReady, serverPrintReady);
+  // Item 123 (mock-up): while the "Being made ready" filter is on, the sheet lists only those beds, oldest first.
+  const makeReady = useMakeReadyPrintRows();
+  const waits = makeReady ? new Map(makeReady.map((row, index) => [row.bedNumber, { row, index }])) : null;
+  const shown = waits
+    ? beds
+        .filter((bed) => waits.has(Number(bed.bedNumber)))
+        .sort((a, b) => waits.get(Number(a.bedNumber))!.index - waits.get(Number(b.bedNumber))!.index)
+    : beds;
   if (beds.length === 0) return null;
   return (
     <section
@@ -51,10 +61,10 @@ export function WardBedListPrint({
       data-print-ready={ready ? "" : undefined}
     >
       <div className={styles.head}>
-        <h2 className={styles.title}>{unit.name} bed list</h2>
+        <h2 className={styles.title}>{waits ? `${unit.name} beds to make ready` : `${unit.name} bed list`}</h2>
         <p className={styles.meta}>
-          As at {formatSheetMoment(now, dayZero, { includeYearAndZone: true, zone })}. {beds.length} beds. Synthetic
-          data.
+          As at {formatSheetMoment(now, dayZero, { includeYearAndZone: true, zone })}.{" "}
+          {waits ? `${shown.length} beds, longest waiting first` : `${beds.length} beds`}. Synthetic data.
         </p>
       </div>
       <table className={styles.table}>
@@ -71,8 +81,10 @@ export function WardBedListPrint({
           </tr>
         </thead>
         <tbody>
-          {beds.map((bed) => {
+          {shown.map((bed) => {
             const row = bedListRow(bed, now, dayZero);
+            const wait = waits?.get(Number(bed.bedNumber))?.row;
+            if (wait) row.note = `Waiting ${durMinutes(wait.minutes)}`;
             return (
               <tr key={String(bed.bedNumber)} data-testid={`ward-bed-list-print-${bed.bedNumber}`}>
                 <th scope="row">{row.bed}</th>

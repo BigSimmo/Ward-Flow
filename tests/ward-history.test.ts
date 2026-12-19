@@ -79,7 +79,8 @@ describe("Ward Flow Read-Only Plain History", () => {
       // D-334 (2 Dec 2026) adds WITHDRAW_REFERRAL_ACCEPTANCE.
       // 22d (4 Dec 2026) adds MARK_STAY_ESCALATED. H-31 (5 Dec 2026) adds RECORD_ORDER_SIGHTED.
       // D-441 (14 Dec 2026) adds AMEND_TRANSPORT_BOOKING (FLOW-15) and RECORD_PATIENT_UMRN (FLOW-17).
-      expect(allEventTypes.length).toBe(215);
+      // Items 116 and 119 (Josh, 14 Dec 2026 review) add RECORD_REFERRED_BY and RECORD_EXPECTED_BED_TIME.
+      expect(allEventTypes.length).toBe(217);
 
       for (const eventType of allEventTypes) {
         const config = EVENT_HISTORY_TABLE[eventType];

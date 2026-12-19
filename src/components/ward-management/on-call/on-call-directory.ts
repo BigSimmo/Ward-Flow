@@ -7,6 +7,7 @@ import { referenceEntity } from "@/components/ward-management/reference/ward-ref
 import { REFERENCE_TEAM_NAMES, referenceTeamDetail } from "@/components/ward-management/reference/ward-reference-teams";
 import { DEMO_LANDLINE_EXCHANGE, demoLandline } from "@/components/ward-management/demo-phone-numbers";
 import { CHECK_DUE_DAYS } from "./on-call-checks";
+import { TRANSPORT_PROVIDER_HOURS } from "@/components/ward-management/ward-transport-provider-hours";
 import { NETWORK_ON_CALL_ROLES, SERVICE_ON_CALL_ROLES, type OnCallRole } from "./on-call-roster";
 
 /**
@@ -384,8 +385,12 @@ export function buildOnCallDirectory(sites: readonly Site[] = wardSites): Direct
     "Patient transport bookings",
     "Statewide",
     "Non urgent transfers",
-    [line("Bookings", [420, 1140])],
-    { email: email("patient.transport"), emailWindow: [420, 1140], note: "Non urgent transfers between sites." },
+    [line("Bookings", TRANSPORT_PROVIDER_HOURS.nonEmergencyWindow)],
+    {
+      email: email("patient.transport"),
+      emailWindow: TRANSPORT_PROVIDER_HOURS.nonEmergencyWindow,
+      note: "Non urgent transfers between sites.",
+    },
   );
   // A15-29 (13 Nov 2026): the officer's booking list reads this directory instead of its own list,
   // so the one provider it named that had no row here gets one.

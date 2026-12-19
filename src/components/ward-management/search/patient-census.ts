@@ -700,12 +700,29 @@ export function buildCensus(state: {
 }
 
 /** Highlight chips. They tint and lift matching rows; they never hide one. */
+/**
+ * Item 16 (Josh, 19 Dec 2026, D-491): "Has gaps" on the Patients list. A person with an open record
+ * whose row shows nothing recorded on it yet (no update), no recorded time, or no legal status. Read
+ * from the row's own words, so the chip and the row never disagree. Not active people are left out:
+ * they have nothing open to record.
+ */
+export function censusRowHasGaps(row: CensusRow): boolean {
+  if (row.group === "off") return false;
+  return (
+    row.timeline.length === 0 ||
+    row.edArrivalNotRecorded === true ||
+    row.timeText === "Not recorded" ||
+    row.legal === "Not recorded"
+  );
+}
+
 export const CENSUS_HIGHLIGHTS = [
   { id: "t1", label: "Tier 1", glyph: null, test: (row: CensusRow) => row.tier === 1 },
   { id: "long", label: `Over ${LONG_WAIT_MINUTES / 60} h`, glyph: "risk", test: (row: CensusRow) => row.longWait },
   { id: "form", label: "Form recorded", glyph: null, test: (row: CensusRow) => row.formCode !== null },
   { id: "edd", label: "Past expected date", glyph: "risk", test: (row: CensusRow) => row.pastExpected },
   { id: "aed", label: "Away at an ED", glyph: null, test: (row: CensusRow) => row.awayAtEd },
+  { id: "gaps", label: "Has gaps", glyph: null, test: censusRowHasGaps },
 ] as const satisfies readonly {
   id: string;
   label: string;

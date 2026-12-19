@@ -1,5 +1,7 @@
 import { z } from "zod";
 import type { WardFlowEvent } from "../../src/components/ward-management/ward-flow-events";
+import { REFERRED_BY_KINDS } from "../../src/components/ward-management/ward-model-referral-parts";
+import { CLINICAL_FOLLOW_UP_RESULTS } from "../../src/components/ward-management/ward-clinical-follow-up";
 
 const text = z.string();
 const number = z.number();
@@ -356,6 +358,17 @@ export const commandFieldSchemas = {
     agreedWith: text,
     readyAt: number.optional(),
   }),
+  // Item 119: the ward's "Bed from about" whole clock hour.
+  RECORD_EXPECTED_BED_TIME: z.looseObject({
+    movementId: text,
+    actingUnitId: text.optional(),
+    at: number,
+  }),
+  // Item 116: who referred the person, from REFERRED_BY_KINDS.
+  RECORD_REFERRED_BY: z.looseObject({
+    movementId: text,
+    referredBy: z.enum(REFERRED_BY_KINDS),
+  }),
   RECORD_ADMISSION_CARE: z.looseObject({
     actingUnitId: text.optional(),
     actingTeamId: text.optional(),
@@ -408,7 +421,11 @@ export const commandFieldSchemas = {
     admissionId: text,
     notifiedAt: number,
   }),
-  RECORD_CLINICAL_CONTACT: z.looseObject({ teamId: text }),
+  // Item 120: an optional 7-day follow-up result with the contact.
+  RECORD_CLINICAL_CONTACT: z.looseObject({
+    teamId: text,
+    followUp: z.strictObject({ umrn: text, result: z.enum(CLINICAL_FOLLOW_UP_RESULTS) }).optional(),
+  }),
   RECORD_COMMUNITY_TREATMENT_ORDER: z.looseObject({ patientId: text }),
   RECORD_COUNTRY_EXTENSION: z.looseObject({
     paperExpiresAt: number.optional(),
@@ -463,6 +480,7 @@ export const commandFieldSchemas = {
     step: number,
     roleCalled: text,
     outcome: text,
+    planOwner: text.optional(),
   }),
   RECORD_EXAMINATION: z.looseObject({
     movementId: text,

@@ -11,6 +11,7 @@ import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
+import { keepTimesWhole } from "@/components/ward-management/ward-clock";
 import {
   BOOKABLE_TRANSPORT_PROVIDERS,
   type TransportProvider,
@@ -82,6 +83,7 @@ export function OfficerBookingContacts({
   headingId = "ward-officer-contacts-heading",
   className,
   everyProvider = false,
+  hoursNote,
 }: {
   selected?: TransportProvider;
   onPick?: (provider: TravelMode) => void;
@@ -93,6 +95,8 @@ export function OfficerBookingContacts({
    * with no number to call (police escort, ward escort, family or carer).
    */
   everyProvider?: boolean;
+  /** Item 126: a grey note on the hours, shown under the heading, next to the hours it describes. */
+  hoursNote?: string;
 }) {
   const shownNote =
     note ?? (everyProvider ? "Choose who is collecting." : "Choose the one you booked and it fills Who is collecting.");
@@ -112,6 +116,11 @@ export function OfficerBookingContacts({
         {everyProvider ? "Who is collecting" : "Call a provider"}
         <span className={styles.contactsTag}>Synthetic numbers</span>
       </h3>
+      {hoursNote ? (
+        <p className={own.note} data-testid="transport-provider-hours">
+          {hoursNote}
+        </p>
+      ) : null}
       <ul className={styles.contactsList}>
         {CONTACTS.map((contact) => {
           const chosen = selected === contact.provider;
@@ -135,7 +144,9 @@ export function OfficerBookingContacts({
                     {contact.provider}
                   </b>
                   <span>
-                    <span className={styles.mono}>{contact.number}</span> · {contact.hours}
+                    <span className={styles.mono}>{contact.number}</span> ·{" "}
+                    {/* Item 126 review fix: "6:00 am to 10:00 pm" stays on one line. */}
+                    <span className={own.hours}>{keepTimesWhole(contact.hours)}</span>
                   </span>
                 </span>
               </button>

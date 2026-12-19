@@ -34,6 +34,7 @@ import type {
   DemoClient as MidlandDemoClient,
   DemoReferral as MidlandDemoReferral,
   DemoStaff as MidlandDemoStaff,
+  FollowUpResult as MidlandFollowUpResult,
   MidlandSamplePerson,
   ReferralExtra as MidlandReferralExtra,
 } from "@/components/ward-management/community/team-2026/midland-demo";
@@ -364,6 +365,8 @@ export const REFERRALS: readonly MidlandDemoReferral[] = [];
 export const SENT: readonly { n: string; u: string; to: string; state: string; when: string }[] = [];
 export const ANSWERED: readonly { n: string; u: string; ask: string; by: string; ans: string; when: string }[] = [];
 export const EXTRA: Record<string, MidlandReferralExtra> = {};
+/** Item 120: no seeded follow-up results in a live build; only recorded contacts show. */
+export const FOLLOW_UP_SEED: Readonly<Record<string, { result: MidlandFollowUpResult; visit: string }>> = {};
 export const DEMO_FIGURES = {
   caseload: 0,
   managed: 0,

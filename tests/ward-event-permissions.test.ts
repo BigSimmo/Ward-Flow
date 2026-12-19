@@ -485,6 +485,10 @@ describe("who may raise which event", () => {
     RECORD_CREW_TIMES: ["ed", "coordinator"],
     // D-141 (11 Nov 2026): the same department marks an arrival brought by police or ambulance.
     RECORD_ARRIVAL_MODE: ["ed", "coordinator"],
+    // Item 116 (Josh, 14 Dec 2026): who referred the person, beside Brought by.
+    RECORD_REFERRED_BY: ["ed", "coordinator"],
+    // Item 119 (Josh, 14 Dec 2026): the accepting ward's "Bed from about".
+    RECORD_EXPECTED_BED_TIME: ["coordinator", "ward"],
     SET_ARRIVAL_DETAILS: ["coordinator", "ed", "ward", "community"],
     SET_STEP_DOWN_CANDIDATE: ["ward", "coordinator"],
     RECORD_WARD_DIAGNOSIS: ["ward", "coordinator"],

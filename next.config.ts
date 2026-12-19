@@ -210,37 +210,26 @@ const nextConfig: NextConfig = {
           enforce: true,
           priority: 25,
         },
-        // Phone size trim 5: Next's lazy-load runtime (`next/dynamic`) is under the 20 KB minimum
-        // too, and the Home, Referrals, Ward and Statistics pages each drew a second copy beside the
-        // shared one (about 2 KB). One copy, in the shared client chunk every page already loads: a
-        // chunk of its own would add a first-load request, and past Next's request cap webpack stops
-        // splitting other shared parts and copies them into pages instead.
-        nextDynamic: {
-          test: /[\\/]node_modules[\\/]next[\\/]dist[\\/](shared[\\/]lib[\\/](lazy-dynamic[\\/][^\\/]+|app-dynamic)|api[\\/]app-dynamic|server[\\/]app-render[\\/]async-local-storage)\.js$/,
-          name: "next-client-shared",
-          chunks: "all",
-          enforce: true,
-          priority: 25,
-        },
         // Phone size trim 3 (13 Nov 2026): the same 20 KB minimum left more shared pieces copied
         // into two to four first-load chunks of one page: the desk guards (unsaved-changes guard,
         // role gate, service store, prototype footer), Next's link and lazy-load helpers, and
         // lucide's icon base. Same code, same behaviour; one copy each. Scripts only, so no
         // stylesheet moves and the cascade is unchanged.
+        // Phone size trim 5 (18 Dec 2026): the staff refusal words, the undo toasts and the downtime
+        // pack's print list load on every desk page and had a second copy in one page chunk each.
         wfDeskShared: {
-          test: /[\\/]src[\\/]components[\\/](ward-management[\\/](use-dirty-state-guard|ward-role-gate|ward-role-permissions|shell[\\/](ward-bar-page-tools|ward-service-store|ward-prototype-footer))|contextual-back-link)\.tsx?$/,
+          test: /[\\/]src[\\/]components[\\/](ward-management[\\/](ward-refusal-words|ward-undo-journey-toasts|ward-downtime-pack-prints|use-dirty-state-guard|ward-role-gate|ward-role-permissions|shell[\\/](ward-bar-page-tools|ward-service-store|ward-prototype-footer))|contextual-back-link)\.tsx?$/,
           name: "wf-desk-shared",
           chunks: "all",
           enforce: true,
           priority: 25,
         },
-        // Phone size trim 5 (18 Dec 2026): the shell's own icons (desk menu, rail, alerts and the
-        // sheets' close cross) sit in a small shared chunk, but a page past Next's first-load request
-        // cap cannot take that chunk, so webpack copied the icons into the page, its not-found card
-        // and its lazy parts instead (about 5 KB on every desk page, 11 KB on Statistics). One copy
-        // each, in the desk chunk every desk page already loads. Scripts only.
+        // Phone size trim 5 (friction fixes, 19 Dec 2026): the rest of the shell's own icons (desk menu,
+        // rail and tools) sit under the same 20 KB minimum; a page past Next's first-load request cap
+        // copied them into the page instead. One copy each, in the desk chunk every desk page already
+        // loads. The icons the lazy parts share are in next-lazy-shared below. Scripts only.
         wfShellIcons: {
-          test: /[\\/]node_modules[\\/]lucide-react[\\/]dist[\\/]esm[\\/]icons[\\/](activity|ambulance|arrow-left|bed-single|bell-ring|calendar-clock|circle-exclamation-point|circle-question-mark|clipboard-list|clock|menu|monitor|pause|play|plus|presentation|printer|rotate-ccw-clock|search|timer|user-cog|user-x|wrench|x)\.mjs$/,
+          test: /[\\/]node_modules[\\/]lucide-react[\\/]dist[\\/]esm[\\/]icons[\\/](activity|arrow-left|circle-question-mark|menu|monitor|plus|presentation|printer|rotate-ccw-clock|search|user-cog|wrench)\.mjs$/,
           name: "wf-desk-shared",
           chunks: "all",
           enforce: true,
@@ -268,6 +257,17 @@ const nextConfig: NextConfig = {
         shellIconsAndCompiler: {
           test: /[\\/]node_modules[\\/](lucide-react[\\/]dist[\\/]esm[\\/]icons[\\/](check|chevron-down|chevron-right|lock|refresh-cw|triangle-exclamation-point)\.mjs|(?:next[\\/]dist[\\/]compiled[\\/])?react(?:-experimental)?[\\/](compiler-runtime|cjs[\\/]react-compiler-runtime\.production)\.js)$/,
           name: "next-client-shared",
+          chunks: "all",
+          enforce: true,
+          priority: 25,
+        },
+        // Phone size trim 5 (new records, 18 Dec 2026): Next's lazy-load helpers and the twelve icons
+        // the desks share sit under the same 20 KB minimum. As pages gained code, webpack copied
+        // them into a second first-load chunk on Ward and Movements (about 2 KB each). One copy
+        // each; same code, same behaviour. Scripts only, so no stylesheet moves.
+        nextLazyShared: {
+          test: /[\\/]node_modules[\\/](next[\\/]dist[\\/](api[\\/](app-dynamic|navigation)|shared[\\/]lib[\\/](app-dynamic|lazy-dynamic[\\/](dynamic-bailout-to-csr|loadable|preload-chunks|react-browser-bailout))|server[\\/]app-render[\\/](async-local-storage|work-async-storage-instance|work-async-storage\.external))|lucide-react[\\/]dist[\\/]esm[\\/]icons[\\/](ambulance|bed-single|bell-ring|calendar-clock|circle-exclamation-point|clipboard-list|clock|pause|play|timer|user-x|x))\.m?js$/,
+          name: "next-lazy-shared",
           chunks: "all",
           enforce: true,
           priority: 25,

@@ -9,6 +9,7 @@ import {
   closureTransitionItems,
   currentAcceptanceConditions,
 } from "@/components/ward-management/loop-checks/ward-loop-checks";
+import { expectedBedTimeChoices } from "@/components/ward-management/ward-expected-bed-time";
 import { buildTurnaroundFixture } from "./ward-turnaround-fixture";
 import { unitTurnaroundSource } from "@/components/ward-management/ward-turnaround-priority";
 /**
@@ -1462,6 +1463,29 @@ function candidatesForMovements(
       return state.movements
         .filter((m) => m.originEdId !== undefined)
         .map((m) => ({ type, role, now, movementId: m.id, arrivalMode: "police" as const }));
+    // Item 116 (18 Dec 2026): who referred the person, on an ED arrival. It writes no legal figure.
+    case "RECORD_REFERRED_BY":
+      return state.movements
+        .filter((m) => m.originEdId !== undefined)
+        .map((m) => ({
+          type,
+          role,
+          now,
+          movementId: m.id,
+          referredBy: m.referredBy === "police" ? ("gp" as const) : ("police" as const),
+        }));
+    // Item 119 (18 Dec 2026): the accepting ward's expected bed time. It writes no legal figure.
+    case "RECORD_EXPECTED_BED_TIME":
+      return state.movements
+        .filter((m) => m.acceptedUnitId !== undefined && !m.closure)
+        .map((m) => ({
+          type,
+          role,
+          now,
+          movementId: m.id,
+          actingUnitId: m.acceptedUnitId!,
+          at: expectedBedTimeChoices(now)[0]!,
+        }));
     case "WITHDRAW_WARD_REQUEST":
       return state.movements.flatMap((m) =>
         (m.referredUnitIds ?? []).map((unitId) => ({

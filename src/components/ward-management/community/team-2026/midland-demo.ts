@@ -6,6 +6,7 @@
  */
 
 import { STANDARD_WARD_SITES } from "@/components/ward-management/ward-sites";
+import type { ClinicalFollowUpResult } from "@/components/ward-management/ward-clinical-follow-up";
 
 /** A ward's name from the data layer (ward-sites.ts owns every ward name). */
 function wardName(id: string): string {
@@ -540,6 +541,16 @@ export const DISCHARGED = [
     detail: "Fri 30 Oct, clinic",
   },
 ];
+/**
+ * The result of a 7-day follow-up, recorded in the Record contact sheet (mock-up, item 120). Only the
+ * result is kept, never a note. Seeded: Yarrowdale's first home visit, Fri 30 Oct (before the board
+ * day, Mon 2 Nov), was missed and is not rebooked, so the strip shows the quiet "Did not attend" chip.
+ * The missed visit's date replaces the "Booked" line, so the strip never shows a future visit as missed.
+ */
+export type FollowUpResult = ClinicalFollowUpResult;
+export const FOLLOW_UP_SEED: Readonly<Record<string, { result: FollowUpResult; visit: string }>> = {
+  UM200270: { result: "dna", visit: "Fri 30 Oct" },
+};
 export const REFERRALS = [
   {
     id: "r1",

@@ -4,7 +4,7 @@
 
 import { deskHidesPart } from "@/components/ward-management/desk-inapplicable-parts";
 import { deskWardsAtBedAlertLine } from "@/components/ward-management/ward-bed-alert-wards";
-import { ownUnits } from "@/components/ward-management/reports/use-own-units";
+import { ownUnits } from "@/components/ward-management/ward-own-units";
 import { readyBedsWords } from "@/components/ward-management/ward-nav-counts";
 import { BrandMark } from "@/components/ward-management/brand-mark";
 import { WardRailFrame } from "@/components/ward-management/shell/ward-chrome-frame";

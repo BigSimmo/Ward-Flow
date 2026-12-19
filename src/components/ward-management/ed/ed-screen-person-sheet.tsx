@@ -3,6 +3,8 @@
 // A board row's person sheet: the bottom sheet on a phone and the side sheet on wider screens,
 // where every edit to the row happens. Split out of `ed-screen.tsx` unchanged (fix list 2.5 and
 // 9.6, 15 Oct 2026).
+import { currentExpectedBedTime, expectedBedTimeLine } from "@/components/ward-management/ward-expected-bed-time";
+import { REFERRED_BY_LABELS } from "@/components/ward-management/ward-model";
 import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import { useEffect, useState, type ReactNode } from "react";
 import { Check } from "lucide-react";
@@ -12,6 +14,8 @@ import { legalStatusShort } from "@/components/ward-management/ward-legal-forms"
 import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { Button, JourneyStrip, PhoneSheet } from "@/components/wf";
 import { CardSafetyTagsLazy as CardSafetyTags } from "@/components/ward-management/patients/card-safety-tags-lazy";
+import { EscalationStepCall, InterimPlanInPlace } from "@/components/ward-management/escalation-step-call";
+import { isLongWait } from "@/components/ward-management/ward-operational-defaults";
 import { edJourneyStages } from "./ed-journey";
 import { edRowReferralStatus, edStageLabel, edWardsAskedLine } from "./ed-referral-status";
 import type { EdBoardRowModel } from "./ed-screen-board-row";
@@ -63,6 +67,7 @@ export function renderEdPersonSheet(
   const { patientExtras, formControl, clearedControl, reviewControl, destinationContent, referralLink } = controls;
   // Change 2 (D-77): where the referral stands replaces the Destination line while one is under way.
   const referral = edRowReferralStatus(row, ctx);
+  const expectedBed = currentExpectedBedTime(movement);
   const wardsAsked = edWardsAskedLine(movement, {
     now,
     unitName: (unitId) => ctx.units.find((unit) => unit.id === unitId)?.name,
@@ -173,6 +178,12 @@ export function renderEdPersonSheet(
               {wardsAsked}
             </p>
           ) : null}
+          {/* Item 119: the ward's own "Bed from about", as it said it. Quiet, never coloured. */}
+          {expectedBed ? (
+            <p className={styles.referralAsked} data-testid={`ward-ed-sheet-expected-bed-${movement.id}`}>
+              {expectedBedTimeLine(expectedBed, now)}
+            </p>
+          ) : null}
           {referralLink}
         </section>
       ) : null}
@@ -200,6 +211,19 @@ export function renderEdPersonSheet(
           label="Time in the department"
           note={false}
         />
+        {/* Item 127 mock-up: over 24 hours, the interim plan (or the quiet link to record one). */}
+        {minutesInDepartment !== undefined && isLongWait(minutesInDepartment) && !movement.closure ? (
+          <div className={styles.phoneSheetPlan} data-testid={`ward-ed-sheet-plan-${movement.id}`}>
+            <InterimPlanInPlace movement={movement} now={now} />
+            <EscalationStepCall
+              movement={movement}
+              step={3}
+              minutesInDepartment={minutesInDepartment}
+              patientName={patientInfo.formalName}
+              now={now}
+            />
+          </div>
+        ) : null}
         {/* A12-04: the department's time record (crew times, observation level, arrival plan),
             which "Open patient" opened before it went to the patient page. */}
         <Button
@@ -234,6 +258,13 @@ export function renderEdPersonSheet(
             ) : null}
           </dd>
         </div>
+        {/* Item 116: who referred them. A ward desk's copy never carries it. */}
+        {movement.referredBy ? (
+          <div>
+            <dt>Referred by</dt>
+            <dd data-testid={`ward-ed-sheet-referred-by-${movement.id}`}>{REFERRED_BY_LABELS[movement.referredBy]}</dd>
+          </div>
+        ) : null}
       </dl>
       {subFormOpen ? (
         <div className={styles.phoneSheetForm}>
