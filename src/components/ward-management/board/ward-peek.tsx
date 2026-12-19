@@ -7,6 +7,7 @@ import Link from "next/link";
 import { ArrowUpRight, BedSingle } from "lucide-react";
 import { Button, Popover } from "@/components/wf";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { bedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
 import { readyBedsNow } from "@/components/ward-management/ward-bed-states";
 import { wardBedsInUse } from "@/components/ward-management/ward-occupancy";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
@@ -25,12 +26,13 @@ export function WardPeekButton({
   label: string;
   variant?: "pri" | "sec";
 }) {
-  const { units, admissions, bedReleases, movements, referrals } = useWardFlowSelect(
+  const { units, admissions, bedReleases, movements, referrals, now } = useWardFlowSelect(
     "units",
     "admissions",
     "bedReleases",
     "movements",
     "referrals",
+    "now",
   );
   const canOpen = useCanOpenHref();
   const unit = units.find((candidate) => candidate.id === unitId);
@@ -63,6 +65,9 @@ export function WardPeekButton({
             <div>
               <dt>Ready now</dt>
               <dd>{ready ?? "–"}</dd>
+              {unit.allocatable ? (
+                <dd className={styles.age}>{bedCountMarker(unit.allocatable.confirmedAt, now)}</dd>
+              ) : null}
             </div>
             <div>
               <dt>In use</dt>

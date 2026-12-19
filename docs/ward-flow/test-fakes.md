@@ -68,6 +68,7 @@ The test fails when a test mocks a module not in this list. Add it here, and to 
 @/components/ward-management/shell/ward-desk-early
 @/components/ward-management/shell/ward-drawer-bus
 @/components/ward-management/shell/ward-feature-flag-store
+@/components/ward-management/shell/ward-last-view-gate
 @/components/ward-management/shell/ward-live-region
 @/components/ward-management/shell/ward-phone-push
 @/components/ward-management/shell/ward-phone-push-switch
@@ -101,6 +102,7 @@ The test fails when a test mocks a module not in this list. Add it here, and to 
 @/components/ward-management/ward-operational-defaults
 @/components/ward-management/ward-patient-archive
 @/components/ward-management/ward-patient-name
+@/components/ward-management/ward-patient-resolver
 @/components/ward-management/ward-patients
 @/components/ward-management/ward-role-gate
 @/components/ward-management/ward-scenario-network-loader

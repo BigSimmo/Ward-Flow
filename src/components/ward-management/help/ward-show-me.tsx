@@ -19,6 +19,7 @@ import { HOW_TOS, showMeSteps } from "./ward-help-howto";
 import { useTourRole } from "./ward-help-store";
 import { findTourTarget, SPOT_NOT_HERE, usePlacedCard, useSpotlight } from "./ward-spotlight";
 import { useTourFacts } from "./ward-tour-facts";
+import { forgetLastViews } from "../shell/ward-last-view";
 import type { TourTarget } from "./ward-tour-steps";
 import { useSwipe, useTourDevice, walkDevice } from "./ward-tour-device";
 import styles from "./ward-tour.module.css";
@@ -88,8 +89,12 @@ export function WardShowMe({ id, onClose, onBack }: { id: string; onClose: () =>
     const otherTab = new URLSearchParams(query).get("tab") !== new URLSearchParams(window.location.search).get("tab");
     navigateWithDirtyGuard(() => {
       went.current = true;
-      if (pathname !== bare || otherTab) router.push(href);
-      else if (tab && window.location.hash !== `#${tab}`) window.location.hash = tab;
+      if (pathname !== bare || otherTab) {
+        // Item 17 would reopen the screen on a filter or tab left earlier this shift, which can hide the very parts
+        // the walk round lights (Find on its EDs tab has no People parts), so Show me opens it as it normally is.
+        forgetLastViews();
+        router.push(href);
+      } else if (tab && window.location.hash !== `#${tab}`) window.location.hash = tab;
     });
   }, [href, pathname, router, permitted, offline]);
   useEffect(() => {

@@ -62,6 +62,7 @@ import {
   type GovernanceTab,
   type ReviewChip,
   when,
+  accessRequestsWaitingText,
 } from "./governance-shared";
 import { type SiteGap } from "./governance-site-gaps";
 import { EverythingTodayGroup } from "./review/todays-review-screen";
@@ -75,6 +76,8 @@ import { useOptionalRouter } from "@/components/ward-management/ward/ward-screen
 type GovernancePhoneInputs = {
   /** The access admin desk: Review and Reviewed only, with no clinical content. */
   adminDesk: boolean;
+  /** Item 5: the access admin's open access requests (a count only); 0 elsewhere. */
+  adminRequestsWaiting: number;
   accessCount: number;
   allowed: boolean;
   announcement: string;
@@ -123,6 +126,7 @@ type GovernancePhoneInputs = {
 export function GovernancePhone({
   accessCount,
   adminDesk,
+  adminRequestsWaiting,
   allowed,
   announcement,
   canReview,
@@ -373,7 +377,11 @@ export function GovernancePhone({
           ) : (
             <div className={thirdEdition.emptyBlock}>
               <ClipboardList aria-hidden="true" size={16} />
-              <h3>Nothing waiting for review</h3>
+              <h3 data-testid="ward-governance-empty-title">
+                {adminRequestsWaiting > 0
+                  ? accessRequestsWaitingText(adminRequestsWaiting)
+                  : "Nothing waiting for review"}
+              </h3>
               <p>
                 {reviewable.length > 0
                   ? "Every recorded event has been reviewed."
@@ -465,7 +473,7 @@ export function GovernancePhone({
       </PhoneSheet>
       {/* Audit settings-6: Review already lists what waits, so the phone's third view lists only
           what has been reviewed, newest first. The full captured trail is on a tablet or computer. */}
-      {phoneTab === "audit" ? (
+      {phoneTab === "audit" && !(adminDesk && !allowed) ? (
         <Card aria-label="Audit trail this session">
           {allowed && phoneReviewed.length > 0 ? (
             <ul className={thirdEdition.phoneList}>{phoneReviewed.map(phoneEventRow)}</ul>

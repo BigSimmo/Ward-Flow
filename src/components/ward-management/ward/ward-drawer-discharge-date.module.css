@@ -33,6 +33,13 @@
   gap: var(--wf-s-2);
   margin-top: var(--wf-s-1);
   margin-left: auto;
+  /* Item 6: Save date stays in view at the foot of the drawer's scroll area, with no extra height
+   * (it sits in the flow and only sticks once the form runs past the fold). */
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding-block: var(--wf-s-2);
+  background: var(--wf-surface);
 }
 
 /* WH1: the day stepper, labelled like the time box below it. */

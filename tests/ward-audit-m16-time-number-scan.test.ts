@@ -276,6 +276,18 @@ const ALLOWED: readonly Allowed[] = [
     why: "software timing: how often a returning app asks for a new version (D-276), not clinical",
   },
   {
+    file: "ward-slow-connection.ts",
+    expr: "3 * 60_000",
+    n: 1,
+    why: "software timing: how long slow replies count towards the slow-connection notice (item 60, D-450), not clinical",
+  },
+  {
+    file: "ward/ward-drawer-discharge-date.tsx",
+    expr: "day > 2",
+    n: 1,
+    why: "layout: the three preset buttons end at +2 days, so a later pick shows the stepper (item 7, D-450); not a clinical limit",
+  },
+  {
     file: "shell/ward-alert-preferences.ts",
     expr: "21 * 60",
     n: 1,

@@ -16,6 +16,7 @@
 import type { Unit } from "@/components/ward-management/ward-model";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { unitHref } from "../shell/ward-facade";
+import { wardShortNames } from "./ward-short-names";
 
 const READY_BED_QUERY =
   /^(?:(?:any|show|list|wards?\s+with)\s+)?(?:free|ready|empty|available|vacant|open)\s+beds?$|^beds?\s+(?:free|ready|available)$/i;
@@ -64,7 +65,8 @@ export function searchBeds(query: string, units: readonly Unit[]): BedSearchResu
   return units.flatMap((unit) => {
     if (parsed.bedNumber > unit.beds) return [];
     const siteName = siteByCode(unit.siteCode)?.name ?? unit.siteCode;
-    const haystack = `${unit.name} ${unit.siteCode} ${unit.id} ${siteName} ${unit.cohort}`.toLowerCase();
+    const haystack =
+      `${unit.name} ${unit.siteCode} ${unit.id} ${siteName} ${unit.cohort} ${wardShortNames(unit).join(" ")}`.toLowerCase();
     if (!tokens.every((token) => haystack.includes(token))) return [];
     return [
       {

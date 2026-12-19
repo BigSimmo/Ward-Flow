@@ -37,7 +37,7 @@ import {
 async function startFromOffer() {
   fireEvent.click(await screen.findByTestId("ward-tour-welcome-next"));
   fireEvent.click(screen.getByTestId("ward-tour-welcome-next"));
-  fireEvent.click(await screen.findByRole("button", { name: "Start the tour" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Take the full tour" }));
 }
 
 /**
@@ -73,7 +73,7 @@ describe("tour auto-start once per device (G3)", () => {
 
     desk.role = "ward";
     const second = mountAndSettle(() => render(<WardTourAutoStart onStart={onStart} />));
-    expect(screen.queryByRole("button", { name: "Start the tour" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Take the full tour" })).toBeNull();
     // The offer marks its desk the moment it shows, so an unchanged mark proves none was raised.
     expect(window.localStorage.getItem(TOUR_AUTO_DONE_STORAGE_KEY)).toBe("coordinator");
     second.unmount();
@@ -90,7 +90,7 @@ describe("tour auto-start once per device (G3)", () => {
     expect(onStart).toHaveBeenCalledTimes(1);
     desk.role = "ed";
     mountAndSettle(() => rerender(<WardTourAutoStart onStart={onStart} />));
-    expect(screen.queryByRole("button", { name: "Start the tour" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Take the full tour" })).toBeNull();
     expect(window.localStorage.getItem(TOUR_AUTO_DONE_STORAGE_KEY)).toBe("coordinator");
     expect(onStart).toHaveBeenCalledTimes(1);
   });
@@ -102,7 +102,7 @@ describe("tour auto-start once per device (G3)", () => {
     const onStart = vi.fn();
     desk.role = "community";
     mountAndSettle(() => render(<WardTourAutoStart onStart={onStart} />));
-    expect(screen.queryByRole("button", { name: "Start the tour" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Take the full tour" })).toBeNull();
     expect(window.localStorage.getItem(TOUR_AUTO_DONE_STORAGE_KEY)).toBe("yes");
     expect(onStart).not.toHaveBeenCalled();
   });

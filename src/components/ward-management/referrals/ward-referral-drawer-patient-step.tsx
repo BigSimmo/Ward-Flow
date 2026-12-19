@@ -34,6 +34,7 @@ import { siteDirectory } from "@/components/ward-management/ward-sites";
 import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
 import { ReferralDuplicateCheck } from "./ward-referral-drawer-duplicate-check";
 import { ReferralFold } from "./ward-referral-drawer-referral-step";
+import { useKeepTypedOnAdd } from "./referral-keep-typed";
 
 /**
  * Names and suburbs have no hard cap (Josh, 5 Nov 2026), as on Add a patient: over 100 characters
@@ -115,6 +116,8 @@ export function ReferralPatientStep({
   } = s;
   // Feature 39: a carried legal status and expiry show in the summary while the form still holds them.
   const carriedNotes = carriedNotesFor(s.carry, s);
+  // Item 68: answers typed before this person was added inside the form stay on it, and say so.
+  const keptTypedNames = useKeepTypedOnAdd(s);
   // WS-08 (H-0973): this person already has an open ED movement that starts somewhere else.
   const journeyElsewhere = openJourney && openJourney.siteCode !== originSiteCode ? openJourney : undefined;
   const originName = siteDirectory.find((site) => site.code === originSiteCode)?.emergencyDepartment?.name;
@@ -739,6 +742,10 @@ export function ReferralPatientStep({
                   </select>
                 </SelectBox>
                 <CarriedNote note={carriedNotes.ageBand} field="age-band" />
+                <CarriedNote
+                  note={keptTypedNames.length > 0 ? `Kept from what you typed: ${keptTypedNames.join(", ")}` : null}
+                  field="kept-typed"
+                />
                 {ageCheck ? (
                   <p
                     className={styles.fieldHint}

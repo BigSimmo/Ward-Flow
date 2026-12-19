@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { Copy, FileText, Printer, X } from "lucide-react";
+import { Copy, FileText, Printer, X, Inbox } from "lucide-react";
 import {
   buttonClass,
   Card,
@@ -13,6 +13,7 @@ import {
   useLiveFreshness,
   useModalFocus,
   type WfTone,
+  EmptyState,
 } from "@/components/wf";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
@@ -451,7 +452,7 @@ export function WardDailySheet({
           />
           <div data-testid="ward-daily-sheet-in-count" style={TNUM}>
             {incomingTotal === 0 ? (
-              <p className={styles.empty}>Nobody is recorded as coming in to this ward.</p>
+              <EmptyState icon={Inbox} title="Nobody is recorded as coming in to this ward." />
             ) : (
               <ul className={styles.rows}>
                 {/* Josh, 31 Oct 2026: no "Bed already given away" row; the Pulled now tile above says it. */}
@@ -504,7 +505,10 @@ export function WardDailySheet({
             </li>
           </ul>
           {resolvedDestinations.length === 0 ? (
-            <p className={styles.empty}>Nobody in these beds has an expected date inside the board&apos;s window.</p>
+            <EmptyState
+              icon={Inbox}
+              title={<>Nobody in these beds has an expected date inside the board&apos;s window.</>}
+            />
           ) : (
             <ul className={styles.rows} data-testid="ward-daily-sheet-destinations">
               {resolvedDestinations.map((target) => (

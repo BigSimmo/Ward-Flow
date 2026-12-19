@@ -11,6 +11,7 @@ import { Clock } from "lucide-react";
 import { useId } from "react";
 import { NAME_NOT_RECORDED, UMRN_NOT_RECORDED } from "@/components/ward-management/ward-patient-resolver";
 import { legalFormName } from "@/components/ward-management/ward-legal-forms";
+import { EmptyState } from "@/components/wf";
 import styles from "./community.module.css";
 import { DEMO_COMMUNITY_CASELOAD } from "./community-demo-cohort";
 import { caseloadStatutoryFormCode, caseloadRecordedExpiryLabel } from "./community-screen-helpers";
@@ -249,11 +250,14 @@ export function CommunityScreenCaseloadTab({ view }: { view: CommunityScreenView
                 {visibleCaseload.length === 0 ? (
                   <tr>
                     <td colSpan={5}>
-                      <p className={styles.emptyNote} data-testid="ward-community-caseload-empty">
-                        {caseloadFilter === "all"
-                          ? "No accepted follow-up or matched admission is on this team's caseload yet."
-                          : `No recorded Form ${caseloadFilter} on this team's caseload.`}
-                      </p>
+                      <EmptyState
+                        testId="ward-community-caseload-empty"
+                        title={
+                          caseloadFilter === "all"
+                            ? "No accepted follow-up or matched admission is on this team's caseload yet."
+                            : `No recorded Form ${caseloadFilter} on this team's caseload.`
+                        }
+                      />
                     </td>
                   </tr>
                 ) : (

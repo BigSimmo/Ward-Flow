@@ -37,6 +37,7 @@ import { useTourFacts } from "./ward-tour-facts";
 import { HelpDesk, HelpKeys, HelpNews } from "./ward-help-views";
 import { HelpReport } from "./ward-help-report-view";
 import { WardHelpChecklistView } from "./ward-help-checklist-view";
+import { wardBuildId } from "./ward-build-id";
 import { markWhatsNewSeen, unseenWhatsNew, WHATS_NEW, WHATS_NEW_STORAGE_KEY, whatsNewForDesk } from "./ward-whats-new";
 
 /**
@@ -558,53 +559,58 @@ function WardHelpSheetView({
       }
       bodyClassName={`${barStyles.drawerBody} ${s.body}`}
       footer={
-        <div className={s.foot}>
-          <button
-            type="button"
-            className={s.footButton}
-            aria-current={view === "desk" ? "true" : undefined}
-            onClick={() => onView(view === "desk" ? "tasks" : "desk")}
-            data-testid="ward-help-desk-open"
-          >
-            <UserRound aria-hidden="true" strokeWidth={1.75} />
-            Your desk
-          </button>
-          {keysOn ? (
+        <>
+          <div className={s.foot}>
             <button
               type="button"
               className={s.footButton}
-              aria-current={view === "keys" ? "true" : undefined}
-              onClick={() => onView(view === "keys" ? "tasks" : "keys")}
-              data-testid="ward-help-shortcuts"
+              aria-current={view === "desk" ? "true" : undefined}
+              onClick={() => onView(view === "desk" ? "tasks" : "desk")}
+              data-testid="ward-help-desk-open"
             >
-              <Keyboard aria-hidden="true" strokeWidth={1.75} />
-              Shortcuts
-              {pointer.touchOnly ? null : <kbd aria-hidden="true">?</kbd>}
+              <UserRound aria-hidden="true" strokeWidth={1.75} />
+              Your desk
             </button>
-          ) : null}
-          <button
-            type="button"
-            className={s.footButton}
-            aria-current={view === "report" ? "true" : undefined}
-            onClick={() => {
-              // Clear any search so the report form, not the results, shows.
-              setQuery("");
-              setFocused(false);
-              onView(view === "report" ? "tasks" : "report");
-            }}
-            // One short word on every size: at the desktop sheet's width "Report a problem" beside
-            // Your desk, Shortcuts and the synthetic note wrapped every label onto two lines. The
-            // spoken name starts with the visible word.
-            aria-label="Report a problem"
-            data-testid="ward-help-report-open"
-          >
-            <Flag aria-hidden="true" strokeWidth={1.75} />
-            Report
-          </button>
-          <span className={s.footNote} data-testid="ward-help-synthetic">
-            Synthetic prototype
-          </span>
-        </div>
+            {keysOn ? (
+              <button
+                type="button"
+                className={s.footButton}
+                aria-current={view === "keys" ? "true" : undefined}
+                onClick={() => onView(view === "keys" ? "tasks" : "keys")}
+                data-testid="ward-help-shortcuts"
+              >
+                <Keyboard aria-hidden="true" strokeWidth={1.75} />
+                Shortcuts
+                {pointer.touchOnly ? null : <kbd aria-hidden="true">?</kbd>}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className={s.footButton}
+              aria-current={view === "report" ? "true" : undefined}
+              onClick={() => {
+                // Clear any search so the report form, not the results, shows.
+                setQuery("");
+                setFocused(false);
+                onView(view === "report" ? "tasks" : "report");
+              }}
+              // One short word on every size: at the desktop sheet's width "Report a problem" beside
+              // Your desk, Shortcuts and the synthetic note wrapped every label onto two lines. The
+              // spoken name starts with the visible word.
+              aria-label="Report a problem"
+              data-testid="ward-help-report-open"
+            >
+              <Flag aria-hidden="true" strokeWidth={1.75} />
+              Report
+            </button>
+            <span className={s.footNote} data-testid="ward-help-synthetic">
+              Synthetic prototype
+            </span>
+          </div>
+          <p className={s.buildLine} data-testid="ward-help-build">
+            Build {wardBuildId()}
+          </p>
+        </>
       }
       footerClassName={barStyles.drawerFooter}
     >

@@ -2230,3 +2230,12 @@
 .taskHead:has(.doorIcon) {
   padding-block: 8px;
 }
+
+/* Item 57: the build number, one quiet line under the footer buttons. */
+.buildLine {
+  margin: 0;
+  padding: 0 var(--wf-s-3) var(--wf-s-2);
+  color: var(--wf-ink-3);
+  font-size: var(--wf-fs-12);
+  text-align: center;
+}

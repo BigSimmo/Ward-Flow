@@ -43,6 +43,7 @@ import {
 } from "@/components/wf";
 import { raiseReferralHref } from "@/components/ward-management/shell/ward-facade";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
+import { usePersonNextLine } from "./patient-next-line";
 import { etaAndNext, getStageBedflowDetail } from "./patient-now-screen-helpers";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { CommunityTreatmentOrder } from "@/components/ward-management/ward-patients";
@@ -280,6 +281,8 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
       ? `over target (${targetHours}), ${TIER_NOT_RECORDED.toLowerCase()}`
       : `over T${urgencyTier} target (${targetHours})`;
   const clear = movementTop ? etaAndNext(mode, statusContext) : undefined;
+  // Item 51 (mock-up): one "Next step · Waiting on" line replaces the figure's next-step wording.
+  const nextLine = usePersonNextLine(movementTop?.id, clear ? sentenceCase(clear.next) : undefined);
   const movementFigures =
     movementTop && clear ? (
       <span data-testid={isPhone ? "ward-patient-phone-figures" : undefined} className={styles.ptFigures}>
@@ -299,20 +302,11 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
                   : "since opened",
               tone: overTarget ? "warning" : undefined,
             },
-            // UX review 20 Nov 2026: a next step in the figure's place reads as a sentence
-            // ("Bed agreed"), in the text face; a ward ETA stays a mono clock time.
-            // V3-18: while the bed is still being sought, "Bed agreed" read as done; it says "No bed yet" in amber.
-            clear.value === clear.next
-              ? mode === "find"
-                ? {
-                    id: "clear",
-                    value: "No bed yet",
-                    label: `next: ${clear.next}`,
-                    word: true,
-                    tone: "warning" as const,
-                  }
-                : { id: "clear", value: sentenceCase(clear.value), label: clear.label, word: true }
-              : { id: "clear", value: clear.value, label: clear.label },
+            // Item 51 (mock-up): the next step is said once, in the header's one line, so the figure
+            // shows only a ward ETA, and nothing when there is none.
+            ...(clear.value === clear.next
+              ? []
+              : [{ id: "clear", value: clear.value, label: clear.label.replace(/ · next: .*$/u, "") }]),
             ...(movementTimeLeft && !glance
               ? [
                   {
@@ -478,6 +472,8 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
         displayToday={displayToday}
         isLiveBedflow={isLiveBedflow}
         glance={glance}
+        nextLine={nextLine}
+        nextTone={mode === "find" ? "warning" : undefined}
         statePill={
           <span className={styles.gbPill} data-testid="ward-patient-mode-pill">
             <StatusGlyph tone={tagTone} size={10} />
@@ -675,6 +671,7 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
             <>
               <PatientCareJourneyStrip
                 steps={careSteps}
+                hideNext={Boolean(nextLine)}
                 onOpenHistory={onOpenHistory}
                 extra={
                   isLiveBedflow && !isPhone ? (

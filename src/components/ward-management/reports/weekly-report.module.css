@@ -138,6 +138,15 @@
 @media print {
   .printLines {
     display: block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    margin-bottom: var(--wf-s-3);
+  }
+
+  /* The stamp is one line on screen; on paper it wraps inside the page. */
+  .printLines p {
+    max-width: 100%;
+    white-space: normal;
   }
 }
 
@@ -146,4 +155,226 @@
   display: inline-flex;
   align-items: center;
   gap: var(--wf-s-2);
+}
+
+/* Item 48 (mock-up, round 2): Print gives one page. On screen the summary is hidden and the full
+   report shows; on paper the summary shows and the full report is left out. The page is built from
+   the statistics parts (figure tiles, panels) and the kit chart and facts; this module only lays
+   them out on paper. */
+.onePage {
+  display: none;
+}
+
+.fullReport {
+  display: contents;
+}
+
+@media print {
+  .fullReport {
+    display: none;
+  }
+
+  .onePage {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wf-s-4);
+    box-sizing: border-box;
+    max-width: 100%;
+    margin-bottom: var(--wf-s-4);
+    overflow-wrap: anywhere;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    break-inside: avoid;
+    page-break-after: avoid;
+  }
+}
+
+/* The report page prints every surface plain (reports.module.css); the summary keeps its band, its
+   tile strip and its chart bars, so the page still reads at a glance on paper. Paper always takes the
+   paper palette, whatever the screen theme, so a dark-theme print is the same ink on white. */
+@media print {
+  .onePage .opBand,
+  .onePage .opFigures > ul {
+    background-color: var(--wf-print-zebra) !important;
+  }
+
+  .onePage .opBand,
+  .onePage .opFigures,
+  .onePage .opPanel,
+  .onePage .opPanel [data-wf-card-head],
+  .onePage .opFigures > ul > li,
+  .onePage .opFacts > div,
+  .onePage .opStamp {
+    border-color: var(--wf-print-rule) !important;
+  }
+
+  /* Paper drops the panels' clipping, so their parts stay clear and the rounded edges show. */
+  .onePage .opBand > *,
+  .onePage .opBandTop > p,
+  .onePage .opPanel * {
+    background-color: transparent !important;
+  }
+
+  .onePage figure span[style*="height"]:not([data-partial]) {
+    background-color: var(--wf-print-navy) !important;
+  }
+
+  /* The part-counted week: hatched and dashed, so it never reads as a full week. */
+  .onePage figure span[data-partial] {
+    background-color: transparent !important;
+    background-image: repeating-linear-gradient(135deg, var(--wf-print-navy) 0 2px, transparent 2px 5px) !important;
+    border-color: var(--wf-print-navy) !important;
+  }
+
+  /* Five tiles share an A4 row: a little less inner space so the words keep their lines. */
+  .onePage .opFigures > ul > li {
+    padding: var(--wf-s-3) !important;
+  }
+}
+
+/* The title band: what the week was, for whom, and the synthetic mark. A light band, so the page
+   reads at a glance without a slab of ink on paper. */
+.opBand {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wf-s-1);
+  padding: var(--wf-s-4) var(--wf-s-4) var(--wf-s-3);
+  border: 1px solid var(--wf-line);
+  border-radius: var(--wf-r-lg);
+  background: var(--wf-surface-2);
+}
+
+.opBandTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wf-s-2);
+}
+
+.opEyebrow {
+  margin: 0;
+  color: var(--wf-ink-2);
+  font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+  letter-spacing: var(--wf-tr-caps);
+  text-transform: uppercase;
+}
+
+.opTitle {
+  margin: 0;
+  color: var(--wf-ink-1);
+  font: 600 var(--wf-fs-28) / var(--wf-lh-28) var(--wf-font);
+  letter-spacing: -0.02em;
+}
+
+.opWeek {
+  margin: 0;
+  color: var(--wf-ink-2);
+  font: 500 var(--wf-fs-14) / var(--wf-lh-14) var(--wf-font);
+}
+
+/* Five tiles in one row on A4 and wider; two a row on a narrow page, the last one across. The 37.5rem
+   switch is content fit: five tiles need about 120px each for a 28px figure and its unit. */
+.opFigures {
+  --cols: 2;
+  overflow: hidden;
+  border: 1px solid var(--wf-line);
+  border-radius: var(--wf-r-lg);
+}
+
+/* The strip's own two-a-row rules (under 900px, and the Capacity tablet rule) are for the screen;
+   this page sets its own columns, so A4 keeps all five in one row. `[class]` outranks them. */
+.opFigures > ul[class] {
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+}
+
+.opFigures > ul > li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 37.5rem) {
+  .opFigures {
+    --cols: 5;
+  }
+
+  .opFigures > ul > li:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+}
+
+.opFigures > ul > li > p:first-of-type {
+  flex-wrap: wrap;
+}
+
+/* Week on week: an arrow and the words, in neutral ink. Colour is never the only signal. */
+.opChange {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--wf-s-1);
+  margin: 0;
+  color: var(--wf-ink-2);
+  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.opChange svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--wf-ink-1);
+}
+
+.opChange b {
+  color: var(--wf-ink-1);
+  font-weight: 600;
+}
+
+/* The trend and the facts behind the figures, side by side where they fit. */
+.opPanels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--wf-s-4);
+}
+
+@media (min-width: 37.5rem) {
+  .opPanels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.opPanel {
+  break-inside: avoid;
+}
+
+.opPanelBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wf-s-2);
+  padding: var(--wf-s-3) var(--wf-s-4) var(--wf-s-4);
+}
+
+.opFacts > div > dd {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  font-variant-numeric: tabular-nums;
+}
+
+.opQuiet {
+  margin: 0;
+  color: var(--wf-ink-3);
+  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+}
+
+/* The exact period and when the report was made, quiet under the panels; it wraps inside the page. */
+.opStamp {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--wf-s-2) var(--wf-s-3) 0;
+  border-top: 1px solid var(--wf-line);
+}
+
+.opStamp p {
+  max-width: 100%;
+  margin: 0;
+  white-space: normal;
 }

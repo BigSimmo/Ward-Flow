@@ -37,6 +37,13 @@
   color: var(--wf-accent-ink);
 }
 
+.presetOn,
+.presetOn:hover {
+  background: var(--wf-accent-tint);
+  border-color: var(--wf-accent-ink);
+  color: var(--wf-accent-ink);
+}
+
 .preset:focus-visible {
   outline: 2px solid var(--wf-focus-ring);
   outline-offset: 2px;
@@ -71,5 +78,9 @@
 @media (forced-colors: active) {
   .preset {
     border-color: ButtonText;
+  }
+
+  .presetOn {
+    border-width: 2px;
   }
 }

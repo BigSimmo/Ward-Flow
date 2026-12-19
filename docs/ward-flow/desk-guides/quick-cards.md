@@ -1,8 +1,8 @@
 # Desk quick cards
 
-<!-- last-checked: 2026-12-05 -->
+<!-- last-checked: 2026-12-19 -->
 
-_Written 2026-12-05 from each desk guide's "What you see first" section on `main`. Not re-checked in a browser. Print one card per desk. All data is synthetic._
+_Written 2026-12-05, re-checked 2026-12-19 from each desk guide's "What you see first" section on `main`. Not re-checked in a browser. Print one card per desk. All data is synthetic._
 
 Each card fits half a page. The full guide is linked under it.
 
@@ -33,6 +33,7 @@ Each card fits half a page. The full guide is linked under it.
 - First screen: **My ED board** (longest wait first).
 - Menu: My ED board, My referrals, Find a bed, Find.
 - Phone bar: My ED, Referrals, Create, Alerts, Find a bed. **Create** holds New referral.
+- Main button on the board: **Add patient**.
 - Guide: [emergency-department.md](emergency-department.md)
 
 ## Community team
@@ -57,6 +58,7 @@ Each card fits half a page. The full guide is linked under it.
 ## Access admin
 
 - First screen: **Governance** (overrides, refused actions, record access waiting for review).
+- Phone bar: Governance, Staff access, Activity. Access requests waiting are counted on Governance.
 - Access is managed in **Settings**.
 - Guide: [access-admin.md](access-admin.md)
 

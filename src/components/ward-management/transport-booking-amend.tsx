@@ -8,12 +8,13 @@
  * booking says "CAD number changed from X to Y". Everything else stays cancel and rebook.
  */
 import { useState } from "react";
-import { Button, Field, StateLine, TextInput } from "@/components/wf";
+import { Button, Field, TextInput } from "@/components/wf";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { formatInstant } from "@/components/ward-management/ward-clock";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-events";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
+import { SaveFailedLine } from "@/components/ward-management/ward-save-failed-line";
 import { useWardShellPublic } from "@/components/ward-management/shell/ward-shell-public-context";
 import type { TransportJob } from "@/components/ward-management/ward-model-movement-parts";
 import { amendEtaNeedsDay, amendSubmission, amendedEtaInstant, type AmendDraft } from "./transport-booking-amend-model";
@@ -124,7 +125,7 @@ export function TransportBookingAmend({
         </fieldset>
       ) : null}
       <p className={styles.note}>Each change is kept in this booking&apos;s history.</p>
-      {save.error ? <StateLine kind="error" compact title={save.error} /> : null}
+      <SaveFailedLine save={save} />
       <div className={styles.actions}>
         <Button size="sm" variant="ghost" data-testid={`${testId}-cancel`} onClick={() => setDraft(null)}>
           Cancel

@@ -236,7 +236,7 @@ async function startFromOffer() {
   await screen.findByTestId("ward-tour-offer");
   fireEvent.click(screen.getByTestId("ward-tour-welcome-next"));
   fireEvent.click(screen.getByTestId("ward-tour-welcome-next"));
-  fireEvent.click(screen.getByRole("button", { name: "Start the tour" }));
+  fireEvent.click(screen.getByRole("button", { name: "Take the full tour" }));
 }
 
 describe("tour auto-start", () => {
@@ -410,7 +410,7 @@ describe("welcome cards before the first-run tour", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Card 3 of 3/u }));
     expect(dialog.dataset.card).toBe("help");
     expect(screen.queryByTestId("ward-tour-welcome-next")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Start the tour" }));
+    fireEvent.click(screen.getByRole("button", { name: "Take the full tour" }));
     expect(onStart).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("ward-tour-offer")).toBeNull();
   });

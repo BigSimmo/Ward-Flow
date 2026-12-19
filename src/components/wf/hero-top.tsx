@@ -137,6 +137,8 @@ type HeroActAction = Press & {
   phoneLabel?: string;
   /** A toggle's state (`aria-pressed`). */
   pressed?: boolean;
+  /** The hero's one filled button is another control (ED: Add patient), so this step is the quiet look. */
+  secondary?: boolean;
   testId?: string;
 };
 
@@ -170,7 +172,10 @@ export function HeroAct({ tone, title, sub, action, testId, titleTestId, kind }:
       action.label
     )
   ) : null;
-  const buttonClassName = cx(buttonClass({ variant: "light", size: "sm" }), styles.actButton);
+  const buttonClassName = cx(
+    buttonClass({ variant: action?.secondary ? "onHero" : "light", size: "sm" }),
+    styles.actButton,
+  );
   // With a short phone label both words are in the markup; the full label is the spoken name everywhere.
   // When the phone word is not part of it ("All" for "Show everyone"), the name starts with that word,
   // so the name holds what each width shows (WCAG 2.5.3, label in name).
@@ -223,6 +228,8 @@ export type HeroChipItem = Press & {
    * bare number is not read as a total. Drawn only; the spoken name keeps the count and its words.
    */
   countPlus?: boolean;
+  /** The header's one main (filled) button: drawn as the hero's light button, not an outline chip. */
+  main?: boolean;
   /** A toggle chip's state (`aria-pressed`). */
   pressed?: boolean;
   /** A chip that opens a panel below (`aria-expanded`), in place of `pressed`. */
@@ -278,12 +285,13 @@ export function HeroQuickChips({ label, items }: { label: string; items: HeroChi
           </>
         );
         if (item.node) return <li key={item.id}>{item.node}</li>;
+        const chipClass = item.main ? cx(styles.chip, styles.chipMain) : styles.chip;
         return (
           <li key={item.id}>
             {item.href ? (
               <Link
                 href={item.href}
-                className={styles.chip}
+                className={chipClass}
                 aria-label={item.ariaLabel}
                 data-testid={item.testId}
                 data-wf-hero-chip=""
@@ -293,7 +301,7 @@ export function HeroQuickChips({ label, items }: { label: string; items: HeroChi
             ) : (
               <button
                 type="button"
-                className={styles.chip}
+                className={chipClass}
                 data-wf-hero-chip=""
                 onClick={item.onClick}
                 aria-pressed={item.expanded === undefined ? item.pressed : undefined}

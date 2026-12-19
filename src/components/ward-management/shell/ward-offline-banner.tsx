@@ -18,6 +18,7 @@ import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-
 import { useWardSharedSave } from "@/components/ward-management/shell/ward-shared-save-context";
 import { useOptionalWardFlowSelect, useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
 import { useOnlineStatus } from "@/components/ward-management/use-online-status";
+import { useSlowConnection } from "@/components/ward-management/ward-slow-connection";
 import styles from "./ward-offline-banner.module.css";
 import { useWardShellAuthority } from "./ward-shell-public-context";
 
@@ -34,6 +35,7 @@ const FULLSCREEN_PLACEMENT = {
 } as const;
 
 function useFullscreenElement(): Element | null {
+  "use no memo";
   const [element, setElement] = useState<Element | null>(null);
   useEffect(() => {
     const sync = () => setElement(document.fullscreenElement);
@@ -108,6 +110,7 @@ export function offlineNoticeLines(facts: OfflineNoticeFacts): { status: string;
  * Ward Flow page says practice is on and its steps are real saves. Hidden when none is running.
  */
 export function WardPracticeLine() {
+  "use no memo";
   const running = usePracticeRunning();
   // In training (feature 47) the training line already says nothing is saved, so this one stays quiet.
   const training = useTrainingMode();
@@ -127,6 +130,7 @@ export function WardPracticeLine() {
  * `practice` is false: the ward layout mounts that line itself, lower in its notice order.
  */
 export function WardOfflineBanner({ practice = true }: { practice?: boolean } = {}) {
+  "use no memo";
   const authority = useWardShellAuthority();
   if (authority?.role === "executive") return <ExecutiveOfflineNotice />;
   return (
@@ -156,6 +160,7 @@ function placeNote(banner: ReactElement, fullscreenElement: Element | null) {
 }
 
 function ExecutiveOfflineNotice() {
+  "use no memo";
   const online = useOnlineStatus();
   const fullscreenElement = useFullscreenElement();
   if (online) return null;
@@ -174,6 +179,7 @@ function ExecutiveOfflineNotice() {
 }
 
 function WardOfflineNotice() {
+  "use no memo";
   const online = useOnlineStatus();
   const fullscreenElement = useFullscreenElement();
   const pack = useLastDowntimePack();
@@ -184,7 +190,23 @@ function WardOfflineNotice() {
   const role = useRouteRole();
   const sharedSave = useWardSharedSave();
   const waiting = sharedSave?.pendingCount ?? 0;
-  if (online) return null;
+  const slow = useSlowConnection();
+  if (online) {
+    if (!slow) return null;
+    // Item 60: the one slow connection line, in the offline banner's own look. No control.
+    return placeNote(
+      <p
+        className={styles.banner}
+        role="status"
+        data-testid="ward-slow-connection-banner"
+        data-wf-offline-note=""
+        style={fullscreenElement ? FULLSCREEN_PLACEMENT : undefined}
+      >
+        Slow connection. Saves may take longer than usual. Keep this page open.
+      </p>,
+      fullscreenElement,
+    );
+  }
   // This desk's wards: the held pack's, or the desk's own when no pack is held (issue #628).
   const unitIds = pack?.unitIds ?? (read ? ownUnits(access, read.units).map((unit) => unit.id) : []);
   const lines = offlineNoticeLines({

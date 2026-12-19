@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
-import { Button, durMinutes, StateLine } from "@/components/wf";
+import { Button, durMinutes } from "@/components/wf";
 import { formatInstantWithDay, pastInstantFromClockText, type Instant } from "@/components/ward-management/ward-clock";
 import {
   CREW_TIME_FIELDS,
@@ -14,6 +14,7 @@ import {
 import type { WardRaise } from "@/components/ward-management/ward-flow-raise";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
+import { SaveFailedLine } from "@/components/ward-management/ward-save-failed-line";
 import { EdBroughtBy, EdReferredBy } from "./ed-brought-by";
 import { EdTimeBox } from "./ed-referral-choices";
 import edStyles from "./ed.module.css";
@@ -124,7 +125,7 @@ export function EdCrewTimes({ movement, now, raise }: { movement: Movement; now:
           </p>
         ) : null}
         {save.error ? (
-          <StateLine kind="error" compact title={save.error} />
+          <SaveFailedLine save={save} />
         ) : status ? (
           <p className={styles.note} role="status">
             {status}

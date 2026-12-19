@@ -67,7 +67,11 @@ describe("Governance as the access admin", () => {
   it("shows one empty state with the Access log link when nothing waits", () => {
     asDesk("admin");
     renderEmpty();
-    expect(screen.getByRole("heading", { name: "Nothing waiting for review" })).toBeInTheDocument();
+    // Item 5 (18 Dec 2026): the demo holds open access requests, so the empty state counts them, a count only.
+    expect(screen.queryByRole("heading", { name: "Nothing waiting for review" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("ward-governance-empty-title")).toHaveTextContent(/^\d+ access requests? waiting$/);
+    // Item 20: no empty hero band (no figures, step or chips) while nothing waits for review.
+    expect(screen.queryByTestId("ward-governance-act")).not.toBeInTheDocument();
     // Audit two #124 (28 Nov 2026): the Access log's one home is the Audit trail, so this opens that tab.
     const accessLog = screen.getByRole("button", { name: "Open the Access log" });
     fireEvent.click(accessLog);
@@ -107,8 +111,20 @@ describe("Governance as the access admin", () => {
       expect(screen.getByRole("radio", { name: /^Audit trail/ })).toBeInTheDocument();
       // Without an api the audit read is refused — empty copy names who can read it.
       fireEvent.click(screen.getByRole("radio", { name: /^Audit trail/ }));
-      expect(screen.getByText("Audit is read by coordinators.")).toBeInTheDocument();
+      // Item 21: the dead "read by coordinators" card is left out of this desk.
+      expect(screen.queryByText("Audit is read by coordinators.")).not.toBeInTheDocument();
     });
+  });
+});
+
+describe("Governance as the access admin: parts that do not apply", () => {
+  it("leaves out the captured events card and its coordinator-role note on the Audit trail", () => {
+    asDesk("admin");
+    renderEmpty();
+    fireEvent.click(screen.getByRole("radio", { name: /^Audit trail/ }));
+    expect(screen.queryByText(/require the coordinator role/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Record access unavailable")).not.toBeInTheDocument();
+    expect(screen.queryByText("Captured this session")).not.toBeInTheDocument();
   });
 });
 
