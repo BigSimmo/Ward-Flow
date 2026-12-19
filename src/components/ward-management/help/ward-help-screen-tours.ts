@@ -544,7 +544,7 @@ const AROUND: readonly Around[] = [
     steps: [
       step([id("delays-top"), id("delays-hero")], {
         title: "Who is waiting",
-        body: "Everyone waiting in an ED, those in transit, and the long waits. The long wait figures filter the list.",
+        body: "Everyone waiting in an ED and the long waits. The long wait figure filters the list.",
       }),
       step(id("delays-next"), {
         title: "Your move",
@@ -556,7 +556,7 @@ const AROUND: readonly Around[] = [
       }),
       step(starts("delays-owner-"), {
         title: "Who the wait is on",
-        body: "Split by who can move it on next: you, the ED, the wards, transport or someone else. Press one to show only theirs.",
+        body: "Split by who can move it on next: you, the ED, the wards, transport or someone else, each with its longest wait. Press one to show only theirs.",
       }),
       // Final look (26 Nov 2026): a phone has no list head, so Filters is on a computer only.
       step(id("delays-filters"), {

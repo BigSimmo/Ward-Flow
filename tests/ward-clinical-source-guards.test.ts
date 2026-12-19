@@ -184,12 +184,13 @@ describe("D-187 item 19: the design-only redesign board keeps the raise guard", 
   });
 });
 
-describe("D-194 item 3 (review R5): past 24 hours is neutral on the owner tile", () => {
-  // A colour is the stylesheet's; jsdom draws none. The tile's band is checked rendered in
+describe("D-194 item 3 (review R5): past 24 hours is neutral on the whose-move chips", () => {
+  // A colour is the stylesheet's; jsdom draws none. Item 76 (19 Dec 2026): the owner tiles became
+  // chips, whose "Longest" line is quiet ink at every band. The chips are checked rendered in
   // ward-clinical-review-fixes.dom.test.tsx.
-  it("gives the owner tile's band 3 no danger colour", () => {
+  it("gives the chip's Longest line no danger colour", () => {
     const css = readFileSync(join(WARD_DIR, "delays/waiting-polish.module.css"), "utf8");
-    expect(css).toMatch(/\.ownLongest\[data-band="3"\]\s*\{/u);
-    expect(css).not.toMatch(/\.ownLongest\[data-band="3"\]\s*\{[^}]*--wf-danger/u);
+    expect(css).toMatch(/\.ownChipLongest\s*\{[^}]*--wf-ink-3/u);
+    expect(css).not.toMatch(/\.ownChipLongest\s*\{[^}]*--wf-danger/u);
   });
 });

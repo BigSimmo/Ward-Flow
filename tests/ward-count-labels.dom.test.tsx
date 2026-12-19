@@ -56,7 +56,7 @@ function inProvider(node: React.ReactNode) {
 }
 
 describe("count labels say what they count", () => {
-  it("Waiting leads with the one waiting figure and names the people in transit on its list", () => {
+  it("Waiting leads with the one waiting figure and leaves the people in transit to their group heading", () => {
     inProvider(<DelaysScreen />);
     const hero = screen.getByTestId("delays-hero");
     expect(split.notWaiting.in_transit, "the seed has people in transit").toBeGreaterThan(0);
@@ -67,7 +67,8 @@ describe("count labels say what they count", () => {
       // FLOW-1: accepted, bed not pulled, in an ED are waiting too.
       `${split.waiting + acceptedNotPulledInEd(acceptedReferralsAwaitingPull(state.referrals, state.units, state.movements)).length} in ED`,
     );
-    expect(stats).toHaveTextContent(`${split.notWaiting.in_transit} in transit`);
+    // Item 76 (Josh, 19 Dec 2026): in transit is counted once, on its group heading, not in the figures.
+    expect(stats).not.toHaveTextContent("in transit");
     // Audit four item 54: the list head says "Waiting" only; its "N of N" count shows only once the list is
     // narrowed, since the hero already gives the counts. Unnarrowed, the list holds everybody.
     expect(screen.queryByTestId("delays-shown-count")).toBeNull();

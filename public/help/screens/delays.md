@@ -6,10 +6,10 @@ Why each waiting patient is still waiting, grouped by cause.
 
 ## What is on the screen
 
-1. Who is waiting. Everyone waiting in an ED, those in transit, and the long waits. The long wait figures filter the list.
+1. Who is waiting. Everyone waiting in an ED and the long waits. The long wait figure filters the list.
 2. Your move. How many are waiting on your move. Open next opens the person who has waited longest.
 3. Waiting tools. Find a bed opens the bed finder. The daily check and the next wait to cross its line show here when there are any.
-4. Who the wait is on. Split by who can move it on next: you, the ED, the wards, transport or someone else. Press one to show only theirs.
+4. Who the wait is on. Split by who can move it on next: you, the ED, the wards, transport or someone else, each with its longest wait. Press one to show only theirs.
 5. Filters. Due soon or on you, Form due, For handover, Locked bed and No update 2h+ each narrow the list. Show everyone clears them.
 6. The waiting list. Longest wait first. Open a row to deal with what is holding it up.
 7. Export. Saves the list as a spreadsheet.

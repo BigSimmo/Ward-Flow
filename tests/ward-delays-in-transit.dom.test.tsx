@@ -50,7 +50,9 @@ describe("Waiting names the people in transit beside its waiting count", () => {
     const seed = seedWardFlowState();
     const accepted = acceptedWaitingInEd(seed.referrals, seed.units, movements, null);
     expect(within(stats).getByTestId("delays-stat-waiting")).toHaveTextContent(`${split.waiting + accepted} in ED`);
-    expect(stats).toHaveTextContent("1 in transit");
+    // Item 76 (Josh, 19 Dec 2026): the hero says each count once, so in transit is counted on its own
+    // group heading below and not in the figures.
+    expect(stats).not.toHaveTextContent("in transit");
     expect(within(stats).getByTestId("delays-stat-over8")).toBeInTheDocument();
 
     const transit = screen.getByTestId("delays-band-transit");
@@ -91,10 +93,11 @@ describe("Waiting names the people in transit beside its waiting count", () => {
     const firstBand = order.findIndex((id) => id?.startsWith("delays-band-"));
     expect(at(`delays-row-${flagged.id}`)).toBeLessThan(firstBand);
     expect(screen.queryByTestId("delays-band-transit")).toBeNull();
-    // The headline still counts them as in transit, not as waiting in ED.
-    expect(
-      within(screen.getByTestId("delays-hero")).getByRole("group", { name: "Filter by the headline counts" }),
-    ).toHaveTextContent("1 in transit");
+    // Item 76 (Josh, 19 Dec 2026): the headline names no in-transit count; their group heading says it.
+    const stats = within(screen.getByTestId("delays-hero")).getByRole("group", {
+      name: "Filter by the headline counts",
+    });
+    expect(stats).not.toHaveTextContent("in transit");
   });
 
   it("shows nothing extra when everybody on the list is waiting", () => {

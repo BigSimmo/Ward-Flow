@@ -202,8 +202,9 @@ describe("the Delays board's filters never leave a stale one pressed", () => {
   it("draws no tile for an owner nothing can map to, rather than a permanent zero", () => {
     renderBoard();
     expect(screen.queryByTestId("delays-owner-ed")).toBeNull();
+    // Item 76: the owner tiles are chips; each chip's count ends its text.
     const tiles = within(screen.getByRole("region", { name: "Whose move" })).getAllByRole("button");
-    const total = tiles.reduce((sum, tile) => sum + Number(tile.querySelector("b")?.textContent ?? "0"), 0);
+    const total = tiles.reduce((sum, tile) => sum + Number(/(\d+)$/u.exec(tile.textContent ?? "")?.[1] ?? "0"), 0);
     expect(total, "the tiles no longer partition everyone waiting").toBe(OPEN.length);
   });
 

@@ -35,15 +35,14 @@ function Laptop() {
 }
 
 describe("W2: whose-move tiles", () => {
-  it("names the longest-waiting person on every tile that has anyone", () => {
+  it("gives the longest wait on every chip that has anyone", () => {
     inProvider(<DelaysScreen />);
     const tiles = within(screen.getByRole("region", { name: "Whose move" })).getAllByRole("button");
-    // V3-38: the coordinator's own tile leaves its longest wait to the hero banner, which names it.
-    const withPeople = tiles.filter(
-      (tile) => !/^0/u.test(tile.textContent ?? "") && tile.dataset.testid !== "delays-owner-yours",
-    );
+    // Item 76 (Josh, 19 Dec 2026): the tiles are chips; each says its longest wait (the hero banner
+    // names the desk's own longest person), and a chip with nobody in it says nothing more.
+    const withPeople = tiles.filter((tile) => !/\D0$/u.test(tile.textContent ?? ""));
     expect(withPeople.length).toBeGreaterThan(0);
-    for (const tile of withPeople) expect(tile).toHaveTextContent(/Longest [A-Z][\w'-]+, [A-Z]/u);
+    for (const tile of withPeople) expect(tile).toHaveTextContent(/Longest \d+ (d|h|min)/u);
   });
 });
 
