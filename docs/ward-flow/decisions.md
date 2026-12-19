@@ -422,6 +422,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-448](#d-448-one-admin-can-still-grant-roles-after-the-pr-audit-16-december-2026)                                                                                            | One admin can still grant roles after the PR audit                                                                         | Active                                           |
 | [D-480](#d-480-friction-fixes-141-to-200-joshs-ticks-built-in-their-checked-forms-18-december-2026)                                                                            | Friction fixes 141 to 200 built in their checked forms; eight held for a card                                              | Active                                           |
 | [D-481](#d-481-cautious-forms-released-for-the-friction-items-that-touch-earlier-rulings-19-december-2026)                                                                     | Cautious forms released for friction items that touch earlier rulings                                                      | Active                                           |
+| [D-482](#d-482-one-word-per-step-check-in-and-record-collected-19-december-2026)                                                                                               | One word per step: Check in and Record collected                                                                           | Active                                           |
 
 ---
 
@@ -4185,4 +4186,10 @@ D-402 is reserved for other threads, noted in PR #1814. D-403 is reserved for ot
 - **Not covered:** 156 removing the arrival step and its wristband line stays out (D-441 kept). 159 words need Josh's own approval before they stand; a separate card asks him to approve "Check in", "Record check-in" and "Record collected". 157 and the seven mock-ups have their own cards.
 - **Boundary:** no guard, setting or migration change. Synthetic data only.
 
-The next free number is D-482.
+## D-482. One word per step: Check in and Record collected (19 December 2026)
+
+- **Date:** 19 December 2026, 10:06 am AWST (02:06 UTC). **Decided by:** Josh, choosing "Yes, use these words" on the decision card in the thread "Build the friction fixes 141 to 200".
+- **Decision:** item 159 stands as built in PR #1848. Ward arrival reads "Check in", and its sheet "Check in at the ward?" with "Record check-in"; pick-up reads "Record collected". The same words are used on every desk, in Help and in tests. This is the word approval that D-481 left open.
+- **Boundary:** wording only. The arrival step and its wristband line stay (item 156 stays out, D-441).
+
+The next free number is D-483.
