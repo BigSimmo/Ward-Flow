@@ -60,9 +60,13 @@
 }
 
 .page {
+  --wf-page-canvas: var(--wf-canvas);
   display: flex;
   flex-direction: column;
   min-width: 0;
+  /* Item 20: fills the canvas to the foot, as the coordinator screen does, so no band shows below. */
+  min-height: 100%;
+  background: var(--wf-canvas);
   padding: var(--wf-s-4);
   box-sizing: border-box;
   color: var(--wf-ink-1);

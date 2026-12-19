@@ -1,5 +1,6 @@
 "use client";
 
+import { bedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
@@ -285,7 +286,7 @@ function ExecutiveBedFinder({ onNavigate }: { onNavigate: () => void }) {
                   </span>
                   <span className={styles.matchCount}>
                     <b>{free}</b> Ready
-                    <small>Recorded {formatInstantWithDay(ward.confirmedAt, report.network.asAt.now)}</small>
+                    <small>{bedCountMarker(ward.confirmedAt, report.network.asAt.now)}</small>
                     {ward.pendingPreparation > 0 && <small>{ward.pendingPreparation} pending</small>}
                   </span>
                   <ArrowUpRight aria-hidden="true" strokeWidth={1.75} />

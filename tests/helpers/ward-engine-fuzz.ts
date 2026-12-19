@@ -63,6 +63,7 @@ import {
   TRANSPORT_PROVIDERS,
   type Movement,
 } from "@/components/ward-management/ward-model";
+import { bookingCanBeAmended } from "@/components/ward-management/transport-booking-amend-model";
 import { TRANSPORT_PAPERWORK, uploadedTransportOrder } from "@/components/ward-management/ward-transport-paperwork";
 import { referralState } from "@/components/ward-management/ward-referrals";
 import { eligibility } from "@/components/ward-management/ward-eligibility";
@@ -192,6 +193,11 @@ const MISSING_ID = "fuzz-missing-id";
 type Draft = { type: WardFlowEvent["type"]; role?: WardFlowRole } & Record<string, unknown>;
 type Builder = (state: WardFlowState, random: Random) => Draft | null;
 type Extra = (state: WardFlowState, random: Random) => Record<string, unknown>;
+
+function hasUnsightedOrder(movement: Movement) {
+  const order = uploadedTransportOrder(movement);
+  return order !== undefined && order.sighted === undefined;
+}
 
 const isOpen = (movement: Movement) => !movement.closure && movement.stage !== "arrived";
 
@@ -2842,10 +2848,7 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
   [
     0,
     (state, random) => {
-      const movement = pick(
-        random,
-        state.movements.filter((candidate) => uploadedTransportOrder(candidate)?.sighted === undefined),
-      );
+      const movement = pick(random, state.movements.filter(hasUnsightedOrder));
       const order = movement ? uploadedTransportOrder(movement) : undefined;
       // No unsighted order yet: still sent, aimed at nothing, so the sweep always sends it (refused).
       if (!movement || !order)
@@ -2870,6 +2873,22 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
       patientId: state.patients.find(({ umrn }) => umrn === "")?.id ?? MISSING_ID,
       umrn: `SYN-LATE-${int(random, 1, 99_999)}`,
     }),
+  ],
+  // FLOW-15: a window may never draw a correction just after booking. Sweep it too,
+  // targeting an open booking when possible and exercising refusal otherwise.
+  [
+    0,
+    (state) => {
+      const movement = state.movements.find((m) => bookingCanBeAmended(m.transport, Boolean(m.closure)));
+      // A job awaiting its CAD number can already change its ETA.
+      const eta = currentNow + 30;
+      return {
+        type: "AMEND_TRANSPORT_BOOKING",
+        role: "coordinator",
+        movementId: movement?.id ?? MISSING_ID,
+        estimatedAt: movement?.transport?.estimatedAt === eta ? eta + 15 : eta,
+      };
+    },
   ],
 ];
 
@@ -3068,6 +3087,7 @@ export function nextEvent(
   // lands on it in time. Sometimes press it at once, as the toast offers, so the coverage run sees it.
   const justTold = (state.undoRecords ?? []).at(-1);
   if (
+    !sweep &&
     justTold?.kind === "step" &&
     justTold.undoType === "UNDO_SUPPORT_NOTIFICATION" &&
     currentNow - justTold.at <= 5 &&
@@ -3084,7 +3104,7 @@ export function nextEvent(
   }
   // H-31: an uploaded transport order is sometimes sighted straight away. The draw is made only while
   // an unsighted order exists, so runs that never upload one keep their random streams.
-  const unsightedOrder = state.movements.find((candidate) => uploadedTransportOrder(candidate)?.sighted === undefined);
+  const unsightedOrder = state.movements.find(hasUnsightedOrder);
   const orderToSight = unsightedOrder && uploadedTransportOrder(unsightedOrder);
   if (!sweep && unsightedOrder && orderToSight && chance(random, 0.5)) {
     FUZZED_EVENT_TYPES.add("RECORD_ORDER_SIGHTED");

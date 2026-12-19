@@ -229,3 +229,15 @@
     display: none;
   }
 }
+
+/* One quiet line on the last card: phone alerts live in Settings. No pop-up, no permission asked. */
+.quiet {
+  margin: 0;
+  color: var(--wf-ink-2);
+  font-size: var(--wf-fs-14, 0.875rem);
+}
+
+.quiet a {
+  color: var(--wf-accent);
+  text-decoration: underline;
+}

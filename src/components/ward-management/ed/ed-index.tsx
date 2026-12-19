@@ -431,7 +431,12 @@ export function EdIndex({
                     longest >= accessTarget ? "danger" : longest >= ED_SEVERE_PRESSURE_WAIT_MINUTES ? "warning" : "calm"
                   }
                   title={`${longestRow.short} · ${splitDuration(longest)}${isPhone ? "" : ` · ${longestRow.summary.waiting} waiting`}`}
-                  action={{ label: "Open next", href: edHref(longestRow.summary.ed.id), testId: "ed-index-act-enter" }}
+                  action={{
+                    label: "Open next: longest wait",
+                    phoneLabel: "Open next",
+                    href: edHref(longestRow.summary.ed.id),
+                    testId: "ed-index-act-enter",
+                  }}
                   testId="ed-index-act"
                 />
               ) : (

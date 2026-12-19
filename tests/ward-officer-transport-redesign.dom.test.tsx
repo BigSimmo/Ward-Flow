@@ -117,12 +117,22 @@ describe("Transport desk redesign", () => {
         </WardFlowProvider>,
       );
       const next = screen.getByTestId(`${phone ? "ward-officer-enroute" : "ward-officer-next"}-${job.id}`);
-      const reason = next.getAttribute("title");
-      expect(reason).toContain("cannot go en route");
+      // Item 8 (D-450): on the list the kit Button carries its own reason (announced through
+      // aria-describedby, and shown as a tip); on the phone the printed note and a title stay.
+      const describedBy = next.getAttribute("aria-describedby") ?? "";
+      const described = describedBy
+        .split(" ")
+        .map((id) => document.getElementById(id)?.textContent ?? "")
+        .join(" ")
+        .trim();
+      expect(described).not.toBe("");
+      const title = next.getAttribute("title");
+      if (phone) expect(title).toContain("cannot go en route");
       expect(next).toHaveAttribute("aria-disabled", "true");
       fireEvent.click(next);
       const close = screen.getByTestId("ward-officer-toast-close");
-      expect(close.parentElement).toHaveTextContent(reason!);
+      // The pressed button says why in a toast too, in the same words as the step's own reason.
+      expect(close.parentElement).toHaveTextContent(title ?? "cannot go en route");
       expect(next).toHaveAttribute("aria-disabled", "true");
       fireEvent.click(close);
       expect(screen.queryByTestId("ward-officer-toast-close")).toBeNull();

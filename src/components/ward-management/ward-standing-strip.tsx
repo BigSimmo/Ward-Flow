@@ -1,5 +1,6 @@
 "use client";
 
+import { bedCountMarker, oldestBedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
 import { currentLegalDueAt } from "./legal-forms/legal-form-progression";
@@ -150,6 +151,11 @@ export function standingFigures(
    * rules are written against.
    */
   const pendingAt = (unitId: string) => bedsPendingPreparation(unitId, [...bedReleases]);
+  const countAgeEverywhere = oldestBedCountMarker(
+    units.flatMap((unit) => (unit.allocatable ? [unit.allocatable.confirmedAt] : [])),
+    now,
+    units.filter((unit) => !unit.allocatable).length,
+  );
   const pendingEverywhere = units.reduce((total, unit) => total + pendingAt(unit.id), 0);
   /*
    * D-179 item 8 and D-181 item 5 (Josh, 13 Nov 2026): Ready now leaves out a pending bed, and a
@@ -208,7 +214,7 @@ export function standingFigures(
         key: "ready-statewide",
         label: "Ready statewide",
         value: String(rollup.service.availableNow),
-        sub: withSub("not all eligible", preparationNote(pendingEverywhere)),
+        sub: withSub(withSub("not all eligible", preparationNote(pendingEverywhere)), countAgeEverywhere),
       },
       ...legalFigures,
     ];
@@ -231,7 +237,10 @@ export function standingFigures(
           key: "ready-here",
           label: "Ready here",
           value: String(breakdown.availableNow),
-          sub: withSub(unit.name, preparationNote(pendingAt(unit.id))),
+          sub: withSub(
+            withSub(unit.name, preparationNote(pendingAt(unit.id))),
+            unit.allocatable ? bedCountMarker(unit.allocatable.confirmedAt, now) : undefined,
+          ),
         },
         { key: "out-today", label: "Out today", value: String(breakdown.expectedToday) },
         /*
@@ -282,7 +291,7 @@ export function standingFigures(
       key: "ready",
       label: "Ready now",
       value: String(rollup.service.availableNow),
-      sub: withSub(undefined, preparationNote(pendingEverywhere)),
+      sub: withSub(withSub(undefined, preparationNote(pendingEverywhere)), countAgeEverywhere),
     },
     { key: "out-today", label: "Out today", value: String(rollup.service.expectedToday) },
     { key: "waiting", label: "Waiting", value: String(open.length) },

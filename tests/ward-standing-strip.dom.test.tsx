@@ -354,7 +354,10 @@ describe("the ready figures say how many beds are pending, in the words each rol
     );
     const ready = figures.find((figure) => figure.key.startsWith("ready"));
     expect(ready, `no ready figure in the ${chromeRole} set`).toBeTruthy();
-    return ready!.sub;
+    // The count-age marker (item 2) is pinned in ward-bed-count-marker.test.ts; these tests are about the pending words.
+    return ready!.sub
+      ?.replace(/ · (?:Oldest count: c|C)onfirmed .+ ago$/u, "")
+      .replace(/^(?:Oldest count: c|C)onfirmed .+ ago$/u, "");
   };
 
   /** Derived, not typed: the one seeded ward carrying a pending bed. A literal here would pass on a

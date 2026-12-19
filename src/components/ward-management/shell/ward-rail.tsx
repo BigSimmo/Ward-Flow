@@ -1,5 +1,6 @@
 "use client";
 
+import { deskHidesPart } from "@/components/ward-management/desk-inapplicable-parts";
 import { deskWardsAtBedAlertLine } from "@/components/ward-management/ward-bed-alert-wards";
 import { ownUnits } from "@/components/ward-management/reports/use-own-units";
 import { readyBedsWords } from "@/components/ward-management/ward-nav-counts";
@@ -336,7 +337,7 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
   const servicesByOccupancy = bedAlerts.services.toSorted((a, b) => b.occupancyPercent - a.occupancyPercent);
   // ROLES-6 (13 Dec 2026 audit): the transport officer and the access admin cannot act on beds, so
   // their rail has no Beds nearly full card (the executive keeps it).
-  const bedCardDesk = deskAccess.role !== "officer" && deskAccess.role !== "admin";
+  const bedCardDesk = !deskHidesPart(deskAccess.role, "bedsNearlyFull");
   const hottest: ServiceBedAlert | null = bedCardDesk ? (servicesByOccupancy[0] ?? null) : null;
   // R-HOME-2: the rail names the shift and the handover time, with the time left; the one clock is the bar's Board time pill.
   const handoverText = shiftProgress.handoverDue

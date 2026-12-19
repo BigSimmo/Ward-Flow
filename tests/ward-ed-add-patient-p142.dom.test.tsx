@@ -96,4 +96,33 @@ describe("P142: the ED home offers Add patient", () => {
     expect(add).toHaveAttribute("href", "/bedchart/people/new");
     expect(screen.queryByTestId("ward-ed-raise-referral-toggle")).toBeNull();
   });
+
+  // Item 11 and item 1 (18 Dec 2026): one main (filled) button in the ED header, and the step says what it opens.
+  it("makes Add patient the one filled button and Open next the quiet one", () => {
+    act(() => setWardFeatureFlagOnDevice("role-access", true));
+    act(() => setWardAccess(ED_DESK));
+    render(
+      <ToastProvider>
+        <WardFlowProvider initialNow={NOW_ANCHOR}>
+          <EdOverview
+            departmentId="peel-ed"
+            departments={[department("peel-ed", "PEEL", 2)]}
+            onBoard={2}
+            chips={[{ id: "past", label: "Over 24 h", value: 1, word: "over 24 h" }]}
+            highlight={null}
+            onHighlight={() => {}}
+            checks={[]}
+            onRaiseReferral={() => {}}
+            onOpenNext={() => {}}
+          />
+        </WardFlowProvider>
+      </ToastProvider>,
+    );
+    const add = screen.getAllByTestId("ward-ed-add-patient")[0]!;
+    expect(add.className).toMatch(/chipMain/u);
+    const next = screen.getByTestId("ward-ed-act-show");
+    expect(next).toHaveTextContent(/^Open next: longest wait/u);
+    expect(next.className).toMatch(/onHero/u);
+    expect(next.className).not.toMatch(/light/u);
+  });
 });

@@ -42,6 +42,8 @@ export function PatientFlightHeader({
   tabs,
   actions,
   glance,
+  nextLine,
+  nextTone,
   tags,
   figures,
   chips,
@@ -77,6 +79,10 @@ export function PatientFlightHeader({
   actions?: ReactNode;
   /** PT1: legal, observation, risk, community, GP and alerts, under the identity line. */
   glance?: ReactNode;
+  /** Item 51 (mock-up): "Next step: … · Waiting on: …", the one line that replaces the old next-step wording. */
+  nextLine?: string | null;
+  /** Amber while the bed is still being sought, as the old "No bed yet" figure was. */
+  nextTone?: "warning";
   /** Page tops (9 Nov 2026): small tags on the identity line (tier, bed type, constant obs). */
   tags?: ReactNode;
   /** Page tops: a live movement's figures, beside the glance facts on a desktop. */
@@ -188,6 +194,15 @@ export function PatientFlightHeader({
             ) : (
               glance
             )}
+            {nextLine ? (
+              <p className={styles.v6NextLine} data-tone={nextTone} data-testid="ward-patient-next-line">
+                {nextLine.split(" · ").map((part, index) => (
+                  <span key={index} className={index === 0 ? styles.v6NextStep : styles.v6NextWait}>
+                    {part}
+                  </span>
+                ))}
+              </p>
+            ) : null}
             {facts}
             {chips}
             {steps}

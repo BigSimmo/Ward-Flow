@@ -25,6 +25,7 @@ import { useShareOutput } from "../statistics/statistics-share";
 
 import { OUT_OF_AREA_BANDS, TRAVEL_BAND_LABELS } from "@/components/ward-management/ward-distance";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
+import { useWardShellPublic } from "../shell/ward-shell-public-context";
 import { useExecutiveStatistics, useExecutiveStatisticsControl } from "../statistics/executive-statistics-context";
 import type { ExecutiveReportingWeek } from "../statistics/executive-statistics-contract";
 import {
@@ -34,12 +35,14 @@ import {
 
 import { useOperationalPilot, usePilotFigures, type WeeklyPilot } from "./pilot-measures-section";
 import {
+  declinedTotal,
   headlineFigures,
   reportWeek,
   weeklyOperationsReport,
   type WeeklyReport,
   type ReportWeek,
 } from "./weekly-report";
+import { WeeklyOnePage, occupancyTrend, onePageFigures, type OnePageFact, type TrendWeek } from "./weekly-one-page";
 import { useOwnUnits } from "./use-own-units";
 import { WeeklyDelayHeatmap, preloadWeeklyDelayHeatmap } from "./weekly-delay-heatmap-lazy";
 import { bedTurnaround, type BedTurnaround } from "./bed-turnaround";
@@ -91,6 +94,14 @@ function shortRange(week: ReportWeek, dayZero: Date): string {
   return startMonth === endMonth
     ? `${startDay} – ${endDay} ${endMonth}`
     : `${startDay} ${startMonth} – ${endDay} ${endMonth}`;
+}
+
+/** Item 48: the trend's weeks, oldest first, as steps back from the chosen week. */
+const TREND_STEPS = [5, 4, 3, 2, 1, 0] as const;
+
+/** "14 Dec": a trend column names its week by its Monday. */
+function trendLabel(week: ReportWeek, dayZero: Date): string {
+  return dateOf(week.start, dayZero).split(" ").slice(1).join(" ");
 }
 
 function weekLabel(week: ReportWeek, dayZero: Date): string {
@@ -190,6 +201,17 @@ function ExecutiveWeeklyReport({ offset, setOffset }: WeekPicker) {
       scopeLabel={data.network.scope.kind === "statewide" ? "Statewide" : data.network.scope.service}
       pilot={selected.pilot}
       configuration={data.publicConfiguration ?? null}
+      trend={TREND_STEPS.map((step) => {
+        const entry = data.weeks.find((candidate) => candidate.week.offset === offset + step);
+        return {
+          id: String(offset + step),
+          label: trendLabel(
+            reportWeek(offset + step, data.network.asAt.now, new Date(data.network.asAt.dayZero)),
+            new Date(data.network.asAt.dayZero),
+          ),
+          percent: entry ? entry.report.occupancy.averagePercent : null,
+        };
+      })}
     />
   );
 }
@@ -277,6 +299,46 @@ function OperationalWeeklyReport({ offset, setOffset }: WeekPicker) {
     offset,
     dayZero,
   ]);
+  // Item 48: occupied bed time for this week and the five before it, the same derivation as the week.
+  const trend = useMemo(
+    () =>
+      TREND_STEPS.map((step) => {
+        const trendWeek = reportWeek(offset + step, now, dayZero);
+        const percent = weeklyOperationsReport(
+          {
+            movements,
+            referrals,
+            admissions,
+            patients,
+            units,
+            bedReleases,
+            leaveBeds,
+            edAccessTargetMinutes: configuration.edAccessTargetMinutes,
+            now,
+          },
+          trendWeek,
+        ).occupancy.averagePercent;
+        return {
+          id: String(trendWeek.offset),
+          label: trendLabel(trendWeek, dayZero),
+          percent,
+          partial: trendWeek.countedEnd < trendWeek.end,
+        };
+      }),
+    [
+      movements,
+      referrals,
+      admissions,
+      patients,
+      units,
+      bedReleases,
+      leaveBeds,
+      configuration.edAccessTargetMinutes,
+      now,
+      offset,
+      dayZero,
+    ],
+  );
   // Item 5: delayed bed days by reason, the desk's own wards, over the counted week.
   const delayedReasons = useMemo(
     () =>
@@ -314,6 +376,7 @@ function OperationalWeeklyReport({ offset, setOffset }: WeekPicker) {
       week={week}
       report={report}
       lastWeek={lastWeek}
+      trend={trend}
       dayZero={dayZero}
       now={now}
       paused={paused}
@@ -368,6 +431,7 @@ function WeeklyReportView({
   heatmap,
   delayedReasons,
   configuration,
+  trend,
 }: WeekPicker & {
   delayedReasons?: ReactNode;
   /** The settings behind these figures: held with them while paused (M123). */
@@ -388,8 +452,11 @@ function WeeklyReportView({
   /** 42a: operational desks only. */
   turnaround?: BedTurnaround;
   heatmap?: (isPhone: boolean) => ReactNode;
+  /** Item 48: occupied bed time for this week and the five before it, oldest first. */
+  trend?: readonly TrendWeek[];
 }) {
   const zone = useClockZoneLabel();
+  const shellPlace = useWardShellPublic()?.placeLabel;
   const isPhone = useIsPhone();
   const printing = usePrinting();
   const figures = usePilotFigures(pilot);
@@ -433,6 +500,37 @@ function WeeklyReportView({
   const print = () => {
     printPage();
   };
+  // Item 48: the printed page's scope and the counts behind its five figures, each already on screen.
+  const placeLabel = scopeLabel ?? shellPlace;
+  const pressure = report.referralPressure;
+  const onePageFacts: OnePageFact[] = [
+    {
+      id: "longest",
+      label: "Longest ED wait",
+      value: longestRow
+        ? `${longestWait} · ${edShortName(edById(longestRow.movement.originEdId)) || edLabel(longestRow.movement)}`
+        : longestWait,
+    },
+    {
+      id: "delayed-people",
+      label: "People past their date",
+      value: delayedUnknown ? "—" : String(report.delayedDischarge.people),
+    },
+    {
+      id: "in-use",
+      label: "Beds in use now",
+      value: `${report.occupancy.now.inUse} of ${report.occupancy.now.beds}`,
+    },
+    ...(pressure
+      ? [
+          {
+            id: "wait-list",
+            label: "Put on a wait list",
+            value: `${pressure.waitedForBed} ${pressure.waitedForBed === 1 ? "person" : "people"}`,
+          },
+        ]
+      : []),
+  ];
   // Final look (26 Nov 2026): Share at the end of the tabs row, as on Network, Compare and a ward's
   // page. Print the report is its item, so the hero's own Print button closes up. A phone keeps its
   // own Print under the report, as Network's phone tabs carry no Share.
@@ -482,7 +580,7 @@ function WeeklyReportView({
   );
 
   const printLines = (
-    <div className={weekly.printLines}>
+    <>
       {/* the exact period and the stamp print on every copy; on screen the band names the week. */}
       <p className={styles.disclosure} data-testid="ward-weekly-period">
         Period: {outputMoment(week.start)} (inclusive) to {outputMoment(week.end)} (exclusive).
@@ -491,193 +589,232 @@ function WeeklyReportView({
       <p className={styles.stamp} data-testid="ward-weekly-range">
         {/* the phone's hero names the week, so its line says only when the report was made. */}
         {isPhone ? null : <>Week: {weekLabel(week, dayZero)} · </>}
-        {week.countedEnd < week.end ? `Counted to ${outputMoment(week.countedEnd)} · ` : ""}
         Generated {outputMoment(now)}
       </p>
-    </div>
+    </>
   );
 
   return (
     <div className={styles.page} data-testid="ward-weekly-report" data-ward-design="v6">
       <main id="main-content" className={styles.main} data-testid={isPhone ? "ward-weekly-phone" : undefined}>
-        <StatisticsHero
-          section="weekly"
-          now={now}
-          eyebrow={
-            isPhone ? (
-              `Statistics · Weekly report${scopeLabel ? ` · ${scopeLabel}` : ""}`
-            ) : (
-              <>Weekly report · synthetic demo data{scopeLabel ? ` · ${scopeLabel}` : ""}</>
-            )
+        {/* Item 48 (mock-up, round 2): paper carries this one page and the stamp; the full report is on screen. */}
+        <WeeklyOnePage
+          title={arrivalTitle ? `${arrivalTitle} from referral to arrival` : "Weekly operations"}
+          eyebrow={`Weekly summary${placeLabel ? ` · ${placeLabel}` : ""}`}
+          week={weekLabel(week, dayZero)}
+          figures={onePageFigures({
+            hoursText,
+            edWaits: report.edWaits.count,
+            outOfAreaDays: report.outOfArea.bedDays,
+            delayedDays: report.delayedDischarge.bedDays,
+            delayedUnknown,
+            occupancy: occupancyText,
+            declined: declinedTotal(report.declines),
+            declinedSplit: report.declines,
+            last: lastWeek && {
+              edWaits: lastWeek.edWaits,
+              outOfAreaDays: lastWeek.outOfAreaDays,
+              delayedDays: lastWeek.delayedDays,
+              occupancy: lastWeek.occupancy,
+              declined: lastWeek.declined,
+            },
+          })}
+          trend={occupancyTrend(trend ?? [])}
+          trendNote={
+            week.countedEnd < week.end
+              ? `Hatched column: ${shortRange(week, dayZero)}, so far, counted to ${dateOf(week.countedEnd - 1, dayZero)}.`
+              : undefined
           }
-          title={title}
-          titleAction={
-            // Design review (27 Nov 2026): the week chip sits on the title line, after the title, so
-            // the hero has no chip row holding it alone.
-            isPhone ? null : (
-              <span className={weekly.titleTools}>
-                {picker}
-                {/* Q198 (Josh, 1 Nov 2026): the report keeps opening on the last full week; when that
+          facts={onePageFacts}
+          stamp={printLines}
+        />
+        <div className={weekly.fullReport}>
+          <StatisticsHero
+            section="weekly"
+            now={now}
+            eyebrow={
+              isPhone ? (
+                `Statistics · Weekly report${scopeLabel ? ` · ${scopeLabel}` : ""}`
+              ) : (
+                <>Weekly report · synthetic demo data{scopeLabel ? ` · ${scopeLabel}` : ""}</>
+              )
+            }
+            title={title}
+            titleAction={
+              // Design review (27 Nov 2026): the week chip sits on the title line, after the title, so
+              // the hero has no chip row holding it alone.
+              isPhone ? null : (
+                <span className={weekly.titleTools}>
+                  {picker}
+                  {/* Q198 (Josh, 1 Nov 2026): the report keeps opening on the last full week; when that
                     week has no arrivals to state, one step takes the reader to this week so far. The
                     phone already has its own Last full week / This week so far switch under the hero. */}
-                {offset === 0 && arrivalTitle === null ? (
-                  <Button variant="onHero" size="sm" onClick={() => setOffset(-1)} data-testid="ward-weekly-so-far">
-                    See this week so far
+                  {offset === 0 && arrivalTitle === null ? (
+                    <Button variant="onHero" size="sm" onClick={() => setOffset(-1)} data-testid="ward-weekly-so-far">
+                      See this week so far
+                    </Button>
+                  ) : null}
+                </span>
+              )
+            }
+            tools={
+              isPhone || printShared ? undefined : (
+                <span data-print-hide>
+                  <Button
+                    variant="onHero"
+                    size="sm"
+                    icon={Printer}
+                    onClick={print}
+                    data-testid="ward-weekly-print"
+                    title="Print the one-page summary"
+                  >
+                    Print
                   </Button>
-                ) : null}
-              </span>
-            )
-          }
-          tools={
-            isPhone || printShared ? undefined : (
-              <span data-print-hide>
-                <Button variant="onHero" size="sm" icon={Printer} onClick={print} data-testid="ward-weekly-print">
-                  Print
-                </Button>
-              </span>
-            )
-          }
-          phone={{
-            title: arrivalTitle ? `${arrivalTitle} referral to arrival` : "Weekly operations",
-            sub: arrivalTitle
-              ? `Typical · ${figures.arrival.arrivals} ${figures.arrival.arrivals === 1 ? "arrival" : "arrivals"} · ${weekRange}`
-              : weekRange,
-            stats: (
+                </span>
+              )
+            }
+            phone={{
+              title: arrivalTitle ? `${arrivalTitle} referral to arrival` : "Weekly operations",
+              sub: arrivalTitle
+                ? `Typical · ${figures.arrival.arrivals} ${figures.arrival.arrivals === 1 ? "arrival" : "arrivals"} · ${weekRange}`
+                : weekRange,
+              stats: (
+                <HeroFigures
+                  label="Week figures"
+                  items={[
+                    {
+                      id: "ed-waits",
+                      value: report.edWaits.count,
+                      label: <ShortLabel short={`${hoursText}+ waits`} full={`New ED waits ${hoursText}+`} />,
+                      tone: report.edWaits.count === 0 ? undefined : "danger",
+                      sub: withLast(undefined, lastWeek?.edWaits),
+                    },
+                    // Phone review F-26 and F-33: each figure names its unit and what it averages.
+                    {
+                      id: "out-of-area",
+                      value: report.outOfArea.bedDays,
+                      label: <ShortLabel short="Out-of-area days" full="Out of area bed days" />,
+                      sub: withLast(undefined, lastWeek?.outOfAreaDays),
+                    },
+                    {
+                      id: "occupancy",
+                      value: occupancyText,
+                      label: "Occupied bed time",
+                      sub: withLast(undefined, lastWeek?.occupancy),
+                    },
+                  ]}
+                />
+              ),
+            }}
+            // Audit two (#98, #109): the kit figures carry what the old Pressure this week card added,
+            // each figure's people count or now-count on its sub line, so the card goes on a desktop.
+            stats={
               <HeroFigures
                 label="Week figures"
                 items={[
                   {
                     id: "ed-waits",
-                    value: report.edWaits.count,
-                    label: <ShortLabel short={`${hoursText}+ waits`} full={`New ED waits ${hoursText}+`} />,
+                    value: <span data-testid="ward-weekly-ed-count">{report.edWaits.count}</span>,
+                    label: `new ED waits over ${hoursText}`,
                     tone: report.edWaits.count === 0 ? undefined : "danger",
                     sub: withLast(undefined, lastWeek?.edWaits),
                   },
-                  // Phone review F-26 and F-33: each figure names its unit and what it averages.
                   {
                     id: "out-of-area",
-                    value: report.outOfArea.bedDays,
-                    label: <ShortLabel short="Out-of-area days" full="Out of area bed days" />,
-                    sub: withLast(undefined, lastWeek?.outOfAreaDays),
+                    value: <span data-testid="ward-weekly-ooa-days">{report.outOfArea.bedDays}</span>,
+                    unit: <>&thinsp;days</>,
+                    label: "out of area",
+                    sub: withLast(peopleSub(report.outOfArea.people), lastWeek?.outOfAreaDays),
                   },
+                  // "not enough history" is said in the label, never set as a big figure.
+                  delayedUnknown
+                    ? {
+                        id: "delayed",
+                        value: <span data-testid="ward-weekly-delayed-days">—</span>,
+                        label: "delayed discharge",
+                        sub: withLast("not enough history yet", lastWeek?.delayedDays),
+                      }
+                    : {
+                        id: "delayed",
+                        value: <span data-testid="ward-weekly-delayed-days">{report.delayedDischarge.bedDays}</span>,
+                        unit: <>&thinsp;days</>,
+                        label: "delayed discharge",
+                        sub: withLast(peopleSub(report.delayedDischarge.people), lastWeek?.delayedDays),
+                      },
                   {
                     id: "occupancy",
-                    value: occupancyText,
-                    label: "Occupied bed time",
-                    sub: withLast(undefined, lastWeek?.occupancy),
+                    value: <span data-testid="ward-weekly-occupancy">{occupancyText}</span>,
+                    label: "occupied bed time",
+                    sub: withLast(
+                      `${report.occupancy.now.inUse} of ${report.occupancy.now.beds} in use now`,
+                      lastWeek?.occupancy,
+                    ),
                   },
                 ]}
               />
-            ),
-          }}
-          // Audit two (#98, #109): the kit figures carry what the old Pressure this week card added,
-          // each figure's people count or now-count on its sub line, so the card goes on a desktop.
-          stats={
-            <HeroFigures
-              label="Week figures"
-              items={[
-                {
-                  id: "ed-waits",
-                  value: <span data-testid="ward-weekly-ed-count">{report.edWaits.count}</span>,
-                  label: `new ED waits over ${hoursText}`,
-                  tone: report.edWaits.count === 0 ? undefined : "danger",
-                  sub: withLast(undefined, lastWeek?.edWaits),
-                },
-                {
-                  id: "out-of-area",
-                  value: <span data-testid="ward-weekly-ooa-days">{report.outOfArea.bedDays}</span>,
-                  unit: <>&thinsp;days</>,
-                  label: "out of area",
-                  sub: withLast(peopleSub(report.outOfArea.people), lastWeek?.outOfAreaDays),
-                },
-                // "not enough history" is said in the label, never set as a big figure.
-                delayedUnknown
-                  ? {
-                      id: "delayed",
-                      value: <span data-testid="ward-weekly-delayed-days">—</span>,
-                      label: "delayed discharge",
-                      sub: withLast("not enough history yet", lastWeek?.delayedDays),
-                    }
-                  : {
-                      id: "delayed",
-                      value: <span data-testid="ward-weekly-delayed-days">{report.delayedDischarge.bedDays}</span>,
-                      unit: <>&thinsp;days</>,
-                      label: "delayed discharge",
-                      sub: withLast(peopleSub(report.delayedDischarge.people), lastWeek?.delayedDays),
-                    },
-                {
-                  id: "occupancy",
-                  value: <span data-testid="ward-weekly-occupancy">{occupancyText}</span>,
-                  label: "occupied bed time",
-                  sub: withLast(
-                    `${report.occupancy.now.inUse} of ${report.occupancy.now.beds} in use now`,
-                    lastWeek?.occupancy,
-                  ),
-                },
-              ]}
-            />
-          }
-          paused={paused}
-          onTogglePause={togglePause ?? undefined}
-        />
-        <WeeklyBody
-          isPhone={isPhone}
-          pilot={figures}
-          targetText={hoursText}
-          edWaits={{
-            count: report.edWaits.count,
-            longest: longestWait,
-            longestEd: longestRow ? edLabel(longestRow.movement) : undefined,
-            waitedTo: `Waited to ${dateOf(week.countedEnd - 1, dayZero)}`,
-            rows: rows?.map((row) => ({
-              id: row.movement.id,
-              admission: admissionLabel?.(row.movement.id),
-              ed: edLabel(row.movement) ?? "Emergency department",
-              opened: printing
-                ? formatSheetMoment(row.movement.openedAt, dayZero)
-                : formatDatedMoment(row.movement.openedAt, dayZero),
-              waited: splitDuration(row.waitedMinutes),
-              veryLong: row.waitedMinutes >= VERY_LONG_WAIT_MINUTES,
-              stillWaiting: row.stillWaiting,
-            })),
-          }}
-          outOfArea={{ bedDays: report.outOfArea.bedDays, people: report.outOfArea.people, meta: OUT_OF_AREA_META }}
-          delayed={{
-            bedDays: report.delayedDischarge.bedDays,
-            people: report.delayedDischarge.people,
-            unknown: delayedUnknown,
-            note: delayedNote,
-          }}
-          occupancy={{
-            percent: occupancyText,
-            value: report.occupancy.averagePercent,
-            inUse: report.occupancy.now.inUse,
-            beds: report.occupancy.now.beds,
-            bedDays: report.occupancy.occupiedBedDays,
-            definition: OCCUPIED_TIME_DEFINITION,
-          }}
-          referralPressure={
-            report.referralPressure && {
-              waited: report.referralPressure.waitedForBed,
-              onListsNow: report.referralPressure.onWaitListsNow,
-              typicalToBed:
-                report.referralPressure.acceptedToBed.medianMinutes === null
-                  ? "—"
-                  : splitDuration(report.referralPressure.acceptedToBed.medianMinutes),
-              arrived: report.referralPressure.acceptedToBed.arrived,
             }
-          }
-          declines={report.declines}
-          overrides={report.overrides}
-          waitingHref={WAITING_HREF}
-          week={{ value: String(offset), onChange: (next) => setOffset(Number(next)) }}
-          onPrint={print}
-          printLines={printLines}
-          readmissions={readmissions}
-          turnaround={turnaround}
-          heatmap={heatmap?.(isPhone)}
-          delayedReasons={delayedReasons}
-        />
+            paused={paused}
+            onTogglePause={togglePause ?? undefined}
+          />
+          <WeeklyBody
+            isPhone={isPhone}
+            pilot={figures}
+            targetText={hoursText}
+            edWaits={{
+              count: report.edWaits.count,
+              longest: longestWait,
+              longestEd: longestRow ? edLabel(longestRow.movement) : undefined,
+              waitedTo: `Waited to ${dateOf(week.countedEnd - 1, dayZero)}`,
+              rows: rows?.map((row) => ({
+                id: row.movement.id,
+                admission: admissionLabel?.(row.movement.id),
+                ed: edLabel(row.movement) ?? "Emergency department",
+                opened: printing
+                  ? formatSheetMoment(row.movement.openedAt, dayZero)
+                  : formatDatedMoment(row.movement.openedAt, dayZero),
+                waited: splitDuration(row.waitedMinutes),
+                veryLong: row.waitedMinutes >= VERY_LONG_WAIT_MINUTES,
+                stillWaiting: row.stillWaiting,
+              })),
+            }}
+            outOfArea={{ bedDays: report.outOfArea.bedDays, people: report.outOfArea.people, meta: OUT_OF_AREA_META }}
+            delayed={{
+              bedDays: report.delayedDischarge.bedDays,
+              people: report.delayedDischarge.people,
+              unknown: delayedUnknown,
+              note: delayedNote,
+            }}
+            occupancy={{
+              percent: occupancyText,
+              value: report.occupancy.averagePercent,
+              inUse: report.occupancy.now.inUse,
+              beds: report.occupancy.now.beds,
+              bedDays: report.occupancy.occupiedBedDays,
+              definition: OCCUPIED_TIME_DEFINITION,
+            }}
+            referralPressure={
+              report.referralPressure && {
+                waited: report.referralPressure.waitedForBed,
+                onListsNow: report.referralPressure.onWaitListsNow,
+                typicalToBed:
+                  report.referralPressure.acceptedToBed.medianMinutes === null
+                    ? "—"
+                    : splitDuration(report.referralPressure.acceptedToBed.medianMinutes),
+                arrived: report.referralPressure.acceptedToBed.arrived,
+              }
+            }
+            declines={report.declines}
+            overrides={report.overrides}
+            waitingHref={WAITING_HREF}
+            week={{ value: String(offset), onChange: (next) => setOffset(Number(next)) }}
+            onPrint={print}
+            printLines={null}
+            readmissions={readmissions}
+            turnaround={turnaround}
+            heatmap={heatmap?.(isPhone)}
+            delayedReasons={delayedReasons}
+          />
+        </div>
         {/* M123: on paper the shell's print footer carries the same line, so paper shows it once. */}
         <div data-print-hide>
           <LocalSettingsNote

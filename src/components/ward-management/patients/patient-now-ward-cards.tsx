@@ -1,7 +1,7 @@
 "use client";
 
-import { History, ListChecks } from "lucide-react";
-import { Button, Card, CardHead, Meter, StatusGlyph, WhoDoesThis } from "@/components/wf";
+import { History, ListChecks, Inbox } from "lucide-react";
+import { Button, Card, CardHead, Meter, StatusGlyph, WhoDoesThis, EmptyState } from "@/components/wf";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import type { NextStep, StayProgress } from "./patient-now-ward";
 import { dischargeReadiness, recentStayEvents } from "./patient-now-ward-recent";
@@ -150,7 +150,7 @@ export function PatientLastDay({
           ))}
         </ol>
       ) : (
-        <p className={styles.empty}>Nothing recorded since this time yesterday</p>
+        <EmptyState icon={Inbox} title="Nothing recorded since this time yesterday" />
       )}
     </Card>
   );

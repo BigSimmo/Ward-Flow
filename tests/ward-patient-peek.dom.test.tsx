@@ -8,6 +8,7 @@ vi.mock("next/dynamic", () => ({
       return <div data-testid="peek-sheet">{movementId}</div>;
     },
 }));
+vi.mock("@/components/ward-management/shell/ward-last-view-gate", () => ({ WardDeclineWatcher: () => null }));
 import { PatientPeekHost } from "@/components/ward-management/patients/patient-peek-host";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import { onPatientPeek, openPatientPeek } from "@/components/ward-management/shell/patient-peek-bus";

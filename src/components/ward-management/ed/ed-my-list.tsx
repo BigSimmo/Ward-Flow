@@ -3,6 +3,7 @@
 // My list (simplification batch 1, item 14, 26 Nov 2026): one card that holds what the Lists card
 // and the phone Lists tab used to hold, under the Needs you rows. Each part keeps its own table or
 // rows unchanged; a part that holds nobody is not shown, and an empty list is one quiet line.
+import { Check } from "lucide-react";
 import type { ReactNode } from "react";
 import { Card, CardHead, EmptyState } from "@/components/wf";
 import type { EdScreenContext } from "./ed-screen-context";
@@ -64,6 +65,7 @@ export function EdMyList({ ctx }: { ctx: EdScreenContext }) {
     <Card aria-label="My list" className={handover.listsCard} data-pane="needs" data-testid="ward-ed-my-list">
       {shown.length === 0 ? (
         <EmptyState
+          icon={Check}
           title="Nothing on your list"
           meta="Nothing needs action, and nobody here is awaiting review, expected, under a form or referred onward."
         />

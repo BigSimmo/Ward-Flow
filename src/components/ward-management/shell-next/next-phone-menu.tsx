@@ -159,7 +159,8 @@ const DOCK: Record<WardChromeRole, { readonly left: readonly DockPage[]; readonl
 
 /** ROLE BRANCH (admin): the access admin borrows the executive's chrome but works in Governance. */
 const ADMIN_DOCK: { readonly left: readonly DockPage[]; readonly right: readonly DockSlot[] } = {
-  left: [page("governance", "Governance")],
+  // Item 5 (18 Dec 2026): Staff access, where the access requests wait, is one tap from the bar.
+  left: [page("governance", "Governance"), page("staff-access", "Staff access")],
   right: [{ kind: "activity" }],
 };
 
@@ -195,6 +196,13 @@ function phoneMenuModel(
   // Role access plan: only the screens the desk's role may open.
   const entries = accessNav(railEntries(flagOn)).filter((entry) => !isPhoneDesktopOnlyPath(entry.href));
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
+  // The access admin's Staff access row is added by its own menu (not a rail entry), so the bar finds it there.
+  if (accessAdmin) {
+    const staffAccess = nextRoleMenu(entries, role, true).main.find(
+      (item) => item.id === "staff-access" && "href" in item,
+    );
+    if (staffAccess && "href" in staffAccess) byId.set(staffAccess.id, staffAccess);
+  }
   const resolve = (slot: DockSlot): ResolvedDockSlot[] => {
     // The Alerts tab only for a desk that may open the Alerts screen (role access plan).
     if (slot.kind === "alerts") return byId.has("alerts") ? [slot] : [];

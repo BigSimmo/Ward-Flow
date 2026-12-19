@@ -1,6 +1,6 @@
 # Desk guide: Site bed manager
 
-<!-- last-checked: 2026-12-03 -->
+<!-- last-checked: 2026-12-19 -->
 
 You look after bed flow for one hospital site. On **Capacity** and **Find** (its **Wards** tab) you see your own site
 in detail and other sites as bed counts only.
@@ -14,7 +14,8 @@ are under **Menu**.
 
 ## Jobs you do most
 
-1. **Check counts.** Check each ward's bed figures. The page shows who confirmed each figure. If
+1. **Check counts.** Check each ward's bed figures. The page shows who confirmed each figure, and a ready-bed count
+   says how old it is, for example "Confirmed 12 min ago". A total shows its oldest count. If
    one looks out of date, ask the coordinator to use **Request ward update**; only the
    coordinator can send it.
 2. **Bed releases.** Open the ward from **Find**, then flag, confirm or block a bed that is due to
@@ -42,9 +43,13 @@ are under **Menu**.
   device only."
 - On a shared board a small "Saving…" note shows while a save goes through. If it takes longer
   than 8 seconds, or you are offline, the status line warns you not to reload.
+- If the connection is slow, a line says "Slow connection. Saves may take longer than usual. Keep
+  this page open." Wait; it clears when replies speed up.
 - If it reads "Connection unavailable, so changes are switched off." and shows **Retry**: stay on
   the page and press **Retry**. Do not reload. Reloading loses the unconfirmed action.
 - A message saying an action was not recorded means nothing changed. Read the reason and try again.
+- A sheet that fails shows "Could not save. Press Retry to send it again." Retry sends the same
+  change once. If it says "Check the record before trying again", look at the record first.
 - If Retry keeps failing, use the ward whiteboard and phone, and tell the coordinator.
 
 New here? Open **Help** and choose **Take the tour**.

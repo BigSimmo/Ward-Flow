@@ -2,6 +2,12 @@ import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { WardOfflineBanner, offlineNoticeLines } from "@/components/ward-management/shell/ward-offline-banner";
+import {
+  recordRequestDuration,
+  resetSlowConnection,
+  SLOW_REQUEST_MS,
+  SLOW_REQUESTS_IN_A_ROW,
+} from "@/components/ward-management/ward-slow-connection";
 import { WardSharedSaveContext } from "@/components/ward-management/shell/ward-shared-save-context";
 
 function setOnline(value: boolean) {
@@ -57,6 +63,40 @@ describe("WardOfflineBanner", () => {
     expect(screen.getByTestId("ward-offline-banner").textContent).toContain(
       "3 changes waiting to save. Keep this page open.",
     );
+  });
+});
+
+/** Item 60: the slow connection message lives in the same banner, with no control, and is not an offline line. */
+describe("WardOfflineBanner: slow connection", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    act(() => resetSlowConnection());
+  });
+
+  it("stays quiet after one slow request and shows after several, then clears on a quick one", () => {
+    setOnline(true);
+    render(<WardOfflineBanner />);
+    act(() => recordRequestDuration(SLOW_REQUEST_MS + 1000));
+    expect(screen.queryByTestId("ward-slow-connection-banner")).toBeNull();
+    act(() => {
+      for (let i = 1; i < SLOW_REQUESTS_IN_A_ROW; i += 1) recordRequestDuration(SLOW_REQUEST_MS + 1000);
+    });
+    const note = screen.getByTestId("ward-slow-connection-banner");
+    expect(note.textContent).toMatch(/^Slow connection\./u);
+    expect(note.querySelector("button, a")).toBeNull();
+    expect(screen.queryByTestId("ward-offline-banner")).toBeNull();
+    act(() => recordRequestDuration(100));
+    expect(screen.queryByTestId("ward-slow-connection-banner")).toBeNull();
+  });
+
+  it("offline wins: the offline line shows, not the slow one", () => {
+    setOnline(false);
+    act(() => {
+      for (let i = 0; i < SLOW_REQUESTS_IN_A_ROW; i += 1) recordRequestDuration(SLOW_REQUEST_MS + 1000);
+    });
+    render(<WardOfflineBanner />);
+    expect(screen.getByTestId("ward-offline-banner")).toBeTruthy();
+    expect(screen.queryByTestId("ward-slow-connection-banner")).toBeNull();
   });
 });
 

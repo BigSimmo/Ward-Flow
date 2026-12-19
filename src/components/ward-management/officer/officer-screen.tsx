@@ -636,9 +636,16 @@ export function OfficerScreen() {
         variant={step.blocked ? "sec" : variant}
         size={size}
         data-testid={`${testId}-${movement.id}`}
-        aria-disabled={step.blocked ? "true" : undefined}
+        // Shared kit prop (item 8): a list row has no printed note, so the button carries its own
+        // reason (words on a phone, a tip with a pointer). The Next action card keeps its note.
+        disabledReason={step.blocked && !describedBy ? blockedNote(movement) : undefined}
+        reasonDisplay="tooltip"
+        onUnavailablePress={() => {
+          if (step.blocked) showToast(step.blocked, true);
+        }}
+        aria-disabled={step.blocked && describedBy ? "true" : undefined}
         aria-describedby={step.blocked ? describedBy : undefined}
-        title={step.blocked ?? undefined}
+        title={step.blocked && describedBy ? step.blocked : undefined}
         aria-label={`${step.verb}, ${officerListPatientName(movement)}`}
         onClick={(event) => {
           event.stopPropagation();

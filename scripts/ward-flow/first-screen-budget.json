@@ -1,0 +1,122 @@
+{
+  "screens": {
+    "/bedchart/alerts": {
+      "desktop": {
+        "top": 601,
+        "controls": 48
+      },
+      "phone": {
+        "top": 696,
+        "controls": 22
+      }
+    },
+    "/bedchart/waiting": {
+      "desktop": {
+        "top": 530,
+        "controls": 31
+      },
+      "phone": {
+        "top": 415,
+        "controls": 14
+      }
+    },
+    "/bedchart/movements": {
+      "desktop": {
+        "top": 599,
+        "controls": 41
+      }
+    },
+    "/bedchart/referrals": {
+      "desktop": {
+        "top": 537,
+        "controls": 34
+      },
+      "phone": {
+        "top": 1160,
+        "controls": 28
+      }
+    },
+    "/bedchart/capacity": {
+      "desktop": {
+        "top": 478,
+        "controls": 30
+      }
+    },
+    "/bedchart/discharges": {
+      "desktop": {
+        "top": 656,
+        "controls": 39
+      },
+      "phone": {
+        "top": 591,
+        "controls": 20
+      }
+    },
+    "/bedchart/leave": {
+      "desktop": {
+        "top": 315,
+        "controls": 18
+      },
+      "phone": {
+        "top": 291,
+        "controls": 10
+      }
+    },
+    "/bedchart/ed": {
+      "desktop": {
+        "top": 502,
+        "controls": 43
+      },
+      "phone": {
+        "top": 534,
+        "controls": 27
+      }
+    },
+    "/bedchart/handover": {
+      "desktop": {
+        "top": 424,
+        "controls": 28
+      },
+      "phone": {
+        "top": 681,
+        "controls": 19
+      }
+    },
+    "/bedchart/search": {
+      "desktop": {
+        "top": 502,
+        "controls": 43
+      },
+      "phone": {
+        "top": 534,
+        "controls": 27
+      }
+    },
+    "/bedchart/transport": {
+      "desktop": {
+        "top": 848,
+        "controls": 46
+      },
+      "phone": {
+        "top": 999,
+        "controls": 23
+      }
+    },
+    "/bedchart/statistics": {
+      "desktop": {
+        "top": 289,
+        "controls": 15
+      },
+      "phone": {
+        "top": 329,
+        "controls": 9
+      }
+    },
+    "/bedchart/legal-forms": {
+      "phone": {
+        "top": 468,
+        "controls": 17
+      }
+    }
+  }
+}
