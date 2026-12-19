@@ -1767,7 +1767,7 @@
       {
         "path": "src/components/ward-management/patients/patient-now-screen.tsx",
         "line": 1,
-        "sha256": "5fc29ee1ecc2548acdce7b41d09661e6ca940de440cab8a9bb2a114409e0ab6b"
+        "sha256": "21e09108a2effb6fa9e2e01c0f36a752bfb7f5e08a0ffecd2b570b5644736747"
       },
       {
         "path": "src/components/ward-management/shell/ward-broadcast-banner-body.tsx",

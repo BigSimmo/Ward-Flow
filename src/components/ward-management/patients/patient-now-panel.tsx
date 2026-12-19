@@ -95,7 +95,7 @@ export type PatientNowPanelProps = {
   resolved: ResolvedPatientNow;
   saveDischarge: (expectedDischargeAt: number) => void;
   setActiveTab: Dispatch<SetStateAction<TabKey>>;
-  setNowSheet: Dispatch<SetStateAction<"transport" | "destination" | null>>;
+  setNowSheet: Dispatch<SetStateAction<NowSheet>>;
   setWardForm: (form: WardChangeForm) => void;
   statusContext: PatientStatusContext;
   stayLeaveBed: LeaveBed | undefined;
@@ -112,6 +112,9 @@ export type PatientNowPanelProps = {
   /** Care and safety, in the main column under the work. */
   care?: ReactNode;
 };
+
+/** Which sheet the person page has open over the Now tab. */
+export type NowSheet = "transport" | "destination" | null;
 
 export function PatientNowPanel(props: PatientNowPanelProps) {
   // Opted out of the React Compiler to keep the patient page's phone download within
