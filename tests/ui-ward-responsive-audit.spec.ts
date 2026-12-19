@@ -327,13 +327,12 @@ test.describe("@mockup Ward scroll geometry", () => {
   // Josh's Movements audit item 8 (9 Nov 2026) moved Transport now above the worklist, so at the
   // page end the panel is above the viewport; the bottom-edge check still holds and the inner-scroll
   // check is the one that matters.
-  test("the Movements transport panel ends on screen at the end of the page, with no inner scroll", async ({
-    page,
-  }) => {
+  test("the Movements side panel ends on screen at the end of the page, with no inner scroll", async ({ page }) => {
     test.setTimeout(120_000);
     await page.goto("/bedchart/movements", { waitUntil: "networkidle" });
     await expect(page.getByTestId("ward-bar")).toHaveAttribute("data-band", /ink|light/);
-    const panel = page.getByRole("region", { name: "Transport right now" });
+    // Item 77 (Josh, 19 Dec 2026): the side card is Shape of the day alone.
+    const panel = page.getByRole("region", { name: "Shape of the day" });
     for (const width of [1361, 1440]) {
       await page.setViewportSize({ width, height: 844 });
       await expect

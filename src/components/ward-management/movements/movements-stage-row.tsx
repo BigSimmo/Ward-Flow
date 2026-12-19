@@ -33,6 +33,7 @@ import { resolveSubjectPatient } from "@/components/ward-management/ward-patient
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { ED_SEVERE_PRESSURE_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { type MovementLegState } from "./movements-derivations";
+import { nextStepWord } from "./movements-transport-now";
 import { ArrowRight, Check, ChevronRight, Lock, Scale, X } from "lucide-react";
 import {
   Badge,
@@ -194,6 +195,7 @@ export function StageRow({
   onFocusMovement,
   marked,
   selected,
+  onCheckIn,
 }: {
   movement: Movement;
   now: Instant;
@@ -211,6 +213,8 @@ export function StageRow({
   /** Matched by the search or the hero highlight. Marked rows are tinted, never filtered. */
   marked: boolean;
   selected: boolean;
+  /** Item 77: the transport leg's next step on the row, opening the Check in drawer. */
+  onCheckIn: (id: string) => void;
 }) {
   const thresholds = useDueSoonThresholds();
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
@@ -351,6 +355,23 @@ export function StageRow({
   ]
     .filter(Boolean)
     .join(" · ");
+  // Item 77 (Josh, 19 Dec 2026, built from mock-up 77): the step the Transport now panel offered
+  // (Mark en route, Record collected, Record arrival) sits on the row, for those who may open Transport.
+  const checkInWord =
+    !closure && canOpen("/bedchart/transport/officer") && legState && legState !== "Requested"
+      ? nextStepWord(legState as MovementLegState)
+      : undefined;
+  // Item 77: the booked, collected and arrived times the Transport now panel drew per leg, as a second line.
+  const legTimes =
+    leg && legState && legState !== "Requested"
+      ? [
+          leg.acceptedAt !== undefined ? `Booked ${formatInstantWithDay(leg.acceptedAt, now)}` : "",
+          leg.collectedAt !== undefined ? `Collected ${formatInstantWithDay(leg.collectedAt, now)}` : "",
+          leg.arrivedAt !== undefined ? `Arrived ${formatInstantWithDay(leg.arrivedAt, now)}` : "",
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : "";
   // D-275: the Home Flow row's plan-review flag shows here too, for the same people.
   const expectReview = closure ? null : expectReviewDue(movement, now);
   const recordedStep = movementNextStep(movement);
@@ -454,6 +475,11 @@ export function StageRow({
         <span className={flow.sub} title={routeSub}>
           {routeSub}
         </span>
+        {legTimes ? (
+          <span className={flow.sub} title={legTimes} data-testid={`movement-row-leg-times-${movement.id}`}>
+            {legTimes}
+          </span>
+        ) : null}
         {/* H-30 (5 Dec 2026): legal status changed after the transport was booked, or the bed pulled. */}
         <LegalStatusChangedBadge movement={movement} on={movement.transport ? "transport" : "bed"} />
       </span>
@@ -543,7 +569,19 @@ export function StageRow({
         <span className="sr-only">{waitWord}</span>
       </span>
       <span className={flow.next}>
-        {presentation.kind === "unavailable" ? (
+        {checkInWord ? (
+          // Item 77: the Transport now panel's step button, now on the row it belongs to.
+          <button
+            type="button"
+            className={buttonClass({ variant: "sec", size: "sm" })}
+            aria-haspopup="dialog"
+            aria-label={`${checkInWord}, ${patientInfo.formalName}`}
+            data-testid={`movement-row-check-in-${movement.id}`}
+            onClick={() => onCheckIn(movement.id)}
+          >
+            {checkInWord}
+          </button>
+        ) : presentation.kind === "unavailable" ? (
           <span className={flow.nextOwner}>{progressText}</span>
         ) : step === null ? (
           <span className={flow.nextOwner}>{closure ? formatInstantWithDay(closure.at, now) : ""}</span>

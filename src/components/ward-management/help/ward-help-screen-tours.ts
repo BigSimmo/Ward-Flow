@@ -397,10 +397,11 @@ const AROUND: readonly Around[] = [
         title: "The timeline",
         body: "What is coming up for each receiving ward. Graph on the list head shows it above the list; Table hides it.",
       }),
-      step(named("Transport right now", "section"), {
+      // Item 77 (Josh, 19 Dec 2026): Transport now left the side card; Shape of the day has it alone.
+      step(named("Shape of the day", "section"), {
         device: "desk",
-        title: "Transport right now",
-        body: "Each transport leg on the go, grouped by stage, such as Collected and Accepted.",
+        title: "Shape of the day",
+        body: "Where the open movements wait, by stage, transport and wait, and what resolved today.",
       }),
       step(id("ward-movements-arrange-fold"), {
         device: "phone",
@@ -420,7 +421,7 @@ const AROUND: readonly Around[] = [
         ],
         {
           title: "Open a movement",
-          body: "Movements are listed by stage. Open one to see its bed, transport and legal form in one place.",
+          body: "Movements are listed by stage. A transport leg's next step, such as Mark en route, is on its row. Open one to see its bed, transport and legal form in one place.",
         },
       ),
       step(id("ward-movements-share"), {

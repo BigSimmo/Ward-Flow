@@ -8,7 +8,7 @@
  */
 import { ArrowRight, ChevronRight, ShieldCheck } from "lucide-react";
 
-import { StatusGlyph, buttonClass, cx, durMinutes, type WfTone } from "@/components/wf";
+import { StatusGlyph, buttonClass, cx, durMinutes } from "@/components/wf";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
@@ -18,7 +18,6 @@ import { resolveSubjectPatient } from "@/components/ward-management/ward-patient
 import { edById } from "@/components/ward-management/ward-sites";
 import type { MovementLegState, TransportLegRow } from "./movements-derivations";
 import { LEG_STATE_LABEL, LEG_STATE_TONE, transportRouteLabels } from "./movements-screen-helpers";
-import type { MovementPeopleList } from "./movement-people-sheet";
 import tr from "./movements-transport-now.module.css";
 
 const TRANSPORT_HREF = "/bedchart/transport/officer";
@@ -50,70 +49,13 @@ function legSteps(movement: Movement, state: MovementLegState): Step[] {
 }
 
 /** The next step a leg is waiting on, in the words the transport record uses. */
-function nextStepWord(state: MovementLegState): string | undefined {
+export function nextStepWord(state: MovementLegState): string | undefined {
   // Codex review on #1363: the steps run accepted, en route, collected, arrived, and the record
   // refuses collection before en route and arrival before collection.
   if (state === "Accepted") return "Mark en route";
   if (state === "En route") return "Record collected";
   if (state === "Collected") return "Record arrival";
   return undefined;
-}
-
-export function TransportTiles({
-  legs,
-  withoutTransport,
-  onShow,
-}: {
-  legs: TransportLegRow[];
-  withoutTransport: Movement[];
-  onShow: (list: MovementPeopleList) => void;
-}) {
-  const of = (...states: MovementLegState[]) =>
-    legs.filter((leg) => states.includes(leg.state)).map((leg) => leg.movement);
-  const tiles: { id: string; label: string; caption: string; list: Movement[]; tone?: WfTone }[] = [
-    {
-      id: "road",
-      label: "On the road",
-      caption: "Collected and travelling now.",
-      list: of("Collected", "En route"),
-      tone: "info",
-    },
-    {
-      id: "booked",
-      label: "Booked, not collected",
-      caption: "A provider has accepted the job.",
-      list: of("Accepted"),
-      tone: "neutral",
-    },
-    { id: "arrived", label: "Arrived", caption: "Delivered today.", list: of("Arrived"), tone: "success" },
-    {
-      id: "none",
-      label: "No transport leg",
-      caption: "Open movements with no transport booked yet.",
-      list: withoutTransport,
-    },
-  ];
-  return (
-    <div className={tr.tiles} role="group" aria-label="Transport figures">
-      {tiles.map((tile) => (
-        <button
-          key={tile.id}
-          type="button"
-          className={tr.tile}
-          data-testid="movements-day-metric"
-          data-zero={tile.list.length === 0 ? "true" : undefined}
-          disabled={tile.list.length === 0}
-          onClick={() => onShow({ title: tile.label, caption: tile.caption, tone: tile.tone, movements: tile.list })}
-        >
-          <span className={tr.tileV}>{tile.list.length}</span>
-          <span className={tr.tileL}>
-            {tile.tone ? <StatusGlyph tone={tile.tone} size={9} /> : null}
-            {tile.label}
-          </span>
-        </button>
-      ))}
-    </div>
-  );
 }
 
 export function TransportFeed({

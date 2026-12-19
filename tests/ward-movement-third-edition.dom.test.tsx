@@ -92,7 +92,8 @@ function renderScreen() {
  * list with Check in, moves up to follow Today's traffic, before the worklist's backlog.
  */
 // Simplification (26 Nov 2026): Today's traffic is drawn only while Graph is chosen, and the screen opens on Table.
-const EXPECTED_PANELS: readonly RegExp[] = [/^The day$/u, /^Transport right now$/u, /^Movement worklist$/u] as const;
+// Item 77 (Josh, 19 Dec 2026): Transport now left the side card, which shows Shape of the day alone.
+const EXPECTED_PANELS: readonly RegExp[] = [/^The day$/u, /^Shape of the day$/u, /^Movement worklist$/u] as const;
 
 describe("the Movements screen's panels, in the order a coordinator meets them", () => {
   it("renders every panel exactly once, in order, and no others", () => {
@@ -115,26 +116,20 @@ describe("the Movements screen's panels, in the order a coordinator meets them",
   });
 
   /**
-   * ⚠️ **THE SIDE PANEL'S PLACE, ASSERTED SEPARATELY FROM THE FULL LIST.** Shape of the day shares
-   * one panel with Transport now (the corner toggle swaps the view), so it sits where that panel
-   * sits. Until 9 Nov 2026 that was after the board; Josh's Movements audit item 8 moved the panel
-   * before the worklist so the live transport list is met first. The stage strip under the hero
-   * already gives the totals before the rows, so this test now pins that the toggle keeps the panel
-   * in one place (the summary does not jump below the board when the view changes).
+   * ⚠️ **THE SIDE PANEL'S PLACE, ASSERTED SEPARATELY FROM THE FULL LIST.** Until 9 Nov 2026 the
+   * side panel came after the board; Josh's Movements audit item 8 moved it before the worklist.
+   * Item 77 (19 Dec 2026): Transport now left it, so the panel is Shape of the day alone, still in
+   * that place.
    */
   it("keeps the open-day summary in the side panel's place, before the board", () => {
     renderScreen();
-    fireEvent.click(screen.getByRole("button", { name: "Shape of the day" }));
     const titles = panelTitlesInOrder();
     const board = titles.indexOf("Movement worklist");
     const glance = titles.indexOf("Shape of the day");
 
     expect(board, "the movement board is not on the screen at all").toBeGreaterThanOrEqual(0);
     expect(glance, "the at-a-glance summary is not on the screen at all").toBeGreaterThanOrEqual(0);
-    expect(
-      glance,
-      "Shape of the day no longer sits in the Transport now panel's place before the board (audit item 8)",
-    ).toBe(1);
+    expect(glance, "Shape of the day no longer sits in the side panel's place before the board (audit item 8)").toBe(1);
     expect(glance, "the summary moved below the board it shares a place with").toBeLessThan(board);
   });
 
@@ -158,7 +153,6 @@ describe("the Movements screen's panels, in the order a coordinator meets them",
     ).toBeLessThan(wardMovements.length);
 
     renderScreen();
-    fireEvent.click(screen.getByRole("button", { name: "Shape of the day" }));
     // Page tops (9 Nov 2026): the worklist's tabs are the folder tabs above the board.
     const tabs = screen.getByTestId("movements-tabs");
     expect(

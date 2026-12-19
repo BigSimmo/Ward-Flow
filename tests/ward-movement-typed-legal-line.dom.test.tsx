@@ -47,6 +47,7 @@ function renderRow(movement: Movement) {
           onFocusMovement={() => {}}
           marked={false}
           selected={false}
+          onCheckIn={() => {}}
         />
       </ul>
     </WardFlowProvider>,

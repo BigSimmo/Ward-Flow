@@ -18,9 +18,7 @@ function openShapeOfTheDay(): HTMLElement {
       <MovementsScreen />
     </WardFlowProvider>,
   );
-  fireEvent.click(
-    within(screen.getByRole("group", { name: "Movement side view" })).getByRole("button", { name: "Shape of the day" }),
-  );
+  // Item 77 (19 Dec 2026): the side card shows Shape of the day alone, with no view toggle.
   return screen.getByRole("region", { name: "Shape of the day" });
 }
 

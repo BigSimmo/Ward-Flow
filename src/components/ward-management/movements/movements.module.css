@@ -373,13 +373,6 @@
   overflow: hidden;
 }
 
-.transportWidget {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-height: 0;
-}
-
 .transportBarWrap {
   display: flex;
   flex-direction: column;
@@ -424,8 +417,7 @@
 
 @media (max-width: 46.4375rem) {
   /* Phone widths: segmented items keep a 48px tap target. */
-  .orderBtn,
-  .sideViewToggle button {
+  .orderBtn {
     min-height: var(--spacing-tap, 3rem);
   }
 }
@@ -1025,48 +1017,6 @@
   color: var(--muted);
 }
 
-.sideViewToggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: var(--wf-s-1);
-  border: 1px solid var(--wf-line);
-  border-radius: var(--wf-r-md);
-  background: var(--wf-track);
-}
-
-.sideViewToggle button {
-  display: inline-flex;
-  align-items: center;
-  height: 26px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--wf-r-xs);
-  background: transparent;
-  color: var(--wf-ink-2);
-  font: 500 var(--wf-fs-12) / 1 var(--wf-font);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.sideViewToggle button:hover {
-  color: var(--wf-ink-1);
-}
-
-.sideViewToggle button[aria-pressed="true"] {
-  background: var(--wf-surface);
-  color: var(--wf-ink-1);
-  font-weight: 600;
-  box-shadow:
-    inset 0 1px 0 var(--wf-hl),
-    0 0 0 1px var(--wf-line-ctl);
-}
-
-.sideViewToggle button:focus-visible {
-  outline: 2px solid var(--wf-focus-ring);
-  outline-offset: 2px;
-}
-
 .shapeTabs {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1304,8 +1254,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .stageSummaryLink,
-  .stageFollowUp button,
-  .sideViewToggle button {
+  .stageFollowUp button {
     min-height: var(--ward-tap);
   }
 
@@ -1410,7 +1359,6 @@
 
   .orderBar,
   .shapeTabs,
-  .sideViewToggle,
   .transportBarWrap,
   .secondary > [data-ward-primitive="panel"] > [data-ward-primitive="panel-header"] {
     flex-shrink: 0;
