@@ -456,7 +456,7 @@ export function buildCensus(state: {
           ? `${referral.originSiteCode} Community`
           : inEdNow
             ? `${referral.originSiteCode} ED`
-            : `${referral.originSiteCode} ED, not arrived`;
+            : `${referral.originSiteCode}, not arrived`;
     const where = away
       ? "At ED"
       : absent

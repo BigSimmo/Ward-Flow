@@ -439,7 +439,7 @@ export function deriveEdScreen({
         recordId: m.id,
         personName: flagPatientInfo.formalName,
         meta: `${m.cohort} · ${m.sex}`,
-        why: `${ward} pulled the bed and its pull time limit passed at ${formatInstantWithDay(expiresAt, now)}. No transport is booked. ${PULL_EXPIRED_SENDER_STEP}.`,
+        why: `${ward} pulled the bed and its pull time limit passed at ${formatInstantWithDay(expiresAt, now)}.${m.transportNeed?.needed === false ? "" : " No transport is booked."} ${PULL_EXPIRED_SENDER_STEP}.`,
         when: bedHold(expiresAt, now)?.short ?? "Expired",
         // No action button: the ED cannot extend or release, and the row itself opens the person.
       });

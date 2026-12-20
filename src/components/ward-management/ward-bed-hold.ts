@@ -170,10 +170,18 @@ export function transportBookingNeedsHoldConfirmation(
  * tick (D-355), and nothing releases the bed on its own (D-336).
  */
 export function pullLapsedBeforeBooking(
-  movement: Pick<Movement, "stage" | "pullExpiresAt" | "transport">,
+  movement: Pick<Movement, "stage" | "pullExpiresAt" | "transport" | "closure" | "edOutcome">,
   now: Instant,
 ): boolean {
-  return movement.stage === "pulled" && movement.transport === undefined && bedHoldLapsed(movement.pullExpiresAt, now);
+  // A withdrawn journey or one with an ED outcome keeps its "pulled" stage and limit on the board,
+  // but its bed is no longer held for this person, so it is never "Pull expired".
+  return (
+    movement.stage === "pulled" &&
+    movement.transport === undefined &&
+    movement.closure === undefined &&
+    movement.edOutcome === undefined &&
+    bedHoldLapsed(movement.pullExpiresAt, now)
+  );
 }
 
 /** The sending desk's next step for `pullLapsedBeforeBooking`: it cannot extend or release itself. */

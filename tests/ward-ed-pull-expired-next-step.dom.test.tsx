@@ -43,6 +43,13 @@ describe("pullLapsedBeforeBooking", () => {
       pullLapsedBeforeBooking({ ...wf004, transport: {} as NonNullable<typeof wf004.transport> }, NOW_ANCHOR),
     ).toBe(false);
     expect(pullLapsedBeforeBooking({ ...wf004, pullExpiresAt: undefined }, NOW_ANCHOR)).toBe(false);
+    // A withdrawn journey, or one with an ED outcome, keeps its pulled stage but holds no bed.
+    expect(pullLapsedBeforeBooking({ ...wf004, closure: {} as NonNullable<typeof wf004.closure> }, NOW_ANCHOR)).toBe(
+      false,
+    );
+    expect(
+      pullLapsedBeforeBooking({ ...wf004, edOutcome: {} as NonNullable<typeof wf004.edOutcome> }, NOW_ANCHOR),
+    ).toBe(false);
   });
 });
 
