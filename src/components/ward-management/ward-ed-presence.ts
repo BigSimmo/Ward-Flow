@@ -73,14 +73,20 @@ export function edInpatientWaitEnd(movement: Movement, now: Instant): Instant | 
  * emergency department at its origin site now?", read by the ED board's "Asked for a ward bed" list
  * and by Find (the Patients census), so the two never disagree about who is at an ED.
  *
- * In the department: a referral made from inside the ED (an ED or ambulance referral, A9-13,
- * `startsAcceptedJourneyAtEd`), or one whose person is recorded as arrived (`hasArrivedInDepartment`).
- * Not in the department: a community referral (D-76), and any other referral whose person has not
+ * In the department: one whose person is recorded as arrived (`hasArrivedInDepartment`), even if
+ * community-sourced, or a referral made from inside the ED (an ED or ambulance referral, A9-13,
+ * `startsAcceptedJourneyAtEd`).
+ * Not in the department: a community referral with no recorded arrival (D-76), and any other referral whose person has not
  * arrived yet, such as a crisis service's expect, which the ED screen lists under Expects.
  */
 export function referralPersonInEd(
   referral: Pick<Referral, "source" | "originSiteCode" | "inDepartmentAt" | "triagedAt">,
 ): boolean {
-  if (referral.originSiteCode === undefined || isCommunityReferral(referral)) return false;
-  return startsAcceptedJourneyAtEd(referral.source) || hasArrivedInDepartment(referral);
+  if (referral.originSiteCode === undefined) return false;
+  // A recorded arrival is a physical fact and wins over the source: a community-sourced ED expect
+  // that has arrived (`RECORD_ARRIVED_IN_DEPARTMENT`) is in the ED. A direct community-to-ward
+  // referral never records an arrival, so it stays out.
+  if (hasArrivedInDepartment(referral)) return true;
+  if (isCommunityReferral(referral)) return false;
+  return startsAcceptedJourneyAtEd(referral.source);
 }
