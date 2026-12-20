@@ -11,7 +11,7 @@ import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { useWardSharedSave } from "../shell/ward-shared-save-context";
 import { StatusGlyph, cx, type WfTone } from "@/components/wf";
 import { leaveOpenWarning } from "@/components/ward-management/ward-leave-open-warning";
-import { bedGlyphTone, eddMovedBadge, type BedItem } from "./ward-bed-tone";
+import { bedGlyphTone, eddMovedBadge, NOT_BACK_FROM_LEAVE, type BedItem } from "./ward-bed-tone";
 import { observationRatio, observationSummary } from "@/components/ward-management/ward-observation";
 import { plural } from "@/components/ward-management/ward-plural";
 import { whyNotLeavingWord } from "@/components/ward-management/ward-why-not-leaving";
@@ -464,19 +464,24 @@ export function WardBedsMatrix({
       if (bed.awayAtEdHours != null || bed.status === "leave") {
         const atEd = bed.awayAtEdHours != null;
         const isAwol = !atEd && bed.statusText === "Absent without leave";
+        // Live ward desk review (20 Dec 2026): past the typed return time, the Tools > Due back rule.
+        const notBack = !atEd && !isAwol && bed.leaveBack?.returnPassed === true;
         const tone = isAwol ? "danger" : "info";
+        const shownTone = notBack ? (bed.leaveBack?.onOrder ? "danger" : "warn") : tone;
         items.push({
           key: `shift-off-${bed.bedLabel}-${bedNumber}`,
           group: "off-ward",
           bedNumber,
           person: bed.patientAlias ?? null,
-          title: atEd ? "Away at an ED" : isAwol ? "Absent without leave" : "On leave",
+          title: atEd ? "Away at an ED" : isAwol ? "Absent without leave" : notBack ? NOT_BACK_FROM_LEAVE : "On leave",
           badge: atEd
             ? bed.awayAtEdHours! >= 4
               ? "Still away at an ED"
               : "Away at an ED"
-            : bed.statusText || "On leave",
-          badgeTone: tone,
+            : notBack
+              ? NOT_BACK_FROM_LEAVE
+              : bed.statusText || "On leave",
+          badgeTone: shownTone,
           tag: atEd && bed.awayAtEdHours! >= 4 ? "Left earlier" : "Just left",
           desc: atEd
             ? "Patient at ED. Bed still held for them."

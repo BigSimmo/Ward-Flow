@@ -18,12 +18,14 @@ import {
 import {
   dayOf,
   formatInstant,
+  formatInstantWithDay,
   formatSheetMoment,
   type ClockZoneLabel,
   type Instant,
 } from "@/components/ward-management/ward-clock";
 import { heldUpDueByTomorrow } from "@/components/ward-management/ward-held-up";
-import type { BedRelease } from "@/components/ward-management/ward-model";
+import type { BedRelease, LeaveBed } from "@/components/ward-management/ward-model";
+import { leaveReturnPassed } from "@/components/ward-management/ward-model-leave";
 
 /** One row on the sheet's person groups. A structural subset of the board's own `Occupant`, named
  *  here so this component states exactly what it reads rather than importing a wider type and
@@ -109,6 +111,24 @@ export function dailySheetGroups(
     noDate: people.filter((person) => person.expectedDays === null),
     awayFromWard: people.filter((person) => person.awayAtEdHours !== null),
   };
+}
+
+/**
+ * Live ward desk review (20 Dec 2026): the shift brief's line for people past their typed leave
+ * return time on this ward, read by the one rule (`leaveReturnPassed`, as Tools > Due back). "Who is
+ * overdue" stays the ward's own expected discharge date (D19), so this is its own line, as the ED
+ * away line is: a fact the handover must hear, not a new group. Words only, no duration (D-93), and
+ * like the rest of the sheet it names nobody. Oldest return time first.
+ */
+export function notBackFromLeaveLine(leaveBeds: readonly LeaveBed[], unitId: string, now: Instant): string {
+  const times = leaveBeds
+    .filter((leave) => leave.unitId === unitId && leaveReturnPassed(leave, now))
+    .map((leave) => leave.expectedReturn)
+    .sort((a, b) => a - b)
+    .map((at) => formatInstantWithDay(at, now));
+  if (times.length === 0) return "none.";
+  const list = times.length === 1 ? times[0] : `${times.slice(0, -1).join(", ")} and ${times.at(-1)}`;
+  return `${times.length} ${times.length === 1 ? "person" : "people"}, due back ${list} as typed by the ward. No return recorded.`;
 }
 
 /**

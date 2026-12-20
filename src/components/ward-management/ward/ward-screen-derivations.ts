@@ -50,7 +50,8 @@ import type { Patient } from "@/components/ward-management/ward-patients";
 import type { WardReferralInboxEntry } from "@/components/ward-management/referrals/referral-inbox";
 import type { DueSoonThresholds } from "@/components/ward-management/ward-clock";
 import { isConstantObservation, observationIsRecorded } from "@/components/ward-management/ward-observation";
-import { legalChangedSincePull } from "@/components/ward-management/ward-stay-legal";
+import { awayStayCountsAsOnOrder, legalChangedSincePull } from "@/components/ward-management/ward-stay-legal";
+import { leaveReturnPassed } from "@/components/ward-management/ward-model-leave";
 import { dischargeDateSlipDays } from "@/components/ward-management/ward-discharge-date-trail";
 
 /** The bed roster the Bed board and bed list draw, derived from this ward's records. */
@@ -328,6 +329,9 @@ export function wardBedRoster({
         ? {
             dueBack: formatInstantWithDay(unitLeaveBeds[leaveSlotIndex].expectedReturn, now),
             absentWithoutLeave: unitLeaveBeds[leaveSlotIndex].absentWithoutLeave !== undefined,
+            // Live ward desk review (20 Dec 2026): the Tools > Due back rule, so the tile agrees.
+            returnPassed: leaveReturnPassed(unitLeaveBeds[leaveSlotIndex], now),
+            onOrder: admission ? awayStayCountsAsOnOrder(admission, { movements, patients, plannedAdmissions }) : true,
           }
         : undefined,
       // The recorded instant, so the printed list can date it absolutely.
@@ -506,6 +510,12 @@ type WardLiveFormAlertsInputs = {
    */
   voluntaryReturnPassed?: readonly { leaveBed: LeaveBed; admission: Admission }[];
   /**
+   * Item 3 (30 Nov 2026 rulings), live ward desk review (20 Dec 2026): this ward's people on an order
+   * whose typed leave return time has passed (`onOrderLeaveReturnPassed`). The task list raised a red
+   * row for the coordinator, but the ward's own Act now never showed it. Left out, none.
+   */
+  onOrderReturnPassed?: readonly { leaveBed: LeaveBed; admission: Admission }[];
+  /**
    * D-332 item 13: this ward's people whose community treatment order's typed end is within the
    * Settings bands or has passed (`communityOrderEndStandings`). Left out, none.
    */
@@ -528,6 +538,7 @@ export function wardLiveFormAlerts({
   admittedLegalPassed = [],
   admittedLegalUpcoming = [],
   voluntaryReturnPassed = [],
+  onOrderReturnPassed = [],
   communityOrderEnds = [],
   longStayNoPlanCount = 0,
 }: WardLiveFormAlertsInputs) {
@@ -619,6 +630,15 @@ export function wardLiveFormAlerts({
         movementId: movement.id,
       };
     }),
+    // Item 3 (30 Nov 2026): a person on an order whose typed return time has passed. Red, act now on
+    // the ward, the same row the coordinator's task list raises. Words only (D-93).
+    ...onOrderReturnPassed.map(({ leaveBed, admission }) => ({
+      key: `leave-return-${admission.id}`,
+      tone: "critical" as const,
+      title: "Return time has passed",
+      countdown: `Due back ${formatInstantWithDay(leaveBed.expectedReturn, now)}`,
+      text: `${resolvePatientIdentity(admission).formalName} was due back ${formatInstantWithDay(leaveBed.expectedReturn, now)}, as typed by the ward. No return recorded.`,
+    })),
     // D-332 item 12: a voluntary person's typed return time has passed. Amber, words only.
     ...voluntaryReturnPassed.map(({ leaveBed, admission }) => ({
       key: `leave-return-${admission.id}`,

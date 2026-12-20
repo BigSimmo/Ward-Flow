@@ -35,6 +35,7 @@ import {
   dailySheetGroups,
   dailySheetPeople,
   heldUpStayKeys,
+  notBackFromLeaveLine,
   type DailySheetPerson,
 } from "./ward-daily-sheet-model";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
@@ -313,7 +314,7 @@ export function WardDailySheet({
     now !== undefined && Number.isFinite(now) ? now : Number.isFinite(clockNow) ? clockNow : WARD_ADMISSIONS_ANCHOR;
   // Prefer the provider's live admissions when this sheet is opened from ward-screen's unit-only
   // path; the frozen seed is only a last resort for isolated renders without a provider.
-  const liveFlow = useOptionalWardFlowSelect("admissions", "bedReleases", "dayZero");
+  const liveFlow = useOptionalWardFlowSelect("admissions", "bedReleases", "dayZero", "leaveBeds");
   const zone = useClockZoneLabel();
   const liveAdmissions = liveFlow?.admissions;
   const liveBedReleases = liveFlow?.bedReleases;
@@ -599,6 +600,13 @@ export function WardDailySheet({
                 .map((person) => personFacts(person))
                 .join("; ")} — at an emergency department. The bed stays theirs.`}
         </p>
+        {/* Live ward desk review (20 Dec 2026): people past their typed leave return time, by the one
+            rule Tools > Due back reads. A line, not a group, as the away line above. */}
+        {unit && liveFlow?.leaveBeds ? (
+          <p className={styles.awayCard} data-testid="ward-daily-sheet-not-back-from-leave">
+            <strong>Not back from leave:</strong> {notBackFromLeaveLine(liveFlow.leaveBeds, unit.id, currentNow)}
+          </p>
+        ) : null}
       </div>
 
       {/* The honest limit of the sheet, on the sheet. D10's editable half — the ward's one-minute

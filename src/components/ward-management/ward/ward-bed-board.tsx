@@ -21,7 +21,7 @@ import {
   nameParts,
 } from "./ward-bed-board-logic";
 import { BED_BOARD_CHIP_WAIT_WARNING_MINUTES } from "../ward-operational-defaults";
-import { bedGlyphTone, type BedItem } from "./ward-bed-tone";
+import { bedGlyphTone, NOT_BACK_FROM_LEAVE, type BedItem } from "./ward-bed-tone";
 import { CriteriaLedTag } from "./ward-criteria-led-tag";
 import styles from "./ward-bed-board.module.css";
 
@@ -227,6 +227,9 @@ function cellSub(bed: BedItem): string {
   if (bed.status === "closed") return "Not offered";
   if (bed.status === "incoming") return "Not yet arrived";
   const days = typeof bed.stayDays === "number" ? `${bed.stayDays}d` : null;
+  // Live ward desk review (20 Dec 2026): past the typed return time, as Tools > Due back says.
+  if (bed.status === "leave" && bed.leaveBack?.returnPassed && !bed.leaveBack.absentWithoutLeave)
+    return NOT_BACK_FROM_LEAVE;
   if (bed.status === "leave") return days ? `On leave · ${days}` : "On leave";
   return days ?? "In bed";
 }

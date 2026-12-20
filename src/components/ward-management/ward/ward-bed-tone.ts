@@ -102,9 +102,11 @@ export interface BedItem {
   dischargeConfirmedBy?: string | null;
   /**
    * Set only on a bed held for leave: when the person is due back, worded for this moment, and whether
-   * they are missing. The drawer reads it so it says what the tile says (item 161).
+   * they are missing. The drawer reads it so it says what the tile says (item 161). `returnPassed` is
+   * the one not-back-from-leave rule (`leaveReturnPassed`, as Tools > Due back), and `onOrder` the
+   * fail-safe legal read (D-332 item 2) that makes it red rather than amber.
    */
-  leaveBack?: { dueBack: string; absentWithoutLeave: boolean };
+  leaveBack?: { dueBack: string; absentWithoutLeave: boolean; returnPassed?: boolean; onOrder?: boolean };
   /** The ward's own expected leaving time, already worded for this moment. */
   expectedDischargeLabel?: string | null;
   dischargeBarrier?: string | null;
@@ -123,6 +125,9 @@ export interface BedItem {
   [key: string]: unknown;
 }
 
+/** The tile and the bed card's word once `leaveBack.returnPassed` (live ward desk review, 20 Dec 2026). */
+export const NOT_BACK_FROM_LEAVE = "Not back from leave";
+
 /**
  * One shape per tone for a bed, shared by the Every bed tile and the bed drawer badge so the two
  * always agree: act now only for a held-up discharge, at risk for a bed past its date, away at an
@@ -134,6 +139,9 @@ export function bedGlyphTone(bed: BedItem): WfTone | null {
   if (bed.status === "closed") return "closed";
   // Audit A3-1 (13 Oct 2026): a missing person is act now, never a neutral "On leave".
   if (bed.status === "leave" && bed.statusText === "Absent without leave") return "danger";
+  // Live ward desk review (20 Dec 2026): past the typed return time is red on an order, amber when
+  // recorded Voluntary (D-332 item 12), never the neutral "On leave".
+  if (bed.status === "leave" && bed.leaveBack?.returnPassed) return bed.leaveBack.onOrder ? "danger" : "warning";
   if (bed.blockReason) return "danger";
   if (bed.awayAtEdHours != null || bed.pastDate || bed.dischargeBarrier) return "warning";
   const leaving = bed.dischargeConfirmed === true || (bed.expectedDays != null && bed.expectedDays <= 0);
