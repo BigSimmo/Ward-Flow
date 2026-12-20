@@ -56,10 +56,12 @@ import { isAwaitingAnswer, referralState } from "@/components/ward-management/wa
 import { edById, siteByCode } from "@/components/ward-management/ward-sites";
 import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { LONG_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
+import { isEdOriginJourney, referralPersonInEd } from "@/components/ward-management/ward-ed-presence";
 import {
   ED_ARRIVAL_NOT_RECORDED,
-  edWaitPast,
+  inEdOver,
   minutesInEd,
+  minutesInEdToDeparture,
   requestMadeAt,
 } from "@/components/ward-management/ward-shared-figures";
 import { durMinutes } from "@/components/wf";
@@ -310,7 +312,11 @@ export function buildCensus(state: {
     const sourceAbsent = sourceLeave?.absentWithoutLeave !== undefined;
     const sourceOnLeave = sourceLeave !== undefined && !sourceAbsent;
     // Item 2c (D-296): undefined when no ED arrival is recorded; never counted from the raise time.
-    const waited = minutesInEd(movement, now);
+    // Review 20 Dec 2026: the ED board row's own in-ED time, stopped at the recorded departure, so a
+    // person in transit does not read "15 h 48 min in ED" on the board and "1 d 15 h" here.
+    // Community journeys (D-76) and ward transfers never waited in an ED: they keep "waiting".
+    const edOrigin = isEdOriginJourney(movement);
+    const waited = edOrigin ? minutesInEdToDeparture(movement, now) : minutesInEd(movement, now);
     // 1.1 (K1): the one current legal position; no typed end in force once a person records the end.
     const legalPosition = currentLegalPosition(movement);
     const form = legalPosition.form;
@@ -401,8 +407,11 @@ export function buildCensus(state: {
             timeText: ED_ARRIVAL_NOT_RECORDED,
             timeSub: "",
           }
-        : { waitMinutes: waited, timeText: durMinutes(waited), timeSub: "waiting" }),
-      longWait: edWaitPast(movement, now, LONG_WAIT_MINUTES),
+        : // WF-02: a figure counted from the ED arrival always carries the words "in ED".
+          { waitMinutes: waited, timeText: durMinutes(waited), timeSub: edOrigin ? "in ED" : "waiting" }),
+      // D-220 item 3: over 24 hours counts the people still waiting in an ED, as the ED board does
+      // (`inEdOver`): never a person in transit, or one whose ED departure is recorded.
+      longWait: inEdOver(movement, now, LONG_WAIT_MINUTES),
       pastExpected: false,
       awayAtEd: sourceAway,
       onLeave: sourceOnLeave,
@@ -435,11 +444,19 @@ export function buildCensus(state: {
     const away = occupied?.awayAtEmergencyDepartmentSince != null;
     const absent = leave?.absentWithoutLeave !== undefined;
     const onLeave = leave !== undefined && !absent;
+    // Review 20 Dec 2026: the ED board's own rule for who is in the department
+    // (`referralPersonInEd`). A person not there yet, such as a crisis service's expect, is not
+    // placed "at RPH ED" or counted In ED here while that ED's board lists them under Expects.
+    const inEdNow = !occupied && referralPersonInEd(referral);
     // FORM-REF: a referral may be sent without its location; say so rather than print "undefined".
     const referralOrigin =
       referral.originSiteCode === undefined
         ? ORIGIN_NOT_RECORDED
-        : `${referral.originSiteCode} ${community ? "Community" : "ED"}`;
+        : inEdNow
+          ? `${referral.originSiteCode} ED`
+          : community
+            ? `${referral.originSiteCode} Community`
+            : `${referral.originSiteCode}, not arrived`;
     const where = away
       ? "At ED"
       : absent
@@ -486,7 +503,8 @@ export function buildCensus(state: {
       waitMinutes: waited,
       timeText: durMinutes(waited),
       timeSub: "waiting",
-      longWait: waited >= LONG_WAIT_MINUTES,
+      // D-220 item 3: only a person waiting in an ED counts over 24 hours.
+      longWait: inEdNow && waited >= LONG_WAIT_MINUTES,
       pastExpected: false,
       awayAtEd: away,
       onLeave,

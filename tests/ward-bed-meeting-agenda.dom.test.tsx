@@ -46,13 +46,15 @@ vi.mock("next/link", () => ({
 }));
 
 // Decision 46: the site bed manager reads the agenda only. Off by default, so the desk is the coordinator's.
-const desk = vi.hoisted(() => ({ readOnly: false }));
+const desk = vi.hoisted(() => ({ readOnly: false, siteCode: undefined as string | undefined }));
 vi.mock("@/components/ward-management/shell/ward-access-store", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/components/ward-management/shell/ward-access-store")>();
   return {
     ...original,
     useEffectiveWardAccess: () => {
       const access = original.useEffectiveWardAccess();
+      if (desk.siteCode !== undefined)
+        return { role: "bed_manager" as const, scope: { kind: "site" as const, siteCode: desk.siteCode } };
       return desk.readOnly ? { ...access, role: "bed_manager" as const } : access;
     },
   };
@@ -155,6 +157,26 @@ describe("bed meeting agenda", () => {
       expect(screen.queryByTestId("bed-meeting-action-done")).toBeNull();
     } finally {
       desk.readOnly = false;
+    }
+  });
+
+  it("opens a site bed manager's agenda on its own site, never Statewide or another service (review 20 Dec)", () => {
+    desk.siteCode = "RPH";
+    // A service chosen earlier in the tab must not narrow or relabel the site desk's agenda.
+    window.sessionStorage.setItem(SERVICE_SCOPE_STORAGE_KEY, MEETING_STEPS[0]);
+    try {
+      render(
+        <WardFlowProvider initialNow={NOW_ANCHOR}>
+          <BedMeetingAgendaScreen />
+        </WardFlowProvider>,
+      );
+      const tabs = screen.getByTestId("bed-meeting-agenda-filters");
+      expect(within(tabs).getByRole("radio", { name: "RPH" })).toBeChecked();
+      expect(within(tabs).queryByRole("radio", { name: "Statewide" })).toBeNull();
+      expect(within(tabs).getAllByRole("radio")).toHaveLength(1);
+    } finally {
+      desk.siteCode = undefined;
+      window.sessionStorage.removeItem(SERVICE_SCOPE_STORAGE_KEY);
     }
   });
 

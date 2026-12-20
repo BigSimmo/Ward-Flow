@@ -6,9 +6,10 @@ import { arrivalTiming, arrivalTimingPhrase } from "@/components/ward-management
 import { currentLegalDueAt, currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { edHasNoBedYet } from "@/components/ward-management/ed/ed-no-bed";
 import { isUnderAForm } from "@/components/ward-management/ed/ed-home-derivations";
-import { isEdOriginJourney, isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
+import { isEdOriginJourney, isWaitingInEd, referralPersonInEd } from "@/components/ward-management/ward-ed-presence";
 import { stageCopy, deriveNextWardsAfterRefusal } from "@/components/ward-management/ward-derivations";
-import { type Instant, splitDuration } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, type Instant, splitDuration } from "@/components/ward-management/ward-clock";
+import { bedHold, pullLapsedBeforeBooking, PULL_EXPIRED_SENDER_STEP } from "@/components/ward-management/ward-bed-hold";
 import { typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import type { WardFlowContextValue } from "@/components/ward-management/ward-flow-provider";
 import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-roles";
@@ -275,12 +276,18 @@ export function deriveEdScreen({
       .map((movement) => resolveSubjectPatient(movement, resolveState).umrn)
       .filter((umrn) => umrn !== UMRN_NOT_RECORDED),
   );
+  // Review 20 Dec 2026 (ED desk, demo and live): every person this department holds who is waiting
+  // on a ward bed request with no journey yet, not only the ED's own requests. A person the ambulance
+  // brought in, or one recorded as arrived, waiting for a ward's answer used to show on Find "at RPH
+  // ED" and on no ED board. `referralPersonInEd` is the one rule Find reads too.
+  const inboxIds = new Set(inbox.map(({ referral }) => referral.id));
   const sentForBed = referrals
     .filter(
       (referral) =>
         siteCode !== undefined &&
-        referral.source === "ed_medical" &&
         referral.originSiteCode === siteCode &&
+        referralPersonInEd(referral) &&
+        !inboxIds.has(referral.id) &&
         referral.destinations.some(
           (arm) =>
             arm.destination.kind === "psychiatric_ward" &&
@@ -418,7 +425,25 @@ export function deriveEdScreen({
     }
     // Walkthrough code-read, 25 Sept 2026: only once the bed is pulled (before that no bed is held and
     // the booking panel stays shut), and never when "no transport needed" is recorded.
-    if (m.stage === "pulled" && !m.transport && (m.transportNeed?.needed ?? true) !== false) {
+    if (pullLapsedBeforeBooking(m, now)) {
+      // Live ED review (20 Dec 2026): a pull past its limit is act now here, never the amber "Transport
+      // not booked" with Record booking. Only the ward or coordinator may extend or release it; booking
+      // stays in the row menu behind the "bed still held" tick (D-355). Its typed limit, not an age.
+      const expiresAt = m.pullExpiresAt!;
+      const ward = m.acceptedUnitId
+        ? (units.find((u) => u.id === m.acceptedUnitId)?.name ?? m.acceptedUnitId)
+        : "The accepting ward";
+      priorityFlags.push({
+        tone: "danger",
+        kind: "Pull expired",
+        recordId: m.id,
+        personName: flagPatientInfo.formalName,
+        meta: `${m.cohort} · ${m.sex}`,
+        why: `${ward} pulled the bed and its pull time limit passed at ${formatInstantWithDay(expiresAt, now)}.${m.transportNeed?.needed === false ? "" : " No transport is booked."} ${PULL_EXPIRED_SENDER_STEP}.`,
+        when: bedHold(expiresAt, now)?.short ?? "Expired",
+        // No action button: the ED cannot extend or release, and the row itself opens the person.
+      });
+    } else if (m.stage === "pulled" && !m.transport && (m.transportNeed?.needed ?? true) !== false) {
       priorityFlags.push({
         tone: "warn",
         kind: "Transport not booked",

@@ -166,9 +166,11 @@ export function renderEdBoardTableRow(
               ? "Left the department"
               : movement.closure
                 ? "Withdrawn"
-                : bedSearch === "underway"
-                  ? "Waiting on a ward"
-                  : "Nothing due"}
+                : row.pullExpired
+                  ? "Pull expired"
+                  : bedSearch === "underway"
+                    ? "Waiting on a ward"
+                    : "Nothing due"}
           </span>
         )}
         {movement.closure ? null : (

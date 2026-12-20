@@ -486,7 +486,7 @@ export type EdAddressedReferral = {
  * the next row cannot age it — see `ward-movements.ts` for the rows themselves, which state their
  * own absence rather than being counted from here
  */
-export function hasArrivedInDepartment(referral: Referral): boolean {
+export function hasArrivedInDepartment(referral: Pick<Referral, "inDepartmentAt" | "triagedAt">): boolean {
   return (referral.inDepartmentAt ?? referral.triagedAt) !== undefined;
 }
 

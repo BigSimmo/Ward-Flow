@@ -9,10 +9,10 @@ import { openReferralSheet } from "@/components/ward-management/shell/ward-drawe
 import { currentLegalDueAt, currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { ED_OUTCOME_LABELS, type Movement } from "@/components/ward-management/ward-model";
 import { communityPurposeOf } from "@/components/ward-management/ward-referrals";
-import { recordedEdDeparture } from "@/components/ward-management/ward-ed-presence";
-import { minutesInEdUntil } from "@/components/ward-management/ward-shared-figures";
+import { minutesInEdToDeparture } from "@/components/ward-management/ward-shared-figures";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { transportAnswersBlockedReason } from "@/components/ward-management/ward-transport-checks";
+import { pullLapsedBeforeBooking } from "@/components/ward-management/ward-bed-hold";
 import { edReferralSheetHref } from "../referrals/open-referral-sheet";
 import { edBedSearchStep, edJourneyState, openWardReferralFor, referredToLabel } from "./ed-bed-search-step";
 import {
@@ -77,7 +77,7 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
   } = ctx;
   // Item 2c (D-296): undefined when no ED arrival time is recorded; the row shows
   // ED_ARRIVAL_NOT_RECORDED with no tone, step or target words.
-  const minutesInDepartment = minutesInEdUntil(movement, Math.min(now, recordedEdDeparture(movement) ?? now));
+  const minutesInDepartment = minutesInEdToDeparture(movement, now);
   const medicalClearance = movementMedicalClearance(movement, referrals);
   const formExpiryText = movement.legalForm ? formExpiryLine(movement.legalForm, now, dayZero) : undefined;
   const formExpiryWarningText = movement.legalForm ? formExpiryWarning(movement.legalForm, now, thresholds) : undefined;
@@ -172,24 +172,28 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
   // logging the booking is the row's main button, ahead of a still-missing examination. Booking
   // does not wait on the examination (`bookTransportBlockedReason`), and Record examination stays
   // in the row's actions.
+  const pullExpired = pullLapsedBeforeBooking(movement, now);
   const primaryAction =
     movement.edOutcome !== undefined && !movement.leftDepartmentAt
       ? "left"
       : movement.closure
         ? "closure"
-        : movement.stage === "pulled" && movement.transport === undefined
-          ? "transport"
-          : movement.examination === undefined
-            ? "exam"
-            : movement.stage === "pulled" && movement.transport !== undefined
-              ? "handover"
-              : bedSearch === "refer"
-                ? "refer"
-                : bedSearch === "underway"
-                  ? undefined
-                  : movement.edOutcome === undefined
-                    ? "outcome"
-                    : undefined;
+        : // Live ED review (20 Dec 2026): a pull past its limit is the row's fact, not Record booking.
+          pullExpired
+          ? "pull_expired"
+          : movement.stage === "pulled" && movement.transport === undefined
+            ? "transport"
+            : movement.examination === undefined
+              ? "exam"
+              : movement.stage === "pulled" && movement.transport !== undefined
+                ? "handover"
+                : bedSearch === "refer"
+                  ? "refer"
+                  : bedSearch === "underway"
+                    ? undefined
+                    : movement.edOutcome === undefined
+                      ? "outcome"
+                      : undefined;
   const nextAction:
     | {
         label: string;
@@ -302,6 +306,7 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
     referAgain,
     openWardReferralSheet,
     primaryAction,
+    pullExpired,
     nextAction,
     destinationLabel,
   };
