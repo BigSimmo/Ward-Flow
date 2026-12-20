@@ -39,6 +39,7 @@ import { buttonClass, StatusGlyph } from "@/components/wf";
 import { CardSafetyTagsLazy as CardSafetyTags } from "@/components/ward-management/patients/card-safety-tags-lazy";
 import { EdActionsMenu } from "./ed-board-controls";
 import { edJourneyState, edJourneyWords } from "./ed-bed-search-step";
+import { PULL_EXPIRED_SENDER_STEP } from "@/components/ward-management/ward-bed-hold";
 import type { EdBoardRowModel } from "./ed-screen-board-row";
 import type { EdScreenContext } from "./ed-screen-context";
 import { edRowReferralStatus } from "./ed-referral-status";
@@ -70,6 +71,7 @@ export function renderEdBoardTableRow(
     acceptedUnit,
     bedSearch,
     nextAction,
+    pullExpired,
     openWardReferral,
   } = row;
   const {
@@ -211,6 +213,16 @@ export function renderEdBoardTableRow(
           >
             {nextAction.label}
           </button>
+        ) : pullExpired && !movement.closure ? (
+          // Live ED review (20 Dec 2026): a lapsed pull says so in danger, and who can act on it.
+          <span
+            className={styles.a2Quiet}
+            data-testid={`ward-ed-pull-expired-${movement.id}`}
+            title={PULL_EXPIRED_SENDER_STEP}
+          >
+            <StatusGlyph tone="danger" size={8} /> Pull expired
+            <span className="sr-only">. {PULL_EXPIRED_SENDER_STEP}.</span>
+          </span>
         ) : journey === "declined" && !movement.closure && movement.edOutcome === undefined ? null : ( // the Next cell keeps only the row menu, so the fact shows once per column, not three times. // L11-4: the wait step and the Referral column already say "Coordinator deciding";
           <span className={styles.a2Quiet}>
             {movement.edOutcome !== undefined && !movement.leftDepartmentAt

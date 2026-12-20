@@ -127,7 +127,7 @@ export function renderEdBoardPhoneRow(
   ctx: EdScreenContext,
   { personSheet }: { personSheet: ReactNode },
 ): ReactNode {
-  const { movement, minutesInDepartment, medicalClearance, patientInfo, nextAction, formExpiryTone } = row;
+  const { movement, minutesInDepartment, medicalClearance, patientInfo, nextAction, formExpiryTone, pullExpired } = row;
   const { accessTarget, now, dayZero, isBoardRowDim, isPhone, setPhoneSheetReason, setPhoneSheetFor } = ctx;
   // At or over, never strictly over: the one ED long-wait rule (ward-pressure.ts, ops-16, 13 Oct
   // 2026) is red "once the longest wait reaches the ED access target".
@@ -138,7 +138,9 @@ export function renderEdBoardPhoneRow(
       ? "Left the department"
       : movement.closure
         ? "Withdrawn"
-        : nextAction?.label;
+        : pullExpired
+          ? "Pull expired"
+          : nextAction?.label;
   // R-LEGAL-3: inside the first warning window (the desktop row's own rule) the form's typed end
   // leads the row's second line, so it needs no tap.
   const formEndDueAt = currentLegalPosition(movement).dueAt;
@@ -156,7 +158,8 @@ export function renderEdBoardPhoneRow(
         data-testid={`ward-ed-patient-${movement.id}`}
         // Master stress test RV1a-1: a typed form expiry within the urgent warning, or passed, is act
         // now too, as on Forms and Delays (D-210 ruling 3).
-        actNow={phoneOverTarget || formExpiryTone === "danger"}
+        // Live ED review (20 Dec 2026): a pull past its limit with no transport booked is act now too.
+        actNow={phoneOverTarget || formExpiryTone === "danger" || pullExpired}
         leading={
           <span
             className={styles.phoneTier}
