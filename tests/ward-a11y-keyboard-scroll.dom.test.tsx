@@ -72,18 +72,18 @@ describe("Phase 6: Accessibility & Ergonomics Polish", () => {
     fireEvent.click(form);
     fireEvent.click(screen.getByRole("menuitemradio", { name: /^Form 3A/u }));
     expect(screen.getByTestId("ward-form-times-form")).toHaveAccessibleName(/^Form Form 3A/u);
-    const dateBox = screen.getByLabelText("Date on form");
+    const dateBox = screen.getByLabelText("End date on form");
     typeDate(dateBox, "2026-09-26");
     // The kit's typed date box: a DD/MM/YYYY text box whose id is tied to its visible label.
     expect(dateBox).toHaveAttribute("type", "text");
     expect(dateBox).toHaveValue("26/09/2026");
     expect(dateBox.id).not.toBe("");
     const dateLabel = Array.from(document.querySelectorAll("label")).find((label) => label.htmlFor === dateBox.id);
-    expect(dateLabel).toHaveTextContent("Date on form");
+    expect(dateLabel).toHaveTextContent("End date on form");
     // W14 (design audit, 5 Nov 2026): the kit typed HH:MM box, not the browser time picker.
-    expect(screen.getByLabelText("Time on form")).toHaveAttribute("type", "text");
+    expect(screen.getByLabelText("End time on form")).toHaveAttribute("type", "text");
     // The result shows only a typed time (rule D5), so type one before reading it back.
-    fireEvent.change(screen.getByLabelText("Time on form"), { target: { value: "09:15" } });
+    fireEvent.change(screen.getByLabelText("End time on form"), { target: { value: "09:15" } });
     expect(screen.getByTestId("ward-form-times-result")).toHaveTextContent(/^Form 3A/u);
   });
 });

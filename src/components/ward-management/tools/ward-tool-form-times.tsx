@@ -125,10 +125,13 @@ function FormTimesView({ dayZero, now, onNavigate }: { dayZero: Date; now: Insta
         />
       </div>
       <div className={styles.pair}>
-        <Field label="Date on form">
+        {/* Live review (20 Dec 2026): "Date on form" read as the date the form was written, so a
+            reviewer typed that and every form came back "Ended … Passed". The boxes take the end
+            written on the form; BedChart never works one out (D-70, D-93). */}
+        <Field label="End date on form" hint="The end written on the form, not when it was signed">
           <DateField value={date} onValueChange={setDate} />
         </Field>
-        <Field label="Time on form" hint="HH:MM or am/pm">
+        <Field label="End time on form" hint="HH:MM or am/pm">
           <TimeField value={time} onValueChange={setTime} />
         </Field>
       </div>

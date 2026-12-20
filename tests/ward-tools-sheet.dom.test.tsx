@@ -501,12 +501,12 @@ describe("Form times on the Perth clock", () => {
     // Owner rule (19 Oct 2026): no MHA form type or form time is prefilled, and rule D5: the
     // result shows only what the person entered.
     expect(screen.getByTestId("ward-form-times-form")).toHaveTextContent("Choose a form");
-    expect(screen.getByLabelText("Date on form")).toHaveValue("");
-    expect(screen.getByLabelText("Time on form")).toHaveValue("");
+    expect(screen.getByLabelText("End date on form")).toHaveValue("");
+    expect(screen.getByLabelText("End time on form")).toHaveValue("");
     const result = screen.getByTestId("ward-form-times-result");
     expect(result.textContent).toBe("Not recorded");
-    fireEvent.change(screen.getByLabelText("Time on form"), { target: { value: "09:15" } });
-    typeDate(screen.getByLabelText("Date on form"), "2026-09-26");
+    fireEvent.change(screen.getByLabelText("End time on form"), { target: { value: "09:15" } });
+    typeDate(screen.getByLabelText("End date on form"), "2026-09-26");
     expect(result.textContent).toBe("Not recorded");
     // Any form a Legal forms record can carry, not only the ones with a clock.
     fireEvent.click(screen.getByTestId("ward-form-times-form"));
@@ -523,9 +523,9 @@ describe("Form times on the Perth clock", () => {
       </WardFlowProvider>,
     );
     pickForm(/^Form 1A/u);
-    typeDate(screen.getByLabelText("Date on form"), "2026-09-26");
-    fireEvent.change(screen.getByLabelText("Time on form"), { target: { value: "09:15" } });
-    fireEvent.change(screen.getByLabelText("Time on form"), { target: { value: "" } });
+    typeDate(screen.getByLabelText("End date on form"), "2026-09-26");
+    fireEvent.change(screen.getByLabelText("End time on form"), { target: { value: "09:15" } });
+    fireEvent.change(screen.getByLabelText("End time on form"), { target: { value: "" } });
     expect(screen.getByTestId("ward-form-times-result").textContent).toBe("Not recorded");
   });
 });
