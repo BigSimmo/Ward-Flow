@@ -452,10 +452,10 @@ export function buildCensus(state: {
     const referralOrigin =
       referral.originSiteCode === undefined
         ? ORIGIN_NOT_RECORDED
-        : community
-          ? `${referral.originSiteCode} Community`
-          : inEdNow
-            ? `${referral.originSiteCode} ED`
+        : inEdNow
+          ? `${referral.originSiteCode} ED`
+          : community
+            ? `${referral.originSiteCode} Community`
             : `${referral.originSiteCode}, not arrived`;
     const where = away
       ? "At ED"

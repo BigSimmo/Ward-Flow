@@ -147,6 +147,20 @@ describe("the ED board and Find agree about Royal Perth ED (review 20 Dec 2026)"
     expect(rowOf(departed!.id).timeText).toBe(screens(state, NOW_ANCHOR).rowOf(departed!.id).timeText);
   });
 
+  it("counts a community team's ED expect once it is recorded as arrived (RF-014)", () => {
+    const later = NOW_ANCHOR + 2 * MINUTES_PER_DAY;
+    const arrived: WardFlowState = {
+      ...state,
+      referrals: state.referrals.map((referral) =>
+        referral.id === "RF-014" ? { ...referral, inDepartmentAt: NOW_ANCHOR - 60 } : referral,
+      ),
+    };
+    const row = screens(arrived, later).rowOf("RF-014");
+    expect(row.where).toBe("RPH ED");
+    expect(patientStateOf(row)).toBe("ed");
+    expect(row.longWait).toBe(true);
+  });
+
   it("never says in ED on a community journey or ward transfer row (D-76)", () => {
     // The seed has no such journey with an arrival time, so turn a timed RPH ED journey into a
     // community journey (no ED) and another into a ward transfer, and read Find's rows for both.
