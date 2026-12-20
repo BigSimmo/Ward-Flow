@@ -2,6 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, type TestInfo } from "playwright/test";
 import type { NodeResult, Result } from "axe-core";
 
+import { clearToasts } from "./clear-toasts";
+
 /**
  * Shared steps for the four release-gate journeys (`tests/release-gate-journeys.spec.ts`).
  *
@@ -322,27 +324,19 @@ export async function openPhoneMenuMorePages(page: Page) {
   await expect(morePages).toHaveAttribute("aria-expanded", "true");
 }
 
+/** Open Wards through Find. The Wards link is present on every Find tab, including a restored tab. */
+export async function goToFindWards(page: Page) {
+  await goViaNav(page, "/bedchart/hub", "ward-find-screen");
+  await clearToasts(page);
+  await page.getByTestId("ward-find-screen").getByRole("link", { name: "Wards", exact: true }).click();
+  await page.waitForURL((url) => url.pathname === "/bedchart/hub" && url.searchParams.get("tab") === "wards");
+  await waitForScreen(page, "ward-index");
+}
+
 /**
  * Opens a page through the app's own navigation, matched by `href`: the desktop rail, the phone
  * dock, or the phone Menu sheet, whichever this layout shows.
  */
-/**
- * Open Find's People tab through the app's own navigation. Item 17 (18 Dec 2026): a bare arrival at
- * Find reopens the tab it was last left on this shift, with a "Filtered" chip. On a phone a desk
- * switch steps back through the ED index (`/bedchart/ed` is Find's EDs tab), so Find can reopen on
- * EDs; the chip's own "Show everything" is then the way back to People, as a person would take it.
- */
-export async function goToFindPeople(page: Page) {
-  await goViaNav(page, "/bedchart/hub", "ward-find-screen");
-  const restored = page.getByTestId("ward-last-view-chip");
-  await expect(page.getByTestId("ward-patient-search").or(restored).first()).toBeVisible({ timeout: 15_000 });
-  if (await restored.isVisible()) {
-    await restored.getByRole("button", { name: "Show everything" }).click();
-    await page.waitForURL((url) => url.pathname === "/bedchart/hub" && url.search === "");
-  }
-  await waitForScreen(page, "ward-patient-search");
-}
-
 export async function goViaNav(page: Page, href: string, screenTestId: string) {
   const rail = page.getByTestId("ward-rail");
   const railLink = rail.locator(`[data-testid="ward-rail-link"][href="${href}"]`);
