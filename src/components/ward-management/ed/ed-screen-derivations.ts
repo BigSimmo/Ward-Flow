@@ -6,7 +6,7 @@ import { arrivalTiming, arrivalTimingPhrase } from "@/components/ward-management
 import { currentLegalDueAt, currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { edHasNoBedYet } from "@/components/ward-management/ed/ed-no-bed";
 import { isUnderAForm } from "@/components/ward-management/ed/ed-home-derivations";
-import { isEdOriginJourney, isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
+import { isEdOriginJourney, isWaitingInEd, referralPersonInEd } from "@/components/ward-management/ward-ed-presence";
 import { stageCopy, deriveNextWardsAfterRefusal } from "@/components/ward-management/ward-derivations";
 import { formatInstantWithDay, type Instant, splitDuration } from "@/components/ward-management/ward-clock";
 import { bedHold, pullLapsedBeforeBooking, PULL_EXPIRED_SENDER_STEP } from "@/components/ward-management/ward-bed-hold";
@@ -276,12 +276,18 @@ export function deriveEdScreen({
       .map((movement) => resolveSubjectPatient(movement, resolveState).umrn)
       .filter((umrn) => umrn !== UMRN_NOT_RECORDED),
   );
+  // Review 20 Dec 2026 (ED desk, demo and live): every person this department holds who is waiting
+  // on a ward bed request with no journey yet, not only the ED's own requests. A person the ambulance
+  // brought in, or one recorded as arrived, waiting for a ward's answer used to show on Find "at RPH
+  // ED" and on no ED board. `referralPersonInEd` is the one rule Find reads too.
+  const inboxIds = new Set(inbox.map(({ referral }) => referral.id));
   const sentForBed = referrals
     .filter(
       (referral) =>
         siteCode !== undefined &&
-        referral.source === "ed_medical" &&
         referral.originSiteCode === siteCode &&
+        referralPersonInEd(referral) &&
+        !inboxIds.has(referral.id) &&
         referral.destinations.some(
           (arm) =>
             arm.destination.kind === "psychiatric_ward" &&

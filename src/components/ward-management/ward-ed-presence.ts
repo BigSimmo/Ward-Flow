@@ -1,5 +1,8 @@
+import { isCommunityReferral } from "./search/community-referral";
+import { startsAcceptedJourneyAtEd } from "./ward-accepted-awaiting-pull";
 import type { Instant } from "./ward-clock";
-import type { Movement } from "./ward-model";
+import type { Movement, Referral } from "./ward-model";
+import { hasArrivedInDepartment } from "./ward-referrals";
 
 /**
  * A ward transfer may retain an ED routing id; it never originated as an ED wait. D-76: nor did a
@@ -63,4 +66,21 @@ export function edInpatientWaitEnd(movement: Movement, now: Instant): Instant | 
   if (movement.closure) return movement.closure.at;
   if (movement.stage === "moving" || movement.stage === "arrived") return null;
   return now;
+}
+
+/**
+ * Review 20 Dec 2026 (ED desk, demo and live): ONE answer to "is this referral's person in the
+ * emergency department at its origin site now?", read by the ED board's "Asked for a ward bed" list
+ * and by Find (the Patients census), so the two never disagree about who is at an ED.
+ *
+ * In the department: a referral made from inside the ED (an ED or ambulance referral, A9-13,
+ * `startsAcceptedJourneyAtEd`), or one whose person is recorded as arrived (`hasArrivedInDepartment`).
+ * Not in the department: a community referral (D-76), and any other referral whose person has not
+ * arrived yet, such as a crisis service's expect, which the ED screen lists under Expects.
+ */
+export function referralPersonInEd(
+  referral: Pick<Referral, "source" | "originSiteCode" | "inDepartmentAt" | "triagedAt">,
+): boolean {
+  if (referral.originSiteCode === undefined || isCommunityReferral(referral)) return false;
+  return startsAcceptedJourneyAtEd(referral.source) || hasArrivedInDepartment(referral);
 }
