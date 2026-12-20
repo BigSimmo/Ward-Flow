@@ -56,10 +56,11 @@ import { isAwaitingAnswer, referralState } from "@/components/ward-management/wa
 import { edById, siteByCode } from "@/components/ward-management/ward-sites";
 import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { LONG_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
-import { referralPersonInEd } from "@/components/ward-management/ward-ed-presence";
+import { isEdOriginJourney, referralPersonInEd } from "@/components/ward-management/ward-ed-presence";
 import {
   ED_ARRIVAL_NOT_RECORDED,
   inEdOver,
+  minutesInEd,
   minutesInEdToDeparture,
   requestMadeAt,
 } from "@/components/ward-management/ward-shared-figures";
@@ -313,7 +314,9 @@ export function buildCensus(state: {
     // Item 2c (D-296): undefined when no ED arrival is recorded; never counted from the raise time.
     // Review 20 Dec 2026: the ED board row's own in-ED time, stopped at the recorded departure, so a
     // person in transit does not read "15 h 48 min in ED" on the board and "1 d 15 h" here.
-    const waited = minutesInEdToDeparture(movement, now);
+    // Community journeys (D-76) and ward transfers never waited in an ED: they keep "waiting".
+    const edOrigin = isEdOriginJourney(movement);
+    const waited = edOrigin ? minutesInEdToDeparture(movement, now) : minutesInEd(movement, now);
     // 1.1 (K1): the one current legal position; no typed end in force once a person records the end.
     const legalPosition = currentLegalPosition(movement);
     const form = legalPosition.form;
@@ -405,7 +408,7 @@ export function buildCensus(state: {
             timeSub: "",
           }
         : // WF-02: a figure counted from the ED arrival always carries the words "in ED".
-          { waitMinutes: waited, timeText: durMinutes(waited), timeSub: "in ED" }),
+          { waitMinutes: waited, timeText: durMinutes(waited), timeSub: edOrigin ? "in ED" : "waiting" }),
       // D-220 item 3: over 24 hours counts the people still waiting in an ED, as the ED board does
       // (`inEdOver`): never a person in transit, or one whose ED departure is recorded.
       longWait: inEdOver(movement, now, LONG_WAIT_MINUTES),

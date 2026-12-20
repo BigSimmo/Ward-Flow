@@ -4,7 +4,7 @@ import { deriveEdScreen } from "@/components/ward-management/ed/ed-screen-deriva
 import { buildCensus, type CensusRow } from "@/components/ward-management/search/patient-census";
 import { patientStateOf } from "@/components/ward-management/search/patient-states";
 import { DEFAULT_DUE_SOON_THRESHOLDS, MINUTES_PER_DAY, type Instant } from "@/components/ward-management/ward-clock";
-import { isWaitingInEd, recordedEdDeparture } from "@/components/ward-management/ward-ed-presence";
+import { isEdOriginJourney, isWaitingInEd, recordedEdDeparture } from "@/components/ward-management/ward-ed-presence";
 import { seedWardFlowState, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { legalFormNowWords } from "@/components/ward-management/ward-legal-form-progression";
 import { classifyLegalStatus } from "@/components/ward-management/ward-legal-status";
@@ -145,6 +145,37 @@ describe("the ED board and Find agree about Royal Perth ED (review 20 Dec 2026)"
     expect(departed).toBeDefined();
     // The clock stopped at the departure: a day later Find prints the same time.
     expect(rowOf(departed!.id).timeText).toBe(screens(state, NOW_ANCHOR).rowOf(departed!.id).timeText);
+  });
+
+  it("never says in ED on a community journey or ward transfer row (D-76)", () => {
+    // The seed has no such journey with an arrival time, so turn a timed RPH ED journey into a
+    // community journey (no ED) and another into a ward transfer, and read Find's rows for both.
+    const timed = state.movements.filter(
+      (movement) =>
+        isEdOriginJourney(movement) &&
+        movement.closure === undefined &&
+        minutesInEdToDeparture(movement, NOW_ANCHOR) !== undefined,
+    );
+    expect(timed.length).toBeGreaterThan(1);
+    const [community, transfer] = timed;
+    const admissionId = state.admissions[0]?.id;
+    expect(admissionId).toBeDefined();
+    const changed: WardFlowState = {
+      ...state,
+      movements: state.movements.map((movement) =>
+        movement.id === community!.id
+          ? { ...movement, originEdId: undefined }
+          : movement.id === transfer!.id
+            ? { ...movement, sourceAdmissionId: admissionId }
+            : movement,
+      ),
+    };
+    const { find } = screens(changed, NOW_ANCHOR);
+    for (const id of [community!.id, transfer!.id]) {
+      const row = find.rows.find((candidate) => candidate.key === id);
+      expect(row).toBeDefined();
+      expect(row!.timeSub).not.toBe("in ED");
+    }
   });
 
   it("reads one legal status: Find says Voluntary only where the board's form cell says None", () => {

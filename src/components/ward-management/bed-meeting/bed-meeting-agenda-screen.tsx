@@ -40,6 +40,7 @@ import { bedMeetingSheet } from "../capacity/bed-meeting-derivations";
 import pageTop from "../page-top-title.module.css";
 import { BedMeetingSheetLauncher } from "../capacity/bed-meeting-sheet";
 import { BedRoundAnswersCard } from "./bed-round-answers-card";
+import { tvSiteScope } from "./tv-derivations";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import { useWardFeatureFlag } from "../shell/ward-feature-flag-store";
 import { setServiceScope, useServiceScope } from "../shell/ward-service-store";
@@ -222,17 +223,20 @@ function BedMeetingAgenda() {
   const referralsHidden = grouped && agendaGroupHidesReferrals(groups);
 
   // The same printed sheet Capacity opens, built only while it is open, for the chosen service.
+  // R-FIGS-19 (Josh, 14 Nov 2026): a site desk's sheet counts its own site's wards only, as its
+  // Capacity sheet does (`tvSiteScope`), so the site's title never sits over statewide bed figures.
+  const sheetSite = tvSiteScope(access, units);
   const buildSheet = () =>
     bedMeetingSheet({
-      units,
+      units: sheetSite?.units ?? units,
       movements,
       bedReleases,
       admissions,
       leaveBeds,
       now,
       thresholds,
-      service,
-      ...(deskSiteCode === undefined ? {} : { scopeName: wholeTitle }),
+      service: sheetSite?.service ?? service,
+      ...(sheetSite ? { scopeName: sheetSite.name } : {}),
       // M103 (Josh, 10 Nov 2026): the printed sheet shows initials and UMRN only.
       nameOf: (movement) => sheetPatientLabel(patientOf(movement)),
       referrals,
