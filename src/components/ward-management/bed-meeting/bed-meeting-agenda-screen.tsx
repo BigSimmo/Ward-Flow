@@ -174,11 +174,19 @@ function BedMeetingAgenda() {
   const thresholds = useDueSoonThresholds();
   // Decision 46 (Josh, 31 Oct 2026): the site bed manager reads its own site's agenda only, so the
   // chair's controls (Action and Done) are the bed coordinator's alone.
-  const chairs = useEffectiveWardAccess().role === "coordinator";
+  const access = useEffectiveWardAccess();
+  const chairs = access.role === "coordinator";
   const bedMeetingTvOn = useWardFeatureFlag("bed-meeting-tv");
   // Diagnosed issues B1 (Josh, 3 Nov 2026): the agenda follows the header's service, and a chip row
   // under the hero changes it in one tap, so the meeting can go service by service.
-  const service = useServiceScope();
+  const chosenService = useServiceScope();
+  // Decision 46: a site bed manager's agenda is its own site's records only, so it never opens on
+  // "Statewide" or narrows to a health service (another service's tab would only hide its own
+  // site's incoming referrals). The one tab names its site.
+  const deskSiteCode = access.scope.kind === "site" ? access.scope.siteCode : undefined;
+  const service = deskSiteCode === undefined ? chosenService : null;
+  const wholeLabel = deskSiteCode ?? "Statewide";
+  const wholeTitle = deskSiteCode === undefined ? "Statewide" : (siteByCode(deskSiteCode)?.name ?? deskSiteCode);
   const [chips, setChips] = useState<ReadonlySet<ListChip>>(new Set());
   const [query, setQuery] = useState("");
   // Page tops (Josh, 9 Nov 2026): Find anyone is a chip in the top; it opens the search under the tabs.
@@ -224,6 +232,7 @@ function BedMeetingAgenda() {
       now,
       thresholds,
       service,
+      ...(deskSiteCode === undefined ? {} : { scopeName: wholeTitle }),
       // M103 (Josh, 10 Nov 2026): the printed sheet shows initials and UMRN only.
       nameOf: (movement) => sheetPatientLabel(patientOf(movement)),
       referrals,
@@ -427,7 +436,7 @@ function BedMeetingAgenda() {
               <SrOnly>Bed meeting running: </SrOnly>
               Meeting{" "}
               <span className={pageTop.soft}>
-                {service ? healthServiceAcronym(service) : "Statewide"} · {run.step + 1} of {MEETING_STEPS.length}
+                {service ? healthServiceAcronym(service) : wholeLabel} · {run.step + 1} of {MEETING_STEPS.length}
               </span>
             </>
           ) : (
@@ -618,7 +627,7 @@ function BedMeetingAgenda() {
         testId="bed-meeting-agenda-filters"
         className={styles.folder}
         more={
-          isPhone ? (
+          isPhone && deskSiteCode === undefined ? (
             <Menu
               label="More"
               align="end"
@@ -663,11 +672,13 @@ function BedMeetingAgenda() {
             value={service ?? "statewide"}
             onChange={(next) => setServiceScope(next === "statewide" ? null : (next as HealthService))}
             items={[
-              { id: "statewide", label: "Statewide" },
+              { id: "statewide", label: wholeLabel },
               // A phone shows three services and More, as Home; a service chosen from More joins the row.
-              ...HEALTH_SERVICES.filter(
-                (candidate, index) => !isPhone || index < PHONE_SERVICE_TABS || candidate === service,
-              ).map((candidate) => ({ id: candidate, label: healthServiceAcronym(candidate) })),
+              ...(deskSiteCode === undefined
+                ? HEALTH_SERVICES.filter(
+                    (candidate, index) => !isPhone || index < PHONE_SERVICE_TABS || candidate === service,
+                  ).map((candidate) => ({ id: candidate, label: healthServiceAcronym(candidate) }))
+                : []),
             ]}
           />
         )}
@@ -879,7 +890,7 @@ function BedMeetingAgenda() {
                       queue,
                       (referral) => patientOf(referral).formalName,
                       now,
-                      `Referrals awaiting decision · ${service ?? "Statewide"} · as at ${formatInstantWithDay(now, now)}`,
+                      `Referrals awaiting decision · ${service ?? wholeTitle} · as at ${formatInstantWithDay(now, now)}`,
                     )
                   }
                 />

@@ -1124,7 +1124,11 @@ export function PatientNowScreen({
     ...tab,
     label: tab.key === "documents" ? "Docs" : tab.label,
   }));
+  // The Withdraw referral row opens the destination sheet, whose Withdraw is the coordinator's
+  // (`REFER_TO_UNITS`, F-108). A desk that cannot withdraw, such as a site bed manager reading an
+  // incoming referral, is not told it can: its row reads "Review and corrections".
   const canWithdraw =
+    gate("REFER_TO_UNITS").allowed &&
     liveMovement !== undefined &&
     !liveMovement.closure &&
     ["placement_requested", "destination_review"].includes(liveMovement.stage) &&
