@@ -26,7 +26,14 @@ function policyFiles(): string[] {
 /** Repository paths a policy file names: Markdown link targets (relative to the file) and backtick paths. */
 function namedPaths(file: string, text: string): string[] {
   const out = new Set<string>();
-  const prose = text.replace(/```[\s\S]*?```/gu, "");
+  let prose = text.replace(/```[\s\S]*?```/gu, "");
+  if (file === join(root, "AGENTS.md")) {
+    // The generated pointer names AGENT-CONTRACT.md in ai-rules, outside this checkout.
+    prose = prose.replace(
+      /<!-- BEGIN:shared-cloud-working-rules -->[\s\S]*?<!-- END:shared-cloud-working-rules -->/u,
+      (pointer) => pointer.replace("`AGENT-CONTRACT.md`", "AGENT-CONTRACT.md"),
+    );
+  }
   for (const match of prose.matchAll(/\]\(([^)\s]+)\)/gu)) {
     const target = match[1].split("#")[0];
     if (!target || /^[a-z][a-z0-9+.-]*:/iu.test(target)) continue;
@@ -57,6 +64,20 @@ describe("policy files exist (D-121 item 5)", () => {
     expect(namedPaths(file, "`CLAUDE.md`, `GEMINI.md#top` and Josh's `global-rules.md`")).toEqual([
       "CLAUDE.md",
       "GEMINI.md",
+    ]);
+  });
+
+  it("treats the agent contract as external only in the generated shared rules pointer", () => {
+    const file = join(root, "AGENTS.md");
+    const pointer = [
+      "<!-- BEGIN:shared-cloud-working-rules -->",
+      "The `ai-rules` repository contains `AGENT-CONTRACT.md`. Read `docs/agents/shared-context-and-memory.md`.",
+      "<!-- END:shared-cloud-working-rules -->",
+    ].join("\n");
+    expect(namedPaths(file, pointer)).toEqual(["docs/agents/shared-context-and-memory.md"]);
+    expect(namedPaths(file, `${pointer}\nRead \`AGENT-CONTRACT.md\`.`)).toEqual([
+      "docs/agents/shared-context-and-memory.md",
+      "AGENT-CONTRACT.md",
     ]);
   });
 
