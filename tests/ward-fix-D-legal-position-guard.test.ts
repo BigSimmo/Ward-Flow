@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -158,6 +158,10 @@ function walk(dir: string): string[] {
   });
 }
 
+function sourceFiles(): string[] {
+  return walk(SRC_DIR).map((file) => relative(SRC_DIR, file).split(sep).join("/"));
+}
+
 describe("one current legal position: source", () => {
   it("still finds every listed screen, so a rename cannot empty this guard", () => {
     const missing = ROUTED_SCREENS.filter((file) => !existsSync(join(WARD_DIR, file)));
@@ -179,7 +183,7 @@ describe("one current legal position: source", () => {
   });
 
   it("no file in src reads the stored form directly outside the named allow-list (audit H4)", () => {
-    const files = walk(SRC_DIR).map((file) => file.slice(SRC_DIR.length + 1));
+    const files = sourceFiles();
     expect(files.length).toBeGreaterThan(400);
     const offenders = files
       .filter((file) => !(file in DIRECT_READ_ALLOWED) && !file.startsWith(MOCKUP_DIR))
@@ -195,8 +199,7 @@ describe("one current legal position: source", () => {
 
   it("keeps the mock-up copies off live screens, so their direct reads never reach a desk (audit H4)", () => {
     const importsMockup = /from\s+["'][^"']*ward-redesign\//u;
-    const offenders = walk(SRC_DIR)
-      .map((file) => file.slice(SRC_DIR.length + 1))
+    const offenders = sourceFiles()
       .filter((file) => !file.startsWith(MOCKUP_DIR) && !file.startsWith("app/mockups/"))
       .filter((file) =>
         codeLines(readFileSync(join(SRC_DIR, file), "utf8")).some(({ code }) => importsMockup.test(code)),
