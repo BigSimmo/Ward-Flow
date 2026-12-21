@@ -26,7 +26,7 @@ function leaving(admission: { id: string; unitId: string }) {
 }
 
 // A stay the seed lets leave today, with an agreed return journey open for it.
-function stayWithOpenReturn() {
+function stayWithOpenReturn(mode: "road" | "flight" = "road") {
   const seeded = seedWardFlowState();
   const stay = seeded.admissions.find(
     (admission) =>
@@ -42,7 +42,7 @@ function stayWithOpenReturn() {
     admissionId: stay.id,
     homeHospital: "RPH",
     receivingWardAgreed: true,
-    mode: "road",
+    mode,
     provider: "Ambulance service",
     cadNumber: "SYN-CAD-AUDIT-0005",
     transportLegalStatus: "voluntary",
@@ -55,8 +55,8 @@ function stayWithOpenReturn() {
 }
 
 describe("audit S-5: leaving while a return journey is open", () => {
-  it("refuses Has left while the return is open", () => {
-    const { state, stay } = stayWithOpenReturn();
+  it.each(["road", "flight"] as const)("refuses Has left while the %s return is open", (mode) => {
+    const { state, stay } = stayWithOpenReturn(mode);
     const refused = apply(state, leaving(stay));
     expect(refused.rejections.at(-1)?.reason).toBe(REFUSAL);
     expect(refused.admissions.find((admission) => admission.id === stay.id)?.state).toBe("occupied");
