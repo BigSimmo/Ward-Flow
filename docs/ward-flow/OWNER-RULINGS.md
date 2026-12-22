@@ -9,7 +9,7 @@ Scanned `docs/ward-flow/decisions.md`, `docs/ward-flow/owner-*.md` and `docs/his
 One file matches `*owner*` but not `owner-*` and is deliberately excluded: `how-to-write-to-the-owner.md`
 — it is instructions for writing TO the owner, not a record of what he ruled.
 
-**972 rulings/items extracted, across 43 of 44 files.**
+**973 rulings/items extracted, across 43 of 44 files.**
 **0 file(s) UNPARSED** — no recognised ruling structure found; listed, not dropped. See below.
 **1 file(s) recorded as holding no ruling of their own**, each with its reason. See below.
 
@@ -32,7 +32,7 @@ line, in the order discovered — confirm which instance you mean before citing 
 
 ---
 
-## ID index — 722 distinct IDs
+## ID index — 723 distinct IDs
 
 So an ID like `D-9` or `O-17.1` can be looked up directly, without knowing which file it lives in.
 Bare numbered rulings (files that number "1., 2., 3. …" with no owner-issued letter code) are
@@ -581,6 +581,7 @@ safe global key across 30 files.
 | `D-490` | `decisions.md`:4283 | D-490. Unsure new-record items answered and journey stamps refreshed (19 December 2026) |
 | `D-491` | `decisions.md`:4298 | D-491. "Yes to all recommendations" on the unsure items (19 December 2026) |
 | `D-492` | `decisions.md`:4316 | D-492. "Yes, keep out-of-area words" on the 24-hour interim plan (19 December 2026) |
+| `D-493` | `decisions.md`:4328 | D-493. Leave-return warnings and Form times labels signed off (22 December 2026) |
 | `D9-1` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:62 | D9-1 — The wait becomes prominent, and its ceiling is removed; it never outranks urgency (SESSION) |
 | `D9-2` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:102 | D9-2 — Declaring escalation records it and marks the screens, and changes nothing else (SESSION, and partly blocked) |
 | `D9-3` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:126 | D9-3 — The retrospective is one person's journey replayed, plus the ward prediction track record last (SESSION) |
@@ -889,7 +890,7 @@ safe global key across 30 files.
 
 **Title:** Ward Flow — decision log
 
-410 item(s):
+411 item(s):
 
 - `D-1` — line 439, heading: "D-1. Ward Flow is local only, with no linked repository (Replaced by D-27)"
 - `D-2` — line 443, heading: "D-2. Railway is disconnected"
@@ -1301,6 +1302,7 @@ safe global key across 30 files.
 - `D-490` — line 4283, heading: "D-490. Unsure new-record items answered and journey stamps refreshed (19 December 2026)"
 - `D-491` — line 4298, heading: "D-491. "Yes to all recommendations" on the unsure items (19 December 2026)"
 - `D-492` — line 4316, heading: "D-492. "Yes, keep out-of-area words" on the 24-hour interim plan (19 December 2026)"
+- `D-493` — line 4328, heading: "D-493. Leave-return warnings and Form times labels signed off (22 December 2026)"
 
 ### `../history/archive/dated-notes/ward-management-decisions.md` (2026-08-18 – 2026-10-24 (mixed, see file))
 
@@ -2272,7 +2274,7 @@ Tags come from `docs/ward-flow/owner-ruling-screens.json`. A ruling may sit unde
 
 - `D-443` — `decisions.md`:4111: "D-443. Eight held audit items: owner says yes to every recommendation (14 December 2026)"
 
-### untagged — 33
+### untagged — 34
 
 Rulings from D-390 on that have no screen tag yet (process rulings and ones that fit no single screen belong here). Add a line to the JSON file to move one.
 
@@ -2309,6 +2311,7 @@ Rulings from D-390 on that have no screen tag yet (process rulings and ones that
 - `D-490` — `decisions.md`:4283: "D-490. Unsure new-record items answered and journey stamps refreshed (19 December 2026)"
 - `D-491` — `decisions.md`:4298: "D-491. "Yes to all recommendations" on the unsure items (19 December 2026)"
 - `D-492` — `decisions.md`:4316: "D-492. "Yes, keep out-of-area words" on the 24-hour interim plan (19 December 2026)"
+- `D-493` — `decisions.md`:4328: "D-493. Leave-return warnings and Form times labels signed off (22 December 2026)"
 
 ---
 
