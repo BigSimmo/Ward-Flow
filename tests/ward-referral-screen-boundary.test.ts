@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, relative, resolve } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { collectWardModuleGraph } from "./helpers/ward-module-graph";
 
 /**
@@ -505,6 +505,14 @@ function contextBindingsOf(source: string): string[][] {
 const shortPath = (file: string) => relative(process.cwd(), file).replace(/\\/g, "/");
 
 describe("FD-23 at the screen boundary", () => {
+  // The one walk of the ward and shared graphs parses about a thousand files. Under a full unit
+  // shard on CI it took the first test that needed it past the 30 s test limit (PR #1851, 20 Dec
+  // 2026), though it runs in about 4 s alone. Walk it here, with its own budget, so every test
+  // below still checks the same cached set and none is timed on the walk.
+  beforeAll(() => {
+    wardOnlyModules();
+  }, 180_000);
+
   it("guards a ward-facing list that is exactly the single-ward and single-community-team surfaces", () => {
     // NON-VACUITY, and the first thing to fail if this guard is ever emptied. An import-graph
     // check over an empty entry list passes forever and reads as coverage — which is the failure

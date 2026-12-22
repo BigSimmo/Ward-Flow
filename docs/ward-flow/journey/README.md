@@ -74,6 +74,8 @@ transition or record effects and evidence; event names alone are insufficient. R
 are an explicit local command. Provider state, backup/restore and physical-device acceptance remain
 separate checks. The guide below is retained historical evidence rather than current instructions.
 
+Source digests re-reviewed for the BedChart review fixes (PR #1851, 20 December 2026). Baseline was `origin/main` at `88a2b90`; the old digest of each stale citation was first checked equal to the baseline file. `patients/patient-now-screen.tsx` only gained a `REFER_TO_UNITS` gate on the Withdraw referral row (lines 1127 to 1131), so its citations at 583 to 964 and line 1 did not move and the citation at 1642 moved to 1646 with its line unchanged. `ward-bed-hold.ts` only gained `pullLapsedBeforeBooking` after line 163; its citation at 157 did not move. No cited dispatch, payload, role or guard changed.
+
 Source digests re-reviewed for the held leave fix (PR #1852, 20 December 2026). Baseline was `origin/main` at `88a2b90`; the old digest was first checked equal to the baseline file. `ward-model-leave.ts` only gained `leaveReturnPassed` and `onOrderLeaveReturnPassed` after line 96; its one citation (line 1, the machine's model source) did not move and no cited state or guard changed.
 
 Source digests re-reviewed for the merge of `origin/main` (PR #1847, say-once and look fixes) into PR #1849 (D-490, 19 December 2026). 72 stale citations; the old digest of each was first checked equal to the PR #1849 head or the `origin/main` file, then every cited line was mapped through a line diff to the merged file. No citation sat on a changed line, so only line numbers and digests moved; each side's own behaviour changes were reviewed in its own PR and both are kept.

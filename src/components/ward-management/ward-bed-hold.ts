@@ -162,6 +162,32 @@ export function transportBookingNeedsHoldConfirmation(
 }
 
 /**
+ * Live ED desk review (20 Dec 2026): a pulled bed whose pull time limit has passed with no transport
+ * booked. The ED board used to keep offering "Record booking" as the row's next step and raised only
+ * an amber "Transport not booked" line, so a pull 20 hours past its limit read as routine. The row now
+ * says the pull has expired and who can act on it: only the receiving ward and the coordinator may
+ * extend or release a pull (`EVENT_ROLES`). Booking stays in the row menu behind the "bed still held"
+ * tick (D-355), and nothing releases the bed on its own (D-336).
+ */
+export function pullLapsedBeforeBooking(
+  movement: Pick<Movement, "stage" | "pullExpiresAt" | "transport" | "closure" | "edOutcome">,
+  now: Instant,
+): boolean {
+  // A withdrawn journey or one with an ED outcome keeps its "pulled" stage and limit on the board,
+  // but its bed is no longer held for this person, so it is never "Pull expired".
+  return (
+    movement.stage === "pulled" &&
+    movement.transport === undefined &&
+    movement.closure === undefined &&
+    movement.edOutcome === undefined &&
+    bedHoldLapsed(movement.pullExpiresAt, now)
+  );
+}
+
+/** The sending desk's next step for `pullLapsedBeforeBooking`: it cannot extend or release itself. */
+export const PULL_EXPIRED_SENDER_STEP = "Ask the ward or coordinator to extend or release the pull";
+
+/**
  * RC 2.5 (F-35, 13 Nov 2026): a pull time limit's length, "4h" or "4h 30m", the one way Ward, ED
  * and the coordinator queue say it. Ward used `durMinutes` and ED a hand check on whole hours, so
  * the same setting could read two ways. The look is unchanged ("5h" vs "5h 00m" is the design

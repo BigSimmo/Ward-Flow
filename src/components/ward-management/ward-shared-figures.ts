@@ -26,7 +26,7 @@ import {
   type AcceptedAwaitingPull,
 } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { isOpen } from "@/components/ward-management/ward-derivations";
-import { isEdOriginJourney, isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
+import { isEdOriginJourney, isWaitingInEd, recordedEdDeparture } from "@/components/ward-management/ward-ed-presence";
 import { HEALTH_SERVICES, type HealthService, type Movement } from "@/components/ward-management/ward-model";
 import {
   OVERDUE_AFTER_ANY_TIER_MINUTES,
@@ -141,6 +141,20 @@ export function minutesInEdUntil(
 ): number | undefined {
   const start = edWaitStart(movement);
   return start === undefined ? undefined : Math.max(0, end - start);
+}
+
+/**
+ * Review 20 Dec 2026 (ED desk, demo and live): ONE in-ED time for a person on a journey, the one the
+ * ED board's row prints. It counts from the recorded ED arrival and stops at the recorded departure
+ * (collected, moving or left), so a person in transit never keeps counting up as "in ED" on Find
+ * after the board has stopped. Undefined when no ED arrival time is recorded (item 2c, D-296).
+ */
+export function minutesInEdToDeparture(
+  movement: Pick<Movement, "openedAt" | "edArrivalNotRecorded" | "leftDepartmentAt" | "transport"> &
+    Partial<Pick<Movement, "stageChanges">>,
+  now: Instant,
+): number | undefined {
+  return minutesInEdUntil(movement, Math.min(now, recordedEdDeparture(movement) ?? now));
 }
 
 /**
