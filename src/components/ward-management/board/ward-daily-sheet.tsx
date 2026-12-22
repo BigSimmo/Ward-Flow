@@ -55,7 +55,8 @@ import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard
  * a sheet that re-counted anything would be a second answer to a number a clinician is holding
  * next to the screen, and the two would disagree the first time either was corrected. The only
  * thing computed here is which of the already-built rows falls into which of D19's four groups —
- * a partition, never an arithmetic.
+ * a partition, never an arithmetic. One exception (D-493): the "Not back from leave" line is worked
+ * out from the typed return times by the same rule Tools > Due back reads.
  *
  * **What it does NOT contain, and why.** D10's editable half — dates typed in a column, shorthand
  * like `+7`, the one "nothing has changed" button — is absent. That half of the daily sheet writes

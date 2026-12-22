@@ -4324,3 +4324,14 @@ The next free number is D-491.
 - **Boundary:** no fifth prompt. Steps 1, 2 and 4 and all hours are unchanged. The app suggests no owner, ranks nothing and pre-ticks nothing (D-71). Synthetic data only. The change touches the journey-reviewed command schema; stamps are refreshed under D-490.
 
 The next free number is D-493.
+
+## D-493. Leave-return warnings and Form times labels signed off (22 December 2026)
+
+- **Date:** 22 December 2026, 5:09 pm AWST (09:09 UTC), decision card "Sign off #1852's leave warnings and Form times labels?", answer "Sign off all four". **Decided by:** Josh.
+- **Decision:** the held fix in PR #1852 is approved, and its `hold` label comes off.
+  1. "Not back from leave": red on an order, amber when voluntary, with a new row in the ward's Act now.
+  2. A "Not back from leave" line on the shift brief, the sheet's first worked-out line.
+  3. The task row no longer fires at the exact typed return minute, matching Tools > Due back.
+  4. Form times boxes read "End date on form" and "End time on form".
+- **Why:** people past a typed return time showed as overdue only in Tools > Due back, and the old Form times labels led a reviewer to type the signing time.
+- **Boundary:** typed times only. No Mental Health Act time is worked out (D-70, D-93) and no queue is re-sorted (D-71).
