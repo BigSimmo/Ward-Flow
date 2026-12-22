@@ -3,7 +3,8 @@ name: Ward Flow daily release
 # Railway deploys the live site from the `live` branch, not from `main`. Once a day, before day shift,
 # this prepares a draft record, moves `live` to the newest main commit that passed CI, then publishes
 # "what changed" release note, so the live site changes once a day instead of on every merge. A manual
-# run is the "release now" button for an urgent fix. It only fast-forwards `live`: it never rewrites
+# run is the "release now" button for an urgent fix. A scheduled run that GitHub starts outside
+# 5:30-7:30 am Perth stops without moving live (A25-11). It only fast-forwards `live`: it never rewrites
 # history, and the release job checks out nothing and runs no repository code (the check-live job
 # below reads health checks only, after live has moved). Rolling back follows the one route in
 # docs/ward-flow/OPERATIONS-RUNBOOK.md ("Rolling back the app"): first set the repository variable
@@ -72,6 +73,16 @@ jobs:
           }
           trap keep_reason EXIT
           [ "$REPOSITORY" = "BigSimmo/Ward-Flow" ] || { echo "Unexpected release repository" >&2; exit 1; }
+          # A25-11: GitHub can start the 6 am schedule hours late. A scheduled run that starts outside
+          # 5:30-7:30 am Perth stops here, so live does not change under staff during the day. A manual
+          # "release now" is not limited. The notify job below tells the owner.
+          if [ "${EVENT_NAME:-}" = schedule ]; then
+            perth="$(TZ=Australia/Perth date +%H%M)"
+            if [ "$((10#$perth))" -lt 530 ] || [ "$((10#$perth))" -gt 730 ]; then
+              echo "Scheduled release stopped: it started at ${perth:0:2}:${perth:2} Perth, outside 5:30-7:30 am. Live was not moved. To release today, run this workflow by hand (release now)." >&2
+              exit 1
+            fi
+          fi
           # Audit L3-3 (Josh's yes, 1 Dec 2026): reject dispatches of this workflow from non-main refs.
           [ "${GITHUB_REF:-}" = "refs/heads/main" ] || { echo "Releases run only from main (this run is on ${GITHUB_REF:-unknown})." >&2; exit 1; }
 

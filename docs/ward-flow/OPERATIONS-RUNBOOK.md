@@ -141,7 +141,8 @@ Weekly, or before a demonstration. All read-only.
   `ward-flow-backend` and `ward-flow-shared` on 19 October 2026. Current settings were not
   re-read for this page.
 - The release refuses to move `live` while a `backend-down` uptime issue is open. A 6 am run that
-  does not finish opens (or comments on) one `release-blocked` issue for the owner.
+  does not finish opens (or comments on) one `release-blocked` issue for the owner. A scheduled run
+  that GitHub starts outside 5:30-7:30 am Perth stops the same way; "release now" still works.
 - After `live` moves, the release's check-live job reads each service's public health check until
   all three report the released commit as their build, and raises the same `release-blocked` issue
   if one never does (item 12, 30 November 2026 rulings). It reads health checks only.

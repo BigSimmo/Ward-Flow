@@ -521,10 +521,12 @@ describe("M80: every scheduled job is safe late, doubled or overlapping", () => 
     expect(byHand.outputs.ready).toBe("false");
   });
 
-  it("daily release: a late run reads the clock only to name the release, never to decide it", () => {
+  // A25-11: one deliberate exception, the 5:30-7:30 am window on the scheduled run.
+  it("daily release: the clock decides only the scheduled window; otherwise it only names things", () => {
     const release = read("daily-release.yml");
     const dates = release.match(/^.*\bdate\b.*$/gmu) ?? [];
     expect(dates.filter((line) => !line.trim().startsWith("#"))).toEqual([
+      '            perth="$(TZ=Australia/Perth date +%H%M)"',
       '            stamp="$(TZ=Australia/Perth date +%Y-%m-%d-%H%M)"',
       // The notice for a 6 am run that did not release names its day; that job decides nothing.
       '          day="$(TZ=Australia/Perth date +%Y-%m-%d)"',
