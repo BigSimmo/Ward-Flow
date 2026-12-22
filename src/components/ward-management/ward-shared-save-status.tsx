@@ -16,6 +16,7 @@ import type { WardSharedConnection } from "./ward-shared-access";
 import { useWardSharedSave } from "./shell/ward-shared-save-context";
 import { saveProblem } from "./ward-save-failure";
 import { useOnlineStatus } from "./use-online-status";
+import { SLOW_SAVE_NOTE_MS } from "./ward-operational-defaults";
 import styles from "./ward-shared-save-status.module.css";
 
 /** Offline with saves waiting on this page (Tier 1 item 1). "Held" is only for a leave bed (D-85). */
@@ -31,7 +32,7 @@ const RELOAD_WARNING = "Not confirmed yet. Do not reload: reloading now would lo
  * save. A save in flight shows a calm "Saving…" first; the warning comes after this long, when the
  * browser is offline, or once the save has failed.
  */
-const SAVE_WARNING_AFTER_MS = 8_000;
+const SAVE_WARNING_AFTER_MS = SLOW_SAVE_NOTE_MS;
 
 /**
  * True once a save has been in flight for `SAVE_WARNING_AFTER_MS`, or at once while offline. A save

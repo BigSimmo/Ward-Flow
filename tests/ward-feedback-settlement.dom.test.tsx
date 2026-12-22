@@ -11,6 +11,7 @@ import type { WardCommandDispatch, WardCommandOutcome } from "@/components/ward-
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { SLOW_SAVE_NOTE_MS } from "@/components/ward-management/ward-operational-defaults";
 import { patientHref } from "@/components/ward-management/shell/ward-facade";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { isOpen } from "@/components/ward-management/ward-derivations";
@@ -112,7 +113,7 @@ describe("patient registration command settlement", () => {
       fill();
       fireEvent.click(screen.getByTestId("ward-add-patient-submit"));
       expect(screen.getByTestId("ward-add-patient-submit").textContent).toContain("Adding patient...");
-      act(() => vi.advanceTimersByTime(4999));
+      act(() => vi.advanceTimersByTime(SLOW_SAVE_NOTE_MS - 1));
       expect(screen.queryByTestId("ward-add-patient-slow-save")).toBeNull();
       act(() => vi.advanceTimersByTime(1));
       expect(screen.getByTestId("ward-add-patient-slow-save").getAttribute("role")).toBe("status");

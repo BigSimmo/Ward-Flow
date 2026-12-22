@@ -1,0 +1,1 @@
+22 December 2026 (PR #1852, not back from leave): `/bedchart/ward/rph-adult-secure` limit and ceiling 686.0 → 687.0, approved by Josh (D-494). Measured 686.1 KB against 685.7 KB on main. The growth is the rows and words for people past their typed leave return time (D-493); small trims did not close the gap.

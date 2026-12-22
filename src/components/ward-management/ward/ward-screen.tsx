@@ -64,7 +64,7 @@ import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { HIGH_ACUITY_STAFFING_REFUSAL, OVERRIDE_REASON_REQUIRED } from "@/components/ward-management/ward-flow-reducer";
 import { type DeclineReason, EXTRA_TRAVEL_HOLD_MINUTES, type Rejection } from "@/components/ward-management/ward-model";
 import { WARD_OFFLINE_SAVED_NOTE } from "@/components/ward-management/ward-offline-copy";
-import { BED_PULL_UNDO_TOAST_MS, UNDO_TOAST_MS } from "@/components/ward-management/ward-operational-defaults";
+import { BED_PULL_UNDO_TOAST_MS, UNDO_WINDOW_TOAST_MS } from "@/components/ward-management/ward-operational-defaults";
 import { undoWindowUntil, untilToastTitle } from "@/components/ward-management/ward-undo-until";
 import {
   bedPullUndoFields,
@@ -627,7 +627,9 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
           : undefined);
       toast.push(
         undoableToast(check.success, undoLimit, {
-          durationMs: UNDO_TOAST_MS,
+          // D-192 (3): the whole 5-minute Undo window, named as one clock time, as a bed pull's is.
+          until: undoWindowUntil(nowRef.current),
+          durationMs: UNDO_WINDOW_TOAST_MS,
           onUndo: () => {
             if (wardUndoBlocked(check.outcome, warnToast)) return false;
             return runBoardCommand(
@@ -932,7 +934,9 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
         (check.outcome && recordSeq === undefined ? "No Undo record is available for this step." : undefined);
       toast.push(
         undoableToast(stepToastTitle("Accepted in principle", who), undoLimit, {
-          durationMs: UNDO_TOAST_MS,
+          // D-192 (3): the whole 5-minute Undo window, named as one clock time.
+          until: undoWindowUntil(nowRef.current),
+          durationMs: UNDO_WINDOW_TOAST_MS,
           onUndo: () => {
             if (wardUndoBlocked(check.outcome, warnToast)) return false;
             return runBoardCommand(

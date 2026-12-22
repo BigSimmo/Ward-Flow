@@ -87,14 +87,15 @@ describe("Midland community team on a phone (approved design)", () => {
     expect(screen.queryByTestId("ward-community-phone-hero")).not.toBeInTheDocument();
   });
 
-  it("offers Refer from team in the top on every section and says unconnected actions are not wired", () => {
+  it("offers Refer from team in the top on every section and shows no unconnected actions", () => {
     renderTeam();
     expect(screen.getByRole("button", { name: "Refer from team" })).toBeInTheDocument();
     openMoreSection(/^Referrals/u);
     expect(screen.getByRole("button", { name: "Refer from team" })).toBeInTheDocument();
     openMoreSection(/^Clinicians/u);
-    fireEvent.click(screen.getAllByRole("button", { name: /^Call/u })[0]!);
-    expect(screen.getByText("Not wired in this prototype.")).toBeInTheDocument();
+    // D-192 (5): calling is not built here, so no Call button shows (friction audit, 22 Dec 2026).
+    expect(screen.queryByRole("button", { name: /^Call/u })).toBeNull();
+    expect(screen.queryByText("Not wired in this prototype.")).toBeNull();
   });
 
   it("opens Switch team from the bar's place line, not the hero", () => {

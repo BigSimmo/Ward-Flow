@@ -434,6 +434,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-491](#d-491-yes-to-all-recommendations-on-the-unsure-items-19-december-2026)                                                                                                | "Yes to all recommendations" on the unsure items                                                                           | Active                                           |
 | [D-492](#d-492-yes-keep-out-of-area-words-on-the-24-hour-interim-plan-19-december-2026)                                                                                        | "Yes, keep out-of-area words" on the 24-hour interim plan                                                                  | Active                                           |
 | [D-493](#d-493-leave-return-warnings-and-form-times-labels-signed-off-22-december-2026)                                                                                        | Leave-return warnings and Form times labels signed off                                                                     | Active                                           |
+| [D-494](#d-494-ward-screen-size-ceiling-raised-to-687-kb-22-december-2026)                                                                                                     | Ward screen size ceiling raised to 687 KB                                                                                  | Active                                           |
 
 ---
 
@@ -4336,3 +4337,10 @@ The next free number is D-493.
   4. Form times boxes read "End date on form" and "End time on form".
 - **Why:** people past a typed return time showed as overdue only in Tools > Due back, and the old Form times labels led a reviewer to type the signing time.
 - **Boundary:** typed times only. No Mental Health Act time is worked out (D-70, D-93) and no queue is re-sorted (D-71).
+
+## D-494. Ward screen size ceiling raised to 687 KB (22 December 2026)
+
+- **Date:** 22 December 2026, 8:19 pm AWST (12:19 UTC), decision card "Raise the ward screen's size ceiling from 686 to 687 KB for #1852?", answer "Raise to 687 KB". **Decided by:** Josh.
+- **Decision:** `/bedchart/ward/rph-adult-secure` goes from 686 to 687 KB in `script-budget.json` and `script-budget-ceiling.json`.
+- **Why:** PR #1852 measured 686.1 KB (main 685.7 KB). The growth is the warnings signed off in D-493, and small trims did not close the gap.
+- **Boundary:** this screen only.
