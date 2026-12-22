@@ -1,8 +1,8 @@
 # Ward Flow database: the one source of truth
 
-<!-- last-checked: 2026-12-04 -->
+<!-- last-checked: 2026-12-22 -->
 
-_Reviewed 4 December 2026 against the migration registry and the D-324 hosted migration receipt. Documentation owns this page._
+_Reviewed 22 December 2026 against main 3835287, the migration registry and the D-324 hosted migration receipt. Documentation owns this page._
 
 **Current database and sign-in: Supabase** (decision [D-55](decisions.md), 15 October 2026).
 

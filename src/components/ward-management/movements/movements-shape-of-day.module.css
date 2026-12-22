@@ -150,8 +150,19 @@
     box-shadow 120ms ease;
 }
 
-/* Strong cells carry light text so the number stays readable. */
-.cell[data-strong="true"] {
+/* Strong cells keep dark ink in the day theme: white on the light-blue ramp measured 2.2 to 2.8:1
+   (axe, nightly tablet WebKit, 19 to 21 Dec 2026), while dark ink reads 6.3:1 or better. In the
+   night theme they carry white text, and the ramp's top step stops at 50% so white stays at
+   4.5:1 or better on it. */
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .cell[data-strong="true"] {
+    background: color-mix(in srgb, var(--wf-accent) calc(8% + var(--heat, 0) * 42%), var(--wf-surface));
+    color: var(--wf-on-accent);
+  }
+}
+
+:global(:root[data-theme="dark"]) .cell[data-strong="true"] {
+  background: color-mix(in srgb, var(--wf-accent) calc(8% + var(--heat, 0) * 42%), var(--wf-surface));
   color: var(--wf-on-accent);
 }
 
