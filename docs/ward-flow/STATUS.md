@@ -1,15 +1,51 @@
 # Ward Flow — status
 
-<!-- last-checked: 2026-12-04 -->
+<!-- last-checked: 2026-12-22 -->
 
 **The one page for where Ward Flow stands now.** Audience: Josh, staff testers and every builder.
-Owner: Documentation. Checked on 4 December 2026 against `main` at `2efe431cd` (#1776). Work items live in the [backlog](backlog.md). Older status is in
+Owner: Documentation. Checked on 22 December 2026 against `main` at `3835287e` (#1854). Work items live in the [backlog](backlog.md). Older status is in
 [the status history](../history/status-to-2026-11-03.md).
 
 Synthetic data only. Do not enter real patient information. Ward Flow is not approved for clinical
 deployment.
 
 ## Now
+
+### Live and main on 22 December 2026
+
+- The hosted release is **168d539e** (#1853), moved by the 6 am Perth run on 21 December. That run's
+  service check confirmed every Railway service reports it.
+- `main` is two merges ahead (#1854 and #1855, checks and rules only). Its CI has failed since #1855,
+  because `AGENTS.md` names `AGENT-CONTRACT.md`, which is not in this repository. The fix is
+  [#1856](https://github.com/BigSimmo/Ward-Flow/pull/1856). Until it merges, the daily release keeps
+  live where it is.
+- Nightly browsers failed from 19 December: 28 picture baselines went stale after the BedChart
+  screen PRs, and the Movements heat map's strong cells had white text at 2.8:1 on tablet WebKit.
+  Both are fixed in the PR that re-checked this page.
+
+### Merged 5 to 21 December 2026
+
+About 75 pull requests merged, #1777 to #1855. In themes:
+
+- **BedChart review lists:** ticked changes 1 to 69 (D-450 to D-452, #1846), say-once and look fixes
+  74 to 110 (D-470 to D-472, #1847), friction fixes 141 to 200 with "Check in" and "Record collected"
+  (D-480 to D-483, #1848), new records 111 to 126 (D-490 to D-492, #1849), and the follow-up fixes
+  for the site desk agenda, expired pulls, ED board and Find (#1851).
+- **Audits built:** the master plan's leftovers and audit gaps (D-357 to D-360, #1787, #1792), the
+  never-ruled rows and their mock-ups (D-373, D-375, #1793, #1796), the last approved audit mock-ups
+  and small fixes (D-392, D-394, #1801, #1802), the 13 December full audit (D-436 to D-441, #1827,
+  #1828, #1830), the per-role audit and four held behaviours (D-446, #1832) and the PR audit fixes
+  (D-447, D-448, #1834 to #1838).
+- **Screens:** the Ready to move rename and twelve screen changes (D-352, #1785), escort type
+  everywhere (D-353, #1786), design rounds (D-359, #1794), the look restored on 12 screens (D-361,
+  #1797), Settings (D-386, #1798), the Help landing and audit fixes (D-397, D-398, #1806, #1807),
+  phone button rows (D-401, #1812), Back closes a sheet first (D-425, #1813), Undo on seven more
+  steps (D-420, D-421, #1814), care items 7 and 8 (D-410, D-411, #1815) and a form for ward patients
+  (D-430 to D-432, #1816). The triage form no longer suggests clinical answers (D-351, #1784).
+- **Rules and CI:** agents use Ward Flow's own providers and merge their own PRs (D-433, D-434,
+  #1822, #1823), eight unit shards (D-358, #1788), Next 16.5 and Playwright 1.65.2 (#1790), phone
+  budget ceilings and a PR size check (#1836), release guards (#1779, #1799) and the phone release
+  gate (#1853).
 
 ### Merged through 4 December 2026
 
@@ -124,6 +160,13 @@ To list every merge since a date or revision:
   documentation (D-107).
 
 ### Waiting on Josh
+
+Added on 22 December 2026:
+
+- The four questions in the held clinical PR [#1852](https://github.com/BigSimmo/Ward-Flow/pull/1852)
+  (a "Not back from leave" flag, a shift brief line, the exact-minute rule and the Form times labels).
+- The seven setting changes from the 16 December PR audit (D-447). The list is not recorded in this
+  repository; one is turning on "Require review from Code Owners" (D-447 item 5).
 
 Re-checked on 10 November. D-108 settled the legal times and ED next-step questions, so they are
 gone. The 16 November date for the sign-in test was dropped (Q390). Two asks are done and removed

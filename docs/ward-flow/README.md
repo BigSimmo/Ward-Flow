@@ -1,6 +1,6 @@
 # Ward Flow — start here
 
-<!-- last-checked: 2026-12-04 -->
+<!-- last-checked: 2026-12-22 -->
 
 **This is the product and design overview.** Use the [documentation portal](../README.md) to find the
 page for your task; [`AGENTS.md`](../../AGENTS.md) remains the repository instruction root.

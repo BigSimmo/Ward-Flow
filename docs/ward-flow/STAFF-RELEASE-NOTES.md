@@ -1,6 +1,6 @@
 # BedChart: what's new for staff
 
-<!-- last-checked: 2026-12-04 -->
+<!-- last-checked: 2026-12-22 -->
 
 Plain-English notes on what changed on screen, for the clinicians and staff testing BedChart.
 Newest first. The [desk guides](desk-guides/README.md) show each desk's steps in full.
@@ -12,6 +12,17 @@ _BedChart is a prototype on synthetic data. Not for real patients._
 - When sending a full referral, select the known risks or choose **No known risks**.
 - After downtime, staff can enter when an arrival actually happened from the board, movement drawer or patient page. The ward bed drawer also accepts the original discharge time.
 - On a phone, the downtime pack lists each bed and its recorded legal status. An empty legal status is labelled **Legal status not recorded**.
+- Bed moves show the patient's record number. A row stays with the person you pressed if the list reorders.
+- Transport officers get a phone alert when one of their booked jobs is cancelled.
+- On the bed meeting TV, **Brief** labels stay readable on narrower screens.
+- The triage form no longer suggests risks, problems, an urgency or a follow-up time. You pick each from the lists.
+- **Sighted** marks a transport order as seen. The **Leaving** tab asks why a patient is not leaving.
+- You can change a booked CAD number or ETA without rebooking, and add a patient now with the UMRN to follow.
+- Fixed: weekly statistics for coordinators. The 85% counts now match, and the transport timeline is clearer.
+- **Handover ready** is now called **Ready to move**.
+- Correcting the ETA of a transport booked for tomorrow keeps it on tomorrow.
+- TV boards count time in ED from ED arrival, not from when the bed request was raised.
+- On phones, the referral list shows the full message when every asked ward has declined.
 
 These changes are in the merged build. The [status page](STATUS.md) records which revision reached the hosted prototype.
 
