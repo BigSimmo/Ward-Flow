@@ -10,7 +10,7 @@ import { transportPendingFor, waitingForTransport } from "../src/components/ward
 
 /*
  * Item 18 on the ward board: the seeded person who left the ward waiting for transport is listed
- * with a Collected button, and "They have left" on a discharge still waiting on transport asks whether they are waiting for it.
+ * with a Collected button, and "Record discharge" on a discharge still waiting on transport asks whether they are waiting for it.
  */
 const NOW = WARD_ADMISSIONS_ANCHOR + 40;
 
@@ -37,7 +37,7 @@ describe("ward board: Left the ward, waiting for transport (item 18)", () => {
     expect(screen.queryByTestId("ward-board-transport-wait")).toBeNull();
   });
 
-  it("They have left asks about transport only on a due discharge still waiting on it", () => {
+  it("Record discharge asks about transport only on a due discharge still waiting on it", () => {
     const state = seedWardFlowState();
     const units = [
       ...new Set(
@@ -129,9 +129,9 @@ describe("ward board: Left the ward, waiting for transport (item 18)", () => {
   });
 });
 
-/** Presses each "They have left" until one opens the transport question; true when one did. */
+/** Presses each "Record discharge" until one opens the transport question; true when one did. */
 function openTransportDialog(): boolean {
-  const buttons = screen.queryAllByRole("button", { name: /^They have left(, |$)/ });
+  const buttons = screen.queryAllByRole("button", { name: /^Record discharge(, |$)/ });
   for (const button of buttons) {
     if (!button.isConnected) continue;
     fireEvent.click(button);

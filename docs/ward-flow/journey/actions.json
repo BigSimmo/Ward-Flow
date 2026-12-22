@@ -2800,7 +2800,7 @@
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
           "line": 409,
-          "sha256": "8a382f5805e68ce879d6c856891cd1dacc47087356793da0509108f1a8601dcd"
+          "sha256": "ed1f67c577930dca98bc64ca16e64e6c1a4f8cacc024141003e30c23e39e1f33"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
@@ -2835,7 +2835,7 @@
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
           "line": 1561,
-          "sha256": "8a382f5805e68ce879d6c856891cd1dacc47087356793da0509108f1a8601dcd"
+          "sha256": "ed1f67c577930dca98bc64ca16e64e6c1a4f8cacc024141003e30c23e39e1f33"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
@@ -3650,7 +3650,7 @@
         {
           "path": "src/components/ward-management/ward-flow-provider.tsx",
           "line": 1376,
-          "sha256": "44e7e21f4e593342412c3d79fb541e6c6de40716e9a36fa1279417567ab9f527"
+          "sha256": "1ba6cfa1737eac8c9e81aa380bedf1ae238561e6f3567045cd37b423da2116ac"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
@@ -3670,7 +3670,7 @@
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
           "line": 1005,
-          "sha256": "8a382f5805e68ce879d6c856891cd1dacc47087356793da0509108f1a8601dcd"
+          "sha256": "ed1f67c577930dca98bc64ca16e64e6c1a4f8cacc024141003e30c23e39e1f33"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-stay-events.ts",
@@ -3749,7 +3749,7 @@
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
           "line": 1028,
-          "sha256": "8a382f5805e68ce879d6c856891cd1dacc47087356793da0509108f1a8601dcd"
+          "sha256": "ed1f67c577930dca98bc64ca16e64e6c1a4f8cacc024141003e30c23e39e1f33"
         },
         {
           "path": "src/components/ward-management/patients/patient-now-screen.tsx",
@@ -3828,7 +3828,7 @@
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
           "line": 1124,
-          "sha256": "8a382f5805e68ce879d6c856891cd1dacc47087356793da0509108f1a8601dcd"
+          "sha256": "ed1f67c577930dca98bc64ca16e64e6c1a4f8cacc024141003e30c23e39e1f33"
         },
         {
           "path": "src/components/ward-management/patients/patient-now-screen.tsx",
@@ -3966,7 +3966,7 @@
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
           "line": 1116,
-          "sha256": "8a382f5805e68ce879d6c856891cd1dacc47087356793da0509108f1a8601dcd"
+          "sha256": "ed1f67c577930dca98bc64ca16e64e6c1a4f8cacc024141003e30c23e39e1f33"
         },
         {
           "path": "src/components/ward-management/patients/patient-now-screen.tsx",
@@ -5281,7 +5281,7 @@
         {
           "path": "src/components/ward-management/ward-flow-provider.tsx",
           "line": 479,
-          "sha256": "44e7e21f4e593342412c3d79fb541e6c6de40716e9a36fa1279417567ab9f527"
+          "sha256": "1ba6cfa1737eac8c9e81aa380bedf1ae238561e6f3567045cd37b423da2116ac"
         },
         {
           "path": "src/components/ward-management/use-ward-minute-tick.ts",
@@ -5328,7 +5328,7 @@
         {
           "path": "src/components/ward-management/ward-flow-provider.tsx",
           "line": 1276,
-          "sha256": "44e7e21f4e593342412c3d79fb541e6c6de40716e9a36fa1279417567ab9f527"
+          "sha256": "1ba6cfa1737eac8c9e81aa380bedf1ae238561e6f3567045cd37b423da2116ac"
         },
         {
           "path": "src/components/ward-management/tools/ward-demo-panel.tsx",
@@ -5472,7 +5472,7 @@
         {
           "path": "src/components/ward-management/ward-flow-provider.tsx",
           "line": 1401,
-          "sha256": "44e7e21f4e593342412c3d79fb541e6c6de40716e9a36fa1279417567ab9f527"
+          "sha256": "1ba6cfa1737eac8c9e81aa380bedf1ae238561e6f3567045cd37b423da2116ac"
         },
         {
           "path": "src/components/ward-management/ward-flow-protected-record-events.ts",
@@ -5523,7 +5523,7 @@
         {
           "path": "src/components/ward-management/ward-flow-provider.tsx",
           "line": 1431,
-          "sha256": "44e7e21f4e593342412c3d79fb541e6c6de40716e9a36fa1279417567ab9f527"
+          "sha256": "1ba6cfa1737eac8c9e81aa380bedf1ae238561e6f3567045cd37b423da2116ac"
         }
       ]
     }

@@ -1393,7 +1393,7 @@ function WardFlowWorld({
         recordWardDeparture: (admissionId, actingUnitId, leavingDestination, actingRole = "ward", options) => {
           const awaiting = {
             ...(options?.awaitingTransport === true ? { awaitingTransport: true as const } : {}),
-            // Q5 (D-330): "Bed ready now" ticked on "They have left".
+            // Q5 (D-330): "Bed ready now" ticked on "Record discharge".
             ...(options?.bedReadyNow === true ? { bedReadyNow: true as const } : {}),
           };
           const read = selectDischargeRecord(

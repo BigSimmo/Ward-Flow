@@ -291,7 +291,7 @@ export function WardBoard({
   /*
    * Audit CS3-07 (26 Oct 2026, replacing the earlier first-option default): where a person went
    * starts blank and must be chosen. The first option also counts as a statewide release, so a
-   * default recorded it unseen, and the shift row's "They have left" had no picker at all. A choice
+   * default recorded it unseen, and the shift row's "Record discharge" had no picker at all. A choice
    * belongs to the person it was made for, so it never carries to the next one.
    */
   const [leavingChoice, setLeavingChoice] = useState<{ admissionId: string; destination: LeavingDestination } | null>(
@@ -611,7 +611,7 @@ export function WardBoard({
   const states = bedStates(unit, admissions, [...readyReleases], [...leaveBeds], namedHolds);
   const incoming = buildIncoming(unit, admissions, movements, now);
   const outgoing = outgoingToday(unit, bedReleases, outgoingBasis, now);
-  // Item 18: with transport still pending, "They have left" also asks whether they are waiting for it.
+  // Item 18: with transport still pending, "Record discharge" also asks whether they are waiting for it.
   const transportPendingForStay = (key?: string | null) =>
     admissions.some((admission) => admission.id === key && transportPendingFor(admission, liveBedReleases));
   const transportWait = waitingForTransport(admissions, unit.id); // Item 18: left, still to be collected.
@@ -889,7 +889,7 @@ export function WardBoard({
         // Calendar days (time audit T1): "today" only when the date is today.
         text: `${isConfirmed ? "Confirmed out" : "Expected out"} ${daysPast > 0 ? `${daysPast} day${daysPast === 1 ? "" : "s"} ago` : "today"}, still here.${blockerPhrase}`,
         acts: [
-          { word: "They have left", say: "would release this bed and make it ready" },
+          { word: "Record discharge", say: "would release this bed and make it ready" },
           { word: "Record held-up reason", tone: "warn", say: "would record what is holding this discharge up" },
         ],
       });
@@ -1026,7 +1026,7 @@ export function WardBoard({
   };
 
   const handleShiftAction = (item: ShiftTileItem, word: string) => {
-    if (word === "They have left") {
+    if (word === "Record discharge") {
       if (transportPendingForStay(item.selectableKey)) {
         setPendingConfirm({
           kind: "leaving",

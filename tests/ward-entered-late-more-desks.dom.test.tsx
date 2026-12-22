@@ -222,7 +222,7 @@ it("records a board discharge at the typed time of a paper discharge during a re
     } as WardFlowEvent);
   });
   expect(probe.current!.outageWindows).toHaveLength(1);
-  fireEvent.click(screen.getAllByRole("button", { name: /^They have left(, |$)/ })[0]);
+  fireEvent.click(screen.getAllByRole("button", { name: /^Record discharge(, |$)/ })[0]);
   const dialog = screen.getByTestId("ward-board-confirm-dialog");
   fireEvent.change(within(dialog).getByTestId("ward-board-confirm-destination"), {
     target: { value: "discharged-to-the-community" },

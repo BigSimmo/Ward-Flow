@@ -440,7 +440,7 @@ test("Discharge with bed release: a ward confirms a release, the person leaves, 
   await expectAccessible(page, testInfo, "ward bed board");
   // r10 (bed board folded into Ward, 26 Nov 2026): the board's Before handover list is the last group
   // of the ward page's Decisions tab (ward-screen-tab-sections.tsx), on desktop and on the phone.
-  // It carries every discharge due or overdue; They have left records the departure.
+  // It carries every discharge due or overdue; Record discharge records the departure.
   await page
     .getByRole("tab", { name: /^Decisions/u })
     .filter({ visible: true })
@@ -454,7 +454,7 @@ test("Discharge with bed release: a ward confirms a release, the person leaves, 
   // The ward's confirmation reaches the board: one discharge, one answer.
   await expect(shiftItem).toBeVisible();
   await expect(shiftItem).toContainText("Confirmed discharge");
-  await shiftItem.getByRole("button", { name: /^They have left, / }).click();
+  await shiftItem.getByRole("button", { name: /^Record discharge, / }).click();
   // r10: the confirm is the kit Dialog as an alertdialog, titled "Record discharge"
   // (ward-board.tsx, leavingConfirmWords in ward-board-transport-wait.tsx); its identity check stays.
   const departure = page.getByRole("alertdialog", { name: "Record discharge" });

@@ -119,7 +119,7 @@ export const DESK_GUIDES: Readonly<Record<WardTourRole, DeskGuide>> = {
       },
       {
         job: "Leave, away and discharge",
-        how: "On a bed, Mark at an ED or Mark them back. Their bed is held while they are away. Record a discharge with They have left.",
+        how: "On a bed, Mark at an ED or Mark them back. Their bed is held while they are away. Press Record discharge when they leave.",
         go: "home",
       },
       {

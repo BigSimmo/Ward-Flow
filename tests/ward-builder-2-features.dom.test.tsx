@@ -122,9 +122,9 @@ describe("Builder 2 - Whiteboard shift actions toast feedback", () => {
       </WardFlowProvider>,
     );
 
-    // Find any shift action button (e.g., "They have left", "Patient arrived", "Release the bed", "Mark them back")
+    // Find any shift action button (e.g., "Record discharge", "Patient arrived", "Release the bed", "Mark them back")
     const shiftActionBtns = screen.queryAllByRole("button", {
-      name: /They have left|Patient arrived|Release the bed|Mark them back/i,
+      name: /Record discharge|Patient arrived|Release the bed|Mark them back/i,
     });
     if (shiftActionBtns.length > 0) {
       fireEvent.click(shiftActionBtns[0]);

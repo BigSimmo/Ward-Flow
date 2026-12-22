@@ -88,7 +88,7 @@ export function waitingForTransport(admissions: readonly Admission[], unitId?: s
 
 /** The refusal both departure paths give when "Left the ward" is asked for without transport pending. */
 const LEFT_WARD_NEEDS_TRANSPORT =
-  "Left the ward is for a discharge still waiting on transport. Record the departure with They have left instead";
+  "Left the ward is for a discharge still waiting on transport. Use Record discharge instead";
 
 /** The refusal when "Left the ward" is asked for someone who did not return: they are not on site. */
 const LEFT_WARD_NOT_ON_SITE =

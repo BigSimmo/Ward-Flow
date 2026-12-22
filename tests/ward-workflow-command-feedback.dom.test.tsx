@@ -218,7 +218,9 @@ describe("ward command feedback follows its own completion", () => {
         undoStep: { undoType: "UNDO_DEPARTURE", subjectId: admissionId, seq: 12 },
       }),
     );
-    expect(queryBedStep(/^Record discharge/)).not.toBeInTheDocument();
+    // The bed's own step is gone; other beds' grid rows may still say "Record discharge".
+    const drawer = screen.queryByTestId("bed-telemetry-drawer");
+    expect(drawer ? queryBedStep(/^Record discharge/, drawer) : null).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^Undo/ }));
     expect(record.mock.calls[1][0]).toMatchObject({ type: "UNDO_DEPARTURE", admissionId, recordSeq: 12 });
   });
