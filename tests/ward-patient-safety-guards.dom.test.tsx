@@ -33,14 +33,14 @@ import { WARD_ADMISSIONS_ANCHOR } from "@/components/ward-management/ward-admiss
 const NOW_ANCHOR = WARD_ADMISSIONS_ANCHOR;
 
 describe("WardBoard Patient Safety Confirmations", () => {
-  it("with requireConfirmation=true, clicking 'They have left' opens confirmation modal and requires explicit confirm before dispatching", async () => {
+  it("with requireConfirmation=true, clicking 'Record discharge' opens confirmation modal and requires explicit confirm before dispatching", async () => {
     render(
       <WardFlowProvider initialNow={WARD_ADMISSIONS_ANCHOR}>
         <WardBoard unitId="arm-adult-open" requireConfirmation={true} />
       </WardFlowProvider>,
     );
 
-    const shiftButtons = screen.queryAllByRole("button", { name: /^They have left(, |$)/ });
+    const shiftButtons = screen.queryAllByRole("button", { name: /^Record discharge(, |$)/ });
     if (shiftButtons.length === 0) {
       return;
     }
@@ -86,7 +86,7 @@ describe("WardBoard Patient Safety Confirmations", () => {
       </WardFlowProvider>,
     );
 
-    const shiftButtons = screen.queryAllByRole("button", { name: /^They have left(, |$)/ });
+    const shiftButtons = screen.queryAllByRole("button", { name: /^Record discharge(, |$)/ });
     if (shiftButtons.length === 0) return;
 
     fireEvent.click(shiftButtons[0]);

@@ -8,7 +8,10 @@ type StepName = string | RegExp;
 
 /** The bed step named `name`, as a button or as a More menu item, or null when it is not offered. */
 export function queryBedStep(name: StepName, container?: HTMLElement): HTMLElement | null {
-  const root = container ? within(container) : screen;
+  // An open bed drawer holds the bed's own steps. The beds grid behind it can show a same-named
+  // row button ("Record discharge" only opens the bed there), so look in the drawer first.
+  const scope = container ?? document.querySelector<HTMLElement>('[data-testid="bed-telemetry-drawer"]') ?? undefined;
+  const root = scope ? within(scope) : screen;
   const direct = root.queryByRole("button", { name });
   if (direct) return direct;
   for (const bar of root.queryAllByTestId("bed-record-actions")) {
