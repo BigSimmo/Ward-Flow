@@ -434,6 +434,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                   () => triggerToast(DECLINE_UNDO_NOT_RECORDED, "warning"),
                 );
               },
+          now,
         );
       } else {
         setAnsweredHereId(undefined);

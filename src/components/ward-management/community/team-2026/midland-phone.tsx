@@ -7,7 +7,7 @@
  */
 
 import { useCallback, useState, type ReactNode } from "react";
-import { Check, ChevronDown, ChevronRight, FileText, Phone, Search, Inbox } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, FileText, Search, Inbox } from "lucide-react";
 import {
   Button,
   PhoneListRow,
@@ -35,7 +35,6 @@ import { MIDLAND_ACT_NOW_ATTR, MIDLAND_ACT_NOW_STEP_ATTR, MidlandTop } from "./m
 const f = DEMO_FIGURES;
 const SHOWN = 8;
 /** HOW-WE-WORK D4: an unconnected control says exactly this. */
-const NOT_WIRED = "Not wired in this prototype.";
 
 function Card({ title, aside, children }: { title?: string; aside?: ReactNode; children: ReactNode }) {
   return (
@@ -101,15 +100,7 @@ function More({
   );
 }
 
-function HomeSection({
-  go,
-  onRecord,
-  note,
-}: {
-  go: (s: CommunityTeamSection) => void;
-  onRecord: () => void;
-  note: (t: string) => void;
-}) {
+function HomeSection({ go, onRecord }: { go: (s: CommunityTeamSection) => void; onRecord: () => void }) {
   const [week, setWeek] = useState(false);
   const [allCms, setAllCms] = useState(false);
   const { STAFF, REFERRALS } = useMidlandDemo();
@@ -152,8 +143,7 @@ function HomeSection({
       u: "UM100095",
       meta: "Moodjar · Mallard, Jodie",
       when: day("Wed 4 Nov"),
-      action: "Book",
-      run: () => note(NOT_WIRED),
+      // D-192 (5): booking a follow-up is not built here, so the row shows no Book button.
     },
   ];
   const thisWeek = [
@@ -205,7 +195,7 @@ function HomeSection({
               as="li"
               actNow={r.act}
               // Open next presses this row's one action, its step (audit four #56).
-              {...{ [MIDLAND_ACT_NOW_STEP_ATTR]: "" }}
+              {...(r.run ? { [MIDLAND_ACT_NOW_STEP_ATTR]: "" } : {})}
               leading={<StatusGlyph tone={r.act ? "danger" : "warning"} size={12} />}
               name={r.what}
               meta={
@@ -214,7 +204,7 @@ function HomeSection({
                 </>
               }
               value={r.when}
-              action={{ label: r.action, onAction: r.run }}
+              action={r.action && r.run ? { label: r.action, onAction: r.run } : undefined}
             />
           ))}
         </ul>
@@ -366,7 +356,7 @@ function CaseloadSection() {
   );
 }
 
-function HospitalSection({ note, onRecord }: { note: (t: string) => void; onRecord: () => void }) {
+function HospitalSection({ onRecord }: { onRecord: () => void }) {
   const { INPATIENTS, IN_BED } = useMidlandDemo();
   const DISCHARGED = useMidlandDischarged();
   const live = useMidlandLiveFigures();
@@ -413,17 +403,17 @@ function HospitalSection({ note, onRecord }: { note: (t: string) => void; onReco
               }
               name={<Name n={d.n} u={d.u} />}
               meta={`Left ${d.from} ${d.left} · ${staffName(d.cm)} · ${d.label}`}
+              // D-192 (5): only Record is built; Open and Book are not, so those rows show no button.
               action={
-                d.state === "seen"
-                  ? undefined
-                  : {
-                      label: d.state === "booked" ? "Open" : d.state === "due" || d.state === "dna" ? "Record" : "Book",
+                d.state === "due" || d.state === "dna"
+                  ? {
+                      label: "Record",
                       onAction: () => {
-                        if (d.state !== "due" && d.state !== "dna") return note(NOT_WIRED);
                         setMidlandFollowUpTarget(d.u);
                         onRecord();
                       },
                     }
+                  : undefined
               }
             />
           ))}
@@ -528,7 +518,7 @@ function ReferralsSection({ open }: { open: (index: number) => void }) {
   );
 }
 
-function CliniciansSection({ note }: { note: (t: string) => void }) {
+function CliniciansSection() {
   const { STAFF } = useMidlandDemo();
   const day = useMidlandDay();
   return (
@@ -571,7 +561,6 @@ function CliniciansSection({ note }: { note: (t: string) => void }) {
                 name={s.name}
                 meta={`${s.role} · ${label} · ${s.where}`}
                 value={s.load ? `${s.load}/${s.cap}` : undefined}
-                action={{ label: "Call", icon: Phone, onAction: () => note(NOT_WIRED) }}
               />
             );
           })}
@@ -592,7 +581,7 @@ function ReferralSheet({
 }) {
   const { REFERRALS, STAFF } = useMidlandDemo();
   const r = index === null ? null : REFERRALS[index]!;
-  const { accept, say: note } = useAnswer(r?.n ?? "", r?.id);
+  const { accept } = useAnswer(r?.n ?? "", r?.id);
   // F-53 (C28, design critique v2): the chosen case manager goes with Accept, as on the wide page
   // (`team-referrals.tsx`). The choice belongs to the referral it was made on.
   const [pick, setPick] = useState<{ referral: string; staffId: string } | null>(null);
@@ -613,7 +602,6 @@ function ReferralSheet({
           onClose();
         },
       }}
-      secondary={{ label: "Decline", onAction: () => note(NOT_WIRED) }}
       data-testid="ward-community-phone-demo-referral"
     >
       {r ? (
@@ -719,7 +707,6 @@ export function MidlandPhone({
 }) {
   const [sheet, setSheet] = useState<number | null>(null);
   const [full, setFull] = useState<number | null>(null);
-  const { say: note } = useAnswer("");
   const switchTeam = useCallback(() => onSwitchTeam?.(true), [onSwitchTeam]);
   useRegisterWardBarPlaceSwitch(
     onSwitchTeam ? { label: "East Metro · Adult", actionLabel: "Switch team", onPress: switchTeam } : null,
@@ -746,11 +733,11 @@ export function MidlandPhone({
         // Switch team stays on the bar's place line on a phone (Q158), so the top has no second one.
       />
       <div className={phone.body}>
-        {section === "home" ? <HomeSection go={open} onRecord={onRecordContact} note={note} /> : null}
+        {section === "home" ? <HomeSection go={open} onRecord={onRecordContact} /> : null}
         {section === "caseload" ? <CaseloadSection /> : null}
-        {section === "hospital" ? <HospitalSection note={note} onRecord={onRecordContact} /> : null}
+        {section === "hospital" ? <HospitalSection onRecord={onRecordContact} /> : null}
         {section === "referrals" ? <ReferralsSection open={setSheet} /> : null}
-        {section === "clinicians" ? <CliniciansSection note={note} /> : null}
+        {section === "clinicians" ? <CliniciansSection /> : null}
         <p className={p.foot}>
           <span className={p.footTag}>Synthetic prototype</span> Invented people and numbers
         </p>

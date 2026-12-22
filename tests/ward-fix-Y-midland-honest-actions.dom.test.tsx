@@ -70,13 +70,13 @@ describe("F-53: Midland's referral actions do what they say", () => {
     expect(REFERRALS.some((referral) => decisions()[referral.id] !== undefined)).toBe(true);
   });
 
-  it("full referral Ask for more never promises a form, and Decline records a chosen reason (F-53 lifted)", () => {
+  it("full referral shows no unbuilt Ask for more, and Decline records a chosen reason (F-53 lifted)", () => {
     const sheet = openFirstReferral();
     fireEvent.click(within(sheet).getByRole("button", { name: /Full referral/u }));
-    for (const button of screen.getAllByRole("button", { name: "Ask for more" })) fireEvent.click(button);
+    // D-192 (5): Ask for more is not built, so it is hidden (friction audit, 22 Dec 2026).
+    expect(screen.queryByRole("button", { name: "Ask for more" })).toBeNull();
     expect(screen.queryByText(/opens a/u)).toBeNull();
-    expect(screen.queryByText("Decline is not wired in this prototype.")).toBeNull();
-    expect(screen.getAllByText("Ask for more is not wired in this prototype.").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/not wired in this prototype/u)).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: "Decline" })[0]!);
     // No reason starts chosen (D-179(2)), so Confirm waits.
     expect(

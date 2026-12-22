@@ -11,7 +11,7 @@ import { WardTasksDrawer } from "@/components/ward-management/ward-tasks-drawer"
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { buildActionInbox, isOpen } from "@/components/ward-management/ward-derivations";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
-import { UNDO_TOAST_MS } from "@/components/ward-management/ward-operational-defaults";
+import { UNDO_TOAST_MS, UNDO_WINDOW_TOAST_MS } from "@/components/ward-management/ward-operational-defaults";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 import type { Unit } from "@/components/ward-management/ward-model";
@@ -141,7 +141,7 @@ describe("M37 (D-129): Sign off N offers a short Undo", () => {
     expect(screen.getByRole("button", { name: "Close message" })).toBeInTheDocument();
   });
 
-  it("offers Undo only for the sign-offs recorded, and only for a short time", () => {
+  it("offers Undo only for the sign-offs recorded, and only for the Undo window", () => {
     const departures = threeReady([true, false, true]).map((row) => ({
       ...row,
       onConfirm: vi.fn((report?: Report) => report?.(row.id !== "r2", row.id !== "r2" ? vi.fn() : undefined)),
@@ -149,7 +149,10 @@ describe("M37 (D-129): Sign off N offers a short Undo", () => {
     render(<WardDecisionsCockpit unit={unit} departures={departures} />);
     signOffAll(departures);
     expect(screen.getByRole("button", { name: "Undo sign off for SYNTHETIC, One; SYNTHETIC, Three" })).toBeTruthy();
+    // D-192 (3): still offered after the old 8 seconds, gone once the 5-minute window ends.
     act(() => vi.advanceTimersByTime(UNDO_TOAST_MS + 1));
+    expect(screen.getByRole("button", { name: /^Undo sign off/ })).toBeTruthy();
+    act(() => vi.advanceTimersByTime(UNDO_WINDOW_TOAST_MS));
     expect(screen.queryByRole("button", { name: /^Undo sign off/ })).toBeNull();
     // The refusal message itself stays until it is closed (CT-09).
     expect(screen.getByRole("status")).toHaveTextContent("Not recorded, nothing changed for SYNTHETIC, Two.");

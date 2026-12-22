@@ -1,7 +1,7 @@
 import type { ToastInput } from "@/components/wf";
 import type { Instant } from "../ward-clock";
 import { BED_PULL_UNDO_TOAST_MS } from "../ward-operational-defaults";
-import { undoWindowUntil } from "../ward-undo-until";
+import { undoWindowUntil, untilToastTitle } from "../ward-undo-until";
 
 type UndoOffer = {
   durationMs: number;
@@ -21,7 +21,8 @@ export function undoableToast(title: string, undoLimit: string | undefined, offe
   if (undoLimit) return { tone: "success", title, body: `Undo: ${undoLimit}` };
   return {
     tone: "success",
-    title,
+    // D-192: the kit follows the title with " · Undo until 14:47", so a closing full stop goes.
+    title: offer.until === undefined ? title : untilToastTitle(title),
     ...(offer.body === undefined ? {} : { body: offer.body }),
     undo: {
       durationMs: offer.durationMs,

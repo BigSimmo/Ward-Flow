@@ -7,7 +7,7 @@ import { CountBubble, Dialog, Icon, StatusGlyph, buttonClass, cx, useIsPhone, ty
 import bulkStyles from "./ward-decisions-bulk-confirm.module.css";
 import styles from "./ward-decisions-cockpit.module.css";
 import { openDecisionCount } from "./ward-decision-count";
-import { UNDO_TOAST_MS } from "../ward-operational-defaults";
+import { UNDO_WINDOW_TOAST_MS } from "../ward-operational-defaults";
 
 export { openDecisionCount };
 
@@ -238,7 +238,7 @@ function Queue({
   const [sent, setSent] = useState<SentAction | null>(null);
   // The command's own answer for each row of the latest action, when the screen has one.
   const [answers, setAnswers] = useState<{ seq: number; id: string; recorded: boolean }[]>([]);
-  // M37 (D-129): each signed-off row's Undo, offered for UNDO_TOAST_MS after the sign-off.
+  // M37 (D-129): each signed-off row's Undo, offered for the whole 5-minute Undo window (D-192 (3)).
   const [undos, setUndos] = useState<{ seq: number; id: string; run: (report: DecisionReport) => void }[]>([]);
   const [undoSeq, setUndoSeq] = useState(0);
   const seqRef = useRef(0);
@@ -602,7 +602,7 @@ function Queue({
   // CT-09: a refusal stays until it is closed or replaced; only a recorded step clears itself.
   const clearingSeq = outcome?.tone === "success" ? sent?.seq : undefined;
   // Keyed to `undos` (cleared only by `begin`), not to the Undo window, so the window closing
-  // does not restart this timer and keep the notice past UNDO_TOAST_MS.
+  // does not restart this timer and keep the notice past the Undo window.
   const offeredUndo = sent?.kind === "sign" && undos.some((entry) => entry.seq === sent.seq);
   useEffect(() => {
     if (clearingSeq === undefined) return;
@@ -610,7 +610,7 @@ function Queue({
       () => {
         setDismissedSeq(clearingSeq);
       },
-      offeredUndo ? UNDO_TOAST_MS : 6000,
+      offeredUndo ? UNDO_WINDOW_TOAST_MS : 6000,
     );
     return () => {
       window.clearTimeout(timer);
@@ -621,7 +621,7 @@ function Queue({
     if (undoSeq === 0) return;
     const timer = window.setTimeout(() => {
       setUndoSeq(0);
-    }, UNDO_TOAST_MS);
+    }, UNDO_WINDOW_TOAST_MS);
     return () => {
       window.clearTimeout(timer);
     };
