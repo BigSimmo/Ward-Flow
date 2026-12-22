@@ -106,8 +106,13 @@ jobs:
           echo "Backend state: $state"
           # D-338: the overnight sweep's last run, judged in its own step below.
           last=""
-          if [ "$state" = "up" ]; then last=$(printf '%s' "$body" | jq -r '.sweep.lastSweepAt // empty' 2>/dev/null) || last=""; fi
+          ok=""
+          if [ "$state" = "up" ]; then
+            last=$(printf '%s' "$body" | jq -r '.sweep.lastSweepAt // empty' 2>/dev/null) || last=""
+            ok=$(printf '%s' "$body" | jq -r '.sweep.lastSweepOk | tostring' 2>/dev/null) || ok=""
+          fi
           echo "last_sweep=$last" >> "$GITHUB_OUTPUT"
+          echo "last_sweep_ok=$ok" >> "$GITHUB_OUTPUT"
       - name: Sign in as the monitor account and load the shared workspace
         if: ${{ !inputs.test_alert }}
         id: workspace
@@ -174,31 +179,39 @@ jobs:
           curl --silent --max-time 10 --output /dev/null --header "apikey: $PUBLISHABLE_KEY" \
             --header "authorization: Bearer $token" --data '' "$SUPABASE_URL/auth/v1/logout?scope=local" || true
           finish "$state" "$detail"
-      - name: Warn when the overnight sweep has gone quiet
+      - name: Warn when the overnight sweep has failed or gone quiet
         # D-338: the five-minute sweep raises late notices and re-checks phone alerts. It reports
-        # when it last ran on /healthz; older than 15 minutes raises (or keeps) one issue.
+        # when it last ran, and whether it worked, on /healthz. A failed run, or none for 15
+        # minutes, raises (or keeps) one issue and fails this run at the end.
         if: ${{ !inputs.test_alert }}
         id: sweepcheck
         env:
           LAST_SWEEP: ${{ steps.check.outputs.last_sweep }}
+          LAST_SWEEP_OK: ${{ steps.check.outputs.last_sweep_ok }}
         run: |
-          # Stale: last ran over 15 minutes ago. Unknown: hidden answer, older backend or a fresh start.
+          # Stale: last ran over 15 minutes ago. Failed: the last run reported an error. Unknown:
+          # hidden answer or an older backend.
           SWEEP=unknown
           if [ -n "$LAST_SWEEP" ] && last_s=$(date -d "$LAST_SWEEP" +%s 2>/dev/null); then
-            if [ $(( $(date +%s) - last_s )) -gt 900 ]; then SWEEP=stale; else SWEEP=fresh; fi
+            if [ $(( $(date +%s) - last_s )) -gt 900 ]; then SWEEP=stale
+            elif [ "${LAST_SWEEP_OK:-}" = "false" ]; then SWEEP=failed
+            else SWEEP=fresh; fi
           fi
           echo "Sweep state: $SWEEP"
           open=$(gh issue list --label sweep-stalled --state open --json number --jq '.[0].number // empty')
           run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          if [ "$SWEEP" = "stale" ]; then
-            echo "::warning::The overnight sweep last ran over 15 minutes ago."
+          if [ "$SWEEP" = "stale" ] || [ "$SWEEP" = "failed" ]; then
+            problem="last ran over 15 minutes ago"
+            if [ "$SWEEP" = "failed" ]; then problem="failed on its last run"; fi
+            echo "problem=The overnight sweep $problem." >> "$GITHUB_OUTPUT"
+            echo "::warning::The overnight sweep $problem."
             if [ -z "$open" ]; then
-              gh label create sweep-stalled --color B60205 --description "Overnight sweep has gone quiet" --force
-              gh issue create --label sweep-stalled --title "Overnight sweep has gone quiet" --body "@$OWNER The backend's five-minute sweep (late notices and phone alert re-checks) last ran over 15 minutes ago ($BACKEND_URL/healthz, $run). Late notices and time-driven phone alerts may not be raised. Check the ward-flow-backend service logs in Railway. This issue closes itself when the sweep runs again."
-              echo "alert=Ward Flow: overnight sweep has stopped. Check the backend." >> "$GITHUB_OUTPUT"
+              gh label create sweep-stalled --color B60205 --description "Overnight sweep failed or gone quiet" --force
+              gh issue create --label sweep-stalled --title "Overnight sweep has failed or gone quiet" --body "@$OWNER The backend's five-minute sweep (late notices and phone alert re-checks) $problem ($BACKEND_URL/healthz, $run). Late notices and time-driven phone alerts may not be raised. Check the ward-flow-backend service logs in Railway. This issue closes itself when the sweep works again."
+              echo "alert=Ward Flow: overnight sweep $problem. Check the backend." >> "$GITHUB_OUTPUT"
             fi
           elif [ "$SWEEP" = "fresh" ] && [ -n "$open" ]; then
-            gh issue comment "$open" --body "@$OWNER The sweep is running again ($run)."
+            gh issue comment "$open" --body "@$OWNER The sweep is working again ($run)."
             gh issue close "$open"
           fi
       # R7 (D-391): the daily release should keep live within a day of main; over 2 days raises one issue.
@@ -425,3 +438,11 @@ jobs:
           [ -n "$DEADMAN_URL" ] || { echo "::notice::Dead-man ping not sent: WARD_FLOW_DEADMAN_PING_URL is not set."; exit 0; }
           echo "::add-mask::$DEADMAN_URL"
           curl --silent --max-time 15 --retry 2 --output /dev/null "$DEADMAN_URL" || echo "::warning::The dead-man ping did not send."
+      # Last, so every other check and alert still runs: a failed or overdue sweep is never green.
+      - name: Fail the run when the overnight sweep failed or is overdue
+        if: ${{ always() && !inputs.test_alert && steps.sweepcheck.outputs.problem != '' }}
+        env:
+          PROBLEM: ${{ steps.sweepcheck.outputs.problem }}
+        run: |
+          echo "::error::$PROBLEM"
+          exit 1

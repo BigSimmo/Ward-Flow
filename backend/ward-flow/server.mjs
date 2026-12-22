@@ -228,7 +228,7 @@ export function createHandler({
               database: databaseStatus,
               ...(await healthDetail(sharedStore, databaseStatus)),
               // D-338: when the overnight sweep last ran and whether it succeeded, so the uptime
-              // workflow can warn when it goes quiet. Null until the first run after a start.
+              // workflow can fail when it fails or goes quiet. Before the first run: the start time.
               sweep: { lastSweepAt: sweepHeartbeat.lastSweepAt, lastSweepOk: sweepHeartbeat.lastSweepOk },
               ...(buildId ? { build: buildId } : {}),
             }
@@ -535,10 +535,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     registerShutdown(server, pool);
     // Every five minutes: due late notices are raised (X1b-5), and phone push re-checks the act-now
     // list where it is on, since time alone can turn a row red.
-    if (sharedStore)
+    if (sharedStore) {
+      // Until the first run, the heartbeat holds the start time, so a sweep that never finishes
+      // still reads as overdue.
+      sweepHeartbeat.lastSweepAt = new Date().toISOString();
       setInterval(() => {
         void sweep(sharedStore);
       }, 300_000).unref();
+    }
     server.on("listening", () => console.log("Ward Flow backend listening; authenticated readiness check required"));
   } catch {
     console.error("Backend configuration or identity unavailable");

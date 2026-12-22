@@ -123,6 +123,8 @@ const uptime = read("backend-uptime.yml");
 const HEALTH_STEP = stepScript(uptime, "Ask the backend whether it is up and can reach its database");
 const RAISE_STEP = stepScript(uptime, "Raise or close the backend-down issue");
 const GAP_STEP = stepScript(uptime, "Raise or close the monitor-not-set-up issue");
+const SWEEP_STEP = stepScript(uptime, "Warn when the overnight sweep has failed or gone quiet");
+const SWEEP_FAIL_STEP = stepScript(uptime, "Fail the run when the overnight sweep failed or is overdue");
 
 // Local stand-in for the backend's /healthz: each request takes the next planned answer.
 let healthPlan: { status: number; body: unknown }[] = [];
@@ -355,6 +357,43 @@ describe("M72: the 10-minute uptime check, each failure injected offline", () =>
     });
     expect(result.code).not.toBe(0);
     expect(result.gh).not.toMatch(/issue create/u);
+  });
+});
+
+describe("A11-26: a failed or overdue sweep fails the uptime run", () => {
+  const sweepRun = (minutesAgo: number, ok: string, open = "") =>
+    runStep(SWEEP_STEP, {
+      LAST_SWEEP: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
+      LAST_SWEEP_OK: ok,
+      OPEN_ISSUE: open,
+    });
+
+  it("passes the last sweep's outcome on from the health answer", async () => {
+    const sweep = { lastSweepAt: "2026-12-01T00:00:00Z", lastSweepOk: false };
+    healthPlan = [{ status: 200, body: { ...healthy.body, sweep } }];
+    const result = await runStep(HEALTH_STEP, { BACKEND_URL: backend, UPTIME_TOKEN: "synthetic-token" });
+    expect(result.outputs.last_sweep_ok).toBe("false");
+  });
+
+  it.each([
+    ["a failed", 2, "false", "failed on its last run"],
+    ["an overdue", 20, "true", "last ran over 15 minutes ago"],
+    ["a never finished", 20, "null", "last ran over 15 minutes ago"],
+  ])("%s sweep raises one issue and marks the run to fail", async (_name, minutesAgo, ok, words) => {
+    const result = await sweepRun(minutesAgo, ok);
+    expect(result.outputs.problem).toContain(words);
+    expect(result.gh).toMatch(/issue create --label sweep-stalled/u);
+    const again = await sweepRun(minutesAgo, ok, "7");
+    expect(again.outputs.problem).toContain(words);
+    expect(again.gh).not.toMatch(/issue (?:create|close)/u);
+    const end = await runStep(SWEEP_FAIL_STEP, { PROBLEM: result.outputs.problem! });
+    expect(end.code).toBe(1);
+  });
+
+  it("a working, recent sweep closes the issue and does not fail the run", async () => {
+    const result = await sweepRun(2, "true", "7");
+    expect(result.outputs.problem).toBeUndefined();
+    expect(result.gh).toMatch(/issue close 7/u);
   });
 });
 
