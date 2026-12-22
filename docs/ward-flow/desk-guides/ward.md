@@ -2,7 +2,7 @@
 
 <!-- last-checked: 2026-12-19 -->
 
-_Updated 2026-12-19 — re-checked against this branch's source on 2026-12-19 (the 18 December changes included). Earlier: menu, phone bar, Accept and arrival wording checked against source at `30be6d0`; not re-checked in a browser._
+_Updated 2026-12-22 — "Record discharge" wording (D-282). Earlier: re-checked against this branch's source on 2026-12-19 (the 18 December changes included). Earlier: menu, phone bar, Accept and arrival wording checked against source at `30be6d0`; not re-checked in a browser._
 
 You run your own ward's beds and answer the referrals sent to it. This desk is **Nurse in charge**,
 and new records name it **Nurse in charge** (31 Oct 2026). Records saved before then say **Ward
@@ -30,7 +30,7 @@ On a phone, the bar at the bottom has **My ward, Referrals, Create, Alerts, Move
    reason and **Confirm decline**; a decline has **Undo** too.
 4. **Arrivals.** When the patient reaches the ward, press **Check in**, then **Record check-in**.
 5. **Away and discharge.** On a bed, use **Mark at an ED** when your patient goes to an ED, and
-   **Mark them back** when they return. Record a discharge with **They have left**; tick
+   **Mark them back** when they return. When they leave, press **Record discharge**; tick
    **Bed ready now** only if the bed is ready, otherwise it shows as being made ready.
 6. **Set a leaving date.** On a bed, choose **Today**, **Tomorrow** or **+2 days**, type the
    expected time, then **Save date**. For a later day press **Later date**. The message that

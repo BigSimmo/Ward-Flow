@@ -24,7 +24,7 @@ export function departAdmission(
   role: WardFlowRole,
   /** Item 18, "Left the ward": the person waits on site for transport. Checked by the caller. */
   awaitingTransport = false,
-  /** Q5 (D-330): "Bed ready now" ticked on "They have left": the bed is Ready, no cleaning step. */
+  /** Q5 (D-330): "Bed ready now" ticked on "Record discharge": the bed is Ready, no cleaning step. */
   bedReadyNow = false,
 ): WardFlowState {
   // Owner decision: a bed release is a named patient's discharge, so pairing is by admission, never

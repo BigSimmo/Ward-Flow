@@ -10,7 +10,7 @@ import { WardBoard } from "@/components/ward-management/board/ward-board";
 import { WARD_ADMISSIONS_ANCHOR, wardAdmissions } from "@/components/ward-management/ward-admissions-seed";
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 
-/** Q5 (D-330): "They have left" offers an optional, unticked "Bed ready now". Synthetic seed only. */
+/** Q5 (D-330): "Record discharge" offers an optional, unticked "Bed ready now". Synthetic seed only. */
 type Probe = ReturnType<typeof useWardFlow>;
 const probeRef: { current: Probe | null } = { current: null };
 
@@ -44,7 +44,7 @@ function openLeaving(unitId: string) {
       <WardBoard unitId={unitId} />
     </WardFlowProvider>,
   );
-  fireEvent.click(screen.getAllByRole("button", { name: /^They have left(, |$)/ })[0]);
+  fireEvent.click(screen.getAllByRole("button", { name: /^Record discharge(, |$)/ })[0]);
   const dialog = screen.getByTestId("ward-board-confirm-dialog");
   fireEvent.change(within(dialog).getByTestId("ward-board-confirm-destination"), {
     target: { value: "discharged-to-the-community" },
@@ -54,7 +54,7 @@ function openLeaving(unitId: string) {
   return dialog;
 }
 
-describe("They have left: Bed ready now (Q5)", () => {
+describe("Record discharge: Bed ready now (Q5)", () => {
   it("starts unticked with its hint, and unticked the bed goes to Being made ready", () => {
     const unitId = unitWithDueDischarge();
     const dialog = openLeaving(unitId);

@@ -77,10 +77,10 @@ describe("Before handover discharge tiles name their bed and person", () => {
       </WardFlowProvider>,
     );
     const band = screen.getByTestId("ward-board-work-band");
-    const left = within(band).getAllByRole("button", { name: /^They have left, / });
+    const left = within(band).getAllByRole("button", { name: /^Record discharge, / });
     expect(left.length).toBeGreaterThan(0);
-    // The visible word stays exactly "They have left"; the name adds who it is about.
-    for (const button of left) expect(button).toHaveTextContent(/^They have left$/u);
+    // The visible word stays exactly "Record discharge"; the name adds who it is about.
+    for (const button of left) expect(button).toHaveTextContent(/^Record discharge$/u);
     const names = left.map((button) => button.getAttribute("aria-label"));
     expect(new Set(names).size).toBe(names.length);
     for (const button of left) {

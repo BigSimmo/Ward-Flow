@@ -534,7 +534,7 @@ Source-contract SHA256: 62310b6b22c82eab8ce5d478e0b2a728838a13f21e6d45903bccd82d
   tests: tests/ward-left-ward-transport.test.ts
   Reviewed source: src/components/ward-management/ward-flow-record-stay-events.ts:241; SHA256 d2bb1ec2e529f419172e72e3481d2daac894f8cf1ade42b6c0d3d2dd97a87a5f
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:233; SHA256 e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06
-  Reviewed source: src/components/ward-management/ward-left-ward.ts:29; SHA256 e1502ae05ba4ab5b28c4d8cf330a7ad579d7420b7e90f3bfaaab6b382b78eee0
+  Reviewed source: src/components/ward-management/ward-left-ward.ts:29; SHA256 06b44211dd8fbf768cc91043eca383eb954cd3d89fe1f03fa7db11a2567be54a
 - RECORD_AWAY_AT_EMERGENCY_DEPARTMENT — diagram-reviewed; event roles: ward, coordinator
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:246
