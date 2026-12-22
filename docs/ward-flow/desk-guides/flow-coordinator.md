@@ -2,7 +2,7 @@
 
 <!-- last-checked: 2026-12-19 -->
 
-_Updated 2026-12-19 — re-checked against this branch's source on 2026-12-19 (the 18 December changes included). Earlier: menu and full-ward asking checked against source at `30be6d0`; 2026-11-05 — queue order, recorded-time and departure guidance reconciled against source. Not re-checked in a browser._
+_Updated 2026-12-22 — form-time wording matched to D-218. 2026-12-19 — re-checked against this branch's source on 2026-12-19 (the 18 December changes included). Earlier: menu and full-ward asking checked against source at `30be6d0`; 2026-11-05 — queue order, recorded-time and departure guidance reconciled against source. Not re-checked in a browser._
 
 You see the whole network (statewide) or your own health service. You decide referrals and keep
 patients moving from referral to arrival.
@@ -31,8 +31,8 @@ stable order. Waiting keeps longest waits first within the selected groups. The 
 an urgent flag and a recorded form time do not move a person ahead of a longer wait. Filtering a
 list changes which rows you see, so check the selected view when comparing lists.
 
-A form time is the time somebody typed from the paper, shown as **as typed** and **Not legally
-checked**. A due-soon highlight uses the configured warning window; it does not calculate or
+A form time is the time somebody typed from the paper form, shown as "Ends 15:42" or "Ended 15:42"
+(D-218). A due-soon highlight uses the configured warning window; it does not calculate or
 validate a Mental Health Act deadline. The long-wait reminder is an operational reminder, not a
 legal deadline or a finding that a standard was breached.
 
@@ -62,7 +62,7 @@ Source: [Home queue order](../../../src/components/ward-management/ward-priority
 
 - You cannot place a patient automatically. A person always chooses.
 - The app does not work out Mental Health Act times. It shows only times someone typed from the
-  paper form, marked "Not legally checked".
+  paper form.
 - Ward acceptance and admission remain with the ward unless an authorised override is recorded.
 - On **Discharges**, you can record departure for a confirmed discharge with **Record departure**.
   This records that the patient has left; it does not choose or approve their clinical discharge.

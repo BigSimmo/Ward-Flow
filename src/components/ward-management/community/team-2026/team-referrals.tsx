@@ -18,9 +18,7 @@ import {
   FileText,
   History,
   Inbox,
-  Phone,
   Pill,
-  Send,
   ShieldCheck,
   Users,
   ChevronDown,
@@ -149,7 +147,6 @@ export function useAnswer(name: string, id?: string) {
  * friction item 141): it now picks one of the community team's own four reasons (never a ward's list,
  * O-16.6) and records the answer with the same timed Undo as Accept. "Ask for more" stays unwired.
  */
-const ASK_NOT_WIRED = "Ask for more is not wired in this prototype.";
 
 /**
  * Decline for the team desk: a chosen reason (none starts selected, D-179(2)), then Decline. The reasons
@@ -521,11 +518,6 @@ export function ReferralPage({ index, go, back }: { index: number; go: (index: n
                 Documents <Count n={r.docs.length} />
               </>
             }
-            aside={
-              <Button variant="ghost" size="sm" icon={Send} onClick={() => say(ASK_NOT_WIRED)}>
-                Ask for more
-              </Button>
-            }
           >
             <ul className={t.docs}>
               {r.docs.map(([name, meta]) => (
@@ -557,7 +549,6 @@ export function ReferralPage({ index, go, back }: { index: number; go: (index: n
                     </span>
                   </span>
                   <span className={`${t.mono} ${t.ph}`}>{phone}</span>
-                  <Button variant="ghost" size="sm" icon={Phone} className={t.icoBtn} aria-label={`Call ${name}`} />
                 </li>
               ))}
             </ul>
@@ -686,9 +677,6 @@ export function ReferralPage({ index, go, back }: { index: number; go: (index: n
                       Accept for Midland
                     </Button>
                     <div className={t.dRow}>
-                      <Button icon={Send} onClick={() => say(ASK_NOT_WIRED)}>
-                        Ask for more
-                      </Button>
                       <DeclineButton onDecline={(line) => accept(line, "Declined")} />
                     </div>
                   </div>

@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { useRefocusAfterRowLeaves } from "@/components/ward-management/use-refocus-after-row-leaves";
 import { StatusGlyph, useOptionalToast } from "@/components/wf";
 import styles from "./ward-answer-view.module.css";
-import { UNDO_TOAST_MS } from "@/components/ward-management/ward-operational-defaults";
+import { UNDO_WINDOW_TOAST_MS } from "@/components/ward-management/ward-operational-defaults";
+import type { Instant } from "@/components/ward-management/ward-clock";
+import { undoWindowUntil, untilToastTitle } from "@/components/ward-management/ward-undo-until";
 import { declineToastText } from "./ward-decline-toast-text";
 
 const DECLINE_NOT_CONFIRMED = "Decline was not confirmed. Your reason is kept; review the board before trying again.";
@@ -23,14 +25,18 @@ export function useAnswerToast() {
   // 16 Nov walk: a recorded decline shows on the shared toast, where Accept's does; this page's own
   // line carries it only where no toast region is mounted. D-271 (2): the shared toast offers Undo.
   const kit = useOptionalToast();
-  const toastDeclined = (reason: string | undefined, who?: string, onUndo?: () => void | false) => {
+  // D-192 (3): Undo lasts the whole 5-minute window and names its end, "Undo until 14:47".
+  const toastDeclined = (reason: string | undefined, who?: string, onUndo?: () => void | false, stepAt?: Instant) => {
     const text = declineToastText(reason, who);
+    const until = onUndo && stepAt !== undefined ? undoWindowUntil(stepAt) : undefined;
     if (kit)
       kit.push({
         tone: "success",
-        title: text,
+        title: until === undefined ? text : untilToastTitle(text),
         testId: "ward-answer-decline-toast",
-        ...(onUndo ? { undo: { durationMs: UNDO_TOAST_MS, onUndo } } : {}),
+        ...(onUndo
+          ? { undo: { durationMs: UNDO_WINDOW_TOAST_MS, ...(until === undefined ? {} : { until }), onUndo } }
+          : {}),
       });
     else triggerToast(text);
   };
