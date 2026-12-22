@@ -308,8 +308,8 @@ describe("Form times (Q319, D-93)", () => {
     const tool = screen.getByTestId("ward-form-times");
     fireEvent.click(screen.getByTestId("ward-form-times-form"));
     fireEvent.click(screen.getByRole("menuitemradio", { name: /^Form 1A/u }));
-    typeDate(screen.getByLabelText("Date on form"), "2026-09-26");
-    fireEvent.change(screen.getByLabelText("Time on form"), { target: { value: time } });
+    typeDate(screen.getByLabelText("End date on form"), "2026-09-26");
+    fireEvent.change(screen.getByLabelText("End time on form"), { target: { value: time } });
     const result = screen.getByTestId("ward-form-times-result");
     // D-218 (Josh, 14 Nov 2026): the time shows with no "as typed" or legal notice, and still no countdown.
     expect(result).not.toHaveTextContent("as typed");

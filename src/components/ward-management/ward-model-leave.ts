@@ -95,6 +95,22 @@ export function heldBedLabel(bed: Pick<LeaveBed, "absentWithoutLeave">): "Absent
 }
 
 /**
+ * THE ONE "NOT BACK FROM LEAVE" RULE (live ward desk review, 20 Dec 2026). Two people due back at
+ * 6:29 and 7:59 pm were still out after 10 pm, and only Tools > Due back called them overdue: the bed
+ * card, the ward's Act now and the shift brief said nothing, and the task row used a rule of its own
+ * (`<=` where Due back used `<`). Every reader now asks this: the ward's typed return time has gone by
+ * (strictly after it, as `isTimePassed` reads a typed time) and no absence is recorded (an absence
+ * has its own row, D-38). No new threshold and no duration (D-93); the legal status decides only the
+ * tone and who is told (item 3 of 30 Nov 2026, D-332), never whether the return has passed.
+ */
+export function leaveReturnPassed(
+  leave: Pick<LeaveBed, "expectedReturn" | "absentWithoutLeave">,
+  now: Instant,
+): boolean {
+  return !leave.absentWithoutLeave && leave.expectedReturn < now;
+}
+
+/**
  * The missing person steps a ward records while somebody is absent without leave, in the order the
  * Patient page shows them. Chosen, never typed. A step records only that it was done and when.
  */

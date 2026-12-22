@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { ReactNode, RefObject } from "react";
 import { ChevronDown } from "lucide-react";
 
-import type { BedItem } from "./ward-bed-tone";
+import { NOT_BACK_FROM_LEAVE, type BedItem } from "./ward-bed-tone";
 import { Button, ChipGroup, FilterChip, Menu, StatusGlyph, buttonClass, cx, type WfTone } from "@/components/wf";
 
 import { NEXT_FORM_TO_RECORD } from "@/components/ward-management/ward-legal-form-progression";
@@ -286,7 +286,14 @@ export function stayStatus(bedItem: BedItem | undefined): { tone: WfTone; word: 
   if (bedItem.leaveBack)
     return bedItem.leaveBack.absentWithoutLeave
       ? { tone: "danger", word: "Absent", text: `Absent without leave. Due back ${bedItem.leaveBack.dueBack}.` }
-      : { tone: "neutral", word: "On leave", text: `On leave, due back ${bedItem.leaveBack.dueBack}.` };
+      : bedItem.leaveBack.returnPassed
+        ? // Live ward desk review (20 Dec 2026): the Tools > Due back rule, words only (D-93).
+          {
+            tone: bedItem.leaveBack.onOrder ? "danger" : "warning",
+            word: NOT_BACK_FROM_LEAVE,
+            text: `Return time has passed. Due back ${bedItem.leaveBack.dueBack}, as typed by the ward. No return recorded.`,
+          }
+        : { tone: "neutral", word: "On leave", text: `On leave, due back ${bedItem.leaveBack.dueBack}.` };
   if (bedItem.blockReason)
     return { tone: "danger", word: "Held up", text: `Held up: ${whyNotLeavingWord(bedItem.blockReason)}.` };
   if (bedItem.awayAtEdHours != null)

@@ -35,6 +35,7 @@ import {
   dailySheetGroups,
   dailySheetPeople,
   heldUpStayKeys,
+  notBackFromLeaveLine,
   type DailySheetPerson,
 } from "./ward-daily-sheet-model";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
@@ -54,7 +55,8 @@ import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard
  * a sheet that re-counted anything would be a second answer to a number a clinician is holding
  * next to the screen, and the two would disagree the first time either was corrected. The only
  * thing computed here is which of the already-built rows falls into which of D19's four groups —
- * a partition, never an arithmetic.
+ * a partition, never an arithmetic. One exception (D-493): the "Not back from leave" line is worked
+ * out from the typed return times by the same rule Tools > Due back reads.
  *
  * **What it does NOT contain, and why.** D10's editable half — dates typed in a column, shorthand
  * like `+7`, the one "nothing has changed" button — is absent. That half of the daily sheet writes
@@ -313,7 +315,7 @@ export function WardDailySheet({
     now !== undefined && Number.isFinite(now) ? now : Number.isFinite(clockNow) ? clockNow : WARD_ADMISSIONS_ANCHOR;
   // Prefer the provider's live admissions when this sheet is opened from ward-screen's unit-only
   // path; the frozen seed is only a last resort for isolated renders without a provider.
-  const liveFlow = useOptionalWardFlowSelect("admissions", "bedReleases", "dayZero");
+  const liveFlow = useOptionalWardFlowSelect("admissions", "bedReleases", "dayZero", "leaveBeds");
   const zone = useClockZoneLabel();
   const liveAdmissions = liveFlow?.admissions;
   const liveBedReleases = liveFlow?.bedReleases;
@@ -599,6 +601,13 @@ export function WardDailySheet({
                 .map((person) => personFacts(person))
                 .join("; ")} — at an emergency department. The bed stays theirs.`}
         </p>
+        {/* Live ward desk review (20 Dec 2026): people past their typed leave return time, by the one
+            rule Tools > Due back reads. A line, not a group, as the away line above. */}
+        {unit && liveFlow?.leaveBeds ? (
+          <p className={styles.awayCard} data-testid="ward-daily-sheet-not-back-from-leave">
+            <strong>Not back from leave:</strong> {notBackFromLeaveLine(liveFlow.leaveBeds, unit.id, currentNow)}
+          </p>
+        ) : null}
       </div>
 
       {/* The honest limit of the sheet, on the sheet. D10's editable half — the ward's one-minute

@@ -140,15 +140,15 @@ describe("M-TIME-01: simulation clock resolution instead of browser wall-clock n
     // The date no longer starts on the demo day (no form time is prefilled, 19 Oct 2026), so type
     // the demo clock's own Perth date and time: read on the scenario day it is the clock time with
     // no day beside it ("yesterday", "tomorrow"), which a wall-clock day would add (D-93: no countdown).
-    expect(screen.getByLabelText("Date on form")).toHaveValue("");
-    expect(screen.getByLabelText("Time on form")).toHaveValue("");
+    expect(screen.getByLabelText("End date on form")).toHaveValue("");
+    expect(screen.getByLabelText("End time on form")).toHaveValue("");
     const minutes = NOW_ANCHOR + 1440;
     const day = 15 + Math.floor(minutes / 1440);
     const clock = `${String(Math.floor((minutes % 1440) / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
     fireEvent.click(screen.getByTestId("ward-form-times-form"));
     fireEvent.click(screen.getByRole("menuitemradio", { name: /^Form 1A/u }));
-    typeDate(screen.getByLabelText("Date on form"), `2026-08-${day}`);
-    fireEvent.change(screen.getByLabelText("Time on form"), { target: { value: clock } });
+    typeDate(screen.getByLabelText("End date on form"), `2026-08-${day}`);
+    fireEvent.change(screen.getByLabelText("End time on form"), { target: { value: clock } });
     expect(screen.getByTestId("ward-form-times-result").textContent).toMatch(new RegExp(`${clock}`, "u"));
     expect(screen.getByTestId("ward-form-times-result").textContent).not.toMatch(/as typed/u);
     // Read on the scenario day, a form typed at the demo clock time has not ended yet.

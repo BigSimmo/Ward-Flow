@@ -5,6 +5,7 @@ import { formatInstantWithDay, type Instant } from "@/components/ward-management
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
 import type { LeaveBed, Movement, Referral, Unit } from "@/components/ward-management/ward-model";
+import { leaveReturnPassed } from "@/components/ward-management/ward-model-leave";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import {
   awayStayCountsAsOnOrder,
@@ -79,12 +80,28 @@ export function absenceInboxItems(source: AbsenceTaskSource, now: Instant): Inbo
  * status) counts as on an order, so only a recorded Voluntary is left out. It leaves when the return
  * is recorded (`END_LEAVE_BED`) or the absence is (the absence has its own row, D-38).
  */
-export function leaveReturnPassedInboxItems(source: AbsenceTaskSource, now: Instant): InboxItem[] {
-  const rows: InboxItem[] = [];
+/**
+ * The people on an order (fail-safe: only a recorded Voluntary is left out) whose typed return time
+ * has passed (`leaveReturnPassed`, the Tools > Due back rule), oldest return time first. The task row
+ * below and the ward desk's own Act now both read this, so the two cannot disagree.
+ */
+export function onOrderLeaveReturnPassed(
+  source: AbsenceTaskSource,
+  now: Instant,
+): { leaveBed: LeaveBed; admission: Admission }[] {
+  const rows: { leaveBed: LeaveBed; admission: Admission }[] = [];
   for (const leaveBed of source.leaveBeds ?? []) {
-    if (leaveBed.expectedReturn > now) continue;
+    if (!leaveReturnPassed(leaveBed, now)) continue;
     const admission = source.admissions?.find((stay) => stay.id === leaveBed.admissionId);
     if (!leaveReturnPassedApplies(leaveBed, admission, source)) continue;
+    rows.push({ leaveBed, admission });
+  }
+  return rows.sort((a, b) => a.leaveBed.expectedReturn - b.leaveBed.expectedReturn);
+}
+
+export function leaveReturnPassedInboxItems(source: AbsenceTaskSource, now: Instant): InboxItem[] {
+  const rows: InboxItem[] = [];
+  for (const { leaveBed, admission } of onOrderLeaveReturnPassed(source, now)) {
     const ward = source.units?.find((unit) => unit.id === leaveBed.unitId)?.name ?? "the ward";
     const patient = resolveSubjectPatient(admission, source).patient;
     rows.push({
@@ -114,7 +131,7 @@ export function voluntaryLeaveReturnPassed(
 ): { leaveBed: LeaveBed; admission: Admission }[] {
   const rows: { leaveBed: LeaveBed; admission: Admission }[] = [];
   for (const leaveBed of source.leaveBeds ?? []) {
-    if (leaveBed.expectedReturn > now || leaveBed.absentWithoutLeave) continue;
+    if (!leaveReturnPassed(leaveBed, now)) continue;
     const admission = source.admissions?.find((stay) => stay.id === leaveBed.admissionId);
     if (!admission || admission.state === "departed" || awayStayCountsAsOnOrder(admission, source)) continue;
     rows.push({ leaveBed, admission });

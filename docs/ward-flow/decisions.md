@@ -433,6 +433,8 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-490](#d-490-unsure-new-record-items-answered-and-journey-stamps-refreshed-19-december-2026)                                                                                 | Unsure new-record items answered and journey stamps refreshed                                                              | Active                                           |
 | [D-491](#d-491-yes-to-all-recommendations-on-the-unsure-items-19-december-2026)                                                                                                | "Yes to all recommendations" on the unsure items                                                                           | Active                                           |
 | [D-492](#d-492-yes-keep-out-of-area-words-on-the-24-hour-interim-plan-19-december-2026)                                                                                        | "Yes, keep out-of-area words" on the 24-hour interim plan                                                                  | Active                                           |
+| [D-493](#d-493-leave-return-warnings-and-form-times-labels-signed-off-22-december-2026)                                                                                        | Leave-return warnings and Form times labels signed off                                                                     | Active                                           |
+| [D-494](#d-494-ward-screen-size-ceiling-raised-to-687-kb-22-december-2026)                                                                                                     | Ward screen size ceiling raised to 687 KB                                                                                  | Active                                           |
 
 ---
 
@@ -4324,3 +4326,21 @@ The next free number is D-491.
 - **Boundary:** no fifth prompt. Steps 1, 2 and 4 and all hours are unchanged. The app suggests no owner, ranks nothing and pre-ticks nothing (D-71). Synthetic data only. The change touches the journey-reviewed command schema; stamps are refreshed under D-490.
 
 The next free number is D-493.
+
+## D-493. Leave-return warnings and Form times labels signed off (22 December 2026)
+
+- **Date:** 22 December 2026, 5:09 pm AWST (09:09 UTC), decision card "Sign off #1852's leave warnings and Form times labels?", answer "Sign off all four". **Decided by:** Josh.
+- **Decision:** the held fix in PR #1852 is approved, and its `hold` label comes off.
+  1. "Not back from leave": red on an order, amber when voluntary, with a new row in the ward's Act now.
+  2. A "Not back from leave" line on the shift brief, the sheet's first worked-out line.
+  3. The task row no longer fires at the exact typed return minute, matching Tools > Due back.
+  4. Form times boxes read "End date on form" and "End time on form".
+- **Why:** people past a typed return time showed as overdue only in Tools > Due back, and the old Form times labels led a reviewer to type the signing time.
+- **Boundary:** typed times only. No Mental Health Act time is worked out (D-70, D-93) and no queue is re-sorted (D-71).
+
+## D-494. Ward screen size ceiling raised to 687 KB (22 December 2026)
+
+- **Date:** 22 December 2026, 8:19 pm AWST (12:19 UTC), decision card "Raise the ward screen's size ceiling from 686 to 687 KB for #1852?", answer "Raise to 687 KB". **Decided by:** Josh.
+- **Decision:** `/bedchart/ward/rph-adult-secure` goes from 686 to 687 KB in `script-budget.json` and `script-budget-ceiling.json`.
+- **Why:** PR #1852 measured 686.1 KB (main 685.7 KB). The growth is the warnings signed off in D-493, and small trims did not close the gap.
+- **Boundary:** this screen only.

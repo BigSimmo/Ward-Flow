@@ -3,7 +3,7 @@ import { wardStaySeats } from "@/components/ward-management/ward/ward-bed-layout
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { BedRelease, LeaveBed, Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 
-import { leaveSpanOf } from "@/components/ward-management/ward-model-leave";
+import { leaveReturnPassed, leaveSpanOf } from "@/components/ward-management/ward-model-leave";
 import { leaveOpenWarning } from "@/components/ward-management/ward-leave-open-warning";
 
 import { LEAVE_BED_OPEN_WARNING_MINUTES } from "@/components/ward-management/ward-operational-defaults";
@@ -62,7 +62,8 @@ const STATUS_ORDER: Record<LeaveStatus, number> = { absent: 0, overdue: 1, due_t
 
 export function leaveStatus(leave: LeaveBed, now: Instant): LeaveStatus {
   if (leave.absentWithoutLeave) return "absent";
-  if (leave.expectedReturn < now) return "overdue";
+  // The one rule every screen reads (live ward desk review, 20 Dec 2026).
+  if (leaveReturnPassed(leave, now)) return "overdue";
   if (dayOf(leave.expectedReturn) === dayOf(now)) return "due_today";
   return "on_leave";
 }

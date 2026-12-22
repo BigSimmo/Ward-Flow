@@ -13,7 +13,7 @@ import {
   admittedLegalUpcoming,
   communityOrderEndStandings,
 } from "@/components/ward-management/ward-legal-admitted";
-import { voluntaryLeaveReturnPassed } from "@/components/ward-management/ward-absence-tasks";
+import { onOrderLeaveReturnPassed, voluntaryLeaveReturnPassed } from "@/components/ward-management/ward-absence-tasks";
 import { strandedFlags } from "@/components/ward-management/ward-stranded";
 import { LEAVE_BED_OPEN_WARNING_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 
@@ -84,6 +84,11 @@ export function useWardScreenFigures(
         ),
         // D-332 item 12: this ward's voluntary people whose typed leave return time has passed.
         voluntaryReturnPassed: voluntaryLeaveReturnPassed(
+          { leaveBeds: unitLeaveBeds, admissions, movements, patients, plannedAdmissions },
+          now,
+        ),
+        // Item 3 (30 Nov 2026): this ward's people on an order past their typed return time, act now.
+        onOrderReturnPassed: onOrderLeaveReturnPassed(
           { leaveBeds: unitLeaveBeds, admissions, movements, patients, plannedAdmissions },
           now,
         ),

@@ -1897,7 +1897,7 @@
       {
         "path": "src/components/ward-management/ward-model-leave.ts",
         "line": 1,
-        "sha256": "3ed42d64ccaeee0fab3f55879ed3244f313eec97945bf6bd413280121e6da7ce"
+        "sha256": "abbda1008210eef2daf4d23a5615b2c9df1328a8042ebfee600e591745eb2ee3"
       },
       {
         "path": "src/components/ward-management/ward-model-notices.ts",
