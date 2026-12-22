@@ -1,6 +1,6 @@
 # BedChart demonstration script
 
-<!-- last-checked: 2026-11-22 -->
+<!-- last-checked: 2026-12-22 -->
 
 **What this is:** an 11-minute walk-through of one synthetic patient journey, from the morning bed
 meeting to arrival on the ward, then a short look at what is new.  
@@ -18,7 +18,9 @@ Audits 12 and 14, which added the recovery card near the end, and walked again o
 scripted). Acts 2, 3, 6B and the Close were reworded on 20 November 2026 to match the screen after a
 demo re-walk at 1440 x 900, and Acts 1, 2 and 5 again on 22 November 2026 for the new page layouts
 (D-270, D-276). Rehearse once before any audience.
-Previous rewrites: 10 November, 24 October and 20 October 2026 (PR #510). Documentation owns._
+Labels and steps were checked against the source on main 3835287 on 22 December 2026; that
+check was not a walk in the browser. Previous rewrites: 10 November, 24 October and 20 October 2026
+(PR #510). Documentation owns._
 
 ## Read this first
 
@@ -79,7 +81,8 @@ loses every click. Keira's planned move is an hour after the last Reset demo; af
 on Home under **Past planned time** instead of **Rest of your shift**.
 
 The left-hand menu is the coordinator's own short menu: **Home**, **Capacity**, **Movements**,
-**Waiting**, **All EDs** and **Referrals**, with **More** for every other page. **Handover** is a
+**Waiting**, **Find** and **Referrals**, with **More** for other pages. All wards and All EDs are
+the **Wards** and **EDs** tabs inside **Find**. **Handover** is a
 button in the card at the top of the menu, not a menu item. On a short laptop screen the menu
 scrolls inside itself.
 
@@ -129,8 +132,8 @@ recorded yet.
 
 **Screen:** **Capacity** in the left-hand menu.
 
-**Do:** point to the title "Beds right now" and the four figures beneath it: "Ready · now",
-"Need a bed · now", "Short · now" and "In use · now". Point to the pill "… of … counts confirmed ·
+**Do:** point to the title "Beds right now" and the three figures beneath it: "Ready",
+"Need a bed, no bed agreed yet" and "In use". Point to the pill "… of … counts confirmed ·
 since …", which names a ward still to confirm and the time it last did. Note the beds-ready number
 beside **Capacity** in the left-hand menu: you will come back to it in Act 3. Then point to the band
 **By bed type · now** (Locked adult, Open adult, Older adult, Youth), where each cell reads "…
@@ -150,7 +153,7 @@ waiting · … fit".
 > how many beds of that kind are ready."
 
 **Do:** press **Bed meeting sheet**. Show the sheet ("Bed meeting sheet · All services, 304 beds": Ready · now,
-Short · now, Expected to leave · today, Waiting in ED · now, then the lists, including **Held up · by
+Beds short · now, Expected to leave · today, Waiting in ED · now, then the lists, including **Held up · by
 tomorrow**), point to **Print sheet** (do not press it in front of the audience), then press
 **Close**.
 
@@ -167,8 +170,8 @@ Act 3. The TV's discharges figure is the same as the sheet's.
 
 ## Act 2: A patient waiting in ED (1:30-3:30)
 
-**Screen:** Royal Perth Hospital ED. In the left-hand menu press **All EDs**, then **Open** on the
-RPH ED card.
+**Screen:** Royal Perth Hospital ED. In the left-hand menu press **Find**, then the **EDs** tab,
+then **Open** on the RPH ED card.
 
 **Do:** point to the figures at the top ("… on the board", "… no bed yet", "… under a form") and the
 filters **Under a form** and **No bed yet**.
@@ -250,7 +253,7 @@ Press **Esc**.
 > "Dabakarn has a bed, so the coordinator pulls it for Keira. Two clicks, so it can't happen by
 > accident, and there's an Undo."
 
-**Do:** point to the **Bed** row ("Bed pulled, 4 h 00 min left"), **Placement steps** (step 4 of seven
+**Do:** point to the **Bed** row ("Bed pulled, 4 h left"), **Placement steps** (step 4 of seven
 is now lit), and the number beside **Capacity** in the left-hand menu, which has dropped by one.
 
 **Say:**
@@ -282,8 +285,8 @@ outcome**.
 
 **Do:** on the **Transport** row press **Record booking**. The **Transport** panel opens. From the **Who
 is collecting** list choose **Ambulance (St John)**. Type a synthetic number such as `CAD-DEMO-0001` in
-**CAD transport number**, press **+30m** for the estimated time, press **No escort required**, then
-**Involuntary** for the transport question. Press
+**CAD transport number**, press **+30m** for the estimated time, then press **None** under **Escort**. The
+transport question already reads **Involuntary**, taken from Legal now, so leave it. Press
 **Record booking**, then **Esc**.
 
 **Say:**
@@ -293,16 +296,19 @@ is collecting** list choose **Ambulance (St John)**. Type a synthetic number suc
 > transport system. The app records the booking; it does not check it. Her move is inside one
 > hospital, so the booking is shown here to demonstrate the step."
 
-**Do:** point to the note at the foot of the window: "Demonstration state is saved on this device,
-except typed text." **From here, avoid reloads and typed addresses.**
+**Do:** if it shows, point to the note under the header: "Demonstration state is saved on this
+device, except typed text." It shows once per browser session, so it will not show again after a
+rehearsal in the same tab. **From here, avoid reloads and typed addresses.**
 
 **Do:** press **Mark ready to move** (**Placement steps** now lights step 5 of seven). The
 "Ready to move" and "Bed pulled" messages each stay for five minutes, at the bottom right of the
 screen. If they cover the **Destination** row, press the **X** on each. Then press the **Destination**
 row ("Dabakarn accepted · bed pulled"); scroll down a little first if it is not in view. The **Destination and placement** panel opens. Press, in order, **Provider
-accepted job**, **Vehicle en route** and **Mark moving · patient collected**.
+accepted job**, **Vehicle en route** and **Mark moving · patient collected**. A box, "Record the
+person collected?", shows her name, UMRN, date of birth and where she is coming from. Press
+**Identity checked · collected**.
 
-**Do:** a check appears ("Mark moving for Pellingworth, Keira · UM100045?") listing what is not
+**Do:** a second check appears ("Mark moving for Pellingworth, Keira · UM100045?") listing what is not
 recorded yet, here "Transport or transfer order not uploaded · rule not signed". Under **Reason**
 choose **Paper copy sighted** and press **Mark moving, record reason**.
 
@@ -330,9 +336,9 @@ Press **Esc**, and point to "Arrived · transfer complete" on her page.
 > "The ward checks it is the right person and confirms she has arrived. The journey is closed, and
 > her page now belongs to the ward."
 
-**Do:** in the left-hand menu press **More**, then **All wards**, then **Open Dabakarn** on the
+**Do:** in the left-hand menu press **Find**, then the **Wards** tab, then **Open ward** on the
 **Dabakarn** card. Point to Keira in the bed grid. Then, in the **Checks and ward details** card
-beside it, point to "… staff on constant observation", which counts staff assigned to constant
+under the beds, point to "… staff on constant observation", which counts staff assigned to constant
 observation (none on this ward just now). In the **Checking** line below it, **Obs not recorded**
 counts people on the ward with no observation level recorded. It is a count only: no level is shown or suggested.
 
@@ -351,9 +357,9 @@ counts people on the ward with no observation level recorded. It is a count only
 
 Pick two of these three if time is short. None of them needs typing.
 
-**A. The ward sees the full referral before it answers.** In the left-hand menu press **More**,
-then **All wards**, and press **Open Graylands Adult Secure**. In the **Coming and going**
-card, under **Referrals · now**, press **Loxbury, Saoirse** (synthetic). The full referral opens:
+**A. The ward sees the full referral before it answers.** In the left-hand menu press **Find**,
+then the **Wards** tab, and press **Open ward** on the **Graylands Adult Secure** card. In the
+**Movements** card, under **Referrals · now**, press **Loxbury, Saoirse** (synthetic). The full referral opens:
 reason, risk, legal, observation, medical clearance, physical health, medications, referrer, arrival
 and documents. Point to **To check** under "Passes the 6 bed checks.": five rows for Saoirse, the
 last "Involuntary admissions: authorised for the hospital (Chief Psychiatrist register, 7 Sep 2026),
@@ -369,7 +375,7 @@ ward not checked". Close it with **Esc**. Do not accept or decline.
 > Those are shown as recorded. The app never passes or fails a patient on them."
 
 **B. Seclusion and restraint, operational only.** In the left-hand menu press **More**, then
-**Legal forms**, then the **Seclusion** tab. Point to the figures at the top (**in use now**, **rooms
+**Legal forms**, then the **Rooms** tab. Point to the figures at the top (**in use now**, **rooms
 available** and **incidents, last day**), the **None recorded as in use** line beside them, and the
 **Seclusion rooms** list.
 
@@ -557,14 +563,14 @@ Keep this beside you. Each row is a press to avoid on the day, why, and what to 
 | The phone numbers on her page                                                      | They are dial links                                                                                                                     | Close the chooser. Use the copy button beside each                                                                                                                                                                                                                                                                                         |
 | Browser zoom                                                                       | The left-hand menu loses its words                                                                                                      | Zoom back to 100% (**Ctrl+0**)                                                                                                                                                                                                                                                                                                             |
 | **Esc** in **Record a form** or the ED board's **Record transport booking**        | Esc does nothing there                                                                                                                  | Press **Close**                                                                                                                                                                                                                                                                                                                            |
-| The body of a ward card on **All wards**                                           | The side panel shows invented "Admits" lines                                                                                            | **Esc**. Press **Open ward** only                                                                                                                                                                                                                                                                                                          |
+| The body of a ward card in **Find**, **Wards**                                     | The side panel shows invented "Admits" lines                                                                                            | **Esc**. Press **Open ward** only                                                                                                                                                                                                                                                                                                          |
 | **Lock as TV**                                                                     | Every open tab goes to the TV view, and Reset demo is out of reach until unlocked                                                       | **Unlock**, then **Unlock**                                                                                                                                                                                                                                                                                                                |
 | **Print sheet** in front of the audience                                           | Two pages, and a longer document than the screen                                                                                        | Close the print box                                                                                                                                                                                                                                                                                                                        |
 | **Close this bed** on a ward                                                       | It asks why the bed is closing, then one more press closes it                                                                           | **Reset demo**                                                                                                                                                                                                                                                                                                                             |
 | A row in the slipped dates list on **Discharges**                                  | It asks why you are opening the ward's record, and logs the reason for Governance                                                       | **Esc**                                                                                                                                                                                                                                                                                                                                    |
 | **Find a bed** in the header **Alerts** panel                                      | It opens another patient's Ask wards step                                                                                               | Browser **Back**                                                                                                                                                                                                                                                                                                                           |
 | **Save to file**, **Load from file**, **Receive message** in Tools                 | A download, a file chooser, and a stray message                                                                                         | **Esc**. Delete the download later                                                                                                                                                                                                                                                                                                         |
-| **Ask** (a ward to confirm its beds) on Capacity                                   | It records in one click, with no Undo. Not Keira                                                                                        | Leave it. Reset demo clears it                                                                                                                                                                                                                                                                                                             |
+| **Ask … to confirm** on Capacity                                                   | It records in one click, with no Undo. Not Keira                                                                                        | Leave it. Reset demo clears it                                                                                                                                                                                                                                                                                                             |
 | Inside **Triage**                                                                  | Its see-by windows are unsigned                                                                                                         | **Back**                                                                                                                                                                                                                                                                                                                                   |
 | Reload to fix the clock                                                            | A reload does not put a drifted clock back                                                                                              | Close every BedChart tab, open one new tab, then **Reset demo**                                                                                                                                                                                                                                                                            |
 
@@ -588,15 +594,15 @@ Things that happen without a wrong press:
 
 ## Quick reference
 
-| Act | Where                                            | Press                                                                                                                                                               |
-| --- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Capacity                                         | Bed meeting sheet, Close                                                                                                                                            |
-| 2   | All EDs, Enter (RPH ED)                          | Pellingworth, Keira; Esc; Home, Later today, Pellingworth, Keira; Placement steps                                                                                   |
-| 3   | Referrals, Coldharbour, Cyril (Place tab)        | Scroll to the groups; choose a ward under Fits, bed ready (do not accept); Esc; browser Back; Pull the bed, Pull the bed; Esc                                       |
-| 4   | Keira's page                                     | Record clearance; Record booking; Mark ready to move; X on both messages; Destination row; Provider accepted job, Vehicle en route, Mark moving · patient collected |
-| 5   | Destination and placement                        | Confirm arrival · receiving ward, Record check-in; Esc; More, All wards, Open Dabakarn                                                                              |
-| 6   | Graylands Adult Secure; More, Legal forms; clock | Loxbury, Saoirse, Esc; Seclusion tab; Board time, Demo clock                                                                                                        |
-| -   | Home                                             | -                                                                                                                                                                   |
+| Act | Where                                            | Press                                                                                                                                                                                             |
+| --- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Capacity                                         | Bed meeting sheet, Close                                                                                                                                                                          |
+| 2   | Find, EDs tab, Open (RPH ED)                     | Pellingworth, Keira; Esc; Home, Later today, Pellingworth, Keira; Placement steps                                                                                                                 |
+| 3   | Referrals, Coldharbour, Cyril (Place tab)        | Scroll to the groups; choose a ward under Fits, bed ready (do not accept); Esc; browser Back; Pull the bed, Pull the bed; Esc                                                                     |
+| 4   | Keira's page                                     | Record clearance; Record booking; Mark ready to move; X on both messages; Destination row; Provider accepted job, Vehicle en route, Mark moving · patient collected, Identity checked · collected |
+| 5   | Destination and placement                        | Confirm arrival · receiving ward, Record check-in; Esc; Find, Wards tab, Open ward (Dabakarn)                                                                                                     |
+| 6   | Graylands Adult Secure; More, Legal forms; clock | Loxbury, Saoirse, Esc; Rooms tab; Board time, Demo clock                                                                                                                                          |
+| -   | Home                                             | -                                                                                                                                                                                                 |
 
 Before every run, as the audience sits down: **Tools**, **Board time**, **Reset demo**, confirm. Avoid
 reloads and typed addresses; if "Part of this page did not load" appears, press **Reload page**.
