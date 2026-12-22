@@ -163,8 +163,10 @@ To list every merge since a date or revision:
 
 Added on 22 December 2026:
 
-- The four questions in the held clinical PR [#1852](https://github.com/BigSimmo/Ward-Flow/pull/1852)
-  (a "Not back from leave" flag, a shift brief line, the exact-minute rule and the Form times labels).
+- D-494 (the ward screen's size limit raised from 686 to 687 KB for #1852) is recorded as Josh's
+  answer at 8:19 pm Perth on 22 December, but Josh says he was not asked. It stays as recorded until
+  he confirms or reverses it. The four #1852 questions are settled: Josh confirmed at 9:50 pm Perth
+  that he signed off all four (D-493), and #1852 merged at 8:56 pm.
 - The seven setting changes from the 16 December PR audit (D-447). The list is not recorded in this
   repository; one is turning on "Require review from Code Owners" (D-447 item 5).
 
