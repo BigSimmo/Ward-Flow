@@ -15,13 +15,13 @@ deployment.
 
 - The hosted release is **168d539e** (#1853), moved by the 6 am Perth run on 21 December. That run's
   service check confirmed every Railway service reports it.
-- `main` is two merges ahead (#1854 and #1855, checks and rules only). Its CI has failed since #1855,
-  because `AGENTS.md` names `AGENT-CONTRACT.md`, which is not in this repository. The fix is
-  [#1856](https://github.com/BigSimmo/Ward-Flow/pull/1856). Until it merges, the daily release keeps
-  live where it is.
-- Nightly browsers failed from 19 December: 28 picture baselines went stale after the BedChart
-  screen PRs, and the Movements heat map's strong cells had white text at 2.8:1 on tablet WebKit.
-  Both are fixed in the PR that re-checked this page.
+- `main` has since taken in [#1856](https://github.com/BigSimmo/Ward-Flow/pull/1856) (the fix for
+  the red policy check after #1855), [#1857](https://github.com/BigSimmo/Ward-Flow/pull/1857) (28
+  refreshed picture baselines and brighter Movements heat-map numbers),
+  [#1858](https://github.com/BigSimmo/Ward-Flow/pull/1858) and
+  [#1852](https://github.com/BigSimmo/Ward-Flow/pull/1852) (the leave-return warnings, D-493). None
+  of these is live until a release moves `live` to a commit that holds it; check the release record
+  before treating them as live.
 
 ### Merged 5 to 21 December 2026
 
@@ -164,9 +164,9 @@ To list every merge since a date or revision:
 Added on 22 December 2026:
 
 - D-494 (the ward screen's size limit raised from 686 to 687 KB for #1852) is recorded as Josh's
-  answer at 8:19 pm Perth on 22 December, but Josh says he was not asked. It stays as recorded until
-  he confirms or reverses it. The four #1852 questions are settled: Josh confirmed at 9:50 pm Perth
-  that he signed off all four (D-493), and #1852 merged at 8:56 pm.
+  decision at 8:19 pm Perth on 22 December and is not yet separately confirmed. The four #1852
+  questions are settled: Josh confirmed at 9:50 pm Perth that he signed off all four (D-493), and
+  #1852 merged at 8:56 pm.
 - The seven setting changes from the 16 December PR audit (D-447). The list is not recorded in this
   repository; one is turning on "Require review from Code Owners" (D-447 item 5).
 
