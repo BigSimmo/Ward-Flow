@@ -18,9 +18,10 @@ deployment.
 - `main` has since taken in [#1856](https://github.com/BigSimmo/Ward-Flow/pull/1856) (the fix for
   the red policy check after #1855), [#1857](https://github.com/BigSimmo/Ward-Flow/pull/1857) (28
   refreshed picture baselines and brighter Movements heat-map numbers),
-  [#1858](https://github.com/BigSimmo/Ward-Flow/pull/1858) and
-  [#1852](https://github.com/BigSimmo/Ward-Flow/pull/1852) (the leave-return warnings, D-493). None
-  of these is live until a release moves `live` to a commit that holds it; check the release record
+  [#1858](https://github.com/BigSimmo/Ward-Flow/pull/1858) (ward friction fixes),
+  [#1852](https://github.com/BigSimmo/Ward-Flow/pull/1852) (the leave-return warnings, D-493) and
+  [#1861](https://github.com/BigSimmo/Ward-Flow/pull/1861) ("Record discharge" on the board and beds
+  grid, D-282). None of these is live until a release moves `live` to a commit that holds it; check the release record
   before treating them as live.
 
 ### Merged 5 to 21 December 2026

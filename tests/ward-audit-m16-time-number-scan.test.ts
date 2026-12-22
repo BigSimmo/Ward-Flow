@@ -608,7 +608,8 @@ describe("M16: hour, minute and day numbers in the ward code", () => {
       [...listed.keys()].filter((key) => !counts.has(key)),
       "An allowlist entry no longer matches the code: delete the line.",
     ).toEqual([]);
-  });
+    // Parses every ward source file, so a crowded CI shard can pass the 30 s default (as D-400).
+  }, 120_000);
 
   it("gives every entry a reason, and no entry twice", () => {
     const all = [...ALLOWED, ...SUSPECTED_DRIFT];
