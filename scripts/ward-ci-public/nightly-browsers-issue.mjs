@@ -66,7 +66,11 @@ async function main() {
     existing = open.find((item) => !item.pull_request && item.title === ISSUE_TITLE);
     if (open.length < 100) break;
   }
-  const body = issueBody({ sha: runSha, runUrl, count: Number(COUNT_PATTERN.exec(existing?.body ?? "")?.[1] ?? 0) + 1 });
+  const body = issueBody({
+    sha: runSha,
+    runUrl,
+    count: Number(COUNT_PATTERN.exec(existing?.body ?? "")?.[1] ?? 0) + 1,
+  });
   if (!existing) {
     const issue = await send(`/issues`, { title: ISSUE_TITLE, body, labels: [ISSUE_LABEL] }).catch(() =>
       // The label may not exist yet; an issue without it is still the signal.
