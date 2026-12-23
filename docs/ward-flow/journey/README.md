@@ -74,6 +74,8 @@ transition or record effects and evidence; event names alone are insufficient. R
 are an explicit local command. Provider state, backup/restore and physical-device acceptance remain
 separate checks. The guide below is retained historical evidence rather than current instructions.
 
+Source digests re-reviewed for the ward page load change (23 December 2026). Baseline was `origin/main` at `bc4abbdeb`; the old digest of each stale citation was first checked equal to the baseline file. `ward/ward-screen.tsx` changed two import lines only, one for one: `WardBedMoveReasonForm` now comes from `ward-on-demand.tsx`, which loads it when the browser is idle. No dispatch, payload, role, guard or cited line changed.
+
 Source digests re-reviewed for the BedChart review fixes (PR #1851, 20 December 2026). Baseline was `origin/main` at `88a2b90`; the old digest of each stale citation was first checked equal to the baseline file. `patients/patient-now-screen.tsx` only gained a `REFER_TO_UNITS` gate on the Withdraw referral row (lines 1127 to 1131), so its citations at 583 to 964 and line 1 did not move and the citation at 1642 moved to 1646 with its line unchanged. `ward-bed-hold.ts` only gained `pullLapsedBeforeBooking` after line 163; its citation at 157 did not move. No cited dispatch, payload, role or guard changed.
 
 Source digests re-reviewed for the held leave fix (PR #1852, 20 December 2026). Baseline was `origin/main` at `88a2b90`; the old digest was first checked equal to the baseline file. `ward-model-leave.ts` only gained `leaveReturnPassed` and `onOrderLeaveReturnPassed` after line 96; its one citation (line 1, the machine's model source) did not move and no cited state or guard changed.
