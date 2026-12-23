@@ -435,6 +435,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-492](#d-492-yes-keep-out-of-area-words-on-the-24-hour-interim-plan-19-december-2026)                                                                                        | "Yes, keep out-of-area words" on the 24-hour interim plan                                                                  | Active                                           |
 | [D-493](#d-493-leave-return-warnings-and-form-times-labels-signed-off-22-december-2026)                                                                                        | Leave-return warnings and Form times labels signed off                                                                     | Active                                           |
 | [D-494](#d-494-ward-screen-size-ceiling-raised-to-687-kb-22-december-2026)                                                                                                     | Ward screen size ceiling raised to 687 KB                                                                                  | Active                                           |
+| [D-495](#d-495-late-scheduled-releases-stop-and-failed-sweeps-alert-23-december-2026)                                                                                          | Late scheduled releases stop, and failed sweeps alert                                                                      | Active                                           |
 
 ---
 
@@ -4344,3 +4345,13 @@ The next free number is D-493.
 - **Decision:** `/bedchart/ward/rph-adult-secure` goes from 686 to 687 KB in `script-budget.json` and `script-budget-ceiling.json`.
 - **Why:** PR #1852 measured 686.1 KB (main 685.7 KB). The growth is the warnings signed off in D-493, and small trims did not close the gap.
 - **Boundary:** this screen only.
+
+## D-495. Late scheduled releases stop, and failed sweeps alert (23 December 2026)
+
+- **Date:** 23 December 2026, 11:39 am AWST (03:39 UTC), project chat, typed: "Make everything live that you can please". **Decided by:** Josh. The words are general; that they cover these reviewed-and-waiting Ward Flow changes is the thread's reading.
+- **Decision:**
+  1. A scheduled daily release that GitHub starts outside 5:30-7:30 am Perth stops without moving `live`, and raises the usual `release-blocked` issue. "Release now" by hand is not limited.
+  2. The uptime check fails, and raises its one issue, when the overnight sweep failed on its last run or is over 15 minutes old.
+  3. The nightly browsers issue keeps a count of failing nights instead of adding a comment each night.
+- **Why:** from 14 to 17 December the 6 am release started between 10 am and midnight Perth, so the live site could change under staff during the day. A failed sweep read as healthy.
+- **Boundary:** no clinical wording, data or permission changes. The live site still moves only by the daily release or "release now".

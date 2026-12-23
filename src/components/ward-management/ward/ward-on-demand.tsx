@@ -32,3 +32,12 @@ export const WardDeclineReasons = dynamic(
   { ssr: false },
 );
 preloadWhenIdle(loadDeclineReasons);
+
+// Phone script budget (A20-12): the open-bed move reason shows only after the engine refuses a Bed
+// board move. Fetched when the browser is idle.
+const loadBedMoveReason = () => import("./ward-bed-move-reason-form");
+export const WardBedMoveReasonForm = dynamic(
+  withLoadRetry(() => loadBedMoveReason().then((m) => m.WardBedMoveReasonForm)),
+  { ssr: false },
+);
+preloadWhenIdle(loadBedMoveReason);

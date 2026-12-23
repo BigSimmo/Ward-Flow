@@ -5,8 +5,9 @@
  * the 6 am release does not read them, so a failure used to sit unseen in an artifact. This opens
  * one issue saying the nightly failed, or refreshes the one already open, following the budget over
  * issue (`budget-heal.mjs`): same bot-created title dedupe, a label with a no-label fallback, and a
- * body rewritten with the latest failing run. A comment is added for each further failing night so
- * watchers hear about it. A person closes the issue once the nightly is green again.
+ * body rewritten with the latest failing run and a count of failing runs. No comment is added for
+ * further failing nights, so one open issue stays one notification. A person closes the issue once
+ * the nightly is green again.
  * It reads and writes issues only. It never touches a branch, a pull request or the baselines.
  */
 import { pathToFileURL } from "node:url";
@@ -14,10 +15,12 @@ import { pathToFileURL } from "node:url";
 export const ISSUE_TITLE = "Nightly browsers failed: image baselines or tablet checks";
 export const ISSUE_LABEL = "nightly-browsers";
 
+const COUNT_PATTERN = /<!-- nightly-failures:(\d+) -->/;
+
 /**
- * @param {{ sha: string, runUrl?: string }} run
+ * @param {{ sha: string, runUrl?: string, count?: number }} run
  */
-export function issueBody({ sha, runUrl }) {
+export function issueBody({ sha, runUrl, count = 1 }) {
   return [
     `The scheduled Ward Flow nightly browsers run failed on main ${sha.slice(0, 7)}.`,
     "",
@@ -30,6 +33,9 @@ export function issueBody({ sha, runUrl }) {
     "workflow by hand with `update_baselines` ticked and commit the new baselines in a pull request.",
     "",
     "This issue is rewritten on each failing scheduled run. Close it once the nightly is green again.",
+    "",
+    `Failing scheduled runs since this count started: ${count}`,
+    `<!-- nightly-failures:${count} -->`,
     "",
     runUrl ? `Latest failing run: ${runUrl}` : "",
   ]
@@ -52,7 +58,6 @@ async function main() {
   const send = (path, body, method = "POST") =>
     api(path, { method, body: JSON.stringify(body), headers: { "content-type": "application/json" } });
 
-  const body = issueBody({ sha: runSha, runUrl });
   let existing;
   for (let page = 1; !existing; page += 1) {
     const open = await api(
@@ -61,6 +66,11 @@ async function main() {
     existing = open.find((item) => !item.pull_request && item.title === ISSUE_TITLE);
     if (open.length < 100) break;
   }
+  const body = issueBody({
+    sha: runSha,
+    runUrl,
+    count: Number(COUNT_PATTERN.exec(existing?.body ?? "")?.[1] ?? 0) + 1,
+  });
   if (!existing) {
     const issue = await send(`/issues`, { title: ISSUE_TITLE, body, labels: [ISSUE_LABEL] }).catch(() =>
       // The label may not exist yet; an issue without it is still the signal.
@@ -70,10 +80,7 @@ async function main() {
     return;
   }
   await send(`/issues/${existing.number}`, { body }, "PATCH");
-  await send(`/issues/${existing.number}/comments`, {
-    body: `The nightly failed again on main ${runSha.slice(0, 7)}.${runUrl ? ` Run: ${runUrl}` : ""}`,
-  });
-  console.log(`Refreshed nightly failure issue #${existing.number} and commented.`);
+  console.log(`Refreshed nightly failure issue #${existing.number}.`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

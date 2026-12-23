@@ -15,14 +15,14 @@ Ward Flow holds synthetic data only. Nothing here authorises real patient data.
 
 ## What runs where
 
-| Part                 | Where                                        | Name                | Notes                                                                                                                              |
-| -------------------- | -------------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Public demo app      | Railway, project **Ward Flow**, `production` | `ward-flow`         | Local mode only. No database. Asks for a demo code (front door on, D-130). Health: `/api/health`                                   |
-| Signed-in site       | Same Railway project and environment         | `ward-flow-shared`  | Shared mode. Sleeps when idle. Health: `/api/health`                                                                               |
-| Shared backend       | Same Railway project and environment         | `ward-flow-backend` | Node server. `/healthz` reports process liveness; database diagnostics need the monitor token or signed-in `/readyz`. Never sleeps |
-| Database and sign-in | Supabase project **Ward Flow**, Sydney       | schema `ward_flow`  | Backend logs in as the restricted `wardflow_backend` role, never the administrator                                                 |
-| Uptime check         | GitHub Actions, `backend-uptime.yml`         | backend uptime      | Every 10 minutes asks `/healthz` and loads `/v1/workspace` signed in. Opens a `backend-down` issue that emails the owner           |
-| Source               | GitHub `BigSimmo/Ward-Flow`, branch `live`   | -                   | Railway follows `live`; the daily release moves it from CI-passed `main`                                                           |
+| Part                 | Where                                        | Name                | Notes                                                                                                                                                                                      |
+| -------------------- | -------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Public demo app      | Railway, project **Ward Flow**, `production` | `ward-flow`         | Local mode only. No database. Asks for a demo code (front door on, D-130). Health: `/api/health`                                                                                           |
+| Signed-in site       | Same Railway project and environment         | `ward-flow-shared`  | Shared mode. Sleeps when idle. Health: `/api/health`                                                                                                                                       |
+| Shared backend       | Same Railway project and environment         | `ward-flow-backend` | Node server. `/healthz` reports process liveness; database diagnostics need the monitor token or signed-in `/readyz`. Never sleeps                                                         |
+| Database and sign-in | Supabase project **Ward Flow**, Sydney       | schema `ward_flow`  | Backend logs in as the restricted `wardflow_backend` role, never the administrator                                                                                                         |
+| Uptime check         | GitHub Actions, `backend-uptime.yml`         | backend uptime      | Every 10 minutes asks `/healthz` and loads `/v1/workspace` signed in. Opens a `backend-down` issue that emails the owner; fails, too, when the last sweep failed or is over 15 minutes old |
+| Source               | GitHub `BigSimmo/Ward-Flow`, branch `live`   | -                   | Railway follows `live`; the daily release moves it from CI-passed `main`                                                                                                                   |
 
 Railway runs in Singapore, so this hosting is offshore and synthetic-only. Addresses and resource
 IDs are in [hosting.md](../hosting.md). The Supabase project ID and how to pick the right connector
@@ -141,7 +141,8 @@ Weekly, or before a demonstration. All read-only.
   `ward-flow-backend` and `ward-flow-shared` on 19 October 2026. Current settings were not
   re-read for this page.
 - The release refuses to move `live` while a `backend-down` uptime issue is open. A 6 am run that
-  does not finish opens (or comments on) one `release-blocked` issue for the owner.
+  does not finish opens (or comments on) one `release-blocked` issue for the owner. A scheduled run
+  that GitHub starts outside 5:30-7:30 am Perth stops the same way; "release now" still works.
 - After `live` moves, the release's check-live job reads each service's public health check until
   all three report the released commit as their build, and raises the same `release-blocked` issue
   if one never does (item 12, 30 November 2026 rulings). It reads health checks only.

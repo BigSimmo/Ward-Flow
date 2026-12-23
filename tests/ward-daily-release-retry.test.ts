@@ -36,6 +36,8 @@ type State = {
   staffIds?: string[];
   staffEntryError?: string;
   backendDown?: boolean;
+  // The pretend Perth clock (HHMM) the scheduled run reads; 6 am unless a test says otherwise.
+  clock?: string;
 };
 const directories: string[] = [];
 afterEach(() =>
@@ -178,6 +180,12 @@ function harness(overrides: Partial<State> = {}) {
   };
   writeFileSync(statePath, JSON.stringify(initial));
   writeFileSync(join(directory, "gh"), github, { mode: 0o700 });
+  // Only the window check's own format is faked; every other `date` call reaches the real one.
+  writeFileSync(
+    join(directory, "date"),
+    `#!/bin/sh\nif [ "$TZ $1" = "Australia/Perth +%H%M" ]; then echo "\${PRETEND_PERTH:-0600}"; else PATH="${process.env.PATH}" exec date "$@"; fi\n`,
+    { mode: 0o700 },
+  );
   const workflow = readFileSync(".github/workflows/daily-release.yml", "utf8");
   writeFileSync(join(directory, "release.sh"), runBlock(workflow, "Release"));
   writeFileSync(join(directory, "summary.md"), "");
@@ -199,6 +207,7 @@ function harness(overrides: Partial<State> = {}) {
           PATH: `${directory}:${process.env.PATH}`,
           REPOSITORY: repository,
           RELEASE_TEST_STATE: statePath,
+          PRETEND_PERTH: initial.clock ?? "0600",
           GITHUB_STEP_SUMMARY: join(directory, "summary.md"),
           GH_TOKEN: "synthetic-offline-only",
           GITHUB_REF: "refs/heads/main",
@@ -521,6 +530,26 @@ describe("daily release record and live-ref recovery", () => {
   });
 
   // Audit L3-3 (Josh's yes, 1 Dec 2026): only main's own workflow file may move live.
+  it.each(["0530", "0600", "0730"])("lets a scheduled release run at %s Perth", (clock) => {
+    const h = harness({ clock });
+    expect(h.run(undefined, { EVENT_NAME: "schedule" }).status).toBe(0);
+    expect(h.read().current).toBe(target);
+  });
+
+  it.each(["0529", "0731", "0809", "1740", "0005"])(
+    "stops a scheduled release at %s Perth and says so, while release now still works",
+    (clock) => {
+      const h = harness({ clock });
+      const late = h.run(undefined, { EVENT_NAME: "schedule" });
+      expect(late.status).not.toBe(0);
+      expect(late.stderr).toContain(`started at ${clock.slice(0, 2)}:${clock.slice(2)} Perth, outside 5:30-7:30 am`);
+      expect(h.read().current).toBe(previous);
+      expect(h.read().calls).toEqual([]);
+      expect(h.run(undefined, { EVENT_NAME: "workflow_dispatch" }).status).toBe(0);
+      expect(h.read().current).toBe(target);
+    },
+  );
+
   it("refuses a release dispatched from any branch but main", () => {
     const h = harness({ current: previous, target });
     const elsewhere = h.run("BigSimmo/Ward-Flow", { EVENT_NAME: "workflow_dispatch", GITHUB_REF: "refs/heads/other" });
