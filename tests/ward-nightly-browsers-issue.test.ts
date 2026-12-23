@@ -115,7 +115,7 @@ describe("nightly browsers failure issue: the real script against a synthetic Gi
     expect(state.created.labels).toBeUndefined();
   });
 
-  it("refreshes the open issue found past the first page and comments, without opening another", () => {
+  it("refreshes the open issue found past the first page, without commenting or opening another", () => {
     const issues = [
       ...Array.from({ length: 100 }, (_, index) => ({ number: 1000 + index, title: `Other ${index}` })),
       { number: 9, title: ISSUE_TITLE, body: "old" },
@@ -127,9 +127,15 @@ describe("nightly browsers failure issue: the real script against a synthetic Gi
       "/issues/9",
     ]);
     expect(state.issues[100].body).toContain("https://example.invalid/run/7");
-    const comments = state.calls.filter((call: Call) => call.endpoint === "/issues/9/comments");
-    expect(comments).toHaveLength(1);
-    expect(comments[0].body.body).toContain(mainSha.slice(0, 7));
+    expect(state.calls.filter((call: Call) => call.endpoint.endsWith("/comments"))).toHaveLength(0);
+    expect(state.issues[100].body).toContain("Failing scheduled runs since this count started: 1");
+  });
+
+  it("adds one to the count on the open issue", () => {
+    const issues = [{ number: 9, title: ISSUE_TITLE, body: issueBody({ sha: mainSha, count: 4 }) }];
+    const { result, state } = report({ issues });
+    expect(result.status, result.stderr).toBe(0);
+    expect(state.issues[0].body).toContain("Failing scheduled runs since this count started: 5");
   });
 
   it("ignores a pull request that shares the title", () => {
