@@ -316,6 +316,11 @@
   background: var(--wf-surface-2);
 }
 
+/* A ticked box that is off still shows its tick (white on the pale fill was unseen). */
+.native:disabled + .box {
+  color: var(--wf-ink-2);
+}
+
 .native:focus-visible + .box,
 .native:focus-visible + .dot {
   outline: 2px solid var(--wf-focus-ring);

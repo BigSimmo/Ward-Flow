@@ -353,6 +353,7 @@ describe("who may raise which event", () => {
     // Build plan item 29 (T4a) / OA-29: the coordinator, the accepting ward, or the original referrer.
     RELEASE_DIVERTED_BED: ["coordinator", "ward", "ed"],
     RELEASE_PULL: ["coordinator", "ward"],
+    // FR-08 (D-709): the site bed manager asks the wards at its own site.
     REQUEST_CAPACITY_REFRESH: ["coordinator", "bed_manager"],
     RESET_SCENARIO: ["demo"],
     REVERT_BED_RELEASE: ["ward", "bed_manager", "coordinator"],
@@ -502,6 +503,7 @@ describe("who may raise which event", () => {
     RECORD_CHIEF_PSYCHIATRIST_NOTIFIED: ["ward", "coordinator"],
     SET_DISCHARGE_BARRIER: ["ward", "coordinator"],
     SET_CLINICALLY_READY: ["ward", "coordinator"],
+    SET_HOLD_UP_CHASE: ["ward", "bed_manager", "coordinator"],
     SET_DISCHARGE_CRITERIA: ["ward", "coordinator"],
     RECORD_ED_MEDICAL_DETERIORATION: ["ed", "coordinator"],
     RECORD_MOVEMENT_MEDICAL_CLEARANCE: ["ed", "coordinator"],

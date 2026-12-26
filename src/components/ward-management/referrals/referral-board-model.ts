@@ -67,7 +67,7 @@ export function outcomeLabel(referral: Referral, summary?: SenderReferralPresent
         ? "Accepted"
         : presentation.state === "declined"
           ? "Declined"
-          : "Queued";
+          : "Waiting";
   }
   if (
     referral.destinations.length > 0 &&
@@ -78,7 +78,7 @@ export function outcomeLabel(referral: Referral, summary?: SenderReferralPresent
   const state = referralState(referral);
   if (state === "accepted") return "Accepted";
   if (state === "declined") return "Declined";
-  return "Queued";
+  return "Waiting";
 }
 
 /**

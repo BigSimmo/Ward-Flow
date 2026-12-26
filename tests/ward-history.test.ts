@@ -63,6 +63,7 @@ describe("Ward Flow Read-Only Plain History", () => {
       // Feature 11 (Josh, 9 Nov 2026) adds EXTEND_PULL.
       // Feature 14 (9 Nov 2026) adds MARK_WEEKEND_DISCHARGE_REVIEWED.
       // Feature 5 (9 Nov 2026) adds SET_CLINICALLY_READY.
+      // FR-18 (D-708) adds SET_HOLD_UP_CHASE.
       // Features 37 and 13 (9 Nov 2026) add RECORD_DISCHARGE_CHECK and RECORD_FOLLOW_UP_REPLY.
       // Care plans and safety flags (D-104, 9 Nov 2026) adds RECORD_CARE_PLAN, RECORD_TRIBUNAL_HEARING,
       // RECORD_TRIBUNAL_OUTCOME and SET_CULTURAL_SUPPORT_REQUEST.
@@ -81,8 +82,9 @@ describe("Ward Flow Read-Only Plain History", () => {
       // D-441 (14 Dec 2026) adds AMEND_TRANSPORT_BOOKING (FLOW-15) and RECORD_PATIENT_UMRN (FLOW-17).
       // Items 116 and 119 (Josh, 14 Dec 2026 review) add RECORD_REFERRED_BY and RECORD_EXPECTED_BED_TIME.
       // R2-3-6 adds CLOSE_TRANSFER_ARRIVAL_CHECK; R2-14-6 and R2-14-7 (26 Dec 2026) add
-      // CORRECT_PATIENT_IDENTITY and CORRECT_DEPARTURE; card 19 (R2-50-02) adds RECORD_OUTAGE_ENTRIES.
-      expect(allEventTypes.length).toBe(221);
+      // CORRECT_PATIENT_IDENTITY and CORRECT_DEPARTURE; card 19 (R2-50-02) adds RECORD_OUTAGE_ENTRIES; D-708 adds
+      // SET_HOLD_UP_CHASE.
+      expect(allEventTypes.length).toBe(222);
 
       for (const eventType of allEventTypes) {
         const config = EVENT_HISTORY_TABLE[eventType];

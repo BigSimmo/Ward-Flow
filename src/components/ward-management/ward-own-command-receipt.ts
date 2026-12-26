@@ -1,3 +1,4 @@
+import { ACTED_BY } from "./ward-activity-acted-by";
 import type { WardCommandMetadata } from "./ward-command-metadata";
 import { UNDO_STEP_TYPES } from "./ward-undo";
 import type { SharedActivityAuditEvent } from "./ward-shared-client";
@@ -12,6 +13,7 @@ export function activityAuditEvents(events: SharedActivityAuditEvent[]): SharedA
     outcome: row.outcome,
     committed_at: row.committed_at,
     ...(typeof row.ownCommandId === "string" && UUID.test(row.ownCommandId) ? { ownCommandId: row.ownCommandId } : {}),
+    ...(typeof row.byRole === "string" && Object.hasOwn(ACTED_BY, row.byRole) ? { byRole: row.byRole } : {}),
   }));
 }
 

@@ -392,8 +392,9 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
    * express.
    */
   WITHDRAW_REFERRAL: ["ed", "community", "ward", "coordinator"],
-  // It changes no number: it marks that somebody asked. Spec D12. FR-08: the site's bed manager asks
-  // its own wards too, which the scope check enforces.
+  // The one thing a coordinator may do to a ward's bed data. It changes no number: it marks that
+  // somebody asked. Spec D12. FR-08 (D-709): the site bed manager asks too, its own site's wards only
+  // (`PLACE_RULES` "targets").
   REQUEST_CAPACITY_REFRESH: ["coordinator", "bed_manager"],
   // Task 3 (Phase 7, "The front door"): the community role raises a referral; only the
   // coordinator decides whether the service takes it. Two different decisions, kept apart from
@@ -573,6 +574,8 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
   SET_DISCHARGE_BARRIER: ["ward", "coordinator"],
   // Item 5 (Josh, 9 Nov 2026): the same roles that record a discharge hold-up.
   SET_CLINICALLY_READY: ["ward", "coordinator"],
+  // FR-18 (D-708): the same roles that record and clear the hold-up itself.
+  SET_HOLD_UP_CHASE: ["ward", "bed_manager", "coordinator"],
   SET_DISCHARGE_CRITERIA: ["ward", "coordinator"],
   RECORD_ED_MEDICAL_DETERIORATION: ["ed", "coordinator"],
   RECORD_MOVEMENT_MEDICAL_CLEARANCE: ["ed", "coordinator"],

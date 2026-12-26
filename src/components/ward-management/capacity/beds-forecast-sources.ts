@@ -16,7 +16,12 @@
 // They do not overlap, so their totals add up to the 24 hour forecast's discharges (confirmed,
 // expected, held up and overdue together).
 import { currentShift, currentShiftStartInstant } from "@/components/ward-management/ward-board-time-features";
-import { bedIsOccupied, type Admission, type PlannedAdmission } from "@/components/ward-management/ward-admissions";
+import {
+  bedIsOccupied,
+  plannedArrivalDueAt,
+  type Admission,
+  type PlannedAdmission,
+} from "@/components/ward-management/ward-admissions";
 import { MINUTES_PER_DAY, type Instant } from "@/components/ward-management/ward-clock";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
 import { wardClosedLine } from "./ward-closure";
@@ -193,6 +198,13 @@ export function bedsForecastSources(
   const inWindow = (at: Instant, from: Instant | null, until: Instant) =>
     from === null ? at < until : at > from && at <= until;
 
+  /** D-701: a day with no time counts in a window only when the whole day is inside it. */
+  const bookingInWindow = (booking: PlannedAdmission, from: Instant | null, until: Instant) => {
+    const due = plannedArrivalDueAt(booking);
+    if (booking.expectedArrivalAt === null || due === null) return false;
+    return inWindow(due, from, until) && (from === null || booking.expectedArrivalAt > from);
+  };
+
   const windows = bounds.map(({ id, label, from, until }): ForecastSourceWindow => {
     const wards = openUnits
       .map((unit): ForecastSourceWard => {
@@ -224,9 +236,7 @@ export function bedsForecastSources(
         ).length;
         const bookedIn = plannedAdmissions.filter(
           (booking) =>
-            booking.state === "booked" &&
-            booking.unitId === unit.id &&
-            inWindow(booking.expectedArrivalAt, from, until),
+            booking.state === "booked" && booking.unitId === unit.id && bookingInWindow(booking, from, until),
         ).length;
         return {
           unitId: unit.id,

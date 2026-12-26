@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
 import { bedCountMarker, oldestBedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
@@ -239,7 +240,9 @@ export function standingFigures(
           value: String(breakdown.availableNow),
           sub: withSub(
             withSub(unit.name, preparationNote(pendingAt(unit))),
-            unit.allocatable ? bedCountMarker(unit.allocatable.confirmedAt, now) : undefined,
+            unit.allocatable
+              ? `${bedCountMarker(unit.allocatable.confirmedAt, now)}${confirmedByText(unit)}`
+              : undefined,
           ),
         },
         { key: "out-today", label: "Out today", value: String(breakdown.expectedToday) },

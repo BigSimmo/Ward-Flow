@@ -1,3 +1,4 @@
+import { capacityConfirmer } from "@/components/ward-management/capacity/capacity-confirmer";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
 import { allEmergencyDepartments, siteByCode } from "@/components/ward-management/ward-sites";
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
@@ -59,6 +60,8 @@ export type HubEntry = {
   onLeave?: number;
   pendingPreparation?: number;
   confirmedAt?: Instant;
+  /** The role that confirmed the bed count (FR-17, D-711); absent when nobody did. */
+  confirmedByRole?: string;
   stale?: boolean;
   /** How many of the ward's beds are designated locked. Ward only; `wardSecurity` reduces this to
    *  Open/Locked/Mixed for the badge, but the NUMBER is what a coordinator placing a specific
@@ -184,6 +187,7 @@ export function hubEntries(input: {
       onLeave: states.onLeave,
       pendingPreparation: bedsPendingPreparationToOffer(unit, bedReleases),
       confirmedAt: unit.allocatable.confirmedAt,
+      confirmedByRole: capacityConfirmer(unit),
       stale: isStale(unit, now),
       lockedBeds: unit.lockedBeds,
       forensic: unit.forensic,

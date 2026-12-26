@@ -765,7 +765,7 @@ export function ReferralBoard({
   const renderDetailFacts = (r: Referral) => (
     <>
       {referralPresentation(r, sender.referralFor(r)).kind !== "unavailable" &&
-      outcomeLabel(r, sender.referralFor(r)) === "Queued" ? (
+      outcomeLabel(r, sender.referralFor(r)) === "Waiting" ? (
         <LiveDecisionClock referral={r} now={now} />
       ) : null}
 
@@ -1348,7 +1348,7 @@ export function ReferralBoard({
           ? (() => {
               const position = queued.findIndex((referral) => referral.id === selectedReferral.id);
               const followUp = readOnly ? null : followUpAction(selectedReferral);
-              const queuedNow = outcomeLabel(selectedReferral, sender.referralFor(selectedReferral)) === "Queued";
+              const queuedNow = outcomeLabel(selectedReferral, sender.referralFor(selectedReferral)) === "Waiting";
               const decisionShown = !readOnly && (isPhone || inspectorTab === "place");
               // P19 (D-373): once decided here, the next waiting referral is one tap from the foot.
               const decidedHere = !readOnly && decidedHereId === selectedReferral.id && !queuedNow;

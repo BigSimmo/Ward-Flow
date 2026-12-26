@@ -313,6 +313,7 @@ export const AUDIT_CATEGORY: Readonly<Record<WardFlowEvent["type"], HistoryCateg
   CLEAR_STAY_DISCHARGE_BLOCKER: "discharge",
   SET_DISCHARGE_BARRIER: "discharge",
   SET_CLINICALLY_READY: "discharge",
+  SET_HOLD_UP_CHASE: "discharge",
   SET_DISCHARGE_CRITERIA: "discharge",
   SET_STEP_DOWN_CANDIDATE: "discharge",
   MARK_WEEKEND_DISCHARGE_REVIEWED: "discharge",

@@ -1,4 +1,4 @@
-import { PLANNED_ADMISSION_CANCEL_REASON_LABELS } from "../ward-admissions";
+import { byPlannedArrival, PLANNED_ADMISSION_CANCEL_REASON_LABELS } from "../ward-admissions";
 import type { Admission, PlannedAdmission } from "../ward-admissions";
 import type { Instant } from "../ward-clock";
 import type { Referral } from "../ward-model";
@@ -60,7 +60,7 @@ export function bookedPlannedAdmissionFor(
   if (patientId === undefined || !plannedAdmissions) return undefined;
   return plannedAdmissions
     .filter((booking) => isOwnStay(booking, patientId) && booking.state === "booked" && booking.cancelledAt === null)
-    .sort((a, b) => a.expectedArrivalAt - b.expectedArrivalAt)[0];
+    .sort(byPlannedArrival)[0];
 }
 
 /** R2-37-3: this person's planned admissions that needed or were given a listed reason, as dated lines. */

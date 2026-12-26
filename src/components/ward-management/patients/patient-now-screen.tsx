@@ -26,6 +26,7 @@ import {
   useWardFlowClock,
   useWardFlowSelect,
 } from "@/components/ward-management/ward-flow-provider";
+import { plannedArrivalText } from "@/components/ward-management/ward-admissions";
 import { edById } from "@/components/ward-management/ward-sites";
 import { originPlace } from "@/components/ward-management/origin-place";
 import { patientCallTargets } from "./patient-call-targets";
@@ -966,12 +967,10 @@ export function PatientNowScreen({
     openReferral: openReferral && openReferralNote(openReferral),
     // A9-20(a): only read when nothing else is open, so a ward answer or a stay still leads.
     referralWaitingForTriage: waitingForTriage,
-    plannedAdmission: plannedBooking
-      ? {
-          unitName: units.find((unit) => unit.id === plannedBooking.unitId)?.name ?? "a ward not recorded",
-          expectedArrivalAt: plannedBooking.expectedArrivalAt,
-        }
-      : undefined,
+    plannedAdmission: plannedBooking && {
+      unitName: units.find((unit) => unit.id === plannedBooking.unitId)?.name ?? "a ward not recorded",
+      expectedText: plannedArrivalText(plannedBooking, now),
+    },
     transportHref: openable(
       liveMovement && !pathname.includes(movementHref(liveMovement.id)) ? movementHref(liveMovement.id) : undefined,
     ),

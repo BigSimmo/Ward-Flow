@@ -21,6 +21,7 @@ import { WardFirstDocumentOnly } from "@/components/ward-management/shell/ward-f
 import { WARD_RAIL_EARLY_SCRIPT } from "@/components/ward-management/shell/ward-rail-early";
 import { WardPhoneDesktopOnly } from "@/components/ward-management/shell/ward-phone-desktop-only";
 import { WardBroadcastBanner } from "@/components/ward-management/shell/ward-broadcast-banner";
+import { WardNotLoadedNote } from "@/components/ward-management/shell/ward-not-loaded-note";
 import { WardOfflineBanner, WardPracticeLine } from "@/components/ward-management/shell/ward-offline-banner";
 import { WardTrainingBanner } from "@/components/ward-management/shell/ward-training-banner";
 import { WardSignInEnding } from "@/components/ward-management/shell/ward-sign-in-ending";
@@ -315,6 +316,8 @@ export default async function WardFlowMockupLayout({ children }: { children: Rea
                     {/* SD-02 (Josh, 5 Nov 2026): lost device saving outranks every other note. */}
                     <WardDemoNotSavedNote />
                     <WardBroadcastBanner />
+                    {/* BL-23 (D-715): totals on every page leave out a ward that did not load, and this says which. */}
+                    <WardNotLoadedNote />
                     <WardRecoveryNotice />
                     <WardOtherTabDayNote />
                     {/* Item 17: reopens a page as it was left earlier this shift, and says so. */}

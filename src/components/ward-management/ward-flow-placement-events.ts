@@ -14,6 +14,7 @@ import {
 } from "@/components/ward-management/ward-observation";
 import { lockedBedsFree, openBedsFree, numberedBedKind } from "@/components/ward-management/ward-bed-designation";
 import { OVERRIDE_REASONS, RELEASE_PULL_REASONS } from "@/components/ward-management/ward-change-reasons";
+import { PULL_TIME_NOT_RUN_OUT_REASON, releasePullReasonTooEarly } from "@/components/ward-management/ward-bed-hold";
 import { heldUnitAuthorisationRefusal } from "@/components/ward-management/ward-held-legal-check";
 import { examinationOutcomeInSentence } from "@/components/ward-management/ward-legal-forms";
 import { isExaminationAwaitingReleaseBlocker } from "@/components/ward-management/ward-examination-hold-up";
@@ -617,6 +618,9 @@ export function reducePlacementEvent(
          */
         return reject(state, event, `RELEASE_PULL reason must be chosen from RELEASE_PULL_REASONS`);
       }
+      if (releasePullReasonTooEarly(event.reason, movement, event.now)) {
+        return reject(state, event, PULL_TIME_NOT_RUN_OUT_REASON);
+      }
       if (!movement.acceptedUnitId) {
         return reject(state, event, `movement ${movement.id} has no accepted unit with a bed pulled`);
       }
@@ -911,6 +915,9 @@ export function reducePlacementEvent(
       }
       if (!RELEASE_PULL_REASONS.includes(event.reason)) {
         return reject(state, event, `RELEASE_AND_REOPEN_SEARCH reason must be chosen from RELEASE_PULL_REASONS`);
+      }
+      if (releasePullReasonTooEarly(event.reason, movement, event.now)) {
+        return reject(state, event, PULL_TIME_NOT_RUN_OUT_REASON);
       }
       if (event.role === "ward" && event.actingUnitId !== movement.acceptedUnitId) {
         return reject(

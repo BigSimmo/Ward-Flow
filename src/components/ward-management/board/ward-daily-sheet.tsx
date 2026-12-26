@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { HoldUpChaseText } from "@/components/ward-management/ward-hold-up-chase-text";
 import { createPortal } from "react-dom";
 import { Copy, FileText, Printer, X, Inbox } from "lucide-react";
 import {
@@ -148,7 +149,11 @@ function SheetPerson({
         <p className={styles.rowLine}>{personFacts(person)}</p>
         {/* Josh, 30 Oct 2026: no tentative diagnosis on the shift brief, because the brief is printed
           and a printed sheet can be left lying around. The board's own panel still shows it. */}
-        {person.blockReason !== null && <p className={styles.rowLine}>Held up by: {person.blockReason}.</p>}
+        {person.blockReason !== null && (
+          <p className={styles.rowLine}>
+            Held up by: {person.blockReason}. <HoldUpChaseText admissionId={person.key} />
+          </p>
+        )}
         {person.pastDate && person.expectedDays !== null && (
           <p className={styles.rowLine}>
             {person.expectedDays >= 0 ? (

@@ -196,9 +196,9 @@ export function WhyNotLeavingPicker({
         </div>
       ) : (
         <>
-          <span className={styles.choiceLabel}>Why are they not leaving?</span>
+          <span className={styles.choiceLabel}>Held-up reason</span>
           <ChoiceChips
-            label="Why are they not leaving?"
+            label="Held-up reason"
             items={items}
             value={value}
             onChange={apply}

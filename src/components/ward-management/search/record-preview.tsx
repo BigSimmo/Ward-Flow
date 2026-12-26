@@ -137,7 +137,7 @@ function referralStateSentence(state: ReferralState): string {
     case "declined":
       return "Declined — every destination said no.";
     case "queued":
-      return "Queued — still waiting for a decision.";
+      return "Waiting for a decision.";
   }
 }
 
@@ -739,7 +739,7 @@ export function RecordPreview({
     const subjectName = linkedPatient ? patientDisplayName(linkedPatient) : "Unidentified referral";
     const subjectSubtitle = linkedPatient
       ? `${linkedPatient.umrn} · ${ageText(linkedPatient, activeDate)} · ${linkedPatient.sex ?? "Sex unrecorded"} · Gender: ${linkedPatient.gender ?? "Not recorded"} · DOB ${linkedPatient.dateOfBirth}`
-      : `${withdrawn ? "Withdrawn" : "Queued"} referral · Age cohort: ${referral.ageBand}`;
+      : `${withdrawn ? "Withdrawn" : "Waiting"} referral · Age cohort: ${referral.ageBand}`;
 
     return (
       <WardPanel title={`Selected referral: ${subjectName}`} testId="ward-patient-search-preview" headingLevel={2}>

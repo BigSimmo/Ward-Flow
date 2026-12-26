@@ -1,5 +1,6 @@
 "use client";
 
+import { HoldUpChaseText } from "@/components/ward-management/ward-hold-up-chase-text";
 import { useStayStepUndo } from "@/components/ward-management/use-stay-step-undo";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DischargeCareJourney } from "./discharge-care-journey";
@@ -234,6 +235,7 @@ export function DischargeRecordDetail({
                 <StatusGlyph tone="warning" size={9} />
                 {holdUpLine(holdUps)}
               </span>
+              <HoldUpChaseText admissionId={activeRecord.id} className={pageStyles.secondary} />
               <span className={pageStyles.secondary}>Recorded discharge blocker</span>
             </div>
           </div>
@@ -606,6 +608,7 @@ export function DischargeReleaseDetail({
                   <StatusGlyph tone="warning" size={9} />
                   {holdUpLine(holdUps)}
                 </span>
+                <HoldUpChaseText admissionId={detailRelease.admissionId} className={pageStyles.secondary} />
                 <span className={pageStyles.secondary}>Recorded discharge blocker</span>
               </div>
               {/* DC1 (Josh, 3 Nov 2026): the coordinator asks the ward beside the hold-up itself. */}

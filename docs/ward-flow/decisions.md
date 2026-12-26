@@ -451,6 +451,29 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-605](#d-605-one-set-of-ward-labels-sounds-and-dead-controls-removed-and-the-rule-book-corrected-26-december-2026)                                                           | One set of ward labels, sounds and dead controls removed, and the rule book corrected                                      | Active                                                                               |
 | [D-640](#d-640-quick-unlock-after-the-idle-lock-passkey-chosen-then-left-as-it-is-26-december-2026)                                                                            | Quick unlock: passkey chosen, then left as it is                                                                           | Active                                                                               |
 | [D-641](#d-641-the-november-clinical-changes-are-reviewed-ten-stay-two-change-26-december-2026)                                                                                | The November clinical changes are reviewed: ten stay, two change                                                           | Active; items 3 and 5 wait for the held clinical update                              |
+| [D-700](#d-700-pull-time-ran-out-as-a-release-reason-26-december-2026)                                                                                                         | "Pull time ran out" as a release reason                                                                                    | Active                                                                               |
+| [D-701](#d-701-planned-admissions-open-blank-26-december-2026)                                                                                                                 | Planned admissions open blank                                                                                              | Active                                                                               |
+| [D-702](#d-702-each-shift-sees-its-own-decisions-26-december-2026)                                                                                                             | Each shift sees its own decisions                                                                                          | Active                                                                               |
+| [D-703](#d-703-date-moved-on-the-bed-tile-and-dates-that-keep-moving-26-december-2026)                                                                                         | "Date moved" on the bed tile, and "Dates that keep moving"                                                                 | Active                                                                               |
+| [D-704](#d-704-people-waiting-for-a-bed-with-no-start-time-26-december-2026)                                                                                                   | People waiting for a bed with no start time                                                                                | Active                                                                               |
+| [D-705](#d-705-bed-placement-board-26-december-2026)                                                                                                                           | "Bed placement board"                                                                                                      | Active                                                                               |
+| [D-706](#d-706-a-ward-sees-what-covering-staff-did-there-26-december-2026)                                                                                                     | A ward sees what covering staff did there                                                                                  | Active                                                                               |
+| [D-707](#d-707-undo-for-hold-cleared-and-the-old-reason-goes-too-26-december-2026)                                                                                             | Undo for "Hold cleared", and the old reason goes too                                                                       | Active                                                                               |
+| [D-708](#d-708-a-hold-up-can-have-an-owner-and-a-next-chase-date-26-december-2026)                                                                                             | A hold-up can have an owner and a next chase date                                                                          | Active                                                                               |
+| [D-709](#d-709-the-site-bed-manager-can-ask-a-ward-for-a-bed-update-26-december-2026)                                                                                          | The site bed manager can ask a ward for a bed update                                                                       | Active                                                                               |
+| [D-710](#d-710-the-forecast-leads-with-its-range-26-december-2026)                                                                                                             | The forecast leads with its range                                                                                          | Active                                                                               |
+| [D-711](#d-711-bed-counts-say-who-confirmed-them-26-december-2026)                                                                                                             | Bed counts say who confirmed them                                                                                          | Active                                                                               |
+| [D-712](#d-712-bed-meetings-have-a-running-order-26-december-2026)                                                                                                             | Bed meetings have a running order                                                                                          | Active                                                                               |
+| [D-713](#d-713-overnight-closing-times-wait-26-december-2026)                                                                                                                  | Overnight closing times wait                                                                                               | Active, not built                                                                    |
+| [D-714](#d-714-the-bed-meeting-menu-is-a-button-26-december-2026)                                                                                                              | The bed meeting menu is a button                                                                                           | Active                                                                               |
+| [D-715](#d-715-a-ward-that-did-not-load-is-unknown-26-december-2026)                                                                                                           | A ward that did not load is "unknown"                                                                                      | Active                                                                               |
+| [D-716](#d-716-unreviewed-overrides-carry-past-7-am-26-december-2026)                                                                                                          | Unreviewed overrides carry past 7 am                                                                                       | Active                                                                               |
+| [D-717](#d-717-no-note-box-for-the-next-shift-26-december-2026)                                                                                                                | No note box for the next shift                                                                                             | Active                                                                               |
+| [D-718](#d-718-overdue-call-backs-open-by-themselves-on-handover-26-december-2026)                                                                                             | Overdue call backs open by themselves on Handover                                                                          | Active                                                                               |
+| [D-719](#d-719-two-overdue-figures-stay-on-discharges-26-december-2026)                                                                                                        | Two overdue figures stay on Discharges                                                                                     | Active                                                                               |
+| [D-720](#d-720-one-word-for-each-state-26-december-2026)                                                                                                                       | One word for each state                                                                                                    | Active                                                                               |
+| [D-721](#d-721-the-age-of-a-bed-count-wherever-it-appears-26-december-2026)                                                                                                    | The age of a bed count, wherever it appears                                                                                | Active                                                                               |
+| [D-722](#d-722-places-other-than-beds-stay-off-capacity-for-now-26-december-2026)                                                                                              | Places other than beds stay off Capacity for now                                                                           | Active, not built                                                                    |
 | [D-755](#d-755-the-sign-in-page-says-opening-a-record-is-logged-26-december-2026)                                                                                              | The sign-in page says opening a record is logged                                                                           | Active                                                                               |
 | [D-756](#d-756-recorded-by-on-discharges-is-by-role-only-26-december-2026)                                                                                                     | "Recorded by" on Discharges is by role only                                                                                | Active                                                                               |
 | [D-757](#d-757-a-ward-is-told-when-a-request-was-withdrawn-26-december-2026)                                                                                                   | A ward is told when a request was withdrawn                                                                                | Active                                                                               |
@@ -4651,6 +4674,147 @@ D-500 is reserved for other threads, noted in PR #1865. D-501 is reserved for ot
   10. Triage "see by" times are 2, 12 and 48 hours and 14 days for B to E. ED flags a referral not seen after 1 hour. The ward TV lists leave returns due within 12 hours.
 - **Decision, to change in the held clinical update:** 3. "No order made" becomes "No treatment order made", and the bed search stays open until staff record whether the person is going ahead as voluntary. 5. The notice for a person under 18 on an adult ward also names the written report to the parent or guardian.
 - **Limits:** the review read the code and the Mental Health Act 2014, not the screens. It is not legal advice. When the transport order check should appear is still open and needs someone who knows the Act. Items 3 and 5 change nothing until Josh signs off their wording in the held update.
+
+## D-700. "Pull time ran out" as a release reason (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes, offered only after the time has passed" (question 43, REG-254).
+- **Boundary:** the list and the engine both offer and accept it only once that pull's limit has passed. A pull with no recorded limit never offers it. Synthetic data only.
+
+## D-701. Planned admissions open blank (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes, with a 'Not known yet' choice" for the day, time and stay (question 44, R2-26-1).
+- **Boundary:** an unknown day makes the time unknown. Forecasts leave out bookings they cannot time and say so. A booking with a day and no time is late only after that day; one with no day is never late. Synthetic data only.
+
+## D-702. Each shift sees its own decisions (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes. Label older ones 'From the earlier shift'" (question 45, REG-89).
+- **Boundary:** nothing still open is hidden. An earlier shift's missed morning numbers show in amber, not as this shift's overdue job. Synthetic data only.
+
+## D-703. "Date moved" on the bed tile, and "Dates that keep moving" (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes" to both names (question 46, R2-3-18).
+- **Boundary:** uses the existing date moved rule and the existing 3 day rule. No new number. The list opens from its own figure on Discharges. Synthetic data only.
+
+## D-704. People waiting for a bed with no start time (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** the ward's "Coming in" list names them, marked "start time not recorded" (question 47, R2-3-2).
+- **Boundary:** they are not counted as a pulled bed. The Arrivals figure on the ward's first page is unchanged. Synthetic data only.
+
+## D-705. "Bed placement board" (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** the new name for "Place accepted referrals", and it comes off All discharges (question 48, SA-31).
+- **Boundary:** name and place only. The board itself is unchanged. Synthetic data only.
+
+## D-706. A ward sees what covering staff did there (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes, in that ward's Activity, by role" (question 49, R2-24-8).
+- **Boundary:** no staff names, and no other ward is sent. It covers actions saved after release. An action sent to several wards at once is not listed. Cover staff whose access is that ward alone show with no role, as the record cannot tell them apart. Synthetic data only.
+
+## D-707. Undo for "Hold cleared", and the old reason goes too (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes to both" (question 50, FE-68).
+- **Boundary:** delayed days up to the clear still count under the old reason. None count after it. Undo restores both. The separate long-stay reason is unchanged. Synthetic data only.
+
+## D-708. A hold-up can have an owner and a next chase date (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes, both optional, owner by role" (question 51, FR-18).
+- **Boundary:** the owner comes from the four roles of D-333. No names and no typed text. Both go when nothing is holding the person up. Synthetic data only.
+
+## D-709. The site bed manager can ask a ward for a bed update (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes, at their own site" (question 52, FR-08).
+- **Boundary:** changes D-80, which gave this to the coordinator. The server refuses another site's ward. The ward sees that the site bed manager asked. Synthetic data only.
+
+## D-710. The forecast leads with its range (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes, and drop the single figure then", when the range runs from short to spare (question 53, FE-60).
+- **Boundary:** other forecasts keep their figure. No forecast sum changes. Synthetic data only.
+
+## D-711. Bed counts say who confirmed them (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes, by role" (question 54, FR-17).
+- **Boundary:** role only, never a name. Lines that give only an age or the oldest of several counts do not show it. Synthetic data only.
+
+## D-712. Bed meetings have a running order (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "A running order, no timer" (question 55, FR-19).
+- **Boundary:** it lists the agenda's own sections in page order. Synthetic data only.
+
+## D-713. Overnight closing times wait (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Not yet. Wait for real hours" for pharmacy and transport (question 56, R2-5-07).
+- **Boundary:** nothing is built. The hours in the app are invented. Synthetic data only.
+
+## D-714. The bed meeting menu is a button (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes" (question 57, REG-261).
+- **Boundary:** replaces Josh's 5 November choice to keep the arrow. It shows only for desks that may open the agenda. Synthetic data only.
+
+## D-715. A ward that did not load is "unknown" (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes, build it now" (question 58, BL-23).
+- **Boundary:** replaces the wait in D-125 item 4. Totals say how many wards they leave out, and never show 0 for a ward that did not load. Synthetic data only.
+
+## D-716. Unreviewed overrides carry past 7 am (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes, until someone reviews them" (question 59, R2-24-1).
+- **Boundary:** changes D-338 item 3 for unreviewed overrides only. The "Overrides reviewed" tick needs at least one that was reviewed and none waiting. Synthetic data only.
+
+## D-717. No note box for the next shift (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Not now. Say that notes are kept outside BedChart" (question 60, FE-38).
+- **Boundary:** one line beside the site sign-off. No typed text is stored. Synthetic data only.
+
+## D-718. Overdue call backs open by themselves on Handover (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes. It stays shut when nothing is overdue" (question 107, REG-107).
+- **Boundary:** changes Josh's 8 November note. As already built under D-499, an overdue ward reply opens the same list. Synthetic data only.
+
+## D-719. Two overdue figures stay on Discharges (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "No. Keep both, with the note that now explains the difference" (question 109, REG-57).
+- **Boundary:** no figure changes. The note was built under D-499. Synthetic data only.
+
+## D-720. One word for each state (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Held-up reason" everywhere, and "Waiting" in place of "Queued" (question 111, REG-253).
+- **Boundary:** words only. The lists of reasons, stored values and counts are unchanged. "Queued action" for a save not sent yet is a different thing and stays. Synthetic data only.
+
+## D-721. The age of a bed count, wherever it appears (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes, once you have seen a picture" (question 114, BL-32).
+- **Picture approved:** 26 December 2026, 10:15 pm AWST (14:15 UTC), decision card: "Yes, build it".
+- **Built:** every ward card on Capacity says how old its bed count is, first in its note line ("Count 6 min old"), and the table says it under Ready. A count over an hour old keeps its amber mark and offers Ask, to the coordinator and the site bed manager only. Once asked, it reads "Asked 10:42 am".
+- **Boundary:** Capacity only. The one-hour limit is unchanged (D-63). Synthetic data only.
+
+## D-722. Places other than beds stay off Capacity for now (26 December 2026)
+
+- **Date:** 26 December 2026, 10:15 pm AWST (14:15 UTC), decision card after seeing a picture. **Decided by:** Josh.
+- **Decision:** "Not yet" to emergency centre chairs, Hospital in the Home and step-up places on Capacity (FR-13).
+- **Why:** nobody records these numbers in BedChart today, and an out-of-date place is worse than none.
+- **Boundary:** nothing built. Revisit when each service names who keeps its places current.
 
 ## D-755. The sign-in page says opening a record is logged (26 December 2026)
 

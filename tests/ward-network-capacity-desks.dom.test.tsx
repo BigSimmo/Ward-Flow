@@ -77,18 +77,17 @@ describe("Capacity for the bed coordinator", () => {
     expect(screen.getByTestId("ward-capacity-governance")).toBeInTheDocument();
   });
 
-  it("keeps Open on TV off the hero; the agenda sits under the sheet's caret and the sheet holds the TV door (MU3, audit two #80)", () => {
+  it("keeps Open on TV off the hero; the agenda is a plain button beside the sheet, which holds the TV door (MU3, audit two #80)", () => {
     renderCapacity();
     expect(screen.queryByRole("link", { name: /Open on TV/ })).not.toBeInTheDocument();
     // Wave 4 (D-191, ruling 8): the sheet is the hero's one action, one tap. Audit two #80: Open on TV left
-    // the hero's menu. Visual review (13 Dec 2026): beside Find a bed a separate Agenda chip fell to a
-    // second row, so the agenda is under the sheet's caret again (MU3), one row of chips.
+    // the hero's menu. REG-261 (D-714): the agenda is one plain button, never a menu of one.
     expect(screen.getByRole("button", { name: "Bed meeting sheet" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Open the meeting agenda" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "More bed meeting views: Open the meeting agenda" }));
-    expect(screen.getByRole("menuitem", { name: "Open the meeting agenda" })).toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "Open on TV" })).not.toBeInTheDocument();
-    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    expect(screen.getByRole("link", { name: "Meeting agenda" })).toHaveAttribute(
+      "href",
+      "/bedchart/bed-meeting/agenda",
+    );
+    expect(screen.queryByRole("button", { name: /^More bed meeting views/ })).not.toBeInTheDocument();
     // The door to the TV stays in the meeting sheet's own foot.
     fireEvent.click(screen.getByRole("button", { name: "Bed meeting sheet" }));
     expect(within(screen.getByRole("dialog")).getByText("Open on TV")).toBeInTheDocument();
@@ -182,11 +181,10 @@ describe("Capacity offers only pages the desk may open", () => {
   it("leaves out the meeting agenda and the TV view when the desk may not open them", () => {
     access.canOpen = (href) => !href.startsWith("/bedchart/bed-meeting");
     renderCapacity();
-    // Wave 4: the sheet stays one tap; with neither the TV view nor the agenda open to this desk,
-    // the caret that holds them is not drawn.
+    // Wave 4: the sheet stays one tap; the agenda's button is not drawn for a desk that may not open it.
     expect(screen.getByRole("button", { name: "Bed meeting sheet" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^More bed meeting views/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "Open the meeting agenda" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "Open on TV" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Meeting agenda" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Open on TV/ })).not.toBeInTheDocument();
   });
 });

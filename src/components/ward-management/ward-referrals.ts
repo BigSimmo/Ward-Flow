@@ -1392,7 +1392,7 @@ export function referralAddressingStateLabel(addressing: ReferralAddressing): st
       return `Declined — ${label}.`;
     }
     case "queued":
-      return "Queued.";
+      return "Waiting.";
   }
 }
 

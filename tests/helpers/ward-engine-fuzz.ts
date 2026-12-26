@@ -33,6 +33,7 @@ import {
 } from "@/components/ward-management/ward-change-reasons";
 import {
   DELAYED_DISCHARGE_REASONS,
+  DELAY_OWNERS,
   DISCHARGE_BARRIERS,
   FOLLOW_UP_STATES,
   LEAVING_DESTINATIONS,
@@ -1443,6 +1444,20 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
               since: chance(random, 0.1) ? currentNow + 1440 : (stay?.arrivedAt ?? 0),
               reason: pick(random, DELAYED_DISCHARGE_REASONS),
             },
+      };
+    },
+  ],
+  [
+    1,
+    (state, random) => {
+      const stay = stayFor(state, random, occupied);
+      return {
+        type: "SET_HOLD_UP_CHASE",
+        admissionId: id(stay),
+        actingUnitId: stay?.unitId ?? MISSING_ID,
+        owner: chance(random, 0.2) ? null : pick(random, DELAY_OWNERS),
+        // Now and then a day already gone, which is refused.
+        chaseBy: chance(random, 0.3) ? null : currentNow + (chance(random, 0.1) ? -2880 : 1440),
       };
     },
   ],

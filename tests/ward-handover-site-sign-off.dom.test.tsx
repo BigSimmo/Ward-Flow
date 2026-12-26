@@ -71,6 +71,13 @@ describe("Site bed manager's site sign-off on Handover", () => {
     ]);
   });
 
+  it("says where notes for the next shift are kept, and offers no note box (D-717)", async () => {
+    renderAtDesk(rphManager);
+    const panel = await screen.findByTestId("ward-handover-site-sign-off");
+    expect(panel).toHaveTextContent("Keep notes for the next shift outside BedChart.");
+    expect(within(panel).queryByRole("textbox")).toBeNull();
+  });
+
   it("signs off the site with wards unsigned, names them, and Undo takes it back", async () => {
     renderAtDesk(rphManager);
     const button = await screen.findByTestId("ward-handover-site-sign-off-button");

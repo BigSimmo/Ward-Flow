@@ -261,11 +261,12 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
 
   const refreshSave = useWardFormSave(`capacity-refresh:${worldGeneration}`);
   const askedToConfirm = (unit: Unit) => askedToConfirmAt(unit, refreshRequests, broadcastAlerts, now);
-  // Asking a ward to confirm its beds is the coordinator's step (REQUEST_CAPACITY_REFRESH), as in the
-  // ward drawer. A site bed manager confirms on the ward's own page instead, and every other desk,
-  // the executive included, changes nothing here.
+  // Asking a ward to confirm its beds (REQUEST_CAPACITY_REFRESH), as in the ward drawer: the
+  // coordinator's step, and the site bed manager's for its own site (D-709), the only wards its model
+  // holds. Every other desk, the executive included, changes nothing here.
+  const askRole = access.role === "coordinator" || access.role === "bed_manager" ? access.role : undefined;
   const askWard =
-    access.role !== "coordinator" || siteDesk
+    askRole === undefined
       ? undefined
       : (unitId: string) => {
           const unit = units.find((candidate) => candidate.id === unitId);
@@ -278,7 +279,7 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
             return;
           }
           refreshSave.submit(
-            () => dispatch({ type: "REQUEST_CAPACITY_REFRESH", role: "coordinator", now, unitId }),
+            () => dispatch({ type: "REQUEST_CAPACITY_REFRESH", role: askRole, now, unitId }),
             () => toast?.push({ tone: "success", title: `Asked ${unit?.name ?? "the ward"} to confirm its beds.` }),
           );
         };
@@ -323,6 +324,8 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
         onHighlight={setHighlight}
         // Desktop: the highlights sit at the right of the page tabs (page tops, 9 Nov 2026).
         highlightsInCard
+        onAskWard={askWard}
+        askedToConfirm={askedToConfirm}
         // Every service starts open on a tablet or desktop; a phone folds all but the first two.
         foldLater={isPhone}
       />
@@ -395,6 +398,7 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
             onForecast={() => setPopup({ kind: "forecast" })}
             onWard={openWard}
             onAskWard={askWard}
+            askedToConfirm={askedToConfirm}
           />
         ) : (
           // Wave 4 (D-191, ruling 8): a shorter Overview. The bed map, with Held up · by tomorrow and
@@ -497,6 +501,7 @@ function scopeToService(
   return {
     ...model,
     networkRows,
+    notLoaded: model.notLoaded.filter((unit) => unitHealthService(unit) === service),
     mapGroups: model.mapGroups.filter((group) => group.service === service),
     wardsToCheck: model.wardsToCheck.filter((row) => ids.has(row.unit.id)),
     confirmations: shiftConfirmations(units, model.now),

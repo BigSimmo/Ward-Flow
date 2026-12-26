@@ -7,6 +7,7 @@ import { setDeskRole } from "@/components/ward-management/ward-role-gate";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { dayOf, MINUTES_PER_DAY } from "@/components/ward-management/ward-clock";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
+import { givePlannedBookingWhen } from "./helpers/planned-booking-when";
 
 const clock = vi.hoisted(() => ({ now: 1439 }));
 vi.mock("@/components/ward-management/ward-flow-provider", async (original) => ({
@@ -46,6 +47,7 @@ describe("planned commands retain the working desk", () => {
           target: { value: Array.from(select.options).find((o) => o.value && !o.disabled)!.value },
         });
       }
+      givePlannedBookingWhen();
       fireEvent.click(screen.getByTestId("ward-planned-submit"));
     } else {
       const row = screen.getByTestId("ward-planned-PA-SEED-01");

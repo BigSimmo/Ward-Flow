@@ -4,19 +4,16 @@ import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 
 import { Badge, Button, Card, CardHead } from "@/components/wf";
+import { forecastLead, runsShortToSpare } from "@/components/ward-management/forecast/forecast-range";
 import { confirmedDueOut, dueOutWords } from "@/components/ward-management/ward-bed-count-words";
 import type { BedKindId } from "./capacity-derivations";
 
+import { gapShortWords } from "./capacity-gap-words";
 import { helpItems, tagText } from "./capacity-forecast-help";
+import { horizonsNotTimedNote } from "./beds-forecast";
 import { LeverPopup, type HelpItem } from "./capacity-lever-popup";
 import type { CapacityModel } from "./capacity-model";
 import styles from "./capacity-page.module.css";
-
-/** "17 short", "9 spare", "enough". */
-function gapShortWords(gap: number): string {
-  if (gap === 0) return "enough";
-  return gap < 0 ? `${-gap} short` : `${gap} spare`;
-}
 
 const KIND_SHORT: Record<BedKindId, string> = {
   locked_adult: "Locked",
@@ -50,16 +47,13 @@ export function ForecastCard({
   const [openItem, setOpenItem] = useState<HelpItem | null>(null);
   const { forecast, tomorrowByKind, week, days, forecastModel, networkRows, now } = model;
   const [tomorrow, ...laterDays] = forecast.horizons;
+  const notTimed = horizonsNotTimedNote(forecast.horizons);
   const weekOut = week.total.out.reduce((sum, value) => sum + value, 0);
   const dueSoon = days.reduce((sum, day, index) => sum + (day.offset < 2 ? (week.total.out[index] ?? 0) : 0), 0);
   const confirmedSoon = confirmedDueOut(model.gapUnits, forecastModel.admissions, model.bedReleases ?? [], now);
   const byKind = tomorrowByKind.kinds
     .map((kind) =>
-      kind.likely < 0
-        ? `${KIND_SHORT[kind.id]} ${-kind.likely} short`
-        : kind.likely > 0
-          ? `${KIND_SHORT[kind.id]} ${kind.likely} spare`
-          : "",
+      kind.likely !== 0 || runsShortToSpare(kind) ? `${KIND_SHORT[kind.id]} ${forecastLead(kind, gapShortWords)}` : "",
     )
     .filter(Boolean)
     .join(" · ");
@@ -86,23 +80,16 @@ export function ForecastCard({
       />
       <ul className={styles.railRows}>
         {tomorrow ? (
-          <li className={styles.railRow}>
+          <li className={`${styles.railRow} ${styles.railRowStack}`}>
             <span className={styles.railRowMain}>
               <span className={styles.railName}>Tomorrow</span>
-              <span className={styles.railSub}>
-                Range {gapShortWords(tomorrow.low)} to {gapShortWords(tomorrow.high)} ·{" "}
-                {byKind || "Every bed type has enough"}
-              </span>
+              <span className={styles.railSub}>{byKind || "Every bed type has enough"}</span>
             </span>
-            {tomorrow.low < 0 && tomorrow.high > 0 ? (
-              <span className={`${styles.railValue} ${styles.railValueSoft}`}>
-                about {gapShortWords(tomorrow.likely)}
-              </span>
-            ) : (
-              <span className={`${styles.railValue}${tomorrow.likely < 0 ? ` ${styles.warnInk}` : ""}`}>
-                {gapShortWords(tomorrow.likely)}
-              </span>
-            )}
+            <span
+              className={`${styles.railValue}${tomorrow.likely < 0 && !runsShortToSpare(tomorrow) ? ` ${styles.warnInk}` : ""}`}
+            >
+              {forecastLead(tomorrow, gapShortWords)}
+            </span>
           </li>
         ) : null}
         {laterDays.slice(0, 2).map((day, index) => (
@@ -113,15 +100,13 @@ export function ForecastCard({
                 In {index + 2} days
               </span>
               <span className={styles.railSub}>
-                Range {gapShortWords(day.low)} to {gapShortWords(day.high)} · may move
+                {/* FE-60 (D-710): a range from short to spare is the figure itself, so it is not said twice. */}
+                {runsShortToSpare(day)
+                  ? "May move"
+                  : `Range ${gapShortWords(day.low)} to ${gapShortWords(day.high)} · may move`}
               </span>
             </span>
-            {/* V5-34 (D-436): a range that spans zero is the headline; the single figure is "about" and softer. */}
-            {day.low < 0 && day.high > 0 ? (
-              <span className={`${styles.railValue} ${styles.railValueSoft}`}>about {gapShortWords(day.likely)}</span>
-            ) : (
-              <span className={styles.railValue}>{gapShortWords(day.likely)}</span>
-            )}
+            <span className={styles.railValue}>{forecastLead(day, gapShortWords)}</span>
           </li>
         ))}
         <li className={styles.railRow}>
@@ -134,6 +119,7 @@ export function ForecastCard({
           </span>
         </li>
       </ul>
+      {notTimed ? <p className={styles.railEmpty}>{notTimed}</p> : null}
       <p className={styles.railSubHead}>What would help tomorrow</p>
       {items.length === 0 ? (
         <p className={styles.railEmpty}>Nothing on record would move tomorrow&apos;s figure.</p>

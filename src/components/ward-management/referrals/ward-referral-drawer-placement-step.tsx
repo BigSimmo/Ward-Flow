@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
 import { securityWord } from "@/components/ward-management/ward-model-vocabulary";
 import { Ambulance, Users, BedSingle } from "lucide-react";
 import { useState } from "react";
@@ -109,7 +110,7 @@ export function wardRefusalWords(
 /** CS-10: when the ward last confirmed its count, by the Capacity screen's freshness rule. */
 function confirmedWords(unit: Unit, now: Instant): string {
   const at = formatInstantWithDay(unit.allocatable.confirmedAt, now);
-  return isConfirmationFresh(unit, now) ? `confirmed ${at}` : `not confirmed since ${at}`;
+  return isConfirmationFresh(unit, now) ? `confirmed ${at}${confirmedByText(unit)}` : `not confirmed since ${at}`;
 }
 
 /** Step 3, Clearance or Documents: the ward clearance checklist and the documentation panel. */

@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 
+import { useWardsNotLoaded } from "@/components/ward-management/use-wards-not-loaded";
 import { BED_ALERT_THRESHOLD_PERCENT } from "@/components/ward-management/shell/ward-service-bed-alerts";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { usePageLive } from "@/components/ward-management/ward-page-live";
@@ -96,6 +97,8 @@ export function useCapacityModel() {
     () => networkWardRows(units, now, bedReleases, admissions, leaveBeds, reservations),
     [units, now, bedReleases, admissions, leaveBeds, reservations],
   );
+  // BL-23 (D-715): this desk's wards that did not load. They are unknown and in no figure here.
+  const notLoaded = useWardsNotLoaded({ siteCode });
   const totals = useMemo(() => networkTotals(networkRows), [networkRows]);
   const occupancy = useMemo(
     () =>
@@ -211,6 +214,7 @@ export function useCapacityModel() {
     tomorrowByKind,
     forecast,
     networkRows,
+    notLoaded,
     totals,
     occupancy,
     alertAt: BED_ALERT_THRESHOLD_PERCENT,

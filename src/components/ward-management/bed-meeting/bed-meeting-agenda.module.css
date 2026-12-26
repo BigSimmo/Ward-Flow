@@ -46,6 +46,74 @@
   font-weight: 600;
 }
 
+/* FR-19 (D-712): the meeting's lists in order, each a jump to its card. One line; it scrolls on a phone. */
+.runningOrder {
+  display: flex;
+  align-items: center;
+  gap: var(--wf-s-4);
+  margin: 0 0 var(--wf-s-3);
+  padding-inline: var(--wf-s-4);
+  border: 1px solid var(--wf-line);
+  border-radius: var(--wf-r-sm);
+  background: var(--wf-surface);
+}
+
+.runningOrder > span {
+  flex: none;
+}
+
+.runningOrder ol {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--wf-s-4);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  list-style: none;
+}
+
+.runningOrder li {
+  flex: none;
+}
+
+.runningOrder a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wf-s-1);
+  min-height: 44px;
+  color: var(--wf-ink-1);
+  font-size: var(--wf-fs-13);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.runningOrder a:hover {
+  text-decoration: underline;
+}
+
+.runningOrder a:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: -2px;
+}
+
+.orderNumber,
+.orderCount {
+  color: var(--wf-ink-3);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 46.4375rem) {
+  .runningOrder {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding-block-start: var(--wf-s-2);
+  }
+}
+
 .sections {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

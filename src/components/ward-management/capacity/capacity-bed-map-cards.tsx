@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 
 import { Badge, Button, Card, CardHead, FilterChip, Segmented, durMinutes, useIsPhone } from "@/components/wf";
+import { wardsUnknownText } from "@/components/ward-management/ward-not-loaded";
 import {
   BedSquares,
   BedSquaresKey,
@@ -13,9 +14,11 @@ import {
   type BedSquaresNote,
 } from "@/components/ward-management/bed-squares";
 import { useLastReceivedAt } from "@/components/ward-management/use-last-received-at";
-import { formatInstant, formatInstantWithDay } from "@/components/ward-management/ward-clock";
+import { bedCountAgeWords, formatInstant, formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { isFreeingToday } from "@/components/ward-management/ward-releases-expected-to-free";
 import { closedBedsPastReview } from "@/components/ward-management/ward-bed-closure-review";
+import { WardCountAge } from "./ward-count-age";
+import ageStyles from "./ward-count-age.module.css";
 import { CapacityWardTable } from "./capacity-ward-table";
 import { CapacityMapFilterFold } from "./capacity-map-filter-fold-lazy";
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
@@ -27,6 +30,7 @@ import type { BedMapWard } from "./bed-map";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { openStaffRequestFor, staffRequestReasonText } from "@/components/ward-management/staffing/staff-requests";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
+import { unitHealthService } from "@/components/ward-management/ward-service-scope";
 import type { CapacityModel } from "./capacity-model";
 import { UNCHANGED_SHIFTS_LISTED, type CountedFigure } from "./shift-confirmations";
 import { heldUpByTomorrow } from "./capacity-held-up-rail";
@@ -206,7 +210,11 @@ export function BedMapCards({
   onHighlight,
   highlightsInCard = true,
   foldLater = false,
+  onAskWard,
+  askedToConfirm,
 }: {
+  onAskWard?: (unitId: string) => void;
+  askedToConfirm?: (unit: Unit) => number | undefined;
   model: CapacityModel;
   onSelectWard: (unitId: string) => void;
   selectedUnitId?: string;
@@ -339,7 +347,28 @@ export function BedMapCards({
       <div className={styles.mapKeyRow}>
         <BedSquaresKey label="Bed map key" className={styles.mapKey} />
       </div>
-      {asTable ? <CapacityWardTable wards={mapGroups.flatMap((group) => group.wards)} extras={extras} /> : null}
+      {/* BL-23 (D-715): a ward that did not load is listed as unknown, in Cards and in Table. */}
+      {model.notLoaded.length > 0 ? (
+        <div className={styles.mapBody}>
+          {model.notLoaded.map((unit) => (
+            <p key={unit.id} className={styles.mapEmpty} data-testid="capacity-map-ward-unknown">
+              <b>
+                <SpelledCodes text={unit.name} />
+              </b>{" "}
+              · Beds unknown, this ward did not load.
+            </p>
+          ))}
+        </div>
+      ) : null}
+      {asTable ? (
+        <CapacityWardTable
+          wards={mapGroups.flatMap((group) => group.wards)}
+          extras={extras}
+          now={now}
+          onAskWard={onAskWard}
+          askedToConfirm={askedToConfirm}
+        />
+      ) : null}
       {bedMapFiltersOn(filters) && wardCount === 0 ? (
         <p className={styles.mapNoMatch} role="status" data-testid="capacity-map-filters-empty">
           No ward matches these filters. Choose Any or clear the filters.
@@ -355,6 +384,9 @@ export function BedMapCards({
           const beds = group.wards.reduce((sum, ward) => sum + ward.unit.beds, 0);
           const inUse = group.wards.reduce((sum, ward) => sum + ward.inUse, 0);
           const isOpen = isGroupOpen(group.service);
+          const unknownWards = wardsUnknownText(
+            model.notLoaded.filter((unit) => unitHealthService(unit) === group.service).length,
+          );
           const panelId = `capacity-map-${group.service.replace(/\W+/g, "-").toLowerCase()}`;
           return (
             <section
@@ -394,22 +426,31 @@ export function BedMapCards({
                       NO_BEDS_TEXT
                     )}{" "}
                     · {closed} closed
+                    {unknownWards ? ` · ${unknownWards}` : ""}
                   </span>
                 </button>
               </h3>
               <div id={panelId} hidden={!isOpen} className={styles.mapGrid}>
                 {group.wards.map((ward) => (
-                  <WardCard
-                    key={ward.unit.id}
-                    ward={ward}
-                    row={rowOf.get(ward.unit.id)}
-                    now={now}
-                    extra={extras.get(ward.unit.id)}
-                    staffRequested={staffAsked(ward.unit.id)}
-                    dimmed={!matches(ward.unit.id)}
-                    selected={ward.unit.id === selectedUnitId}
-                    onSelect={() => onSelectWard(ward.unit.id)}
-                  />
+                  <span key={ward.unit.id} className={ageStyles.cell}>
+                    <WardCard
+                      ward={ward}
+                      row={rowOf.get(ward.unit.id)}
+                      now={now}
+                      extra={extras.get(ward.unit.id)}
+                      staffRequested={staffAsked(ward.unit.id)}
+                      dimmed={!matches(ward.unit.id)}
+                      selected={ward.unit.id === selectedUnitId}
+                      onSelect={() => onSelectWard(ward.unit.id)}
+                    />
+                    <WardCountAge
+                      unit={ward.unit}
+                      now={now}
+                      onAsk={onAskWard}
+                      askedAt={askedToConfirm?.(ward.unit)}
+                      ageSaid
+                    />
+                  </span>
                 ))}
               </div>
             </section>
@@ -422,7 +463,11 @@ export function BedMapCards({
         {model.site
           ? null
           : model.mapGroups
-              .filter((group) => group.wards.length === 0)
+              .filter(
+                (group) =>
+                  group.wards.length === 0 &&
+                  !model.notLoaded.some((unit) => unitHealthService(unit) === group.service),
+              )
               .map((group) => (
                 <p key={group.service} className={styles.mapEmpty}>
                   <SpelledCodes text={`${group.service} has no inpatient unit reporting to this board.`} />
@@ -504,23 +549,30 @@ export function wardNotes(
   const stale = row !== undefined && !isConfirmationFresh(row.unit, now);
   // Josh's fifth notes (8 Nov 2026): a count confirmed unchanged shift after shift is flagged here.
   const sameShifts = (ward.unit.allocatable as CountedFigure).unchangedShifts ?? 0;
-  return bedSquaresNotes({
-    staleFor: stale ? durMinutes(Math.max(0, now - row.confirmedAt)) : undefined,
-    dischargesToday: extra?.dischargesToday ?? 0,
-    heldUp: extra?.heldUp ?? 0,
-    pulled: ward.pulled,
-    prep: ward.pendingPreparation,
-    closed: ward.closed,
-    onLeave: ward.onLeave,
-    staffRequested,
-    extra: [
-      ...(sameShifts >= UNCHANGED_SHIFTS_LISTED
-        ? [{ text: `Same count ${sameShifts} shifts`, tone: "warning" as const }]
-        : []),
-      ...(extra?.pastReview ?? []).map((bed) => ({ text: `Bed ${bed} past review`, tone: "warning" as const })),
-      ...(extra?.intake ? [{ text: extra.intake }] : []),
-    ],
-  });
+  // BL-32 (D-721): a recent count says its age too, in quiet ink; an old one keeps its amber mark.
+  const age: BedSquaresNote[] = stale
+    ? []
+    : [{ text: `Count ${bedCountAgeWords(Math.max(0, now - ward.unit.allocatable.confirmedAt))} old` }];
+  return [
+    ...age,
+    ...bedSquaresNotes({
+      staleFor: stale ? durMinutes(Math.max(0, now - row.confirmedAt)) : undefined,
+      dischargesToday: extra?.dischargesToday ?? 0,
+      heldUp: extra?.heldUp ?? 0,
+      pulled: ward.pulled,
+      prep: ward.pendingPreparation,
+      closed: ward.closed,
+      onLeave: ward.onLeave,
+      staffRequested,
+      extra: [
+        ...(sameShifts >= UNCHANGED_SHIFTS_LISTED
+          ? [{ text: `Same count ${sameShifts} shifts`, tone: "warning" as const }]
+          : []),
+        ...(extra?.pastReview ?? []).map((bed) => ({ text: `Bed ${bed} past review`, tone: "warning" as const })),
+        ...(extra?.intake ? [{ text: extra.intake }] : []),
+      ],
+    }),
+  ];
 }
 
 function WardCard({

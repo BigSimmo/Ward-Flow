@@ -303,7 +303,7 @@ const AROUND: readonly Around[] = [
       step(id("capacity-bed-meeting"), {
         device: "desk",
         title: "Bed meeting and TV",
-        body: "Bed meeting sheet opens the sheet in one tap. Open on TV is in the sheet's footer, when a TV is available, and puts the meeting on the room screen, read only. The arrow beside it, where shown, holds Open the meeting agenda.",
+        body: "Bed meeting sheet opens the sheet in one tap. Open on TV is in the sheet's footer, when a TV is available, and puts the meeting on the room screen, read only. Meeting agenda beside it, where shown, opens the running meeting.",
       }),
       step(id("capacity-mismatch"), {
         title: "By bed type",

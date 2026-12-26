@@ -1,6 +1,7 @@
 "use client";
 
 import { Bell, FileText, Printer } from "lucide-react";
+import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
 import { encodeRecordAddress } from "@/components/ward-management/shell/ward-record-address";
 import { useWardFeatureFlag } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
@@ -38,7 +39,6 @@ import {
 } from "@/components/ward-management/ward-change-reasons";
 import {
   bedCountAgeWords,
-  dayOf,
   formatInstant,
   formatInstantWithDay,
   minuteOfDay,
@@ -149,6 +149,7 @@ import { arrivalsExpectedToday } from "./ward-coming-and-going-rows";
 import type { BoardPull } from "./ward-board-pull";
 import { WardAcceptDialog, WardBedMoveReasonForm, WardBoardPull } from "./ward-on-demand";
 import type { DecisionReport } from "./ward-decisions-cockpit";
+import { fromEarlierShift, morningNumbersState } from "./ward-shift-decisions";
 import { signOffUndo } from "./ward-sign-off-undo";
 import { formatDateOfBirth } from "@/components/ward-management/ward-patients";
 import { namedNotRecordedMessage, notRecordedMessage, wardLabels } from "./ward-screen-messages";
@@ -1112,9 +1113,12 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
   const blockedReleases = heldUpDueByTomorrow(pendingBedReleases, now);
 
   const rollupConfirmation = morningRollupConfirmations?.[unit.id];
-  const isRollupConfirmedToday = Boolean(rollupConfirmation && dayOf(rollupConfirmation.confirmedAt) === dayOf(now));
   const morningRollupDeadlineMinutes = configuration?.morningRollupDeadlineMinutes ?? 570;
+  // The Notices list says how late the numbers are, whichever shift missed them.
   const morningRollupDeadlinePassed = minuteOfDay(now) >= morningRollupDeadlineMinutes;
+  // REG-89 (D-702): everywhere else they are overdue only in the shift that owes them.
+  const morningNumbers = morningNumbersState(rollupConfirmation?.confirmedAt, morningRollupDeadlineMinutes, now);
+  const isRollupConfirmedToday = morningNumbers === "confirmed";
   const morningRollupTimeLabel = formatInstant(morningRollupDeadlineMinutes);
 
   function handleConfirmMorningRollup() {
@@ -1724,11 +1728,14 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
         raise("CLEAR_BED_RELEASE_BLOCK", {
           releaseId,
           actingUnitId: unitId,
+          endsDelay: true,
         }),
       (outcome) => {
         const failure = wardCommandFailure(outcome);
         if (failure) warnToast(failure);
-        report?.(outcome ? outcome.status === "accepted" : undefined);
+        // FE-68 (D-707): a cleared hold-up offers the same Undo as a sign-off.
+        const undo = signOffUndo(releaseId, outcome, { routeRole, unitId, raise, completeCommand, warnToast });
+        report?.(outcome ? outcome.status === "accepted" : undefined, undo);
       },
     );
   }
@@ -1823,6 +1830,7 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
       admissionId: release.admissionId,
       title: bedRecordLabel(release.admissionId),
       identity: bedRecordIdentity(release.admissionId),
+      earlier: fromEarlierShift(release.expectedAt, now),
       badge: (release.blocker ? "Blocked" : "Ready") as "Blocked" | "Ready",
       onConfirm:
         release.state === "expected"
@@ -1847,6 +1855,7 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
   const intakeDecisions = incoming.map((movement) => ({
     id: movement.id,
     title: resolvePatientIdentity(movement).formalName,
+    earlier: fromEarlierShift(movement.referralDecisionOpenedAt ?? movement.referredAt, now),
     onAccept:
       answerBlockedReason === undefined
         ? (report: DecisionReport) => {
@@ -1869,12 +1878,19 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
   const decisionsDue = openDecisionCount({
     intakes: intakeDecisions,
     departures: departureDecisions,
-    rollupOverdue: !isRollupConfirmedToday && morningRollupDeadlinePassed,
+    rollupOverdue: morningNumbers === "overdue",
     rollupConfirmed: isRollupConfirmedToday,
-    rollupActionable: true,
+    rollupActionable: morningNumbers !== "missed" && morningNumbers !== "later",
   });
+  const decisionsFromEarlier =
+    [...intakeDecisions, ...departureDecisions].filter((row) => row.earlier).length +
+    (morningNumbers === "earlier" ? 1 : 0);
   const decisionsDueLabel =
-    decisionsDue > 0 ? `${decisionsDue} decisions due this shift` : "No decisions due this shift";
+    decisionsDue === 0
+      ? "No decisions due this shift"
+      : decisionsFromEarlier === 0
+        ? `${decisionsDue} decisions due this shift`
+        : `${decisionsDue} decisions due, ${decisionsFromEarlier} from the earlier shift`;
 
   function toggleRelease(movementId: string) {
     setReleaseOpenFor((current) => (current === movementId ? undefined : movementId));
@@ -1941,7 +1957,7 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
     alerts: liveFormAlerts.length,
     incoming: incoming.length,
     heldUp: blockedReleases.length,
-    rollupOverdue: !isRollupConfirmedToday && morningRollupDeadlinePassed,
+    rollupOverdue: morningNumbers === "overdue",
     lapsedHolds: bedsList.filter((bed) => bed.status === "incoming" && bed.bedHold?.state === "lapsed").length,
     stoppedHolds: heldAfterStop.length,
   });
@@ -2014,7 +2030,7 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
     // Audit two B7: the hero counts what the Decisions tab badge counts.
     decisionsDue,
     decisionsOpen: activeTab === "return",
-    decisionsOverdue: !isRollupConfirmedToday && morningRollupDeadlinePassed,
+    decisionsOverdue: morningNumbers === "overdue",
     rollupOpen: !isRollupConfirmedToday,
     countOld: bedCountsStale ? bedCountAgeWords(now - unit.allocatable.confirmedAt) : undefined,
     openNextDecision,
@@ -2044,7 +2060,8 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
       {bedCountsStale ? " " : null}
       {/* Walk-through WT-18: "Capacity", so it does not read as the morning bed numbers being confirmed. */}
       {unit.allocatable.source === "ward" ? "Capacity confirmed" : "Last capacity figure"}{" "}
-      {formatInstantWithDay(unit.allocatable.confirmedAt, now)} · {ageText(unit.allocatable.confirmedAt, now)}
+      {formatInstantWithDay(unit.allocatable.confirmedAt, now)}
+      {confirmedByText(unit)} · {ageText(unit.allocatable.confirmedAt, now)}
       {/* Batch 4 item 24 (D-142): the outage pack's time, after the capacity time (it left the hero band). */}
       <WardPackPrintedLine unitId={unit.id} now={now} lead=" · " />
     </span>
@@ -2330,7 +2347,7 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
           selectFlowTab={selectFlowTab}
           shiftView={shiftView}
           selectShiftView={selectShiftView}
-          morningRollupDeadlinePassed={morningRollupDeadlinePassed}
+          morningNumbers={morningNumbers}
           bedTriggerRefs={bedTriggerRefs}
           isMixed={isMixed}
           boardWaiting={boardWaiting}
@@ -2375,7 +2392,7 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
           activeTab={activeTab}
           unit={unit}
           isRollupConfirmedToday={isRollupConfirmedToday}
-          morningRollupDeadlinePassed={morningRollupDeadlinePassed}
+          morningNumbers={morningNumbers}
           morningRollupTimeLabel={morningRollupTimeLabel}
           rollupConfirmation={rollupConfirmation}
           releasesCountedToday={releasesCountedToday}
@@ -2389,6 +2406,8 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
           // Review P4-2 (D-188, every pull): the All arrivals pull asks for a level when none is recorded.
           handlePullPatient={(movementId) => pullThenArrive.pullAndKeep(movementId)}
           accepted={accepted}
+          admissions={admissions}
+          movements={movements}
           heldAfterStop={heldAfterStop}
           resolvePatientIdentity={resolvePatientIdentity}
           releaseOpenFor={releaseOpenFor}

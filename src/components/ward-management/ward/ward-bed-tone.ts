@@ -1,3 +1,4 @@
+import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import type { WfTone } from "@/components/wf";
 import type { BedHold } from "@/components/ward-management/ward-bed-hold";
 import { deriveEddDriftBadge } from "@/components/ward-management/ward-discharge-dates";
@@ -11,6 +12,9 @@ import type { MovementStage } from "@/components/ward-management/ward-model";
  * ward's first load (the Home tab, the bed drawer and the Bed board) can use them without pulling
  * in the Every bed grid, which loads only when it is opened (phone script budget, 19 October 2026).
  */
+
+/** The short word a tile shows for `eddMovedBadge`, which always begins with it. */
+export const DATE_MOVED = "Date moved";
 
 /**
  * Top 25 item 21: the badge for a discharge date the ward has moved several times (two or more).
@@ -26,7 +30,7 @@ export function eddMovedBadge(moves: number | null | undefined, driftDays?: numb
   });
   if (!badge.requiresConsultantReview && !(badge.revisionCount > 0 && badge.driftDays > EDD_SLIP_FLAG_DAYS))
     return null;
-  const moved = `Date moved ${moves} ${moves === 1 ? "time" : "times"}`;
+  const moved = `${DATE_MOVED} ${moves} ${moves === 1 ? "time" : "times"}`;
   return badge.driftDays > 0 ? `${moved}, ${badge.driftDays} ${badge.driftDays === 1 ? "day" : "days"} later` : moved;
 }
 
@@ -174,4 +178,23 @@ export function bedGlyphTone(bed: BedItem): WfTone | null {
   if (bed.status === "incoming" && bed.bedHold?.state === "at-risk") return "warning";
   if (leaving || bed.status === "incoming") return "info";
   return bed.status === "leave" ? "neutral" : null;
+}
+
+/** The bed's plain state word on the ward's bed picture. `delivered`: a pulled person has arrived. */
+export function bedStateWord(bed: BedItem, delivered: boolean): string {
+  return bed.status === "ready"
+    ? bed.preparing === true
+      ? BED_STATE_LABELS.beingMadeReady
+      : "Ready"
+    : bed.status === "leave"
+      ? bed.statusText === "Absent without leave"
+        ? "Absent without leave"
+        : "On leave"
+      : bed.status === "incoming"
+        ? delivered
+          ? "Arrived at ward"
+          : "Pulled"
+        : bed.status === "closed"
+          ? "Closed"
+          : "Occupied";
 }

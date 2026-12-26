@@ -6,8 +6,15 @@ import { BedSingle, ChevronDown, ChevronRight } from "lucide-react";
 
 import { Card, CardHead, StatusGlyph } from "@/components/wf";
 import { bedKindGaps, bedKindTotals } from "@/components/ward-management/capacity/capacity-derivations";
-import { bedsFitWords, gapRangeWord, gapWord } from "@/components/ward-management/capacity/capacity-gap-words";
+import {
+  bedsFitWords,
+  gapRangeWord,
+  gapShortWords,
+  gapWord,
+} from "@/components/ward-management/capacity/capacity-gap-words";
 import { forecastByKind, type KindForecast } from "@/components/ward-management/forecast/forecast-by-kind";
+import { bookingsNotTimedNote } from "@/components/ward-management/ward-admissions";
+import { forecastLead, runsShortToSpare } from "@/components/ward-management/forecast/forecast-range";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { Instant } from "@/components/ward-management/ward-clock";
 
@@ -92,7 +99,7 @@ export function BedsGapCard({ now }: { now: Instant; bedsReady?: number; condens
         meta={
           <>
             <span className={totals.gap < 0 ? styles.warnInk : undefined}>{`${gapRangeWord(totals.gap)} now`}</span>
-            {` · ${gapRangeWord(tomorrow.total.likely)} tomorrow`}
+            {` · ${forecastLead(tomorrow.total, gapRangeWord)} tomorrow`}
           </>
         }
         icon={BedSingle}
@@ -128,6 +135,7 @@ export function BedsGapCard({ now }: { now: Instant; bedsReady?: number; condens
               {rows.map((row) => {
                 const nowWord = gapWord(row.gap);
                 const next = tomorrowById.get(row.id);
+                const nextWide = next !== undefined && runsShortToSpare(next);
                 const nextWord = next ? gapWord(next.likely) : undefined;
                 const ways = next ? waysToFree(next) : [];
                 const expanded = lever === row.id && ways.length > 0;
@@ -157,9 +165,11 @@ export function BedsGapCard({ now }: { now: Instant; bedsReady?: number; condens
                         <StatusGlyph tone={nowWord.tone} size={9} /> <b>{Math.abs(row.gap) || "Enough"}</b>{" "}
                         {row.gap ? nowWord.text : ""}
                       </td>
-                      <td className={next && next.likely < 0 ? styles.warnInk : styles.okInk}>
-                        {next ? gapRangeWord(next.likely) : "Not known"}
-                        {nextWord ? <span className={styles.srOnly}> ({nextWord.text})</span> : null}
+                      <td
+                        className={nextWide ? styles.fitRange : next && next.likely < 0 ? styles.warnInk : styles.okInk}
+                      >
+                        {next ? forecastLead(next, nextWide ? gapShortWords : gapRangeWord) : "Not known"}
+                        {nextWord && !nextWide ? <span className={styles.srOnly}> ({nextWord.text})</span> : null}
                       </td>
                     </tr>
                     {expanded ? (
@@ -188,8 +198,13 @@ export function BedsGapCard({ now }: { now: Instant; bedsReady?: number; condens
           <p className={styles.fitFoot} data-testid="home-beds-gap-foot">
             {/* Words (shared design parts item 11, 13 Nov 2026): no "likely" or "Forecast"; the figures
                 come from the wards' dates, so the link says so. */}
-            <b>{gapRangeWord(totals.gap)}</b> across all four. Tomorrow <b>{gapRangeWord(tomorrow.total.likely)}</b>,
-            range {gapRangeWord(tomorrow.total.low)} to {gapRangeWord(tomorrow.total.high)}.{" "}
+            <b>{gapRangeWord(totals.gap)}</b> across all four. Tomorrow{" "}
+            <b>{forecastLead(tomorrow.total, gapRangeWord)}</b>
+            {/* FE-60 (D-710): a range from short to spare already leads, so it is not said twice. */}
+            {runsShortToSpare(tomorrow.total)
+              ? null
+              : `, range ${gapRangeWord(tomorrow.total.low)} to ${gapRangeWord(tomorrow.total.high)}`}
+            . {tomorrow.notTimed > 0 ? `${bookingsNotTimedNote(tomorrow.notTimed)} ` : null}
             <Link href={HOME_FORECAST_HREF} className={styles.headLink} data-testid="home-beds-gap-forecast-link">
               From ward dates
               <ChevronRight size={14} aria-hidden="true" />

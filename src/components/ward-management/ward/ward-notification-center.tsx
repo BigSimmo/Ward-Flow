@@ -40,6 +40,7 @@ import { encodeRecordAddress } from "@/components/ward-management/shell/ward-rec
 // Notices option A (Josh, 22 Oct 2026): the ward's Notices use the shared Alerts drawer's own rows,
 // header, filter and footer, so a ward and a coordinator read one pattern.
 import drawer from "../ward-tasks-drawer.module.css";
+import { askedByLabel } from "./ward-buzz-keys";
 import styles from "./ward-notification-center.module.css";
 import { ShowMoreRow } from "@/components/wf";
 import { onRowTap } from "@/components/ward-management/row-tap-guard";
@@ -545,12 +546,7 @@ export function WardNotificationCenter({
     const [latest] = group;
     if (!latest) return null;
     const { buzz, buzzKey } = latest;
-    const roleLabel =
-      buzz.byRole === "coordinator" || !buzz.byRole
-        ? "Bed coordinator"
-        : buzz.byRole === "bed_manager"
-          ? "Site bed manager"
-          : buzz.byRole;
+    const roleLabel = askedByLabel(buzz.byRole);
     const messageText = buzz.message || "Capacity refresh requested";
     const meta = (
       <>

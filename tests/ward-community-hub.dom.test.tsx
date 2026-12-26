@@ -604,7 +604,7 @@ describe("community hub — referrals this team sent", () => {
     expect(cells[1]).toBe("Ward bedSent less than an hour ago");
     expect(cells[2]).toMatch(/^Asked /);
     expect(cells[3]).toContain("Waiting for an answer.");
-    expect(cells[3]).toMatch(/: Queued\./);
+    expect(cells[3]).toMatch(/: Waiting\./);
     expect(rows[0].textContent).not.toContain("scgh-adult-open");
   });
 
@@ -1399,11 +1399,11 @@ describe("confirming a community decline dispatches a real DECLINE_REFERRAL (eng
     fireEvent.click(confirmBtn);
 
     // No reason was chosen, so the click is a no-op: the referral is still on the queue, its own
-    // decline toggle/panel survive untouched, and its addressing still reads "Queued." — nothing
+    // decline toggle/panel survive untouched, and its addressing still reads "Waiting." — nothing
     // reached the reducer.
     expect(within(panel).getByRole("button", { name: /decline referral/i })).toBeTruthy();
     expect(within(panel).queryByTestId("ward-community-waiting-empty")).toBeNull();
-    expect(screen.getByTestId("harness-declined-label").textContent).toBe("Queued.");
+    expect(screen.getByTestId("harness-declined-label").textContent).toBe("Waiting.");
   });
 
   it("choosing a reason and confirming dispatches DECLINE_REFERRAL, and the referral shows as declined with that label", () => {
@@ -1440,7 +1440,7 @@ describe("confirming a community decline dispatches a real DECLINE_REFERRAL (eng
     renderLiveQueue();
 
     const panel = screen.getByTestId("ward-community-waiting");
-    expect(screen.getByTestId("harness-declined-label").textContent).toBe("Queued.");
+    expect(screen.getByTestId("harness-declined-label").textContent).toBe("Waiting.");
 
     fireEvent.click(within(panel).getByRole("button", { name: /^accept$/i }));
 
@@ -1467,7 +1467,7 @@ describe("confirming a community decline dispatches a real DECLINE_REFERRAL (eng
     expect(screen.getByTestId("harness-declined-label").textContent).toBe("Accepted.");
     expect(screen.getByText(/^Referral accepted for \S/u)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^Undo/u }));
-    expect(screen.getByTestId("harness-declined-label").textContent).toBe("Queued.");
+    expect(screen.getByTestId("harness-declined-label").textContent).toBe("Waiting.");
     expect(within(panel).getByRole("button", { name: /^accept$/i })).toBeTruthy();
   });
 
@@ -1486,7 +1486,7 @@ describe("confirming a community decline dispatches a real DECLINE_REFERRAL (eng
     fireEvent.click(within(panel).getByRole("button", { name: /confirm decline/i }));
     expect(screen.getByText(/^Referral declined for \S/u)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^Undo/u }));
-    expect(screen.getByTestId("harness-declined-label").textContent).toBe("Queued.");
+    expect(screen.getByTestId("harness-declined-label").textContent).toBe("Waiting.");
     expect(within(panel).getByRole("button", { name: /decline referral/i })).toBeTruthy();
   });
 });

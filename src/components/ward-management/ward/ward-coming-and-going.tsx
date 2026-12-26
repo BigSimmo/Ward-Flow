@@ -23,6 +23,8 @@ import {
   foldLimit,
   cx,
 } from "@/components/wf";
+import { bookingsNotTimedNote } from "@/components/ward-management/ward-admissions";
+import { forecastLead, runsShortToSpare } from "@/components/ward-management/forecast/forecast-range";
 import type { WardTomorrowOutlook } from "./ward-home-outlook";
 import { onRowTap } from "@/components/ward-management/row-tap-guard";
 import type { ComingRow } from "./ward-coming-and-going-rows";
@@ -89,6 +91,8 @@ function rangeEnd(value: number): string {
  * D-198 words, as Home's beds-gap foot reads): no "likely" in either case.
  */
 export function tomorrowLine(outlook: WardTomorrowOutlook): string {
+  // FE-60 (D-710): a range from short to spare is the figure; the single one is not shown.
+  if (runsShortToSpare(outlook)) return `${forecastLead(outlook, rangeEnd)} · From ward dates`;
   return `${rangeEnd(outlook.likely)} · range ${rangeEnd(outlook.low)} to ${rangeEnd(outlook.high)} · From ward dates`;
 }
 
@@ -451,6 +455,7 @@ export function WardComingAndGoing(props: ComingAndGoingProps) {
         {props.outlook ? (
           <p data-testid="ward-tomorrow-line">
             <span className={styles.footLabel}>Tomorrow</span> {tomorrowLine(props.outlook)}
+            {props.outlook.notTimed ? ` · ${bookingsNotTimedNote(props.outlook.notTimed)}` : null}
           </p>
         ) : null}
         <p className={styles.footLinks}>

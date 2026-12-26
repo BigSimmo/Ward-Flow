@@ -722,6 +722,10 @@ const admission = z
     // D-333 item 2: a listed owner and a day's instant, or absent in older saves.
     delayedDischargeOwner: z.optional(z.nullable(z.custom(isDelayOwner))),
     delayedDischargeChaseBy: z.optional(nullableFinite),
+    // FE-68 (D-707): delays ended by clearing their hold-up; absent in older saves.
+    endedDischargeDelays: z.optional(
+      z.array(z.strictObject({ since: finite, endedAt: finite, reason: z.custom(isDelayedDischargeReason) })),
+    ),
     // FD-10: the ward's own block, a listed block with a finite time, or absent in older saves.
     wardDiagnosis: z.optional(
       z.looseObject({
@@ -988,8 +992,10 @@ const plannedAdmission = z
     sex: z.enum(RECORDED_SEXES),
     // Gender (9 Oct 2026) is optional: a v7 save made before bookings kept it has none.
     gender: z.optional(z.enum(REFERRAL_GENDERS)),
-    expectedStayDays: z.custom(isPlannedAdmissionStayDays),
-    expectedArrivalAt: finite,
+    // D-701: null is "not known yet"; the flag marks a known day with no clock time.
+    expectedStayDays: z.nullable(z.custom(isPlannedAdmissionStayDays)),
+    expectedArrivalAt: nullableFinite,
+    arrivalTimeNotKnown: z.optional(z.literal(true)),
     bookedAt: finite,
     bookedBy: text,
     changedAt: nullableFinite,
@@ -1008,6 +1014,7 @@ const plannedAdmission = z
     z.refine(
       (row) =>
         (row.patientId === null) !== (row.initials === null) &&
+        !(row.arrivalTimeNotKnown && row.expectedArrivalAt === null) &&
         (row.state === "arrived" || row.admissionId === null) &&
         (row.state === "cancelled") === (row.cancelReason !== null),
     ),

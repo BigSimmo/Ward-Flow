@@ -214,7 +214,6 @@ export function WardIndex({
     "refreshRequests",
     "broadcastAlerts",
   );
-  const raise = useWardRaise("coordinator");
   const toast = useOptionalToast();
   const refreshSave = useWardFormSave(`ward-index-refresh:${worldGeneration}`);
   useEffect(() => {
@@ -224,6 +223,7 @@ export function WardIndex({
   // site's wards. Every other site stays on the page as bed counts only: no Enter, no stays link,
   // because its ward pages are not this desk's to open.
   const access = useEffectiveWardAccess();
+  const raise = useWardRaise(access.role === "bed_manager" ? "bed_manager" : "coordinator");
   const siteCode = access.role === "bed_manager" && access.scope.kind === "site" ? access.scope.siteCode : undefined;
   const deskSite = siteCode === undefined ? undefined : siteByCode(siteCode);
   const isOwn = (unit: Unit) => siteCode === undefined || unit.siteCode === siteCode;
@@ -368,10 +368,11 @@ export function WardIndex({
   // REG-42: the counts inside the signed bed count time, the same pill, rule and words as Capacity.
   const confirmations = freshBedCounts(heroUnits, now);
   const firstToConfirm = confirmations.outOfDate[0];
-  // Asking a ward to confirm its beds is the coordinator's step (REQUEST_CAPACITY_REFRESH), as on
-  // Capacity. A site bed manager confirms on the ward's own page; every other desk opens the ward.
+  // Asking a ward to confirm its beds (REQUEST_CAPACITY_REFRESH), as on Capacity: the coordinator, and
+  // a site bed manager for its own site, the only wards listed to check (D-709). Every other desk opens
+  // the ward.
   const askWard =
-    access.role !== "coordinator" || siteCode !== undefined
+    access.role !== "coordinator" && access.role !== "bed_manager"
       ? undefined
       : (unit: Unit) =>
           refreshSave.submit(

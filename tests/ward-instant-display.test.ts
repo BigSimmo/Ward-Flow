@@ -85,6 +85,10 @@ const MAY_ASSERT_TODAY = new Map([
     "Capacity Planned moves (3 Nov 2026): the row's time tile prints the day (Today, Tomorrow or the date) directly under the time.",
   ],
   [
+    "exactAt",
+    "Capacity planned move drawer (D-701): the booked arrival when its time is known. The drawer prints the day beside the time.",
+  ],
+  [
     "activeRecord.expectedDischargeAt",
     "Clock-only value for an HTML time input; its separately recorded date is preserved on save, and the visible departure display still names the day.",
   ],

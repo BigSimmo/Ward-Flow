@@ -95,8 +95,10 @@ export interface WardHomeTabProps {
   /** Which view This shift shows. */
   shiftView?: WardShiftView;
   onShiftViewChange?: (view: WardShiftView) => void;
-  /** True once the morning rollup is past its time and still not confirmed. */
+  /** True once the morning rollup is past its time in this shift and still not confirmed. */
   morningRollupOverdue?: boolean;
+  /** REG-89: today's morning numbers were missed by a shift that has ended. */
+  morningRollupEarlier?: boolean;
   /** Opens every arrival in full (the arrivals view). */
   onOpenArrivals?: () => void;
   /** Opens the full bed list. */

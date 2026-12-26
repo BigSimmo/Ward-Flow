@@ -133,7 +133,7 @@ export function promisesHeroAct(
 }
 
 /**
- * Whether the page's card is open. Note 12: the top's button opens and shuts it. REG-107: until the
+ * Whether the page's card is open. Note 12: the top's button opens and shuts it. REG-107, D-718: until the
  * reader presses that, it is open by itself while a call back or a ward reply is overdue.
  */
 export function usePromises(referrals: readonly Referral[], now: Instant) {

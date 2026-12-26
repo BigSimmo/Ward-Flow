@@ -1,5 +1,6 @@
 "use client";
 
+import { HoldUpChaseText } from "@/components/ward-management/ward-hold-up-chase-text";
 import { DischargeGoalNote } from "./discharge-goal-note";
 import { holdLiveRowPress } from "../ward-live-row-press";
 import { WardPeekButton } from "@/components/ward-management/board/ward-peek";
@@ -107,7 +108,6 @@ import { useDischargeWorkspaceState } from "./use-discharge-workspace-state";
 import { DischargeFoldCount, DischargeListOrder } from "./discharge-list-order";
 import { useConfirmReleaseDate } from "./use-confirm-release-date";
 import { copyNowSummary } from "./discharge-now-summary";
-import { onRowTap } from "@/components/ward-management/row-tap-guard";
 import { DischargeRecordDeparture, useDischargeDepartureField } from "./discharge-departure-field";
 import { dischargeChartDays, dischargeChartNote } from "./discharge-chart-days";
 import { HoldUpCell } from "./discharge-hold-up-cell";
@@ -127,7 +127,7 @@ import {
   dischargeListEmptyWords,
   nextStepWords,
 } from "./discharge-list-parts";
-import { DischargeSlippingList } from "./discharge-slipping-list";
+import { DischargeSlippingList, movingDatesFigure, slippingRecords } from "./discharge-slipping-list";
 import { DischargeChecklistTag } from "./discharge-checklist-tag";
 import { useAskOverdueWards } from "./discharge-message-ward";
 import { OnBehalfReasonForm } from "../on-behalf-reason-form-lazy";
@@ -303,7 +303,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
   // release offers Open (on its milestones), not Confirm date (Josh, 30 Oct).
   const canChangeDate = siteName === undefined;
   // Mechanism review (1 Dec 2026), item 10: Confirm date confirms the date the row shows, with Undo.
-  const { confirmDate, confirmsDate } = useConfirmReleaseDate(s, records, canChangeDate);
+  const { confirmDate, confirmsDate, clearHoldUp } = useConfirmReleaseDate(s, records, canChangeDate);
   const placeLine = (unit: (typeof units)[number] | undefined, unitId: string) =>
     siteName ? unitLabel(unit, unitId) : `${unitLabel(unit, unitId)} · ${healthServiceLabel(unit)}`;
   const chartDays = dischargeChartDays({
@@ -351,6 +351,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
   /* DC4 (Josh, 3 Nov 2026): Recorded, which replaces History, lists only the discharges recorded in
      the last 7 days, newest first, with where each person went and whether their 7 day follow-up is
      booked. Held up and expected people stay on Now alone, so the two tabs never repeat each other. */
+  const movingDates = slippingRecords(visibleRecords).length;
   const { recorded, recent, olderOpen, followUpOf, followUpToCheck } = recordedWindow(
     visibleRecords,
     now,
@@ -608,18 +609,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
         variant="pri"
         className={pageStyles.drawerPrimary}
         data-testid="ward-discharge-clear-blocker"
-        onClick={() =>
-          onRowTap(
-            () =>
-              void dispatch({
-                type: "CLEAR_BED_RELEASE_BLOCK",
-                role: s.releaseActor.role,
-                now,
-                releaseId: detailRelease.id,
-                actingUnitId: detailRelease.unitId,
-              }),
-          )
-        }
+        onClick={() => clearHoldUp(detailRelease)}
       >
         Clear hold-up
       </Button>
@@ -752,10 +742,10 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                       value: overdueOpen.length,
                       label: overdueOpen.length === 1 ? "date overdue" : "dates overdue",
                       testId: "ward-discharge-figure-overdue",
-                      // #127: the figure shows or folds the Slipping list; it starts folded.
-                      onClick: () => setSlippingOpen((open) => !open),
-                      pressed: slippingOpen,
                     },
+                    // R2-3-18 (D-703): a date that keeps moving is never overdue, so the list it opens
+                    // has a figure of its own name. It starts folded (#127).
+                    ...movingDatesFigure(movingDates, slippingOpen, () => setSlippingOpen((open) => !open)),
                   ]}
                 />
               ) : (
@@ -1425,6 +1415,10 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                             {/* Q238: a hidden comma in place of the old "· " prefix. */}
                                             <SrOnly>, </SrOnly>
                                             <span className={pageStyles.blocker}>{holdUpLine(holdUps)}</span>
+                                            <HoldUpChaseText
+                                              admissionId={release.admissionId}
+                                              className={pageStyles.secondary}
+                                            />
                                           </>
                                         )}
                                         {release.waitingOn && (

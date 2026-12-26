@@ -9,6 +9,8 @@ import styles from "./ward-decisions-cockpit.module.css";
 import { openDecisionCount } from "./ward-decision-count";
 import { isSecondRowTap, onRowTap } from "../row-tap-guard";
 import { UNDO_WINDOW_TOAST_MS } from "../ward-operational-defaults";
+import type { Instant } from "../ward-clock";
+import { FROM_EARLIER_SHIFT, windowInShift } from "./ward-shift-decisions";
 
 export { openDecisionCount };
 
@@ -25,6 +27,8 @@ export interface DepartureDecision {
   admissionId?: string;
   title: string;
   badge: "Ready" | "Blocked" | "Done";
+  /** REG-89: its date passed before this shift began, so the row says it is from the earlier shift. */
+  earlier?: boolean;
   /** UMRN and date of birth, shown under the name before a bulk sign-off (Q93). */
   identity?: string;
   onConfirm?: (report?: DecisionReport) => void;
@@ -39,6 +43,8 @@ export interface LeaveDecision {
 export interface IntakeDecision {
   id: string;
   title: string;
+  /** REG-89: referred before this shift began. */
+  earlier?: boolean;
   /**
    * Opens the screen's named accept dialog (Q93): the cockpit never accepts in one tap. The screen
    * calls `report` once the person has confirmed and the command has its answer.
@@ -49,7 +55,11 @@ export interface IntakeDecision {
 export interface WardDecisionsCockpitProps {
   unit: Unit;
   demonstration?: boolean;
+  /** The time now, so a window's hours show only in the shift they belong to (REG-89). */
+  now?: Instant;
   rollupOverdue?: boolean;
+  /** REG-89: the morning numbers an earlier shift missed. Listed, never as this shift's overdue job. */
+  rollupEarlier?: boolean;
   rollupConfirmed?: boolean;
   rollupTimeLabel?: string;
   rollupConfirmedAtLabel?: string;
@@ -68,8 +78,8 @@ type ReportJoinSlot = (admissionId: string, slot: { line: HTMLElement; acts: HTM
 
 type WindowId = "staffing" | "intake" | "departures" | "leave";
 type Group = "act" | "wait" | "ready" | "done";
-/** "unsign" is a sign-off taken back with Undo (M37). */
-type ActionKind = "sign" | "clear" | "accept" | "unsign";
+/** "unsign" is a sign-off and "unclear" a cleared hold-up taken back with Undo (M37; FE-68, D-707). */
+type ActionKind = "sign" | "clear" | "accept" | "unsign" | "unclear";
 
 interface DecisionItem {
   id: string;
@@ -97,13 +107,15 @@ interface WindowSpec {
   id: WindowId;
   title: string;
   hours: string;
+  /** Start and end, as minutes of the day. */
+  span: readonly [number, number];
 }
 
 const WINDOWS: readonly WindowSpec[] = [
-  { id: "staffing", title: "Staffing", hours: "7:00 am to 9:30 am" },
-  { id: "intake", title: "Intake", hours: "9:30 am to 1:00 pm" },
-  { id: "departures", title: "Discharges", hours: "11:00 am to 2:00 pm" },
-  { id: "leave", title: "Leave", hours: "2:00 pm to 6:00 pm" },
+  { id: "staffing", title: "Staffing", hours: "7:00 am to 9:30 am", span: [420, 570] },
+  { id: "intake", title: "Intake", hours: "9:30 am to 1:00 pm", span: [570, 780] },
+  { id: "departures", title: "Discharges", hours: "11:00 am to 2:00 pm", span: [660, 840] },
+  { id: "leave", title: "Leave", hours: "2:00 pm to 6:00 pm", span: [840, 1080] },
 ];
 
 const GROUP_ORDER: readonly Group[] = ["act", "wait", "ready", "done"];
@@ -155,7 +167,9 @@ function nameList(names: string[]): string {
 export function WardDecisionsCockpit({
   unit,
   demonstration = false,
+  now,
   rollupOverdue = false,
+  rollupEarlier = false,
   rollupConfirmed = false,
   rollupTimeLabel = "9:30 am",
   rollupConfirmedAtLabel,
@@ -183,7 +197,9 @@ export function WardDecisionsCockpit({
   return (
     <Queue
       unitName={unit.name}
+      now={now}
       rollupOverdue={rollupOverdue}
+      rollupEarlier={rollupEarlier}
       rollupConfirmed={rollupConfirmed}
       rollupTimeLabel={rollupTimeLabel}
       rollupConfirmedAtLabel={rollupConfirmedAtLabel}
@@ -202,7 +218,9 @@ export function WardDecisionsCockpit({
 
 function Queue({
   unitName,
+  now,
   rollupOverdue,
+  rollupEarlier,
   rollupConfirmed,
   rollupTimeLabel,
   rollupConfirmedAtLabel,
@@ -216,7 +234,9 @@ function Queue({
   children,
 }: {
   unitName: string;
+  now?: Instant;
   rollupOverdue: boolean;
+  rollupEarlier: boolean;
   rollupConfirmed: boolean;
   rollupTimeLabel: string;
   rollupConfirmedAtLabel?: string;
@@ -234,7 +254,7 @@ function Queue({
   const [sent, setSent] = useState<SentAction | null>(null);
   // The command's own answer for each row of the latest action, when the screen has one.
   const [answers, setAnswers] = useState<{ seq: number; id: string; recorded: boolean }[]>([]);
-  // M37 (D-129): each signed-off row's Undo, offered for the whole 5-minute Undo window (D-192 (3)).
+  // M37 (D-129): each signed-off or cleared row's Undo, offered for the whole 5-minute Undo window (D-192 (3)).
   const [undos, setUndos] = useState<{ seq: number; id: string; run: (report: DecisionReport) => void }[]>([]);
   const [undoSeq, setUndoSeq] = useState(0);
   const seqRef = useRef(0);
@@ -251,6 +271,7 @@ function Queue({
     if (kind === "sign") return !departures.some((row) => row.id === id && row.onConfirm && row.badge !== "Done");
     if (kind === "clear") return !departures.some((row) => row.id === id && row.badge === "Blocked");
     if (kind === "unsign") return departures.some((row) => row.id === id && row.onConfirm && row.badge === "Ready");
+    if (kind === "unclear") return departures.some((row) => row.id === id && row.badge === "Blocked");
     return !intakes.some((row) => row.id === id);
   }
 
@@ -262,8 +283,8 @@ function Queue({
     setSent({ seq, kind, ids: rows.map((row) => row.id), titles });
     setAnswers([]);
     setUndos([]);
-    setUndoSeq(kind === "sign" ? seq : 0);
-    if (kind === "unsign") return seq;
+    setUndoSeq(kind === "sign" || kind === "clear" ? seq : 0);
+    if (kind === "unsign" || kind === "unclear") return seq;
     setHistory((current) => [
       ...current.filter((entry) => !rows.some((row) => row.id === entry.id && entry.kind === kind)),
       ...rows.map((row) => ({ id: row.id, kind, title: splitTitle(row.title).name })),
@@ -315,6 +336,16 @@ function Queue({
     leave: [],
   };
 
+  const confirmMorningNumbers = onConfirmRollup ? (
+    <button
+      type="button"
+      className={cx(buttonClass({ variant: "sec", size: "sm" }), styles.pill)}
+      data-testid="ward-confirm-morning-rollup-btn"
+      onClick={() => onRowTap(onConfirmRollup)}
+    >
+      Confirm morning numbers
+    </button>
+  ) : undefined;
   if (rollupOverdue) {
     items.staffing.push({
       id: "rollup",
@@ -326,16 +357,18 @@ function Queue({
       phoneTitle: `Bed numbers due ${rollupTimeLabel}`,
       detail: staffingFact,
       testId: "ward-morning-rollup-overdue-banner",
-      actions: onConfirmRollup ? (
-        <button
-          type="button"
-          className={cx(buttonClass({ variant: "sec", size: "sm" }), styles.pill)}
-          data-testid="ward-confirm-morning-rollup-btn"
-          onClick={() => onRowTap(onConfirmRollup)}
-        >
-          Confirm morning numbers
-        </button>
-      ) : undefined,
+      actions: confirmMorningNumbers,
+    });
+  } else if (rollupEarlier && !rollupConfirmed) {
+    items.staffing.push({
+      id: "rollup",
+      group: "wait",
+      tone: "warning",
+      title: `Morning bed numbers not confirmed, due ${rollupTimeLabel}`,
+      sub: joinSub(FROM_EARLIER_SHIFT, staffingFact),
+      testId: "ward-morning-rollup-earlier-row",
+      actions: confirmMorningNumbers,
+      info: onConfirmRollup === undefined,
     });
   } else if (!rollupConfirmed && onConfirmRollup) {
     items.staffing.push({
@@ -368,9 +401,9 @@ function Queue({
       group: "wait",
       tone: "warning",
       title: name,
-      sub: joinSub(detail, "Referral to answer"),
+      sub: joinSub(detail, "Referral to answer", row.earlier ? FROM_EARLIER_SHIFT : undefined),
       kind: "Referral to answer",
-      detail,
+      detail: joinSub(detail, row.earlier ? FROM_EARLIER_SHIFT : undefined),
       phoneTone: "neutral",
       actions: onAccept ? (
         <button
@@ -404,9 +437,9 @@ function Queue({
       group: "act",
       tone: "danger",
       title: name,
-      sub: joinSub(detail, "Held up"),
+      sub: joinSub(detail, "Held up", row.earlier ? FROM_EARLIER_SHIFT : undefined),
       kind: "Held up",
-      detail,
+      detail: joinSub(detail, row.earlier ? FROM_EARLIER_SHIFT : undefined),
       actions: (
         <>
           {onConfirm ? (
@@ -444,9 +477,9 @@ function Queue({
       group: "ready",
       tone: "warning",
       title: name,
-      sub: detail ?? "Ready to sign off",
+      sub: joinSub(detail ?? "Ready to sign off", row.earlier ? FROM_EARLIER_SHIFT : undefined),
       kind: "Ready to sign off",
-      detail,
+      detail: joinSub(detail, row.earlier ? FROM_EARLIER_SHIFT : undefined),
       phoneTone: "info",
       actions: onConfirm ? (
         <button
@@ -514,6 +547,10 @@ function Queue({
     return "neutral";
   };
 
+  // REG-89 (D-702): a window's hours are said only in the shift they fall in.
+  const hoursOf = (entry: WindowSpec) =>
+    now === undefined || windowInShift(entry.span[0], entry.span[1], now) ? entry.hours : undefined;
+
   const [chosen, setChosen] = useState<WindowId>(() => {
     for (const group of ["act", "ready", "wait"] as const) {
       const found = WINDOWS.find((spec) => itemsOf(spec.id).some((item) => item.group === group));
@@ -532,9 +569,9 @@ function Queue({
 
   // The notice belongs to the window the action was taken in, so another window never shows it.
   const sentWindow: WindowId | null = sent ? (sent.kind === "accept" ? "intake" : "departures") : null;
-  // M37: Undo is offered only for the sign-offs this action recorded, inside the Undo window.
+  // M37: Undo is offered only for the sign-offs, or the cleared hold-up, this action recorded, inside the Undo window.
   const undoable =
-    sent?.kind === "sign" && sent.seq === undoSeq
+    (sent?.kind === "sign" || sent?.kind === "clear") && sent.seq === undoSeq
       ? undos.filter((entry) => entry.seq === sent.seq && settled(sent, entry.id))
       : [];
   let outcome: { tone: WfTone; text: string } | null = null;
@@ -578,6 +615,11 @@ function Queue({
                 tone: "closed",
                 text: `Sign off undone for ${nameList(done.map(nameOf))}. Not undone, nothing changed for ${nameList(notDone.map(nameOf))}.`,
               };
+    } else if (sent.kind === "unclear") {
+      outcome =
+        done.length === n
+          ? { tone: "success", text: `Hold restored for ${first}` }
+          : { tone: "closed", text: `Undo not recorded for ${first}. Nothing was changed.` };
     } else if (sent.kind === "clear") {
       outcome =
         done.length === n
@@ -594,7 +636,7 @@ function Queue({
   const clearingSeq = outcome?.tone === "success" ? sent?.seq : undefined;
   // Keyed to `undos` (cleared only by `begin`), not to the Undo window, so the window closing
   // does not restart this timer and keep the notice past the Undo window.
-  const offeredUndo = sent?.kind === "sign" && undos.some((entry) => entry.seq === sent.seq);
+  const offeredUndo = sent !== null && undos.some((entry) => entry.seq === sent.seq);
   useEffect(() => {
     if (clearingSeq === undefined) return;
     const timer = window.setTimeout(
@@ -632,10 +674,10 @@ function Queue({
         <button
           type="button"
           className={cx(buttonClass({ variant: "ghost", size: "sm" }), styles.pill)}
-          aria-label={`Undo sign off for ${nameList(undoable.map((entry) => sent.titles.get(entry.id) ?? ""))}`}
+          aria-label={`Undo ${sent.kind === "clear" ? "clear" : "sign off"} for ${nameList(undoable.map((entry) => sent.titles.get(entry.id) ?? ""))}`}
           onClick={() => {
             send(
-              "unsign",
+              sent.kind === "clear" ? "unclear" : "unsign",
               undoable.map((entry) => ({ id: entry.id, title: sent.titles.get(entry.id) ?? "", run: entry.run })),
             );
           }}
@@ -805,7 +847,9 @@ function Queue({
               aria-pressed={chosen === entry.id}
               // The name carries every visible word in order, the state last (axe
               // label-content-name-mismatch): "Staffing, 7:00 am to 9:30 am, Clear".
-              aria-label={`${entry.title}, ${entry.hours}, ${count > 0 ? `${count} to decide` : "Clear"}`}
+              aria-label={[entry.title, hoursOf(entry), count > 0 ? `${count} to decide` : "Clear"]
+                .filter(Boolean)
+                .join(", ")}
               onClick={() => {
                 choose(entry.id);
               }}
@@ -814,7 +858,7 @@ function Queue({
               {/* The spaces between the parts keep the visible words apart for axe, which joins
                   text nodes as written; the flex rows draw no gap for them. */}
               <span className={styles.stepText}>
-                <b>{entry.title}</b> <span>{entry.hours}</span>
+                <b>{entry.title}</b> {hoursOf(entry) ? <span>{hoursOf(entry)}</span> : null}
               </span>{" "}
               {/* The window's state in words, never a bare 0. */}
               <span className={styles.stepStatus} data-tone={count > 0 ? tone : "success"}>
@@ -831,7 +875,7 @@ function Queue({
           <h3 className={styles.headTitle}>{spec.title}</h3>
           {/* Audit two #58 (P56): the head keeps the window's time; the strip cell above and the group
                 heads below already count what is left to decide. */}
-          <span className={cx(styles.headHours, styles.hideNarrow)}>{spec.hours}</span>
+          {hoursOf(spec) ? <span className={cx(styles.headHours, styles.hideNarrow)}>{hoursOf(spec)}</span> : null}
         </header>
         {/* The staffing fact shows once: here, unless a row below already carries it. */}
         {chosen === "staffing" && staffingFact && !here.some((item) => item.sub?.includes(staffingFact)) ? (

@@ -17,6 +17,7 @@ import {
 } from "@/components/ward-management/capacity/capacity-derivations";
 import {
   patientsHoldingANamedBed,
+  plannedAdmissionsNotTimed,
   plannedAdmissionsStillNeedingABed,
 } from "@/components/ward-management/capacity/planned-admissions-reducer";
 import { isDetainedUnderTheAct } from "@/components/ward-management/ed/ed-home-derivations";
@@ -55,7 +56,14 @@ export type KindForecast = {
   plannedAdmissions: number;
 };
 
-export type ForecastByKind = { hours: number; until: Instant; kinds: KindForecast[]; total: Omit<KindForecast, "id"> };
+export type ForecastByKind = {
+  hours: number;
+  until: Instant;
+  kinds: KindForecast[];
+  total: Omit<KindForecast, "id">;
+  /** D-701: bookings left out of every figure because their arrival day or time is not known yet. */
+  notTimed: number;
+};
 
 /** A bed type in a sentence: "Open adult beds are short tomorrow". */
 export const BED_KIND_LABEL: Record<BedKindId, string> = {
@@ -161,14 +169,15 @@ export function forecastByKind(
   const pending = releases.filter((release) => release.state !== "discharged" && openUnits.has(release.unitId));
   const flagged = new Set(pending.map((release) => release.admissionId));
   const waitingMovements = movements.filter((movement) => isOpen(movement) && WAITING_STAGES.includes(movement.stage));
-  const planned = plannedAdmissionsStillNeedingABed(
+  const bookings = [
     plannedAdmissions,
     new Set(units.map((unit) => unit.id)),
     until,
     waitingMovements,
     admissions,
     patientsHoldingANamedBed([...openUnits.values()], admissions, [...movements, ...referrals]),
-  );
+  ] as const;
+  const planned = plannedAdmissionsStillNeedingABed(...bookings);
 
   const kinds = KIND_ORDER.map((id): KindForecast => {
     const gap = gaps.find((row) => row.id === id)!;
@@ -260,7 +269,7 @@ export function forecastByKind(
   total.low = combinedKindGap(kinds.map((kind) => kind.low));
   total.likely = combinedKindGap(kinds.map((kind) => kind.likely));
   total.high = combinedKindGap(kinds.map((kind) => kind.high));
-  return { hours: days * 24, until, kinds, total };
+  return { hours: days * 24, until, kinds, total, notTimed: plannedAdmissionsNotTimed(...bookings).length };
 }
 
 /**

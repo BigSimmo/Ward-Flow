@@ -1,3 +1,4 @@
+import { HoldUpChaseText } from "@/components/ward-management/ward-hold-up-chase-text";
 import { Ambulance } from "lucide-react";
 import type { BedRelease } from "@/components/ward-management/ward-model";
 import { holdUpLine } from "./discharge-hold-ups";
@@ -18,6 +19,7 @@ export function HoldUpCell({ release, holdUps }: { release: BedRelease; holdUps:
   return (
     <span className={pageStyles.blockerCell}>
       <HoldUpTag holdUps={holdUps} />
+      <HoldUpChaseText admissionId={release.admissionId} className={pageStyles.personMeta} />
       <span className={pageStyles.personMeta}>
         {release.waitingOn ? (
           <>

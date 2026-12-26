@@ -440,7 +440,8 @@
     "patient_no_longer_coming",
     "bed_needed_for_another_patient",
     "ward_withdrew_the_bed",
-    "pull_made_in_error"
+    "pull_made_in_error",
+    "pull_time_ran_out"
    ]
   },
   "CANCEL_TRANSPORT_REASONS": {
@@ -865,6 +866,7 @@
    "bed_needed_for_another_patient": "Bed needed elsewhere",
    "ward_withdrew_the_bed": "Ward withdrew the bed",
    "pull_made_in_error": "Pull made in error",
+   "pull_time_ran_out": "Pull time ran out",
    "provider_unavailable": "Provider unavailable",
    "patient_not_ready": "Not yet ready",
    "destination_changed": "Destination changed",

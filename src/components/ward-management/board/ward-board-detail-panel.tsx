@@ -639,7 +639,7 @@ export function WardBoardDetailPanel({
                       bed record; the board shows it and links there instead of a second list. */}
                   {occupied.days !== null ? (
                     <p className={cx(styles.personLine, styles.fullRowSpaced)} data-testid="ward-board-why-not-leaving">
-                      <span className={cx(styles.leavingLabel, redesign.fieldLabel)}>Why not leaving</span>{" "}
+                      <span className={cx(styles.leavingLabel, redesign.fieldLabel)}>Held-up reason</span>{" "}
                       {whyShown.length > 0 ? whyShown.join(" · ") : "None recorded"}{" "}
                       <Link href={bedRecordHref} data-testid="ward-board-why-not-leaving-link">
                         {whyShown.length > 0 ? "Change on the bed record" : "Record on the bed record"}

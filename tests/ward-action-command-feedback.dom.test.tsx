@@ -141,9 +141,9 @@ describe("Ward command feedback", () => {
     mount(control, <WardScreen unitId={UNIT} />);
     selectOccupiedBoardBed();
     const drawer = within(screen.getByTestId("bed-telemetry-drawer"));
-    // A2 / CP 23a (D-392): the one "Why are they not leaving?" list saves on the tap; there is no Save.
-    fireEvent.click(getBedStep(/^(Record|Change) why not leaving$/, screen.getByTestId("bed-telemetry-drawer")));
-    chooseChip("Why are they not leaving?", "Awaiting pharmacy", screen.getByTestId("bed-telemetry-drawer"));
+    // A2 / CP 23a (D-392): the one "Held-up reason" list saves on the tap; there is no Save.
+    fireEvent.click(getBedStep(/^(Record|Change) held-up reason$/, screen.getByTestId("bed-telemetry-drawer")));
+    chooseChip("Held-up reason", "Awaiting pharmacy", screen.getByTestId("bed-telemetry-drawer"));
     expect(control.record).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(/^Hold-up recorded:/)).toBeNull();
     await act(async () => control.refuse("refused"));
@@ -160,8 +160,8 @@ describe("Ward command feedback", () => {
     mount(control, <WardScreen unitId={UNIT} />);
     selectOccupiedBoardBed();
     const drawerEl = screen.getByTestId("bed-telemetry-drawer");
-    fireEvent.click(getBedStep(/^(Record|Change) why not leaving$/, drawerEl));
-    chooseChip("Why are they not leaving?", "Awaiting pharmacy", drawerEl);
+    fireEvent.click(getBedStep(/^(Record|Change) held-up reason$/, drawerEl));
+    chooseChip("Held-up reason", "Awaiting pharmacy", drawerEl);
     expect(control.record).toHaveBeenCalledTimes(1);
     await act(async () => control.accept());
     // CARE-7 (D-410): one confirmation, the ward screen's own (with Undo where D-421 gives one).

@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 
 import { Dialog } from "@/components/wf";
 
+import { useWardsNotLoaded } from "@/components/ward-management/use-wards-not-loaded";
+import { wardsNotLoadedText } from "@/components/ward-management/ward-not-loaded";
 import { WardPrintFooter } from "@/components/ward-management/shell/ward-access";
 import { asAtStamp } from "@/components/ward-management/board/ward-daily-sheet-model";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -79,6 +81,8 @@ function BedMeetingSheetView({
   const stamp = asAtStamp(useLastReceivedAt(now), flow?.dayZero, zone);
   const { capacity, discharges, ed, delays, waitingLongest, stuckReferrals } = sheet;
   const scope = bedMeetingSheetScope(sheet);
+  // BL-23 (D-715): the printed sheet says which wards its figures leave out.
+  const notLoaded = useWardsNotLoaded({ service: sheet.service });
 
   return (
     <article className={styles.sheet} data-testid="bed-meeting-sheet" aria-labelledby="bed-meeting-sheet-title">
@@ -91,6 +95,11 @@ function BedMeetingSheetView({
         </p>
       </div>
       <p className={styles.disclosure}>Synthetic prototype. Not approved for clinical use.</p>
+      {notLoaded.length > 0 ? (
+        <p className={styles.disclosure} data-testid="bed-meeting-sheet-not-loaded">
+          {wardsNotLoadedText(notLoaded)}
+        </p>
+      ) : null}
       {sheet.peopleFilter ? (
         <p className={styles.disclosure} data-testid="bed-meeting-sheet-people-filter">
           People lists show only {sheet.peopleFilter}. Bed and discharge figures are for the whole service.

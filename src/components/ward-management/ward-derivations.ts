@@ -21,6 +21,9 @@ import { CalendarClock, CircleAlert, Ambulance, type LucideIcon } from "lucide-r
 import {
   bedIsOccupied,
   plannedAdmissionIsOverdue,
+  plannedArrivalDueAt,
+  plannedArrivalExactAt,
+  plannedArrivalText,
   type Admission,
   type PlannedAdmission,
 } from "@/components/ward-management/ward-admissions";
@@ -839,18 +842,20 @@ export function buildActionInbox(
   // surfaces skip it, and carry the booking on `plannedAdmission`.
   for (const planned of plannedAdmissions.filter((booking) => plannedAdmissionIsOverdue(booking, now))) {
     const unit = getUnitByIdMap(units).get(planned.unitId);
+    // D-701: with no recorded time there is no "late by", only the day that has passed.
+    const exactAt = plannedArrivalExactAt(planned);
     items.push({
       id: `${INBOX_CATEGORIES.planned_arrival_overdue.idPrefix}${planned.id}`,
       kind: INBOX_CATEGORIES.planned_arrival_overdue.kind,
       tone: "warning",
       icon: CalendarClock,
       title: "Planned arrival not recorded",
-      detail: `${unit?.name ?? "Ward not recorded"} · expected ${formatInstantWithDay(planned.expectedArrivalAt, now)}, ${formatRemaining(minutesUntil(planned.expectedArrivalAt, now))}`,
+      detail: `${unit?.name ?? "Ward not recorded"} · expected ${plannedArrivalText(planned, now)}${exactAt === null ? "" : `, ${formatRemaining(minutesUntil(exactAt, now))}`}`,
       owner: unit?.name ?? "Ward",
       movementId: "",
       plannedAdmission: planned,
       // The reducer reads the same start for snoozes and owners (`inboxRowSince`).
-      since: planned.expectedArrivalAt,
+      since: plannedArrivalDueAt(planned) ?? undefined,
       // `WARD_CAPACITY_HREF`, spelled out: ward-nav reaches this file through ward-facade.
       href: "/bedchart/capacity",
       ...(planned.initials !== null ? { personLabel: plannedInitialsLabel(planned.initials) } : {}),

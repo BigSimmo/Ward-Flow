@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { wardsUnknownText } from "@/components/ward-management/ward-not-loaded";
 import {
   admissionIdOfInboxId,
   alertActionFor,
@@ -577,6 +578,8 @@ export function CoordinatorScreen() {
   const networkWord = service === null ? "" : " · network-wide";
   const bedsReady = counts.capacity?.value ?? 0;
   const bedsUnknown = counts.capacity?.unknown === true;
+  // BL-23 (D-715): the ready figure leaves out a ward that did not load, and says so.
+  const wardsLeftOut = wardsUnknownText(counts.capacity?.wardsUnknown ?? 0);
   // The highlight chips count the queue they highlight (after the ED and service filters), P002/P003.
   const chips = homeChipFigures(queue, now, undefined);
 
@@ -976,7 +979,7 @@ export function CoordinatorScreen() {
                       : {
                           id: "beds",
                           value: bedsReady,
-                          label: `Ready${networkWord}`,
+                          label: `Ready${networkWord}${wardsLeftOut ? `, ${wardsLeftOut}` : ""}`,
                           testId: "home-figure-beds",
                           renderPress: (press) => (
                             <CountBreakdown

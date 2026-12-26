@@ -12,11 +12,12 @@ import {
   HeroQuickChips,
   HeroTop,
   heroChipClassName,
-  Menu,
   SrOnly,
   StatusGlyph,
   type HeroChipItem,
 } from "@/components/wf";
+import { wardsUnknownText } from "@/components/ward-management/ward-not-loaded";
+import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
 import { formatWardOccupancy } from "@/components/ward-management/ward-occupancy";
 import { isBedAlert, occupancyTone } from "@/components/ward-management/shell/ward-service-bed-alerts";
 import {
@@ -36,7 +37,6 @@ import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { PAGE_OWNERS } from "@/components/ward-management/ward-page-owners";
 import { BED_MEETING_AGENDA_HREF } from "@/components/ward-management/bed-meeting/bed-meeting-actions";
-import { useOptionalRouter } from "@/components/ward-management/ward/ward-screen-helpers";
 import { requestToolsTool } from "@/components/ward-management/shell/ward-tools-open";
 
 import type { BedKindGap } from "./capacity-derivations";
@@ -49,6 +49,7 @@ import { MismatchPopup } from "./capacity-mismatch-popup";
 import type { CapacityModel } from "./capacity-model";
 import { waitingHref } from "../delays/waiting-href";
 import type { SiteEdWaiting } from "./capacity-site-ed";
+import { forecastLead } from "@/components/ward-management/forecast/forecast-range";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { Unit } from "@/components/ward-management/ward-model";
 import styles from "./capacity-page.module.css";
@@ -64,8 +65,8 @@ function gapShort(gap: number): string {
 
 /**
  * Wave 4 (D-191, ruling 8): four figures with their windows (Ready, Need a bed, Short, In use, each
- * "· now"), the counts pill that says since when, one on-hero action (Bed meeting sheet, a split
- * chip with the TV view and agenda under its caret) and the gap by bed type. The forecast and
+ * "· now"), the counts pill that says since when, the bed meeting chips (the sheet, and the
+ * agenda as its own plain chip, D-714) and the gap by bed type. The forecast and
  * held-up chips went (both are rail cards now). D-436 item 6 (13 Dec 2026): Find a bed is back as
  * the hero's one filled button, before the outline bed meeting chips.
  *
@@ -112,8 +113,6 @@ export function CapacityHero({
   onBedMap?: () => void;
 }) {
   const canOpen = useCanOpenHref();
-  const router = useOptionalRouter();
-  const go = (href: string) => (router ? router.push(href) : window.location.assign(href));
   const [openKind, setOpenKind] = useState<BedKindGap["id"] | null>(null);
   const { totals, gapTotals, gapRows, tomorrowByKind, occupancy, live, now, site } = model;
   const { movements } = useWardFlowSelect("movements");
@@ -151,15 +150,9 @@ export function CapacityHero({
     </span>
   );
 
-  // Wave 4 (D-191, ruling 8): one on-hero action. The sheet opens in one tap; the TV view and the
-  // agenda sit under its caret (MU3, Josh 5 Nov 2026, kept).
-  const meetingMore = [
-    // Open on TV left this menu (audit two, #80): the door stays in the meeting sheet.
-    // Only when this desk may open the agenda (access audit, 31 Oct 2026).
-    ...(canOpen(BED_MEETING_AGENDA_HREF)
-      ? [{ id: "agenda", label: "Open the meeting agenda", onSelect: () => go(BED_MEETING_AGENDA_HREF) }]
-      : []),
-  ];
+  // BL-23 (D-715): a ward that did not load is left out of every figure here, and said beside Ready.
+  const wardsLeftOut = wardsUnknownText(model.notLoaded.length);
+  const noneLoaded = model.networkRows.length === 0;
   const chips: HeroChipItem[] = [
     ...(executive
       ? []
@@ -185,53 +178,31 @@ export function CapacityHero({
           {
             id: "meeting",
             label: "Bed meeting sheet",
-            // Visual review (13 Dec 2026): with Find a bed back, a separate Agenda chip fell to an orphan
-            // second row at 1280, so the agenda sits under the sheet's caret again (MU3, Josh 5 Nov 2026).
-            node:
-              meetingMore.length === 0 ? (
-                <button
-                  type="button"
-                  className={heroChipClassName}
-                  onClick={onSheet}
-                  aria-haspopup="dialog"
-                  data-testid="capacity-bed-meeting"
-                >
-                  <Printer {...ICON} />
-                  <span>Bed meeting sheet</span>
-                </button>
-              ) : (
-                <span className={styles.splitChip}>
-                  <button
-                    type="button"
-                    className={`${heroChipClassName} ${styles.splitMain}`}
-                    onClick={onSheet}
-                    aria-haspopup="dialog"
-                    data-testid="capacity-bed-meeting"
-                  >
-                    <Printer {...ICON} />
-                    <span>Bed meeting sheet</span>
-                  </button>
-                  {meetingMore.length > 0 ? (
-                    <Menu
-                      label="More bed meeting views"
-                      items={meetingMore}
-                      align="end"
-                      trigger={(props) => (
-                        <button
-                          type="button"
-                          {...props}
-                          className={`${heroChipClassName} ${styles.splitCaret}`}
-                          aria-label={`More bed meeting views: ${meetingMore.map((item) => item.label).join(", ")}`}
-                          data-testid="capacity-bed-meeting-more"
-                        >
-                          <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />
-                        </button>
-                      )}
-                    />
-                  ) : null}
-                </span>
-              ),
+            node: (
+              <button
+                type="button"
+                className={heroChipClassName}
+                onClick={onSheet}
+                aria-haspopup="dialog"
+                data-testid="capacity-bed-meeting"
+              >
+                <Printer {...ICON} />
+                <span>Bed meeting sheet</span>
+              </button>
+            ),
           },
+          // REG-261 (D-714, Josh): a plain button, not a one-item menu under the sheet's arrow. Only when
+          // this desk may open the agenda.
+          ...(canOpen(BED_MEETING_AGENDA_HREF)
+            ? [
+                {
+                  id: "agenda",
+                  label: "Meeting agenda",
+                  href: BED_MEETING_AGENDA_HREF,
+                  testId: "capacity-bed-meeting-agenda",
+                },
+              ]
+            : []),
         ]),
     // Site bed manager: the site's ED, counts only, with the All EDs page's words (WF-FIG-016).
     ...(edWaiting && canOpen(PAGE_OWNERS.waiting.route)
@@ -276,7 +247,9 @@ export function CapacityHero({
               {counts.confirmed} of {counts.total}
             </b>{" "}
             bed counts confirmed <span className={styles.heroWin}>{countsWindow}</span>
-            {oldestLate ? ` · ${oldestLate.name} ${lastConfirmedText(oldestLate, now)}` : null}
+            {oldestLate
+              ? ` · ${oldestLate.name} ${lastConfirmedText(oldestLate, now)}${confirmedByText(oldestLate)}`
+              : null}
             {askedAt === undefined ? null : `, asked ${formatInstantWithDay(askedAt, now)}`}
           </span>
           <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />
@@ -324,8 +297,9 @@ export function CapacityHero({
             items={[
               {
                 id: "ready",
-                value: totals.ready,
-                unit: `/ ${totals.beds}`,
+                // BL-23 (D-715): with no ward loaded the figure is unknown, never 0.
+                value: noneLoaded ? "Unknown" : totals.ready,
+                unit: noneLoaded ? undefined : `/ ${totals.beds}`,
                 // D-179 item 8: Ready leaves out beds still being made ready, which are said beside it,
                 // as the Ward hero says it (`networkTotals` sums each row's `pendingPreparation`).
                 label: (
@@ -339,6 +313,13 @@ export function CapacityHero({
                         className={styles.readySub}
                         data-testid="capacity-hero-being-made-ready"
                       >{` ${totals.pendingPreparation} being made ready`}</span>
+                    ) : null}
+                    {/* A phone's break keeps the two notes on their own lines, so the column stays narrow. */}
+                    {wardsLeftOut && !noneLoaded && isPhone && totals.pendingPreparation ? <br /> : null}
+                    {wardsLeftOut && !noneLoaded ? (
+                      <span className={styles.readySub} data-testid="capacity-hero-wards-unknown">
+                        {isPhone ? wardsLeftOut : `, ${wardsLeftOut}`}
+                      </span>
                     ) : null}
                   </span>
                 ),
@@ -427,11 +408,11 @@ export function CapacityHero({
               testId="capacity-mismatch"
               cells={typeRows.map((row) => {
                 const title = shortNeed(row.need);
-                const likely = byId.get(row.id)?.likely;
+                const next = byId.get(row.id);
                 const short = row.gap < 0;
                 // Wave 4: "13 waiting · 7 fit"; tomorrow is the Forecast card's, not repeated here.
                 const fit = bedsFitWords(row.bedsThatFit);
-                const tomorrow = likely === undefined ? "" : `, tomorrow ${gapShort(likely)}`;
+                const tomorrow = next === undefined ? "" : `, tomorrow ${forecastLead(next, gapShort)}`;
                 return {
                   id: row.id,
                   label: title,

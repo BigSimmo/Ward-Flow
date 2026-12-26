@@ -65,13 +65,17 @@ export const REPEAT_DECLINE_THRESHOLD = 3;
 const isToday = (at: Instant | null | undefined, now: Instant): at is Instant =>
   typeof at === "number" && at <= now && workingDayOf(at) === workingDayOf(now);
 
-function isReviewed(event: AuditEvent, reviews: readonly AuditReview[]): boolean {
+/** The review that stands for this override, when its latest decision is "reviewed". */
+function standingReview(event: AuditEvent, reviews: readonly AuditReview[]): AuditReview | undefined {
   // Reviews are appended, so the latest decision for this event and generation is the one that stands.
   const latest = reviews
     .filter((review) => review.eventId === event.id && review.generation === event.generation)
     .at(-1);
-  return latest?.decision === "reviewed";
+  return latest?.decision === "reviewed" ? latest : undefined;
 }
+
+const isReviewed = (event: AuditEvent, reviews: readonly AuditReview[]): boolean =>
+  standingReview(event, reviews) !== undefined;
 
 /**
  * R21 (1 Dec audit): an override taken back with Undo is no longer an override to review. The undo's
@@ -108,9 +112,20 @@ export function todaysReview(input: TodaysReviewInput): TodaysReview {
   }
 
   const undoKeys = undoKeysOf(input.auditEvents);
-  const overridesToday = input.auditEvents.filter(
-    (event) => event.category === "override" && event.generation === input.generation && isToday(event.at, now),
+  const overridesSoFar = input.auditEvents.filter(
+    (event) =>
+      event.category === "override" &&
+      event.generation === input.generation &&
+      typeof event.at === "number" &&
+      event.at <= now,
   );
+  const overridesToday = overridesSoFar.filter((event) => isToday(event.at, now));
+  // D-716: 7 am is not a review. An override nobody reviewed stays on the list, and one from an
+  // earlier day that was reviewed today stays for the rest of today, ticked.
+  const overridesToSettle = overridesSoFar.filter((event) => {
+    const review = standingReview(event, input.auditReviews);
+    return review === undefined || isToday(event.at, now) || isToday(review.at, now);
+  });
   const stoppedToday = input.rejections.filter((rejection) => isToday(rejection.at, now));
 
   const events: ReviewEvent[] = [];
@@ -156,7 +171,7 @@ export function todaysReview(input: TodaysReviewInput): TodaysReview {
   events.sort((a, b) => (b.at ?? Number.NEGATIVE_INFINITY) - (a.at ?? Number.NEGATIVE_INFINITY));
 
   const todos: ReviewTodo[] = [];
-  for (const event of [...overridesToday].sort((a, b) => (b.at ?? 0) - (a.at ?? 0))) {
+  for (const event of [...overridesToSettle].sort((a, b) => (b.at ?? 0) - (a.at ?? 0))) {
     if (undoneOverride(event, undoKeys)) continue;
     todos.push({
       kind: "override",
@@ -196,4 +211,9 @@ export function todaysReview(input: TodaysReviewInput): TodaysReview {
  */
 export function overridesToReview(todos: readonly ReviewTodo[]): number {
   return todos.filter((todo) => todo.kind === "override" && !todo.done).length;
+}
+
+/** D-716: the "Overrides reviewed" tick needs an override someone reviewed, and none left waiting. */
+export function overridesAllReviewed(todos: readonly ReviewTodo[]): boolean {
+  return overridesToReview(todos) === 0 && todos.some((todo) => todo.kind === "override" && todo.done);
 }

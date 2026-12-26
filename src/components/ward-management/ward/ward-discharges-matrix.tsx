@@ -1,5 +1,6 @@
 "use client";
 
+import { HoldUpChaseText } from "@/components/ward-management/ward-hold-up-chase-text";
 import React, { useState, useTransition } from "react";
 import Link from "next/link";
 import styles from "./ward-discharges-matrix.module.css";
@@ -160,6 +161,7 @@ export function WardDischargesMatrix({
                     <span>
                       Held up by: <strong>{release.blocker ?? "None recorded"}</strong>
                     </span>
+                    {release.blocker ? <HoldUpChaseText admissionId={release.admissionId} /> : null}
                   </div>
                 </div>
 
@@ -259,6 +261,7 @@ export function WardDischargesMatrix({
                     <span>
                       <strong>Held up by:</strong> {release.blocker}
                     </span>
+                    <HoldUpChaseText admissionId={release.admissionId} />
                     {release.blockedBy ? <span>recorded by {release.blockedBy}</span> : null}
                   </div>
                 </div>

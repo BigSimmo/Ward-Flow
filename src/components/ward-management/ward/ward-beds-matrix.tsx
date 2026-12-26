@@ -3,6 +3,7 @@
 import { Clock, ChevronRight } from "lucide-react";
 import React, { useCallback, useMemo, useState } from "react";
 import styles from "./ward-beds-matrix.module.css";
+import { useRovingTileGrid } from "./use-roving-tile-grid";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -127,12 +128,15 @@ interface WardBedCardProps {
   onSelect: (bed: BedItem) => void;
   /** D-151: a save waiting on this page will change this bed. */
   waiting?: boolean;
+  /** F16: this row's place in the list's one Tab stop. */
+  tileProps: ReturnType<ReturnType<typeof useRovingTileGrid>["tileProps"]>;
 }
 
 function areBedCardPropsEqual(prev: WardBedCardProps, next: WardBedCardProps): boolean {
   if (prev.isSelected !== next.isSelected) return false;
   if (prev.onSelect !== next.onSelect) return false;
   if (prev.waiting !== next.waiting) return false;
+  if (prev.tileProps.tabIndex !== next.tileProps.tabIndex) return false;
   const p = prev.bed;
   const n = next.bed;
   return (
@@ -192,7 +196,13 @@ function leavingCell(bed: BedItem): { text: string; tone: "danger" | "warning" |
   return { text: `In ${plural(bed.expectedDays, "day", "days")}`, tone: bed.expectedDays <= 2 ? "info" : null };
 }
 
-const WardBedCard = React.memo(function WardBedCard({ bed, isSelected, onSelect, waiting }: WardBedCardProps) {
+const WardBedCard = React.memo(function WardBedCard({
+  bed,
+  isSelected,
+  onSelect,
+  waiting,
+  tileProps,
+}: WardBedCardProps) {
   const stayDaysNum = typeof bed.stayDays === "number" ? bed.stayDays : null;
   const isPastDate = bed.pastDate === true;
   const isReady = bed.status === "ready";
@@ -266,6 +276,7 @@ const WardBedCard = React.memo(function WardBedCard({ bed, isSelected, onSelect,
         isPulled && styles.pulled,
       )}
       data-testid={`ward-bed-card-${bed.bedNumber}`}
+      {...tileProps}
       data-admission-id={bed.admissionId}
       data-state={bed.status as string}
       data-tone={tone ?? undefined}
@@ -437,6 +448,9 @@ export function WardBedsMatrix({
     [setSelectedBed],
   );
 
+  // F16: the list is one Tab stop; the arrow keys move between beds.
+  const bedGrid = useRovingTileGrid(sortedBeds.map((bed) => String(bed.bedNumber)));
+
   // Group beds into Bays (4 beds per bay) for scannable layout and test contract compatibility
   const bays = useMemo(() => {
     const grouped: Array<{ title: string; beds: BedItem[] }> = [];
@@ -545,7 +559,7 @@ export function WardBedsMatrix({
           desc: `${statusPhrase}, still here.${bed.blockReason ? ` ${bed.blockReason}.` : ""}`,
           actions: [
             { label: "Record discharge", primary: false },
-            { label: bed.blockReason ? "Update held-up reason" : "Record held-up reason", primary: false },
+            { label: bed.blockReason ? "Change held-up reason" : "Record held-up reason", primary: false },
           ],
           borderTone: confirmed ? "warn" : "danger",
         });
@@ -821,7 +835,7 @@ export function WardBedsMatrix({
             )}
           </div>
         ) : (
-          <div className={styles.table}>
+          <div className={styles.table} {...bedGrid.listProps}>
             {/* Column heads for sighted readers; each row's own name carries every fact. */}
             <div className={styles.tableHead} aria-hidden="true">
               <span>Bed</span>
@@ -842,6 +856,7 @@ export function WardBedsMatrix({
                     bed={bed}
                     isSelected={selectedBed === bed.bedNumber}
                     onSelect={handleBedClick}
+                    tileProps={bedGrid.tileProps(String(bed.bedNumber))}
                     waiting={waitingBeds.has(`${unit.id}:${bed.bedNumber}`)}
                   />
                 ))}

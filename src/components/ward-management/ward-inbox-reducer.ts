@@ -7,6 +7,7 @@ import type { Movement, Notice } from "./ward-model";
 import { currentLegalDueAt } from "./ward-legal-form-progression";
 import { awayStayCountsAsOnOrder, leaveReturnPassedApplies } from "./ward-stay-legal";
 import { SILENT_WARD_SECOND_REMINDER_MINUTES, SNOOZE_MAX_MINUTES } from "./ward-operational-defaults";
+import { plannedArrivalDueAt } from "./ward-admissions";
 import { ARRIVAL_LATE_GRACE_MINUTES, expectedArrival } from "./ward-arrival-timing";
 import { declinedByManySince } from "./ward-waitlist";
 import { duplicateBedRequestSince } from "./ward-duplicate-bed-requests";
@@ -384,7 +385,7 @@ function inboxRowSince(state: WardFlowState, inboxItemId: string): Instant | und
   // A planned arrival row's occurrence starts at its expected arrival, so moving the booking starts
   // a new one and an earlier snooze or owner no longer applies.
   const planned = plannedRowBooking(state, inboxItemId);
-  if (planned) return planned.expectedArrivalAt;
+  if (planned) return plannedArrivalDueAt(planned) ?? undefined;
   // Audit A3-1: an absence row's occurrence starts when the absence was recorded.
   const absencePrefix = INBOX_CATEGORIES.absent_without_leave.idPrefix;
   if (inboxItemId.startsWith(absencePrefix)) {

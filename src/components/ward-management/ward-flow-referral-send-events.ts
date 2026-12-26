@@ -662,7 +662,7 @@ export function reduceReferralSendEvent(
         { role: "community", placeId: communityTeamSlug(event.team) },
         { movementId: movement.id, referralId },
         existingQueuedArm
-          ? `${originEd?.name ?? "Emergency Department"} referred a patient for ${purposeWords}: reusing the existing queued referral rather than raising a second one to the same team.`
+          ? `${originEd?.name ?? "Emergency Department"} referred a patient for ${purposeWords}: reusing the existing waiting referral rather than raising a second one to the same team.`
           : `${originEd?.name ?? "Emergency Department"} referred a patient for ${purposeWords}.`,
       );
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
 import { bedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
 import Link from "next/link";
 import { useState } from "react";
@@ -323,7 +324,10 @@ function BedFinderRowText({ row, now }: { row: BedFinderRow; now: Instant }) {
       </span>
       <span className={styles.matchCount}>
         <b>{row.free}</b> Ready
-        <small>Recorded {formatInstantWithDay(row.recordedAt, now)}</small>
+        <small>
+          Recorded {formatInstantWithDay(row.recordedAt, now)}
+          {confirmedByText(row.unit)}
+        </small>
         {row.pending > 0 ? <small>{row.pending} pending</small> : null}
       </span>
     </>

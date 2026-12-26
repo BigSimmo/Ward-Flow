@@ -775,17 +775,19 @@ describe("tomorrow's beds forecast", () => {
     expect(tomorrow, "the forecast has no 24 hour estimate").toBeDefined();
     expect(twoDays, "the forecast has no 48 hour estimate").toBeDefined();
     renderScreen();
-    expect(forecastFigure("Tomorrow")).toEqual({
-      value: gapWords(tomorrow!.likely),
-      // D-198: plain words, no "likely" or "could be".
-      sub: `From ward dates: ${gapWords(tomorrow!.low)} to ${gapWords(tomorrow!.high)}`,
-    });
+    // D-198: plain words, no "likely" or "could be". FE-60 (D-710): a range from short to spare is the
+    // figure itself, and the single figure is not shown.
+    const figureFor = (range: { low: number; likely: number; high: number }) =>
+      range.low < 0 && range.high > 0
+        ? { value: `${gapWords(range.low)} to ${gapWords(range.high)}`, sub: "From ward dates" }
+        : {
+            value: gapWords(range.likely),
+            sub: `From ward dates: ${gapWords(range.low)} to ${gapWords(range.high)}`,
+          };
+    expect(forecastFigure("Tomorrow")).toEqual(figureFor(tomorrow!));
     // Capacity issue 3 (Josh, 3 Nov 2026): 48 hours leads with the likely figure, drawn softer, and
     // gives the range under it.
-    expect(forecastFigure("In 2 days")).toEqual({
-      value: gapWords(twoDays!.likely),
-      sub: `From ward dates: ${gapWords(twoDays!.low)} to ${gapWords(twoDays!.high)}`,
-    });
+    expect(forecastFigure("In 2 days")).toEqual(figureFor(twoDays!));
     // PR #423 prototype disclosure: the forecast states its limits. Since the redesign they sit in
     // its "How this is worked out" fold, under the visible "Estimate only".
     const panel = screen.getByRole("region", { name: "Beds ahead" });

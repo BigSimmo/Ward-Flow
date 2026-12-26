@@ -75,6 +75,7 @@ import { refusedLine } from "../../src/components/ward-management/ward-refused-l
 import { stampDesk, stampedRole } from "../../src/components/ward-management/ward-desk-stamp";
 import { withoutDeskStamp } from "../../src/components/ward-management/ward-desk-stamp-shape";
 import { cleanReferralFields } from "../../src/components/ward-management/referrals/referral-text-clean";
+import { wardActedOn } from "../../src/components/ward-management/ward-action-ward";
 import { offlineEntryTime } from "../../src/components/ward-management/ward-offline-entry";
 
 export { checkSyntheticPayload, governanceSeedEnabled, hasFullPatientAccess, syntheticGovernanceAuditEvents };
@@ -1187,6 +1188,8 @@ export function applyCommand(
       // A plain key (undefined when not offline) keeps every `changes` shape one object literal, so
       // `changes.facts` stays readable on the shared result; JSON storage drops the undefined key.
       enteredOffline: enteredOffline ?? undefined,
+      // D-706: the ward this action was for, read by that ward's Activity (`desk-audit.mjs`).
+      wardUnitId: wardActedOn(world.state, event),
     },
     reason: null,
     partly,

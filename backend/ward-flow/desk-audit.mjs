@@ -1,13 +1,30 @@
 // @ts-check
 /**
  * P056: the Activity feed of a desk that is neither the statewide coordinator nor an access admin.
- * It reads only the changes made by desks whose own place lies wholly inside this desk's place, and
+ * It reads only the changes made by desks whose own place lies wholly inside this desk's place (and,
+ * for a ward desk, what a covering nurse, site bed manager or coordinator did to that ward, D-706), and
  * only what kind of change it was, whether it was recorded, and when. The change facts (which can
  * name patients), the actor and the actor's place are never sent. Role changes and break glass
  * openings stay with the readers who already have them. A row whose sender's place is missing or
  * unreadable, or a world that cannot be read, gives fewer events, never more.
  */
 const WITHHELD_ACTIONS = /^(ACCESS_|BREAK_GLASS|RECORD_VIEW_REASON)/;
+/** D-706: the desks whose accepted actions at a ward are listed in that ward's Activity, by role. */
+const LISTED_BY_ROLE = new Set(["ward", "bed_manager", "coordinator"]);
+
+/**
+ * D-706: whether another desk's accepted action was for one of this ward desk's own wards. A row
+ * saved before the ward was recorded has none, so it is never listed this way.
+ */
+function doneAtWard(row, outer) {
+  return (
+    outer.kind === "ward" &&
+    row.outcome === "accepted" &&
+    LISTED_BY_ROLE.has(row.actor_role) &&
+    typeof row.ward_unit_id === "string" &&
+    outer.unitIds.includes(row.ward_unit_id)
+  );
+}
 
 /**
  * Whether a sender's place lies wholly inside the reading desk's place. A statewide or service desk
@@ -27,7 +44,8 @@ function senderInside(engine, payload, inner, outer) {
   return wards((id) => places.unitSiteCode(id) === outer.siteCode);
 }
 
-/** * @param {{ pool: { query: Function }, workspaceId: string, engine: any, readPayload: () => Promise<unknown>, view: any, cursor?: string | null, minimumVersion: number }} input
+/**
+ * @param {{ pool: { query: Function }, workspaceId: string, engine: any, readPayload: () => Promise<unknown>, view: any, cursor?: string | null, minimumVersion: number }} input
  */
 export async function deskAuditPage({ pool, workspaceId, engine, readPayload, view, cursor = null, minimumVersion }) {
   const none = { events: [], complete: true, nextCursor: null };
@@ -38,19 +56,23 @@ export async function deskAuditPage({ pool, workspaceId, engine, readPayload, vi
   let before = cursor;
   for (let page = 0; page < 10; page++) {
     const { rows } = await pool.query(
-      `SELECT sequence, actor_id, command_id, actor_role, actor_scope, action, outcome, committed_at FROM ward_flow.audit WHERE workspace_id=$1 AND data_mode='prototype' AND actor_scope IS NOT NULL AND action NOT LIKE 'ACCESS\\_%'${before === null ? "" : " AND sequence < $2::bigint"} ORDER BY sequence DESC LIMIT 200`,
+      `SELECT sequence, actor_id, command_id, actor_role, actor_scope, action, outcome, committed_at, changes->>'wardUnitId' AS ward_unit_id FROM ward_flow.audit WHERE workspace_id=$1 AND data_mode='prototype' AND actor_scope IS NOT NULL AND action NOT LIKE 'ACCESS\\_%'${before === null ? "" : " AND sequence < $2::bigint"} ORDER BY sequence DESC LIMIT 200`,
       before === null ? [workspaceId] : [workspaceId, before],
     );
     for (const row of rows) {
       before = row.sequence;
       if (typeof row.action !== "string" || WITHHELD_ACTIONS.test(row.action)) continue;
       const sender = engine.parseAccess(row.actor_role, row.actor_scope);
-      if (!sender || !senderInside(engine, payload, sender.scope, view.access.scope)) continue;
+      if (!sender) continue;
+      const inside = senderInside(engine, payload, sender.scope, view.access.scope);
+      if (!inside && !doneAtWard(row, view.access.scope)) continue;
       events.push({
         sequence: row.sequence,
         action: row.action,
         outcome: row.outcome,
         committed_at: row.committed_at,
+        // The role only: never the person, their place or the ward the row was matched on.
+        ...(inside ? {} : { byRole: sender.role }),
         ...(view.actorId === row.actor_id && typeof row.command_id === "string"
           ? { ownCommandId: row.command_id }
           : {}),

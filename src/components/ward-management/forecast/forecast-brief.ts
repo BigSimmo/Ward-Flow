@@ -6,6 +6,7 @@
 import type { BedReleaseBlocker } from "@/components/ward-management/ward-change-reasons";
 import { targetText, type EdAccessRisk } from "./ed-access-risk";
 import { BED_KIND_LABEL, kindRangeWord, type ForecastByKind } from "./forecast-by-kind";
+import { forecastLead } from "./forecast-range";
 import { shortBlocker, type ForecastLever } from "./forecast-levers";
 
 export type BriefLine = { label: string; text: string };
@@ -27,7 +28,7 @@ export function forecastBrief(
 function tightest(tomorrow: ForecastByKind): string {
   const worst = [...tomorrow.kinds].sort((a, b) => a.likely - b.likely)[0];
   if (!worst || worst.likely >= 0) return "No bed type is short tomorrow on what wards have recorded.";
-  return `${BED_KIND_LABEL[worst.id]} beds. ${worst.waiting} waiting, ${worst.bedsThatFit} fit now, ${kindRangeWord(worst.likely)} tomorrow, from ward dates.`; // D-192 item 4: no "likely".
+  return `${BED_KIND_LABEL[worst.id]} beds. ${worst.waiting} waiting, ${worst.bedsThatFit} fit now, ${forecastLead(worst, kindRangeWord)} tomorrow, from ward dates.`; // D-192 item 4: no "likely".
 }
 
 function biggestBlocker(levers: readonly ForecastLever[]): string {

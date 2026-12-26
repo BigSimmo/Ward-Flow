@@ -5,6 +5,7 @@ import { useId, useMemo } from "react";
 import { ShowMoreRow, foldHidden, foldLimit } from "@/components/wf";
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 
+import { bookingsNotTimedNote } from "@/components/ward-management/ward-admissions";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
@@ -100,6 +101,7 @@ export function ExpectedOccupancyTable({
         {/* D-198: no "Likely". The columns run past tomorrow, so "at each time". */}
         Beds taken at each time: beds taken now, less recorded discharges, plus booked admissions · From ward dates.
         People waiting without a ward are not counted.{closedWardsNote(units)}
+        {occupancy.total.notTimed > 0 ? ` ${bookingsNotTimedNote(occupancy.total.notTimed)}` : null}
       </p>
     </section>
   );

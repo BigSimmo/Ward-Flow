@@ -463,7 +463,7 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
     }
     const targetHospitalName = siteByCode(draft.homeHospital)?.name ?? draft.homeHospital;
     const movementFeedback = draft.receivingWardAgreed
-      ? " Return transfer movement queued for bed placement at home health service."
+      ? " Return transfer movement waiting for bed placement at home health service."
       : " Return movement pending receiving ward agreement.";
     const recorded = `Return recorded for ${patientOf(entry).formalName} to ${targetHospitalName}.`;
     saveReturn(
@@ -502,7 +502,7 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
     const wardAgreed = draft.receivingWardAgreed === true;
     const sentNotice = `Return recorded for ${patientOf(entry).formalName} to ${targetHospitalName}. ${
       wardAgreed
-        ? "Return transfer movement queued for bed placement at home health service."
+        ? "Return transfer movement waiting for bed placement at home health service."
         : "Return movement pending receiving ward agreement."
     }`;
     saveReturn(
@@ -533,7 +533,7 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
     const existing = recordOf(admissionId);
     if (!existing || existing.receivingWardAgreed) return;
     const targetHospitalName = siteByCode(existing.homeHospital)?.name ?? existing.homeHospital;
-    const agreedNotice = `Return recorded for ${patientOf(entry).formalName} to ${targetHospitalName}. Return transfer movement queued for bed placement at home health service.`;
+    const agreedNotice = `Return recorded for ${patientOf(entry).formalName} to ${targetHospitalName}. Return transfer movement waiting for bed placement at home health service.`;
     saveReturn(
       {
         type: "RECORD_REPATRIATION",

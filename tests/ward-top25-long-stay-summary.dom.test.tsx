@@ -103,7 +103,7 @@ describe("Top 25 item 20: long stay and delayed discharge summary", () => {
       <LongStaySummary admissions={[ready]} bedReleases={[]} now={now} nameFor={() => "P"} wardFor={() => "Ward"} />,
     );
     const row = screen.getByTestId("ward-long-stay-ADM-READY");
-    expect(row).toHaveTextContent("Why not leaving: NDIS.");
+    expect(row).toHaveTextContent("Held-up reason: NDIS");
     expect(row).not.toHaveTextContent("Barrier: Not recorded");
   });
 

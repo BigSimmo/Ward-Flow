@@ -581,7 +581,13 @@ export function WardAccessScope({ children }: { children: ReactNode }) {
         inboxCompletions: access.role === "executive" ? {} : context.inboxCompletions,
         inboxOwnership: access.role === "executive" ? {} : context.inboxOwnership,
         inboxSnoozes: access.role === "executive" ? {} : context.inboxSnoozes,
-        refreshRequests: wholeNetwork ? context.refreshRequests : coordinator ? byUnit(context.refreshRequests) : [],
+        // As the server's own projection: the ward asked and its site bed manager keep the ask too, so
+        // the ward sees who asked and the bed manager sees that the ward has been asked (D-709).
+        refreshRequests: wholeNetwork
+          ? context.refreshRequests
+          : coordinator || access.role === "ward" || access.role === "bed_manager"
+            ? byUnit(context.refreshRequests)
+            : [],
         // Bed calls name the wards they ask, so a desk sees only calls to its own wards. A directive
         // with no named wards is for everyone. Undo records hold whole before and after records, and
         // a saved scenario is the whole workspace, so both stay the statewide desk's. A service

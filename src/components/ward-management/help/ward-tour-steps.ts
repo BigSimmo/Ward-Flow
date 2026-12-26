@@ -318,7 +318,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           { sel: "#bed-capacity" },
           "Every bed",
           "One tile per bed with who is in it, the length of stay and any flag. Filter to Needs a look, Ready or No discharge due.",
-          "Select a bed to record a discharge, move the date or record why they are not leaving.",
+          "Select a bed to record a discharge, move the date or record a held-up reason.",
         ),
         step(
           "Your daily work",
@@ -610,7 +610,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "meeting",
           { sel: '[data-testid="capacity-bed-meeting"]' },
           "The bed meeting",
-          "Bed meeting sheet opens the sheet in one tap. Open on TV is in the sheet's footer, for the meeting room screen. The arrow beside it, where shown, holds Open the meeting agenda.",
+          "Bed meeting sheet opens the sheet in one tap. Open on TV is in the sheet's footer, for the meeting room screen. Meeting agenda beside it, where shown, opens the running meeting.",
         ),
         step(
           "Your daily work",

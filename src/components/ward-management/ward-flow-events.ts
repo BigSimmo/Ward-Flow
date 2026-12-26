@@ -1426,6 +1426,11 @@ export type WardFlowEvent =
       actingUnitId: string;
       /** Optional reason the discharge delay blocker was cleared, from `DISCHARGE_DELAY_CLEAR_REASONS`. */
       reason?: DischargeDelayClearReason;
+      /**
+       * FE-68 (D-707): "Clear" on Decisions and Discharges also ends the stay's clinically ready
+       * delay. Left out by the bed record's picker, which saves that reason itself in the same answer.
+       */
+      endsDelay?: true;
     }
   | {
       type: "SET_BED_PREPARATION";
@@ -1556,7 +1561,7 @@ export type WardFlowEvent =
       type: "REQUEST_CAPACITY_REFRESH";
       role: WardFlowRole;
       now: Instant;
-      /** The unit a coordinator is asking to restate its numbers. */
+      /** The unit a coordinator, or its own site's bed manager (D-709), is asking to restate its numbers. */
       unitId: string;
     }
   | {
@@ -2662,8 +2667,11 @@ export type WardFlowEvent =
       gender?: ReferralGender;
       reason: PlannedAdmissionReason;
       unitId: string;
-      expectedArrivalAt: Instant;
-      expectedStayDays: number;
+      /** D-701: `null` when the day is not known yet; the start of the day with `arrivalTimeNotKnown`. */
+      expectedArrivalAt: Instant | null;
+      arrivalTimeNotKnown?: true;
+      /** D-701: `null` when the stay is not known yet. */
+      expectedStayDays: number | null;
       legalStatus: LegalStatus;
       /** The age group booked for: from the record for a linked patient, recorded for initials. */
       ageBand: Cohort;
@@ -2695,8 +2703,11 @@ export type WardFlowEvent =
       gender?: ReferralGender;
       reason: PlannedAdmissionReason;
       unitId: string;
-      expectedArrivalAt: Instant;
-      expectedStayDays: number;
+      /** D-701: `null` when the day is not known yet; the start of the day with `arrivalTimeNotKnown`. */
+      expectedArrivalAt: Instant | null;
+      arrivalTimeNotKnown?: true;
+      /** D-701: `null` when the stay is not known yet. */
+      expectedStayDays: number | null;
       legalStatus: LegalStatus;
       /** As on `BOOK_PLANNED_ADMISSION`: required when a linked booking's arrival moves to another day. */
       calendarDate?: string;

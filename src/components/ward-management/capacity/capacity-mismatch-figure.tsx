@@ -1,4 +1,5 @@
 import { StatusGlyph } from "@/components/wf";
+import { forecastLead, runsShortToSpare } from "@/components/ward-management/forecast/forecast-range";
 import type { KindForecast } from "@/components/ward-management/forecast/forecast-by-kind";
 
 import { gapWords } from "./capacity-range-line";
@@ -101,19 +102,23 @@ function TomorrowLine({ low, likely, high }: { low: number; likely: number; high
   const from = Math.min(low, high, likely, 0) - 1;
   const to = Math.max(low, high, likely, 0) + 1;
   const at = (value: number) => `${((value - from) / (to - from)) * 100}%`;
+  const wide = runsShortToSpare({ low, high });
   const bandFrom = Math.min(low, high);
   const bandTo = Math.max(low, high);
   return (
     <div className={styles.mmTomorrow}>
       <div className={styles.mmTomorrowText}>
         <span className={styles.mmKicker}>Tomorrow</span>
-        <span className={likely < 0 ? styles.warnInk : styles.okInk}>
+        <span className={wide ? undefined : likely < 0 ? styles.warnInk : styles.okInk}>
           {/* D-198: plain words, no "Likely" or "Could be". */}
-          From ward dates: <b>{gapWords(likely)}</b>
+          From ward dates: <b>{forecastLead({ low, likely, high }, gapWords)}</b>
         </span>
-        <span className={styles.mutedXs}>
-          Range {gapWords(low)} to {gapWords(high)}
-        </span>
+        {/* FE-60 (D-710): a range from short to spare is the figure itself, with no single mark. */}
+        {wide ? null : (
+          <span className={styles.mutedXs}>
+            Range {gapWords(low)} to {gapWords(high)}
+          </span>
+        )}
       </div>
       <div className={styles.mmRange} aria-hidden="true">
         <span className={styles.mmTrack} />
@@ -122,7 +127,9 @@ function TomorrowLine({ low, likely, high }: { low: number; likely: number; high
           style={{ left: at(bandFrom), width: `calc(${at(bandTo)} - ${at(bandFrom)})` }}
         />
         <span className={styles.mmZero} style={{ left: at(0) }} />
-        <span className={styles.mmMark} data-tone={likely < 0 ? "warning" : "success"} style={{ left: at(likely) }} />
+        {wide ? null : (
+          <span className={styles.mmMark} data-tone={likely < 0 ? "warning" : "success"} style={{ left: at(likely) }} />
+        )}
         <span className={styles.mmEven} style={{ left: at(0) }}>
           even
         </span>

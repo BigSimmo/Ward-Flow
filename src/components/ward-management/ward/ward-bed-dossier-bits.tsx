@@ -350,7 +350,7 @@ export function NotLeftNotice({
     <p className={styles.notLeft} data-tone={status.tone} data-testid="bed-record-not-left">
       <StatusGlyph tone={status.tone} />
       <span>
-        <b>Why they have not left. </b>
+        <b>Held-up reason. </b>
         {status.text}
       </span>
     </p>

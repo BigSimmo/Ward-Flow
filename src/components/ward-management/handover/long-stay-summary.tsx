@@ -1,5 +1,7 @@
 "use client";
 
+import { delayChaseText, holdUpChaseOf } from "@/components/ward-management/ward-delayed-discharge";
+import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { useId, useState } from "react";
 import { Badge, Button, Card, CardHead, ShowMoreRow } from "@/components/wf";
 import {
@@ -41,6 +43,7 @@ export function LongStaySummary({
   onEscalate?: (admission: Admission, to: StayEscalationTarget, who?: string) => void;
 }) {
   const baseId = useId();
+  const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero ?? null;
   const summaries = longStaySummaries(admissions, now, bedReleases);
   const [showAll, setShowAll] = useState(false);
   if (summaries.length === 0) return null;
@@ -73,6 +76,8 @@ export function LongStaySummary({
           const admission = byId.get(summary.flag.admissionId);
           if (!admission) return null;
           const { flag } = summary;
+          const chase = holdUpChaseOf(admission, now);
+          const chaseText = chase ? delayChaseText(chase, dayZero) : null;
           return (
             <li key={flag.admissionId} className={styles.row} data-testid={`ward-long-stay-${flag.admissionId}`}>
               <div className={styles.top}>
@@ -93,8 +98,9 @@ export function LongStaySummary({
                 {flag.barrier === null && summary.delayReason !== null
                   ? ""
                   : `Barrier: ${flag.barrier ?? "Not recorded"}. `}
-                {summary.delayReason === null ? "" : `Why not leaving: ${summary.delayReason}. `}Hold:{" "}
-                {summary.blockReason ?? "Not recorded"}.
+                Held-up reason:{" "}
+                {[...new Set([summary.delayReason, summary.blockReason])].filter(Boolean).join(", ") || "Not recorded"}.
+                {chaseText ? ` ${chaseText}.` : null}
               </p>
               <p className={styles.detail}>
                 {summary.escalationAt === undefined

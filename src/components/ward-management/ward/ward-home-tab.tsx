@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
 import { arrivedEvent } from "@/components/ward-management/ward-entered-late";
 import { ReleasePulledBedSheet } from "@/components/ward-management/release-pulled-bed-sheet-lazy";
 
@@ -99,8 +100,8 @@ import {
 } from "@/components/wf";
 import { MissingValue } from "@/components/wf/missing-value";
 import { WardRequestLeftNotice } from "./ward-request-left-notice";
-import { bedGlyphTone, namedBedWord, stayWord, type BedItem } from "./ward-bed-tone";
-import { CriteriaLedTag } from "./ward-criteria-led-tag";
+import { bedGlyphTone, DATE_MOVED, eddMovedBadge, namedBedWord, stayWord, type BedItem } from "./ward-bed-tone";
+import { CriteriaLedTag, DateMovedTag } from "./ward-criteria-led-tag";
 import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import { useWalkRound, WardWalkRound, bedStripWord, walkRoundBeds, type WalkRoundMark } from "./ward-walk-round";
 import type { WardBedFilter } from "./ward-telemetry-ribbon";
@@ -130,6 +131,7 @@ export {
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { isSecondRowTap, onRowTap } from "@/components/ward-management/row-tap-guard";
+import { FROM_EARLIER_SHIFT } from "./ward-shift-decisions";
 
 // The arrival identity check loads on first use, so it adds nothing to the ward page's first load.
 /** One column below this width (`.homeTop` in the CSS module repeats it). */
@@ -208,6 +210,7 @@ export function WardHomeTab({
   shiftView: shiftViewProp,
   onShiftViewChange,
   morningRollupOverdue = false,
+  morningRollupEarlier = false,
   onOpenArrivals,
   onOpenBeds,
   registerBedTrigger,
@@ -341,10 +344,7 @@ export function WardHomeTab({
   }, [flowAsked, onPhonePanelChange]);
 
   function runAlert(alert: (typeof liveFormAlerts)[number]) {
-    if (alert.actionTarget === "answer") {
-      focusAwaiting();
-      return;
-    }
+    if (alert.actionTarget === "answer") return focusAwaiting();
     if (alert.actionTarget === "arrival" && alert.movementId) onOpenArrival?.(alert.movementId);
     if (alert.actionTarget === "discharges") onOpenDischarges?.();
   }
@@ -366,7 +366,7 @@ export function WardHomeTab({
       timeLabel: formatInstantWithDay(unit.allocatable.confirmedAt, now),
       title: "Capacity confirmed",
       detail: `${capacity.available} ready now`,
-      status: "Confirmed by ward",
+      status: `Confirmed${confirmedByText(unit)}`,
     });
   }
   logRows.push(...pendingDepartureLogRows(pendingBedReleases, admissions, now));
@@ -446,6 +446,9 @@ export function WardHomeTab({
     const stripWord = bedStripWord(bed, { free, preparing, awayAtEd, leaving });
     // D-64: when a higher note takes the tile (Past date, Due out), the CLD state still shows as a tag.
     const criteriaTag = bed.criteriaLedChip && note !== bed.criteriaLedChip.label ? bed.criteriaLedChip : null;
+    // R2-3-18 (D-703): a date the ward keeps moving shows on the tile, by the same rule as the bed card.
+    const dateMoved =
+      bed.patientAlias && bed.status !== "ready" ? eddMovedBadge(bed.dischargeDateMoves, bed.eddDriftDays) : null;
     const number = String(bed.bedNumber).padStart(2, "0");
     const person = bed.patientAlias ?? (held ? bed.heldFor : undefined);
     const name = free ? "Ready" : (person ?? stateWord);
@@ -462,24 +465,29 @@ export function WardHomeTab({
       bed.criteriaLedChip && note === bed.criteriaLedChip.label ? bed.criteriaLedChip.phrase : note,
       bed.criteriaLedChip && note !== bed.criteriaLedChip.label ? bed.criteriaLedChip.phrase : "",
     ];
-    const accessibleName = [bed.bedLabel, free ? "" : (person ?? ""), ...spokenState].filter(Boolean).join(", ");
+    const accessibleName = [bed.bedLabel, free ? "" : (person ?? ""), ...spokenState, dateMoved ?? ""]
+      .filter(Boolean)
+      .join(", ");
     // CB-3 (axe 4.14 label-content-name-mismatch): the tile's name reads its own words first, in order.
     const shownNote = free ? (stateWord !== name ? stateWord : placeHint) : note === name ? "" : tileNote;
     // FM-11: a pulled bed names who it is for ("For Marrowvale, Gianna"), shown and spoken.
     const pulledFor = held || (bed.status === "incoming" && bed.patientAlias !== undefined);
     // Fable fix C: beside a status glyph a ready tag shows "CLD" alone, so the name reads that word in
     // its place and says the full words at the end (axe label-content-name-mismatch keeps the order).
-    const bareTag = criteriaTag !== null && glyph != null && criteriaTag.tone === "success";
+    // Beside the "Date moved" mark the tag is short too, so both fit the tile.
+    const bareTag = criteriaTag !== null && ((glyph != null && criteriaTag.tone === "success") || dateMoved !== null);
     const stateLine = tileStateLine(shownNote, days);
     const tileName = [
       bed.bedLabel,
       bareTag ? (criteriaTag?.short.split(" ")[0] ?? "") : (criteriaTag?.label ?? ""),
       sameNameUmrn ? "Same name" : "",
+      dateMoved ? DATE_MOVED : "",
       pulledFor ? `For ${name}` : sameNameUmrn ? `${name} · ${sameNameUmrn}` : name,
       stateLine,
       // A pulled tile's shown line already says "Pulled · …": don't read the state twice.
       ...(pulledFor ? [] : notYetSaid(stateLine, spokenState)),
       bareTag ? (criteriaTag?.label ?? "") : "",
+      dateMoved ?? "",
     ]
       .filter(Boolean)
       .join(", ");
@@ -503,6 +511,7 @@ export function WardHomeTab({
       tileNote,
       stripWord,
       criteriaTag,
+      dateMoved,
       glyph,
       number,
       name,
@@ -764,7 +773,7 @@ export function WardHomeTab({
     doneRows.push({
       key: "capacity",
       title: "Capacity numbers",
-      detail: `Confirmed ${formatInstantWithDay(unit.allocatable.confirmedAt, now)}`,
+      detail: `Confirmed ${formatInstantWithDay(unit.allocatable.confirmedAt, now)}${confirmedByText(unit)}`,
       tone: "success",
     });
   } else {
@@ -805,7 +814,9 @@ export function WardHomeTab({
     laterToday.push({
       key: "rollup",
       title: "Morning discharge and bed numbers",
-      detail: "Still due",
+      detail: morningRollupEarlier
+        ? `Not confirmed, due ${morningRollupTimeLabel} · ${FROM_EARLIER_SHIFT}`
+        : "Still due",
       tone: "neutral",
       action: { label: "Confirm numbers", run: () => onConfirmMorningRollup?.() },
       secondaryAction:
@@ -1641,6 +1652,8 @@ export function WardHomeTab({
                           />
                         ) : null}
                         {row.sameNameUmrn ? <span className={styles.sameName}>Same name</span> : null}
+                        {row.dateMoved ? " " : null}
+                        {row.dateMoved ? <DateMovedTag badge={row.dateMoved} className={styles.bedTileTag} /> : null}
                         {row.glyph ? <StatusGlyph tone={row.glyph} size={10} /> : null}
                       </span>{" "}
                       <WardHomeTileText

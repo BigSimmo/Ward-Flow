@@ -218,7 +218,7 @@ export interface PatientStatusContext {
    */
   referralWaitingForTriage?: boolean;
   /** A16-11: the person's booked planned admission (`bookedPlannedAdmissionFor`), when there is one. */
-  plannedAdmission?: { unitName: string; expectedArrivalAt: number };
+  plannedAdmission?: { unitName: string; expectedText: string };
   /**
    * Flag `awol-bed-hold-review` (paused by D-65, on everywhere since Josh's 20 Oct 2026 "turn on all
    * features"): with the tracker on, whether it also asks for a review of the held bed past
@@ -1035,7 +1035,7 @@ function statusFor(
         owner: "Ward",
         tone: "info",
         value: `Booked on ${ctx.plannedAdmission.unitName}`,
-        sub: `Expected ${formatInstantWithDay(ctx.plannedAdmission.expectedArrivalAt, now)}`,
+        sub: `Expected ${ctx.plannedAdmission.expectedText}`,
       }
     : undefined;
   const openCells = [acceptedBedCell ?? openReferralCell, plannedCell].filter(

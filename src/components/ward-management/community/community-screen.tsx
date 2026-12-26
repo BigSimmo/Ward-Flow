@@ -655,7 +655,7 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
         addressing.state !== "queued" ||
         addressing.withdrawnAt !== undefined
       ) {
-        setAcceptanceError("Referral cannot be accepted: reload the current queued referral for this team.");
+        setAcceptanceError("Referral cannot be accepted: reload the current waiting referral for this team.");
         setPendingAcceptance(null);
         return;
       }
