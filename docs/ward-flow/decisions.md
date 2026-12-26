@@ -4731,13 +4731,6 @@ D-500 is reserved for other threads, noted in PR #1865. D-501 is reserved for ot
 - **Boundary:** the choices made are on the sign-off list. No signed value changes.
 - **Built:** Built in the held clinical PR, waiting for Josh's sign-off.
 
-## D-640. Quick unlock after the idle lock: passkey chosen, then left as it is (26 December 2026)
-
-- **Date:** 26 December 2026, decision cards for FR-06 in the project chat. **Decided by:** Josh.
-- **Decision:** Josh chose a passkey for quick unlock after the idle lock, then chose to leave the lock as it is until the sign-in service's passkeys are safer.
-- **Why:** Supabase does not enforce the PIN or fingerprint check (supabase/auth issue 2907), and a passkey sign-in would restart the 12-hour limit in our code.
-- **Boundary:** do not switch passkeys on in the sign-in settings before both are fixed. Not built.
-
 ## D-561. Not back from leave for a voluntary patient, on every screen (26 December 2026)
 
 - **Ruling:** a person recorded Voluntary who is away without leave reads "Not back from leave", in amber, on every screen. "Absent without leave", in red, is kept for a person on an order. This carries D-493 item 1 to the screens that still used the stronger words, and changes the words in D-115 items 4 and 5 and in D-263.
@@ -4745,3 +4738,10 @@ D-500 is reserved for other threads, noted in PR #1865. D-501 is reserved for ot
 - **Counts:** a count headed "Absent without leave" becomes two counts, so the two together still cover everyone away. The two counts and the exact words are on the sign-off list and are not signed until Josh signs that list.
 - **Authority:** Josh, 26 December 2026, 17:28 UTC, "Yes to all recommendations", message cmsg_014y46YtirVLJ8coHHtK5JdpVswZmvC8R8D6Vhfx8Co7HX.
 - **Built in:** the held clinical update.
+
+## D-640. Quick unlock after the idle lock: passkey chosen, then left as it is (26 December 2026)
+
+- **Date:** 26 December 2026, decision cards for FR-06 in the project chat. **Decided by:** Josh.
+- **Decision:** Josh chose a passkey for quick unlock after the idle lock, then chose to leave the lock as it is until the sign-in service's passkeys are safer.
+- **Why:** Supabase does not enforce the PIN or fingerprint check (supabase/auth issue 2907), and a passkey sign-in would restart the 12-hour limit in our code.
+- **Boundary:** do not switch passkeys on in the sign-in settings before both are fixed. Not built.
