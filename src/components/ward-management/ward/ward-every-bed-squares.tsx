@@ -40,6 +40,7 @@ export function squareCounts(states: readonly BedSquareState[]): BedSquareCounts
 export function WardEverySquares({
   unit,
   squares,
+  leavingToday,
   heldUp,
   onLeave,
   pulled,
@@ -49,6 +50,8 @@ export function WardEverySquares({
   unit: Pick<Unit, "cohort" | "beds" | "lockedBeds">;
   /** One square per bed, from `bedSquareFor`. */
   squares: readonly BedSquareState[];
+  /** Everyone expected to leave today (`wardDischargesDueToday`), on leave or held up as well (R2-23-3). */
+  leavingToday: number;
   /** The page's held-up selector (today: any date; PR C moves it to "by tomorrow"). */
   heldUp: number;
   /** The leave beds (Overnight ones are said once), or just their count. */
@@ -69,7 +72,7 @@ export function WardEverySquares({
         // Mock-up (main-*): "1 ready of 20 beds  Adult · Locked", the tag after the words.
         tagAfter
         notes={bedSquaresNotes({
-          dischargesToday: counts.free,
+          dischargesToday: leavingToday,
           heldUp,
           pulled,
           prep: counts.prep,

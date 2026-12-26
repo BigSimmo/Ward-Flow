@@ -24,7 +24,7 @@ import { wardSafeRejectionReason } from "./ward-rejection-text";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { EXTRA_TRAVEL_HOLD_MINUTES } from "@/components/ward-management/ward-model";
 import { withdrawalReasonLabels } from "@/components/ward-management/ward-change-reasons";
-import { formatInstantWithDay, formatInstant, type Instant } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { overduePullNowActNowForWard } from "@/components/ward-management/ward-act-now-items";
 import { currentShiftStartInstant, releasesDueByShiftEnd } from "@/components/ward-management/ward-board-time-features";
 import { pullHoldText } from "@/components/ward-management/ward-bed-hold";
@@ -85,7 +85,8 @@ import {
   type WfTone,
 } from "@/components/wf";
 import { MissingValue } from "@/components/wf/missing-value";
-import { bedGlyphTone, type BedItem } from "./ward-bed-tone";
+import { WardRequestLeftNotice } from "./ward-request-left-notice";
+import { bedGlyphTone, namedBedWord, stayWord, type BedItem } from "./ward-bed-tone";
 import { CriteriaLedTag } from "./ward-criteria-led-tag";
 import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import { useWalkRound, WardWalkRound, bedStripWord, walkRoundBeds, type WalkRoundMark } from "./ward-walk-round";
@@ -102,7 +103,7 @@ import {
   type WardFlowTab,
   type WardShiftView,
 } from "./ward-home-tab-model";
-import { referralsAreClear, referralsEmptyLine, type WardHomeTabProps } from "./ward-home-tab-props";
+import { referralsAreClear, referralsEmptyLine, referralsLinkText, type WardHomeTabProps } from "./ward-home-tab-props";
 import { useAcceptPullOffer } from "./use-accept-pull-offer";
 import { useRovingTileGrid } from "./use-roving-tile-grid";
 
@@ -173,7 +174,7 @@ export function WardHomeTab({
   answerBlockedReason,
   liveFormAlerts,
   morningRollupConfirmed = false,
-  morningRollupTimeLabel = "09:30",
+  morningRollupTimeLabel = "9:30 am",
   onConfirmMorningRollup,
   onConfirmBedsAndMorningRollup,
   onOpenConfirmNumbers,
@@ -354,7 +355,7 @@ export function WardHomeTab({
     logRows.push({
       key: "capacity",
       at: unit.allocatable.confirmedAt,
-      timeLabel: formatInstant(unit.allocatable.confirmedAt),
+      timeLabel: formatInstantWithDay(unit.allocatable.confirmedAt, now),
       title: "Capacity confirmed",
       detail: `${capacity.available} ready now`,
       status: "Confirmed by ward",
@@ -407,7 +408,9 @@ export function WardHomeTab({
   const bedRows = (bedsList ?? []).map((bed) => {
     // A bed still being made ready is not free to offer, matching the Bed Board.
     const preparing = bed.status === "ready" && bed.preparing === true;
-    const free = bed.status === "ready" && !preparing;
+    // REG-22: a bed named for someone names them, and is never drawn as free.
+    const held = bed.status === "ready" && bed.heldFor !== undefined;
+    const free = bed.status === "ready" && !preparing && !held;
     const readyByShiftEnd =
       bed.status === "ready" || (bed.admissionId !== undefined && freeingByShiftEnd.has(bed.admissionId));
     const leaving = !free && bed.admissionId !== undefined && leavingToday.has(bed.admissionId);
@@ -416,8 +419,9 @@ export function WardHomeTab({
     const delivered = bed.status === "incoming" && typeof bed.deliveredAt === "number";
     const look =
       !free && (bed.pastDate === true || awayAtEd || Boolean(bed.dischargeBarrier) || Boolean(bed.blockReason));
-    const stateWord =
-      bed.status === "ready"
+    const stateWord = held
+      ? namedBedWord(bed)!
+      : bed.status === "ready"
         ? preparing
           ? BED_STATE_LABELS.beingMadeReady
           : "Ready"
@@ -432,7 +436,7 @@ export function WardHomeTab({
             : bed.status === "closed"
               ? "Closed"
               : "Occupied";
-    const days = typeof bed.stayDays === "number" ? `${bed.stayDays}d` : "";
+    const days = stayWord(bed) ?? "";
     // Audit A1-3: every pulled bed shows its hold time, from the one bed-hold rule.
     const hold = bed.status === "incoming" ? (bed.bedHold ?? null) : null;
     // Item 6: a closed bed with a review time says it on the tile ("Review 14:00", "Review overdue").
@@ -475,30 +479,21 @@ export function WardHomeTab({
     // D-64: when a higher note takes the tile (Past date, Due out), the CLD state still shows as a tag.
     const criteriaTag = bed.criteriaLedChip && note !== bed.criteriaLedChip.label ? bed.criteriaLedChip : null;
     const number = String(bed.bedNumber).padStart(2, "0");
-    const name = free ? "Ready" : (bed.patientAlias ?? stateWord);
+    const person = bed.patientAlias ?? (held ? bed.heldFor : undefined);
+    const name = free ? "Ready" : (person ?? stateWord);
     // The occupant's name is shown on the tile, so a screen reader hears it too.
     const spokenState = [
       stateWord,
-      (bed.stayDays ?? 0) > 1 ? `${bed.stayDays} days in bed` : bed.stayDays === 1 ? "1 day in bed" : "",
+      days,
       // A tile showing the short CLD chip is read out in full; otherwise the CLD state is added.
       bed.criteriaLedChip && note === bed.criteriaLedChip.label ? bed.criteriaLedChip.phrase : note,
       bed.criteriaLedChip && note !== bed.criteriaLedChip.label ? bed.criteriaLedChip.phrase : "",
     ];
-    const accessibleName = [bed.bedLabel, free ? "" : (bed.patientAlias ?? ""), ...spokenState]
-      .filter(Boolean)
-      .join(", ");
+    const accessibleName = [bed.bedLabel, free ? "" : (person ?? ""), ...spokenState].filter(Boolean).join(", ");
     // CB-3 (axe 4.14 label-content-name-mismatch): the tile's name reads its own words first, in order.
-    const shownNote = free
-      ? stateWord !== name
-        ? stateWord
-        : bed.heldFor
-          ? ""
-          : placeHint
-      : note === name
-        ? ""
-        : tileNote;
+    const shownNote = free ? (stateWord !== name ? stateWord : placeHint) : note === name ? "" : tileNote;
     // FM-11: a pulled bed names who it is for ("For Marrowvale, Gianna"), shown and spoken.
-    const pulledFor = bed.status === "incoming" && bed.patientAlias !== undefined;
+    const pulledFor = held || (bed.status === "incoming" && bed.patientAlias !== undefined);
     // Fable fix C: beside a status glyph a ready tag shows "CLD" alone, so the name reads that word in
     // its place and says the full words at the end (axe label-content-name-mismatch keeps the order).
     const bareTag = criteriaTag !== null && glyph != null && criteriaTag.tone === "success";
@@ -647,6 +642,7 @@ export function WardHomeTab({
     nameOf,
     desk: deskRole,
     thresholds,
+    dayZero,
   });
   const comingLeave = comingLeaveRows(unitLeaveBeds, bedsList ?? [], now);
   // Review FS-9: the time column says the date ("14 Nov"), as Capacity's held-up rail does.
@@ -776,7 +772,7 @@ export function WardHomeTab({
     doneRows.push({
       key: "capacity",
       title: "Capacity numbers",
-      detail: `Confirmed ${formatInstant(unit.allocatable.confirmedAt)}`,
+      detail: `Confirmed ${formatInstantWithDay(unit.allocatable.confirmedAt, now)}`,
       tone: "success",
     });
   } else {
@@ -1021,6 +1017,7 @@ export function WardHomeTab({
     <WardEverySquares
       unit={unit}
       squares={bedRows.map((row) => squareOf(row.bed))}
+      leavingToday={dischargesToday.length}
       heldUp={heldUp.length}
       pulled={bedTally.pulled}
       onLeave={approvedLeaveBeds}
@@ -1267,7 +1264,7 @@ export function WardHomeTab({
             </section>
             {incoming.length > 0 ? (
               <Link className={styles.keyLink} href={`/bedchart/ward/${encodeURIComponent(unit.id)}?tab=referrals`}>
-                Answer one by one
+                {referralsLinkText(inboxWaiting)}
               </Link>
             ) : null}
           </>
@@ -1656,7 +1653,7 @@ export function WardHomeTab({
                       {row.glyph ? <StatusGlyph tone={row.glyph} size={10} /> : null}
                     </span>{" "}
                     <WardHomeTileText
-                      name={row.bed.patientAlias ? row.name : null}
+                      name={row.bed.patientAlias || row.pulledFor ? row.name : null}
                       label={row.name}
                       note={row.shownNote}
                       days={row.days}
@@ -1805,7 +1802,7 @@ export function WardHomeTab({
       {(() => {
         // The referral the accept dialog was opened for, while it is still waiting here (CS-08).
         const acceptMovement = visibleIncoming.find((movement) => movement.id === acceptFor);
-        if (!acceptMovement) return null;
+        if (!acceptMovement) return acceptFor ? <WardRequestLeftNotice onClose={() => setAcceptFor(null)} /> : null;
         const acceptIdentity = resolvePatientIdentity(acceptMovement);
         return (
           <WardAcceptDialog

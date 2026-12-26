@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 
-import { Button, DateField, DayPresets, Field, isoDateAsTyped, parseTypedDate } from "@/components/wf";
+import { Button, DateField, DayPresets, Field, isoDateAsTyped, parseTypedDate, StatusGlyph } from "@/components/wf";
 import {
   DEFAULT_DELAY_OWNER,
   DELAY_OWNER_LABELS,
@@ -54,6 +54,7 @@ export function ClinicallyReadyControl({
   dayZero,
   raise,
   dispatchAndReport,
+  onClear,
   nameFor,
   linkedReason,
   reasonLink,
@@ -67,6 +68,8 @@ export function ClinicallyReadyControl({
   dayZero: Date;
   raise: WardRaise;
   dispatchAndReport: (record: () => ReturnType<WardCommandDispatch>, success: string, who?: string) => void;
+  /** REG-95: clears the record and offers Undo. The screen that stays on raises the toast. */
+  onClear: (record: () => ReturnType<WardCommandDispatch>, admissionId: string, who: string) => void;
   nameFor: (admissionId: string) => string;
   /**
    * A2 / CP 23a (Josh, 5 Dec 2026): when given, the reason is the one "Why are they not leaving?"
@@ -227,6 +230,12 @@ export function ClinicallyReadyControl({
             rawText={chaseTyped}
             onRawTextChange={setChaseTyped}
           />
+          {/* REG-95: a saved chase day that has gone by says so, so it is not read as still to come. */}
+          {chaseBy !== null && chaseDay === recordedChase && dayOf(chaseBy) < today ? (
+            <p className={styles.personLine} data-testid="ward-board-ready-chase-passed">
+              <StatusGlyph tone="warning" /> This day has passed.
+            </p>
+          ) : null}
         </Field>
       ) : null}
       <Button type="submit" variant="sec" disabled={!canRecord} data-testid="ward-board-ready-record">
@@ -238,14 +247,14 @@ export function ClinicallyReadyControl({
           variant="ghost"
           data-testid="ward-board-ready-clear"
           onClick={() => {
-            dispatchAndReport(
+            onClear(
               () => raise("SET_CLINICALLY_READY", { actingUnitId: unitId, admissionId: occupant.key, ready: null }),
-              `${name}: clinically ready date cleared.`,
+              occupant.key,
               name,
             );
           }}
         >
-          Clear
+          Clear ready date
         </Button>
       ) : null}
     </form>

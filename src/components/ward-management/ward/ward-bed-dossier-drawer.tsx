@@ -130,7 +130,11 @@ interface WardBedDossierDrawerProps {
   ) => void;
   /** Records or clears the stay's discharge blocker. Absent where this desk may not: the blocker
    *  controls are then not offered, rather than a Save that does nothing. */
-  onUpdateBlocker?: (admissionId: string, blocker: string | null) => ReturnType<WardCommandDispatch>;
+  onUpdateBlocker?: (
+    admissionId: string,
+    blocker: string | null,
+    newReason?: string,
+  ) => ReturnType<WardCommandDispatch>;
   /** Records a new observation level for the stay (fix plan item 10). Absent where this desk may not. */
   onSetObservation?: (
     admissionId: string,
@@ -345,7 +349,7 @@ export function WardBedDossierDrawer({
   const tone = bedTone(bedItem, isReady);
 
   const stayDays = typeof bedItem?.stayDays === "number" ? bedItem.stayDays : null;
-  const ageSex = [typeof bedItem?.age === "number" ? String(bedItem.age) : null, bedItem?.sex ?? null];
+  const ageSex = [typeof bedItem?.age === "number" ? `Age ${bedItem.age}` : null, bedItem?.sex ?? null];
   // Item 178: a ready bed's hero already says "Empty bed", so the head does not say it again.
   const subline = isReady
     ? undefined
@@ -1324,7 +1328,7 @@ export function WardBedDossierDrawer({
                     </div>
                   ) : (
                     <div>
-                      <dt>Pulled for</dt>
+                      <dt>{bedItem?.heldNotPulled ? "Held for, not yet pulled" : "Pulled for"}</dt>
                       <dd>
                         {bedItem?.heldFor}
                         {/* H-30 (5 Dec 2026): legal status changed after the bed was pulled. */}

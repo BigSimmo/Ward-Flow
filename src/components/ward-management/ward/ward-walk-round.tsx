@@ -62,11 +62,12 @@ export type WalkRoundBed = {
  * row's status colour shows. No new state: each word is an existing bed state or tile note.
  */
 export function bedStripWord(
-  bed: Pick<BedItem, "status" | "statusText" | "blockReason" | "pastDate" | "dischargeBarrier">,
+  bed: Pick<BedItem, "status" | "statusText" | "heldNotPulled" | "blockReason" | "pastDate" | "dischargeBarrier">,
   flags: { free: boolean; preparing: boolean; awayAtEd: boolean; leaving: boolean },
 ): string {
   if (flags.free) return "Ready";
   if (flags.preparing) return "Preparing";
+  if (bed.status === "ready") return bed.heldNotPulled ? "Held" : BED_STATE_LABELS.pulled;
   if (bed.status === "closed") return BED_STATE_LABELS.closed;
   if (bed.status === "leave" && bed.statusText === "Absent without leave") return "Absent";
   if (bed.blockReason) return "Held up";

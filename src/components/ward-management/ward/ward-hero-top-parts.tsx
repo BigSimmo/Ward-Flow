@@ -25,6 +25,10 @@ export type WardHeroTopInput = {
   decisionsDue: number;
   /** Something on Decisions is past its time (the morning numbers), so the step is red; else amber. */
   decisionsOverdue: boolean;
+  /** REG-225: the morning numbers are still to confirm, so a single decision can be named. */
+  rollupOpen?: boolean;
+  /** D-214 item 4: a stale ward count's age ("20 h"), said beside Ready so it never reads as current. */
+  countOld?: string;
   /** Audit two #115: opens the first decision still due. */
   openNextDecision: () => void;
   /** Referrals still waiting for this ward's answer: the step opens the longest wait first. */
@@ -50,6 +54,8 @@ export function wardHeroTopParts({
   openArrivals,
   decisionsDue,
   decisionsOverdue,
+  rollupOpen = false,
+  countOld,
   openNextDecision,
   waitingReferrals = 0,
   bedFilter,
@@ -73,6 +79,7 @@ export function wardHeroTopParts({
               {pendingPreparation > 0 ? (
                 <span data-testid="ward-hero-being-made-ready">{`, ${pendingPreparation} being made ready`}</span>
               ) : null}
+              {countOld ? <span data-testid="ward-hero-count-old">{`, count ${countOld} old`}</span> : null}
             </>
           ),
           onClick: () => pickBedFilter("free"),
@@ -106,13 +113,24 @@ export function wardHeroTopParts({
   );
   // Audit two B7 and #115 (Josh decides): one count family with the Decisions tab, and the step opens
   // the next decision due. With nothing due the step opens This shift, as before.
+  // REG-225: with one decision due, the button says the job.
+  const nextLabel =
+    decisionsDue === 1
+      ? waitingReferrals > 0
+        ? "Answer the referral"
+        : rollupOpen
+          ? "Confirm morning numbers"
+          : "Open the discharge"
+      : waitingReferrals > 0
+        ? "Open next: oldest referral"
+        : "Open next: first decision";
   const wardAct =
     decisionsDue > 0 ? (
       <HeroAct
         tone={decisionsOverdue ? "danger" : "warning"}
         title={`${decisionsDue} ${decisionsDue === 1 ? "decision" : "decisions"} due`}
         action={{
-          label: waitingReferrals > 0 ? "Open next: oldest referral" : "Open next: first decision",
+          label: nextLabel,
           phoneLabel: "Open",
           onClick: openNextDecision,
           testId: "ward-hero-act-now",

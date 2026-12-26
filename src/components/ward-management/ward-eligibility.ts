@@ -1,4 +1,5 @@
 import { boundedBedAvailability } from "@/components/ward-management/ward-ready-beds";
+import { bedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
 import { bedCountAgeWords, type Instant } from "@/components/ward-management/ward-clock";
 import { waitlistStands } from "@/components/ward-management/ward-waitlist";
 import {
@@ -384,11 +385,12 @@ function sexMixGate(gender: ReferralGender | undefined, sex: RecordedSex, unit: 
 /** Whether the ward confirmed its capacity recently enough to trust. */
 function freshnessGate(unit: Unit, now: Instant): GateResult {
   const fresh = capacityIsFresh(unit, now);
-  const age = now - unit.allocatable.confirmedAt;
+  // N-35: the one bed count age phrase, never raw minutes.
+  const marker = bedCountMarker(unit.allocatable.confirmedAt, now);
   return {
     gate: "capacity_freshness",
     pass: fresh,
-    detail: fresh ? `Confirmed ${age} min ago` : `Last confirmed ${age} min ago, stale`,
+    detail: fresh ? marker : `Last ${marker.toLowerCase()}, stale`,
   };
 }
 

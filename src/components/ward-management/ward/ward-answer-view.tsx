@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 
-import { formatInstant, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { capacityBreakdown } from "@/components/ward-management/ward-bed-availability";
 import { pullHoldText } from "@/components/ward-management/ward-bed-hold";
 import {
@@ -45,6 +45,7 @@ import { DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referra
 import { CardSafetyTags } from "@/components/ward-management/patients/card-safety-tags";
 import { ArrivalStaffingNote } from "@/components/ward-management/ward-arrival-staffing-note";
 import { referralDated } from "@/components/ward-management/referrals/referral-inbox";
+import { bedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
 import { undoneToastTitle, useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { HIGH_ACUITY_STAFFING_REFUSAL, OVERRIDE_REASON_REQUIRED } from "@/components/ward-management/ward-flow-reducer";
 import {
@@ -126,6 +127,11 @@ export interface WardAnswerViewProps {
    * dialog and the tab's "This ward's answers" rail carry those); Previous and Next sit in the head.
    */
   embedded?: boolean;
+  /**
+   * FE-16: the tab's own accept step. Accepting the last request takes this panel away, so the message
+   * and Undo (D-192 item 3) are raised by the tab, which stays. Left out, this view raises them.
+   */
+  acceptStep?: ReturnType<typeof useUndoableStep>["run"];
 }
 
 /** A decline reason in the one list's wording (D-78); a value off the list shows as written. */
@@ -144,7 +150,7 @@ function declineReasonLabel(reason: DeclineReason): string {
  * counts. Confirm your beds keeps its stepper and Confirm; Recent answers and "writes to this ward
  * only" stay as they are.
  */
-export function WardAnswerView({ unitId, initialMovementId, embedded = false }: WardAnswerViewProps) {
+export function WardAnswerView({ unitId, initialMovementId, embedded = false, acceptStep }: WardAnswerViewProps) {
   const [, startTransition] = useTransition();
   const {
     movements,
@@ -266,7 +272,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
   // D-223: permit() asks the role and this ward's place for each request, so a desk that can never
   // answer it is not offered Decline or Accept.
   const permitFor = usePermitFor();
-  const { run: runStep } = useUndoableStep({
+  const { run: ownStep } = useUndoableStep({
     dispatch,
     rejections,
     now,
@@ -274,6 +280,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
     onMessage: triggerToast,
     sayRefusal: wardSafeRejectionReason,
   });
+  const runStep = acceptStep ?? ownStep;
 
   const hasUnsavedAnswerDraft = Boolean(
     declineReason !== undefined ||
@@ -1616,8 +1623,8 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                         </button>
                       </div>
                       <p className={styles.capacityConfirmed} data-testid="ward-capacity-checked">
-                        Checked {formatInstant(unit.allocatable.confirmedAt)} ·{" "}
-                        {Math.max(0, Math.floor(now - unit.allocatable.confirmedAt))} min ago. Changes {unit.name} only.
+                        {bedCountMarker(unit.allocatable.confirmedAt, now)},{" "}
+                        {formatInstantWithDay(unit.allocatable.confirmedAt, now)}. Changes {unit.name} only.
                       </p>
                       {capacitySave?.unitId === unitId ? (
                         <p className={styles.capacityConfirmed} role="status" data-testid="ward-capacity-save-status">

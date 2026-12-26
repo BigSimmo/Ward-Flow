@@ -13,15 +13,18 @@ import styles from "./ward-bed-dossier-drawer.module.css";
 export function useBlockerSave(
   stayKey: string | undefined,
   admissionId: string | undefined,
-  onUpdateBlocker: ((admissionId: string, blocker: string | null) => ReturnType<WardCommandDispatch>) | undefined,
+  onUpdateBlocker:
+    ((admissionId: string, blocker: string | null, newReason?: string) => ReturnType<WardCommandDispatch>) | undefined,
   setOpen: (open: boolean) => void,
 ) {
   const save = useWardFormSave(`blocker:${stayKey ?? ""}`);
   const submit =
     onUpdateBlocker && admissionId
-      ? (blocker: BedReleaseBlocker | null) => {
+      ? // REG-95: `newReason` is the long-stay reason just chosen in place of the hold-up being cleared.
+        (blocker: BedReleaseBlocker | null, newReason?: string) => {
           return save.submit(
-            () => onUpdateBlocker(admissionId, blocker),
+            () =>
+              newReason ? onUpdateBlocker(admissionId, blocker, newReason) : onUpdateBlocker(admissionId, blocker),
             () => {
               // CARE-7 (D-410): the ward screen shows the one confirmation, with its Undo (D-421).
               setOpen(false);

@@ -143,6 +143,12 @@ export function referralsEmptyLine(inboxWaiting: number): string {
   return `${inboxWaiting} ${inboxWaiting === 1 ? "referral is" : "referrals are"} waiting in the Referrals tab.`;
 }
 
+/** The link under the listed bed requests: it counts the inbox referrals the list leaves out (R2-10-16, R2-23-2). */
+export function referralsLinkText(inboxWaiting: number): string {
+  if (inboxWaiting <= 0) return "Answer one by one";
+  return `${inboxWaiting} more ${inboxWaiting === 1 ? "is" : "are"} waiting in the Referrals tab`;
+}
+
 /** The "Unanswered referrals: none waiting" tick: clear only when nothing is incoming and the inbox is empty (FLOW-2). */
 export function referralsAreClear(incomingCount: number, inboxWaiting: number): boolean {
   return incomingCount + inboxWaiting === 0;
