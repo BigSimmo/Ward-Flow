@@ -25,7 +25,6 @@
 import {
   acceptedReferralAwaitingMovement,
   buildActionInbox,
-  destinationUnit,
   isOpen,
   searchMovements,
   stageCopy,
@@ -425,16 +424,29 @@ export function searchExecutiveCatalogue(query: string, report: ExecutiveSearchC
 /** The words that ask for the inbox by name. Alerts is its name on screen; task is the older word. */
 const TASK_KEYWORDS = ["task", "tasks", "alert", "alerts"];
 
-function searchTasks(query: string, tasks: readonly InboxItem[]): TaskSearchResult[] {
+function searchTasks(
+  query: string,
+  tasks: readonly InboxItem[],
+  units: readonly Pick<Unit, "name">[],
+): TaskSearchResult[] {
   const needle = query.trim().toLowerCase();
   if (!needle) return [];
+  // D-23: the ward named on a journey's or booking's alert is where the person is going, so it is not matched.
+  const detailWords = (task: InboxItem) =>
+    task.movementId || task.plannedAdmission
+      ? units.reduce((text, unit) => text.replaceAll(unit.name, " "), task.detail)
+      : task.detail;
 
   const isTaskKeyword = TASK_KEYWORDS.includes(needle);
 
   return tasks
     .filter((task) => {
       if (isTaskKeyword) return true;
-      return matchesSearchWords(query, [task.title, task.detail, task.movementId, task.id, task.owner], TASK_KEYWORDS);
+      return matchesSearchWords(
+        query,
+        [task.title, detailWords(task), task.movementId, task.id, task.owner],
+        TASK_KEYWORDS,
+      );
     })
     .map((task) => ({
       task,
@@ -883,18 +895,13 @@ export function searchWardFlow(input: SmartSearchInput): SmartSearchResults {
     // A bed number is a place question: "bed 4" is never matched against stage or journey words.
     isBedNumberQuery(typed) ? [] : searchMovements(input.movements, input.units, movementQuery),
     trimmed,
-    (movement) => {
-      const destination = destinationUnit(movement, input.units);
-      return [
-        names[movement.id],
-        movement.id,
-        movement.originEdId,
-        destination?.id,
-        destination?.name,
-        stageCopy[movement.stage].label,
-        movement.owner,
-      ];
-    },
+    (movement) => [
+      names[movement.id],
+      movement.id,
+      movement.originEdId,
+      stageCopy[movement.stage].label,
+      movement.owner,
+    ],
   );
 
   const referrals = rankGroup(
@@ -986,7 +993,7 @@ export function searchWardFlow(input: SmartSearchInput): SmartSearchResults {
       }))
     : [];
   const tasks = shouldDeriveTasks
-    ? rankGroup("tasks", searchTasks(typed, tasksInbox), typed, (task) => [
+    ? rankGroup("tasks", searchTasks(typed, tasksInbox, input.units), typed, (task) => [
         task.task.title,
         task.task.detail,
         task.task.movementId,

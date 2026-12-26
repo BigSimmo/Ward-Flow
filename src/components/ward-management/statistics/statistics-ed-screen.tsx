@@ -799,7 +799,7 @@ function EdPresentation({
                         Due passed
                       </th>
                       <th scope="col" className={styles.num}>
-                        {`${longHours}h+`}
+                        {`${longHours} h+`}
                       </th>
                     </tr>
                   </thead>
@@ -1012,12 +1012,12 @@ const shortName = (name: string) =>
 
 const slug = (label: string) => label.replace(/\s+/gu, "-").toLowerCase();
 
-/** "<4h", "4-8h" … "24h+": a column label built from the band's own floor and the next one's. */
+/** "<4 h", "4-8 h" … "24 h+": a column label built from the band's own floor and the next one's. */
 function bandShortLabel(index: number): string {
   const from = ED_WAIT_BANDS[index]!.fromMinutes / 60;
   const next = ED_WAIT_BANDS[index + 1];
-  if (index === 0 && next) return `<${next.fromMinutes / 60}h`;
-  return next ? `${from}-${next.fromMinutes / 60}h` : `${from}h+`;
+  if (index === 0 && next) return `<${next.fromMinutes / 60} h`;
+  return next ? `${from}-${next.fromMinutes / 60} h` : `${from} h+`;
 }
 
 type WaitFilter = "all" | "urgent" | "unplaced";
@@ -1251,11 +1251,11 @@ function Waits({
                   <span>Tick at {longHours} h, your default</span>
                   <span data-testid="ward-stat-ed-wait-threshold-24h" className={styles.flagged}>
                     <StatusGlyph tone="warning" size={9} />
-                    {`${longHours}h`}
+                    {`${longHours} h`}
                   </span>
                   <span data-testid="ward-stat-ed-wait-threshold-48h" className={styles.flagged}>
                     <StatusGlyph tone="danger" size={9} />
-                    {`${veryLongHours}h`}
+                    {`${veryLongHours} h`}
                   </span>
                 </span>
               }

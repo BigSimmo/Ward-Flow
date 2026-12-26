@@ -483,7 +483,11 @@ export function executiveWeeklySummaries(
           count: c("edWaits", report.edWaits.count),
           longestMinutes: report.edWaits.longestMinutes,
         },
-        outOfArea: { bedDays: report.outOfArea.bedDays, people: c("outOfArea", report.outOfArea.people) },
+        outOfArea: {
+          bedDays: report.outOfArea.bedDays,
+          people: c("outOfArea", report.outOfArea.people),
+          notRecorded: c("outOfAreaNotRecorded", report.outOfArea.notRecorded),
+        },
         delayedDischarge: {
           bedDays: report.delayedDischarge.bedDays,
           people: c("delayedDischarge", report.delayedDischarge.people),

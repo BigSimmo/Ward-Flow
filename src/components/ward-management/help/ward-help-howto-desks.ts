@@ -66,7 +66,7 @@ export const DESK_JOBS: readonly HowTo[] = [
     title: "Check in at the ward",
     keywords: "arrived delivered handed over drop off dropped destination officer job",
     answer:
-      "Open the job and press Check in, then Record check-in to confirm. The message after it offers Undo until the time shown. The job moves to History, Arrived today, and the receiving ward then confirms the arrival.",
+      "Open the job and press Check in, then Record check-in to confirm. The message after it offers Undo until the time shown. The job leaves this desk, and the receiving ward then confirms the arrival.",
     desks: ["officer"],
     acts: ["PATIENT_ARRIVED"],
     go: "home",
@@ -98,7 +98,7 @@ export const DESK_JOBS: readonly HowTo[] = [
       {
         target: { sel: "#ward-officer-jobs-tab-history" },
         title: "Where it goes",
-        body: "The job leaves Jobs and shows in History, Arrived today. The receiving ward confirms the arrival.",
+        body: "The job leaves this desk. The receiving ward confirms the arrival.",
       },
     ],
   },
@@ -106,7 +106,7 @@ export const DESK_JOBS: readonly HowTo[] = [
     id: "officer-undo-step",
     topic: "Transport",
     title: "Undo a job step pressed by mistake",
-    keywords: "undo wrong step mistake accepted en route collected arrived back officer",
+    keywords: "undo pressed wrong button step mistake accepted en route collected arrived back officer",
     answer:
       "Each step you record shows a message at the foot of the screen with Undo. Press Undo while it shows and the job goes back as it was; its stage in the list says so. After the message has gone, ask the bed coordinator to correct the record.",
     desks: ["officer"],
@@ -269,14 +269,14 @@ export const DESK_JOBS: readonly HowTo[] = [
     title: "See jobs finished today",
     keywords: "history done finished completed delivered refused cancelled jobs today officer",
     answer:
-      "On My jobs, choose History. It lists Arrived today, Refused and Cancelled, each with its count. Refused and Cancelled hold this session only. Jobs takes you back to the open jobs.",
+      "On My jobs, choose History. It lists Refused and Cancelled, each with its count, for this session only. A job leaves this desk once it arrives, so Arrived today stays empty here. Jobs takes you back to the open jobs.",
     desks: ["officer"],
     go: "home",
     showMe: [
       {
         target: { sel: "#ward-officer-jobs-tab-history" },
         title: "History",
-        body: "Beside Jobs. Arrived today, Refused and Cancelled, each with its count.",
+        body: "Beside Jobs. Refused and Cancelled show their counts.",
       },
       {
         target: { sel: '[role="tablist"][aria-label="History lists"]' },
@@ -286,7 +286,7 @@ export const DESK_JOBS: readonly HowTo[] = [
       {
         target: [{ sel: '[data-testid="ward-officer-delivered"]' }, { sel: "#ward-officer-history-tab-delivered" }],
         title: "Arrived today",
-        body: "Each job that arrived today, with the time it arrived.",
+        body: "Empty at this desk: a job leaves it once it arrives at the ward.",
       },
       {
         target: { sel: "#ward-officer-history-tab-refused" },
@@ -940,11 +940,6 @@ export const DESK_JOBS: readonly HowTo[] = [
         title: "Record",
         body: "Shows when the contact was last confirmed in this session.",
       },
-      {
-        target: { sel: '[data-testid="community-top-last-contact"]' },
-        title: "Where it shows",
-        body: "The time of the newest contact shows beside Record contact.",
-      },
     ],
   },
   {
@@ -1015,15 +1010,15 @@ export const DESK_JOBS: readonly HowTo[] = [
     // The same job as the coordinator's "log-call", for the desks that follow their own referrals.
     id: "log-call-desk",
     topic: "Beds and referrals",
-    title: "Log a call",
-    keywords: "phone rang rung follow up callback",
+    title: "Record a call",
+    keywords: "log phone rang rung follow up callback",
     answer:
-      "Open the referral on Referrals, then its Patient tab (on a phone, Show patient details) and Owner and calls. Under Log a call, choose who was rung and what they said, then press Log a call. The call is listed, newest first. A call does not answer the referral: the decision time keeps running.",
+      "Open the referral on Referrals, then its Patient tab (on a phone, Show patient details) and Owner and calls. Under Record a call, choose who was rung and what they said, then press Record a call. The call is listed, newest first. A call does not answer the referral: the decision time keeps running.",
     desks: ["ed", "community"],
     acts: ["LOG_REFERRAL_CONTACT"],
     go: "referrals",
     showMe: [
-      { target: REFERRAL_ROW, title: "Open the referral", body: "Log a call is in the referral's panel." },
+      { target: REFERRAL_ROW, title: "Open the referral", body: "Record a call is in the referral's panel." },
       {
         target: [
           { sel: '[role="tablist"][aria-label="Referral detail"] [role="tab"]', text: "Patient" },
@@ -1049,8 +1044,8 @@ export const DESK_JOBS: readonly HowTo[] = [
       },
       {
         target: { sel: '[data-testid^="ward-referral-call-log-"]' },
-        title: "Log a call",
-        body: "Choose who was rung and what they said, then Log a call.",
+        title: "Record a call",
+        body: "Choose who was rung and what they said, then Record a call.",
       },
       {
         target: { sel: '[data-testid^="ward-referral-calls-"]' },

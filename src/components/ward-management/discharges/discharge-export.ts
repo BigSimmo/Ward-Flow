@@ -13,10 +13,10 @@ export type ListExportProvenance = NonNullable<Parameters<typeof downloadCsv>[2]
  * initials or a typed note. A release's hold-up and waiting-on are fixed lists, never free text; a
  * record's typed block reason is left out.
  */
-export type DischargeExportRelease = Pick<
-  BedRelease,
-  "id" | "admissionId" | "unitId" | "expectedAt" | "blocker" | "waitingOn"
->;
+export type DischargeExportRelease = Pick<BedRelease, "id" | "admissionId" | "unitId" | "blocker" | "waitingOn"> & {
+  /** `null` for a held-up person with no expected discharge date (N-07). */
+  readonly expectedAt: Instant | null;
+};
 
 export type DischargeReleaseExportContext<R extends DischargeExportRelease = DischargeExportRelease> = {
   readonly umrnOf: (release: R) => string;
@@ -46,7 +46,7 @@ export function dischargeReleaseExportLines<R extends DischargeExportRelease>(
       ctx.umrnOf(release),
       ctx.wardName(release.unitId),
       ctx.statusOf(release),
-      ctx.at(release.expectedAt),
+      release.expectedAt === null ? "No date" : ctx.at(release.expectedAt),
       release.blocker ?? "",
       release.waitingOn ?? "",
     ]),

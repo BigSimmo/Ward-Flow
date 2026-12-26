@@ -79,7 +79,7 @@ export function PatientFlightHeader({
   actions?: ReactNode;
   /** PT1: legal, observation, risk, community, GP and alerts, under the identity line. */
   glance?: ReactNode;
-  /** Item 51 (mock-up): "Next step: … · Waiting on: …", the one line that replaces the old next-step wording. */
+  /** Item 51 (mock-up): "Next step: … · Waiting on: …" (led by "No bed yet" while one is sought), the one line that replaces the old next-step wording. */
   nextLine?: string | null;
   /** Amber while the bed is still being sought, as the old "No bed yet" figure was. */
   nextTone?: "warning";

@@ -9,7 +9,7 @@ import type { RefObject } from "react";
 
 import { ContextualBackLink, navigateContextuallyBack } from "@/components/contextual-back-link";
 import { Button } from "@/components/wf";
-import type { waitingInEds } from "@/components/ward-management/ward-shared-figures";
+import type { WaitingFigure } from "@/components/ward-management/ward-shared-figures";
 import { HEALTH_SERVICES, type HealthService } from "@/components/ward-management/ward-model";
 import type {
   ReferralSheetCategory,
@@ -183,7 +183,7 @@ export function WardBarServiceSelector({
   service: HealthService | null;
   selectService: (next: HealthService | null) => void;
   allWaitingCount: number;
-  waiting: ReturnType<typeof waitingInEds>;
+  waiting: WaitingFigure;
   /**
    * Every desk but the coordinator: the desk's own place in words ("Dabakarn", "Peel ED", "Midland
    * team", "Royal Perth Hospital"). The chip then names the place, locked, and its dot keeps the

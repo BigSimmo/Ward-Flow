@@ -70,8 +70,8 @@ export function StatisticsEdJourneysCard({
       { id: "waiting", label: "Open ED movements", value: small(only.waiting), mark: null },
       { id: "longest", label: "Longest", value: waitText(only.longest), mark },
       { id: "median", label: "Median", value: waitText(only.median), mark: null },
-      { id: "over8", label: "8h+", value: small(only.over8), mark: null },
-      { id: "over24", label: "24h+", value: small(only.over24), mark: null },
+      { id: "over8", label: "8 h+", value: small(only.over8), mark: null },
+      { id: "over24", label: "24 h+", value: small(only.over24), mark: null },
     ];
     return (
       <StatCardR id="eds" title="Emergency departments" data-testid="ward-statistics-emergency-departments">
@@ -152,8 +152,8 @@ export function StatisticsEdJourneysCard({
                 numeric
               />
               <SortTh id="longest" label="Longest" sort={edSortCol} asc={edSortAsc} onSort={handleEdSort} numeric />
-              <SortTh id="over8" label="8h+" sort={edSortCol} asc={edSortAsc} onSort={handleEdSort} numeric />
-              <SortTh id="over24" label="24h+" sort={edSortCol} asc={edSortAsc} onSort={handleEdSort} numeric />
+              <SortTh id="over8" label="8 h+" sort={edSortCol} asc={edSortAsc} onSort={handleEdSort} numeric />
+              <SortTh id="over24" label="24 h+" sort={edSortCol} asc={edSortAsc} onSort={handleEdSort} numeric />
               <SortTh id="median" label="Median" sort={edSortCol} asc={edSortAsc} onSort={handleEdSort} numeric />
             </tr>
           </thead>

@@ -1,46 +1,40 @@
 "use client";
 
 // Q72 (D-685): the page a community team's phone alert opens lists what the alert covers. Only the
-// community desk renders this. It reads the desk's own scoped records, so a stay shows its ward and
-// time only, and an answer shows no decline reason.
+// community desk renders this. It reads the desk's own scoped records.
 import { useState } from "react";
 
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
-import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { perthDayLabel, type Instant } from "@/components/ward-management/ward-clock";
 import {
   communityUpdates,
   ROLE_ALERT_WINDOW_MINUTES,
   type CommunityUpdate,
 } from "@/components/ward-management/ward-role-alerts";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
-import type { Unit } from "@/components/ward-management/ward-model";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { Card, CardHead, ShowMoreRow } from "@/components/wf";
 
-import { destinationWords } from "./referral-ward-names";
 import styles from "./referral-team-updates.module.css";
 
 /** Rows shown before "Show more" (owner rule: long lists open on the first rows). */
 const FIRST_ROWS = 8;
 const TITLE = `Updates in the last ${ROLE_ALERT_WINDOW_MINUTES / 60} hours`;
 
-function updateWords(update: CommunityUpdate, units: readonly Unit[]): string {
-  const unitName = (id: string | undefined) => units.find((unit) => unit.id === id)?.name;
-  if (update.kind !== "answered")
-    return `${update.kind === "admitted" ? "Admitted to" : "Left"} ${unitName(update.admission.unitId) ?? "a ward"}`;
-  const { line } = update;
-  const who = unitName(line.acceptedUnitId) ?? destinationWords(line.destination, units);
-  return `${line.state === "accepted" ? "Accepted" : "Declined"} by ${who}`;
+/** Question 26 (Josh, 26 Dec 2026): what happened and its date only. No ward name, no decline reason. */
+function updateWords(update: CommunityUpdate): string {
+  if (update.kind === "answered") return update.line.state === "accepted" ? "Accepted" : "Declined";
+  return update.kind === "admitted" ? "Admitted to a ward" : "Left the ward";
 }
 
 export function ReferralTeamUpdates({ now, onSelect }: { now: Instant; onSelect: (referralId: string) => void }) {
   const {
     referrals,
-    units,
+    dayZero,
     admissions = [],
     movements = [],
     patients = [],
-  } = useWardFlowSelect("referrals", "units", "admissions", "movements", "patients");
+  } = useWardFlowSelect("referrals", "dayZero", "admissions", "movements", "patients");
   const nameFor = usePatientNameDisplay();
   const [showAll, setShowAll] = useState(false);
   const updates = communityUpdates({ referrals, admissions }, now).sort((a, b) => b.at - a.at);
@@ -59,8 +53,8 @@ export function ReferralTeamUpdates({ now, onSelect }: { now: Instant; onSelect:
                 <span className={styles.who}>
                   <strong>{nameFor(who.formalName, who.umrn)}</strong> <span className={styles.quiet}>{who.umrn}</span>
                 </span>
-                <span className={styles.time}>{formatInstantWithDay(update.at, now)}</span>
-                <span className={styles.what}>{updateWords(update, units)}</span>
+                <span className={styles.time}>{perthDayLabel(update.at, dayZero)}</span>
+                <span className={styles.what}>{updateWords(update)}</span>
               </>
             );
             const key = `${update.kind}-${subject.id}-${update.kind === "answered" ? update.referral.destinations.indexOf(update.line) : ""}`;

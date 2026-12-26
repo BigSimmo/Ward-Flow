@@ -321,14 +321,18 @@ export function MovementsScreen() {
   const sender = useSenderPresentation();
   const stages = useMemo(() => journeyStages(movements, now, thresholds), [movements, now, thresholds]);
   const closedMovements = useMemo(() => movements.filter((movement) => !isOpen(movement)), [movements]);
+  // Movements redesign (1 Nov 2026): the most recently closed first, so the list reads as a log. Resolved
+  // today and Outcomes both read this one order (R2-10-12).
   const closedToday = useMemo(
     () =>
-      closedMovements.filter(
-        (movement) =>
-          movement.closure !== undefined &&
-          !isUndonePullJourney(movement) &&
-          workingDayOf(movement.closure.at) === workingDayOf(now),
-      ),
+      closedMovements
+        .filter(
+          (movement) =>
+            movement.closure !== undefined &&
+            !isUndonePullJourney(movement) &&
+            workingDayOf(movement.closure.at) === workingDayOf(now),
+        )
+        .sort((a, b) => (b.closure?.at ?? 0) - (a.closure?.at ?? 0)),
     [closedMovements, now],
   );
   /*
@@ -550,11 +554,7 @@ export function MovementsScreen() {
     [legs, isInServiceScope],
   );
   const worklistClosedToday = useMemo(
-    // Movements redesign (1 Nov 2026): the most recently closed first, so the list reads as a log.
-    () =>
-      (isInServiceScope ? closedToday.filter(isInServiceScope) : closedToday)
-        .slice()
-        .sort((a, b) => (b.closure?.at ?? 0) - (a.closure?.at ?? 0)),
+    () => (isInServiceScope ? closedToday.filter(isInServiceScope) : closedToday),
     [closedToday, isInServiceScope],
   );
   const worklistCauseGroups = useMemo(() => {

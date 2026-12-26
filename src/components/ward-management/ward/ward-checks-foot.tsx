@@ -6,7 +6,7 @@
 // date" left the counts: the card's "Needs a look" list beside it names those beds (each fact once).
 // Split out of ward-screen.tsx, which is at its line cap.
 
-import { CheckingFoot, StatusGlyph, type WfTone } from "@/components/wf";
+import { CheckingFoot, SrOnly, StatusGlyph, type WfTone } from "@/components/wf";
 import { authorisationValue } from "@/components/ward-management/ward-authorisation";
 import {
   wardIntakeConstraintLabels,
@@ -80,7 +80,16 @@ export function WardChecksFoot({
             tone: heldUp > 0 ? "danger" : undefined,
           },
           // Ruling 10 (D-191), moved from the hero band (D-270): so 0 staff is not read as "nobody needs obs".
-          { id: "obs-not-recorded", label: "Obs not recorded", value: obsNotRecorded },
+          // D-202: the count also takes in beds pulled for someone not yet here, and a screen reader is told.
+          {
+            id: "obs-not-recorded",
+            label: (
+              <>
+                Obs not recorded<SrOnly>, including pulled beds</SrOnly>
+              </>
+            ),
+            value: obsNotRecorded,
+          },
         ]}
         // UX review (D-270): on every layout this line sits on the white checks card, not the dark hero.
         surface="page"

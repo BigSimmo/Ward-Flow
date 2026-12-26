@@ -408,19 +408,23 @@ describe("the page a community team's phone alert opens (Q72, D-685)", () => {
     const scoped = scopeWardFlowState(state, teamDesk(TEAM), { now: NOW_ANCHOR, places: wardPlaceLookup(state.units) });
     const onSelect = vi.fn();
     render(
-      <WardFlowContext.Provider value={{ ...scoped.state, dispatch: vi.fn() } as never}>
+      <WardFlowContext.Provider value={{ ...scoped.state, dayZero: new Date(0), dispatch: vi.fn() } as never}>
         <ReferralTeamUpdates now={NOW_ANCHOR} onSelect={onSelect} />
       </WardFlowContext.Provider>,
     );
     const rows = screen.getAllByTestId("ward-referral-team-update");
     expect(rows).toHaveLength(3);
-    expect(rows[0]).toHaveTextContent(`Declined by ${UNIT.name}`);
-    expect(rows[1]).toHaveTextContent(`Admitted to ${UNIT.name}`);
-    expect(rows[2]).toHaveTextContent(`Left ${OTHER_UNIT.name}`);
+    expect(rows[0]).toHaveTextContent(/Declined$/u);
+    expect(rows[1]).toHaveTextContent("Admitted to a ward");
+    expect(rows[2]).toHaveTextContent("Left the ward");
     expect(rows[1]).toHaveTextContent(own.umrn);
     const list = screen.getByTestId("ward-referral-team-updates");
     expect(list).not.toHaveTextContent(other.umrn);
+    // Question 26: the date only, with no ward name and no decline reason.
     expect(list).not.toHaveTextContent(/no suitable bed/i);
+    expect(list).not.toHaveTextContent(UNIT.name);
+    expect(list).not.toHaveTextContent(OTHER_UNIT.name);
+    expect(list).not.toHaveTextContent(/\d\s?[ap]m/iu);
     fireEvent.click(within(rows[0]!).getByRole("button"));
     expect(onSelect).toHaveBeenCalledWith(state.referrals[0]!.id);
     expect(within(rows[1]!).queryByRole("button")).toBeNull();

@@ -11,10 +11,8 @@ import {
   urgentMovementsOutsideService,
 } from "@/components/ward-management/ward-service-scope";
 import { resetServiceScopeForTests, setServiceScope } from "@/components/ward-management/shell/ward-service-store";
-import { resetWardLiveRegionForTests, WardLiveRegion } from "@/components/ward-management/shell/ward-live-region";
 import { stageGroupLabel } from "@/components/ward-management/ward-stage-copy";
 import { wardMovements } from "@/components/ward-management/ward-movements";
-import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { defaultWardConfiguration } from "@/components/ward-management/ward-configuration";
 
@@ -226,53 +224,30 @@ describe("D-f — the scope bar sits at the top of the page, and the sentence si
 describe("D-d — a jump link to a movement outside the worklist opens its drawer and announces why (TEST 5)", () => {
   // SA-02: the waiting-time counts sit on the Stages cards. A count whose people are all outside the
   // chosen service still opens them, and the screen says why they are not in the worklist.
-  it("clicking a waiting-time count with nobody in the service opens that movement's own drawer and announces the exact D-d sentence", () => {
+  // D-674 (Josh, 26 Dec 2026): the counts follow the chosen service, so none opens somebody outside it.
+  it("counts nobody outside the chosen service at any stage or waiting time", () => {
     setServiceScope(CHOSEN_SERVICE);
     render(
       <WardFlowProvider initialNow={NOW}>
-        <WardLiveRegion />
         <MovementsScreen />
       </WardFlowProvider>,
     );
-
-    // The first count (stage by waiting time) whose patients are all outside the service.
-    let target: { label: string; band: number; movementId: string } | undefined;
+    const pipeline = screen.getByRole("navigation", { name: "Stages" });
+    let hidden = 0;
     for (const stage of journeyStages(openMovements, NOW, DEFAULT_DUE_SOON_THRESHOLDS)) {
-      if (stage.id === "arrived" || target) continue;
-      for (let band = 0; band < WAIT_BANDS.length && !target; band++) {
+      if (stage.id === "arrived") continue;
+      for (const [band, words] of WAIT_BANDS.entries()) {
         const cell = stage.movements.filter((m) => waitBand(Math.max(NOW - m.openedAt, 0)) === band);
-        if (cell.length > 0 && cell.every((m) => !movementBelongsToService(m, CHOSEN_SERVICE, units))) {
-          target = { label: stageGroupLabel(stage.id), band, movementId: cell[0].id };
-        }
+        const own = cell.filter((m) => movementBelongsToService(m, CHOSEN_SERVICE, units)).length;
+        const count = within(pipeline).queryByTitle(
+          new RegExp(`^${stageGroupLabel(stage.id)}, ${words.toLowerCase()}: \\d+$`, "u"),
+        );
+        if (cell.length > 0)
+          expect(count).toHaveAttribute("title", expect.stringMatching(new RegExp(`: ${own}$`, "u")));
+        hidden += cell.length - own;
       }
     }
-    expect(target, "no waiting-time count is wholly outside East Metro — this scenario proves nothing").toBeDefined();
-    const movementId = target!.movementId;
-
-    const pipeline = screen.getByRole("navigation", { name: "Stages" });
-    fireEvent.click(
-      within(pipeline).getByTitle(
-        new RegExp(`^${target!.label}, ${WAIT_BANDS[target!.band].toLowerCase()}: \\d+$`, "u"),
-      ),
-    );
-
-    // M3 (3 Nov 2026): the count opens its patients in the list pop-up; choosing one opens
-    // THAT movement's drawer — `Sheet`'s own `role="dialog"`, named by the patient.
-    // Owner, 26 Sept 2026: named by the patient, resolved from the seed register, never the WF number.
-    const seed = seedWardFlowState();
-    const person = resolveSubjectPatient(
-      seed.movements.find((movement) => movement.id === movementId),
-      seed,
-    );
-    fireEvent.click(
-      within(screen.getByTestId("movement-people-sheet")).getByRole("button", { name: `Open ${person.formalName}` }),
-    );
-    expect(screen.getByRole("dialog", { name: new RegExp(`^${person.formalName}`) })).toBeInTheDocument();
-    expect(screen.getByTestId("ward-live-region")).toHaveTextContent(
-      `This patient is outside ${CHOSEN_SERVICE}. Show all services to see it in the list.`,
-    );
-    // Privacy review, 27 Sept 2026: the spoken announcement never carries the patient's name.
-    expect(screen.getByTestId("ward-live-region")).not.toHaveTextContent(person.displayName);
+    expect(hidden, "nobody waits outside the service, so this proves nothing").toBeGreaterThan(0);
   });
 });
 

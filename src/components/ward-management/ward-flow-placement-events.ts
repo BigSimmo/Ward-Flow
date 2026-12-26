@@ -20,6 +20,7 @@ import { isExaminationAwaitingReleaseBlocker } from "@/components/ward-managemen
 import { pulledBedAvailability } from "@/components/ward-management/ward-ready-beds";
 import { type WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import {
+  BLOCKERS_MEANING_NOTHING_IS_BLOCKING,
   EXTRA_TRAVEL_HOLD_MINUTES,
   MOVEMENT_STAGES,
   STEP_BACK_REASONS,
@@ -60,6 +61,32 @@ export type PlacementEvent = Extract<
       | "RELEASE_AND_REOPEN_SEARCH";
   }
 >;
+
+/** The hold-up a one-tap pull's journey starts with (`ward-flow-referral-send-events.ts`). */
+const AWAITING_BED_PULL = "Awaiting bed pull";
+
+/**
+ * FE-24: the bed is pulled, so the hold-up note written before it no longer stands. The note goes
+ * from the live line and is kept on the pull's own stage change. The engine's own "waiting for a
+ * bed" sentences are cleared without a copy: nobody wrote them, and Undo restates them. A hold only
+ * a bed release can end (examination, diversion) is never cleared here.
+ */
+function holdUpClearedByPull(
+  movement: Movement,
+  sentences: PlacementEventHelpers["STAGE_TRANSITION_BLOCKERS"],
+): { blocker: string; kept: { clearedHoldUp?: string } } {
+  const note = movement.blocker.trim();
+  if (
+    note === "" ||
+    BLOCKERS_MEANING_NOTHING_IS_BLOCKING.some((inactive) => inactive === note) ||
+    isExaminationAwaitingReleaseBlocker(movement.blocker) ||
+    note === sentences.divertedAwaitingRelease ||
+    note === sentences.transportStoppedAwaitingRelease
+  )
+    return { blocker: movement.blocker, kept: {} };
+  const engineWords = note === sentences.accepted || note === AWAITING_BED_PULL;
+  return { blocker: "None — cleared", kept: engineWords ? {} : { clearedHoldUp: movement.blocker } };
+}
 
 export function reducePlacementEvent(
   state: WardFlowState,
@@ -207,8 +234,10 @@ export function reducePlacementEvent(
         // recorded reason, which `pullOverrides` keeps as an `authorisation` override.
         const restoreLegalRefusal = speciallingAnsweredRestore ? null : heldUnitAuthorisationRefusal(state, movement);
         if (restoreLegalRefusal) return reject(state, event, restoreLegalRefusal);
+        const restoredHoldUp = holdUpClearedByPull(movement, STAGE_TRANSITION_BLOCKERS);
         const restored: Movement = {
           ...movement,
+          blocker: restoredHoldUp.blocker,
           ...(source && movement.sourceAdmissionId === undefined ? { referralSourceAdmissionId: source.id } : {}),
           overrides: pullOverrides(movement, restoreUnit, admissionsExcludingOwn, event, false),
           stage: "pulled",
@@ -218,7 +247,7 @@ export function reducePlacementEvent(
           allocatedBed: movement.allocatedBed ?? held.id,
           stageChanges: [
             ...movement.stageChanges,
-            { at: event.now, from: movement.stage, to: "pulled", by: event.role },
+            { at: event.now, from: movement.stage, to: "pulled", by: event.role, ...restoredHoldUp.kept },
           ],
         };
         decision.outcome = "accepted";
@@ -435,9 +464,11 @@ export function reducePlacementEvent(
         stepDownCandidate: false,
       };
 
+      const holdUp = holdUpClearedByPull(movement, STAGE_TRANSITION_BLOCKERS);
       const updatedMovement: Movement = {
         ...movement,
         ...(source && movement.sourceAdmissionId === undefined ? { referralSourceAdmissionId: source.id } : {}),
+        blocker: holdUp.blocker,
         stage: "pulled",
         waitlistedUnitIds: undefined,
         pullExpiresAt: event.now + pullHoldMinutesFor(state, movement, event.unitId),
@@ -446,7 +477,10 @@ export function reducePlacementEvent(
         // The join `RELEASE_PULL` needs to undo exactly this record, and `PATIENT_ARRIVED` needs to
         // mark exactly this one as having arrived. See `Movement.admissionId`.
         admissionId: admission.id,
-        stageChanges: [...movement.stageChanges, { at: event.now, from: movement.stage, to: "pulled", by: event.role }],
+        stageChanges: [
+          ...movement.stageChanges,
+          { at: event.now, from: movement.stage, to: "pulled", by: event.role, ...holdUp.kept },
+        ],
         overrides: pullOverrides(movement, unit, state.admissions, event, true, bedKindTaken),
       };
       const withUnit = replaceUnit(state, unit.id, updatedUnit);
@@ -600,8 +634,10 @@ export function reducePlacementEvent(
         referralSourceAdmissionId: undefined,
         // Restate the blocker as at first acceptance: once the bed is given back, a
         // transport-provider sentence is false. A standing job is flagged by `orphanedTransport`,
-        // not here.
-        blocker: STAGE_TRANSITION_BLOCKERS.accepted,
+        // not here. FE-24: an Undo of the pull puts back the note that pull cleared.
+        blocker:
+          (event.expectedPull && movement.stageChanges[event.expectedPull.stageIndex]?.clearedHoldUp) ??
+          STAGE_TRANSITION_BLOCKERS.accepted,
         pullExpiresAt: undefined,
         allocatedBed: undefined,
         heldBedNumber: undefined,

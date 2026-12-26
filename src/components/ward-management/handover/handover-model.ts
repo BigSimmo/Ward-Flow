@@ -610,8 +610,7 @@ export function dueParts(
       }
       return {
         when: holdClock(hold.expiresAt, now, face),
-        what: "Pull ends",
-        ...(hold.state === "at-risk" ? { atRisk: true } : {}),
+        ...(hold.state === "at-risk" ? { what: "Pull ends soon", atRisk: true } : { what: "Pull ends" }),
       };
     }
   }
@@ -908,23 +907,29 @@ export function groupRows(
   rows: HandoverRow[],
   grouping: HandoverGrouping,
   sort: HandoverSort,
-  now: Instant,
-  cutoff: Instant,
+  { now, cutoff, thresholds }: { now: Instant; cutoff: Instant; thresholds?: DueSoonThresholds },
 ): RowGroup[] {
   if (grouping === "none") return [{ id: "all", title: "All open", why: "", rows: sortRows(rows, sort) }];
   if (grouping === "meet") {
+    // REG-14: a pull about to run out leads the Due by group; each part keeps the chosen order.
+    const pullEndsSoon = (row: HandoverRow) =>
+      !isCollected(row) && bedHold(row.pullExpiresAt, now, thresholds)?.state === "at-risk";
     const sheetTitles = handoverGroups(cutoff, now, "sheet").map((group) => group.title);
-    return handoverGroups(cutoff, now).map((group, index) => ({
-      id: group.id,
-      title: group.title,
-      sheetTitle: sheetTitles[index],
-      why: group.why,
-      tone: group.id,
-      rows: sortRows(
+    return handoverGroups(cutoff, now).map((group, index) => {
+      const sorted = sortRows(
         rows.filter((row) => groupOf(row, now, cutoff) === group.id),
         sort,
-      ),
-    }));
+      );
+      return {
+        id: group.id,
+        title: group.title,
+        sheetTitle: sheetTitles[index],
+        why: group.why,
+        tone: group.id,
+        rows:
+          group.id === "due" ? [...sorted.filter(pullEndsSoon), ...sorted.filter((row) => !pullEndsSoon(row))] : sorted,
+      };
+    });
   }
   const key = (row: HandoverRow) =>
     grouping === "ed" ? row.edShort : grouping === "ward" ? (row.to?.name ?? "No ward yet") : row.ownerShort;

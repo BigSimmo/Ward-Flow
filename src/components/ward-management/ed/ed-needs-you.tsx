@@ -18,6 +18,8 @@ export type EdNeedsItem = {
   actNow: boolean;
   kind: string;
   person: string;
+  /** The movement or referral the row is about, so a count of people can tell two rows are one person. */
+  recordId: string;
   when: string;
   /** The time left on a pulled bed, under the wait. */
   left?: string;

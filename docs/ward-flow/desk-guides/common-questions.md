@@ -92,7 +92,7 @@ Source: Help, Transport officer desk guide limits (`DESK_GUIDES.officer`).
 
 ### How do I hand over to the next shift?
 
-> Read Act now first, then what is due before the next handover. Work through Before you sign, then choose Sign off. Use More to print the sheet or present it at the meeting.
+> Read Act now first, then what is due before the next handover. Work through Before you sign, then choose Sign off. Print handover is under Share, and Open on TV shows the sheet at the meeting.
 
 Source: Help, screen questions (`screenHelpFor`). Screen: Handover.
 

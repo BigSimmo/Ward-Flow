@@ -2,7 +2,11 @@ import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { useMemo } from "react";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { isOpen, isStoppedTransportAwaitingRelease } from "@/components/ward-management/ward-derivations";
-import { awaitingWardAnswer, isWaitlistReason } from "@/components/ward-management/ward-waitlist";
+import {
+  awaitingWardAnswer,
+  isWaitlistReason,
+  waitlistAnswersWithoutDecline,
+} from "@/components/ward-management/ward-waitlist";
 import { repeatedAcceptanceIds } from "@/components/ward-management/ward-undone-pull";
 import type { BedRelease, DeclineReason, LeaveBed, Movement, Unit } from "@/components/ward-management/ward-model";
 
@@ -91,6 +95,15 @@ export function useWardUnitQueues({
               reason: decline.reason,
             });
           });
+
+        waitlistAnswersWithoutDecline(movement, unit.id).forEach((entry, index) => {
+          wardAnswers.push({
+            key: `${movement.id}-waitlisted-${index}`,
+            movementId: movement.id,
+            outcome: "Waitlisted",
+            at: entry.at,
+          });
+        });
 
         return wardAnswers;
       })

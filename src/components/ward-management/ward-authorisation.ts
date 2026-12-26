@@ -25,7 +25,7 @@ export function legacySampleAuthorisationFlag(spec: { authorised?: boolean }): b
 }
 
 /** The register the labels quote, and its date. */
-const AUTHORISATION_REGISTER_DATE = "7 Sep 2026";
+const AUTHORISATION_REGISTER_DATE = "7 Sept 2026";
 
 /** Sample wards whose hospital's register entry lists their service type (D-209 item 9). */
 const ON_REGISTER: ReadonlySet<string> = new Set([

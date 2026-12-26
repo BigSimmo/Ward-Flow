@@ -767,6 +767,7 @@ export function deriveEdScreen({
     actNow: flag.tone === "danger",
     kind: flag.kind,
     person: flag.personName ?? flag.recordId,
+    recordId: flag.recordId,
     when: flag.when,
     left: flag.left,
     actionLabel: flag.actionLabel,
@@ -806,6 +807,7 @@ export function deriveEdScreen({
       actNow: item.tone === "danger",
       kind: item.title,
       person: resolveSubjectPatient(movement, resolveState).formalName,
+      recordId: movement.id,
       when: item.owner,
       onOpen: patients.some((patient) => patient.id === movement.id) ? () => setPhoneSheetFor(movement.id) : undefined,
     });

@@ -136,7 +136,7 @@ describe("rail account menu (DK1)", () => {
         </Off>
       </WardFlowProvider>,
     );
-    expect(itemNames(openAccountMenu())).toEqual(["Settings", "Sign out"]);
+    expect(itemNames(openAccountMenu())).toEqual(["Lock now", "Settings", "More display settings", "Sign out"]);
   });
 
   it("goes to Settings from the menu", () => {

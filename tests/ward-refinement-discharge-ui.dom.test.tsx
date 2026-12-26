@@ -8,6 +8,7 @@ import { seedWardFlowState } from "@/components/ward-management/ward-flow-reduce
 import { bedReleases } from "@/components/ward-management/ward-movements";
 import { NOW_ANCHOR, allUnits } from "@/components/ward-management/ward-sites";
 import { bedMapCards, wardCardName } from "./helpers/capacity-ward-table";
+import { blockedDischargesByReason } from "@/components/ward-management/statistics/statistics-derivations";
 import { giveOnBehalfReason } from "./helpers/ward-on-behalf-reason";
 
 import { ResetDemoButton } from "./helpers/ward-reset-demo-button";
@@ -125,11 +126,14 @@ describe("Q004 Capacity and Discharges refinement journeys", () => {
     const releases = screen.getByRole("tab", { name: /^Now, \d+ to work now$/u });
     const recorded = screen.getByRole("tab", { name: "Recorded, discharges in the last 7 days" });
     const groups = groupDischarges(bedReleases, NOW_ANCHOR, { heldUpAnyDate: true });
-    const toWork = groups.blocked.length + groups.confirmed.length + groups.expected.length;
+    // N-07: held up counts every held-up current stay, as Statistics does, with a release or not.
+    const heldUp = blockedDischargesByReason(seedWardFlowState().admissions).totalCount;
+    const toWork = heldUp + groups.confirmed.length + groups.expected.length;
     expect(toWork).toBeGreaterThan(0);
     expect(releases).toHaveAccessibleName(`Now, ${toWork} to work now`);
     // The headline counts the rows listed; "open" beside it is every release not yet discharged.
-    const open = bedReleases.filter((release) => release.state !== "discharged").length;
+    const open =
+      bedReleases.filter((release) => release.state !== "discharged").length + (heldUp - groups.blocked.length);
     // Page tops (9 Nov 2026): the figure leads the hero's figures, with the open total beside it.
     expect(screen.getByTestId("ward-discharge-figure-work")).toHaveTextContent(
       new RegExp(`^${toWork}\\s*/\\s*of\\s*${open}\\s*open,\\s*to work now$`, "u"),

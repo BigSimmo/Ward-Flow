@@ -60,6 +60,21 @@ export function waitlistStands(movement: WaitlistSubject, unitId: string): boole
 }
 
 /**
+ * N-29: wait list answers this ward recorded in its answer history alone. The reducer also writes a
+ * decline row in the same minute; those are left out here so no answer is counted twice.
+ */
+export function waitlistAnswersWithoutDecline(movement: Movement, unitId: string): { at: number }[] {
+  return (movement.referralAnswerHistory ?? []).filter(
+    (entry) =>
+      entry.unitId === unitId &&
+      entry.answer === "waitlisted" &&
+      !movement.declines.some(
+        (decline) => decline.unitId === unitId && decline.at === entry.at && isWaitlistReason(decline.reason),
+      ),
+  );
+}
+
+/**
  * The declines that are refusals: every decline row except a "no bed yet" (wait list) answer that
  * still stands. The patient status card's count (A9-05); item 33 (30 Nov 2026 rulings, MECH-4)
  * makes the coordinator queue and shortlist count the same way, so a waitlisting ward is never

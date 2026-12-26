@@ -291,12 +291,16 @@ function movementEvents(movement: Movement, unitName: (id: string) => string | u
       tone: movement.medicalClearance.cleared ? "success" : "danger",
       text: movement.medicalClearance.cleared ? "Cleared fit to travel" : "Not cleared to travel",
     });
-  for (const change of movement.stageChanges)
+  for (const change of movement.stageChanges) {
     events.push({
       at: change.at,
       tone: "info",
       text: `${STAGES.find((stage) => stage.id === change.to)?.label ?? change.to}, by ${change.by}`,
     });
+    // FE-24: the note a bed pull cleared, word for word.
+    if (change.clearedHoldUp !== undefined)
+      events.push({ at: change.at, tone: "info", text: `Hold-up note removed: ${change.clearedHoldUp}` });
+  }
   // Feature 11: each extension of the current pull's hold.
   for (const extension of movement.pullExtensions ?? [])
     events.push({

@@ -21,7 +21,7 @@ import {
 } from "@/components/ward-management/ward-referrals";
 import { useSenderPresentation } from "@/components/ward-management/ward-sender-presentation";
 import { siteByCode } from "@/components/ward-management/ward-sites";
-import { Button, Count, RowChevron, StatusGlyph, TierTile, Timer, cx, listRowClasses } from "@/components/wf";
+import { Button, CardHead, Count, RowChevron, StatusGlyph, TierTile, Timer, cx, listRowClasses } from "@/components/wf";
 import { useMemo } from "react";
 import { QUEUED_REFUSED_LEAD, referralAllWardsDeclined, referralDueAt } from "./referral-board-model";
 import {
@@ -72,6 +72,8 @@ export function QueuedSection({
   isDimmed = () => false,
   searchMiss = false,
   filterMiss = false,
+  heading,
+  asked = false,
   readOnly = false,
   dayZero,
 }: {
@@ -79,6 +81,10 @@ export function QueuedSection({
   readOnly?: boolean;
   /** WF-03: the board's calendar day zero, so each row can show the person's age beside the UMRN. */
   dayZero?: Date;
+  /** PJ-21: a visible title, when the ward desk splits "To answer" from "You asked". */
+  heading?: string;
+  /** PJ-21: requests this ward sent. Another ward decides them, so a row opens rather than decides. */
+  asked?: boolean;
   progressUnavailable?: boolean;
   queued: Referral[];
   /** The phone's chip filter, not the search, narrowed the queue to nothing. */
@@ -120,11 +126,27 @@ export function QueuedSection({
   const nameFor = usePatientNameDisplay();
   const sender = useSenderPresentation();
   const community = useCommunityTeamDesk();
+  // Read, not decided here: what a ward asked of others, and a community team's list.
+  const opensOnly = asked || community;
   return (
-    <section className={styles.v6Section} data-testid="ward-referral-board-queued">
-      <h2 className="sr-only">
-        {community ? "Waiting" : "To decide"} <Count n={queued.length} />
-      </h2>
+    <section
+      className={styles.v6Section}
+      data-testid={asked ? "ward-referral-board-asked" : "ward-referral-board-queued"}
+    >
+      {heading ? (
+        <CardHead
+          eyebrow
+          title={
+            <>
+              {heading} <Count n={queued.length} />
+            </>
+          }
+        />
+      ) : (
+        <h2 className="sr-only">
+          {community ? "Waiting" : "To decide"} <Count n={queued.length} />
+        </h2>
+      )}
       {queued.length === 0 ? (
         <p className={styles.v6Empty} data-testid="ward-referral-board-queued-empty">
           {progressUnavailable
@@ -355,10 +377,10 @@ export function QueuedSection({
                       <span className={cx(listRowClasses.actionCell, a.decideCell)}>
                         <Button
                           size="sm"
-                          variant={firstOverdue && !community ? "pri" : "sec"}
+                          variant={firstOverdue && !opensOnly ? "pri" : "sec"}
                           data-testid={`ward-referral-board-decide-${referral.id}`}
                           aria-label={
-                            community ? `Open ${shownName}` : `${readOnly ? "View" : "Decide"} for ${shownName}`
+                            opensOnly ? `Open ${shownName}` : `${readOnly ? "View" : "Decide"} for ${shownName}`
                           }
                           onPointerDown={holdLiveRowPress}
                           onClick={(event) => {
@@ -366,7 +388,7 @@ export function QueuedSection({
                             onSelect(referral.id);
                           }}
                         >
-                          {community ? "Open" : readOnly ? "View" : "Decide"}
+                          {opensOnly ? "Open" : readOnly ? "View" : "Decide"}
                         </Button>
                         <RowChevron />
                       </span>

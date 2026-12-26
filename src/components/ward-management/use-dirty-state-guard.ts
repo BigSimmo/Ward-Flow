@@ -154,6 +154,7 @@ function firstDirtyGuard(approved?: ReadonlySet<NavigationGuardEntry>): Navigati
  */
 /** Set just before a full-page load the person already approved in the styled confirm. */
 let unloadApproved = false;
+export const leaveAlreadyApproved = () => unloadApproved;
 /** Set after Leave without saving, for the one repeated Back or Forward step that follows. */
 let traversalApprovedOnce = false;
 let navigationApprovedOnce = false;

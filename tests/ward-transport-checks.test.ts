@@ -284,7 +284,7 @@ describe("transport booking answers still missing", () => {
     expect(transportAnswersBlockedReason(blank, NOW_ANCHOR)).toBe(
       "Before booking, choose who is collecting the patient, answer the escort question, state whether the transport is voluntary or involuntary.",
     );
-    expect(transportAnswerWarnings(blank)).toEqual(["estimated time"]);
+    expect(transportAnswerWarnings(blank)).toEqual(["estimated arrival"]);
     expect(transportAnswerWarnings({ ...blank, estimatedTime: "13:30" })).toEqual([]);
   });
 

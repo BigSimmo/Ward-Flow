@@ -21,7 +21,7 @@ import { wardsOwingAnswer } from "./ward-waitlist";
  *     referral, or re-refer after every ward declined, wait-listed or withdrew) until a ward accepts or every
  *     referred ward has answered. Falls back to `referredAt` on older records. Adding wards while
  *     others are still live does not restart it.
- *   - Transfer acceptance: from `acceptedAt` (acceptance in principle) until the bed is pulled.
+ *   - Accepted, bed not pulled (`transfer_acceptance`): from `acceptedAt` (acceptance in principle) until the bed is pulled.
  *   - Transport booked: from the recorded move to `pulled` until a transport job is booked.
  *     A pulled movement recorded as needing no transport has no booking target.
  *
@@ -57,12 +57,12 @@ export const DECISION_TARGET_STEPS: readonly StepDefinition[] = [
   },
   {
     step: "transfer_acceptance",
-    label: "Transfer acceptance",
+    label: "Accepted, bed not pulled",
     configKey: "transferAcceptanceTargetMinutes",
     category: "target_transfer_acceptance",
     pendingCategory: "target_pending_transfer_acceptance",
     owner: "Accepting ward",
-    overdueTitle: "Transfer acceptance overdue",
+    overdueTitle: "Accepted, bed not pulled, overdue",
   },
   {
     step: "transport_booked",

@@ -1,5 +1,6 @@
 "use client";
 
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { useState, type ReactNode } from "react";
 import { ChevronDown, Printer, Search } from "lucide-react";
 
@@ -396,7 +397,7 @@ export function CapacityHero({
                         countedAt={now}
                         rows={() =>
                           movementBreakdownRows(
-                            movements.filter(needsABed).sort((a, b) => a.openedAt - b.openedAt),
+                            movements.filter(needsABed).sort((a, b) => a.openedAt - b.openedAt || byRecordOrder(a, b)),
                             (movement) => ({ name: patientOf(movement).formalName }),
                             now,
                             canOpen,

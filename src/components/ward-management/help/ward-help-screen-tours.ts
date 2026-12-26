@@ -336,7 +336,7 @@ const AROUND: readonly Around[] = [
       // Item 104 (Josh, 19 Dec 2026): on a phone Age, Bed and Gender are in one Filter sheet.
       step([id("capacity-map-filters"), id("capacity-map-filter-fold")], {
         title: "Filter and switch view",
-        body: "Age, Bed and Gender narrow the map; on a phone they are under Filter. Clear filters shows while one is on. On a computer, Cards and Table switch the wards between cards and a table.",
+        body: "Age, Bed and Ward for narrow the map; on a phone they are under Filter. Clear filters shows while one is on. On a computer, Cards and Table switch the wards between cards and a table.",
       }),
       step(id("capacity-hero-find-bed"), {
         device: "desk",
@@ -1128,7 +1128,7 @@ const AROUND: readonly Around[] = [
         body: "Ready, pulled, closed and occupied beds, with when the ward last confirmed them.",
       }),
       step(id("ward-coming-and-going"), {
-        title: "Movements",
+        title: "Coming and going",
         body: "Arrivals today and the patients due to leave, past their date first. From midday it names who leaves tomorrow. This shift at its foot opens the to do list.",
       }),
       step(id("ward-walk-round"), {

@@ -5,9 +5,11 @@ import { useMemo } from "react";
 import { activeTaskItems } from "@/components/ward-management/ward-act-now-items";
 import { deskNextStep, nextStepAction } from "@/components/ward-management/movements/movement-next-step";
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
+import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { awaitingWardAnswer } from "@/components/ward-management/ward-waitlist";
 import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
-import type { Movement } from "@/components/ward-management/ward-model";
+import type { Movement, Unit } from "@/components/ward-management/ward-model";
 import type { SenderMovementPartialView } from "@/components/ward-management/ward-partial-view-contract";
 import { useSenderPresentation } from "@/components/ward-management/ward-sender-presentation";
 
@@ -17,6 +19,9 @@ import { useSenderPresentation } from "@/components/ward-management/ward-sender-
  * Handover never name different people. A task row's title names what is late ("Transport booking
  * overdue"), never the step, so this person's red row follows the step as its own part. When this
  * desk's copy cannot say, the step is the page's own (`fallbackStep`) and nobody is named.
+ *
+ * RR-11 (D-443 item 1 with D-451 item 3): while the bed is still being sought the line leads with
+ * "No bed yet", and it names the wards still to answer in place of "Receiving ward" (`askedWards`).
  */
 
 /** Red rows that only say an accepted bed is not pulled yet: the step "Pull the bed" already says it. */
@@ -31,9 +36,12 @@ export function nextStepLine(
   now: number,
   summary: SenderMovementPartialView | null | undefined,
   fallbackStep: string | undefined,
+  /** Set only while the bed is still being sought: the wards still to answer that this viewer may see. */
+  askedWards?: readonly string[],
 ): string | null {
   const step = deskNextStep(movement, summary, now);
-  if (!step && !fallbackStep) return null;
+  const label = step ? nextStepAction(step) : askedWards ? undefined : fallbackStep;
+  if (!label && !askedWards) return null;
   const urgent = items
     .filter(
       (item) =>
@@ -43,14 +51,30 @@ export function nextStepLine(
     )
     // The one that has waited longest, as Open next takes them.
     .sort((a, b) => (a.since ?? Number.POSITIVE_INFINITY) - (b.since ?? Number.POSITIVE_INFINITY))[0];
+  const waitingOn = askedWards?.join(", ") || step?.owner || "not recorded";
   return [
-    `Next step: ${step ? nextStepAction(step) : fallbackStep}`,
+    askedWards && "No bed yet",
+    label && `Next step: ${label}`,
     step?.action ? step.label : undefined,
-    `Waiting on: ${step?.owner ?? "not recorded"}`,
+    `Waiting on: ${waitingOn}`,
     urgent?.title,
   ]
     .filter(Boolean)
     .join(" · ");
+}
+
+/**
+ * The wards still to answer, by name, from this desk's own copy of the journey. The desks here already
+ * read those names on this page (Ask wards). A sending ward or site whose destination details are
+ * restricted (D-79 item 2) gets none, nor does any other desk.
+ */
+export function askedWardNames(
+  movement: Movement,
+  units: readonly Unit[],
+  viewer: { role: string; restricted: boolean },
+): string[] {
+  if (viewer.restricted || !["coordinator", "ed", "ward", "bed_manager"].includes(viewer.role)) return [];
+  return units.filter((unit) => awaitingWardAnswer(movement, unit.id)).map((unit) => unit.name);
 }
 
 /** This person's next-step line, for what this desk may see of who was asked, and its red task row. */
@@ -58,7 +82,9 @@ export function usePersonNextLine(
   movement: Movement | undefined,
   now: number,
   fallbackStep: string | undefined,
+  bedSought: boolean,
 ): string | null {
+  const { role } = useEffectiveWardAccess();
   const sender = useSenderPresentation();
   const state = useOptionalWardFlowSelect(
     "movements",
@@ -80,5 +106,9 @@ export function usePersonNextLine(
         : [],
     [state, now],
   );
-  return movement ? nextStepLine(rows, movement, now, sender.movementFor(movement), fallbackStep) : null;
+  if (!movement) return null;
+  const summary = sender.movementFor(movement);
+  const asked =
+    bedSought && state ? askedWardNames(movement, state.units, { role, restricted: summary !== undefined }) : undefined;
+  return nextStepLine(rows, movement, now, summary, fallbackStep, asked);
 }

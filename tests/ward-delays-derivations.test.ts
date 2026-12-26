@@ -709,10 +709,10 @@ describe("silent answer reminders — display only, from existing timestamps", (
   });
 
   it("names the 2-hour, 4-hour, and end-of-shift marks as they are reached", () => {
-    expect(silentWardReminder(NOW - 120, NOW)).toContain("Ward silent 2 hours");
+    expect(silentWardReminder(NOW - 120, NOW)).toContain("No reply from the ward yet after 2 hours");
     // Inside one shift (08:00 to 12:00, day shift 07:00-15:00). NOW - 240 is 06:42, in the night shift that
     // ended at 07:00 under the one shift pattern, so it now reads past end of shift instead.
-    expect(silentWardReminder(8 * 60, 12 * 60)).toContain("Ward silent 4 hours");
+    expect(silentWardReminder(8 * 60, 12 * 60)).toContain("No reply from the ward yet after 4 hours");
     // D-22: the reminder marks are Josh's defaults, and the text says so.
     expect(silentWardReminder(NOW - 120, NOW)).toContain("(your default)");
     const morningReferral = 8 * 60;
