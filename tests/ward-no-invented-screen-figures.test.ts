@@ -149,6 +149,12 @@ const CONSTANT_EXCLUSIONS: ReadonlyArray<{ id: string; why: string; file?: RegEx
     name: /^CREW_ARRIVAL_ASK_MINUTES$/,
   },
   {
+    id: "crew-busy-lead",
+    why: "FR-26 (26 Dec 2026): how long before its arrival time a journey not yet under way counts as using its crew, when one crew's dispatch number is on two journeys. 30 was the build's choice, for Josh to change. Decides whether a warning is given, never blocks a booking, never shown as a figure.",
+    file: /^ward-crew-clash\.ts$/,
+    name: /^CREW_BUSY_BEFORE_ETA_MINUTES$/,
+  },
+  {
     id: "staff-request-clock-slack",
     why: "How many minutes a staff request may lag the shift start it names before the save falls back to the current shift (D-145); clock slack for a form, never shown, not a limit.",
     file: /^staffing\/staff-requests\.ts$/,

@@ -10,7 +10,6 @@ export const NO_LITERAL_DESK_ROLE_BASELINE = {
   "src/components/ward-management/alerts/alerts-screen.tsx": 4,
   "src/components/ward-management/alerts/global-alert-panels.tsx": 1,
   "src/components/ward-management/board/ward-board.tsx": 1,
-  "src/components/ward-management/capacity/step-down-board.tsx": 1,
   "src/components/ward-management/community/community-follow-up-reply.tsx": 1,
   "src/components/ward-management/community/community-screen-modals.tsx": 1,
   "src/components/ward-management/community/community-screen.tsx": 3,
@@ -54,5 +53,4 @@ export const NO_LITERAL_DESK_ROLE_BASELINE = {
   "src/components/ward-management/ward/ward-outage-catch-up-card.tsx": 1,
   "src/components/ward-management/ward/ward-screen-helpers.ts": 3,
   "src/components/ward-management/ward/ward-screen.tsx": 5,
-  "src/components/ward-management/wards/ward-index.tsx": 1,
 };
