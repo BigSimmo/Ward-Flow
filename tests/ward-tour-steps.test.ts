@@ -84,7 +84,7 @@ describe("tour steps", () => {
     );
     expect(coordinator.find((step) => step.id === "eds")?.body).toContain("Armadale ED has 22 waiting");
     expect(tourSteps("ed", "phone", FULL).find((step) => step.id === "card")?.body).toContain(
-      "The longest wait is 13 h 24 min against a 24h target.",
+      "The longest wait is 13 h 24 min against a 24 h target.",
     );
   });
 

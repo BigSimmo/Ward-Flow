@@ -115,8 +115,8 @@ describe("a sign-in that lands on a page closed to the new desk", () => {
     // REG-212: the tab's own title comes back when the refusal leaves.
     expect(document.title).toBe("Before");
     renderGate();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Not part of your role");
-    expect(document.title).toBe("Not part of your role — BedChart");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("This page belongs to another desk");
+    expect(document.title).toBe("This page belongs to another desk — BedChart");
   });
 
   it("still refuses a closed page the person moves to later", () => {

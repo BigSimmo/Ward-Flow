@@ -14,7 +14,7 @@ import type { Movement, TransportJob, Unit } from "@/components/ward-management/
 import type { WfTone } from "@/components/wf";
 import { transportEtaRemainingLabel } from "@/components/ward-management/ward-board-time-features";
 import { wardLabel } from "@/components/ward-management/ward-absence-labels";
-import { enRouteBlockedReason, revokedHoldingBedReason } from "./officer-en-route-reason";
+import { enRouteBlockedReason, revokedHoldingBedReason } from "@/components/ward-management/ward-en-route-reason";
 
 export { enRouteBlockedReason, revokedHoldingBedReason };
 

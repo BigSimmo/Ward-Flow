@@ -9,16 +9,14 @@ import styles from "./statistics-v6.module.css";
 import unavailable from "./statistics-unavailable.module.css";
 import type { ReleasedCount } from "./executive-statistics-contract";
 import { useExecutiveStatisticsControl } from "./executive-statistics-context";
-import { SMALL_NUMBER_NOT_SHOWN, smallNumberText } from "../ward-access-scope";
+import { SMALL_NUMBER_NOT_SHOWN } from "../ward-access-scope";
+import { releasedCountText } from "./statistics-released-count";
 import { CLINICAL_VALUES } from "../ward-clinical-values";
 import { useViewSwitchAction } from "./statistics-view-switch-slot";
 
 export type StatisticsCount = number | ReleasedCount;
 
-/** A released value already carries the server's complete-bundle protection decision. */
-export function releasedCountText(count: ReleasedCount): number | string {
-  return count.kind === "exact" ? count.value : count.kind === "small" ? smallNumberText(1) : SMALL_NUMBER_NOT_SHOWN;
-}
+export { releasedCountText };
 
 /**
  * F-55 (A9-36): a count in a sentence, worded as the ward statistics page words it. A withheld count

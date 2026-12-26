@@ -48,10 +48,17 @@ describe("a corrected outage (R2-50-10, D-339 item 3)", () => {
     const outageWindows = [first, corrected];
     expect(enteredLateOutage(outageWindows, NOW)).toBe(corrected);
     expect(enteredLateOutage(outageWindows, NOW)).toBe(latestOutage(outageWindows, NOW));
-    expect(enteredLateRefusal({ outageWindows }, NOW - 90, NOW)).toBe(
-      "The time it happened must be inside a recorded outage",
+    // Any time in the last 24 hours is taken (D-521); before that it must sit in a standing outage.
+    expect(enteredLateRefusal({ outageWindows }, NOW - 90, NOW)).toBeNull();
+    const day = 24 * 60;
+    const older = [
+      record(1, NOW - day - 300, NOW - day - 60, NOW - day - 50),
+      record(2, NOW - day - 300, NOW - day - 120, NOW - day - 40),
+    ];
+    expect(enteredLateRefusal({ outageWindows: older }, NOW - day - 90, NOW)).toBe(
+      "The time it happened must be in the last 24 hours",
     );
-    expect(enteredLateRefusal({ outageWindows }, NOW - 150, NOW)).toBeNull();
+    expect(enteredLateRefusal({ outageWindows: older }, NOW - day - 150, NOW)).toBeNull();
   });
 
   it("a separate earlier outage still counts", () => {

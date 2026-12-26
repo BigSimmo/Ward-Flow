@@ -107,7 +107,7 @@ describe("weekend and holiday preparation", () => {
       "Community mental health team, 1 waiting. Community mental health team closes Fri 23 Oct 5:00 pm, reopens Mon 26 Oct 8:30 am (Weekend).",
     ]);
     // R2-24-13: on Friday morning none of the three is closed yet, so none is counted as closed.
-    expect(document.body).toHaveTextContent("3 services close later");
+    expect(document.body).toHaveTextContent("3 services reopen Mon 26 Oct");
     expect(document.body).not.toHaveTextContent(/services? closed/u);
     fireEvent.click(screen.getByTestId("ward-discharge-weekend-patient_transport"));
     const transport = screen.getByRole("dialog", { name: "Patient transport, 3 waiting" });

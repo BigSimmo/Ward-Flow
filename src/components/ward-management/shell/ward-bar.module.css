@@ -2708,6 +2708,15 @@
   text-decoration: none;
 }
 
+/* On a phone each link is a 40px target; the drawn row does not move. */
+@media (max-width: 46.4375rem) {
+  .tallyDepartments a {
+    display: inline-block;
+    padding-block: 12px;
+    margin-block: -12px;
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   .tallyDepartments a:hover {
     color: var(--wf-accent-ink);

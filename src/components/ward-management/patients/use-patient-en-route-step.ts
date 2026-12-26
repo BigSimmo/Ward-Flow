@@ -2,7 +2,7 @@
 
 import { focusAfterAction } from "@/components/ward-management/focus-after-action";
 import { crewLimitFor } from "@/components/ward-management/officer/officer-crew-only";
-import { enRouteBlockedReason } from "@/components/ward-management/officer/officer-en-route-reason";
+import { enRouteBlockedReason } from "@/components/ward-management/ward-en-route-reason";
 import { usePermitFor } from "@/components/ward-management/shell/use-permit";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
