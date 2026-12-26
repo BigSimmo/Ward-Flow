@@ -74,6 +74,8 @@ export function createViewer({
   ) {
     const choices = bootstrap ? [{ membershipId: null, access: engine.STATEWIDE, own: engine.STATEWIDE }] : [];
     let needsService = false;
+    /** Every cover this account holds, for the screen's own notes (card 26). */
+    const heldCovers = [];
     /** Break glass rows per membership, read with the memberships (one round trip, not two). */
     const grantRows = new Map();
     /** The workspace row as the same statement saw it, for the poll's "not modified" check. */
@@ -157,6 +159,7 @@ export function createViewer({
       // Cover of a ward joins a nurse in charge's own ward, so night cover of two wards is one desk.
       // Held with no ward of their own, or for an ED, cover is a choice of who to work as.
       const wardRoles = roles.filter((choice) => choice.access.role === "ward");
+      heldCovers.push(...wardCovers, ...roles.filter((choice) => choice.kind === "cover"));
       for (const choice of roles)
         choices.push(
           choice.access.role === "ward" && wardCovers.length
@@ -252,6 +255,16 @@ export function createViewer({
       // The role as granted, before any cover joined it: what this desk may give cover of. `null`
       // when the desk is working as cover, which is never given on.
       ownAccess: chosen.own === undefined ? chosen.access : chosen.own,
+      // `joined`: this desk already works the covered place; otherwise it opens from Switch desk.
+      covers: heldCovers.map((cover) => ({
+        id: cover.membershipId,
+        role: cover.access.role,
+        scope: cover.access.scope,
+        until: cover.accessUntil,
+        joined:
+          cover.membershipId === chosen.membershipId ||
+          (cover.access.role === "ward" && chosen.access.role === "ward" && chosen.kind !== "cover"),
+      })),
       // Server-side only, never sent: the workspace revision this resolve read (`poll`).
       ...(workspaceStamp ? { workspaceStamp } : {}),
       grants,
