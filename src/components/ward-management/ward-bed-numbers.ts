@@ -54,7 +54,7 @@ export function stayBedKind(
 }
 
 /** Each bed number a current stay sits in on this ward (its recorded bed, else its fixed seat). */
-function bedNumbersInUse(unit: Unit, admissions: readonly Admission[]): Map<number, string> {
+export function bedNumbersInUse(unit: Unit, admissions: readonly Admission[]): Map<number, string> {
   const seats = wardStaySeats(unit, admissions);
   const used = new Map<number, string>();
   for (const admission of admissions) {
