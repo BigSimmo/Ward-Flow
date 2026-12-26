@@ -101,6 +101,7 @@ import {
   DEPART_TIME_NOT_RECORDED,
   outOfAreaEmptyLine,
 } from "./out-of-area-model";
+import { HomeServiceReturnDrawer } from "./home-service-return-drawer";
 import { OutOfAreaPhone, type PhonePerson } from "./out-of-area-phone";
 import { homeServiceReturnOf, type HomeServiceReturnRecord } from "./home-service-return";
 import { returnEarlyFlagOf } from "./return-early";
@@ -206,7 +207,14 @@ function isTyping(target: EventTarget | null): boolean {
   return target.isContentEditable || ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName);
 }
 
-export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
+export function OutOfAreaBoard({
+  admissions,
+  openAdmissionId,
+}: {
+  admissions?: Admission[];
+  /** R2-3-8: the stay an alert opened (`homeServiceReturnHref`). */
+  openAdmissionId?: string;
+}) {
   const {
     units,
     admissions: liveAdmissions,
@@ -240,7 +248,7 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
 
   const { entries, notBanded } = outOfAreaLedger(admissions ?? liveAdmissions, units, now);
 
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(openAdmissionId ?? null);
   const [drafts, setDrafts] = useState<Record<string, RepatDraft>>({});
   const [repatNotice, setRepatNotice] = useState<string | null>(null);
   // v10 pass 3: a recorded return offers Undo (`UNDO_REPATRIATION`) on the layout toast.
@@ -330,6 +338,19 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
   }
 
   const selected = selectedId ? entries.find((entry) => entry.admission.id === selectedId) : undefined;
+  // D-193: the list holds nobody until travel times are checked, so an alert's person opens on their own.
+  const unlisted =
+    openAdmissionId !== undefined && selectedId === openAdmissionId && !selected
+      ? liveAdmissions.find((stay) => stay.id === openAdmissionId && stay.state !== "departed")
+      : undefined;
+  const unlistedDrawer = unlisted ? (
+    <HomeServiceReturnDrawer
+      admission={unlisted}
+      name={resolveSubjectPatient(unlisted, { patients, referrals, movements }).formalName}
+      ward={units.find((unit) => unit.id === unlisted.unitId)?.name}
+      onClose={() => setSelectedId(null)}
+    />
+  ) : null;
   const selectedIndex = sorted.findIndex((entry) => entry.admission.id === selectedId);
 
   /* ---- highlight ---- */
@@ -943,6 +964,7 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
             }
           />
           {counts}
+          {unlistedDrawer}
           <WardPrototypeFooter
             testId="ward-out-of-area-governance"
             note="People in a bed away from home · Synthetic demonstration figures · Not approved for clinical use"
@@ -1394,6 +1416,7 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
             {planDrawer}
           </div>
         )}
+        {unlistedDrawer}
 
         <WardPrototypeFooter
           testId="ward-out-of-area-governance"

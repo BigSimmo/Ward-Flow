@@ -12,6 +12,7 @@ import { declinedByManySince } from "./ward-waitlist";
 import { duplicateBedRequestSince } from "./ward-duplicate-bed-requests";
 import { heldBedElsewhereOf } from "./ward-held-bed-elsewhere";
 import { leaveBedReminderAt, silentWardAskedAt } from "./ward-timed-reminders";
+import { homeServiceReturnOf, reviewDayEndsAt } from "./out-of-area/home-service-return";
 import {
   BED_MEETING_ACTION_INBOX_PREFIX,
   meetingActionOfInboxId,
@@ -154,6 +155,10 @@ export const INBOX_CATEGORIES = {
   /** R-HOME-10: the 24 hour leave bed prompt, from `leaveBedReminderInboxItems`. Amber. Remainder is
    *  the leave bed id. Leaves when the bed is opened (the leave ends). */
   leave_bed_reminder: { idPrefix: "leave-bed-reminder-", kind: "fact" },
+  /** R2-3-8 (26 Dec 2026): the review day set on a home service return has ended, from
+   *  `homeReturnReviewInboxItems`. Amber, coordinator only. Remainder is the stay's id. Leaves when an
+   *  answer or a new review day is recorded, or the stay ends. */
+  home_return_review: { idPrefix: "home-return-review-", kind: "fact" },
 } as const satisfies Record<string, { readonly idPrefix: string; readonly kind: InboxItemKind }>;
 
 /** D-333 item 1: the one network row counting people who fit a ward that only lacks a free bed. */
@@ -193,6 +198,8 @@ const INBOX_REVIEW_CATEGORIES: readonly (keyof typeof INBOX_CATEGORIES)[] = [
   // R-HOME-10: timed reminders are to chase or consider, not act-now rows; the signed times are unchanged.
   "silent_ward_reminder",
   "leave_bed_reminder",
+  // R2-3-8: a passed review day is a return to follow up, not an emergency.
+  "home_return_review",
 ];
 
 /**
@@ -268,6 +275,9 @@ export function inboxRowExists(state: WardFlowState, inboxItemId: string): boole
   if (inboxItemId.startsWith(INBOX_CATEGORIES.leave_bed_reminder.idPrefix)) {
     return leaveBedOfReminderRow(state, inboxItemId) !== undefined;
   }
+  if (inboxItemId.startsWith(INBOX_CATEGORIES.home_return_review.idPrefix)) {
+    return homeReturnReviewAt(state, inboxItemId) !== undefined;
+  }
   // Stream D: a planned arrival row names its booking, not a movement.
   if (plannedRowBooking(state, inboxItemId) !== undefined) return true;
   return inboxRowMovementId(state.movements, inboxItemId) !== undefined;
@@ -292,6 +302,13 @@ function leaveReturnPassedBed(state: WardFlowState, inboxItemId: string) {
 function leaveBedOfReminderRow(state: WardFlowState, inboxItemId: string) {
   const leaveBedId = inboxItemId.slice(INBOX_CATEGORIES.leave_bed_reminder.idPrefix.length);
   return state.leaveBeds.find((bed) => bed.id === leaveBedId && bed.absentWithoutLeave === undefined);
+}
+
+/** The review day a home service return row names, while its stay is current and a day is set. */
+function homeReturnReviewAt(state: WardFlowState, inboxItemId: string): Instant | undefined {
+  const admissionId = inboxItemId.slice(INBOX_CATEGORIES.home_return_review.idPrefix.length);
+  const current = state.admissions.some((stay) => stay.id === admissionId && stay.state !== "departed");
+  return current ? homeServiceReturnOf(state.homeServiceReturns, admissionId)?.nextReviewAt : undefined;
 }
 
 /** The open bed meeting action a row id names, when its record exists and the action is not done. */
@@ -415,6 +432,11 @@ function inboxRowSince(state: WardFlowState, inboxItemId: string): Instant | und
     const leaveBed = leaveBedOfReminderRow(state, inboxItemId);
     return leaveBed ? leaveBedReminderAt(leaveBed) : undefined;
   }
+  // R2-3-8: a review day row's occurrence starts when that day ended, so a new day starts a new one.
+  if (inboxItemId.startsWith(INBOX_CATEGORIES.home_return_review.idPrefix)) {
+    const reviewAt = homeReturnReviewAt(state, inboxItemId);
+    return reviewAt === undefined ? undefined : reviewDayEndsAt(reviewAt);
+  }
   // A bed meeting action row's occurrence starts when the meeting recorded that action.
   if (inboxItemId.startsWith(INBOX_CATEGORIES.bed_meeting_action.idPrefix)) {
     return openMeetingActionOfRow(state, inboxItemId)?.recordedAt;
@@ -490,7 +512,8 @@ export function reduceInboxEvent(
         inboxCategory === INBOX_CATEGORIES.bed_held_elsewhere ||
         inboxCategory === INBOX_CATEGORIES.bed_meeting_action ||
         inboxCategory === INBOX_CATEGORIES.silent_ward_reminder ||
-        inboxCategory === INBOX_CATEGORIES.leave_bed_reminder
+        inboxCategory === INBOX_CATEGORIES.leave_bed_reminder ||
+        inboxCategory === INBOX_CATEGORIES.home_return_review
           ? inboxRowExists(state, inboxItemId)
           : inboxCategory === INBOX_CATEGORIES.support_notification_discharge
             ? state.admissions.some((admission) => admission.id === inboxMovementId)

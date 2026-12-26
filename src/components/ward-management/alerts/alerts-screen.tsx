@@ -182,6 +182,7 @@ function AlertsWorkspace() {
     "bedReleases",
     "supportNotifications",
     "leaveBeds",
+    "homeServiceReturns",
     "eventLog",
     "dayZero",
     "rejections",
@@ -234,6 +235,7 @@ function AlertsWorkspace() {
           plannedAdmissions,
           broadcastAlerts,
           leaveBeds,
+          homeServiceReturns: state.homeServiceReturns,
           stuckHandoverMinutes: configuration.transportBookedTargetMinutes,
           dayZero: state.dayZero,
         },
@@ -252,6 +254,7 @@ function AlertsWorkspace() {
       plannedAdmissions,
       broadcastAlerts,
       leaveBeds,
+      state.homeServiceReturns,
       now,
     ],
   );
