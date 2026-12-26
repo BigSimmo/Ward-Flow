@@ -69,7 +69,6 @@ export const LEGAL_ROW: TourTarget[] = [
 ];
 export const DISCHARGE_ROW: TourTarget[] = [
   { sel: 'tbody[data-testid^="ward-discharge-group-"] tr[data-release-id] button[aria-pressed]' },
-  { sel: '[data-testid^="ward-discharge-cards-"] button' },
   { sel: 'tbody[data-testid^="ward-discharge-group-"] tr[data-release-id]' },
 ];
 export const PATIENT_CHANGE_CARD: TourTarget = { sel: '[data-testid="ward-patient-change-card"]' };

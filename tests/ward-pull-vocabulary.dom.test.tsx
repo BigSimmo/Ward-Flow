@@ -462,10 +462,8 @@ describe("the coordinator's mode workspaces say pull", () => {
       </WardFlowProvider>,
     );
 
+    // The hidden role selector went with SA-20 (D-606), so no role can be switched here.
     expect(screen.queryByText(/Statewide coordination focus/u)).not.toBeInTheDocument();
-
-    fireEvent.change(screen.getByLabelText("Current role"), { target: { value: "ward" } });
-
     expect(screen.queryByText(/Ward capacity focus/u)).not.toBeInTheDocument();
   });
 });

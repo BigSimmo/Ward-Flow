@@ -198,11 +198,7 @@ const JOBS: readonly HowTo[] = [
         body: "Press Release pulled bed for the patient. The message after it offers Undo.",
       },
       {
-        target: [
-          tid("ward-cancel-transport-toggle"),
-          tid("ward-patient-cancel-transport"),
-          tid("ward-release-pull-toggle"),
-        ],
+        target: [tid("ward-patient-cancel-transport"), tid("ward-release-pull-toggle")],
         title: "Transport booked? Cancel it first",
         body: "A bed with booked transport cannot be released. Cancel the transport on the movement first, so the officer is not sent.",
       },
@@ -332,7 +328,7 @@ const JOBS: readonly HowTo[] = [
         body: `Asks only the wards with a date that has passed. A ward asked in the last ${ASK_WARDS_WINDOW_TEXT} is not asked again.`,
       },
       {
-        target: [tidStart("ward-discharge-cards-"), tidStart("ward-discharge-group-")],
+        target: tidStart("ward-discharge-group-"),
         title: "Find the person",
         body: "Rows are grouped by status. Open a person whose date has passed to see the date and the hold-up.",
       },
@@ -573,23 +569,17 @@ const JOBS: readonly HowTo[] = [
         body: "Opens Destination and placement, where booked transport is cancelled.",
       },
       {
-        target: [tid("ward-patient-cancel-transport"), tid("ward-cancel-transport-toggle")],
+        target: tid("ward-patient-cancel-transport"),
         title: "Cancel transport",
         body: "Under Review and corrections. Open it to see the reasons.",
       },
       {
-        target: [
-          { sel: '[data-testid="ward-patient-cancel-transport"] [role="group"]' },
-          { sel: '[data-testid="ward-cancel-transport"] select' },
-        ],
+        target: { sel: '[data-testid="ward-patient-cancel-transport"] [role="group"]' },
         title: "Choose the reason",
         body: "Choose one reason. The line under it names the patient and says the bed stays pulled.",
       },
       {
-        target: [
-          { sel: '[data-testid="ward-patient-cancel-transport"] button', text: "Cancel transport" },
-          { sel: '[data-testid="ward-cancel-transport"] button', text: "Cancel transport" },
-        ],
+        target: { sel: '[data-testid="ward-patient-cancel-transport"] button', text: "Cancel transport" },
         title: "Cancel transport",
         body: "The officer's job is cancelled and says why. The message after it offers Undo.",
       },

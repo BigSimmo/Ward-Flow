@@ -823,7 +823,7 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
         step(
           "Your daily work",
           "answer",
-          { sel: '[data-testid="ward-phone-all-clear"], #ward-awaiting-answer' },
+          { sel: "#ward-awaiting-answer" },
           "Referrals to answer",
           `Referrals sent to ${place ?? "your ward"} wait here for your answer.`,
         ),

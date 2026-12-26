@@ -621,7 +621,7 @@ export const CRAWL_JOBS: readonly HowTo[] = [
         body: "The panel says when the ward last confirmed its beds.",
       },
       {
-        target: [button("Ask the ward"), button("Ask to confirm")],
+        target: button("Ask the ward"),
         title: "Ask the ward",
         body: "Sends the ward a request.",
       },
@@ -772,7 +772,7 @@ export const CRAWL_JOBS: readonly HowTo[] = [
         body: "Shows the provider, the CAD number and the time quoted. Ring the provider and quote the CAD number.",
       },
       {
-        target: [tid("ward-patient-cancel-transport"), tid("ward-cancel-transport-toggle")],
+        target: tid("ward-patient-cancel-transport"),
         title: "Cancel transport",
         body: "For the ED and coordinator; a ward asks the coordinator. If it will not come, choose the reason and cancel. The bed stays pulled; book transport again as a new booking.",
       },

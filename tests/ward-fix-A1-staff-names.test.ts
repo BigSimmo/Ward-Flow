@@ -197,7 +197,6 @@ const TITLED_NAME = /\b(?:(?:Dr|RN|CNS|Sr) [A-Z][a-z]*\.? ?[A-Z][A-Za-z'-]+|[A-Z
 const NOT_YET_ON_THE_LIST = new Set([
   "community/community-demo-cohort.ts",
   "community/community-screen-drawer.tsx",
-  "community/community-screen-modals.tsx",
   "community/community-screen-panels.tsx",
   "community/team-2026/midland-demo.ts",
   "triage/triage-risk-decision.tsx",

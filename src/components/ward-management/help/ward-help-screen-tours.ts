@@ -110,7 +110,7 @@ const MORE_SCREENS: readonly Around[] = [
     name: "All wards",
     keywords: "ward list every ward occupancy beds ready stale",
     steps: [
-      step([named("Statewide counts", '[role="group"]'), id("wf-occupancy-ring"), HERO], {
+      step([named("Statewide counts", '[role="group"]'), HERO], {
         title: "Beds ready now",
         body: "Ready beds across the wards you can see, those expected to leave today, and how many are short or full.",
       }),
@@ -292,7 +292,7 @@ const AROUND: readonly Around[] = [
     name: "Capacity",
     keywords: "beds occupancy full ready mismatch",
     steps: [
-      step([named("Network beds", '[role="group"]'), id("wf-occupancy-ring"), HERO], {
+      step([named("Network beds", '[role="group"]'), HERO], {
         title: "How full the beds are",
         body: "Ready beds, people who need a bed and the share in use, from each ward's last confirmed figures. Home's Beds that fit card says how many beds short.",
       }),

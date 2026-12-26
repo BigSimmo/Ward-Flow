@@ -88,7 +88,6 @@ const REMOVED_PAGES: Record<string, string> = {
   "docs/ward-flow/bed-figure-wording-census-2026-09-04.md": "Deleted in PR #296; cited as provenance.",
   "docs/ward-flow/fields-with-no-producer-2026-09-01.md":
     "Census never carried into this repository; the lesson lives at docs/history/lessons/fields-with-no-producer.md.",
-  "docs/ward-flow/owner-decisions-2026-09-03.md": "Never carried into this repository; cited as provenance.",
   "docs/ward-flow/parked-debt-2026-09-04.md": "Deleted in PR #296; cited as provenance.",
   "docs/ward-flow/ratchet-slack-proposal-2026-09-06.md": "Deleted in PR #296; cited as provenance.",
   "docs/ward-flow/retired-browser-journeys-2026-09-06.md": "Deleted in PR #296; cited as provenance.",
