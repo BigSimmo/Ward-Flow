@@ -369,6 +369,21 @@ export function PatientNowScreen({
     // Deferred a tick so the effect does not set state in its own body.
     if (leaveLinkAllowed) queueMicrotask(() => setWardFormFor({ admissionId: leaveLinkStayId, form: "leave" }));
   }, [leaveLinkStayId, leaveLinkAllowed, router]);
+  // D-670: Home's Pull the bed opens this page with `?pull=1`, which opens the pull panel once. Nothing
+  // is pulled: every gate and confirm stays on the panel, and a desk that may not pull just sees the page.
+  const pullLinkHandled = useRef(false);
+  const pullLinkMovementId = liveMovement?.id;
+  const pullLinkOpens = liveMovement?.stage === "accepted_awaiting_bed" && gate("PULL_PATIENT").allowed;
+  useEffect(() => {
+    if (pullLinkHandled.current || pullLinkMovementId === undefined) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("pull") !== "1") return;
+    pullLinkHandled.current = true;
+    params.delete("pull");
+    const rest = params.toString();
+    router?.replace(`${window.location.pathname}${rest ? `?${rest}` : ""}${window.location.hash}`, { scroll: false });
+    if (pullLinkOpens) queueMicrotask(() => setNowSheet("destination"));
+  }, [pullLinkMovementId, pullLinkOpens, router]);
   const wardSave = useWardFormSave(`${worldGeneration}:${resolved?.liveAdmission?.id ?? selectedId}`);
   const [previousMovementScope, setPreviousMovementScope] = useState(movementScope);
   if (previousMovementScope !== movementScope) {

@@ -101,6 +101,11 @@ export function askWardsHref(movementId: string): string {
   return movementHref(movementId);
 }
 
+/** D-670: the Patient page with its pull panel already open (`?pull=1`, read once and cleared there). */
+export function pullBedHref(movementId: string): string {
+  return `${movementHref(movementId)}?pull=1`;
+}
+
 /** Where a coordinator step is recorded: escalation lives on the coordinator screen, the rest on the Patient page. */
 export function nextStepTarget(step: MovementNextStep, movementId: string): { href: string; where: string } {
   // D-77, revised 8 Nov 2026 (Josh): Ask wards opens the Patient peek over the page (PatientPeekLink);
