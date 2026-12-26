@@ -306,7 +306,7 @@ export function HandoverFlowPanel({
                 <b>{ward.name}</b>
                 <WardCapacity ward={wardOf(ward.unitId)} now={now} />
               </span>
-              <span className={styles.routeTime}>Reviewing</span>
+              <span className={styles.routeTime}>{ward.waitlisted ? "Wait-listed" : "Reviewing"}</span>
             </div>
           ))
         ) : (

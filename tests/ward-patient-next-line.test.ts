@@ -1,34 +1,62 @@
 import { describe, expect, it } from "vitest";
-import { BedSingle } from "lucide-react";
 
 import { nextStepLine } from "@/components/ward-management/patients/patient-next-line";
-import type { InboxItem } from "@/components/ward-management/ward-derivations";
+import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
+import type { Movement } from "@/components/ward-management/ward-model";
+import type { SenderMovementPartialView } from "@/components/ward-management/ward-partial-view-contract";
 
-const row = (movementId: string, tone: "danger" | "warning", since: number, title: string, owner: string) =>
-  ({
-    id: `${movementId}-${title}`,
-    kind: "fact",
-    tone,
-    icon: BedSingle,
-    title,
-    detail: "",
-    owner,
-    movementId,
-    since,
-  }) as InboxItem;
+const base = seedWardFlowState().movements[0]!;
+const asked = {
+  ...base,
+  closure: undefined,
+  escalation: undefined,
+  acceptedUnitId: undefined,
+  stage: "destination_review",
+  referredUnitIds: ["a", "b", "c"],
+  waitlistedUnitIds: [],
+  referralAnswerHistory: [],
+  declines: [],
+  withdrawnReferrals: [],
+} as unknown as Movement;
+const listed = {
+  ...asked,
+  waitlistedUnitIds: ["a", "b", "c"],
+  referralAnswerHistory: ["a", "b", "c"].map((unitId) => ({ unitId, at: 1, answer: "waitlisted" })),
+} as unknown as Movement;
+const sender = (fields: Partial<SenderMovementPartialView>): SenderMovementPartialView => ({
+  id: base.id,
+  kind: "sender",
+  visibleUntil: null,
+  destinationStatus: "awaiting_answer",
+  nextStep: "wait",
+  progress: "awaiting_answer",
+  ...fields,
+});
 
-describe("item 51: the person's one next-step line", () => {
-  it("takes the red row that has waited longest for this person", () => {
-    const items = [
-      row("m1", "warning", 1, "Book transport", "Transport"),
-      row("m1", "danger", 20, "Pull the bed", "Bed coordinator"),
-      row("m1", "danger", 5, "Answer the request", "Ward"),
-      row("m2", "danger", 1, "Other person", "Ward"),
-    ];
-    expect(nextStepLine(items, "m1", "Collection")).toBe("Next step: Answer the request · Waiting on: Ward");
+describe("item 51: the person's one next-step line follows the Movements rule (D-675)", () => {
+  it("names the ward while a ward owes an answer", () => {
+    expect(nextStepLine(asked, NOW_ANCHOR, undefined, "Bed agreed")).toBe(
+      "Next step: Ward answer · Waiting on: Receiving ward",
+    );
   });
-  it("falls back to the journey's step and names no one when no row exists", () => {
-    expect(nextStepLine([], "m1", "Collection")).toBe("Next step: Collection · Waiting on: no one named");
-    expect(nextStepLine([], "m1", undefined)).toBeNull();
+  it("says how many wards wait-listed them, and to ask more (D-677)", () => {
+    expect(nextStepLine(listed, NOW_ANCHOR, undefined, "Bed agreed")).toBe(
+      "Next step: Ask more wards · Wait-listed by 3 wards · Waiting on: Coordinator",
+    );
+  });
+  it("reads the sender's summary when the wards asked are left out of its copy", () => {
+    const masked = { ...asked, referredUnitIds: [] } as Movement;
+    expect(nextStepLine(masked, NOW_ANCHOR, sender({}), "Bed agreed")).toContain("Waiting on: Receiving ward");
+    expect(nextStepLine(masked, NOW_ANCHOR, sender({ nextStep: "refer" }), "Bed agreed")).toBe(
+      "Next step: Ask more wards · Waiting on: Coordinator",
+    );
+  });
+  it("names no one when this desk's copy cannot say", () => {
+    const masked = { ...asked, referredUnitIds: [] } as Movement;
+    expect(nextStepLine(masked, NOW_ANCHOR, null, "Bed agreed")).toBe(
+      "Next step: Bed agreed · Waiting on: no one named",
+    );
+    expect(nextStepLine(masked, NOW_ANCHOR, null, undefined)).toBeNull();
   });
 });

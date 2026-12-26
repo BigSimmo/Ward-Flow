@@ -625,14 +625,15 @@ function statusFor(
       key: "bed",
       icon: BedSingle,
       label: `${movement.security} ${movement.cohort.toLowerCase()} bed`,
-      owner: "Bed coordinator",
+      // D-675: the Movements rule. While a ward owes an answer, it is the ward's step.
+      owner: pending > 0 ? "Receiving ward" : "Bed coordinator",
       tone: pending === 0 && waitlisted === 0 ? "danger" : "warning",
       value: noneAsked
         ? "No ward asked"
         : pending > 0
           ? `${pending} awaiting answer`
           : waitlisted > 0
-            ? `${waitlisted} waitlisted`
+            ? `Wait-listed by ${waitlisted} ${waitlisted === 1 ? "ward" : "wards"}`
             : "None found",
       sub: noneAsked
         ? "Ask wards that fit"

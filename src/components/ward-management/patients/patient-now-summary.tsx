@@ -282,7 +282,7 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
       : `over T${urgencyTier} target (${targetHours})`;
   const clear = movementTop ? etaAndNext(mode, statusContext) : undefined;
   // Item 51 (mock-up): one "Next step · Waiting on" line replaces the figure's next-step wording.
-  const nextLine = usePersonNextLine(movementTop?.id, clear ? sentenceCase(clear.next) : undefined);
+  const nextLine = usePersonNextLine(movementTop, now, clear ? sentenceCase(clear.next) : undefined);
   const movementFigures =
     movementTop && clear ? (
       <span data-testid={isPhone ? "ward-patient-phone-figures" : undefined} className={styles.ptFigures}>

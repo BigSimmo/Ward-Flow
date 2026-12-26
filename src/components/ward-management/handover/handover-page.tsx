@@ -372,6 +372,7 @@ export function HandoverPage() {
               referrals,
               admissions,
               sender?.kind === "sender" ? sender : partialHost.senderRequired ? null : undefined,
+              now,
             ),
             actNow: actNowMovementIds.has(movement.id),
             noEligibleWard: noEligibleMovementIds.has(movement.id),
@@ -387,6 +388,7 @@ export function HandoverPage() {
       partialHost.senderRequired,
       actNowMovementIds,
       noEligibleMovementIds,
+      now,
     ],
   );
   const rows = useMemo(

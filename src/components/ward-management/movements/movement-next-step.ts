@@ -1,8 +1,12 @@
 import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { transportLeg, transportNeedState } from "@/components/ward-management/ward-derivations";
+import { bedHoldLapsed } from "@/components/ward-management/ward-bed-hold";
+import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Movement } from "@/components/ward-management/ward-model";
+import { divertedAwaitingRelease } from "@/components/ward-management/ward-stage-copy";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
-import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
+import type { SenderMovementPartialView } from "@/components/ward-management/ward-partial-view-contract";
+import { refusalDeclines, wardsOwingAnswer } from "@/components/ward-management/ward-waitlist";
 
 /**
  * Movements overhaul (9 Oct 2026, option A): the one next step for an open movement and who owns
@@ -17,14 +21,24 @@ import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
  */
 export type MovementNextStep = {
   label: string;
+  /** The button's words, when `label` says how things stand rather than what to do (D-677). */
+  action?: string;
   owner: string;
   kind: "refer" | "escalate" | "pull" | "wait";
 };
 
 const COORDINATOR_OWNER = "Coordinator";
+const WARD_ANSWER: MovementNextStep = { label: "Ward answer", owner: "Receiving ward", kind: "wait" };
 
-export function movementNextStep(movement: Movement): MovementNextStep | null {
+/**
+ * `now` lets the rule see a pull that has run out; every screen that names the owner passes it. D-675:
+ * a pull run out and a diverted journey are the bed coordinator's, as in the alert owners Josh approved.
+ */
+export function movementNextStep(movement: Movement, now?: Instant): MovementNextStep | null {
   if (movement.closure !== undefined) return null;
+  if (divertedAwaitingRelease(movement)) return { label: "Review the bed", owner: COORDINATOR_OWNER, kind: "pull" };
+  if (movement.stage === "pulled" && now !== undefined && bedHoldLapsed(movement.pullExpiresAt, now))
+    return { label: "Move or release", owner: COORDINATOR_OWNER, kind: "pull" };
   switch (movement.stage) {
     case "placement_requested":
       return { label: "Ask wards", owner: COORDINATOR_OWNER, kind: "refer" };
@@ -32,18 +46,25 @@ export function movementNextStep(movement: Movement): MovementNextStep | null {
       if (movement.escalation !== undefined) {
         return { label: "Escalated", owner: escalationContactLabel(movement.escalation.contact), kind: "wait" };
       }
-      // A live request means a ward still owes an answer, whatever earlier wards said. With none
-      // left, every ward asked has declined (or the request was withdrawn): the coordinator escalates.
-      if (movement.referredUnitIds.length > 0) {
-        return { label: "Ward answer", owner: "Receiving ward", kind: "wait" };
-      }
+      // A live request means a ward still owes an answer, whatever earlier wards said, unless every
+      // ward still asked has answered with its wait list (D-677): then asking more is the next step.
+      // With no request left, every ward asked has declined (or the request was withdrawn): escalate.
+      if (wardsOwingAnswer(movement).length > 0) return WARD_ANSWER;
+      const waitlisted = movement.referredUnitIds.length;
+      if (waitlisted > 0)
+        return {
+          label: `Wait-listed by ${waitlisted} ${waitlisted === 1 ? "ward" : "wards"}`,
+          action: "Ask more wards",
+          owner: COORDINATOR_OWNER,
+          kind: "refer",
+        };
       return refusalDeclines(movement).length > 0
         ? { label: "Escalate", owner: COORDINATOR_OWNER, kind: "escalate" }
         : { label: "Ask wards", owner: COORDINATOR_OWNER, kind: "refer" };
     }
     case "accepted_awaiting_bed":
       return movement.acceptedUnitId === undefined
-        ? { label: "Ward answer", owner: "Receiving ward", kind: "wait" }
+        ? WARD_ANSWER
         : { label: "Pull the bed", owner: COORDINATOR_OWNER, kind: "pull" };
     case "pulled":
       // WF-J04 (Josh, 8 Nov 2026): with no transport needed the ward records arrival straight from pulled.
@@ -68,6 +89,46 @@ export function movementNextStep(movement: Movement): MovementNextStep | null {
     case "arrived":
       return null;
   }
+}
+
+/**
+ * The same step for a desk whose copy may leave out the wards asked (D-675). `summary` is that desk's
+ * sender summary: `undefined` when the copy is whole, `null` when the summary is needed but missing.
+ * Null when this desk cannot tell, so no screen names someone from a gap in its own copy.
+ */
+export function deskNextStep(
+  movement: Movement,
+  summary: SenderMovementPartialView | null | undefined,
+  now?: Instant,
+): MovementNextStep | null {
+  const step = movementNextStep(movement, now);
+  if (summary === undefined || step === null || movement.acceptedUnitId !== undefined) return step;
+  // Only the steps read from who was asked can be wrong in a cut-down copy; the later ones are not.
+  const escalated = step.label === "Escalated";
+  if (step.kind === "wait" && step !== WARD_ANSWER && !escalated) return step;
+  if (summary === null) return wardsOwingAnswer(movement).length > 0 ? step : null;
+  switch (summary.nextStep) {
+    case "refer":
+      return {
+        label: summary.destinationStatus === "awaiting_answer" ? "Ask more wards" : "Ask wards",
+        owner: COORDINATOR_OWNER,
+        kind: "refer",
+      };
+    case "escalate":
+      return { label: "Escalate", owner: COORDINATOR_OWNER, kind: "escalate" };
+    case "pull":
+      return { label: "Pull the bed", owner: COORDINATOR_OWNER, kind: "pull" };
+    case "wait":
+      if (summary.progress !== "escalated") return WARD_ANSWER;
+      return escalated ? step : null;
+    case "none":
+      return null;
+  }
+}
+
+/** What a step's button says. */
+export function nextStepAction(step: MovementNextStep): string {
+  return step.action ?? step.label;
 }
 
 /** True when the next step is the coordinator's own, so it belongs in "Next in my queue". */

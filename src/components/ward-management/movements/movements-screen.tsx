@@ -854,7 +854,7 @@ export function MovementsScreen() {
     worklistMovements.filter(
       (movement) =>
         movementPresentation(movement, sender.movementFor(movement)).kind === "record" &&
-        isCoordinatorStep(movementNextStep(movement)),
+        isCoordinatorStep(movementNextStep(movement, now)),
     ),
     now,
     thresholds,

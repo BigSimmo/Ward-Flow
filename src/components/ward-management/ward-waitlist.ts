@@ -17,6 +17,11 @@ export function awaitingWardAnswer(movement: Movement, unitId: string): boolean 
   return movement.referredUnitIds.includes(unitId) && !waitlistStands(movement, unitId);
 }
 
+/** The wards asked that still owe an answer: a live request with no standing wait-list answer (D-677). */
+export function wardsOwingAnswer(movement: Movement): string[] {
+  return movement.referredUnitIds.filter((unitId) => awaitingWardAnswer(movement, unitId));
+}
+
 /**
  * This ward's waitlist answer still stands. The reducer keeps the marker after the request ends, so
  * a withdrawal or an ordinary decline newer than the last waitlist answer means the marker is left

@@ -9,7 +9,12 @@ import type { WardChromeRole } from "../ward-chrome-role";
  * file never computes a legal time limit.
  */
 import { durMinutes } from "@/components/wf";
-import { deliveredAwaitingWard, movementStatusLabel, stageCopy } from "@/components/ward-management/ward-stage-copy";
+import {
+  deliveredAwaitingWard,
+  divertedAwaitingRelease,
+  movementStatusLabel,
+  stageCopy,
+} from "@/components/ward-management/ward-stage-copy";
 import { bedHold, bedHoldLapsed } from "@/components/ward-management/ward-bed-hold";
 import { pulledBedText } from "@/components/ward-management/ward-pulled-bed-text";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
@@ -50,13 +55,13 @@ import { hasCurrentLegalMismatch, LEGAL_MISMATCH_WARNING } from "@/components/wa
 import type { SenderMovementPartialView } from "@/components/ward-management/ward-partial-view-contract";
 import { SHIFT_PATTERN } from "@/components/ward-management/ward-operational-defaults";
 import {
-  coordinatorOwnsAcceptedAwaitingBed,
   ED_ARRIVAL_NOT_RECORDED,
   edWaitPast,
   edWaitStart,
   inEdWaitText,
 } from "@/components/ward-management/ward-shared-figures";
-import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
+import { deskNextStep } from "@/components/ward-management/movements/movement-next-step";
+import { awaitingWardAnswer, refusalDeclines } from "@/components/ward-management/ward-waitlist";
 import { requestMadeAt } from "@/components/ward-management/ward-ed-arrival-time";
 
 /* ------------------------------------------------------------------ shifts */
@@ -253,7 +258,8 @@ export type HandoverRow = {
   /** The referring clinician's high-acuity nursing mark, carried on the movement. */
   highAcuity?: boolean;
   to?: { unitId: string; name: string };
-  asked: { unitId: string; name: string }[];
+  /** Wards asked and not declined. `waitlisted`: it answered with its wait list, so it owes nothing. */
+  asked: { unitId: string; name: string; waitlisted?: true }[];
   declines: { unitId: string; name: string; reason: string; at: Instant }[];
   pullExpiresAt?: Instant;
   transport?: { provider: string; escort: boolean; escortType?: EscortType; leg?: string };
@@ -304,6 +310,7 @@ export function toHandoverRow(
   referrals: Referral[],
   admissions: readonly Admission[] = [],
   sender?: SenderMovementPartialView | null,
+  now?: Instant,
 ): HandoverRow {
   const identity = resolveSubjectPatient(movement, { patients, referrals });
   const community = movement.originEdId === undefined ? communityOriginLabel(movement.originCommunity) : undefined;
@@ -316,8 +323,10 @@ export function toHandoverRow(
         : edNames(movement.originEdId!);
   const accepted = movement.acceptedUnitId;
   const leg = transportLeg(movement.transport);
-  // P032: an accepted patient still waiting for the bed is the coordinator's, as on Waiting.
-  const recordedOwner = coordinatorOwnsAcceptedAwaitingBed(movement) ? HANDOVER_ME : movement.owner;
+  // D-675 (and P032 before it): who acts next is the Movements rule. The owner typed on the record
+  // stands in only for a stopped journey, or when this desk's copy cannot say who is next.
+  const stepOwner = deskNextStep(movement, sender, now)?.owner;
+  const recordedOwner = stepOwner === "Coordinator" ? HANDOVER_ME : stepOwner || movement.owner;
   const toUnit = accepted === undefined ? undefined : units.find((unit) => unit.id === accepted);
   return {
     movement,
@@ -354,7 +363,13 @@ export function toHandoverRow(
     highAcuity: movement.highAcuity,
     to: accepted === undefined ? undefined : { unitId: accepted, name: unitName(units, accepted) },
     asked:
-      accepted === undefined ? movement.referredUnitIds.map((id) => ({ unitId: id, name: unitName(units, id) })) : [],
+      accepted === undefined
+        ? movement.referredUnitIds.map((id) => ({
+            unitId: id,
+            name: unitName(units, id),
+            ...(awaitingWardAnswer(movement, id) ? {} : { waitlisted: true as const }),
+          }))
+        : [],
     // Fable S4 (item 33): a standing "no bed yet" answer is not a decline.
     declines: refusalDeclines(movement).map((decline) => ({
       unitId: decline.unitId,
@@ -501,6 +516,15 @@ export function obsShort(row: HandoverRow): string {
   return obsLong(row);
 }
 
+/** The wards asked that still owe an answer (D-677). */
+function wardsStillOwing(row: HandoverRow): HandoverRow["asked"] {
+  return row.asked.filter((ward) => ward.waitlisted !== true);
+}
+
+function waitlistedText(row: HandoverRow): string {
+  return `Wait-listed by ${row.asked.length === 1 ? row.asked[0]!.name : `${row.asked.length} wards`}`;
+}
+
 export function destinationText(row: HandoverRow): string {
   if (row.to) return row.to.name;
   if (row.destinationStatus === "accepted" || row.stage === "accepted_awaiting_bed")
@@ -509,8 +533,10 @@ export function destinationText(row: HandoverRow): string {
   if (row.destinationStatus === "unavailable") return "Destination status not available";
   if (row.destinationStatus === "withdrawn") return "Destination request withdrawn";
   if (row.destinationStatus === "none_found") return "No destination found";
-  if (row.asked.length === 1) return `${row.asked[0]!.name} reviewing`;
-  if (row.asked.length > 1) return `${row.asked.length} wards reviewing`;
+  const owing = wardsStillOwing(row);
+  if (owing.length === 1) return `${owing[0]!.name} reviewing`;
+  if (owing.length > 1) return `${owing.length} wards reviewing`;
+  if (row.asked.length) return waitlistedText(row);
   if (row.declines.length) return `${row.declines.length} declined, none asked`;
   return "No ward yet";
 }
@@ -625,6 +651,8 @@ export function nextStep(
         : hold
           ? `Move by ${holdClock(hold.expiresAt, now, face)}, ${hold.short}`
           : "Move to the pulled bed";
+  } else if (divertedAwaitingRelease(row.movement)) {
+    text = `Transport diverted. Review the bed at ${row.to?.name ?? "the ward"}`;
   } else if (row.stage === "moving") {
     text =
       row.transport?.leg === "Collected"
@@ -643,10 +671,13 @@ export function nextStep(
   } else if (row.destinationStatus === "awaiting_answer" || row.destinationStatus === "unavailable") {
     text = "Await destination status";
   } else if (row.asked.length) {
+    const owing = wardsStillOwing(row);
     text =
-      row.asked.length === 1
-        ? `Chase ${row.asked[0]!.name} for a decision`
-        : `Chase ${row.asked.length} wards for a decision`;
+      owing.length === 0
+        ? `${waitlistedText(row)}. Ask more wards`
+        : owing.length === 1
+          ? `Chase ${owing[0]!.name} for a decision`
+          : `Chase ${owing.length} wards for a decision`;
   } else if (row.declines.length) {
     text = `Ask another ward, ${row.declines.length} declined${row.escalated ? ", escalated" : ""}`;
   } else if (row.noEligibleWard) {

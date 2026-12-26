@@ -88,7 +88,7 @@ function wardSenderMovementDeadline(
   return record === null ? evidence : Math.min(record, evidence);
 }
 
-function senderMovement(movement: Movement, visibleUntil: number | null): SenderMovementPartialView {
+function senderMovement(movement: Movement, visibleUntil: number | null, now: number): SenderMovementPartialView {
   const destinationStatus: SenderMovementPartialView["destinationStatus"] =
     movement.acceptedUnitId !== undefined
       ? "accepted"
@@ -105,7 +105,7 @@ function senderMovement(movement: Movement, visibleUntil: number | null): Sender
     kind: "sender",
     visibleUntil,
     destinationStatus,
-    nextStep: movementNextStep(movement)?.kind ?? "none",
+    nextStep: movementNextStep(movement, now)?.kind ?? "none",
     progress:
       movement.closure === undefined &&
       movement.stage === "destination_review" &&
@@ -200,7 +200,7 @@ export function projectWardPartialView(
           ? wardSenderMovementDeadline(full, own, access, options, wardReferrals)
           : undefined;
       return until === null || (until !== undefined && options.now <= until)
-        ? senderMovement(full, until)
+        ? senderMovement(full, until, options.now)
         : { id: movement.id, kind: "restricted", restriction: "receiving" };
     }),
   };
