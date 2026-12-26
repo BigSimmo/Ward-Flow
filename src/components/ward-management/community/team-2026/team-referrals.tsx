@@ -364,7 +364,6 @@ export function ReferralPage({ index, go, back }: { index: number; go: (index: n
   const [doc, setDoc] = useState<{ name: string; meta: string; who: string } | null>(null);
   const { accepted, accept, undo, say } = useAnswer(r.n, r.id);
   const passN = r.checks.filter((c) => c[0] === "pass").length;
-  const firstName = r.n.split(", ")[1] ?? r.n;
   const referrer = (r.contacts[0]?.[1] ?? "").replace(/^(\w+), (Dr )?(\w+)$/, "$2$3 $1");
   const people = [...x.people.slice(0, 1), ...r.contacts.slice(1), r.contacts[0]!, ...x.people.slice(1)];
   useEffect(() => {
@@ -681,7 +680,7 @@ export function ReferralPage({ index, go, back }: { index: number; go: (index: n
                     </div>
                   </div>
                   <p className={`${t.small} ${t.after}`}>
-                    Accepting tells {referrer} and adds {firstName} to the caseload.
+                    Sample referral. Accepting does not tell {referrer}.
                   </p>
                 </>
               )}

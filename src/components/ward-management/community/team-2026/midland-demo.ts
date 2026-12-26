@@ -671,7 +671,6 @@ export const REFERRALS = [
     ],
     timeline: [
       ["Mon 2 Nov 09:10", "Triaged urgent", "Vance, Kara"],
-      ["Sun 1 Nov 08:55", "Receipt sent to ED", "Automatic"],
       ["Sun 1 Nov 08:40", "Referral received", "Dr S. Ito, RPH ED"],
     ],
     firstContact: "Within 72 hours",

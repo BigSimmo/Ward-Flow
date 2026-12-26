@@ -683,7 +683,7 @@ function ReferralSheet({
               <ChevronDown size={16} aria-hidden="true" />
             </span>
           </label>
-          <p className={p.small}>{r.fromD} is told when you accept.</p>
+          <p className={p.small}>Sample referral. Accepting does not tell {r.fromD}.</p>
         </div>
       ) : null}
     </PhoneSheet>
