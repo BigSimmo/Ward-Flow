@@ -74,8 +74,8 @@ export interface WardDecisionsCockpitProps {
 
 type WindowId = "staffing" | "intake" | "departures" | "leave";
 type Group = "act" | "wait" | "ready" | "done";
-/** "unsign" is a sign-off taken back with Undo (M37). */
-type ActionKind = "sign" | "clear" | "accept" | "unsign";
+/** "unsign" is a sign-off and "unclear" a cleared hold-up taken back with Undo (M37; FE-68, D-707). */
+type ActionKind = "sign" | "clear" | "accept" | "unsign" | "unclear";
 
 interface DecisionItem {
   id: string;
@@ -239,7 +239,7 @@ function Queue({
   const [sent, setSent] = useState<SentAction | null>(null);
   // The command's own answer for each row of the latest action, when the screen has one.
   const [answers, setAnswers] = useState<{ seq: number; id: string; recorded: boolean }[]>([]);
-  // M37 (D-129): each signed-off row's Undo, offered for the whole 5-minute Undo window (D-192 (3)).
+  // M37 (D-129): each signed-off or cleared row's Undo, offered for the whole 5-minute Undo window (D-192 (3)).
   const [undos, setUndos] = useState<{ seq: number; id: string; run: (report: DecisionReport) => void }[]>([]);
   const [undoSeq, setUndoSeq] = useState(0);
   const seqRef = useRef(0);
@@ -256,6 +256,7 @@ function Queue({
     if (kind === "sign") return !departures.some((row) => row.id === id && row.onConfirm && row.badge !== "Done");
     if (kind === "clear") return !departures.some((row) => row.id === id && row.badge === "Blocked");
     if (kind === "unsign") return departures.some((row) => row.id === id && row.onConfirm && row.badge === "Ready");
+    if (kind === "unclear") return departures.some((row) => row.id === id && row.badge === "Blocked");
     return !intakes.some((row) => row.id === id);
   }
 
@@ -267,8 +268,8 @@ function Queue({
     setSent({ seq, kind, ids: rows.map((row) => row.id), titles });
     setAnswers([]);
     setUndos([]);
-    setUndoSeq(kind === "sign" ? seq : 0);
-    if (kind === "unsign") return seq;
+    setUndoSeq(kind === "sign" || kind === "clear" ? seq : 0);
+    if (kind === "unsign" || kind === "unclear") return seq;
     setHistory((current) => [
       ...current.filter((entry) => !rows.some((row) => row.id === entry.id && entry.kind === kind)),
       ...rows.map((row) => ({ id: row.id, kind, title: splitTitle(row.title).name })),
@@ -543,9 +544,9 @@ function Queue({
 
   // The notice belongs to the window the action was taken in, so another window never shows it.
   const sentWindow: WindowId | null = sent ? (sent.kind === "accept" ? "intake" : "departures") : null;
-  // M37: Undo is offered only for the sign-offs this action recorded, inside the Undo window.
+  // M37: Undo is offered only for the sign-offs, or the cleared hold-up, this action recorded, inside the Undo window.
   const undoable =
-    sent?.kind === "sign" && sent.seq === undoSeq
+    (sent?.kind === "sign" || sent?.kind === "clear") && sent.seq === undoSeq
       ? undos.filter((entry) => entry.seq === sent.seq && settled(sent, entry.id))
       : [];
   let outcome: { tone: WfTone; text: string } | null = null;
@@ -589,6 +590,11 @@ function Queue({
                 tone: "closed",
                 text: `Sign off undone for ${nameList(done.map(nameOf))}. Not undone, nothing changed for ${nameList(notDone.map(nameOf))}.`,
               };
+    } else if (sent.kind === "unclear") {
+      outcome =
+        done.length === n
+          ? { tone: "success", text: `Hold restored for ${first}` }
+          : { tone: "closed", text: `Undo not recorded for ${first}. Nothing was changed.` };
     } else if (sent.kind === "clear") {
       outcome =
         done.length === n
@@ -605,7 +611,7 @@ function Queue({
   const clearingSeq = outcome?.tone === "success" ? sent?.seq : undefined;
   // Keyed to `undos` (cleared only by `begin`), not to the Undo window, so the window closing
   // does not restart this timer and keep the notice past the Undo window.
-  const offeredUndo = sent?.kind === "sign" && undos.some((entry) => entry.seq === sent.seq);
+  const offeredUndo = sent !== null && undos.some((entry) => entry.seq === sent.seq);
   useEffect(() => {
     if (clearingSeq === undefined) return;
     const timer = window.setTimeout(
@@ -643,10 +649,10 @@ function Queue({
         <button
           type="button"
           className={cx(buttonClass({ variant: "ghost", size: "sm" }), styles.pill)}
-          aria-label={`Undo sign off for ${nameList(undoable.map((entry) => sent.titles.get(entry.id) ?? ""))}`}
+          aria-label={`Undo ${sent.kind === "clear" ? "clear" : "sign off"} for ${nameList(undoable.map((entry) => sent.titles.get(entry.id) ?? ""))}`}
           onClick={() => {
             send(
-              "unsign",
+              sent.kind === "clear" ? "unclear" : "unsign",
               undoable.map((entry) => ({ id: entry.id, title: sent.titles.get(entry.id) ?? "", run: entry.run })),
             );
           }}

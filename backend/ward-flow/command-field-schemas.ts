@@ -153,6 +153,7 @@ export const commandFieldSchemas = {
     releaseId: text,
     actingUnitId: text,
     reason: text.optional(),
+    endsDelay: z.literal(true).optional(),
   }),
   CLEAR_EXPECT_FLAG: z.looseObject({ movementId: text }),
   CLEAR_MOVEMENT_BLOCKER: z.looseObject({ movementId: text }),

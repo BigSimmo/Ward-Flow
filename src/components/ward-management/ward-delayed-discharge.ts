@@ -68,6 +68,42 @@ export function clinicallyReadyOf(
   return line;
 }
 
+/**
+ * FE-68 (D-707): the stay with its clinically ready delay ended now. The reason, its owner and its
+ * chase-by day go, and the days already lost stay on record under the reason they were lost to.
+ */
+export function withDelayEnded(admission: Admission, now: Instant): Admission {
+  const ready = clinicallyReadyOf(admission, now);
+  if (!ready) return admission;
+  return {
+    ...admission,
+    clinicallyReadySince: null,
+    delayedDischargeReason: null,
+    delayedDischargeOwner: null,
+    delayedDischargeChaseBy: null,
+    endedDischargeDelays: [
+      ...(admission.endedDischargeDelays ?? []),
+      { since: ready.since, endedAt: now, reason: ready.reason },
+    ],
+  };
+}
+
+type Span = readonly [from: Instant, to: Instant];
+
+/** The parts of `span` that no earlier span covers, so a day is never counted under two reasons. */
+function uncovered(span: Span, covered: readonly Span[]): Span[] {
+  return covered.reduce<Span[]>(
+    (parts, [from, to]) =>
+      parts
+        .flatMap(([start, end]): Span[] => [
+          [start, Math.min(end, from)],
+          [Math.max(start, to), end],
+        ])
+        .filter(([start, end]) => end > start),
+    [span],
+  );
+}
+
 /** "Social work · chase by 6 Dec", "Chase by 6 Dec has passed", or null when neither is recorded. */
 export function delayChaseText(line: ClinicallyReadyLine, dayZero: Date | null): string | null {
   const owner = line.owner ? DELAY_OWNER_LABELS[line.owner] : null;
@@ -119,7 +155,9 @@ function table(
  *
  * A stay's delay runs from its ready-since day (or its arrival, if later) to when it left, or to
  * `to` while it is still on the ward. The whole delay is counted under the reason recorded now:
- * earlier reasons are not kept. A stay with no ready-since date, or one cleared, counts nothing.
+ * a reason changed since is not kept. A delay ended by clearing its hold-up (FE-68, D-707) counts
+ * under its own reason up to the moment it was cleared, and nothing after. A stay with no
+ * ready-since date, or one taken off as not clinically ready, counts nothing.
  * `to` should not be later than now, so time not yet lived is never counted.
  */
 export function delayedBedDaysByReason(
@@ -137,14 +175,34 @@ export function delayedBedDaysByReason(
     const unitMinutes = minutes.get(admission.unitId);
     const unitStays = stays.get(admission.unitId);
     const ready = clinicallyReadyOf(admission, period.to);
-    if (!unitMinutes || !unitStays || !ready || admission.arrivedAt === null) continue;
-    const start = Math.max(ready.since, admission.arrivedAt);
-    const end =
-      admission.state === "departed" ? (admission.leftAt ?? start) : admission.state === "occupied" ? period.to : start;
-    const overlap = Math.max(0, Math.min(end, period.to) - Math.max(start, period.from));
-    if (overlap <= 0) continue;
-    unitMinutes.set(ready.reason, (unitMinutes.get(ready.reason) ?? 0) + overlap);
-    unitStays.set(ready.reason, (unitStays.get(ready.reason) ?? 0) + 1);
+    const arrivedAt = admission.arrivedAt;
+    if (!unitMinutes || !unitStays || arrivedAt === null) continue;
+    const delays = (admission.endedDischargeDelays ?? []).map(({ since, endedAt, reason }) => ({
+      reason,
+      span: [Math.max(since, arrivedAt), endedAt] as Span,
+    }));
+    if (ready) {
+      const start = Math.max(ready.since, arrivedAt);
+      const end =
+        admission.state === "departed"
+          ? (admission.leftAt ?? start)
+          : admission.state === "occupied"
+            ? period.to
+            : start;
+      delays.push({ reason: ready.reason, span: [start, end] });
+    }
+    const counted = new Set<DelayedDischargeReason>();
+    delays.forEach(({ reason, span }, index) => {
+      const earlier = delays.slice(0, index).map((delay) => delay.span);
+      const overlap = uncovered(span, earlier).reduce(
+        (sum, [from, to]) => sum + Math.max(0, Math.min(to, period.to) - Math.max(from, period.from)),
+        0,
+      );
+      if (overlap <= 0) return;
+      unitMinutes.set(reason, (unitMinutes.get(reason) ?? 0) + overlap);
+      if (!counted.has(reason)) unitStays.set(reason, (unitStays.get(reason) ?? 0) + 1);
+      counted.add(reason);
+    });
   }
   const networkMinutes = new Map<DelayedDischargeReason, number>();
   const networkStays = new Map<DelayedDischargeReason, number>();

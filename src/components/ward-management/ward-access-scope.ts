@@ -713,6 +713,7 @@ function countsOnlyAdmission(admission: Admission): Admission {
       "delayedDischargeReason",
       "delayedDischargeOwner",
       "delayedDischargeChaseBy",
+      "endedDischargeDelays",
       "stepDownCandidate",
       // Redacted to counts and tick times below, after grant expansion (#403).
       "dischargeCriteria",

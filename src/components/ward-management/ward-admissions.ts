@@ -888,6 +888,16 @@ export type Admission = {
   delayedDischargeOwner?: DelayOwner | null;
   /** D-333 item 2: the Perth midnight of the day to chase it by. Absent when not set. */
   delayedDischargeChaseBy?: Instant | null;
+  /**
+   * FE-68 (D-707): each clinically ready delay that ended because its hold-up was cleared, oldest
+   * first, so the days already lost keep their reason in the counts. Times and a listed reason only.
+   * Absent until the first.
+   */
+  endedDischargeDelays?: Array<{
+    readonly since: Instant;
+    readonly endedAt: Instant;
+    readonly reason: DelayedDischargeReason;
+  }>;
   /** Criteria led discharge (D-60): set by the treating psychiatrist for a voluntary patient only. */
   dischargeCriteria?: DischargeCriteriaRecord | null;
   /**
@@ -929,6 +939,7 @@ const ADMISSION_FIELD_PRESENCE: Record<keyof Admission, true> = {
   delayedDischargeReason: true,
   delayedDischargeOwner: true,
   delayedDischargeChaseBy: true,
+  endedDischargeDelays: true,
   dischargeCriteria: true,
   stepDownCandidate: true,
   state: true,

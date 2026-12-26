@@ -1,7 +1,11 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { afterRowTapGuard } from "./helpers/ward-row-tap-clock";
-import { WardDecisionsCockpit, openDecisionCount } from "@/components/ward-management/ward/ward-decisions-cockpit";
+import {
+  WardDecisionsCockpit,
+  openDecisionCount,
+  type DecisionReport,
+} from "@/components/ward-management/ward/ward-decisions-cockpit";
 
 import type { Unit } from "@/components/ward-management/ward-model";
 
@@ -302,6 +306,19 @@ describe("ward decisions cockpit", () => {
     afterRowTapGuard();
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(screen.getByRole("status")).toHaveTextContent("Hold not cleared for SYNTHETIC, Two. Nothing was changed.");
+  });
+
+  it("offers Undo after a hold-up is cleared, and says when it is back (FE-68)", () => {
+    const undo = vi.fn((report: DecisionReport) => report(true));
+    const onClear = vi.fn((report?: DecisionReport) => report?.(true, undo));
+    const held = { id: "h", title: "SYNTHETIC, Held", badge: "Blocked" as const, onClear };
+    render(<WardDecisionsCockpit unit={mockUnit} departures={[held]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Hold cleared for SYNTHETIC, Held");
+    fireEvent.click(screen.getByRole("button", { name: "Undo clear for SYNTHETIC, Held" }));
+    expect(undo).toHaveBeenCalledOnce();
+    expect(screen.getByRole("status")).toHaveTextContent("Hold restored for SYNTHETIC, Held");
+    expect(screen.queryByRole("button", { name: /^Undo/ })).not.toBeInTheDocument();
   });
 
   it("confirms a sign-off only once the row reads back as signed off", () => {

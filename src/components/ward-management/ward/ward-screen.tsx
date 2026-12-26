@@ -1684,11 +1684,14 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
         raise("CLEAR_BED_RELEASE_BLOCK", {
           releaseId,
           actingUnitId: unitId,
+          endsDelay: true,
         }),
       (outcome) => {
         const failure = wardCommandFailure(outcome);
         if (failure) warnToast(failure);
-        report?.(outcome ? outcome.status === "accepted" : undefined);
+        // FE-68 (D-707): a cleared hold-up offers the same Undo as a sign-off.
+        const undo = signOffUndo(releaseId, outcome, { routeRole, unitId, raise, completeCommand, warnToast });
+        report?.(outcome ? outcome.status === "accepted" : undefined, undo);
       },
     );
   }

@@ -23,6 +23,7 @@ import {
   type DischargeDelayClearReason,
 } from "@/components/ward-management/ward-change-reasons";
 import { nextDischargeCriteria } from "@/components/ward-management/ward-discharge-criteria";
+import { withDelayEnded } from "@/components/ward-management/ward-delayed-discharge";
 import { type WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import { leaveBedNeedsOpenWarning } from "@/components/ward-management/ward-legal-clock";
 import { CLINICAL_VALUES, formatClinicalFigure } from "@/components/ward-management/ward-clinical-values";
@@ -677,7 +678,9 @@ export function reduceBedEvent(
       };
       decision.outcome = "accepted";
       decision.reasonCode = "none";
-      return withStayBlocker(replaceBedRelease(state, release.id, unblocked), release.admissionId, null);
+      const cleared = withStayBlocker(replaceBedRelease(state, release.id, unblocked), release.admissionId, null);
+      const stay = event.endsDelay === true ? findAdmission(cleared, release.admissionId) : undefined;
+      return stay ? replaceAdmission(cleared, stay.id, withDelayEnded(stay, event.now)) : cleared;
     }
 
     case "SET_BED_PREPARATION": {

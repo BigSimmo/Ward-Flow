@@ -1421,6 +1421,11 @@ export type WardFlowEvent =
       actingUnitId: string;
       /** Optional reason the discharge delay blocker was cleared, from `DISCHARGE_DELAY_CLEAR_REASONS`. */
       reason?: DischargeDelayClearReason;
+      /**
+       * FE-68 (D-707): "Clear" on Decisions and Discharges also ends the stay's clinically ready
+       * delay. Left out by the bed record's picker, which saves that reason itself in the same answer.
+       */
+      endsDelay?: true;
     }
   | {
       type: "SET_BED_PREPARATION";

@@ -150,6 +150,8 @@ export const UNDO_STEP_ACTIONS = {
     "CANCEL_PLANNED_ADMISSION",
     // M37 (D-129, 10 Nov 2026): a discharge signed off from Ward Decisions, filed against its bed release.
     "CONFIRM_BED_RELEASE",
+    // FE-68 (D-707): a hold-up cleared from Decisions or Discharges, filed the same way.
+    "CLEAR_BED_RELEASE_BLOCK",
     // Item 93 (18 Dec 2026, the D-421 pattern): a planned arrival recorded by mistake comes back,
     // filed against its booking. The usual "changed since" rule refuses it once the ward, the new
     // stay or the booking has changed (another arrival or pull on that ward, a bed move, a date).
@@ -218,7 +220,7 @@ export function undoStepSubjectId(event: object): string {
       return `bed:${fields.unitId}:${fields.bedNumber}`;
   }
   if (
-    (type === "CONFIRM_BED_RELEASE" || type === "UNDO_RELEASE_STEP") &&
+    (type === "CONFIRM_BED_RELEASE" || type === "CLEAR_BED_RELEASE_BLOCK" || type === "UNDO_RELEASE_STEP") &&
     typeof fields.releaseId === "string" &&
     fields.releaseId.length > 0
   )
