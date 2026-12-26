@@ -122,8 +122,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 409,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 411,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
@@ -194,13 +194,13 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 413,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 415,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-patient-registration-reducer.ts",
-          "line": 37,
-          "sha256": "25ea3388c2d0db7c1108322c83930db047af7b03325e6bcb23e2ce7676bf7ab4"
+          "line": 38,
+          "sha256": "22b1ec5b3c67179de6306f35ec639da0efb2ff771212a1bb48bac472f9bf54d2"
         },
         {
           "path": "src/components/ward-management/patients/add-patient.tsx",
@@ -254,7 +254,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 39,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-events.ts",
@@ -310,7 +310,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 43,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-events.ts",
@@ -421,8 +421,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 447,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 452,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
@@ -531,8 +531,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 459,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 464,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
@@ -634,8 +634,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 497,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 502,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-events.ts",
@@ -718,8 +718,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 504,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 509,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-send-events.ts",
@@ -782,8 +782,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 465,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 470,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-events.ts",
@@ -895,7 +895,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 37,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-send-events.ts",
@@ -944,8 +944,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 1819,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 1822,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         }
       ]
     }
@@ -1006,7 +1006,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 87,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-send-events.ts",
@@ -1020,8 +1020,8 @@
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
-          "line": 431,
-          "sha256": "a46045cada440d4c82e591924b325b88440fec27b59156594787f446deb94932"
+          "line": 438,
+          "sha256": "3f184ae2d34164cc514a8b50d3764e7cc7d0e8dd9076920b2d902e7876b66c86"
         },
         {
           "path": "src/components/ward-management/coordinator/shortlist-panel.tsx",
@@ -1107,7 +1107,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 88,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
@@ -1126,8 +1126,8 @@
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
-          "line": 417,
-          "sha256": "a46045cada440d4c82e591924b325b88440fec27b59156594787f446deb94932"
+          "line": 424,
+          "sha256": "3f184ae2d34164cc514a8b50d3764e7cc7d0e8dd9076920b2d902e7876b66c86"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
@@ -1199,7 +1199,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 93,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
@@ -1272,8 +1272,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 515,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 520,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-send-events.ts",
@@ -1344,8 +1344,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 512,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 517,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
@@ -1354,8 +1354,8 @@
         },
         {
           "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
-          "line": 1820,
-          "sha256": "346563feb1e393e038a09ce4e25c45692df89ea7f2368537107a7369c9258967"
+          "line": 1836,
+          "sha256": "c673f64b2335fcd7650f508cde06f31676ade9068c8950f33028a2a1ad75be79"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
@@ -1429,8 +1429,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 391,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 393,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-send-events.ts",
@@ -1449,8 +1449,8 @@
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
-          "line": 1383,
-          "sha256": "a46045cada440d4c82e591924b325b88440fec27b59156594787f446deb94932"
+          "line": 1402,
+          "sha256": "3f184ae2d34164cc514a8b50d3764e7cc7d0e8dd9076920b2d902e7876b66c86"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-send-events.ts",
@@ -1530,7 +1530,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 200,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-send-events.ts",
@@ -1612,7 +1612,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 86,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-events.ts",
@@ -1681,7 +1681,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 83,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-events.ts",
@@ -1745,7 +1745,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 109,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-events.ts",
@@ -1818,8 +1818,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 511,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 516,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-placement-events.ts",
@@ -1828,13 +1828,13 @@
         },
         {
           "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
-          "line": 1928,
-          "sha256": "346563feb1e393e038a09ce4e25c45692df89ea7f2368537107a7369c9258967"
+          "line": 1944,
+          "sha256": "c673f64b2335fcd7650f508cde06f31676ade9068c8950f33028a2a1ad75be79"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
-          "line": 1328,
-          "sha256": "a46045cada440d4c82e591924b325b88440fec27b59156594787f446deb94932"
+          "line": 1347,
+          "sha256": "3f184ae2d34164cc514a8b50d3764e7cc7d0e8dd9076920b2d902e7876b66c86"
         },
         {
           "path": "src/components/ward-management/ward-flow-placement-events.ts",
@@ -1929,7 +1929,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 92,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-placement-events.ts",
@@ -1948,8 +1948,8 @@
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
-          "line": 430,
-          "sha256": "a46045cada440d4c82e591924b325b88440fec27b59156594787f446deb94932"
+          "line": 437,
+          "sha256": "3f184ae2d34164cc514a8b50d3764e7cc7d0e8dd9076920b2d902e7876b66c86"
         },
         {
           "path": "src/components/ward-management/ward-flow-placement-events.ts",
@@ -2039,7 +2039,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 119,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-placement-events.ts",
@@ -2058,8 +2058,8 @@
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
-          "line": 1258,
-          "sha256": "a46045cada440d4c82e591924b325b88440fec27b59156594787f446deb94932"
+          "line": 1277,
+          "sha256": "3f184ae2d34164cc514a8b50d3764e7cc7d0e8dd9076920b2d902e7876b66c86"
         },
         {
           "path": "src/components/ward-management/ward-flow-placement-events.ts",
@@ -2141,7 +2141,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 195,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-placement-events.ts",
@@ -2150,8 +2150,8 @@
         },
         {
           "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
-          "line": 1184,
-          "sha256": "346563feb1e393e038a09ce4e25c45692df89ea7f2368537107a7369c9258967"
+          "line": 1199,
+          "sha256": "c673f64b2335fcd7650f508cde06f31676ade9068c8950f33028a2a1ad75be79"
         },
         {
           "path": "src/components/ward-management/ward/ward-arrivals-corridor.tsx",
@@ -2225,7 +2225,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 54,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-events.ts",
@@ -2282,7 +2282,7 @@
         "message": "cannot book transport at the movement's current stage (${stageCopy[movement.stage].label})",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 874
+          "line": 891
         }
       },
       {
@@ -2290,7 +2290,7 @@
         "message": "transport for movement ${movement.id} is already booked",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 880
+          "line": 897
         }
       },
       {
@@ -2298,7 +2298,7 @@
         "message": "BOOK_TRANSPORT escortRequired must be answered, and it has no default",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 889
+          "line": 906
         }
       },
       {
@@ -2306,7 +2306,7 @@
         "message": "BOOK_TRANSPORT estimatedAt must be a real time when it is given",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 922
+          "line": 939
         }
       },
       {
@@ -2314,7 +2314,7 @@
         "message": "BOOK_TRANSPORT raised as ward must state its actingUnitId, and it has no default",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 927
+          "line": 944
         }
       },
       {
@@ -2322,7 +2322,7 @@
         "message": "BOOK_TRANSPORT raised as community must state its actingPlaceId, and it has no default",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 965
+          "line": 982
         }
       },
       {
@@ -2330,7 +2330,7 @@
         "message": "The pull time limit has passed. Tick that you have checked the bed is still held, then record the booking.",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 1011
+          "line": 1028
         }
       }
     ],
@@ -2344,52 +2344,52 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 157,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
           "line": 132,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 862,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 879,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 883,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 900,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 889,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 906,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 903,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 920,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 914,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 931,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 922,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 939,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 927,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 944,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 965,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 982,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/officer/officer-needs-transport.tsx",
@@ -2408,18 +2408,18 @@
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
-          "line": 186,
-          "sha256": "a46045cada440d4c82e591924b325b88440fec27b59156594787f446deb94932"
+          "line": 187,
+          "sha256": "3f184ae2d34164cc514a8b50d3764e7cc7d0e8dd9076920b2d902e7876b66c86"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
-          "line": 191,
-          "sha256": "a46045cada440d4c82e591924b325b88440fec27b59156594787f446deb94932"
+          "line": 192,
+          "sha256": "3f184ae2d34164cc514a8b50d3764e7cc7d0e8dd9076920b2d902e7876b66c86"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
-          "line": 1050,
-          "sha256": "a46045cada440d4c82e591924b325b88440fec27b59156594787f446deb94932"
+          "line": 1057,
+          "sha256": "3f184ae2d34164cc514a8b50d3764e7cc7d0e8dd9076920b2d902e7876b66c86"
         },
         {
           "path": "src/components/ward-management/patients/patient-now-screen.tsx",
@@ -2438,8 +2438,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 1978,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 1981,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         },
         {
           "path": "src/components/ward-management/ward-bed-hold.ts",
@@ -2493,27 +2493,27 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 96,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
           "line": 103,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
-          "line": 223,
-          "sha256": "a46045cada440d4c82e591924b325b88440fec27b59156594787f446deb94932"
+          "line": 224,
+          "sha256": "3f184ae2d34164cc514a8b50d3764e7cc7d0e8dd9076920b2d902e7876b66c86"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
           "line": 117,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
           "line": 127,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         }
       ]
     }
@@ -2526,7 +2526,7 @@
     "nodes": ["enroute", "dNoLongerSuits"],
     "roles": ["officer", "coordinator"],
     "does": "Records that the transport provider has accepted the collection job.",
-    "needs": "An open handover-ready movement, a booked job with no existing acceptance and current medical, gender and legal checks. A revoked/community-order examination while a bed is held must be resolved.",
+    "needs": "An open handover-ready movement, a booked job with no existing acceptance and current medical, gender and legal checks. A revoked/community-order examination while a bed is held must be resolved. An optional typed time (happenedAt) is accepted only inside a recorded outage and in step order (Card 18, R2-50-01).",
     "changes": "Stamps the acceptance.",
     "reasons": [],
     "refuses": [
@@ -2557,32 +2557,32 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 97,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
           "line": 161,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/officer/officer-screen.tsx",
-          "line": 525,
-          "sha256": "2ea3b221d18a6c90f8d6109039b06fe91d66c50b72c9e967e1b93b9fff1e3080"
+          "line": 530,
+          "sha256": "7002812376385a1ddc217f689ad0783298f2275d94425f732ef549c280fb256d"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
-          "line": 1049,
-          "sha256": "a46045cada440d4c82e591924b325b88440fec27b59156594787f446deb94932"
+          "line": 1056,
+          "sha256": "3f184ae2d34164cc514a8b50d3764e7cc7d0e8dd9076920b2d902e7876b66c86"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
           "line": 165,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
           "line": 193,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         }
       ]
     }
@@ -2595,7 +2595,7 @@
     "nodes": ["enroute"],
     "roles": ["officer", "coordinator"],
     "does": "Records that an accepted provider has set off towards the patient. Global medical pause/clearance and examination-held-bed blockers apply; this event does not itself rerun the held-unit gender or legal-authorisation helpers.",
-    "needs": "An open handover-ready movement, an accepted job not already en route, and no unresolved medical or examination/held-bed restriction.",
+    "needs": "An open handover-ready movement, an accepted job not already en route, and no unresolved medical or examination/held-bed restriction. An optional typed time (happenedAt) is accepted only inside a recorded outage and in step order (Card 18, R2-50-01).",
     "changes": "Stamps the departure.",
     "reasons": [],
     "refuses": [
@@ -2604,7 +2604,7 @@
         "message": "cannot move transport for a closed movement (${movement.closure.reason})",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 213
+          "line": 219
         }
       },
       {
@@ -2612,7 +2612,7 @@
         "message": "transport for movement ${movement.id} is already en route",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 249
+          "line": 255
         }
       }
     ],
@@ -2626,32 +2626,32 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 98,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 211,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 217,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/officer/officer-screen.tsx",
-          "line": 536,
-          "sha256": "2ea3b221d18a6c90f8d6109039b06fe91d66c50b72c9e967e1b93b9fff1e3080"
+          "line": 546,
+          "sha256": "7002812376385a1ddc217f689ad0783298f2275d94425f732ef549c280fb256d"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
-          "line": 1069,
-          "sha256": "a46045cada440d4c82e591924b325b88440fec27b59156594787f446deb94932"
+          "line": 1076,
+          "sha256": "3f184ae2d34164cc514a8b50d3764e7cc7d0e8dd9076920b2d902e7876b66c86"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 215,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 221,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 251,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 257,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         }
       ]
     }
@@ -2664,7 +2664,7 @@
     "nodes": ["collected", "dNoLongerSuits"],
     "roles": ["officer", "coordinator"],
     "does": "Records that the patient has physically been collected and the journey has begun. After this, cancelling is no longer possible — only stopping.",
-    "needs": "An open handover-ready movement with a booked en-route job and current medical, gender and legal checks. A valid supplied exception/identity-check record is retained; collection can restore moving after a stage correction without replacing its original physical time. No restrictive practice may still be recorded as in use for the patient at the sending ward.",
+    "needs": "An open handover-ready movement with a booked en-route job and current medical, gender and legal checks. A valid supplied exception/identity-check record is retained; collection can restore moving after a stage correction without replacing its original physical time. No restrictive practice may still be recorded as in use for the patient at the sending ward. An optional typed time (happenedAt) is accepted only inside a recorded outage and in step order (Card 18, R2-50-01).",
     "changes": "Moves the record to moving and stamps the collection.",
     "reasons": [],
     "refuses": [
@@ -2673,7 +2673,7 @@
         "message": "cannot collect a patient for a closed movement (${movement.closure.reason})",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 264
+          "line": 275
         }
       },
       {
@@ -2681,7 +2681,7 @@
         "message": "cannot collect a patient for movement ${movement.id}: the examination was revoked and this movement still has a bed pulled — a person must release the bed first",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 279
+          "line": 290
         }
       },
       {
@@ -2689,7 +2689,7 @@
         "message": "${what} is still recorded as in use for this patient. Record when it ended before they leave the ward",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 311
+          "line": 322
         }
       }
     ],
@@ -2703,32 +2703,32 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 99,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 262,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 273,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/officer/officer-screen.tsx",
-          "line": 544,
-          "sha256": "2ea3b221d18a6c90f8d6109039b06fe91d66c50b72c9e967e1b93b9fff1e3080"
+          "line": 554,
+          "sha256": "7002812376385a1ddc217f689ad0783298f2275d94425f732ef549c280fb256d"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
-          "line": 1090,
-          "sha256": "a46045cada440d4c82e591924b325b88440fec27b59156594787f446deb94932"
+          "line": 1097,
+          "sha256": "3f184ae2d34164cc514a8b50d3764e7cc7d0e8dd9076920b2d902e7876b66c86"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 266,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 277,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 281,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 292,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         }
       ]
     }
@@ -2750,7 +2750,7 @@
         "message": "cannot arrive a patient with no transport needed at the movement's current stage (${stageCopy[movement.stage].label}); the bed must be pulled first",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 379
+          "line": 396
         }
       },
       {
@@ -2758,7 +2758,7 @@
         "message": "cannot arrive a patient at the movement's current stage (${stageCopy[movement.stage].label})",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 386
+          "line": 403
         }
       },
       {
@@ -2766,7 +2766,7 @@
         "message": "ward ${event.actingUnitId} cannot confirm arrival for a patient accepted at ${movement.acceptedUnitId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 405
+          "line": 422
         }
       }
     ],
@@ -2780,17 +2780,17 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 100,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 348,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 364,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/officer/officer-screen.tsx",
-          "line": 589,
-          "sha256": "2ea3b221d18a6c90f8d6109039b06fe91d66c50b72c9e967e1b93b9fff1e3080"
+          "line": 606,
+          "sha256": "7002812376385a1ddc217f689ad0783298f2275d94425f732ef549c280fb256d"
         },
         {
           "path": "src/components/ward-management/tools/ward-tool-feed.tsx",
@@ -2804,23 +2804,23 @@
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
-          "line": 1147,
-          "sha256": "a46045cada440d4c82e591924b325b88440fec27b59156594787f446deb94932"
+          "line": 1163,
+          "sha256": "3f184ae2d34164cc514a8b50d3764e7cc7d0e8dd9076920b2d902e7876b66c86"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 387,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 404,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 394,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 411,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 413,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 430,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/ward-observation.ts",
@@ -2829,8 +2829,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 1977,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 1980,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         },
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
@@ -2839,8 +2839,8 @@
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
-          "line": 1242,
-          "sha256": "a46045cada440d4c82e591924b325b88440fec27b59156594787f446deb94932"
+          "line": 1261,
+          "sha256": "3f184ae2d34164cc514a8b50d3764e7cc7d0e8dd9076920b2d902e7876b66c86"
         },
         {
           "path": "src/components/ward-management/transport-exception-dialog.tsx",
@@ -2872,7 +2872,7 @@
         "message": "cannot cancel transport for movement ${movement.id} — the patient has arrived",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 927
+          "line": 944
         }
       },
       {
@@ -2880,7 +2880,7 @@
         "message": "cannot cancel transport for movement ${movement.id} — the patient has departed",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 930
+          "line": 947
         }
       },
       {
@@ -2888,7 +2888,7 @@
         "message": "CANCEL_TRANSPORT raised as ward acting as ${event.actingUnitId} may only cancel transport it booked for movement ${movement.id}",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 949
+          "line": 966
         }
       },
       {
@@ -2896,7 +2896,7 @@
         "message": "CANCEL_TRANSPORT raised as ED acting as ${event.actingPlaceId} may only cancel transport it booked for movement ${movement.id}",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 973
+          "line": 990
         }
       },
       {
@@ -2904,7 +2904,7 @@
         "message": "CANCEL_TRANSPORT reason must be chosen from CANCEL_TRANSPORT_REASONS",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 982
+          "line": 999
         }
       }
     ],
@@ -2918,77 +2918,77 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 179,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 1068,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 1085,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 1136,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 1153,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
-          "line": 78,
-          "sha256": "346563feb1e393e038a09ce4e25c45692df89ea7f2368537107a7369c9258967"
+          "line": 84,
+          "sha256": "c673f64b2335fcd7650f508cde06f31676ade9068c8950f33028a2a1ad75be79"
         },
         {
           "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
-          "line": 132,
-          "sha256": "346563feb1e393e038a09ce4e25c45692df89ea7f2368537107a7369c9258967"
+          "line": 138,
+          "sha256": "c673f64b2335fcd7650f508cde06f31676ade9068c8950f33028a2a1ad75be79"
         },
         {
           "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
-          "line": 133,
-          "sha256": "346563feb1e393e038a09ce4e25c45692df89ea7f2368537107a7369c9258967"
+          "line": 139,
+          "sha256": "c673f64b2335fcd7650f508cde06f31676ade9068c8950f33028a2a1ad75be79"
         },
         {
           "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
-          "line": 1433,
-          "sha256": "346563feb1e393e038a09ce4e25c45692df89ea7f2368537107a7369c9258967"
+          "line": 1449,
+          "sha256": "c673f64b2335fcd7650f508cde06f31676ade9068c8950f33028a2a1ad75be79"
         },
         {
           "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
-          "line": 1440,
-          "sha256": "346563feb1e393e038a09ce4e25c45692df89ea7f2368537107a7369c9258967"
+          "line": 1456,
+          "sha256": "c673f64b2335fcd7650f508cde06f31676ade9068c8950f33028a2a1ad75be79"
         },
         {
           "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
-          "line": 1460,
-          "sha256": "346563feb1e393e038a09ce4e25c45692df89ea7f2368537107a7369c9258967"
+          "line": 1476,
+          "sha256": "c673f64b2335fcd7650f508cde06f31676ade9068c8950f33028a2a1ad75be79"
         },
         {
           "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
-          "line": 1462,
-          "sha256": "346563feb1e393e038a09ce4e25c45692df89ea7f2368537107a7369c9258967"
-        },
-        {
-          "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
-          "line": 1465,
-          "sha256": "346563feb1e393e038a09ce4e25c45692df89ea7f2368537107a7369c9258967"
-        },
-        {
-          "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
-          "line": 1470,
-          "sha256": "346563feb1e393e038a09ce4e25c45692df89ea7f2368537107a7369c9258967"
+          "line": 1478,
+          "sha256": "c673f64b2335fcd7650f508cde06f31676ade9068c8950f33028a2a1ad75be79"
         },
         {
           "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
           "line": 1481,
-          "sha256": "346563feb1e393e038a09ce4e25c45692df89ea7f2368537107a7369c9258967"
+          "sha256": "c673f64b2335fcd7650f508cde06f31676ade9068c8950f33028a2a1ad75be79"
         },
         {
           "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
-          "line": 1488,
-          "sha256": "346563feb1e393e038a09ce4e25c45692df89ea7f2368537107a7369c9258967"
+          "line": 1486,
+          "sha256": "c673f64b2335fcd7650f508cde06f31676ade9068c8950f33028a2a1ad75be79"
         },
         {
           "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
-          "line": 1492,
-          "sha256": "346563feb1e393e038a09ce4e25c45692df89ea7f2368537107a7369c9258967"
+          "line": 1497,
+          "sha256": "c673f64b2335fcd7650f508cde06f31676ade9068c8950f33028a2a1ad75be79"
+        },
+        {
+          "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
+          "line": 1504,
+          "sha256": "c673f64b2335fcd7650f508cde06f31676ade9068c8950f33028a2a1ad75be79"
+        },
+        {
+          "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
+          "line": 1508,
+          "sha256": "c673f64b2335fcd7650f508cde06f31676ade9068c8950f33028a2a1ad75be79"
         },
         {
           "path": "src/components/ward-management/community/use-community-screen-overlays.ts",
@@ -2997,18 +2997,18 @@
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
-          "line": 46,
-          "sha256": "a46045cada440d4c82e591924b325b88440fec27b59156594787f446deb94932"
+          "line": 47,
+          "sha256": "3f184ae2d34164cc514a8b50d3764e7cc7d0e8dd9076920b2d902e7876b66c86"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
-          "line": 1271,
-          "sha256": "a46045cada440d4c82e591924b325b88440fec27b59156594787f446deb94932"
+          "line": 1290,
+          "sha256": "3f184ae2d34164cc514a8b50d3764e7cc7d0e8dd9076920b2d902e7876b66c86"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
-          "line": 1302,
-          "sha256": "a46045cada440d4c82e591924b325b88440fec27b59156594787f446deb94932"
+          "line": 1321,
+          "sha256": "3f184ae2d34164cc514a8b50d3764e7cc7d0e8dd9076920b2d902e7876b66c86"
         }
       ]
     }
@@ -3030,7 +3030,7 @@
         "message": "movement ${movement.id}'s transport has not been collected yet; use CANCEL_TRANSPORT instead",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 1096
+          "line": 1113
         }
       },
       {
@@ -3038,7 +3038,7 @@
         "message": "movement ${movement.id}'s patient has already arrived",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 1102
+          "line": 1119
         }
       },
       {
@@ -3046,7 +3046,7 @@
         "message": "STOP_TRANSPORT whereabouts must be chosen from TRANSPORT_WHEREABOUTS",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 1121
+          "line": 1138
         }
       }
     ],
@@ -3060,32 +3060,32 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 190,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 1119,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 1136,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
-          "line": 1579,
-          "sha256": "346563feb1e393e038a09ce4e25c45692df89ea7f2368537107a7369c9258967"
+          "line": 1595,
+          "sha256": "c673f64b2335fcd7650f508cde06f31676ade9068c8950f33028a2a1ad75be79"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 1132,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 1149,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 1138,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 1155,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 1157,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 1174,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         }
       ]
     }
@@ -3129,7 +3129,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 206,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-events.ts",
@@ -3193,7 +3193,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 38,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-events.ts",
@@ -3257,7 +3257,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 118,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-send-events.ts",
@@ -3337,7 +3337,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 61,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-events.ts",
@@ -3406,7 +3406,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 67,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-send-events.ts",
@@ -3494,7 +3494,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 77,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-legal-events.ts",
@@ -3568,7 +3568,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 82,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-events.ts",
@@ -3640,7 +3640,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 232,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-stay-events.ts",
@@ -3664,8 +3664,8 @@
         },
         {
           "path": "src/components/ward-management/board/ward-board-detail-panel.tsx",
-          "line": 292,
-          "sha256": "73a984233ab0f240f7fb995cc6159f59e9a4b309f6651a6303029d02523879ad"
+          "line": 309,
+          "sha256": "2a298a62fe8898ae3e3b8ca4b2dbda78976ccd8a2b1c28e6f6cd7dcbfe712f7f"
         },
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
@@ -3728,8 +3728,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 246,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 248,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-stay-events.ts",
@@ -3743,8 +3743,8 @@
         },
         {
           "path": "src/components/ward-management/board/ward-board-detail-panel.tsx",
-          "line": 494,
-          "sha256": "73a984233ab0f240f7fb995cc6159f59e9a4b309f6651a6303029d02523879ad"
+          "line": 514,
+          "sha256": "2a298a62fe8898ae3e3b8ca4b2dbda78976ccd8a2b1c28e6f6cd7dcbfe712f7f"
         },
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
@@ -3807,8 +3807,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 247,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 249,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-stay-events.ts",
@@ -3822,8 +3822,8 @@
         },
         {
           "path": "src/components/ward-management/board/ward-board-detail-panel.tsx",
-          "line": 526,
-          "sha256": "73a984233ab0f240f7fb995cc6159f59e9a4b309f6651a6303029d02523879ad"
+          "line": 546,
+          "sha256": "2a298a62fe8898ae3e3b8ca4b2dbda78976ccd8a2b1c28e6f6cd7dcbfe712f7f"
         },
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
@@ -3887,7 +3887,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 220,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-stay-events.ts",
@@ -3929,7 +3929,7 @@
         "message": "no leave bed found for id ${event.leaveBedId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 668
+          "line": 673
         }
       },
       {
@@ -3937,7 +3937,7 @@
         "message": "END_LEAVE_BED was raised acting as unit ${event.actingUnitId} but leave bed ${leaveBed.id} belongs to unit ${leaveBed.unitId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 673
+          "line": 678
         }
       }
     ],
@@ -3951,12 +3951,12 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 221,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 695,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "line": 700,
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
@@ -3975,13 +3975,13 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 697,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "line": 702,
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 702,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "line": 707,
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen-overlays.tsx",
@@ -4038,22 +4038,22 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 209,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 407,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 414,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 463,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         }
       ]
     }
@@ -4097,12 +4097,12 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 210,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 505,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
@@ -4112,12 +4112,12 @@
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 514,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 520,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         }
       ]
     }
@@ -4160,8 +4160,8 @@
       }
     ],
     "screen": {
-      "screen": "NONE",
-      "control": "Source references only; full route reachability and control wording need rendered proof."
+      "screen": "discharge-back-to-expected.tsx",
+      "control": "Back to expected"
     },
     "review": {
       "reviewedOn": "2026-11-14",
@@ -4169,27 +4169,27 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 214,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 544,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 553,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 559,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 564,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         }
       ]
     }
@@ -4241,32 +4241,32 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 215,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 583,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/board/ward-board-blocker-dialog.tsx",
-          "line": 73,
-          "sha256": "6c62ecfecb8955368507e0a42a7406244c1e61ddf508a2fc65c0466312ab0983"
+          "line": 83,
+          "sha256": "080b8a7ac0499fad685bbe1304c9d83a7e3402ac28ec071ff38eaf1df5f310ba"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 590,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 596,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "line": 601,
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 603,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "line": 608,
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         }
       ]
     }
@@ -4288,7 +4288,7 @@
         "message": "CLEAR_BED_RELEASE_BLOCK was raised acting as unit ${event.actingUnitId} but release ${release.id} belongs to unit ${release.unitId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 601
+          "line": 606
         }
       },
       {
@@ -4296,7 +4296,7 @@
         "message": "release ${release.id} carries no blocked flag to clear",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 607
+          "line": 612
         }
       }
     ],
@@ -4310,12 +4310,12 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 216,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 623,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "line": 628,
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
@@ -4329,13 +4329,13 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 630,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "line": 635,
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 636,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "line": 641,
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         }
       ]
     }
@@ -4357,7 +4357,7 @@
         "message": "SET_BED_PREPARATION was raised acting as unit ${event.actingUnitId} but release ${release.id} belongs to unit ${release.unitId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 641
+          "line": 646
         }
       },
       {
@@ -4365,7 +4365,7 @@
         "message": "SET_BED_PREPARATION note must be chosen from BED_PREPARATION_NOTES",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 649
+          "line": 654
         }
       }
     ],
@@ -4379,12 +4379,12 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 217,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 660,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "line": 665,
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen-overlays.tsx",
@@ -4393,13 +4393,13 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 670,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "line": 675,
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 678,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "line": 683,
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         }
       ]
     }
@@ -4443,12 +4443,12 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 102,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 333,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
@@ -4463,12 +4463,12 @@
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 343,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 364,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         }
       ]
     }
@@ -4512,7 +4512,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 105,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-events.ts",
@@ -4549,7 +4549,7 @@
         "message": "no unit found for id ${event.unitId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 702
+          "line": 707
         }
       }
     ],
@@ -4562,13 +4562,13 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 394,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 396,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 726,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "line": 731,
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/hub/hub-screen.tsx",
@@ -4587,8 +4587,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 730,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "line": 735,
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         }
       ]
     }
@@ -4632,7 +4632,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 117,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-send-events.ts",
@@ -4674,7 +4674,7 @@
         "message": "movement ${movement.id} is already flagged urgent",
         "source": {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 1990
+          "line": 1993
         }
       },
       {
@@ -4682,7 +4682,7 @@
         "message": "FLAG_MOVEMENT_URGENT reason must be chosen from URGENT_MARK_REASONS",
         "source": {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 1993
+          "line": 1996
         }
       }
     ],
@@ -4695,13 +4695,13 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 370,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 372,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2059,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 2062,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         },
         {
           "path": "src/components/ward-management/movements/movement-drawer.tsx",
@@ -4710,18 +4710,18 @@
         },
         {
           "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
-          "line": 1283,
-          "sha256": "346563feb1e393e038a09ce4e25c45692df89ea7f2368537107a7369c9258967"
+          "line": 1298,
+          "sha256": "c673f64b2335fcd7650f508cde06f31676ade9068c8950f33028a2a1ad75be79"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2059,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 2062,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2059,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 2062,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         }
       ]
     }
@@ -4743,7 +4743,7 @@
         "message": "no movement found for id ${event.movementId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2008
+          "line": 2011
         }
       },
       {
@@ -4751,7 +4751,7 @@
         "message": "movement ${movement.id} is not flagged urgent",
         "source": {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2012
+          "line": 2015
         }
       }
     ],
@@ -4764,13 +4764,13 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 371,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 373,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2083,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 2086,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         },
         {
           "path": "src/components/ward-management/movements/movement-drawer.tsx",
@@ -4779,18 +4779,18 @@
         },
         {
           "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
-          "line": 1233,
-          "sha256": "346563feb1e393e038a09ce4e25c45692df89ea7f2368537107a7369c9258967"
+          "line": 1248,
+          "sha256": "c673f64b2335fcd7650f508cde06f31676ade9068c8950f33028a2a1ad75be79"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2083,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 2086,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2083,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 2086,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         }
       ]
     }
@@ -4833,8 +4833,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 294,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 296,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-events.ts",
@@ -4843,8 +4843,8 @@
         },
         {
           "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
-          "line": 1326,
-          "sha256": "346563feb1e393e038a09ce4e25c45692df89ea7f2368537107a7369c9258967"
+          "line": 1341,
+          "sha256": "c673f64b2335fcd7650f508cde06f31676ade9068c8950f33028a2a1ad75be79"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-events.ts",
@@ -4876,7 +4876,7 @@
         "message": "no movement found for id ${event.movementId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2044
+          "line": 2047
         }
       },
       {
@@ -4884,7 +4884,7 @@
         "message": "movement ${movement.id} already records that nothing is holding it up",
         "source": {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2073
+          "line": 2076
         }
       }
     ],
@@ -4897,28 +4897,28 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 301,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 303,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2102,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 2105,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         },
         {
           "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
-          "line": 1387,
-          "sha256": "346563feb1e393e038a09ce4e25c45692df89ea7f2368537107a7369c9258967"
+          "line": 1403,
+          "sha256": "c673f64b2335fcd7650f508cde06f31676ade9068c8950f33028a2a1ad75be79"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2102,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 2105,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2102,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 2105,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         }
       ]
     }
@@ -4940,7 +4940,7 @@
         "message": "notice ${event.noticeId} has not been raised yet",
         "source": {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2276
+          "line": 2279
         }
       },
       {
@@ -4969,8 +4969,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 525,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 530,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
@@ -5004,8 +5004,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2151,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 2154,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         }
       ]
     }
@@ -5048,8 +5048,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 546,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 551,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
@@ -5125,8 +5125,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 547,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 552,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
@@ -5199,8 +5199,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 548,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 553,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
@@ -5261,12 +5261,12 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 110,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 1784,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 1787,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         },
         {
           "path": "src/components/ward-management/ward-global-search.tsx",
@@ -5290,8 +5290,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 1784,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 1787,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         }
       ]
     }
@@ -5318,12 +5318,12 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 111,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 1761,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 1764,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         },
         {
           "path": "src/components/ward-management/ward-flow-provider.tsx",
@@ -5369,12 +5369,12 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 112,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 1772,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 1775,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         },
         {
           "path": "src/components/ward-management/demo-reset/ward-demo-reset.tsx",
@@ -5388,8 +5388,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 1772,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 1775,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         }
       ]
     }
@@ -5416,12 +5416,12 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 114,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 1795,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 1798,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         },
         {
           "path": "src/components/ward-management/settings/settings-screen.tsx",
@@ -5462,7 +5462,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 22,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-protected-record-events.ts",
@@ -5513,7 +5513,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 25,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-protected-record-events.ts",
@@ -5550,7 +5550,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 26,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-protected-record-events.ts",
@@ -5628,7 +5628,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 197,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-events.ts",
@@ -5642,8 +5642,8 @@
         },
         {
           "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
-          "line": 1700,
-          "sha256": "346563feb1e393e038a09ce4e25c45692df89ea7f2368537107a7369c9258967"
+          "line": 1716,
+          "sha256": "c673f64b2335fcd7650f508cde06f31676ade9068c8950f33028a2a1ad75be79"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-events.ts",
@@ -5720,7 +5720,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 199,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-placement-events.ts",
@@ -5729,8 +5729,8 @@
         },
         {
           "path": "src/components/ward-management/movements/movement-workspace-cockpit.tsx",
-          "line": 1184,
-          "sha256": "346563feb1e393e038a09ce4e25c45692df89ea7f2368537107a7369c9258967"
+          "line": 1199,
+          "sha256": "c673f64b2335fcd7650f508cde06f31676ade9068c8950f33028a2a1ad75be79"
         },
         {
           "path": "src/components/ward-management/ward/ward-arrivals-corridor.tsx",
@@ -5787,7 +5787,7 @@
         "message": "no movement found for id ${event.movementId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 1239
+          "line": 1256
         }
       },
       {
@@ -5795,7 +5795,7 @@
         "message": "cannot update arrival details on closed movement",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 1241
+          "line": 1258
         }
       },
       {
@@ -5803,7 +5803,7 @@
         "message": "SET_ARRIVAL_DETAILS estimatedArrivalAt must be a valid timestamp",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 1394
+          "line": 1411
         }
       }
     ],
@@ -5816,13 +5816,13 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 554,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 559,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 1272,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 1289,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/referrals/arrival-time-modal.tsx",
@@ -5831,13 +5831,13 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 1274,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 1291,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 1276,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 1293,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         }
       ]
     }
@@ -5859,7 +5859,7 @@
         "message": "no movement found for id ${event.movementId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 1320
+          "line": 1337
         }
       },
       {
@@ -5867,7 +5867,7 @@
         "message": "This movement is closed.",
         "source": {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 1321
+          "line": 1338
         }
       }
     ],
@@ -5880,23 +5880,23 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 582,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 587,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 1354,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 1371,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 1356,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 1373,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         },
         {
           "path": "src/components/ward-management/ward-flow-transport-events.ts",
-          "line": 1357,
-          "sha256": "e14eb08a6a155a6b51c30deee8ce38b0176c721a2cb81986f41b9e6911e6ce41"
+          "line": 1374,
+          "sha256": "ce4b4fc2814c2f520e5652b223cd0b174e8df456083853280c6cff07ed59c625"
         }
       ]
     }
@@ -5918,7 +5918,7 @@
         "message": "no admission found for id ${event.admissionId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 720
+          "line": 725
         }
       },
       {
@@ -5926,7 +5926,7 @@
         "message": "SET_STEP_DOWN_CANDIDATE was raised acting as unit ${event.actingUnitId} but admission ${admission.id} is at ${admission.unitId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 726
+          "line": 731
         }
       }
     ],
@@ -5939,28 +5939,28 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 555,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 560,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 794,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "line": 799,
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/board/ward-board-detail-panel.tsx",
-          "line": 528,
-          "sha256": "73a984233ab0f240f7fb995cc6159f59e9a4b309f6651a6303029d02523879ad"
+          "line": 548,
+          "sha256": "2a298a62fe8898ae3e3b8ca4b2dbda78976ccd8a2b1c28e6f6cd7dcbfe712f7f"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 796,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "line": 801,
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 802,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "line": 807,
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         }
       ]
     }
@@ -5982,7 +5982,7 @@
         "message": "no admission found for id ${event.admissionId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 743
+          "line": 748
         }
       },
       {
@@ -5990,7 +5990,7 @@
         "message": "SET_DISCHARGE_BARRIER was raised acting as unit ${event.actingUnitId} but admission ${admission.id} is at ${admission.unitId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 748
+          "line": 753
         }
       }
     ],
@@ -6003,13 +6003,13 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 564,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 569,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 817,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "line": 822,
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen-overlays.tsx",
@@ -6018,18 +6018,18 @@
         },
         {
           "path": "src/components/ward-management/board/ward-board-detail-panel.tsx",
-          "line": 606,
-          "sha256": "73a984233ab0f240f7fb995cc6159f59e9a4b309f6651a6303029d02523879ad"
-        },
-        {
-          "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 819,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "line": 626,
+          "sha256": "2a298a62fe8898ae3e3b8ca4b2dbda78976ccd8a2b1c28e6f6cd7dcbfe712f7f"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 824,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
+        },
+        {
+          "path": "src/components/ward-management/ward-flow-bed-events.ts",
+          "line": 829,
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         }
       ]
     }
@@ -6051,7 +6051,7 @@
         "message": "no admission found for id ${event.admissionId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 764
+          "line": 769
         }
       },
       {
@@ -6059,7 +6059,7 @@
         "message": "SET_CLINICALLY_READY was raised acting as unit ${event.actingUnitId} but admission ${admission.id} is at ${admission.unitId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 769
+          "line": 774
         }
       },
       {
@@ -6067,7 +6067,7 @@
         "message": "SET_CLINICALLY_READY applies only to a patient on the ward",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 773
+          "line": 778
         }
       },
       {
@@ -6075,7 +6075,7 @@
         "message": "SET_CLINICALLY_READY reason must be chosen from DELAYED_DISCHARGE_REASONS",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 779
+          "line": 784
         }
       },
       {
@@ -6083,7 +6083,7 @@
         "message": "SET_CLINICALLY_READY date must fall between arrival and today",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 787
+          "line": 792
         }
       },
       {
@@ -6091,7 +6091,7 @@
         "message": "SET_CLINICALLY_READY owner must be chosen from DELAY_OWNERS",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 816
+          "line": 821
         }
       },
       {
@@ -6099,7 +6099,7 @@
         "message": "SET_CLINICALLY_READY chase-by date must be today or later",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 822
+          "line": 827
         }
       }
     ],
@@ -6112,13 +6112,13 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 566,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 571,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 849,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "line": 854,
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/board/ward-board-clinically-ready.tsx",
@@ -6191,22 +6191,22 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 23,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 243,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/ward/ward-drawer-discharge-date.tsx",
-          "line": 88,
-          "sha256": "9495c737b078d73c104d48fba8ddc5b25b49c60f9fef21ea1d68d7bcbfb00743"
+          "line": 97,
+          "sha256": "cea8292e21c9185b64c6614b1d8ecffcf2c33342c5f55a4e94ad98e3163d1277"
         },
         {
           "path": "src/components/ward-management/board/ward-board-detail-panel.tsx",
-          "line": 428,
-          "sha256": "73a984233ab0f240f7fb995cc6159f59e9a4b309f6651a6303029d02523879ad"
+          "line": 445,
+          "sha256": "2a298a62fe8898ae3e3b8ca4b2dbda78976ccd8a2b1c28e6f6cd7dcbfe712f7f"
         },
         {
           "path": "src/components/ward-management/patients/patient-now-screen.tsx",
@@ -6215,28 +6215,28 @@
         },
         {
           "path": "src/components/ward-management/discharges/discharge-detail-panes.tsx",
-          "line": 310,
-          "sha256": "da442ff67fe0a12b0c3ce27f2bfadc9a8fb9cdb1da10fd102175d41b9b5424ac"
+          "line": 325,
+          "sha256": "b251aa1db481dc0aab12cecaf18288e72b419e36be4ee4bc1d213cbe1454fee9"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 246,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 249,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 255,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
           "line": 259,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         }
       ]
     }
@@ -6296,7 +6296,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 20,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-protected-record-events.ts",
@@ -6306,7 +6306,7 @@
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
           "line": 1706,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         },
         {
           "path": "src/components/ward-management/ward/ward-leave-paper-authority.tsx",
@@ -6353,7 +6353,7 @@
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
           "line": 21,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-protected-record-events.ts",
@@ -6363,7 +6363,7 @@
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
           "line": 1707,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         },
         {
           "path": "src/components/ward-management/discharges/discharge-follow-up.tsx",
@@ -6419,8 +6419,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 567,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 572,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-events.ts",
@@ -6467,7 +6467,7 @@
         "message": "no movement found for id ${event.movementId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 789
+          "line": 794
         }
       },
       {
@@ -6475,7 +6475,7 @@
         "message": "Document details need a recognised file type.",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 800
+          "line": 805
         }
       }
     ],
@@ -6488,13 +6488,13 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 568,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 573,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 863,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "line": 868,
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/officer/officer-forms-pack.tsx",
@@ -6508,13 +6508,13 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 869,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "line": 874,
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 880,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "line": 885,
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         }
       ]
     }
@@ -6581,8 +6581,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 573,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 578,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-legal-events.ts",
@@ -6695,8 +6695,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 581,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 586,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-legal-events.ts",
@@ -6759,8 +6759,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 580,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 585,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-legal-events.ts",
@@ -6802,7 +6802,7 @@
         "message": "no movement found for id ${event.movementId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2125
+          "line": 2128
         }
       },
       {
@@ -6810,7 +6810,7 @@
         "message": "no unit found for id ${event.unitId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2128
+          "line": 2131
         }
       }
     ],
@@ -6823,13 +6823,13 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 586,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 591,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2236,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 2239,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         },
         {
           "path": "src/components/ward-management/movements/movement-workflow-actions.tsx",
@@ -6838,13 +6838,13 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2236,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 2239,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2236,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 2239,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         }
       ]
     }
@@ -6866,7 +6866,7 @@
         "message": "This movement is closed.",
         "source": {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2104
+          "line": 2107
         }
       },
       {
@@ -6874,7 +6874,7 @@
         "message": "movement ${movement.id} already has an open expect flag",
         "source": {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2106
+          "line": 2109
         }
       }
     ],
@@ -6887,13 +6887,13 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 585,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 590,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2214,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 2217,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         },
         {
           "path": "src/components/ward-management/movements/movement-workflow-actions.tsx",
@@ -6902,13 +6902,13 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2214,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 2217,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2214,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 2217,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         }
       ]
     }
@@ -6930,7 +6930,7 @@
         "message": "no movement found for id ${event.movementId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2149
+          "line": 2152
         }
       },
       {
@@ -6938,7 +6938,7 @@
         "message": "movement ${movement.id} has no open expect flag to clear",
         "source": {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2161
+          "line": 2164
         }
       }
     ],
@@ -6951,13 +6951,13 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 584,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 589,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2171,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 2174,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         },
         {
           "path": "src/components/ward-management/movements/movement-workflow-actions.tsx",
@@ -6966,13 +6966,13 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2171,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 2174,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2171,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 2174,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         }
       ]
     }
@@ -7031,8 +7031,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 583,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 588,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-placement-events.ts",
@@ -7084,7 +7084,7 @@
         "message": "no unit found for id ${event.unitId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2148
+          "line": 2151
         }
       },
       {
@@ -7092,7 +7092,7 @@
         "message": "CONFIRM_MORNING_ROLLUP was raised acting as unit ${event.actingUnitId} but targets unit ${event.unitId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2175
+          "line": 2178
         }
       }
     ],
@@ -7105,13 +7105,13 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 594,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 599,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2261,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 2264,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
@@ -7120,13 +7120,13 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2261,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 2264,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2261,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 2264,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         }
       ]
     }
@@ -7148,7 +7148,7 @@
         "message": "Choose a valid ward refresh message.",
         "source": {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2199
+          "line": 2202
         }
       },
       {
@@ -7156,7 +7156,7 @@
         "message": "no unit found for id ${event.unitId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2201
+          "line": 2204
         }
       }
     ],
@@ -7169,13 +7169,13 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 595,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 600,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2292,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 2295,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         },
         {
           "path": "src/components/ward-management/movements/movement-workflow-actions.tsx",
@@ -7184,13 +7184,13 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2292,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 2295,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
-          "line": 2292,
-          "sha256": "11e04ef65887b525cead57562a7703efeb033be7b419ab90b92311d8a906fccd"
+          "line": 2295,
+          "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
         }
       ]
     }
@@ -7216,13 +7216,13 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 593,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 598,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 928,
-          "sha256": "c7adb6b08ca235bfa9719a6879c6d9497760281194656cdc36c9efc2311e9285"
+          "line": 933,
+          "sha256": "8ae10d8f0d090fa96f30548d18595ab7eba6a3f0564e7ab8584bf61a3dd264e5"
         },
         {
           "path": "src/components/ward-management/movements/movement-workflow-actions.tsx",
@@ -7302,8 +7302,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 597,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 602,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-stay-events.ts",
@@ -7394,8 +7394,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 606,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 611,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-stay-events.ts",
@@ -7458,8 +7458,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 614,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 619,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-stay-events.ts",
@@ -7525,8 +7525,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 641,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 648,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/alerts/ward-broadcast-reducer.ts",
@@ -7589,8 +7589,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 642,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 649,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/alerts/ward-broadcast-reducer.ts",
@@ -7653,8 +7653,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
-          "line": 643,
-          "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+          "line": 650,
+          "sha256": "bc22cc1579b55a347c6de035cacda0027a8871733fdb7db45370a6ed5178104d"
         },
         {
           "path": "src/components/ward-management/alerts/ward-broadcast-reducer.ts",
