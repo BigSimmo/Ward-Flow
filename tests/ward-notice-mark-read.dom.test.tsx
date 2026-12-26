@@ -69,6 +69,9 @@ const READ_NOTICE: Notice = {
   readBy: "ward",
 };
 
+// D-766: these notices name movements this desk does not hold, so each says its patient is not shown.
+const shownText = (notice: Notice) => `${notice.sentence} (patient not shown to this desk)`;
+
 const seeded = seedWardFlowState();
 
 const dispatch = vi.fn();
@@ -139,7 +142,7 @@ describe("Item 48, Q2 — the Activity panel's Mark read control", () => {
     const { sheet } = await openNotices();
     const unread = within(sheet).getByRole("list", { name: "Unread notices" });
     expect(within(unread).getAllByRole("listitem")).toHaveLength(1);
-    const unreadItem = within(unread).getByText(UNREAD_NOTICE.sentence).closest("li")!;
+    const unreadItem = within(unread).getByText(shownText(UNREAD_NOTICE)).closest("li")!;
     expect(within(unreadItem).getByRole("button", { name: "Mark read" })).toBeInTheDocument();
 
     const read = within(sheet).getByRole("list", { name: "Read notices", hidden: true });
@@ -151,20 +154,20 @@ describe("Item 48, Q2 — the Activity panel's Mark read control", () => {
     const { sheet } = await openNotices();
     const readList = within(sheet).getByRole("list", { name: "Read notices", hidden: true });
     expect(readList.closest("details")?.querySelector("summary")?.textContent).toBe("Earlier · 1");
-    expect(within(readList).queryByText(UNREAD_NOTICE.sentence)).toBeNull();
+    expect(within(readList).queryByText(shownText(UNREAD_NOTICE))).toBeNull();
   });
 
   it("counts only the unread notice, even though the read one stays listed", async () => {
     const { sheet } = await openNotices();
     expect(within(sheet).getByRole("tab", { name: /Unread notices/u })).toHaveTextContent(/Unread notices\s*1$/u);
     expect(within(sheet).getByText("1 unread")).toBeInTheDocument();
-    expect(within(sheet).getByText(UNREAD_NOTICE.sentence)).toBeInTheDocument();
+    expect(within(sheet).getByText(shownText(UNREAD_NOTICE))).toBeInTheDocument();
     expect(within(sheet).getByText(new RegExp(READ_NOTICE.sentence, "u"))).toBeInTheDocument();
   });
 
   it("dispatches MARK_NOTICE_READ with this chrome's own role and place when clicked", async () => {
     const { user, sheet } = await openNotices();
-    const unreadItem = within(sheet).getByText(UNREAD_NOTICE.sentence).closest("li")!;
+    const unreadItem = within(sheet).getByText(shownText(UNREAD_NOTICE)).closest("li")!;
     await user.click(within(unreadItem).getByRole("button", { name: "Mark read" }));
 
     expect(dispatch).toHaveBeenCalledTimes(1);
