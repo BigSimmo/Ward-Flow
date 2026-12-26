@@ -333,6 +333,8 @@ export type HeroBandCell = Press & {
   /** A second small line (sans), say "15 on forms". */
   note?: ReactNode;
   noteTone?: "danger" | "warning" | "ok";
+  /** Drawn under the cell, outside its button or link, so it may hold controls of its own (Movements' waits). */
+  below?: ReactNode;
   /** Words instead of a number ("no wait"): drawn quiet. */
   quiet?: boolean;
   /** Spoken name for a pressable cell when the visible text is too terse. */
@@ -482,7 +484,12 @@ export function HeroBand({
             </>
           );
           return (
-            <li key={cell.id} className={styles.cell} data-quiet={cell.quiet ? "" : undefined}>
+            <li
+              key={cell.id}
+              className={styles.cell}
+              data-quiet={cell.quiet ? "" : undefined}
+              data-below={cell.below ? "" : undefined}
+            >
               {cell.renderPress ? (
                 cell.renderPress({ className: styles.cellBody, children: body, testId: cell.testId })
               ) : cell.href ? (
@@ -510,6 +517,7 @@ export function HeroBand({
                   {body}
                 </span>
               )}
+              {cell.below}
             </li>
           );
         })}

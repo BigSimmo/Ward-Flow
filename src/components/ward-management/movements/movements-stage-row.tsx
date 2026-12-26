@@ -67,6 +67,7 @@ import { isConstantObservation, observationSummary } from "@/components/ward-man
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
+import { arrivalTiming } from "@/components/ward-management/ward-arrival-timing";
 import { ED_ARRIVAL_NOT_RECORDED, minutesInEdUntil } from "@/components/ward-management/ward-shared-figures";
 
 /** The ED wait cue's words on a Movements row (P099): wait time, never a form deadline. */
@@ -118,7 +119,7 @@ export function HighlightStat({
   );
 }
 
-/** Phone group heading: the title left, then the longest wait and a bare count ("21", not "21 people"). */
+/** Phone group heading: the title with a bare count beside it ("21", not "21 people"), then the longest wait. */
 /**
  * Device audit, 11 Oct 2026: the phone worklist opens as stage headers with their counts, and one
  * tap on a header shows that stage's rows. A marked, opened or jumped-to row stays visible.
@@ -151,13 +152,13 @@ export function PhoneGroupHeading({
         >
           <ChevronRight size={14} aria-hidden="true" className={flow.phGroupChevron} data-open={open} />
           <span className={flow.phGroupTitleText}>{title}</span>
+          <span className={flow.phGroupCount}>
+            {people}
+            <span className="sr-only"> {people === 1 ? "person " : "people "}</span>
+          </span>
           {longestMinutes !== undefined && Number.isFinite(longestMinutes) && longestMinutes > 0 ? (
             <span className={flow.phGroupLongest}>longest {durMinutes(longestMinutes)}</span>
           ) : null}
-          <span className={flow.phGroupCount}>
-            {people}
-            <span className="sr-only"> {people === 1 ? "person" : "people"}</span>
-          </span>
         </button>
       </h3>
     </div>
@@ -217,6 +218,7 @@ export function StageRow({
   /** Item 77: the transport leg's next step on the row, opening the Check in drawer. */
   onCheckIn: (id: string) => void;
 }) {
+  const isPhone = useIsPhone();
   const thresholds = useDueSoonThresholds();
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   const { face, clockWithDay } = usePrintClock();
@@ -374,6 +376,46 @@ export function StageRow({
           .filter(Boolean)
           .join(" · ")
       : "";
+  // F21: when the person is due at the ward, from the one arrival rule (`ward-arrival-timing.ts`): the
+  // recorded time only, never a guess. "late" is Josh's word for a recorded time the clock has passed
+  // while the person has not arrived. A diverted person is not on the way, so nothing is said.
+  const arrival = arrivalTiming(movement, now);
+  const arrivalDue = arrival.state === "none" || arrival.state === "diverted" ? null : arrival.eta;
+  const expectsArrival =
+    !closure &&
+    arrival.state === "none" &&
+    leg?.arrivedAt === undefined &&
+    (movement.stage === "handover_ready" || movement.stage === "moving");
+  const arrivalLine =
+    arrivalDue !== null ? (
+      <span className={flow.eta}>
+        Expected {clockWithDay(arrivalDue, now)}
+        {arrivalDue < now ? ", late" : ""}
+      </span>
+    ) : expectsArrival ? (
+      "No arrival time yet"
+    ) : null;
+  // D-11: with no hold-up the row can only repeat its stage's own word, so it is small and grey. On a
+  // tablet or laptop it sits on the route line, and the row is one line shorter.
+  const repeatsStage = !closure && !blocker;
+  const barrierLine = (
+    <span
+      className={closureState ? flow.sub : flow.barrier}
+      data-repeat={repeatsStage ? "true" : undefined}
+      title={barrierText}
+    >
+      {closureState ? null : <StatusGlyph tone={barrierTone} size={9} className={flow.barrierGlyph} />}
+      <span className="sr-only">{closure ? "Closure note: " : blocker ? "Held up by: " : "Stage: "}</span>
+      {barrierText}
+      {isPhone && arrivalLine ? (
+        repeatsStage ? (
+          <> · {arrivalLine}</>
+        ) : (
+          <span className={flow.arrivalOwnLine}>{arrivalLine}</span>
+        )
+      ) : null}
+    </span>
+  );
   // D-275: the Home Flow row's plan-review flag shows here too, for the same people.
   const expectReview = closure ? null : expectReviewDue(movement, now);
   const recordedStep = movementNextStep(movement);
@@ -473,13 +515,20 @@ export function StageRow({
           ) : (
             <SrOnly>, no destination yet</SrOnly>
           )}
+          {repeatsStage && !isPhone ? barrierLine : null}
         </span>
         <span className={flow.sub} title={routeSub}>
           {routeSub}
         </span>
-        {legTimes ? (
-          <span className={flow.sub} title={legTimes} data-testid={`movement-row-leg-times-${movement.id}`}>
+        {legTimes || arrivalLine ? (
+          <span
+            className={flow.sub}
+            title={legTimes || undefined}
+            data-testid={`movement-row-leg-times-${movement.id}`}
+          >
             {legTimes}
+            {legTimes && arrivalLine ? " · " : null}
+            {arrivalLine}
           </span>
         ) : null}
         {/* H-30 (5 Dec 2026): legal status changed after the transport was booked, or the bed pulled. */}
@@ -487,20 +536,20 @@ export function StageRow({
       </span>
       <span className={flow.cell}>
         {closureState ? (
-          <span className={flow.outcome} data-outcome={closure?.outcome} data-ward-primitive="chip">
-            {closure?.outcome === "arrived" ? (
-              <Check size={12} aria-hidden="true" />
-            ) : (
-              <X size={12} aria-hidden="true" />
-            )}
-            {closureState.text}
+          <span className={flow.outcomeLine}>
+            <span className={flow.outcome} data-outcome={closure?.outcome} data-ward-primitive="chip">
+              {closure?.outcome === "arrived" ? (
+                <Check size={12} aria-hidden="true" />
+              ) : (
+                <X size={12} aria-hidden="true" />
+              )}
+              {closureState.text}
+            </span>
+            {/* DA-140: a phone row has no Closed column, so the finish time sits beside the outcome. */}
+            {isPhone && closure ? <span className={flow.outcomeTime}>{clockWithDay(closure.at, now)}</span> : null}
           </span>
         ) : null}
-        <span className={closureState ? flow.sub : flow.barrier} title={barrierText}>
-          {closureState ? null : <StatusGlyph tone={barrierTone} size={9} className={flow.barrierGlyph} />}
-          <span className="sr-only">{closure ? "Closure note: " : blocker ? "Held up by: " : "Stage: "}</span>
-          {barrierText}
-        </span>
+        {repeatsStage && !isPhone ? null : barrierLine}
         {expectReview ? (
           <Badge size="sm" tone="warning" className={flow.reviewTag}>
             {expectReviewTag(expectReview)}
