@@ -18,6 +18,9 @@ import { openReferralSheet } from "@/components/ward-management/shell/ward-drawe
 import { raiseReferralHref } from "@/components/ward-management/shell/ward-facade";
 import { useSharedReadyLookup } from "@/components/ward-management/use-shared-ready";
 import { deriveStepDownBoard, type StepDownBoardRow } from "@/components/ward-management/ward-step-down";
+import { NOT_RECORDED_LABEL, TRAVEL_BAND_LABELS, travelBand } from "@/components/ward-management/ward-distance";
+import { LocalMark } from "@/components/ward-management/ward-local-mark";
+import { homeCatchment } from "./referral-home-catchment";
 import styles from "./step-down-request.module.css";
 
 /**
@@ -53,6 +56,27 @@ export function useStepDownRequestGate(fromUnitId: string | undefined, admission
   return { asWard: routeRole === "ward" && ownWard, gate };
 }
 
+/**
+ * REG-131 (Josh, 26 Dec 2026): how far each step-down ward is from the person's home, and whether it is
+ * their local one. Facts beside the ward: the list keeps the network's fixed order.
+ */
+export function useStepDownTravel(row: StepDownBoardRow) {
+  const { referrals, resolvePatientIdentity } = useWardFlowSelect("referrals", "resolvePatientIdentity");
+  const { admission } = row;
+  const home = homeCatchment(
+    admission.homeRegion ?? undefined,
+    referrals.find((referral) => referral.id === admission.referralId),
+    resolvePatientIdentity(admission).patient,
+  );
+  const travelOf = (siteCode: string) => {
+    const band = travelBand(home.region, siteCode);
+    return band && TRAVEL_BAND_LABELS[band];
+  };
+  // As the Decide sheet: when no ward has a travel time, that is said once instead of on every row.
+  const noTravel = row.wards.length > 0 && !row.wards.some((ward) => travelOf(ward.unit.siteCode));
+  return { home, noTravel, travelWords: (siteCode: string) => travelOf(siteCode) ?? NOT_RECORDED_LABEL };
+}
+
 /** One stay's step-down row, read the board's way, or undefined when it is not a candidate. */
 function useStepDownRow(admission: Admission | undefined): StepDownBoardRow | undefined {
   const { units, movements, patients } = useWardFlowSelect("units", "movements", "patients");
@@ -85,6 +109,7 @@ export function StepDownRequestButton({
     : !patientId
       ? "No person on file for this bed, so the request cannot name them."
       : undefined;
+  const { home, noTravel, travelWords } = useStepDownTravel(row);
   const wardIds = row.wards.map((ward) => ward.unit.id);
   const preselected = wardIds.length > 0 && wardIds.length <= configuration.parallelReferralCap;
   const button = (
@@ -128,11 +153,16 @@ export function StepDownRequestButton({
           >
             {row.wards.map((ward) => (
               <li key={ward.unit.id}>
-                <span className={styles.name}>{ward.unit.name}</span>
+                <span className={styles.name}>
+                  {ward.unit.name}
+                  <LocalMark siteCode={ward.unit.siteCode} home={home} />
+                  {noTravel ? null : <span className={styles.travel}>{travelWords(ward.unit.siteCode)}</span>}
+                </span>
                 <span className={styles.figure}>{ward.readyBeds} ready</span>
               </li>
             ))}
           </ul>
+          {noTravel ? <p className={styles.note}>{NOT_RECORDED_LABEL}</p> : null}
           {preselected ? null : (
             <p className={styles.note}>Choose up to {configuration.parallelReferralCap} in the request.</p>
           )}

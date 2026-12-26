@@ -14,6 +14,7 @@ import { WARD_CLOSURE_REASONS } from "./capacity/ward-closure";
 import type { WardFlowEvent } from "./ward-flow-events";
 import type { WardFlowState } from "./ward-flow-reducer";
 import type { FactLineDetails, HistoryFact } from "./ward-history-facts";
+import { WARD_RANG_LABEL } from "./ward-rang";
 import { AFTER_3E_REASONS } from "./ward-legal-after-3e";
 import { stepBackReasonLabels } from "./ward-model-vocabulary";
 
@@ -54,6 +55,11 @@ const NOT_A_CHANGE_REASON: ReadonlySet<string> = new Set(["BOOK_PLANNED_ADMISSIO
 
 const time = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) ? value : null);
 
+/** FE-66: kept only from a coordinator answering for a ward that rang, as the engine keeps it. */
+export function answerCameByPhone(event: WardFlowEvent): boolean {
+  return event.role === "coordinator" && "wardRang" in event && event.wardRang === true;
+}
+
 export function capturedFacts(
   before: WardFlowState,
   after: WardFlowState,
@@ -92,6 +98,10 @@ export function capturedFacts(
       if (words !== null) facts.push({ t: "reason", words });
       break;
     }
+    case "ACCEPT_IN_PRINCIPLE":
+    case "ACCEPT_REFERRAL":
+      if (answerCameByPhone(event)) facts.push({ t: "words", words: WARD_RANG_LABEL });
+      break;
     case "ASK_MORE_WARDS": {
       const unitIds = event.unitIds.filter((id) => after.units.some((unit) => unit.id === id));
       if (unitIds.length > 0) facts.push({ t: "wards", unitIds });

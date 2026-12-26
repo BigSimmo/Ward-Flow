@@ -4651,7 +4651,7 @@ D-500 is reserved for other threads, noted in PR #1865. D-501 is reserved for ot
 - **Decision:**
   1. New referral starts with the home region already recorded, and with the hospital where a community team's own earlier referrals of that person agree. It says where each came from, and staff can change it. Records that disagree leave it blank.
   2. Every list for choosing a ward uses the metro-first order of the Decide sheet, with travel time and a "Local" mark. This replaces the A to Z order of D-91. Lists are still not ranked (D-71).
-  3. A desk holding several wards can ask for a step-down bed for a patient on one of them. The request comes from the patient's own ward.
+  3. A desk holding several wards can ask for a step-down bed for a patient on one of them. The request comes from the patient's own ward. The form sends it that way; no new refusal is added.
 - **Boundary:** legal status, bed security, gender, risk and discharge destination are not filled in by this change. Transport provider and departure time stay blank under the 17 September 2026 ruling.
 
 ## D-653. A referral can be sent before a record number exists (26 December 2026)
@@ -4667,7 +4667,7 @@ D-500 is reserved for other threads, noted in PR #1865. D-501 is reserved for ot
 - **Decision:**
   1. The community team that sent a referral can withdraw it. Each ward or ED still to answer gets a notice, also when the coordinator closes it early.
   2. "Cancel transport" shows only to the ward that booked it (WLQ-11).
-  3. The team sees accepted, declined or admitted, with the date only. No ward name and no decline reason is shown, and none is in what a community sign-in is sent. This replaces the place names in D-74 and D-77, and D-499 item 5.
+  3. The team sees accepted, declined or admitted, with the date only. No ward name and no decline reason is shown, and none is in what a community sign-in is sent: not on the referral, its journey and booking, its hospital stay or its alerts. A referral asked of the team is unchanged. This replaces the place names in D-74 and D-77, and D-499 item 5.
   4. An ED review request closes when that ED records the arrival or asks for a bed. Undoing the arrival opens it again.
 - **Boundary:** discharge is not named in D-497 item 2, so it is not shown here. The withdrawal itself has a confirm step and no Undo. The list of a team's patients in hospital is D-497 item 2, built separately.
 

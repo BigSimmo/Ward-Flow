@@ -8,6 +8,12 @@ import { seedWardFlowState, wardFlowReducer, type WardFlowState } from "@/compon
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import { AskedWardAnswer } from "@/components/ward-management/patients/patient-asked-ward-answer";
 import { journeyEvents } from "@/components/ward-management/patients/patient-journey-timeline";
+import { EventFacts } from "@/components/ward-management/governance-event-facts";
+import { isbarText, toHandoverRow } from "@/components/ward-management/handover/handover-model";
+import {
+  movementTransferNotesText,
+  referralAcceptanceNotesText,
+} from "@/components/ward-management/referral-notes-text";
 import { acceptedByPhone } from "@/components/ward-management/ward-rang";
 import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { STEP_BACK_REASONS } from "@/components/ward-management/ward-model";
@@ -108,6 +114,49 @@ describe("the engine keeps Ward rang only from the coordinator", () => {
     expect(validSharedCommand(command("yes"))).toBe(false);
   });
 });
+
+// The tracker's check, 26 Dec 2026: these three left it out.
+describe("Ward rang on the handover, the copied notes and the audit log", () => {
+  it("is on an acceptance the coordinator recorded, and only there", () => {
+    for (const [role, shown] of [
+      ["coordinator", true],
+      ["ward", false],
+    ] as const) {
+      const { state, movement } = acceptedWith(role, true);
+      const row = toHandoverRow(movement, state.units, state.patients, state.referrals, state.admissions);
+      expect(isbarText(row, NOW).includes("Ward rang")).toBe(shown);
+      const context = { patientName: "Synthetic, Person", units: state.units, admissions: state.admissions, now: NOW };
+      expect(movementTransferNotesText(movement, context)!.includes("Ward rang")).toBe(shown);
+      expect(auditWords(state).includes("Ward rang")).toBe(shown);
+    }
+  });
+
+  it.each(["ACCEPT_REFERRAL", "DECLINE_REFERRAL"] as const)("%s on a referral", (type) => {
+    for (const [role, shown] of [
+      ["coordinator", true],
+      ["ward", false],
+    ] as const) {
+      const { state, referral } = answeredReferral(role, type);
+      expect(auditWords(state).includes("Ward rang")).toBe(shown);
+      if (type === "ACCEPT_REFERRAL")
+        expect(
+          referralAcceptanceNotesText(referral, {
+            patientName: "Synthetic, Person",
+            units: state.units,
+            now: NOW,
+          })!.includes("Ward rang"),
+        ).toBe(shown);
+    }
+  });
+});
+
+/** The newest audit entry as the audit log shows it. */
+function auditWords(state: WardFlowState) {
+  const view = render(<EventFacts event={state.auditEvents.at(-1)!} units={state.units} now={NOW} />);
+  const words = view.container.textContent ?? "";
+  view.unmount();
+  return words;
+}
 
 describe("the referral decision box", () => {
   function renderMatch() {

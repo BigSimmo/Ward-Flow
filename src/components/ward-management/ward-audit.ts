@@ -61,7 +61,7 @@ import {
 } from "./ward-audit-categories";
 import { eventDesk } from "./ward-desk-stamp-shape";
 import type { HistoryLineDetails } from "./ward-history-lines";
-import { capturedFacts } from "./ward-history-facts-capture";
+import { answerCameByPhone, capturedFacts } from "./ward-history-facts-capture";
 import { sharedLineFacts } from "./ward-history-facts";
 import { BROADCAST_ANSWER_LABELS, type BroadcastAnswer } from "./alerts/ward-broadcast-model";
 import { TRIBUNAL_OUTCOMES } from "./ward-patient-care-plans";
@@ -213,6 +213,8 @@ type OverrideDetails = {
   secondSignOff?: { role: WardFlowRole | null; name: string };
   /** Top 25 item 2: the reason for asking more wards than the referral cap; absent when within it. */
   overCapReason?: ReferralCapReason;
+  /** FE-66: the coordinator recorded the yes because the ward rang with it. Absent when nobody said. */
+  wardRang?: true;
 };
 export type BedReleaseAuditFacts = {
   state: BedRelease["state"] | null;
@@ -372,7 +374,12 @@ type TypedAuditEvent = AuditBase &
         // decline count can be checked against the trail. Fixed-list reason and ward only.
         category: "referral-answer";
         action: "DECLINE" | "DECLINE_REFERRAL";
-        details: { answer: "declined" | "waitlisted" | "no_bed" | null; unitId: string | null; reason: string | null };
+        details: {
+          answer: "declined" | "waitlisted" | "no_bed" | null;
+          unitId: string | null;
+          reason: string | null;
+          wardRang?: true;
+        };
       }
     | {
         // M35 (Josh, 10 Nov 2026): a patient reaching the ward (or the officer's Delivered step).
@@ -1095,6 +1102,7 @@ export function captureAuditEvent(
       const overCapReason =
         event.type === "REFER_TO_UNITS" ? enumValue(REFERRAL_CAP_REASONS, event.overCapReason) : null;
       if (overCapReason !== null && decision.overCapRecorded === true) details.overCapReason = overCapReason;
+      if (answerCameByPhone(event) && decision.outcome === "accepted") details.wardRang = true;
       // v10 pass 3: the second sign-off, kept only with an override this event actually recorded.
       const signOff = "overrideSignOff" in event ? event.overrideSignOff : undefined;
       if (signOff !== undefined && decision.overrideFactRecorded === true && typeof signOff.name === "string")
@@ -1251,6 +1259,7 @@ export function captureAuditEvent(
           // never falls out of ward scope.
           unitId: uniqueRecord(before.units, event.unitId ?? event.actingUnitId)?.id ?? null,
           reason: declineAnswerReason(event.reason),
+          ...(accepted && answerCameByPhone(event) ? { wardRang: true as const } : {}),
         },
       };
       break;

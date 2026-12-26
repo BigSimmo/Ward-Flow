@@ -9,7 +9,6 @@ import { ED_ARRIVAL_FUTURE_REFUSAL } from "./ward-ed-arrival-time";
 import { acceptedWardArm, reopenedWardArm } from "./referrals/referral-arm-reopen";
 import { stepBackReasonLabels } from "./ward-model-vocabulary";
 import { GENDER_PLACEMENT_REASONS, GENDER_PLACEMENT_REFUSAL } from "@/components/ward-management/ward-change-reasons";
-import { patientHeldBedUnitId, patientInBedOnUnit } from "@/components/ward-management/ward-patient-resolver";
 import { type Instant } from "@/components/ward-management/ward-clock";
 import { isTentativeDiagnosisBlock } from "@/components/ward-management/ward-diagnosis";
 import { isCommunityReferralPurpose } from "@/components/ward-management/ward-model-referral-parts";
@@ -563,23 +562,6 @@ export function reduceReferralAnswerEvent(
           state,
           event,
           `RECEIVE_REFERRAL raised as role ward must send from its own ward: acting as ${event.actingUnitId ?? "no named ward"}, origin ${event.originUnitId}`,
-        );
-      }
-      // R2-24-12 (Josh, 26 Dec 2026): a person in a bed is sent to another ward only by the ward they
-      // are on. The acting ward is checked against the desk's own wards on the server, so a desk that
-      // does not hold the person's ward is refused here too.
-      if (
-        event.role === "ward" &&
-        event.patientId !== undefined &&
-        event.originUnitId !== undefined &&
-        event.destinations.some((destination) => destination.kind === "psychiatric_ward") &&
-        !patientInBedOnUnit(state.admissions, event.patientId, event.originUnitId) &&
-        patientHeldBedUnitId(state.admissions, event.patientId) !== undefined
-      ) {
-        return reject(
-          state,
-          event,
-          "This person already has a bed, or a pulled bed, on another ward. Only the ward they are on can send them to a ward",
         );
       }
       // `homeRegion` is a region from a fixed list, never an address or free text; see

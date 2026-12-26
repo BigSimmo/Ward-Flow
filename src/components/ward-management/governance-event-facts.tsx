@@ -19,6 +19,7 @@ import {
 } from "./ward-audit";
 import { historyLineWording } from "./ward-history-lines";
 import { historyFactsText, lineFactsOf } from "./ward-history-facts";
+import { WARD_RANG_LABEL } from "./ward-rang";
 import { transportExceptionText } from "./ward-transport-checks";
 import { changeReasonLabels, legalFormReceiptCorrectionReasonLabels } from "./ward-change-reasons";
 import { snoozeReasonLabel } from "./ward-inbox-snooze";
@@ -210,6 +211,7 @@ export function EventFacts({ event, units, now }: { event: AuditEvent; units: Un
                     ],
                   ] as const)
                 : []),
+              ...(event.details.wardRang ? ([["How the answer came", WARD_RANG_LABEL]] as const) : []),
               ["Prior gate verdict", "Not captured"],
             ]}
           />
@@ -409,6 +411,7 @@ export function EventFacts({ event, units, now }: { event: AuditEvent; units: Un
             ],
             ["Ward", wardName(units, event.details.unitId)],
             ["Reason", reason === null ? "Not recorded" : (labels[reason] ?? reason)],
+            ...(event.details.wardRang ? ([["How the answer came", WARD_RANG_LABEL]] as const) : []),
           ]}
         />
       );

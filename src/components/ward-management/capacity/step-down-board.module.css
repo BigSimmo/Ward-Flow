@@ -69,3 +69,8 @@
     min-height: 3rem;
   }
 }
+
+.travel {
+  display: block;
+  color: var(--wf-ink-3);
+}

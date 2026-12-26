@@ -10,6 +10,7 @@ import type { WardChromeRole } from "../ward-chrome-role";
  */
 import { durMinutes } from "@/components/wf";
 import { deliveredAwaitingWard, movementStatusLabel, stageCopy } from "@/components/ward-management/ward-stage-copy";
+import { acceptedByPhone, withWardRang } from "@/components/ward-management/ward-rang";
 import { bedHold, bedHoldLapsed } from "@/components/ward-management/ward-bed-hold";
 import { pulledBedText } from "@/components/ward-management/ward-pulled-bed-text";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
@@ -260,6 +261,8 @@ export type HandoverRow = {
   /** The referring clinician's high-acuity nursing mark, carried on the movement. */
   highAcuity?: boolean;
   to?: { unitId: string; name: string };
+  /** FE-66: the ward rang with the acceptance that stands. */
+  wardRang?: boolean;
   asked: { unitId: string; name: string }[];
   declines: { unitId: string; name: string; reason: string; at: Instant }[];
   pullExpiresAt?: Instant;
@@ -365,6 +368,7 @@ export function toHandoverRow(
         : referrals.find((referral) => referral.id === movement.referralId)?.intake?.riskFlags,
     highAcuity: movement.highAcuity,
     to: accepted === undefined ? undefined : { unitId: accepted, name: unitName(units, accepted) },
+    ...(accepted !== undefined && acceptedByPhone(movement) ? { wardRang: true } : {}),
     asked:
       accepted === undefined ? movement.referredUnitIds.map((id) => ({ unitId: id, name: unitName(units, id) })) : [],
     // Fable S4 (item 33): a standing "no bed yet" answer is not a decline.
@@ -703,7 +707,7 @@ function backgroundLine(row: HandoverRow, now: Instant, face: LegalClockFace): s
     const last = row.declines[row.declines.length - 1]!;
     return `${row.declines.length} declined, last ${last.name} ${holdClock(last.at, now, face)}${row.escalated ? ", escalated" : ""}`;
   }
-  if (row.to) return `Accepted by ${row.to.name}`;
+  if (row.to) return withWardRang(`Accepted by ${row.to.name}`, row.wardRang);
   if (row.destinationStatus && row.destinationStatus !== "not_requested") return destinationText(row);
   if (row.asked.length)
     return `Asked ${row.asked.map((ward) => ward.name).join(", ")}${row.escalated ? ", escalated" : ""}`;

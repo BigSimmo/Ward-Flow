@@ -30,6 +30,7 @@ import {
  */
 import { communityTeamOptions } from "@/components/ward-management/referrals/referral-destination-options";
 import { communityTeamSlug } from "@/components/ward-management/community/community-derivations";
+import { communitySenderSentence } from "@/components/ward-management/ward-referral-addressee";
 import { homeTeamHeadsUps, type HomeTeamHeadsUp } from "@/components/ward-management/community/home-team-heads-up";
 import { communityEpisodeTeamsOf } from "@/components/ward-management/patients/community-episode-teams";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
@@ -982,6 +983,37 @@ function catchmentPatient(patient: Patient): Patient {
   return copy;
 }
 
+/**
+ * D-657 item 3: a journey the community team only sent. It names no ward, so the wards kept beside a
+ * booking, a cancelled job and a turnaround flag go too. `placeId` stays: it is the team that booked.
+ */
+function communitySenderMovement(movement: Movement): Movement {
+  const copy = ownReferredUnits(movement, () => false, false);
+  delete copy.turnaroundPriority;
+  delete copy.collectionFromUnitId;
+  if (copy.transport) {
+    const { cancelledDestinationUnitId: _destination, ...transport } = copy.transport;
+    void _destination;
+    copy.transport = transport;
+    if (transport.bookedBy) {
+      const { unitId: _bookingWard, ...bookedBy } = transport.bookedBy;
+      void _bookingWard;
+      copy.transport.bookedBy = bookedBy;
+    }
+  }
+  return copy;
+}
+
+/**
+ * D-657 item 3: a notice about a referral the community team only sent says what happened, with no
+ * ward and no reason. The stored sentence names both, so it is replaced, never edited down.
+ */
+function communitySenderNotice(notice: Notice): Notice {
+  const { unitId: _ward, ...about } = notice.about;
+  void _ward;
+  return { ...notice, about, sentence: communitySenderSentence(notice.kind, notice.sentence) };
+}
+
 function noticeInScope(notice: Notice, access: WardAccess, places: PlaceLookup): boolean {
   if (notice.to.role !== access.role) return false;
   const placeId = notice.to.placeId;
@@ -1231,6 +1263,11 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
   let referrals: Referral[] = [];
   let admissions: Admission[] = [];
   const datesOnlyAdmissionIds = new Set<string>();
+  /** Community only: what was asked OF this team, whose notices keep their full sentence. */
+  let askedOfCommunity: { referralIds: ReadonlySet<string>; movementIds: ReadonlySet<string> } = {
+    referralIds: new Set(),
+    movementIds: new Set(),
+  };
   let communityEdArrivals: HomeTeamHeadsUp[] | undefined;
   let anonymise = false;
   let officer = false;
@@ -1482,8 +1519,8 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
         return trimmed ? [trimmed] : [];
       });
       const referralIds = new Set(referrals.map((referral) => referral.id));
-      // Referrals asked of this team. A referral the team only sent shows its stay as ward and
-      // dates only, never the receiving ward's record (review on PR #365).
+      // Referrals asked of this team. A referral the team only sent shows its stay as dates only,
+      // with no ward (D-657), never the receiving ward's record (review on PR #365).
       const askedOfTeam = new Set(
         referrals.filter((referral) => referral.destinations.some(ownLine)).map((referral) => referral.id),
       );
@@ -1491,7 +1528,7 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
       movements = workspace.movements.flatMap((movement) =>
         movement.referralId === undefined || !referralIds.has(movement.referralId)
           ? []
-          : [askedOfTeam.has(movement.referralId) ? movement : ownReferredUnits(movement, () => false, false)],
+          : [askedOfTeam.has(movement.referralId) ? movement : communitySenderMovement(movement)],
       );
       // Own team's stays in full, and catchment clients' stays as dates only (round 3, decision 2,
       // narrowed by REG-174: no ward) so the team can make the 7 day follow up.
@@ -1503,6 +1540,7 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
           .filter((movement) => movement.referralId !== undefined && askedOfTeam.has(movement.referralId))
           .map((movement) => movement.id),
       );
+      askedOfCommunity = { referralIds: askedOfTeam, movementIds: askedMovementIds };
       const movementIds = new Set(movements.map((movement) => movement.id));
       // D-154 (Josh, 11 Nov 2026): the team's patients with an open episode who are in an ED now,
       // as UMRN, ED name and time only. Read from the whole workspace, so the ED stay itself is
@@ -1528,7 +1566,7 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
           (admission.movementId !== null && movementIds.has(admission.movementId))
         ) {
           datesOnlyAdmissionIds.add(admission.id);
-          return [datesOnlyAdmission(admission)];
+          return [catchmentAdmission(admission)];
         }
         if (admission.patientId !== null && catchment.has(admission.patientId)) {
           datesOnlyAdmissionIds.add(admission.id);
@@ -1700,6 +1738,15 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
 
   let notices = anonymise ? [] : workspace.notices.filter((notice) => noticeInScope(notice, access, places));
   if (access.role === "ed") notices = notices.map(edNoticeCopy);
+  if (access.role === "community") {
+    const asked = askedOfCommunity;
+    notices = notices.map((notice) =>
+      (notice.about.referralId !== undefined && asked.referralIds.has(notice.about.referralId)) ||
+      (notice.about.movementId !== undefined && asked.movementIds.has(notice.about.movementId))
+        ? notice
+        : communitySenderNotice(notice),
+    );
+  }
   // A service's officer hears only about its own service's jobs, including ones since cancelled.
   if (officer) notices = officerNotices(notices, workspace, scope, places);
 

@@ -51,6 +51,7 @@ import {
   WARD_REQUEST_WITHDRAWAL_REASONS,
   wardRequestWithdrawalReasonLabels,
   type WardRequestWithdrawalReason,
+  ESCALATION_RECORDED_ONLY,
 } from "@/components/ward-management/ward-change-reasons";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { capacityBreakdown } from "@/components/ward-management/ward-bed-availability";
@@ -100,6 +101,8 @@ import {
 import { DECLINE_REASON_LABELS, referralSuburbLabel } from "@/components/ward-management/ward-referrals";
 import { askedWardsDeclinedLine, referralAsked } from "@/components/ward-management/referral-asked-words";
 import { riskFlagsWords } from "@/components/ward-management/referral-risk-flags";
+import { homeCatchment } from "@/components/ward-management/referrals/referral-home-catchment";
+import { LocalMark } from "@/components/ward-management/ward-local-mark";
 import { referralDueAt } from "@/components/ward-management/referrals/referral-board-model";
 import {
   useDueSoonThresholds,
@@ -715,6 +718,8 @@ export function ShortlistPanel({
    * failure the rest of this panel already holds to.
    */
   const referral = referralForMovement(movement, referrals);
+  // REG-131 (Josh, 26 Dec 2026): the "Local" mark, a fact beside the ward and never an order.
+  const home = homeCatchment(movement.homeRegion, referral, patientIdentity.patient);
   // R2-43-3 (card 23): with no suburb on a referral, the one on the patient record is shown.
   const suburbLabel =
     referral?.suburb.kind === "named"
@@ -974,7 +979,7 @@ export function ShortlistPanel({
           triedUnitIds: declinedUnitIds,
           contact: escalationContact,
         });
-        offerUndo({ success: "Escalation recorded" }, { completion });
+        offerUndo({ success: ESCALATION_RECORDED_ONLY }, { completion });
         return completion;
       },
       () => {
@@ -1297,7 +1302,10 @@ export function ShortlistPanel({
               <Check aria-hidden="true" />
             </span>
             <span className={shortlistStyles.candidateTop}>
-              <span className={styles.shortlistCandidateName}>{candidate.unit.name}</span>
+              <span className={styles.shortlistCandidateName}>
+                {candidate.unit.name}
+                <LocalMark siteCode={candidate.unit.siteCode} home={home} />
+              </span>
               <span className={`${shortlistStyles.cardRight} ${shortlistStyles.tabularNum}`}>
                 {label ? (
                   <span className={shortlistStyles.candidateState} data-state="live">
@@ -1389,7 +1397,10 @@ export function ShortlistPanel({
           onClick={ignoreUnavailableActivation}
         >
           <span className={shortlistStyles.candidateTop}>
-            <span className={styles.shortlistCandidateName}>{candidate.unit.name}</span>
+            <span className={styles.shortlistCandidateName}>
+              {candidate.unit.name}
+              <LocalMark siteCode={candidate.unit.siteCode} home={home} />
+            </span>
             {kind === "no-bed" ? null : (
               <span className={shortlistStyles.candidateState} data-state={kind}>
                 <StatusGlyph tone={FIT_LABEL[kind].tone} size={9} />
@@ -2644,7 +2655,7 @@ export function ShortlistPanel({
               data-testid="ward-shortlist-escalation-record"
             >
               {/* Appraisal, 3 Nov 2026: plain sentences, no dashes or quotes. */}
-              {`Escalated at ${formatInstantWithDay(movement.escalation.at, now)}, tried ${movement.escalation.triedUnitIds.length} unit${movement.escalation.triedUnitIds.length === 1 ? "" : "s"}. Contact: ${escalationContactLabel(movement.escalation.contact)}.`}
+              {`Escalated at ${formatInstantWithDay(movement.escalation.at, now)}, tried ${movement.escalation.triedUnitIds.length} unit${movement.escalation.triedUnitIds.length === 1 ? "" : "s"}. Contact: ${escalationContactLabel(movement.escalation.contact)}. ${ESCALATION_RECORDED_ONLY}`}
             </p>
           ) : null}
           {!hasEligible && !movement.acceptedUnitId ? (
