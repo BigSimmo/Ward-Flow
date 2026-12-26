@@ -1267,7 +1267,9 @@ export function MovementsScreen() {
               <CardHead
                 icon={ChartColumn}
                 title="Shape of the day"
-                meta={shapeTab === "resolved" ? `${closedToday.length} resolved today` : `${openMovements.length} open`}
+                meta={
+                  shapeTab === "resolved" ? `${closedToday.length} resolved today` : `All ${openMovements.length} open`
+                }
               />
               {shapeOfDay}
             </Card>

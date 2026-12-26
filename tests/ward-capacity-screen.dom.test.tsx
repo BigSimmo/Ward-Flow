@@ -206,12 +206,13 @@ describe("the Capacity screen", () => {
     expect(mismatchCells()).toHaveLength(gapRows.length);
     for (const row of gapRows) {
       const tile = mismatchTile(row);
+      const suits = `${row.bedsThatFit} ${row.bedsThatFit === 1 ? "bed suits" : "beds suit"} them`;
       // The cell shows who is waiting; its spoken name carries both figures.
       expect(tile, `tile ${row.id}`).toHaveTextContent(`${row.waiting} waiting`);
       const name = tile.getAttribute("aria-label") ?? "";
       expect(name, `tile ${row.id}`).toContain(`${row.waiting} waiting`);
-      expect(tile, `tile ${row.id}`).toHaveTextContent(`${row.waiting} waiting · ${row.bedsThatFit} fit`);
-      expect(name, `tile ${row.id}`).toContain(`${row.bedsThatFit} fit`);
+      expect(tile, `tile ${row.id}`).toHaveTextContent(`${row.waiting} waiting · ${suits}`);
+      expect(name, `tile ${row.id}`).toContain(suits);
       // Label in name (WCAG 2.5.3): the spoken name starts with the cell's visible bed type.
       expect(name.startsWith(`${shortNeed(row.need)}: `), `tile ${row.id}`).toBe(true);
     }

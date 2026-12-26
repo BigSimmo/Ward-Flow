@@ -33,6 +33,17 @@ describe("shiftConfirmations", () => {
     expect(summary.waiting.map((unit) => unit.id)).toEqual([c!.id, b!.id]);
   });
 
+  it("REG-42: counts wards over the 1 hour limit apart from the shift, and a never-confirmed ward as waiting", () => {
+    const now = Math.floor(NOW_ANCHOR / 1440) * 1440 + 600;
+    const summary = shiftConfirmations(
+      [confirmedAt(a!, now - 10), confirmedAt(b!, now - 120), confirmedAt(c!, Number.NaN)],
+      now,
+    );
+    expect(summary.confirmed).toBe(2);
+    expect(summary.overLimit).toBe(2);
+    expect(summary.waiting.map((unit) => unit.id)).toEqual([c!.id]);
+  });
+
   it("takes the night shift across midnight", () => {
     // 02:00: the night shift began at 23:00 the day before.
     const now = Math.floor(NOW_ANCHOR / 1440) * 1440 + 120;

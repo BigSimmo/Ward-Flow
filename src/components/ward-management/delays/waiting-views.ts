@@ -13,6 +13,7 @@
  * Every form time here is the due time as recorded on the movement (`legalForm.dueAt`). Nothing
  * here works out a Mental Health Act time or expiry.
  */
+import { referralsAwaitingDecision } from "@/components/ward-management/figures/decision-counts";
 import type { DueSoonThresholds, Instant } from "@/components/ward-management/ward-clock";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 import type { HealthService } from "@/components/ward-management/ward-model-vocabulary";
@@ -71,9 +72,18 @@ export function inWaitingView(view: WaitingViewId, row: BoardRow, thresholds: Du
   return row.owner === "yours" || isFormDue(row, thresholds) || row.movement.flaggedUrgent;
 }
 
-/** Referrals still waiting for a ward's answer: not yet a movement, so not on the board. */
-export function queuedReferralCount(referrals: Referral[], service: HealthService | null, units: Unit[]): number {
-  const queue = referralQueueOrder(referrals);
+/**
+ * Referrals to decide: not yet a movement, so not on the board. N-11: the coordinator counts the same
+ * set as Home and the menu (`referralsAwaitingDecision`, R-BEDS-13), so a person every asked ward
+ * declined is never missed. A ward's or site's own desk (`ownPlace`) counts only what it can answer.
+ */
+export function queuedReferralCount(
+  referrals: Referral[],
+  service: HealthService | null,
+  units: Unit[],
+  ownPlace = false,
+): number {
+  const queue = ownPlace ? referralQueueOrder(referrals) : referralsAwaitingDecision(referrals);
   return service === null
     ? queue.length
     : queue.filter((referral) => referralBelongsToService(referral, service, units)).length;

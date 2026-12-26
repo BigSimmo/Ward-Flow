@@ -28,7 +28,7 @@ export const NEW_CHOICES: readonly NewChoice[] = [
     title: "Go to Waiting",
     line: "To record a delay: choose the patient, then the reason",
   },
-  { kind: "bed", icon: BedSingle, title: "Go to Wards", line: "To update a bed: open or close it" },
+  { kind: "bed", icon: BedSingle, title: "Update a bed", line: "Choose the ward, then open or close the bed" },
   // R3 navigation tidy (5 Dec 2026): one New menu. Add patient joins it, as on the phone's sheet.
   { kind: "patient", icon: UserPlus, title: "Add patient", line: "New record" },
 ];

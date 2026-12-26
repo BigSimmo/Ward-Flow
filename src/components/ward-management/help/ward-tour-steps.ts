@@ -790,7 +790,7 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
               : ` ${count(f.referralsWaiting, "referral is", "referrals are")} waiting for a decision.`
           } Flow lists every open movement, and Later today what is planned for the rest of the shift.`,
         ),
-        phoneCreate("New referral, New triage, Go to Waiting, Go to Wards and Add patient"),
+        phoneCreate("New referral, New triage, Go to Waiting, Update a bed and Add patient"),
         phoneDock(
           `Home, Capacity, Alerts and Tools. Referrals${f.referralsWaiting === undefined ? "" : `, with ${f.referralsWaiting} awaiting a decision,`} is in the menu.`,
         ),
@@ -845,7 +845,7 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Referrals to answer",
           `Referrals sent to ${place ?? "your ward"} wait here for your answer.`,
         ),
-        phoneCreate("New referral, New triage, Go to Waiting, Go to Wards and Add patient"),
+        phoneCreate("New referral, New triage, Go to Waiting, Update a bed and Add patient"),
         phoneDock(
           "My ward, Referrals, Alerts and Movements. Handover, the sheet you pass to the next nurse in charge, is in the menu.",
         ),

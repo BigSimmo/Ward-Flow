@@ -187,7 +187,12 @@ export type BedMeetingSheet = {
   ed: BedMeetingEd;
   delays: BedMeetingDelays;
   /** Polish (Josh, 3 Nov 2026): the ED and delay people lists as one, each person once. */
-  waitingLongest: { people: BedMeetingWaitingPerson[]; morePeople: number };
+  waitingLongest: {
+    people: BedMeetingWaitingPerson[];
+    morePeople: number;
+    /** R2-10-23: people in the whole list with no ED arrival time recorded, who sort last. */
+    arrivalNotRecorded: number;
+  };
   /**
    * Referrals with no reply recorded past the Settings time limit, one line per ward or service
    * (item 17). Counts and times only. `undefined` when the caller passed no referrals.
@@ -457,6 +462,7 @@ export function bedMeetingSheet(input: BedMeetingInput): BedMeetingSheet {
   const waitingLongest = {
     people: waitingPeople.slice(0, BED_MEETING_ROW_LIMIT),
     morePeople: Math.max(0, waitingPeople.length - BED_MEETING_ROW_LIMIT),
+    arrivalNotRecorded: waitingPeople.filter((person) => person.waitMinutes === null).length,
   };
 
   return {

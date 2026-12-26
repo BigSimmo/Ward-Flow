@@ -16,6 +16,7 @@ import {
   Menu,
   SrOnly,
   StatusGlyph,
+  durMinutes,
   type HeroChipItem,
 } from "@/components/wf";
 import { formatWardOccupancy } from "@/components/ward-management/ward-occupancy";
@@ -40,11 +41,13 @@ import { MismatchPopup } from "./capacity-mismatch-popup";
 import type { CapacityModel } from "./capacity-model";
 import { waitingHref } from "../delays/waiting-href";
 import type { SiteEdWaiting } from "./capacity-site-ed";
-import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { BED_COUNT_FRESH_MINUTES } from "@/components/ward-management/ward-clinical-values";
+import type { Unit } from "@/components/ward-management/ward-model";
+import { lastConfirmedText } from "./shift-confirmations";
 import styles from "./capacity-page.module.css";
 import pageTop from "@/components/ward-management/page-top-title.module.css";
 
-const WARDS_HREF = "/bedchart/wards";
 const ICON = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
 
 /** "6 short", "2 spare", "enough": the band's short words (the Mismatch pop-up keeps the long ones). */
@@ -77,6 +80,8 @@ export function CapacityHero({
   onSheet,
   onWard,
   onAskWard,
+  askedToConfirm,
+  onBedMap,
 }: {
   model: CapacityModel;
   isPhone: boolean;
@@ -95,6 +100,10 @@ export function CapacityHero({
   onWard: (unitId: string) => void;
   /** The coordinator's Ask on the counts pill; absent for a desk that may not ask a ward. */
   onAskWard?: (unitId: string) => void;
+  /** When a ward was last asked to confirm, while that ask still stands (`askedToConfirmAt`). */
+  askedToConfirm?: (unit: Unit) => Instant | undefined;
+  /** Shows the bed map, which lists the wards the In use figure counts. */
+  onBedMap?: () => void;
 }) {
   const canOpen = useCanOpenHref();
   const router = useOptionalRouter();
@@ -105,6 +114,8 @@ export function CapacityHero({
   const oldestStale = oldestCount ? !isConfirmationFresh(oldestCount.unit, now) : false;
   const { confirmations } = model;
   const firstToConfirm = confirmations.waiting[0];
+  // REG-117: a ward asked in the last four hours is not asked again; the pill says when it was.
+  const askedAt = firstToConfirm && askedToConfirm?.(firstToConfirm);
   const countTarget = firstToConfirm?.id ?? oldestCount?.unit.id;
   const byId = new Map(tomorrowByKind.kinds.map((kind) => [kind.id, kind]));
   // Role view (site bed manager): a type with nobody waiting, no bed that fits and nothing
@@ -217,7 +228,7 @@ export function CapacityHero({
       ? [
           {
             id: "ed-waiting",
-            label: `Waiting in ${edWaiting.short} only`,
+            label: `Waiting in ${edWaiting.short}`,
             count: edWaiting.waiting,
             countTone: edWaiting.pastTarget > 0 ? ("warning" as const) : ("quiet" as const),
             href: waitingHref(undefined, edWaiting.edId),
@@ -312,8 +323,8 @@ export function CapacityHero({
                 id: "occupancy",
                 value: formatWardOccupancy(occupancy, "Not known"),
                 label: occupancyLabel,
-                href: canOpen(WARDS_HREF) ? WARDS_HREF : undefined,
-                underline: true,
+                // REG-78: /bedchart/wards comes straight back here, so the figure goes to the bed map below.
+                onClick: onBedMap,
                 testId: "capacity-hero-occupancy",
               },
             ]}
@@ -329,15 +340,18 @@ export function CapacityHero({
                   <b className={styles.pillCount}>
                     {confirmations.confirmed} of {confirmations.total}
                   </b>{" "}
-                  counts confirmed
+                  counts confirmed this shift
                   <span className={styles.heroWin}> · since {formatInstantWithDay(confirmations.since, now)}</span>
-                  {firstToConfirm
-                    ? ` · ${firstToConfirm.name} last at ${formatInstantWithDay(firstToConfirm.allocatable.confirmedAt, now)}`
+                  {/* REG-42: confirmed this shift can still be past the one hour limit, so both are said. */}
+                  {confirmations.overLimit > 0
+                    ? ` · ${confirmations.overLimit} now over ${durMinutes(BED_COUNT_FRESH_MINUTES)} old`
                     : null}
+                  {firstToConfirm ? ` · ${firstToConfirm.name} ${lastConfirmedText(firstToConfirm, now)}` : null}
+                  {askedAt === undefined ? null : `, asked ${formatInstantWithDay(askedAt, now)}`}
                 </>
               }
               action={
-                firstToConfirm && onAskWard
+                firstToConfirm && onAskWard && askedAt === undefined
                   ? {
                       // Mock-up U59 (30 Nov 2026): says whom it asks. The visible words sit inside the
                       // spoken name, so voice control finds the button by what it shows.
@@ -370,8 +384,8 @@ export function CapacityHero({
                 const title = shortNeed(row.need);
                 const likely = byId.get(row.id)?.likely;
                 const short = row.gap < 0;
-                // Wave 4: "13 waiting · 7 fit"; tomorrow is the Forecast card's, not repeated here.
-                const fit = `${row.bedsThatFit} fit`;
+                // FE-59: "13 waiting · 7 beds suit them"; tomorrow is the Forecast card's, not repeated here.
+                const fit = `${row.bedsThatFit} ${row.bedsThatFit === 1 ? "bed suits" : "beds suit"} them`;
                 const tomorrow = likely === undefined ? "" : `, tomorrow ${gapShort(likely)}`;
                 return {
                   id: row.id,

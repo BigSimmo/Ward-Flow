@@ -21,7 +21,7 @@ import {
 import type { Referral } from "@/components/ward-management/ward-model";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
-import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { ReservationReferral } from "@/components/ward-management/ward-bed-states";
 import {
@@ -222,7 +222,7 @@ export function deriveServiceBedAlerts(
   const siteCodes = new Set(sites.map((site) => site.code));
   const totalBeingMadeReady = units
     .filter((unit) => siteCodes.has(unit.siteCode))
-    .reduce((sum, unit) => sum + bedsPendingPreparation(unit.id, [...bedReleases]), 0);
+    .reduce((sum, unit) => sum + bedsPendingPreparationToOffer(unit, [...bedReleases]), 0);
 
   let metroOccupied = 0;
   let metroTotal = 0;

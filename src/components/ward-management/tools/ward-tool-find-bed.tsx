@@ -10,7 +10,7 @@ import {
   unitHasLockedBeds,
   unitHasOpenBeds,
 } from "@/components/ward-management/ward-bed-designation";
-import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { authorisationBlocksPlacement } from "@/components/ward-management/ward-authorisation";
 import { COHORTS, type Cohort } from "@/components/ward-management/ward-model";
@@ -295,7 +295,7 @@ function OperationalResults({ filters, onNavigate }: { filters: Filters; onNavig
       name: row.unit.name,
       place: siteByCode(row.unit.siteCode)?.name ?? row.unit.siteCode,
       free: row.free,
-      pending: bedsPendingPreparation(row.unit.id, bedReleases),
+      pending: bedsPendingPreparationToOffer(row.unit, bedReleases),
       locked: unitHasLockedBeds(row.unit),
       open: unitHasOpenBeds(row.unit),
       designation: designationSummary(row.unit),
