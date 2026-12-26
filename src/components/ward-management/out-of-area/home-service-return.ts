@@ -102,6 +102,11 @@ export function reviewDayText(at: Instant, now: Instant): string {
   return `Review date passed ${-offset} ${offset === -1 ? "day" : "days"} ago`;
 }
 
+/** The review day has ended, midnight to midnight on the app's own Perth day, so today is not passed. */
+export function reviewDayPassed(record: Pick<HomeServiceReturnRecord, "nextReviewAt"> | undefined, now: Instant) {
+  return record?.nextReviewAt !== undefined && dayOf(record.nextReviewAt) < dayOf(now);
+}
+
 export function homeServiceReturnOf(
   records: readonly HomeServiceReturnRecord[] | undefined,
   admissionId: string,

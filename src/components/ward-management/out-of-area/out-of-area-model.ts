@@ -19,6 +19,7 @@ import type {
 } from "@/components/ward-management/ward-model";
 import { BED_MEETING_MINUTES, SHIFT_PATTERN } from "@/components/ward-management/ward-operational-defaults";
 import { outOfAreaLedger, type OutOfAreaEntry } from "@/components/ward-management/ward-referrals";
+import { reviewDayPassed, reviewDayText, type HomeServiceReturnRecord } from "./home-service-return";
 import { siteByCode, siteDirectory } from "@/components/ward-management/ward-sites";
 import { readyBedsFor, type ReadyBedsLookup } from "@/components/ward-management/ward-eligibility";
 import {
@@ -215,14 +216,34 @@ export function involuntaryReturnAnswers(draft: RepatDraft): { form4CReceived?: 
  * Return status, from the recorded repatriation first and the page's own draft second.
  * ------------------------------------------------------------------------------------------- */
 
-export type ReturnStatus = "none" | "started" | "not_agreed" | "agreed";
+export type ReturnStatus =
+  | "none"
+  | "started"
+  | "not_agreed"
+  | "agreed"
+  /** R2-3-11: the home ward declined the return journey the agreed plan opened. */
+  | "ward_declined"
+  /** R2-3-10: no return is recorded yet, but the home service was asked, and what it answered. */
+  | "home_asked"
+  | "home_not_yet_agreed"
+  | "home_declined"
+  | "home_agreed";
+
+/** What `returnStatus` reads beside the plan: the home service's record and a home ward's decline. */
+export type ReturnAnswers = { home?: HomeServiceReturnRecord; declinedBy?: string };
 
 export function returnStatus(
   record: RepatriationRecord | undefined,
   draft: RepatDraft | undefined,
   now: Instant,
+  answers: ReturnAnswers = {},
 ): ReturnStatus {
-  if (record) return record.receivingWardAgreed ? "agreed" : "not_agreed";
+  if (record) {
+    if (!record.receivingWardAgreed) return "not_agreed";
+    return answers.declinedBy === undefined ? "agreed" : "ward_declined";
+  }
+  // A recorded answer outranks this page's own unsaved draft.
+  if (answers.home) return `home_${answers.home.answer ?? "asked"}`;
   if (
     draft &&
     (missingAnswers(draft).length < PLAN_ANSWER_COUNT ||
@@ -238,7 +259,49 @@ export const RETURN_STATUS_SHORT: Record<ReturnStatus, string> = {
   started: "Plan started",
   not_agreed: "Ward not agreed",
   agreed: "Agreed, bed to place",
+  ward_declined: "Home ward declined",
+  home_asked: "Home service asked",
+  home_not_yet_agreed: "Home service not yet agreed",
+  home_declined: "Home service declined",
+  home_agreed: "Home service agreed",
 };
+
+/**
+ * R2-3-11: the ward at the receiving hospital that declined this return's open journey, by name, while
+ * no ward has accepted and none is still being asked. Undefined the moment another ward is asked.
+ */
+export function homeWardDeclinedBy(
+  record: RepatriationRecord | undefined,
+  journey: Pick<Movement, "closure" | "acceptedUnitId" | "referredUnitIds" | "declines"> | undefined,
+  units: readonly Pick<Unit, "id" | "name" | "siteCode">[],
+): string | undefined {
+  if (!record?.receivingWardAgreed || !journey || journey.closure) return undefined;
+  if (journey.acceptedUnitId !== undefined || journey.referredUnitIds.length > 0) return undefined;
+  return journey.declines
+    .map((decline) => units.find((unit) => unit.id === decline.unitId))
+    .findLast((unit) => unit?.siteCode === record.homeHospital)?.name;
+}
+
+/** "Review date passed 2 days ago", or undefined while the home service review day has not ended. */
+export function passedReviewText(home: HomeServiceReturnRecord | undefined, now: Instant): string | undefined {
+  return home?.nextReviewAt !== undefined && reviewDayPassed(home, now)
+    ? reviewDayText(home.nextReviewAt, now)
+    : undefined;
+}
+
+/**
+ * Whether the rows carry their Return words. They are left out when every row would read the same, but
+ * never when one holds an answer or a passed review day somebody has to act on (R2-3-10, R2-3-11).
+ */
+export function showReturnWords(rows: readonly { status: ReturnStatus; reviewPassed?: string }[]): boolean {
+  return (
+    new Set(rows.map((row) => row.status)).size > 1 ||
+    rows.some(
+      ({ status, reviewPassed }) =>
+        reviewPassed !== undefined || status === "ward_declined" || status.startsWith("home_"),
+    )
+  );
+}
 
 /* ------------------------------------------------------------------------------------------- *
  * Beds with shorter travel, read from each unit's own ward-confirmed capacity.

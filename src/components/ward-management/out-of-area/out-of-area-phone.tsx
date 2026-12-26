@@ -27,6 +27,7 @@ import type { OutOfAreaEntry } from "@/components/ward-management/ward-referrals
 
 import {
   RETURN_STATUS_SHORT,
+  showReturnWords,
   TRAVEL_SHORT,
   dischargeShort,
   shortSiteName,
@@ -55,6 +56,10 @@ export type PhonePerson = {
   daysLabel: string;
   offset: number | null;
   status: ReturnStatus;
+  /** This page holds an unsaved plan for the person, whatever the status reads. */
+  started: boolean;
+  /** R2-3-10: "Review date passed 2 days ago", when the home service review day has ended. */
+  reviewPassed?: string;
   record: RepatriationRecord | undefined;
   highlighted: boolean;
   who: { who: string; what: string };
@@ -68,6 +73,11 @@ const STATUS_TONE: Record<ReturnStatus, WfTone> = {
   started: "neutral",
   not_agreed: "neutral",
   agreed: "neutral",
+  ward_declined: "closed",
+  home_asked: "neutral",
+  home_not_yet_agreed: "neutral",
+  home_declined: "closed",
+  home_agreed: "neutral",
 };
 
 /**
@@ -173,6 +183,9 @@ function PersonCard({
           {entry.unit.name} · {shortSiteName(entry.unit.siteCode)}
         </span>
       )}
+      {showPlan && person.reviewPassed ? (
+        <span className={cx(styles.pcLine3, styles.inkWarning)}>{person.reviewPassed}</span>
+      ) : null}
       {showPlan ? (
         <span className={styles.pcLine4}>
           <StatusGlyph tone={STATUS_TONE[person.status]} size={9} />
@@ -241,7 +254,7 @@ export function OutOfAreaPhone({
   const [showEveryone, setShowEveryone] = useState(false);
   const [mode, setMode] = useState<"peek" | "plan">("peek");
   const byId = new Map(people.map((person) => [person.entry.admission.id, person]));
-  const planVaries = new Set(people.map((person) => person.status)).size > 1;
+  const planVaries = showReturnWords(people);
   const leaving = [...leavingToday]
     .filter((record) => byId.has(record.admissionId))
     .sort((a, b) => (a.estimatedAt ?? Infinity) - (b.estimatedAt ?? Infinity));
@@ -539,6 +552,12 @@ export function OutOfAreaPhone({
                 <span className={styles.truncate}>{selected.entry.admission.blockReason}</span>
               </p>
             ) : null}
+            {selected.reviewPassed ? (
+              <p className={cx(styles.peekLine, styles.inkWarning)}>
+                <StatusGlyph tone="warning" size={9} />
+                <span>{selected.reviewPassed}</span>
+              </p>
+            ) : null}
             <p className={cx(styles.whoStrip, styles.peekWho)}>
               <StatusGlyph tone="neutral" size={9} />
               <b>{selected.who.who}</b>
@@ -546,11 +565,7 @@ export function OutOfAreaPhone({
             </p>
             <div className={styles.peekActs}>
               <Button variant="pri" icon={Route} onClick={() => setMode("plan")}>
-                {selected.record
-                  ? "Open recorded return"
-                  : selected.status === "started"
-                    ? "Continue return plan"
-                    : "Plan return"}
+                {selected.record ? "Open recorded return" : selected.started ? "Continue return plan" : "Plan return"}
               </Button>
             </div>
           </div>

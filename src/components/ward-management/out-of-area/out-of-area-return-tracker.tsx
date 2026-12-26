@@ -25,10 +25,14 @@ export function returnStepsDone(
   draft: RepatDraft,
   record: RepatriationRecord | undefined,
   returnMovement: Pick<Movement, "transport" | "closure"> | undefined,
+  /** R2-3-11: the home ward that declined this journey, so "Ward agreed" is no longer done. */
+  declinedBy?: string,
 ): number {
   const steps = [
     record !== undefined || Boolean(draft.homeHospital),
-    record ? Boolean(record.receivingWardAgreed) : draft.receivingWardAgreed === true && Boolean(draft.homeHospital),
+    record
+      ? Boolean(record.receivingWardAgreed) && declinedBy === undefined
+      : draft.receivingWardAgreed === true && Boolean(draft.homeHospital),
     returnMovement?.transport !== undefined &&
       returnMovement.transport.cancelledAt === undefined &&
       returnMovement.transport.stoppedAt === undefined &&
