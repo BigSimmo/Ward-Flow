@@ -1,6 +1,7 @@
-import type { Referral } from "../ward-model";
+import type { Admission } from "../ward-admissions";
+import type { Movement, Referral } from "../ward-model";
 import type { PatientId } from "../ward-patients";
-import { referralState } from "../ward-referrals";
+import { isAwaitingAnswer, referralState } from "../ward-referrals";
 import { encodeRecordAddress } from "../shell/ward-record-address";
 
 /**
@@ -57,6 +58,9 @@ import { encodeRecordAddress } from "../shell/ward-record-address";
  * say a person is currently in a bed is a question for the owner, and archived D-17 has since closed the
  * neighbouring cross-reference on the Patient screen. Taking a parameter this function must not use
  * would be worse than narrowing: a caller passing it would reasonably believe it was covered.
+ *
+ * F2 (Dec 2026): `movements` and `admissions` are now read for one thing only, to stop the sentence once
+ * the referral's person has arrived. Nothing about them is ever said, so the ruling above still holds.
  */
 
 /**
@@ -103,6 +107,36 @@ const ALREADY_OPEN = "A referral for this person is already open.";
  *  held two until archived D-19 collapsed them. */
 export const DUPLICATE_SENTENCES = [ALREADY_OPEN] as const;
 
+/** Where an accepted referral's person got to. Read only to stop the sentence, never to say anything. */
+export type DuplicatePlacements = {
+  movements?: readonly Pick<Movement, "referralId" | "stage" | "closure">[];
+  admissions?: readonly Pick<Admission, "referralId" | "arrivedAt">[];
+};
+
+/**
+ * F2: the state of a referral that is genuinely still open, or `undefined` once it has finished, by the
+ * rules the app already uses: declined by all; every copy withdrawn (`decidedReferrals`); or accepted
+ * and the person arrived, on a movement raised from it (`isOpen`) or on the ward's own stay. A journey
+ * that closed "did not proceed" is not an arrival, and an arm still awaiting an answer is still open.
+ */
+function openState(referral: Referral, { movements = [], admissions = [] }: DuplicatePlacements) {
+  const state = referralState(referral);
+  if (state === "declined") return undefined;
+  if (state === "queued") {
+    const withdrawn =
+      referral.destinations.length > 0 && referral.destinations.every((arm) => arm.withdrawnAt !== undefined);
+    return withdrawn ? undefined : state;
+  }
+  if (referral.destinations.some(isAwaitingAnswer)) return state;
+  const raised = movements.filter((movement) => movement.referralId === referral.id);
+  if (raised.some((movement) => !movement.closure && movement.stage !== "arrived")) return state;
+  const arrived =
+    raised.some((movement) =>
+      movement.closure ? movement.closure.outcome === "arrived" : movement.stage === "arrived",
+    ) || admissions.some((stay) => stay.referralId === referral.id && stay.arrivedAt !== null);
+  return arrived ? undefined : state;
+}
+
 /**
  * The sentence to show, or `undefined` when there is nothing to say.
  *
@@ -110,7 +144,9 @@ export const DUPLICATE_SENTENCES = [ALREADY_OPEN] as const;
  * reads on screen as a sentence that failed to load; the absence of a duplicate is not a thing to
  * report, so there is nothing to render at all.
  */
-export function duplicateSentence(input: { patientId: PatientId; referrals: readonly Referral[] }): string | undefined {
+export function duplicateSentence(
+  input: { patientId: PatientId; referrals: readonly Referral[] } & DuplicatePlacements,
+): string | undefined {
   /*
    * ⚠️ `===`, NEVER `!==` ANYWHERE IN THIS PREDICATE. `patientId` is OPTIONAL on a referral —
    * legitimately so, because a referral raised outside the patient flow has nobody on file yet —
@@ -128,14 +164,14 @@ export function duplicateSentence(input: { patientId: PatientId; referrals: read
    * computed, so it cannot be leaked by a later edit that only looks like formatting.
    */
   const open = theirs.some((referral) => {
-    const state = referralState(referral);
+    const state = openState(referral, input);
     // Both non-declined states collapse into one answer. Naming WHICH would report how far along
     // this person's pathway is, which is more than "one is open" — see the archived D-19 note above.
     return state === "accepted" || state === "queued";
   });
   if (open) return ALREADY_OPEN;
 
-  // Every referral this person has is declined — which is not an open referral and must not be
+  // Every referral this person has is declined or finished — which is not an open referral and must not be
   // reported as one. A declined referral is precisely the case where raising another is correct.
   return undefined;
 }
@@ -149,10 +185,12 @@ export function duplicateSentence(input: { patientId: PatientId; referrals: read
  *
  * The href carries the synthetic patient id the People route already uses, never a name.
  */
-export function duplicateCaseHref(input: { patientId: PatientId; referrals: readonly Referral[] }): string | undefined {
+export function duplicateCaseHref(
+  input: { patientId: PatientId; referrals: readonly Referral[] } & DuplicatePlacements,
+): string | undefined {
   const states = input.referrals
     .filter((referral) => referral.patientId === input.patientId)
-    .map((referral) => referralState(referral));
+    .map((referral) => openState(referral, input));
   if (states.includes("queued")) return "/bedchart/referrals";
   if (states.includes("accepted"))
     return `/bedchart/people/${encodeURIComponent(encodeRecordAddress(input.patientId))}`;

@@ -439,6 +439,33 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-496](#d-496-first-set-of-audit-fixes-and-what-a-wards-ready-number-means-26-december-2026)                                                                                  | First set of audit fixes, and what a ward's Ready number means                                                             | Active                                           |
 | [D-497](#d-497-answers-from-the-26-december-audit-cards-26-december-2026)                                                                                                      | Answers from the 26 December audit cards                                                                                   | Active                                           |
 | [D-498](#d-498-ten-visual-rulings-on-the-combined-issue-list-26-december-2026)                                                                                                 | Ten visual rulings on the combined issue list                                                                              | Active                                           |
+| [D-499](#d-499-fix-every-issue-that-needs-no-mock-up-and-the-choices-made-in-doing-it-26-december-2026)                                                                        | Fix every issue that needs no mock-up, and the choices made in doing it                                                    | Active                                           |
+| [D-520](#d-520-build-the-approved-pictures-and-the-earlier-rulings-they-change-26-december-2026)                                                                               | Build the approved pictures, and the earlier rulings they change                                                           | Active                                           |
+| [D-521](#d-521-fourteen-answers-to-the-questions-the-pictures-raised-26-december-2026)                                                                                         | Fourteen answers to the questions the pictures raised                                                                      | Active                                           |
+| [D-522](#d-522-phone-page-size-limits-may-rise-by-up-to-16-kb-a-page-for-tonights-updates-26-december-2026)                                                                    | Phone page size limits: up to 16 KB a page for tonight's updates                                                           | Active                                           |
+| [D-640](#d-640-quick-unlock-after-the-idle-lock-passkey-chosen-then-left-as-it-is-26-december-2026)                                                                            | Quick unlock: passkey chosen, then left as it is                                                                           | Active                                           |
+| [D-700](#d-700-pull-time-ran-out-as-a-release-reason-26-december-2026)                                                                                                         | "Pull time ran out" as a release reason                                                                                    | Active                                           |
+| [D-701](#d-701-planned-admissions-open-blank-26-december-2026)                                                                                                                 | Planned admissions open blank                                                                                              | Active                                           |
+| [D-702](#d-702-each-shift-sees-its-own-decisions-26-december-2026)                                                                                                             | Each shift sees its own decisions                                                                                          | Active                                           |
+| [D-703](#d-703-date-moved-on-the-bed-tile-and-dates-that-keep-moving-26-december-2026)                                                                                         | "Date moved" on the bed tile, and "Dates that keep moving"                                                                 | Active                                           |
+| [D-704](#d-704-people-waiting-for-a-bed-with-no-start-time-26-december-2026)                                                                                                   | People waiting for a bed with no start time                                                                                | Active                                           |
+| [D-705](#d-705-bed-placement-board-26-december-2026)                                                                                                                           | "Bed placement board"                                                                                                      | Active                                           |
+| [D-706](#d-706-a-ward-sees-what-covering-staff-did-there-26-december-2026)                                                                                                     | A ward sees what covering staff did there                                                                                  | Active                                           |
+| [D-707](#d-707-undo-for-hold-cleared-and-the-old-reason-goes-too-26-december-2026)                                                                                             | Undo for "Hold cleared", and the old reason goes too                                                                       | Active                                           |
+| [D-708](#d-708-a-hold-up-can-have-an-owner-and-a-next-chase-date-26-december-2026)                                                                                             | A hold-up can have an owner and a next chase date                                                                          | Active                                           |
+| [D-709](#d-709-the-site-bed-manager-can-ask-a-ward-for-a-bed-update-26-december-2026)                                                                                          | The site bed manager can ask a ward for a bed update                                                                       | Active                                           |
+| [D-710](#d-710-the-forecast-leads-with-its-range-26-december-2026)                                                                                                             | The forecast leads with its range                                                                                          | Active                                           |
+| [D-711](#d-711-bed-counts-say-who-confirmed-them-26-december-2026)                                                                                                             | Bed counts say who confirmed them                                                                                          | Active                                           |
+| [D-712](#d-712-bed-meetings-have-a-running-order-26-december-2026)                                                                                                             | Bed meetings have a running order                                                                                          | Active                                           |
+| [D-713](#d-713-overnight-closing-times-wait-26-december-2026)                                                                                                                  | Overnight closing times wait                                                                                               | Active, not built                                |
+| [D-714](#d-714-the-bed-meeting-menu-is-a-button-26-december-2026)                                                                                                              | The bed meeting menu is a button                                                                                           | Active                                           |
+| [D-715](#d-715-a-ward-that-did-not-load-is-unknown-26-december-2026)                                                                                                           | A ward that did not load is "unknown"                                                                                      | Active                                           |
+| [D-716](#d-716-unreviewed-overrides-carry-past-7-am-26-december-2026)                                                                                                          | Unreviewed overrides carry past 7 am                                                                                       | Active                                           |
+| [D-717](#d-717-no-note-box-for-the-next-shift-26-december-2026)                                                                                                                | No note box for the next shift                                                                                             | Active                                           |
+| [D-718](#d-718-overdue-call-backs-open-by-themselves-on-handover-26-december-2026)                                                                                             | Overdue call backs open by themselves on Handover                                                                          | Active                                           |
+| [D-719](#d-719-two-overdue-figures-stay-on-discharges-26-december-2026)                                                                                                        | Two overdue figures stay on Discharges                                                                                     | Active                                           |
+| [D-720](#d-720-one-word-for-each-state-26-december-2026)                                                                                                                       | One word for each state                                                                                                    | Active                                           |
+| [D-721](#d-721-the-age-of-a-bed-count-wherever-it-appears-26-december-2026)                                                                                                    | The age of a bed count, wherever it appears                                                                                | Active, not built                                |
 
 ---
 
@@ -4393,3 +4420,207 @@ The next free number is D-493.
   9. "Beds nearly full" in the menu: do not restyle it yet. Whether it stays in the menu is still Josh's choice.
   10. Leave the bed squares as they are. Centre the phone search words as a minor fix.
 - **Boundary:** approach only. Nothing here is approved to build.
+
+## D-499. Fix every issue that needs no mock-up, and the choices made in doing it (26 December 2026)
+
+- **Date:** 26 December 2026, 4:47 pm to 7:15 pm AWST (08:47 to 11:15 UTC), messages in the thread "Build master list of all issues" and the project chat. **Decided by:** Josh.
+- **Decision:** "then i want you to also fix all the issues that do not need visual mockups", "Fix everything", and to have them live once every check passes. This covers the 238 listed issues that need no answer, no picture and no clinical ruling. 12 of them turned out to need an answer and were not built.
+- **Choices made while building, for Josh to change if they are wrong:**
+  1. One pick for why a person is not leaving saves the delay reason and the hold-up together, with one Undo.
+  2. A bed held for a move reads "Held" or "Not yet pulled" on the board. GP, crisis and inter-hospital holds still read "Pulled" (D-181 item 12).
+  3. The overdue list opens by itself while something is overdue. This changes Josh's 8 November note that it stays shut until opened; he confirmed it as question 107.
+  4. All EDs counts people ready to move, and people accepted with no bed pulled, as Accepted.
+  5. A community team is told when a referral it sent is accepted, declined or put back to waiting, with the date only: no decline reason and no ward name. Josh confirmed this as question 26 on 26 December.
+  6. Search matches printed ward names and codes, so the nickname "Freo" finds no ward.
+  7. "Form 1A received" asks for a date as well as a time. No clock is started from it (D-70).
+  8. Where the older sample data holds no referral time, the reply timer does not run rather than guess one (D-210 item 4).
+  9. A person with no recorded ED arrival reads "ED arrival time not recorded" on Waiting, never a wait of zero. Their place in the list has not changed.
+- **Boundary:** no clinical rule, threshold, order or legal wording changes here; those wait for Josh's sign-off in their own held update. Nothing from the 26 December cards 12 to 31 is built here.
+
+D-500 is reserved for other threads, noted in PR #1865. D-501 is reserved for other threads, noted in PR #1865. D-502 is reserved for other threads, noted in PR #1865. D-503 is reserved for other threads, noted in PR #1865. D-504 is reserved for other threads, noted in PR #1865. D-505 is reserved for other threads, noted in PR #1865. D-506 is reserved for other threads, noted in PR #1865. D-507 is reserved for other threads, noted in PR #1865. D-508 is reserved for other threads, noted in PR #1865. D-509 is reserved for other threads, noted in PR #1865. D-510 is reserved for other threads, noted in PR #1865. D-511 is reserved for other threads, noted in PR #1865. D-512 is reserved for other threads, noted in PR #1865. D-513 is reserved for other threads, noted in PR #1865. D-514 is reserved for other threads, noted in PR #1865. D-515 is reserved for other threads, noted in PR #1865. D-516 is reserved for other threads, noted in PR #1865. D-517 is reserved for other threads, noted in PR #1865. D-518 is reserved for other threads, noted in PR #1865. D-519 is reserved for other threads, noted in PR #1865.
+
+## D-520. Build the approved pictures, and the earlier rulings they change (26 December 2026)
+
+- **Date:** 26 December 2026, 6:46 pm AWST (10:46 UTC), "Confirmed" on the before and after pictures page, then "complete and build all of these live for me", in the project chat. **Decided by:** Josh.
+- **Decision:** 202 non-clinical picture sets were answered: 197 yes, two "change it", three no. All are built except the three no answers (asking the referrer for the ED arrival time, Movements' Shape of the day layout, and a second check at sign-in) and the parts D-521 says to hold. The 54 clinical sets are not in this entry; they are one held update.
+- **The two changes Josh asked for:** Movements keeps the shorter rows and adds "late" once the arrival time has passed; "late" waits for the signed 60 minutes (D-221), so every screen agrees. On the bed map only the dashed outline for a closed bed is taken; dark mode shades stay.
+- **Earlier rulings these pictures change:**
+  1. Ward page tiles show bed numbers, and the strip of bed squares returns on computers (7 September; 26 November simplification item 6).
+  2. The ward Answer page is retired. Its old address opens Referrals on the same request, and Accept on a computer asks first (D-214 item 5, D-498 item 2).
+  3. Decisions shows each person once with one count. The jobs strip and Progress card go; Notices and Shift brief sit under More.
+  4. Movements' waiting-time grid and "Start with these" go; plain counts sit on the Stages cards (3 November M3).
+  5. Referrals shows one Beds ready figure; the split by age group is on Capacity.
+  6. "Last update" on Waiting is left aligned (5 December). On a phone whose bottom bar has Menu, the top Menu button goes.
+  7. "Beds nearly full" shows on Capacity only (D-498 item 9). "Key figures" is now "Statistics".
+  8. A discharge, arrival or transfer can be typed up to 24 hours late, not only inside a recorded outage (D-339 item 3).
+  9. Capital-letter headings go everywhere, and the figure gaps close with a digits-only font (D-498 item 1; D-48 digits stay).
+  10. Every list has one Share button in place of separate Print and Export.
+- **Choices the builders made, for Josh to change if wrong:** a referral row shows its most important note first, in this order: gender review, no reply, not opened, last call, opened. "Already open" treats a referral as finished when it was declined, withdrawn by every ward, or the person arrived. A single missed question on the referral form shows no summary box. The home-region warning does not show once "Catchment not known" is ticked. "Short" for opening every wait group means ten people or fewer.
+- **Boundary:** no clinical rule, threshold or order changes. The colour of long waits is unchanged here and belongs to the clinical update.
+
+## D-521. Fourteen answers to the questions the pictures raised (26 December 2026)
+
+- **Date:** 26 December 2026, 6:50 pm AWST (10:50 UTC), "All as recommended", in the project chat. **Decided by:** Josh.
+- **Decision:**
+  1. "Beds nearly full" stays on Capacity only.
+  2. A shared surname on one ward shows a "Same name" mark. The surname rule itself is unchanged.
+  3. Ask the referrer: not now.
+  4. Discharge and check in accept the real time when entered late.
+  5. No "Confidential" stamp.
+  6. Executive totals: the privacy officer is asked first. Nothing changes until then.
+  7. The fourth emergency opening alert waits for the privacy officer.
+  8. The health service's own sign-in comes before any pilot.
+  9. The wall TV gets its own read-only sign-in before any pilot.
+  10. The empty community demo team gets clearly made-up patients, on the test site only.
+  11. Phone and tablet menus are not made the same.
+  12. The earlier triage badge ruling is dropped; no screen changes.
+  13. Four differences stay: transport officers see no bed counts, ready beds keep a green edge, job alerts buzz, and pop-ups stay solid.
+  14. The welcome box does not open over a page already in use.
+- **Boundary:** items 6 to 9 are approach only and are not built.
+
+## D-522. Phone page size limits may rise by up to 16 KB a page for tonight's updates (26 December 2026)
+
+- **Date:** 26 December 2026, 9:14 pm AWST (13:14 UTC), decision card in the visual build thread: "Yes, up to 16 KB a page". **Decided by:** Josh.
+- **Decision:** the phone page size limits may rise so tonight's updates are not held up, by no more than each page needs and by no more than 16 KB a page. The 16 KB is one allowance, counted from main's limits on that evening and shared by PR #1864, PR #1865 and the joined answers PR.
+- **Why:** the pages were trimmed first; the nine that still do not fit carry the approved pictures.
+- **Boundary:** this is for tonight's updates only. The standing 5 KB rule (HOW-WE-WORK section 6) applies after them.
+- **Numbering:** D-523 is reserved for this visual build thread, noted in PR #1865. D-524 is reserved for this visual build thread, noted in PR #1865. D-525 is reserved for this visual build thread, noted in PR #1865. D-526 is reserved for this visual build thread, noted in PR #1865. D-527 is reserved for this visual build thread, noted in PR #1865. D-528 is reserved for this visual build thread, noted in PR #1865. D-529 is reserved for this visual build thread, noted in PR #1865. D-530 is reserved for this visual build thread, noted in PR #1865. D-531 is reserved for this visual build thread, noted in PR #1865. D-532 is reserved for this visual build thread, noted in PR #1865. D-533 is reserved for this visual build thread, noted in PR #1865. D-534 is reserved for this visual build thread, noted in PR #1865. D-535 is reserved for this visual build thread, noted in PR #1865. D-536 is reserved for this visual build thread, noted in PR #1865. D-537 is reserved for this visual build thread, noted in PR #1865. D-538 is reserved for this visual build thread, noted in PR #1865. D-539 is reserved for this visual build thread, noted in PR #1865. D-540 is reserved for the clinical changes thread, noted in PR #1865. D-541 is reserved for the clinical changes thread, noted in PR #1865. D-542 is reserved for the clinical changes thread, noted in PR #1865. D-543 is reserved for the clinical changes thread, noted in PR #1865. D-544 is reserved for the clinical changes thread, noted in PR #1865. D-545 is reserved for the clinical changes thread, noted in PR #1865. D-546 is reserved for the clinical changes thread, noted in PR #1865. D-547 is reserved for the clinical changes thread, noted in PR #1865. D-548 is reserved for the clinical changes thread, noted in PR #1865. D-549 is reserved for the clinical changes thread, noted in PR #1865. D-550 is reserved for the clinical changes thread, noted in PR #1865. D-551 is reserved for the clinical changes thread, noted in PR #1865. D-552 is reserved for the clinical changes thread, noted in PR #1865. D-553 is reserved for the clinical changes thread, noted in PR #1865. D-554 is reserved for the clinical changes thread, noted in PR #1865. D-555 is reserved for the clinical changes thread, noted in PR #1865. D-556 is reserved for the clinical changes thread, noted in PR #1865. D-557 is reserved for the clinical changes thread, noted in PR #1865. D-558 is reserved for the clinical changes thread, noted in PR #1865. D-559 is reserved for the clinical changes thread, noted in PR #1865. D-560 is reserved for the clinical changes thread, noted in PR #1865. D-561 is reserved for the clinical changes thread, noted in PR #1865. D-562 is reserved for the clinical changes thread, noted in PR #1865. D-563 is reserved for the clinical changes thread, noted in PR #1865. D-564 is reserved for the clinical changes thread, noted in PR #1865. D-565 is reserved for the clinical changes thread, noted in PR #1865. D-566 is reserved for the clinical changes thread, noted in PR #1865. D-567 is reserved for the clinical changes thread, noted in PR #1865. D-568 is reserved for the clinical changes thread, noted in PR #1865. D-569 is reserved for the clinical changes thread, noted in PR #1865. D-570 is reserved for the clinical changes thread, noted in PR #1865. D-571 is reserved for the clinical changes thread, noted in PR #1865. D-572 is reserved for the clinical changes thread, noted in PR #1865. D-573 is reserved for the clinical changes thread, noted in PR #1865. D-574 is reserved for the clinical changes thread, noted in PR #1865. D-575 is reserved for the clinical changes thread, noted in PR #1865. D-576 is reserved for the clinical changes thread, noted in PR #1865. D-577 is reserved for the clinical changes thread, noted in PR #1865. D-578 is reserved for the clinical changes thread, noted in PR #1865. D-579 is reserved for the clinical changes thread, noted in PR #1865. D-580 is reserved for the clinical changes thread, noted in PR #1865. D-581 is reserved for the clinical changes thread, noted in PR #1865. D-582 is reserved for the clinical changes thread, noted in PR #1865. D-583 is reserved for the clinical changes thread, noted in PR #1865. D-584 is reserved for the clinical changes thread, noted in PR #1865. D-585 is reserved for the clinical changes thread, noted in PR #1865. D-586 is reserved for the clinical changes thread, noted in PR #1865. D-587 is reserved for the clinical changes thread, noted in PR #1865. D-588 is reserved for the clinical changes thread, noted in PR #1865. D-589 is reserved for the clinical changes thread, noted in PR #1865. D-590 is reserved for the clinical changes thread, noted in PR #1865. D-591 is reserved for the clinical changes thread, noted in PR #1865. D-592 is reserved for the clinical changes thread, noted in PR #1865. D-593 is reserved for the clinical changes thread, noted in PR #1865. D-594 is reserved for the clinical changes thread, noted in PR #1865. D-595 is reserved for the clinical changes thread, noted in PR #1865. D-596 is reserved for the clinical changes thread, noted in PR #1865. D-597 is reserved for the clinical changes thread, noted in PR #1865. D-598 is reserved for the clinical changes thread, noted in PR #1865. D-599 is reserved for the clinical changes thread, noted in PR #1865. D-600 is reserved for the decided non-visual changes thread, noted in PR #1865. D-601 is reserved for the decided non-visual changes thread, noted in PR #1865. D-602 is reserved for the decided non-visual changes thread, noted in PR #1865. D-603 is reserved for the decided non-visual changes thread, noted in PR #1865. D-604 is reserved for the decided non-visual changes thread, noted in PR #1865. D-605 is reserved for the decided non-visual changes thread, noted in PR #1865. D-606 is reserved for the decided non-visual changes thread, noted in PR #1865. D-607 is reserved for the decided non-visual changes thread, noted in PR #1865. D-608 is reserved for the decided non-visual changes thread, noted in PR #1865. D-609 is reserved for the decided non-visual changes thread, noted in PR #1865. D-610 is reserved for the decided non-visual changes thread, noted in PR #1865. D-611 is reserved for the decided non-visual changes thread, noted in PR #1865. D-612 is reserved for the decided non-visual changes thread, noted in PR #1865. D-613 is reserved for the decided non-visual changes thread, noted in PR #1865. D-614 is reserved for the decided non-visual changes thread, noted in PR #1865. D-615 is reserved for the decided non-visual changes thread, noted in PR #1865. D-616 is reserved for the decided non-visual changes thread, noted in PR #1865. D-617 is reserved for the decided non-visual changes thread, noted in PR #1865. D-618 is reserved for the decided non-visual changes thread, noted in PR #1865. D-619 is reserved for the decided non-visual changes thread, noted in PR #1865. D-620 is reserved for the decided non-visual changes thread, noted in PR #1865. D-621 is reserved for the decided non-visual changes thread, noted in PR #1865. D-622 is reserved for the decided non-visual changes thread, noted in PR #1865. D-623 is reserved for the decided non-visual changes thread, noted in PR #1865. D-624 is reserved for the decided non-visual changes thread, noted in PR #1865. D-625 is reserved for the decided non-visual changes thread, noted in PR #1865. D-626 is reserved for the decided non-visual changes thread, noted in PR #1865. D-627 is reserved for the decided non-visual changes thread, noted in PR #1865. D-628 is reserved for the decided non-visual changes thread, noted in PR #1865. D-629 is reserved for the decided non-visual changes thread, noted in PR #1865. D-630 is reserved for the decided non-visual changes thread, noted in PR #1865. D-631 is reserved for the decided non-visual changes thread, noted in PR #1865. D-632 is reserved for the decided non-visual changes thread, noted in PR #1865. D-633 is reserved for the decided non-visual changes thread, noted in PR #1865. D-634 is reserved for the decided non-visual changes thread, noted in PR #1865. D-635 is reserved for the decided non-visual changes thread, noted in PR #1865. D-636 is reserved for the decided non-visual changes thread, noted in PR #1865. D-637 is reserved for the decided non-visual changes thread, noted in PR #1865. D-638 is reserved for the decided non-visual changes thread, noted in PR #1865. D-639 is reserved for the decided non-visual changes thread, noted in PR #1865.
+
+## D-640. Quick unlock after the idle lock: passkey chosen, then left as it is (26 December 2026)
+
+- **Date:** 26 December 2026, decision cards for FR-06 in the project chat. **Decided by:** Josh.
+- **Decision:** Josh chose a passkey for quick unlock after the idle lock, then chose to leave the lock as it is until the sign-in service's passkeys are safer.
+- **Why:** Supabase does not enforce the PIN or fingerprint check (supabase/auth issue 2907), and a passkey sign-in would restart the 12-hour limit in our code.
+- **Boundary:** do not switch passkeys on in the sign-in settings before both are fixed. Not built.
+
+## D-700. "Pull time ran out" as a release reason (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes, offered only after the time has passed" (question 43, REG-254).
+- **Boundary:** the list and the engine both offer and accept it only once that pull's limit has passed. A pull with no recorded limit never offers it. Synthetic data only.
+
+## D-701. Planned admissions open blank (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes, with a 'Not known yet' choice" for the day, time and stay (question 44, R2-26-1).
+- **Boundary:** an unknown day makes the time unknown. Forecasts leave out bookings they cannot time and say so. A booking with a day and no time is late only after that day; one with no day is never late. Synthetic data only.
+
+## D-702. Each shift sees its own decisions (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes. Label older ones 'From the earlier shift'" (question 45, REG-89).
+- **Boundary:** nothing still open is hidden. An earlier shift's missed morning numbers show in amber, not as this shift's overdue job. Synthetic data only.
+
+## D-703. "Date moved" on the bed tile, and "Dates that keep moving" (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes" to both names (question 46, R2-3-18).
+- **Boundary:** uses the existing date moved rule and the existing 3 day rule. No new number. The list opens from its own figure on Discharges. Synthetic data only.
+
+## D-704. People waiting for a bed with no start time (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** the ward's "Coming in" list names them, marked "start time not recorded" (question 47, R2-3-2).
+- **Boundary:** they are not counted as a pulled bed. The Arrivals figure on the ward's first page is unchanged. Synthetic data only.
+
+## D-705. "Bed placement board" (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** the new name for "Place accepted referrals", and it comes off All discharges (question 48, SA-31).
+- **Boundary:** name and place only. The board itself is unchanged. Synthetic data only.
+
+## D-706. A ward sees what covering staff did there (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes, in that ward's Activity, by role" (question 49, R2-24-8).
+- **Boundary:** no staff names, and no other ward is sent. It covers actions saved after release. An action sent to several wards at once is not listed. Cover staff whose access is that ward alone show with no role, as the record cannot tell them apart. Synthetic data only.
+
+## D-707. Undo for "Hold cleared", and the old reason goes too (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes to both" (question 50, FE-68).
+- **Boundary:** delayed days up to the clear still count under the old reason. None count after it. Undo restores both. The separate long-stay reason is unchanged. Synthetic data only.
+
+## D-708. A hold-up can have an owner and a next chase date (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes, both optional, owner by role" (question 51, FR-18).
+- **Boundary:** the owner comes from the four roles of D-333. No names and no typed text. Both go when nothing is holding the person up. Synthetic data only.
+
+## D-709. The site bed manager can ask a ward for a bed update (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes, at their own site" (question 52, FR-08).
+- **Boundary:** changes D-80, which gave this to the coordinator. The server refuses another site's ward. The ward sees that the site bed manager asked. Synthetic data only.
+
+## D-710. The forecast leads with its range (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes, and drop the single figure then", when the range runs from short to spare (question 53, FE-60).
+- **Boundary:** other forecasts keep their figure. No forecast sum changes. Synthetic data only.
+
+## D-711. Bed counts say who confirmed them (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes, by role" (question 54, FR-17).
+- **Boundary:** role only, never a name. Lines that give only an age or the oldest of several counts do not show it. Synthetic data only.
+
+## D-712. Bed meetings have a running order (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "A running order, no timer" (question 55, FR-19).
+- **Boundary:** it lists the agenda's own sections in page order. Synthetic data only.
+
+## D-713. Overnight closing times wait (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Not yet. Wait for real hours" for pharmacy and transport (question 56, R2-5-07).
+- **Boundary:** nothing is built. The hours in the app are invented. Synthetic data only.
+
+## D-714. The bed meeting menu is a button (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes" (question 57, REG-261).
+- **Boundary:** replaces Josh's 5 November choice to keep the arrow. It shows only for desks that may open the agenda. Synthetic data only.
+
+## D-715. A ward that did not load is "unknown" (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes, build it now" (question 58, BL-23).
+- **Boundary:** replaces the wait in D-125 item 4. Totals say how many wards they leave out, and never show 0 for a ward that did not load. Synthetic data only.
+
+## D-716. Unreviewed overrides carry past 7 am (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes, until someone reviews them" (question 59, R2-24-1).
+- **Boundary:** changes D-338 item 3 for unreviewed overrides only. The "Overrides reviewed" tick needs at least one that was reviewed and none waiting. Synthetic data only.
+
+## D-717. No note box for the next shift (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Not now. Say that notes are kept outside BedChart" (question 60, FE-38).
+- **Boundary:** one line beside the site sign-off. No typed text is stored. Synthetic data only.
+
+## D-718. Overdue call backs open by themselves on Handover (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes. It stays shut when nothing is overdue" (question 107, REG-107).
+- **Boundary:** changes Josh's 8 November note. As already built under D-499, an overdue ward reply opens the same list. Synthetic data only.
+
+## D-719. Two overdue figures stay on Discharges (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "No. Keep both, with the note that now explains the difference" (question 109, REG-57).
+- **Boundary:** no figure changes. The note was built under D-499. Synthetic data only.
+
+## D-720. One word for each state (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Held-up reason" everywhere, and "Waiting" in place of "Queued" (question 111, REG-253).
+- **Boundary:** words only. The lists of reasons, stored values and counts are unchanged. "Queued action" for a save not sent yet is a different thing and stays. Synthetic data only.
+
+## D-721. The age of a bed count, wherever it appears (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), questions page, confirmed as recommended. **Decided by:** Josh.
+- **Decision:** "Yes, once you have seen a picture" (question 114, BL-32).
+- **Boundary:** not built. It waits for Josh's yes to the picture. Synthetic data only.

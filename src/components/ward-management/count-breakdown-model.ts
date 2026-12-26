@@ -28,6 +28,8 @@ export type BreakdownRow = {
   href?: string;
   /** How many of the figure this row holds (a ward's ready beds). One when left out. */
   count?: number;
+  /** A time in place of the count: when a ward confirmed. */
+  time?: { label: string; at: string };
 };
 
 /** What a figure counts, in the panel's words. */

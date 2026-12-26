@@ -26,6 +26,10 @@ const WARD_DIR = "src/components/ward-management";
  */
 const MAY_ASSERT_TODAY = new Map([
   [
+    "shell.now",
+    'The printed page\'s own "Printed by" line (26 Dec 2026): the time is when the page is printed, and the full date is printed straight after it.',
+  ],
+  [
     "expected",
     'Bed meeting agenda, discharges today and tomorrow (D-339 item 5, 3 Dec 2026): the row only holds a stay expected out today or tomorrow, and its caption beside the time says which ("today" or "tomorrow").',
   ],

@@ -29,7 +29,7 @@ vi.mock("@/components/ward-management/ward-flow-provider", () => ({
   }),
 }));
 vi.mock("@/components/ward-management/ward-patients", () => ({
-  patientDisplayName: (patient: { givenName: string; familyName: string }) =>
+  patientListName: (patient: { givenName: string; familyName: string }) =>
     `${patient.familyName}, ${patient.givenName}`,
 }));
 

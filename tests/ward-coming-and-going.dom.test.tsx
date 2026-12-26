@@ -99,8 +99,8 @@ describe("Coming and going (wave 4)", () => {
     const props = renderPart();
     const part = screen.getByTestId("ward-coming-and-going");
     expect(within(part).getByRole("heading", { name: /2 Arrivals\s*today/u })).toBeInTheDocument();
-    // Gate r10: Back from leave is its own group, a peer of Arrivals, so Arrivals counts arrivals only.
-    expect(within(part).getByRole("heading", { name: /1 Back from leave\s*today/u })).toBeInTheDocument();
+    // Gate r10: Due back from leave is its own group, a peer of Arrivals, so Arrivals counts arrivals only.
+    expect(within(part).getByRole("heading", { name: /1 Due back from leave\s*any date/u })).toBeInTheDocument();
     expect(within(part).getByRole("heading", { name: /1 Referrals\s*now/u })).toHaveTextContent("3 answered today");
     expect(within(part).getByRole("heading", { name: /1 Needs a look\s*now/u })).toHaveTextContent(/now\s*1 held up$/u);
     // Audit three #23: a group at zero goes, as the hero and tabs already say it.
@@ -174,10 +174,26 @@ describe("Coming and going (wave 4)", () => {
     const group = screen.getByRole("heading", { name: /0 Arrivals\s*today/u }).closest("section")!;
     expect(group).toHaveTextContent("Nobody expected today.");
     expect(group).not.toHaveTextContent("Nobody is accepted, pulled or on the way.");
-    const later = within(group).getByTestId("ward-coming-later");
-    expect(later).toHaveTextContent(/^2 more on later days · All arrivals/u);
-    fireEvent.click(within(later).getByRole("button", { name: /^All arrivals/u }));
+    expect(within(group).getByTestId("ward-coming-later")).toHaveTextContent("2 more on later days.");
+    fireEvent.click(within(group).getByRole("button", { name: /^All arrivals/u }));
     expect(props.onOpenArrivals).toHaveBeenCalledTimes(1);
+  });
+
+  it("links an arrival's name to the person's record", () => {
+    renderPart({
+      arrivals: [
+        {
+          key: "M-1",
+          movementId: "M-1",
+          name: "Testperson, Alex",
+          personHref: "/bedchart/people/x",
+          action: null,
+          lines: [],
+          tone: "info",
+        },
+      ],
+    });
+    expect(screen.getByRole("link", { name: "Testperson, Alex" })).toHaveAttribute("href", "/bedchart/people/x");
   });
 
   it("shows no later-day line when everyone accepted is expected today", () => {
@@ -282,7 +298,7 @@ describe("Referrals tab headings (wave 4 mock-up, review FS-12)", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <ToastProvider>
-          <WardScreenReferralsTab active unit={unit} waiting={1} bedRequests={0} />
+          <WardScreenReferralsTab active unit={unit} waiting={1} bedRequests={0} onAccept={vi.fn()} onPull={vi.fn()} />
         </ToastProvider>
       </WardFlowProvider>,
     );

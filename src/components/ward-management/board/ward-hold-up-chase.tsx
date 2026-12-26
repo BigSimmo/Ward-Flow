@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Button, DateField, DayPresets, Field, isoDateAsTyped, parseTypedDate } from "@/components/wf";
+import { Button, DateField, DayPresets, Field, isoDateAsTyped, parseTypedDate, StatusGlyph } from "@/components/wf";
 import { DELAY_OWNER_LABELS, DELAY_OWNERS, type DelayOwner } from "@/components/ward-management/ward-admissions";
 import {
   calendarDateOf,
@@ -47,7 +47,9 @@ export function useChaseBy(recorded: Instant | null | undefined, now: Instant, d
     setDay(iso);
     setTyped(isoDateAsTyped(iso));
   };
-  return { chaseBy, error, day, setDay, typed, setTyped, pick, reset: () => pick(recordedDay) };
+  // REG-95: a saved chase day that has gone by says so, so it is not read as still to come.
+  const passed = chaseBy !== null && day === recordedDay && dayOf(chaseBy) < dayOf(now);
+  return { chaseBy, passed, error, day, setDay, typed, setTyped, pick, reset: () => pick(recordedDay) };
 }
 
 /** The optional "Chase by" day. Item 194: Today, Tomorrow and +2 days in one tap; later days are typed. */
@@ -78,6 +80,11 @@ export function ChaseByField({
         rawText={chase.typed}
         onRawTextChange={chase.setTyped}
       />
+      {chase.passed ? (
+        <p className={styles.personLine} data-testid={`${id}-passed`}>
+          <StatusGlyph tone="warning" /> This day has passed.
+        </p>
+      ) : null}
     </Field>
   );
 }

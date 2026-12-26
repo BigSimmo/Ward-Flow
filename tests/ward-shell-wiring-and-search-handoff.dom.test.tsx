@@ -102,7 +102,7 @@ describe("Task 3 — Shell wiring, Escape coordination, and Global Search query 
     expect(screen.getByTestId("ward-bar-service-trigger")).toHaveAccessibleName("Service: South Metro");
   });
 
-  it("updates shiftCockpit persona and enforces single-overlay mutual exclusion + Escape focus return in WardRail", async () => {
+  it("updates shiftCockpit persona and closes the account menu for the desk switcher, with Escape focus return, in WardRail", async () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <WardLiveRegion />
@@ -110,19 +110,16 @@ describe("Task 3 — Shell wiring, Escape coordination, and Global Search query 
       </WardFlowProvider>,
     );
 
-    const appearanceBtn = screen.getByTestId("ward-rail-appearance-toggle");
+    // Josh, 26 Dec 2026: no Appearance button in the rail; its choices sit in the account menu.
+    expect(screen.queryByTestId("ward-rail-appearance-toggle")).toBeNull();
     const personaBtn = screen.getByTestId("ward-rail-persona-trigger");
-
-    // Open Appearance first
-    fireEvent.click(appearanceBtn);
-    expect(appearanceBtn).toHaveAttribute("aria-expanded", "true");
 
     // The live shell's person opens Account; its demo desk action opens the switcher.
     fireEvent.click(personaBtn);
     expect(personaBtn).toHaveAttribute("aria-expanded", "true");
     const accountMenu = screen.getByRole("menu", { name: "Account" });
     fireEvent.click(within(accountMenu).getByRole("menuitem", { name: "Try another desk (demo)" }));
-    expect(appearanceBtn).toHaveAttribute("aria-expanded", "false");
+    expect(personaBtn).toHaveAttribute("aria-expanded", "false");
     const drawer = await screen.findByRole("dialog", { name: "Go to a desk" }, { timeout: 15_000 });
 
     // Opening a desk announces it (persona sync); the shift cockpit shows that desk's person.
@@ -133,12 +130,12 @@ describe("Task 3 — Shell wiring, Escape coordination, and Global Search query 
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Go to a desk" })).not.toBeInTheDocument());
     expect(personaBtn).toHaveAttribute("aria-expanded", "false");
 
-    // Reopen Appearance and press Escape -> closes and restores focus to appearanceBtn
-    fireEvent.click(appearanceBtn);
-    expect(appearanceBtn).toHaveAttribute("aria-expanded", "true");
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(appearanceBtn).toHaveAttribute("aria-expanded", "false");
-    expect(document.activeElement).toBe(appearanceBtn);
+    // Reopen the account menu and press Escape: it closes and focus returns to its button.
+    fireEvent.click(personaBtn);
+    expect(personaBtn).toHaveAttribute("aria-expanded", "true");
+    fireEvent.keyDown(screen.getByRole("menu", { name: "Account" }), { key: "Escape" });
+    expect(personaBtn).toHaveAttribute("aria-expanded", "false");
+    expect(document.activeElement).toBe(personaBtn);
   });
 
   it("hands off typed query in memory from WardGlobalSearch Full patient search to PatientSearchPage without URL query params", () => {

@@ -70,9 +70,6 @@ type WardScreenHomeSectionProps = {
   incoming: Movement[];
   withdrawn: Movement[];
   overridesHere: OverrideEntry[];
-  presentation: "answer" | "overview";
-  activeAnswerIndex: number;
-  setAnswerIndex: Dispatch<SetStateAction<number>>;
   visibleIncoming: Movement[];
   declineOpenFor: string | undefined;
   toggleDecline: (movementId: string) => void;
@@ -174,9 +171,6 @@ export function WardScreenHomeSection({
   incoming,
   withdrawn,
   overridesHere,
-  presentation,
-  activeAnswerIndex,
-  setAnswerIndex,
   visibleIncoming,
   declineOpenFor,
   toggleDecline,
@@ -309,9 +303,6 @@ export function WardScreenHomeSection({
         withdrawn={withdrawn}
         overridesHere={overridesHere}
         now={now}
-        presentation={presentation}
-        activeAnswerIndex={activeAnswerIndex}
-        setAnswerIndex={setAnswerIndex}
         visibleIncoming={visibleIncoming}
         declineOpenFor={declineOpenFor}
         toggleDecline={toggleDecline}

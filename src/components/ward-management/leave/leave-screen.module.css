@@ -4,7 +4,11 @@
   flex-direction: column;
   gap: var(--wf-s-3);
   min-width: 0;
+  min-height: 100%;
+  box-sizing: border-box;
   padding: var(--wf-s-4);
+  --wf-page-canvas: var(--wf-canvas);
+  background: var(--wf-canvas);
 }
 
 .time {
@@ -121,8 +125,40 @@
 .empty {
   margin: 0;
   padding: var(--wf-s-3);
-  font-size: var(--wf-fs-13);
+  font: 400 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
   color: var(--wf-ink-3);
+}
+
+.empty p {
+  margin: 0;
+}
+
+.empty .emptyTitle {
+  margin-bottom: 2px;
+  font-weight: 600;
+  color: var(--wf-ink-1);
+}
+
+.emptyLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  font-weight: 600;
+  color: var(--wf-accent-ink);
+  text-decoration: none;
+}
+
+.emptyLink:hover {
+  text-decoration: underline;
+}
+
+.emptyLink:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: 2px;
+}
+
+.umrnInline {
+  font-family: var(--wf-mono);
 }
 
 /* Phone and tablet (review fix, 5 Dec 2026: the row's button needs more room than a tablet's table
@@ -142,11 +178,16 @@
     white-space: nowrap;
   }
 
+  /* The leave, its times and Back on the ward share the last row (approved 26 Dec 2026). */
   .table tbody tr {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr) fit-content(50%);
+    grid-template-areas:
+      "person person status"
+      "ward ward ward"
+      "kind kind action"
+      "left back action";
     align-items: baseline;
-    column-gap: var(--wf-s-3);
     row-gap: 2px;
     padding: var(--wf-s-3);
     border-bottom: 1px solid var(--wf-line);
@@ -172,25 +213,23 @@
   }
 
   .table th.person {
-    flex: 1 1 0;
+    grid-area: person;
     min-width: 0;
     height: auto;
+    font-size: var(--wf-fs-15);
+    line-height: var(--wf-lh-15);
   }
 
   .table td.statusCell {
-    order: -1;
-    flex: 0 0 auto;
+    grid-area: status;
     width: auto;
-    font-size: var(--wf-fs-12);
-  }
-
-  .table th.person {
-    order: -2;
+    margin-inline-start: var(--wf-s-2);
+    text-align: end;
+    white-space: normal;
   }
 
   .table td.ward {
-    flex: 0 0 100%;
-    margin-top: var(--wf-s-1);
+    grid-area: ward;
     color: var(--wf-ink-2);
   }
 
@@ -230,17 +269,45 @@
     inset: -4px 0;
   }
 
-  .table td.kind,
-  .table td.time {
+  .table td.kind {
+    grid-area: kind;
     width: auto;
+    margin-top: var(--wf-s-1);
     font-size: var(--wf-fs-12);
     color: var(--wf-ink-3);
+  }
+
+  .table td.time {
+    grid-area: left;
+    align-self: start;
+    width: auto;
+    font-weight: 500;
+    color: var(--wf-ink-1);
+    white-space: normal;
+  }
+
+  .table td.time.back {
+    grid-area: back;
+  }
+
+  .back .phoneLabel::before {
+    content: " · ";
+    white-space: pre;
+  }
+
+  .table td.time .day {
+    color: inherit;
   }
 
   .phoneLabel {
     display: inline;
     font-family: var(--wf-font);
   }
+}
+
+/* "1:42 pm" stays on one line. */
+.clock {
+  white-space: nowrap;
 }
 
 .day {
@@ -259,6 +326,7 @@
 
   .main {
     padding: 0;
+    background: none;
   }
 
   /* Paper takes no card chrome: the list prints as a plain ruled table, so no shadow or rounded edge
@@ -293,7 +361,7 @@
   }
 }
 
-/* L1: the row's one action sits at the end of the row; on a phone it takes its own line. */
+/* L1: the row's one action sits at the end of the row; on a phone it sits beside the times. */
 .actionCell {
   text-align: end;
   white-space: nowrap;
@@ -314,9 +382,10 @@
 
 @media (max-width: 63.99rem) {
   .table td.actionCell {
+    grid-area: action;
+    align-self: end;
+    width: auto;
     min-width: 0;
-    flex: 0 0 100%;
-    text-align: start;
-    margin-top: var(--wf-s-1);
+    margin-inline-start: var(--wf-s-3);
   }
 }

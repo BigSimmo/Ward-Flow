@@ -449,7 +449,7 @@ function scopedChipLabel(label: string, scopedLabel: string, siteShort: string |
 /**
  * P032 (Josh 27 Oct 2026): a ward has accepted and the patient is still waiting for the bed to be
  * pulled. That step is the coordinator's ("Waiting on you" on Waiting, "Pull the bed" on Movements,
- * "Bed desk" on Patients), so Handover names the coordinator too, whatever owner the record holds.
+ * "State bed desk" on Patients), so Handover names the coordinator too, whatever owner the record holds.
  */
 export function coordinatorOwnsAcceptedAwaitingBed(movement: Movement): boolean {
   return isOpen(movement) && movement.stage === "accepted_awaiting_bed" && movement.acceptedUnitId !== undefined;

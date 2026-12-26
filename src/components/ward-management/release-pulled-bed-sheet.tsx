@@ -113,6 +113,9 @@ export function ReleasePulledBedSheet({
           <p data-testid={`${testId}-reason`}>Reason: {RECORDED_REASON[kind]}</p>
         )}
         <div className={styles.action}>
+          <Button variant="ghost" onClick={close}>
+            Cancel
+          </Button>
           <Button
             variant="pri"
             disabledReason={disabledReason}
@@ -135,9 +138,6 @@ export function ReleasePulledBedSheet({
           >
             {/* CT-19: the release names its patient at the point of commit. */}
             Release pulled bed for {displayName}
-          </Button>
-          <Button variant="ghost" onClick={close}>
-            Cancel
           </Button>
         </div>
       </div>

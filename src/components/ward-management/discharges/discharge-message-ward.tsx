@@ -222,6 +222,7 @@ export function useAskOverdueWards({
       message: `${listNames(names)} will each be asked to confirm their overdue discharge dates or record new ones. It shows on their screen for ${ASK_WARDS_WINDOW_TEXT}.`,
       confirmLabel: "Send",
       cancelLabel: "Cancel",
+      confirmTone: "default",
     });
     if (!confirmed) return;
     setSending(true);

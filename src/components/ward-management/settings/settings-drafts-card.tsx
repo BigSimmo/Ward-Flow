@@ -9,7 +9,7 @@ import { usePatientNameDisplay } from "@/components/ward-management/settings/dis
 import { openReferralSheet } from "@/components/ward-management/shell/ward-drawer-bus";
 import { raiseReferralHref } from "@/components/ward-management/shell/ward-facade";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
-import { patientDisplayName } from "@/components/ward-management/ward-patients";
+import { patientListName } from "@/components/ward-management/ward-patients";
 import {
   listSessionDrafts,
   readSessionDraft,
@@ -59,7 +59,7 @@ export function SettingsDraftsCard() {
     const id = draft.subject === "new" ? chosenPatientId(draft.key) : draft.subject;
     if (!id) return "Patient not chosen yet";
     const patient = patients.find((entry) => entry.id === id);
-    return patient ? displayName(patientDisplayName(patient), patient.umrn) : "Patient no longer listed";
+    return patient ? displayName(patientListName(patient), patient.umrn) : "Patient no longer listed";
   };
 
   return (

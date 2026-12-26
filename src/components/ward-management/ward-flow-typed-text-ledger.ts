@@ -70,6 +70,8 @@ const NOT_TYPED_KEYS: { readonly [T in TypedTextEventType]: readonly string[] } 
     "mimeType",
     "clearanceChecklist",
     "firstContact",
+    // FE-13: how someone is coming to ED, checked against `SAVED_ED_ARRIVAL_MODES`.
+    "comingBy",
   ],
   RECORD_MOVEMENT_BLOCKER: ["movementId"],
   // `team` is checked against `communityTeamOptions()` and `purpose` against

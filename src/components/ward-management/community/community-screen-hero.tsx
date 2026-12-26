@@ -20,6 +20,7 @@ import { contactForTeam } from "@/components/ward-management/community/community
 import { communityRosterCounts } from "./community-screen-panels";
 import { DEMO_FIGURES, MIDLAND_SAMPLE_PEOPLE } from "./team-2026/midland-demo";
 import { useMidlandLiveFigures } from "./team-2026/midland-live-figures";
+import { setMidlandCaseloadFilter } from "./team-2026/midland-caseload-filter";
 import { useMidlandDay } from "./team-2026/use-midland-demo";
 import { nextHomeWhen, type ActiveTabType } from "./community-screen-helpers";
 import v6 from "./community-team-v6.module.css";
@@ -66,9 +67,6 @@ export function CommunityScreenDesktopHero({ view }: { view: CommunityScreenView
     team,
     openNewReferral,
     openTeamSection,
-    switchOpen,
-    setSwitchOpen,
-    switchTriggerRef,
     isDemoMode,
     teamConfig,
     lists,
@@ -112,20 +110,7 @@ export function CommunityScreenDesktopHero({ view }: { view: CommunityScreenView
                 : `${inHospital} in hospital`}
             </span>
             {/* A community team desk opens its own team only, so it has no way across. */}
-            {ownTeamOnly ? null : (
-              <button
-                ref={switchTriggerRef}
-                type="button"
-                className={v6.heroMenuButton}
-                aria-haspopup="dialog"
-                aria-expanded={switchOpen}
-                onClick={() => setSwitchOpen(true)}
-                data-testid="ward-community-switch-team"
-              >
-                <span>Switch team</span>
-                <Icon icon={ChevronDown} size={14} />
-              </button>
-            )}
+            {ownTeamOnly ? null : <SwitchTeamButton view={view} />}
           </>
         }
         aside={
@@ -165,7 +150,10 @@ export function CommunityScreenDesktopHero({ view }: { view: CommunityScreenView
                 command
                 value={f.ctoReviewsDue}
                 label="CTO reviews due"
-                onToggle={() => openTeamSection("caseload")}
+                onToggle={() => {
+                  setMidlandCaseloadFilter("ctoDue");
+                  openTeamSection("caseload");
+                }}
               />
             ) : null}
           </div>
@@ -221,12 +209,37 @@ export function CommunityScreenDesktopHero({ view }: { view: CommunityScreenView
         }
         footAside={!midland && hours ? <span>{hours}</span> : undefined}
       />
-      <SrOnly>
-        {ownTeamOnly
-          ? "Your team's referrals and bed flow."
-          : "The bed coordinator's view of this team's referrals and bed flow."}
-      </SrOnly>
+      <CommunityViewerLine ownTeamOnly={ownTeamOnly} />
     </div>
+  );
+}
+
+/** Says whose view of the team this is. */
+export function CommunityViewerLine({ ownTeamOnly }: { ownTeamOnly: boolean }) {
+  return (
+    <SrOnly>
+      {ownTeamOnly
+        ? "Your team's referrals and bed flow."
+        : "The bed coordinator's view of this team's referrals and bed flow."}
+    </SrOnly>
+  );
+}
+
+export function SwitchTeamButton({ view }: { view: CommunityScreenView }) {
+  const { switchTriggerRef, switchOpen, setSwitchOpen } = view;
+  return (
+    <button
+      ref={switchTriggerRef}
+      type="button"
+      className={v6.heroMenuButton}
+      aria-haspopup="dialog"
+      aria-expanded={switchOpen}
+      onClick={() => setSwitchOpen(true)}
+      data-testid="ward-community-switch-team"
+    >
+      <span>Switch team</span>
+      <Icon icon={ChevronDown} size={14} />
+    </button>
   );
 }
 
@@ -276,8 +289,11 @@ const SECTION_TABS: { id: CommunityTeamSection; label: string }[] = [
 export function CommunityScreenTabRow({
   view,
   find,
+  counted = true,
 }: {
   view: CommunityScreenView;
+  /** False on a team with nothing on record, whose tabs would only repeat zeros. */
+  counted?: boolean;
   /** The Midland team's find box; left out for teams without searchable lists. */
   find?: { value: string; set: (value: string) => void };
 }) {
@@ -305,7 +321,7 @@ export function CommunityScreenTabRow({
       <ul className={ward.tabList} role="tablist" aria-label="Team sections" onKeyDown={moveBetweenWardTabs}>
         {SECTION_TABS.map((tab) => {
           const selected = teamSection === tab.id;
-          const count = counts[tab.id];
+          const count = counted ? counts[tab.id] : undefined;
           return (
             <li key={tab.id} role="presentation">
               <button
@@ -349,7 +365,7 @@ export function CommunityScreenTabRow({
         {/* #19 (audit two, 27 Nov 2026): "CTO register" and "How to reach the team" only jumped to tabs in
             this row, so the More menu goes and its one real action is a plain button in its slot. */}
         <Button variant="ghost" size="sm" icon={MapPin} onClick={() => setActiveModalType("handover")}>
-          Catchment counts
+          Print catchment counts
         </Button>
       </div>
     </nav>

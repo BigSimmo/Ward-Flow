@@ -30,7 +30,9 @@ import { tvServiceParam, tvSiteScope } from "@/components/ward-management/bed-me
 import { bedMeetingTvHref } from "@/components/ward-management/ward-nav";
 import { siteLabel } from "@/components/ward-management/ward-absence-labels";
 import { siteByCode } from "@/components/ward-management/ward-sites";
-import type { BedRelease } from "@/components/ward-management/ward-model";
+import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
+import { askedToConfirmAt } from "@/components/ward-management/alerts/asked-to-confirm";
+import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 
 import { bedMeetingSheet } from "./bed-meeting-derivations";
 import { BedMapCards, type Highlight } from "./capacity-bed-map-cards";
@@ -152,18 +154,31 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
   // Site bed manager: another site's ward has no drawer here (its ward page and Discharge board are
   // not this desk's to open), so choosing one shows its row in Other sites instead.
   const [focusUnitId, setFocusUnitId] = useState<string | undefined>(undefined);
-  const { dispatch, units, movements, bedReleases, admissions, leaveBeds, referrals, configuration, worldGeneration } =
-    useWardFlowSelect(
-      "dispatch",
-      "units",
-      "movements",
-      "bedReleases",
-      "admissions",
-      "leaveBeds",
-      "referrals",
-      "configuration",
-      "worldGeneration",
-    );
+  const {
+    dispatch,
+    units,
+    movements,
+    bedReleases,
+    admissions,
+    leaveBeds,
+    referrals,
+    configuration,
+    worldGeneration,
+    refreshRequests,
+    broadcastAlerts,
+  } = useWardFlowSelect(
+    "dispatch",
+    "units",
+    "movements",
+    "bedReleases",
+    "admissions",
+    "leaveBeds",
+    "referrals",
+    "configuration",
+    "worldGeneration",
+    "refreshRequests",
+    "broadcastAlerts",
+  );
   // A demo reset closes whatever was open (the old side panel did the same), so no drawer shows a
   // ward from the world before; the drawer then hands focus back to its opener.
   const [firstGeneration] = useState(worldGeneration);
@@ -244,6 +259,7 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
   const wardTabs = useCapacityWardTabs(selectedRow?.unit.id);
 
   const refreshSave = useWardFormSave(`capacity-refresh:${worldGeneration}`);
+  const askedToConfirm = (unit: Unit) => askedToConfirmAt(unit, refreshRequests, broadcastAlerts, now);
   // Asking a ward to confirm its beds (REQUEST_CAPACITY_REFRESH), as in the ward drawer: the
   // coordinator's step, and the site bed manager's for its own site (D-709), the only wards its model
   // holds. Every other desk, the executive included, changes nothing here.
@@ -253,6 +269,14 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
       ? undefined
       : (unitId: string) => {
           const unit = units.find((candidate) => candidate.id === unitId);
+          const askedAt = unit && askedToConfirm(unit);
+          if (askedAt !== undefined) {
+            toast?.push({
+              tone: "info",
+              title: `${unit?.name ?? "The ward"} was already asked at ${formatInstantWithDay(askedAt, now)}.`,
+            });
+            return;
+          }
           refreshSave.submit(
             () => dispatch({ type: "REQUEST_CAPACITY_REFRESH", role: askRole, now, unitId }),
             () => toast?.push({ tone: "success", title: `Asked ${unit?.name ?? "the ward"} to confirm its beds.` }),
@@ -275,6 +299,11 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
       return;
     }
     setPopup({ kind: "ward", unitId });
+  };
+  // The In use figure's own list: the bed map on this page (a phone keeps it on its Wards tab).
+  const showBedMap = () => {
+    if (isPhone) chooseTab("wards");
+    window.setTimeout(() => focusBedMap(), 50);
   };
   const bedMap = (
     <>
@@ -328,6 +357,8 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
           onSheet={() => setPopup({ kind: "sheet" })}
           onWard={openWard}
           onAskWard={askWard}
+          askedToConfirm={askedToConfirm}
+          onBedMap={showBedMap}
         />
         {/* Page tops (Josh, 9 Nov 2026): Overview, Wards and Planned on every size. The Mismatch card
             is gone: its gap by bed type is the hero's band, and each band cell opens its pop-up. */}
@@ -372,7 +403,7 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
           // and tonight's intake windows are said on each ward's note line.
           <div className={styles.overview}>
             <div className={styles.overviewMain}>{bedMap}</div>
-            <div className={styles.rail}>
+            <div className={styles.rail} data-wf-rail="1201">
               {executive ? null : <HeldUpCard releases={railReleases} now={now} />}
               <ForecastCard
                 model={model}
@@ -476,6 +507,15 @@ function scopeToService(
       model.now,
     ),
   };
+}
+
+/** Brings the bed map into view and moves focus to it, so a keyboard carries on from there. */
+function focusBedMap() {
+  const map = document.getElementById("capacity-bed-map");
+  if (!map) return;
+  if (!map.hasAttribute("tabindex")) map.setAttribute("tabindex", "-1");
+  map.scrollIntoView({ block: "start", behavior: wardScrollBehavior() });
+  map.focus({ preventScroll: true });
 }
 
 /** "Royal Perth Hospital · East Metro": the ward drawer's line under its title. */

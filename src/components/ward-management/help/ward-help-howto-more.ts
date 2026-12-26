@@ -498,7 +498,7 @@ export const CRAWL_JOBS: readonly HowTo[] = [
       {
         target: { sel: '[data-testid="ward-morning-rollup-confirmed-banner"]' },
         title: "Confirmed",
-        body: "Then reads Morning bed numbers confirmed, with the discharges planned today.",
+        body: "Then reads Morning discharge and bed numbers confirmed, with the discharges planned today.",
       },
     ],
   },
@@ -677,9 +677,9 @@ export const CRAWL_JOBS: readonly HowTo[] = [
     topic: "Beds and referrals",
     title: "Say why a ready patient is held up",
     keywords:
-      "hold-up held-up blocker delay discharge waiting barrier reason why not going delay reason record reason change reason",
+      "hold-up held-up blocker delay discharge waiting barrier reason why not leaving why not going delay reason record reason change reason",
     answer:
-      "Open the bed, go to the Leaving tab and press Record why not leaving (or Change why not leaving). Tap a word under Why are they not leaving?; one tap saves. A clinically ready patient is asked what is holding them up. Clear the reason removes it. The bed board has Record held-up reason.",
+      "Open the bed, go to the Leaving tab and press Record held-up reason (or Change held-up reason). Tap a word under Held-up reason; one tap saves. A clinically ready patient is asked what is holding them up. Clear the reason removes it. The bed board has the same button.",
     desks: ["ward", "bed_manager", "coordinator"],
     acts: ["BLOCK_BED_RELEASE", "CLEAR_BED_RELEASE_BLOCK"],
     go: ["wards", "home"],
@@ -690,9 +690,9 @@ export const CRAWL_JOBS: readonly HowTo[] = [
         body: "Select the patient's bed, then go to the Leaving tab.",
       },
       {
-        target: [button("Record why not leaving"), button("Change why not leaving"), button("Record held-up reason")],
-        title: "Record why not leaving",
-        body: "Change why not leaving once one is set. On the bed board the button reads Record held-up reason.",
+        target: [button("Record held-up reason"), button("Change held-up reason")],
+        title: "Record held-up reason",
+        body: "It reads Change held-up reason once one is set.",
       },
       {
         target: [
@@ -700,7 +700,7 @@ export const CRAWL_JOBS: readonly HowTo[] = [
           { sel: '[data-testid="ward-board-blocker-dialog"] fieldset' },
           { sel: '[data-testid="ward-why-not-leaving-picker"]' },
         ],
-        title: "Why are they not leaving?",
+        title: "Held-up reason",
         body: "Tap the word that fits. In the drawer one tap saves. On the bed board, choose it and press Confirm blocker.",
       },
       {
@@ -714,12 +714,12 @@ export const CRAWL_JOBS: readonly HowTo[] = [
       {
         target: tid("ward-why-not-leaving-back"),
         title: "Back",
-        body: "Undoes the first pick and returns to Why are they not leaving?.",
+        body: "Undoes the first pick and returns to Held-up reason.",
       },
       {
         target: [{ sel: '[data-testid="ward-drawer-hold-up-today"]' }, ...BED_PANEL],
         title: "Where it shows",
-        body: "The bed's panel shows the reason on Why not leaving. Choose Clear the reason to remove it; the stage does not change.",
+        body: "The bed's panel shows it as Held-up reason. Choose Clear the reason to remove it; the stage does not change.",
       },
     ],
   },
@@ -729,7 +729,7 @@ export const CRAWL_JOBS: readonly HowTo[] = [
     title: "Record that a patient is clinically ready",
     keywords: "clinically ready since ready for discharge delayed bed days record ready update clear",
     answer:
-      "Open the bed. On the Leaving tab, first pick a delay reason under Why are they not leaving?; Why not gone then shows it. Enter Clinically ready since and press Record ready, which stays off until a reason is set. It reads Update once saved; Clear removes the date.",
+      "Open the bed. On the Leaving tab, first pick a delay reason under Held-up reason. Enter Clinically ready since and press Record ready, which stays off until a reason is set. It reads Update once saved; Clear removes the date.",
     desks: ["ward", "coordinator"],
     acts: ["SET_CLINICALLY_READY"],
     go: ["wards", "home"],
@@ -742,7 +742,7 @@ export const CRAWL_JOBS: readonly HowTo[] = [
       {
         target: [tid("ward-board-ready-since"), tid("ward-board-ready-form"), ...BED_PANEL],
         title: "Clinically ready since",
-        body: "Pick the delay reason under Why are they not leaving? first; Why not gone shows it. Then enter the date as DD/MM/YYYY.",
+        body: "Pick the delay reason under Held-up reason first. Then enter the date as DD/MM/YYYY.",
       },
       {
         target: [tid("ward-board-ready-record"), tid("ward-board-ready-clear")],

@@ -67,7 +67,7 @@ describe("A16-06: a hold-up reason belongs to an occupied bed, an empty bed or e
     const source = readFileSync(join(WARD_DIR, "board/ward-board-blocker-dialog.tsx"), "utf8");
     expect(source).toContain('holdUpReasonsFor("occupied")');
     expect(source).not.toMatch(/BED_RELEASE_BLOCKERS\.map/);
-    // The bed drawer now asks through the one "Why are they not leaving?" list (A2, D-392): it never
+    // The bed drawer now asks through the one "Held-up reason" list (A2, D-392): it never
     // offers an empty bed's hold-up for a person.
     const drawerHoldUps = WHY_NOT_LEAVING.flatMap((choice) => (choice.blocker ? [choice.blocker] : []));
     expect(drawerHoldUps.length).toBeGreaterThan(0);

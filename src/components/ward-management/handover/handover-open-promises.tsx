@@ -33,6 +33,7 @@ import { useCarerCallbacksDue } from "@/components/ward-management/carer-callbac
 import { HandoverOwnWork } from "@/components/ward-management/handover-own-work";
 
 import styles from "./handover-open-promises.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** About eight rows, then the kit's Show more (DESIGN-SYSTEM.md section 4). */
 const PROMISE_ROWS = 8;
@@ -86,13 +87,6 @@ export function openPromiseCounts(referrals: readonly Referral[], now: Instant):
   };
 }
 
-/** REG-107 (D-718): the list is open while a call back is overdue, until the reader shows or hides it. */
-export function usePromisesOpen(now: Instant) {
-  const carerDue = useCarerCallbacksDue(now).length;
-  const [chosen, setPromisesOpen] = useState<boolean | null>(null);
-  return { carerDue, promisesOpen: chosen ?? carerDue > 0, setPromisesOpen };
-}
-
 /**
  * The Handover hero's promises strip (Josh, Note 12, 8 Nov 2026): like Home's next step, one line
  * with the count and overdue count, and a button that opens the card at the top of the page.
@@ -136,6 +130,18 @@ export function promisesHeroAct(
       onClick: () => onOpenChange(!open),
     },
   };
+}
+
+/**
+ * Whether the page's card is open. Note 12: the top's button opens and shuts it. REG-107, D-718: until the
+ * reader presses that, it is open by itself while a call back or a ward reply is overdue.
+ */
+export function usePromises(referrals: readonly Referral[], now: Instant) {
+  // Batch 3 item 23: carer call backs join the promises count.
+  const carerDue = useCarerCallbacksDue(now).length;
+  const [chosen, setPromisesOpen] = useState<boolean | null>(null);
+  const promisesOpen = chosen ?? (carerDue > 0 || openPromiseCounts(referrals, now).overdue > 0);
+  return { carerDue, promisesOpen, setPromisesOpen };
 }
 
 /** Phone: the replies card always shows under the top, so the act row's button takes the reader to it. */
@@ -195,7 +201,7 @@ function PromisesCard({
   layout?: "page" | "rail" | "phone";
 }) {
   const baseId = useId();
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useShowAll();
   const patientOf = usePatientOf();
   const nameFor = usePatientNameDisplay();
   // Batch 3 item 23: carer call backs past their best-after time join the same list, as one kind.

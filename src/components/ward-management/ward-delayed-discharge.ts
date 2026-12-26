@@ -12,6 +12,7 @@ import {
   type DischargeBarrier,
 } from "./ward-admissions";
 import { daysBetween, dayOf, MINUTES_PER_DAY, perthDateLabel, type Instant } from "./ward-clock";
+import type { BedReleaseBlocker } from "./ward-change-reasons";
 import type { WardFlowRole } from "./ward-flow-roles";
 
 /** The long-stay hold-up, and (item 5, Josh, 9 Nov 2026) clinically ready since a day and why not gone. */
@@ -23,6 +24,10 @@ export type DischargeReasonEvent =
       actingUnitId?: string;
       admissionId: string;
       barrier: DischargeBarrier | "None" | null;
+      /** The hold-up this same pick records, or clears (null). Absent: left as it is. */
+      blocker?: BedReleaseBlocker | null;
+      /** The clinically ready record's reason, when it follows this pick; its day, owner and chase-by stay. */
+      readyReason?: DelayedDischargeReason;
     }
   | {
       /** null clears both the day and the reason. */

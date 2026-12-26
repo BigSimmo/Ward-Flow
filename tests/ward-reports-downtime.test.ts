@@ -40,6 +40,43 @@ describe("downtimePack", () => {
     expect(packFor(NOW_ANCHOR + 17).pack.generatedAt).toBe(NOW_ANCHOR + 17);
   });
 
+  it("names the wards that have not confirmed their beds since a recorded outage (R2-50-05)", () => {
+    expect(packFor().pack.outage).toBeUndefined();
+    const state = seedWardFlowState();
+    const [caughtUp, behind] = state.units;
+    const outage = {
+      id: "OUT-1",
+      from: NOW_ANCHOR - 90,
+      to: NOW_ANCHOR - 30,
+      recordedAt: NOW_ANCHOR - 20,
+      by: "coordinator",
+    };
+    const confirmed = {
+      ...caughtUp!,
+      allocatable: {
+        ...caughtUp!.allocatable,
+        source: "ward",
+        confirmedBy: "ward",
+        confirmedAt: NOW_ANCHOR - 5,
+        wardConfirmedAt: NOW_ANCHOR - 5,
+      },
+    } as typeof caughtUp & object;
+    const take = (bedUnits: typeof state.units) =>
+      downtimePack({
+        ...state,
+        bedUnits,
+        now: NOW_ANCHOR,
+        identify: () => "Synthetic person",
+        outageWindows: [outage as never],
+      });
+    const older = {
+      ...behind!,
+      allocatable: { ...behind!.allocatable, wardConfirmedAt: NOW_ANCHOR - 200, confirmedAt: NOW_ANCHOR - 200 },
+    };
+    expect(take([confirmed, older]).outage).toEqual({ from: outage.from, to: outage.to, notCaughtUp: [behind!.name] });
+    expect(take([confirmed]).outage).toBeUndefined();
+  });
+
   it("lists every ward once with the live bed-state counts, and totals them", () => {
     const { state, pack } = packFor();
     expect(pack.wards).toHaveLength(state.units.length);

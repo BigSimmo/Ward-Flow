@@ -1,5 +1,7 @@
+import { heldUpAnyDate, stayIsHeldUp } from "@/components/ward-management/ward-bed-availability";
 import { updateExpectedDischargeDate } from "./ward-expected-discharge-update";
 import { endPreparationForSeatedBed } from "./ward-bed-numbers";
+import { withStayHoldUp } from "./ward-stay-hold-up";
 import { appendRefreshRequest } from "./ward/ward-buzz-keys";
 import { type CountedFigure, nextUnchangedShifts } from "./capacity/shift-confirmations";
 import {
@@ -858,19 +860,58 @@ export function reduceBedEvent(
 
       // Chosen from DISCHARGE_BARRIERS, never typed: this event is on the persistence safe list, so
       // anything off the list would reach browser storage as free text (review findings S2-12/A2-2).
-      if (event.barrier !== null && event.barrier !== "None" && !isDischargeBarrier(event.barrier)) {
+      // A word already stored is kept as it is when only the hold-up or ready reason beside it changes.
+      if (
+        event.barrier !== null &&
+        event.barrier !== "None" &&
+        event.barrier !== admission.dischargeBarrier &&
+        !isDischargeBarrier(event.barrier)
+      ) {
         return reject(state, event, "SET_DISCHARGE_BARRIER barrier must be chosen from DISCHARGE_BARRIERS");
       }
+
+      // PJ-10, REG-52, R2-6-1: one pick can also move the hold-up and the clinically ready reason. They
+      // are one save, so nothing is half kept and its one Undo restores all of them.
+      const { blocker, readyReason } = event;
+      if (blocker !== undefined) {
+        if (event.actingUnitId !== admission.unitId || admission.state !== "occupied")
+          return reject(state, event, "A hold-up is recorded by the patient's own ward, for somebody in a bed");
+        if (blocker !== null && !BED_RELEASE_BLOCKERS.includes(blocker))
+          return reject(state, event, "SET_DISCHARGE_BARRIER blocker must be chosen from BED_RELEASE_BLOCKERS");
+      }
+      if (
+        readyReason !== undefined &&
+        (!isDelayedDischargeReason(readyReason) || typeof admission.clinicallyReadySince !== "number")
+      )
+        return reject(state, event, "A delay reason needs a clinically ready day and a word from the list");
 
       const updatedAdmission: Admission = withoutSpentChase({
         ...admission,
         dischargeBarrier: event.barrier === "None" ? null : event.barrier,
+        ...(readyReason !== undefined ? { delayedDischargeReason: readyReason } : {}),
       });
-
-      return {
-        ...state,
-        admissions: state.admissions.map((a) => (a.id === admission.id ? updatedAdmission : a)),
-      };
+      const updated = replaceAdmission(state, admission.id, updatedAdmission);
+      if (blocker) return withStayHoldUp(updated, updatedAdmission, blocker, event);
+      if (blocker === null) {
+        const { role, now, actingUnitId = admission.unitId } = event;
+        const release = heldUpAnyDate(updated.bedReleases).find((r) => r.admissionId === admission.id);
+        const by = { role, now, actingUnitId };
+        if (release)
+          return reduceBedEvent(
+            updated,
+            { ...by, type: "CLEAR_BED_RELEASE_BLOCK", releaseId: release.id },
+            decision,
+            helpers,
+          );
+        if (stayIsHeldUp(admission))
+          return reduceBedEvent(
+            updated,
+            { ...by, type: "CLEAR_STAY_DISCHARGE_BLOCKER", admissionId: admission.id },
+            decision,
+            helpers,
+          );
+      }
+      return updated;
     }
 
     // Item 5 (Josh, 9 Nov 2026): "Clinically ready for discharge since [date]" and the one reason,

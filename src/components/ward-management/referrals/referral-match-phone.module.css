@@ -260,7 +260,7 @@
 }
 
 .pri[aria-disabled="true"] {
-  border: 1px dashed var(--wf-line-3);
+  border: 1px solid var(--wf-line-2);
   background: var(--wf-surface);
   color: var(--wf-ink-3);
   cursor: not-allowed;

@@ -7,9 +7,9 @@ Each ward's confirmed beds, what is ready, pulled or closed, and when it was las
 ## What is on the screen
 
 1. How full the beds are. Ready beds, people who need a bed and the share in use, from each ward's last confirmed figures. Home's Beds that fit card says how many beds short.
-2. Counts confirmed. How many wards confirmed their beds this shift, and the oldest count. Ask sends that ward a request to confirm.
-3. Bed meeting and TV. Bed meeting sheet opens the sheet in one tap. Open on TV is in the sheet's footer, when a TV is available, and puts the meeting on the room screen, read only. The arrow beside it, where shown, holds Open the meeting agenda.
-4. Mismatch. People waiting against beds that fit, for each kind of bed. Short means more people than beds. Press a bed type to see who is waiting and where.
+2. Counts confirmed. How many wards confirmed their beds in the last hour, and the oldest count. Press it to see when each ward confirmed. Ask sends that ward a request to confirm.
+3. Bed meeting and TV. Bed meeting sheet opens the sheet in one tap. Open on TV is in the sheet's footer, when a TV is available, and puts the meeting on the room screen, read only. Meeting agenda beside it, where shown, opens the running meeting.
+4. By bed type. People waiting against beds that fit, for each kind of bed. Short means more people than beds. Press a bed type to see who is waiting and where.
 5. Overview and Wards. Overview shows the figures and Wards each ward's beds.
 6. Planned admissions. Admissions booked ahead, on the Planned tab. Press Check in when the person reaches the ward.
 7. Highlight wards. Has ready and Count old highlight wards on the map. Every ward stays.

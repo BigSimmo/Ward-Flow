@@ -110,7 +110,7 @@ describe("Section A polish fixes", () => {
     expect(glyphs).not.toContain("success");
   });
 
-  it("includes Discharge blocked with its count in the CompactBedMap legend", () => {
+  it("includes Blocked with its count in the CompactBedMap legend", () => {
     const { container } = render(
       <CompactBedMap
         wardName="Test Ward"
@@ -126,7 +126,7 @@ describe("Section A polish fixes", () => {
     );
     const legend = container.querySelector("ul[aria-hidden='true']");
     expect(legend).not.toBeNull();
-    expect(legend).toHaveTextContent(/Discharge blocked\s*1/);
+    expect(legend).toHaveTextContent(/Blocked\s*1/);
   });
 
   it.each(["people", "teams", "suburbs"])(

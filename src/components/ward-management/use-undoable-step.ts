@@ -84,6 +84,8 @@ type Pending = {
   sayAfterLeaving?: boolean;
   /** See `UndoableStep.choices`. */
   choices?: UndoStepChoices;
+  /** See `UndoableStep.nextStep`. */
+  nextStep?: ToastInput["nextStep"];
   /** Runs once this step is accepted, in place of its toast: a choice's undo before its redo. */
   then?: () => void;
   /** See `UndoableStep.undoToastMs`. */
@@ -143,6 +145,8 @@ export type UndoableStep = {
   who?: string;
   /** D-148: an optional follow-up choice on the success toast. */
   choices?: UndoStepChoices;
+  /** Where to go next, offered beside Undo on the success toast. */
+  nextStep?: ToastInput["nextStep"];
   /**
    * How long the toast's Undo stays offered, when not `UNDO_WINDOW_TOAST_MS`. D-187 (F-49): the toast
    * names when the window ends ("Undo until 14:47", D-192), so by default it keeps Undo for that whole
@@ -316,6 +320,7 @@ export function useUndoableStep({
         offered.type === "RELEASE_PULL" && pull?.movementId === offered.movementId ? pull.at : nowRef.current;
       const toastId = sink.push({
         tone: "success",
+        ...(pending.nextStep ? { nextStep: pending.nextStep } : {}),
         ...(limit
           ? { title: pending.success, body: `Undo: ${limit}` }
           : {

@@ -1517,7 +1517,8 @@ describe("arrival capacity floor", () => {
     const pulledAdm = final.admissions.find((a) => a.id === heldAdmissionId);
     expect(pulledAdm).toBeDefined();
     expect(pulledAdm?.state).toBe("occupied");
-    expect(pulledAdm?.blockReason).toBe("Awaiting clean");
+    // R2-4-5: the bed note is the movement's (above), never a reason for the person not leaving.
+    expect(pulledAdm?.blockReason ?? null).toBeNull();
 
     // With 0 Ready and empty 0 a further pull is refused, naming both figures.
     const fourth = raiseVoluntarySecure(final);

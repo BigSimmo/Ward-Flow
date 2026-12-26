@@ -154,7 +154,7 @@ describe("sender referral presentation from a partial record", () => {
     expect(
       referralTimeline(source, [], queued).some((entry) => /^Referral (declined|accepted|withdrawn)$/.test(entry.text)),
     ).toBe(false);
-    expect(outcomeLabel(referral, queued)).toBe("Queued");
+    expect(outcomeLabel(referral, queued)).toBe("Waiting");
   });
   it("groups an empty destination record by its truthful outcome and renders that decision time", () => {
     sender.summary = summary;
@@ -188,7 +188,7 @@ describe("sender referral presentation from a partial record", () => {
     const dispatch = vi.fn();
     const own: Referral = { ...referral, source: "psychiatric_ward", originUnitId: sender.unitId };
     render(<ReferralMatchView referral={own} units={[]} now={NOW_ANCHOR} dispatch={dispatch} rejections={[]} />);
-    expect(screen.getByTestId("ward-referral-sender-progress")).toHaveTextContent("Queued");
+    expect(screen.getByTestId("ward-referral-sender-progress")).toHaveTextContent("Waiting");
     expect(screen.queryByTestId("ward-referral-match-withdraw-recorder")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Accept|^Decline|Ask more wards/ })).not.toBeInTheDocument();
     if (role === "ward") {

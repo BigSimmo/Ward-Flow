@@ -12,6 +12,7 @@ import { ChevronRight } from "lucide-react";
 
 import { Card, CardHead, StatusGlyph } from "@/components/wf";
 import { activeTaskItems, inboxItemsForRole } from "@/components/ward-management/ward-act-now-items";
+import { admissionIdOfInboxId } from "@/components/ward-management/alerts/inbox-row-admission";
 import { edArrivalElapsedMinutes, edHomeSummaries } from "@/components/ward-management/ed/ed-home-derivations";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { splitDuration, type Instant } from "@/components/ward-management/ward-clock";
@@ -92,7 +93,14 @@ export function CapacityNeedsMe({ now, edWaiting }: { now: Instant; edWaiting: S
           <ul className={styles.railRows}>
             {shown.map((item) => {
               const href = item.href ?? (item.movementId ? `/bedchart/movements/${item.movementId}` : undefined);
-              const person = item.movementId ? patientOf({ movementId: item.movementId }) : undefined;
+              // REG-84: an absence or leave row names a ward stay, not a bed move, as Alerts and Home read it.
+              const stayId = item.admissionId ?? admissionIdOfInboxId(item.id);
+              const stay = stayId ? state.admissions.find((row) => row.id === stayId) : undefined;
+              const person = item.movementId
+                ? patientOf({ movementId: item.movementId })
+                : stay
+                  ? patientOf(stay)
+                  : undefined;
               const body = (
                 <>
                   <span className={styles.railRowMain}>

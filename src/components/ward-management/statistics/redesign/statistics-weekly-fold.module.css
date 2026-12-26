@@ -1,0 +1,80 @@
+/* The weekly report's lower cards on a phone: one card of rows that open when tapped (F50). */
+.folds {
+  overflow: hidden;
+  border-radius: var(--wf-r-xl);
+  background: var(--wf-surface);
+  box-shadow: var(--wf-e1);
+}
+
+.folds > div {
+  display: contents;
+}
+
+/* Each row draws its line above; the first is clipped by the card. */
+.fold {
+  min-width: 0;
+  margin-top: -1px;
+  border-top: 1px solid var(--wf-line);
+}
+
+.fold + .fold {
+  margin-top: 0;
+}
+
+.head {
+  margin: 0;
+  font: inherit;
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wf-s-3);
+  width: 100%;
+  min-height: 60px;
+  padding: var(--wf-s-2) var(--wf-s-4);
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: -2px;
+}
+
+.title,
+.summary {
+  display: block;
+}
+
+.title {
+  color: var(--wf-ink-1);
+  font: 600 var(--wf-fs-14) / 20px var(--wf-font);
+}
+
+.summary,
+.meta {
+  color: var(--wf-ink-3);
+  font: 400 var(--wf-fs-12) / 16px var(--wf-font);
+}
+
+.meta {
+  margin: 0;
+  padding: 0 var(--wf-s-4) var(--wf-s-2);
+}
+
+.tools {
+  padding: 0 var(--wf-s-4) var(--wf-s-3);
+}
+
+.chevron {
+  flex: none;
+  color: var(--wf-ink-3);
+}
+
+.button[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}

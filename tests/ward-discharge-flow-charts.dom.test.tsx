@@ -11,9 +11,10 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+import { dischargeChartNote } from "@/components/ward-management/discharges/discharge-chart-days";
+import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
 import { DischargeBoard } from "@/components/ward-management/discharges/discharge-board";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
-import { DischargeDayChart } from "@/components/ward-management/discharges/discharge-flow-charts";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 function renderBoard() {
@@ -113,6 +114,17 @@ describe("Discharges charts under the table (direction A)", () => {
     expect(screen.getByRole("tablist", { name: /discharge/iu })).toBeInTheDocument();
   });
 
+  it("counts lit discharges among the discharged rows too (N-42)", () => {
+    renderBoard();
+    fireEvent.click(screen.getByTestId("ward-discharge-kpi-departed"));
+    const nowSwitch = screen.getByRole("tab", { name: /^Now, \d+ to work now$/u });
+    const toWork = Number(/(\d+) to work now/u.exec(nowSwitch.textContent ?? "")?.[1]);
+    const note = screen.getByTestId("ward-discharge-highlight-note").textContent ?? "";
+    const [, lit, pool] = /^(\d+) of (\d+) highlighted/u.exec(note)!.map(Number);
+    expect(lit).toBeGreaterThan(0);
+    expect(pool).toBe(toWork + lit!);
+  });
+
   it("highlights a day's bed releases within Now, never jumping to Recorded (Josh, 30 Oct)", () => {
     renderBoard();
     const day = within(dayChart())
@@ -209,26 +221,31 @@ describe("Discharges charts under the table (direction A)", () => {
   });
 });
 
-describe("Overdue on the chart and in the page top (REG-57, D-719)", () => {
-  const past = { key: "past" as const, label: "Overdue", name: "", expected: 2, blocked: 1, weekend: false };
-  const chart = (overdueListed: number) =>
-    render(
-      <DischargeDayChart
-        days={[past]}
-        selected={null}
-        onSelect={() => {}}
-        onClear={() => {}}
-        overdueListed={overdueListed}
-      />,
-    );
+describe("why the chart's Overdue and the top's dates overdue differ (N-26, REG-57)", () => {
+  const units = [
+    { id: "open", isClosed: false },
+    { id: "shut", isClosed: true },
+  ] as unknown as Unit[];
+  const release = (unitId: string, expectedAt: number): BedRelease => ({
+    id: "WR-T01",
+    unitId,
+    admissionId: "AD-TEST-01",
+    state: "expected",
+    expectedAt,
+    waitingOn: "Awaiting ward round",
+    blocker: null,
+    blockedBy: null,
+    preparing: false,
+    preparationNote: null,
+    confirmedAt: NOW_ANCHOR,
+    confirmedBy: "NUM Test Unit",
+  });
 
-  it("says why the two figures differ, and nothing when they agree", () => {
-    const { unmount } = chart(5);
-    expect(screen.getByTestId("ward-discharge-day-chart-note")).toHaveTextContent(
-      "Overdue here leaves out closed wards and times already passed today.",
+  it("names closed wards left out and dates that passed earlier today, and says nothing when they agree", () => {
+    const now = NOW_ANCHOR;
+    expect(dischargeChartNote(units, [release("shut", now - 60), release("open", now - 1)], now)).toBe(
+      "Leaves out 1 closed ward. Today includes 1 due earlier today.",
     );
-    unmount();
-    chart(3);
-    expect(screen.queryByTestId("ward-discharge-day-chart-note")).toBeNull();
+    expect(dischargeChartNote(units, [release("open", now - 1440), release("open", now + 60)], now)).toBeUndefined();
   });
 });

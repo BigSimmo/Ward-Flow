@@ -82,7 +82,6 @@ import {
   useIsPhone,
 } from "@/components/wf";
 import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";
-import { ED_SEVERE_PRESSURE_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import pageTop from "../page-top-hero.module.css";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { MovementDrawer } from "./movement-drawer";
@@ -105,12 +104,12 @@ import { TransportFeed } from "./movements-transport-now";
 import { stageGroupLabel } from "@/components/ward-management/ward-stage-copy";
 import { ED_ARRIVAL_NOT_RECORDED, longestInEd } from "@/components/ward-management/ward-shared-figures";
 import { PhoneGroupHeading, StageRow } from "./movements-stage-row";
+import { StageWaitCounts, StageWaitKey, stageWaitCells, untimedText } from "./stage-wait-counts";
 import { CommunityNoJourneys, MovementCheckInDrawer, StagePipeline } from "./movements-lazy-parts";
 import {
   CAUSES,
   GROUP_CAP,
   LIST_CAP,
-  STAGE_SHORT,
   bedReadyNote,
   causeOf,
   heroHighlights,
@@ -130,7 +129,7 @@ const MOVEMENTS_ROUTE = "/bedchart/movements";
 /** What Back brings back (`use-return-to-place.ts`). The tab lives in the address, and the search is typed text, so neither is kept here. */
 type MovementsPlace = {
   order: "stands" | "cause" | "transport" | "wait";
-  shapeTab: "stage" | "transport" | "waiting" | "resolved";
+  shapeTab: "waiting" | "resolved";
   /** Null until the reader opens or closes a group: then the first group with people is open (Q227). */
   phoneOpenGroups: ReadonlySet<string> | null;
   /** Phone groups opened past their first rows with "Show N more". */
@@ -247,7 +246,7 @@ export function MovementsScreen() {
     keyboardTabFocus.current = null;
   }, [boardTab]);
   const [order, setOrder] = useState<MovementsPlace["order"]>(returned?.order ?? "stands");
-  const [shapeTab, setShapeTab] = useState<MovementsPlace["shapeTab"]>(returned?.shapeTab ?? "stage");
+  const [shapeTab, setShapeTab] = useState<MovementsPlace["shapeTab"]>(returned?.shapeTab ?? "waiting");
   // Phone (v10): the timeline, corridors and transport panels open as sheets from nav cards.
   const isPhone = useIsPhone();
   const printing = usePrinting();
@@ -296,13 +295,12 @@ export function MovementsScreen() {
     return true;
   }, []);
 
-  function revealMovement(id: string, byStage = false) {
+  function revealMovement(id: string) {
     setBoardTab("every");
     // A jump must land on a rendered row: clear a search that would hide it, and a stage filter. A
     // row past its group's short list is kept on screen by `pinnedRowIds` below.
     setSearch("");
     setStageFilter(null);
-    if (byStage) setOrder("stands");
     // A request number makes a second click on the same record scroll and focus again.
     setReveal((previous) => ({ id, request: (previous?.request ?? 0) + 1 }));
   }
@@ -631,6 +629,11 @@ export function MovementsScreen() {
   const shownStages = worklistStages
     .filter((stage) => stage.id !== "arrived")
     .map((stage) => (matchesSearch ? { ...stage, movements: stage.movements.filter(matchesSearch) } : stage));
+  // REG-224: empty stages share one line, on a computer only and never over a search.
+  const emptyStageNames =
+    listOrder === "stands" && matchesSearch === null && !isPhone
+      ? shownStages.filter((stage) => stage.movements.length === 0).map((stage) => stageGroupLabel(stage.id))
+      : [];
   const shownCauseGroups =
     stageFilter === null && matchesSearch === null
       ? worklistCauseGroups
@@ -642,10 +645,7 @@ export function MovementsScreen() {
       ? worklistTransportGroups
       : worklistTransportGroups.map((group) => ({ ...group, rows: group.rows.filter(inStage).filter(searchOnly) }));
   const shownByWait = useMemo(() => byLongestWait(stageMovements, now, thresholds), [stageMovements, now, thresholds]);
-  const stageFilterLabel =
-    stageFilter === null
-      ? null
-      : (openStages.find((stage) => stage.id === stageFilter)?.label ?? STAGE_SHORT[stageFilter]);
+  const stageFilterLabel = stageFilter === null ? null : stageGroupLabel(stageFilter);
   const shownClosedToday = useMemo(
     () => (matchesSearch ? worklistClosedToday.filter(matchesSearch) : worklistClosedToday),
     [worklistClosedToday, matchesSearch],
@@ -763,7 +763,7 @@ export function MovementsScreen() {
     : boardTab === "resolved"
       ? "Resolved today, most recent first"
       : listOrder === "stands"
-        ? "Grouped by stage, tier then wait"
+        ? "Grouped by stage, longest wait first"
         : listOrder === "transport"
           ? "Grouped by transport, longest wait first"
           : listOrder === "cause"
@@ -816,32 +816,6 @@ export function MovementsScreen() {
       onCheckIn={setCheckInId}
     />
   );
-
-  /**
-   * D-d (Ward Lead's decisions, 2026-09-17, amending build plan §2 after an Opus adversarial
-   * review, R1): a jump link that targets a movement OUTSIDE the scoped worklist must never
-   * silently do nothing. `revealMovement` below only scrolls to a row inside `worklistStages`, and
-   * a movement the chosen service excludes has no row there — so a click on "Find WF-xxx in
-   * worklist" or a stage-summary link for such a movement would read as broken, the exact shape of
-   * defect this repository's own `dead-code-deletion`/wiring rules exist to catch for a BUTTON;
-   * this is the same failure one layer up, where the button works but its target is scoped away.
-   *
-   * This opens that movement's own drawer instead — the one surface on this screen that already
-   * shows a movement regardless of scope — and announces exactly why the worklist itself did not
-   * move, per the exact §D-d sentence. `movements` here is the whole, unscoped population (from
-   * `useWardFlow()`), so the lookup always finds a real movement whether or not it is in scope.
-   */
-  function jumpToMovement(movementId: string, byStage = false) {
-    if (service !== null && isInServiceScope !== null) {
-      const target = movements.find((candidate) => candidate.id === movementId);
-      if (target !== undefined && !isInServiceScope(target)) {
-        openDetail(movementId);
-        announceToWardShell(`This patient is outside ${service}. Show all services to see it in the list.`);
-        return;
-      }
-    }
-    revealMovement(movementId, byStage);
-  }
 
   const arrivedMovements = closedToday.filter((m) => m.closure?.outcome === "arrived");
   const didNotProceedMovements = closedToday.filter((m) => m.closure?.outcome === "did_not_proceed");
@@ -937,18 +911,14 @@ export function MovementsScreen() {
       closedMovements={closedMovements}
       closedToday={closedToday}
       didNotProceedMovements={didNotProceedMovements}
-      isInServiceScope={isInServiceScope}
-      jumpToMovement={jumpToMovement}
       legs={legs}
       noTransportRecord={noTransportRecord}
       now={now}
       openDetail={openDetail}
       openMovements={openMovements}
-      openStages={openStages}
       patients={patients}
       referrals={referrals}
       setShapeTab={setShapeTab}
-      onShowPeople={setPeopleList}
       shapeTab={shapeTab}
       unacceptedTransport={unacceptedTransport}
       units={units}
@@ -973,12 +943,12 @@ export function MovementsScreen() {
   );
   function openFromHero(id: string) {
     const target = movements.find((candidate) => candidate.id === id);
-    if (target !== undefined && isInServiceScope !== null && !isInServiceScope(target)) {
-      jumpToMovement(id);
-      return;
-    }
     // Note 7: the drawer opens in place; the page does not jump to the worklist row.
     openDetail(id);
+    // D-d: a patient outside the chosen service is not in the list, so the screen says why.
+    if (service !== null && target !== undefined && isInServiceScope !== null && !isInServiceScope(target)) {
+      announceToWardShell(`This patient is outside ${service}. Show all services to see it in the list.`);
+    }
   }
 
   // Community clinician desk: with no journey at all, one honest panel instead of empty boards.
@@ -1127,7 +1097,7 @@ export function MovementsScreen() {
               // D-265 (18 Nov 2026): on a tablet or laptop the stage cards under the tabs carry these
               // counts, so the band shows on a phone only, where the cards are not drawn.
               band={
-                isPhone ? (
+                isPhone && boardTab === "every" ? (
                   <HeroBand
                     title="Stages"
                     aside="longest wait"
@@ -1135,14 +1105,16 @@ export function MovementsScreen() {
                     // V2-49 (D-436): the six stages as a 3 x 2 grid, so the whole pipeline shows.
                     fitPhone
                     phoneColumns={3}
+                    note={<StageWaitKey onHero />}
                     cells={openStages
                       .filter((stage) => stage.id !== "arrived")
                       .map((stage) => {
                         // Item 2c (D-296): the longest leaves out anyone with no ED arrival recorded.
                         const wait = longestInEd(stage.movements, now);
+                        const waits = stageWaitCells(stage.movements, now);
                         return {
                           id: stage.id,
-                          label: STAGE_SHORT[stage.id],
+                          label: stageGroupLabel(stage.id),
                           value: stage.movements.length,
                           // The visible words name the cell (axe label-content-name-mismatch): short stage
                           // name, count and longest wait; aria-pressed says the filter is on.
@@ -1155,14 +1127,13 @@ export function MovementsScreen() {
                               : stage.movements.length === 0
                                 ? "none waiting"
                                 : ED_ARRIVAL_NOT_RECORDED,
-                          subTone:
-                            wait === undefined
-                              ? undefined
-                              : wait >= accessTarget
-                                ? ("danger" as const)
-                                : wait >= ED_SEVERE_PRESSURE_WAIT_MINUTES
-                                  ? ("warning" as const)
-                                  : undefined,
+                          note:
+                            wait !== undefined && waits.untimed.length > 0
+                              ? untimedText(waits.untimed.length)
+                              : undefined,
+                          below: (
+                            <StageWaitCounts stageId={stage.id} waits={waits} onShowPeople={setPeopleList} onHero />
+                          ),
                         };
                       })}
                   />
@@ -1173,7 +1144,27 @@ export function MovementsScreen() {
 
           {/* Page tops (Josh, 9 Nov 2026): the worklist's Open and Resolved today tabs sit under the
               hero as the page's folder tabs (phone and tablet) or underline tabs (desktop). */}
-          <FolderTabs label="Movement worklist views" value={boardTab} testId="movements-tabs">
+          <FolderTabs
+            label="Movement worklist views"
+            value={boardTab}
+            testId="movements-tabs"
+            more={
+              isPhone ? undefined : (
+                // DA-095: the Graph or Table switch keeps one place beside the tabs in both views. It is
+                // remembered on this device, opening on Table (D-265, D-270).
+                <Segmented
+                  className={styles.viewSwitch}
+                  label="Show today’s traffic as"
+                  items={[
+                    { id: "graph", label: "Graph" },
+                    { id: "table", label: "Table" },
+                  ]}
+                  value={trafficView}
+                  onChange={setTrafficView}
+                />
+              )
+            }
+          >
             <div className={cx(styles.folderSwitch, folderTabClasses.switch)} role="tablist" aria-label="Movements">
               {(
                 [
@@ -1218,19 +1209,25 @@ export function MovementsScreen() {
           {/* Redesign (31 Oct 2026): one stage pipeline under the hero on a tablet or laptop, each
               stage with its count and longest wait. Phone (v10): the stage chips sit on the canvas
               under the band, number first. */}
-          {isPhone ? null : (
+          {/* DA-140: Resolved today lists finished moves only, so the open stages step aside there. */}
+          {isPhone || boardTab === "resolved" ? null : (
             <StagePipeline
               stages={openStages.filter((stage) => stage.id !== "arrived")}
               now={now}
-              accessTarget={accessTarget}
               selected={stageFilter}
               onToggle={toggleStage}
+              onShowPeople={setPeopleList}
+              note={
+                acceptedNotPulledAll > 0
+                  ? `${acceptedNotPulledAll} more accepted, waiting for a bed pull on Home`
+                  : undefined
+              }
             />
           )}
         </section>
 
         {/* Simplification mock-up (26 Nov 2026): the 48-hour graph shows here only when ticked in the
-            worklist's tools menu; otherwise no heading row sits between the stages and the list. */}
+            switch beside the tabs; otherwise no heading row sits between the stages and the list. */}
         {isPhone || trafficView !== "graph" ? null : (
           <section
             id="movements-traffic"
@@ -1267,7 +1264,9 @@ export function MovementsScreen() {
               <CardHead
                 icon={ChartColumn}
                 title="Shape of the day"
-                meta={shapeTab === "resolved" ? `${closedToday.length} resolved today` : `${openMovements.length} open`}
+                meta={
+                  shapeTab === "resolved" ? `${closedToday.length} resolved today` : `All ${openMovements.length} open`
+                }
               />
               {shapeOfDay}
             </Card>
@@ -1315,25 +1314,12 @@ export function MovementsScreen() {
                           <X size={14} aria-hidden="true" />
                         </button>
                       ) : null}
-                      {/* D-265: the Graph or Table switch stays one tap away on the list head, remembered
-                          on this device, opening on Table. */}
-                      <Segmented
-                        label="Show today’s traffic as"
-                        items={[
-                          { id: "graph", label: "Graph" },
-                          { id: "table", label: "Table" },
-                        ]}
-                        value={trafficView}
-                        onChange={setTrafficView}
-                      />
                       {boardTab === "every" ? sortMenu : null}
                       {searchInput}
                       <MovementsListMenu
                         {...{ patients, referrals, units, now, dayZero, resolved: boardTab === "resolved" }}
                         movements={boardTab === "resolved" ? worklistClosedToday : stageMovements}
                         disabled={(boardTab === "resolved" ? worklistClosedToday : stageMovements).length === 0}
-                        share
-                        named
                       />
                     </>
                   }
@@ -1341,10 +1327,11 @@ export function MovementsScreen() {
               )}
               {isPhone ? (
                 <div className={flow.toolbar}>
-                  {/* Phone audit (1 Nov 2026): Sort folds into one Filter button, as on ED, so the first
-                      movement sits higher. Sorting only reorders; no row is hidden. */}
+                  {/* Phone audit (1 Nov 2026): the sort folds into one button, so the first movement sits
+                      higher. Sorting only reorders, so the button says Sort, not Filter. */}
                   {boardTab === "every" ? (
                     <PhoneFilterFold
+                      sort
                       count={listOrder === "stands" ? 0 : 1}
                       title="Sort the list"
                       description="Every movement stays on the list."
@@ -1377,7 +1364,7 @@ export function MovementsScreen() {
                   ) : null}
                   {searchInput}
                   <MovementsListMenu
-                    share
+                    iconOnly
                     {...{ patients, referrals, units, now, dayZero, resolved: boardTab === "resolved" }}
                     movements={boardTab === "resolved" ? worklistClosedToday : stageMovements}
                     disabled={(boardTab === "resolved" ? worklistClosedToday : stageMovements).length === 0}
@@ -1411,6 +1398,7 @@ export function MovementsScreen() {
                         <button type="button" className={styles.clearSearch} onClick={() => setSearch("")}>
                           Clear search
                         </button>
+                        <span className={styles.searchHint}>Check the spelling, or search by UMRN.</span>
                       </p>
                     ) : null}
                     {listOrder === "cause"
@@ -1428,17 +1416,8 @@ export function MovementsScreen() {
                       : null}
                     {listOrder === "stands"
                       ? shownStages.map((stage) => {
-                          if (stage.movements.length === 0) {
-                            if (matchesSearch !== null || isPhone) return null;
-                            return (
-                              <div key={stage.id} className={styles.stageBlock}>
-                                <div className={styles.emptyStage}>
-                                  <h3 className={styles.emptyStageTitle}>{stageGroupLabel(stage.id)}</h3>
-                                  <p className={styles.absent}>No movements at this stage{inServiceSuffix(service)}.</p>
-                                </div>
-                              </div>
-                            );
-                          }
+                          // REG-224: the empty stages share one line under the list.
+                          if (stage.movements.length === 0) return null;
                           const rows = groupRows(stage.id, stage.movements);
                           return (
                             <div key={stage.id} className={styles.stageBlock}>
@@ -1464,6 +1443,12 @@ export function MovementsScreen() {
                           );
                         })
                       : null}
+                    {emptyStageNames.length > 0 ? (
+                      <p className={cx(styles.stageBlock, styles.absent)} data-testid="ward-movements-empty-stages">
+                        Nothing at: {emptyStageNames.join(", ")}
+                        {inServiceSuffix(service)}.
+                      </p>
+                    ) : null}
 
                     {listOrder === "transport"
                       ? shownTransportGroups.map((group) => {

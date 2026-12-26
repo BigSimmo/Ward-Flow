@@ -87,9 +87,9 @@ describe("New referral form rule (FORM-REF)", () => {
     fillOrigin();
     // The risk question is answered before the referral can move on (D-332).
     fireEvent.click(screen.getByTestId("ward-referral-no-known-risks"));
-    expect(screen.getByTestId("ward-referral-send-warnings")).toHaveTextContent(
-      /^Not recorded: catchment.*\. You can still send\.$/,
-    );
+    // REG-183: Send is still locked here, so the line does not say the referral can be sent.
+    expect(screen.getByTestId("ward-referral-send-warnings")).toHaveTextContent(/^Not recorded: catchment.*\.$/);
+    expect(screen.getByTestId("ward-referral-send-warnings")).not.toHaveTextContent("You can still send");
     next("Next");
     // Clearance still to come: the expected time and clarification contact warn, never block.
     answer("Has the patient been medically cleared?", "No");
@@ -103,6 +103,7 @@ describe("New referral form rule (FORM-REF)", () => {
     const baseline = Number(screen.getByTestId("submitted-count").textContent);
     fireEvent.click(screen.getByRole("button", { name: "Review and send" }));
     expect(screen.getByRole("heading", { name: "Confirm and send" })).toBeVisible();
+    expect(screen.getByTestId("ward-referral-send-warnings")).toHaveTextContent("You can still send.");
     // A blank contact field says so in amber, and nothing is marked invalid or required.
     for (const label of ["Your name", "Phone number", "Your role", "Location or service"])
       fireEvent.change(screen.getByLabelText(label), { target: { value: "" } });
@@ -133,7 +134,7 @@ describe("New referral catchment after another patient-step error", () => {
     next("Next");
     // The age band blocks and is marked.
     expect(ageBandSelect()).toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByRole("link", { name: "Choose the age band" })).toBeInTheDocument();
+    expect(ageBandSelect()).toHaveAccessibleDescription(expect.stringContaining("Choose the age band"));
     // The catchment and home region only warn: nothing in the card says it is required or invalid.
     expect(screen.queryByText("Confirm the catchment before continuing")).toBeNull();
     expect(screen.queryByText("Use the suggested catchment or change it before continuing")).toBeNull();

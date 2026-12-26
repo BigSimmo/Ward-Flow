@@ -574,7 +574,6 @@ export function HelpTasks({
                 <b>Your jobs</b>
                 <span>Every job for this desk, by topic</span>
               </span>
-              <span className={s.doorCount}>{mine.length}</span>
               <ChevronDown aria-hidden="true" className={s.caret} strokeWidth={1.75} />
             </button>
           </li>

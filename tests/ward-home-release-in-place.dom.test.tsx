@@ -9,6 +9,7 @@ import { buildActionInbox, isOpen } from "@/components/ward-management/ward-deri
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { wardMovements } from "@/components/ward-management/ward-movements";
 import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { pullReleaseDesk } from "@/components/ward-management/ward-pull-release-desk";
 import { ToastProvider } from "@/components/wf";
 
 /**
@@ -20,6 +21,17 @@ import { ToastProvider } from "@/components/wf";
 const hold = buildActionInbox(wardMovements.filter(isOpen), NOW_ANCHOR, allUnits()).find(
   (item) => alertKindOf(item.id) === "hold",
 );
+
+describe("R2-12-05: who may release a pulled bed", () => {
+  it("is the coordinator or the ward holding the bed, recorded as that ward", () => {
+    const at = { acceptedUnitId: "ward-a" };
+    const ward = (unitIds: string[]) => ({ role: "ward" as const, scope: { kind: "ward" as const, unitIds } });
+    expect(pullReleaseDesk(ward(["ward-a"]), at)).toEqual({ role: "ward", actingUnitId: "ward-a" });
+    expect(pullReleaseDesk(ward(["ward-b"]), at)).toBeUndefined();
+    expect(pullReleaseDesk({ role: "ed", scope: { kind: "ed", edId: "rph-ed" } }, at)).toBeUndefined();
+    expect(pullReleaseDesk({ role: "coordinator", scope: { kind: "statewide" } }, at)).toEqual({ role: "coordinator" });
+  });
+});
 
 describe("Home Release bed releases in place", () => {
   let latest: ReturnType<typeof useWardFlow> | undefined;

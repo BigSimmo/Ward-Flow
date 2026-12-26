@@ -22,7 +22,7 @@ it("names the current discharge controls in Help and both tour implementations",
   expect(JSON.stringify(SCREEN_TOURS)).toContain("Held up by reason");
   expect(JSON.stringify(SCREEN_TOURS)).not.toMatch(/Held up by barrier|counted by barrier/u);
   for (const steps of [tourSteps("ward", "desk", {}), previewTourSteps("ward", "desk", {})]) {
-    expect(JSON.stringify(steps)).toContain("record why they are not leaving");
+    expect(JSON.stringify(steps)).toContain("record a held-up reason");
     expect(JSON.stringify(steps)).not.toContain("record a blocker");
   }
 });
@@ -49,9 +49,9 @@ describe("people-list triggers", () => {
       movements: [],
     } as JourneyStage;
     render(
-      <StagePipeline stages={[stage]} now={10} accessTarget={100} selected="placement_requested" onToggle={open} />,
+      <StagePipeline stages={[stage]} now={10} selected="placement_requested" onToggle={open} onShowPeople={vi.fn()} />,
     );
-    const button = screen.getByRole("button");
+    const button = screen.getByRole("button", { pressed: true });
     // A stage highlights its rows in the worklist (the Movements redesign), so it is a pressed toggle, not a dialog.
     expect(button).not.toHaveAttribute("aria-haspopup");
     expect(button).toHaveAttribute("aria-pressed", "true");

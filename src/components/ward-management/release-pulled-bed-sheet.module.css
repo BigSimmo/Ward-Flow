@@ -30,7 +30,12 @@
 
 .action {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: var(--wf-s-2);
+}
+
+/* Cancel keeps its whole word; the main button's label wraps instead. */
+.action > :first-child {
+  flex: none;
 }

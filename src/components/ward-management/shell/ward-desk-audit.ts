@@ -9,7 +9,7 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import { refusedActionText } from "@/components/ward-management/ward-refusal-words";
+import { STALE_OUTCOME_LABEL, refusedActionText } from "@/components/ward-management/ward-refusal-words";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { ACTED_BY } from "@/components/ward-management/ward-activity-acted-by";
 import type {
@@ -75,7 +75,15 @@ export function auditActivity(
     return {
       id,
       time: formatInstantWithDay(at, now),
-      text: refused ? `${action} was refused.` : actedBy ? `${action}, by ${actedBy}.` : `${action}.`,
+      // R2-15-05: another desk saved first. That is a clash, not a rule saying no.
+      text:
+        event.outcome === "stale"
+          ? `${action}: ${STALE_OUTCOME_LABEL}.`
+          : refused
+            ? `${action} was refused.`
+            : actedBy
+              ? `${action}, by ${actedBy}.`
+              : `${action}.`,
       category: refused ? "other" : (ACTION_CATEGORY[event.action] ?? "other"),
       ...(event.ownCommandId ? { ownCommandId: event.ownCommandId } : {}),
     };

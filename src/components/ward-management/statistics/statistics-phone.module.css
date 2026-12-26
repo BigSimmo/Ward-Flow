@@ -296,6 +296,12 @@
   display: none;
 }
 
+/* Referrals today: a plain heading on the canvas, lined up with the card under it. */
+.group > .groupHead {
+  border: 0;
+  background: none;
+}
+
 .groupHead > span:first-child :global(*) {
   color: var(--wf-ink-1);
   font: 600 var(--wf-fs-14) / 1.3 var(--wf-font);

@@ -458,6 +458,11 @@ export function reduceReferralSendEvent(
         ...(continuedAcceptance
           ? {
               acceptedUnitId: event.acceptedUnitId,
+              // REG-136: the journey keeps when the ward was asked, so no screen says it is missing.
+              referredAt: Math.min(
+                continuedAcceptance.referredAt ?? raisedFrom?.raisedAt ?? event.now,
+                acceptedAt ?? event.now,
+              ),
               acceptedAt,
               genderPlacements: raisedFrom?.genderPlacements,
               ...(continuedAcceptance.heldBedNumber === undefined
@@ -657,7 +662,7 @@ export function reduceReferralSendEvent(
         { role: "community", placeId: communityTeamSlug(event.team) },
         { movementId: movement.id, referralId },
         existingQueuedArm
-          ? `${originEd?.name ?? "Emergency Department"} referred a patient for ${purposeWords}: reusing the existing queued referral rather than raising a second one to the same team.`
+          ? `${originEd?.name ?? "Emergency Department"} referred a patient for ${purposeWords}: reusing the existing waiting referral rather than raising a second one to the same team.`
           : `${originEd?.name ?? "Emergency Department"} referred a patient for ${purposeWords}.`,
       );
 

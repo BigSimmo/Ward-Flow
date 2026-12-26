@@ -1,0 +1,26 @@
+/* A duration's units ("15 h 52 min"), a step smaller and grey, so the number is read first. */
+.u {
+  font-family: var(--wf-font);
+  font-size: max(0.8em, var(--wf-fs-12));
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--wf-ink-3);
+}
+
+[data-wf-hero] .u {
+  color: var(--wf-hero-ink-2);
+}
+
+/* A zero or an empty value steps back, so real figures are found first. */
+.quiet {
+  font-weight: 400;
+  color: var(--wf-ink-3);
+}
+
+.quietWord {
+  font-family: var(--wf-font);
+}
+
+[data-wf-hero] .quiet {
+  color: var(--wf-hero-ink-3);
+}

@@ -14,6 +14,7 @@ import { currentLegalPosition } from "@/components/ward-management/ward-legal-fo
 import { legalFormOrdered } from "@/components/ward-management/legal-forms/legal-forms-derivations";
 import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { observationSummary } from "@/components/ward-management/ward-observation";
+import { latestOutage, wardCaughtUp, type OutageWindowRecord } from "@/components/ward-management/ward-outage-records";
 import type { BedListRow } from "@/components/ward-management/ward-bed-list-rows";
 
 /**
@@ -32,6 +33,8 @@ export type DowntimeWard = {
   service: string;
   beds: number;
   counts: BedStateCounts;
+  /** When the ward last confirmed its bed count. */
+  countedAt: Instant;
   /** Beside `counts.ready`, never inside it: released beds still being made ready (D-179 item 8). */
   pendingPreparation: number;
   /**
@@ -108,6 +111,12 @@ export type DowntimePack = {
    */
   offline?: { lastSyncAt: Instant | null };
   /**
+   * R2-50-05: the last recorded outage (typed by the coordinator, D-135) and the desk's own wards that
+   * had not confirmed their beds since it when the pack was taken, so facts from before the outage are
+   * never read as current. Absent when no outage is recorded or every ward has caught up.
+   */
+  outage?: { from: Instant; to: Instant; notCaughtUp: string[] };
+  /**
    * Codex P2 on item 39: the shared board revision the pack was frozen at, so its print is logged
    * against what is on the paper. Absent on the demo board, which has no revision.
    */
@@ -130,6 +139,8 @@ export type DowntimePackInput = {
   identify: (subject: Movement | Admission) => string;
   /** D-339 item 7: the bed-by-bed rows for one of `bedUnits`, as its printed bed list reads them. */
   bedList?: (unit: Unit) => BedListRow[];
+  /** The recorded outages, so the pack can say which wards have not caught up (R2-50-05). */
+  outageWindows?: readonly OutageWindowRecord[];
 };
 
 /** "Armadale ED", one line in a printed row; the full name only when no short name exists. */
@@ -164,6 +175,7 @@ export function downtimePack(input: DowntimePackInput): DowntimePack {
         service: unitHealthService(unit) ?? "Service not recorded",
         beds: unit.beds,
         counts,
+        countedAt: unit.allocatable.confirmedAt,
         pendingPreparation: counts.beingMadeReady,
         absentWithoutLeave: leaveBeds
           .filter((bed) => bed.unitId === unit.id && bed.absentWithoutLeave !== undefined)
@@ -191,6 +203,14 @@ export function downtimePack(input: DowntimePackInput): DowntimePack {
     }),
     { beds: 0, ready: 0, pulled: 0, closed: 0, occupied: 0, beingMadeReady: 0, pendingPreparation: 0, onLeave: 0 },
   );
+
+  const outage = latestOutage(input.outageWindows, now);
+  const notCaughtUp = outage
+    ? bedUnits
+        .filter((unit) => !wardCaughtUp(unit, outage))
+        .map((unit) => unit.name)
+        .sort()
+    : [];
 
   const open = movements.filter(isOpen);
   const edJourneys = open.filter(isEdOriginJourney);
@@ -262,6 +282,7 @@ export function downtimePack(input: DowntimePackInput): DowntimePack {
     pendingMoves,
     legalForms,
     leftEd: edJourneys.length - stillInEd.length,
+    ...(outage && notCaughtUp.length > 0 ? { outage: { from: outage.from, to: outage.to, notCaughtUp } } : {}),
   };
 }
 

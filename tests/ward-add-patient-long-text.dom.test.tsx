@@ -70,6 +70,9 @@ describe("Add patient long names and suburbs (warn, never block)", () => {
 
     fireEvent.click(screen.getByTestId("ward-add-patient-submit"));
     await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
-    expect(await screen.findByTestId("toast")).toHaveTextContent(`Newcomer, ${LONG_GIVEN} added, UM999998`);
+    expect(await screen.findByTestId("toast")).toHaveTextContent(
+      // REG-238: the record keeps the whole name; the saved message shortens it.
+      `Newcomer, ${LONG_GIVEN.slice(0, 39)}… added, UM999998`,
+    );
   });
 });

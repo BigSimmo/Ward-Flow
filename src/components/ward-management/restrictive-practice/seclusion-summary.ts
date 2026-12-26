@@ -19,7 +19,8 @@ import { openEpisodes, type RestrictivePracticeEpisode, type WardIncident } from
  */
 
 export type SeclusionRoomState = "in_use" | "out_of_service" | "not_recorded" | "available";
-const ROOM_ORDER: Record<SeclusionRoomState, number> = { in_use: 0, out_of_service: 1, not_recorded: 2, available: 3 };
+/** A room nobody has marked comes first, because someone still has to record it. */
+const ROOM_ORDER: Record<SeclusionRoomState, number> = { not_recorded: 0, in_use: 1, out_of_service: 2, available: 3 };
 
 export type SeclusionLiveRow = { unit: Unit; episode: RestrictivePracticeEpisode; name: string; onWard: boolean };
 

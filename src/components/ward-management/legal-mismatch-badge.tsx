@@ -1,4 +1,5 @@
 import { Badge } from "@/components/wf";
+import { StatusesDifferNote } from "@/components/ward-management/statuses-differ-note";
 import type { Movement } from "@/components/ward-management/ward-model";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import {
@@ -6,7 +7,6 @@ import {
   LEGAL_STATUS_CHANGED_BED,
   LEGAL_STATUS_CHANGED_CHIP,
   LEGAL_STATUS_CHANGED_TRANSPORT,
-  LEGAL_STATUSES_DIFFER,
   legalChangedSinceBooking,
   legalChangedSincePull,
   legalStatusesDifferBothRecorded,
@@ -25,9 +25,13 @@ export function LegalMismatchBadge({
 }: {
   movement: Pick<Movement, "id" | "legalMismatch" | "acceptedUnitId" | "legalStatus" | "closure">;
 }) {
-  if (!hasCurrentLegalMismatch(movement)) return null;
+  return hasCurrentLegalMismatch(movement) ? <LegalMismatchChip id={movement.id} /> : null;
+}
+
+/** The same chip for a list row that already knows the mismatch stands (Find's census rows, R2-46-12). */
+export function LegalMismatchChip({ id }: { id: string }) {
   return (
-    <span data-testid={`ward-legal-mismatch-chip-${movement.id}`}>
+    <span data-testid={`ward-legal-mismatch-chip-${id}`}>
       <Badge tone="warning" size="sm" title={LEGAL_MISMATCH_WARNING}>
         {LEGAL_MISMATCH_CHIP}
         <span className="sr-only">. {LEGAL_MISMATCH_WARNING}</span>
@@ -50,21 +54,27 @@ export function StatusesDifferBadge({
   movement: Pick<Movement, "id" | "legalStatus" | "closure"> | undefined;
   patient: Pick<Patient, "legalStatus"> | undefined;
 }) {
-  if (!movement || movement.closure) return null;
-  return <StatusesDifferChip id={movement.id} differs={legalStatusesDifferBothRecorded(movement, patient)} />;
+  if (!movement || movement.closure || !legalStatusesDifferBothRecorded(movement, patient)) return null;
+  return (
+    <StatusesDifferNote
+      id={movement.id}
+      here="This movement"
+      hereStatus={movement.legalStatus}
+      recordStatus={patient?.legalStatus ?? ""}
+    />
+  );
 }
 
-/** The same mark from an already-decided yes/no (a stay's own journey against its patient record). */
-export function StatusesDifferChip({ id, differs }: { id: string; differs: boolean }) {
-  if (!differs) return null;
-  return (
-    <span data-testid={`ward-statuses-differ-chip-${id}`}>
-      <Badge tone="warning" size="sm" title={LEGAL_STATUSES_DIFFER}>
-        Statuses differ
-        <span className="sr-only">. {LEGAL_STATUSES_DIFFER}</span>
-      </Badge>
-    </span>
-  );
+/** The same mark for a stay: its own movement's status against the patient record's. */
+export function StatusesDifferChip({
+  id,
+  statuses,
+}: {
+  id: string;
+  statuses: { stay: string; record: string } | undefined;
+}) {
+  if (!statuses) return null;
+  return <StatusesDifferNote id={id} here="This stay" hereStatus={statuses.stay} recordStatus={statuses.record} />;
 }
 
 /**

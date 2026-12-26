@@ -3,10 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
 import { useState } from "react";
 import { typeDate } from "./helpers/type-date-time";
-import { describe, it, expect, vi } from "vitest";
-
-const download = vi.hoisted(() => ({ blob: vi.fn<(blob: Blob, filename: string) => void>() }));
-vi.mock("@/components/ward-management/ward-download", () => ({ downloadBlob: download.blob }));
+import { describe, it, expect } from "vitest";
 
 import { DischargeCareJourney } from "@/components/ward-management/discharges/discharge-care-journey";
 import { WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
@@ -173,14 +170,14 @@ describe("D-30 transfer acceptance controls", () => {
   });
 });
 
-describe("coding review handoff download (H-0356)", () => {
-  function CodedWorkspace({ leftAt = NOW_ANCHOR }: { leftAt?: number }) {
+describe("coded separation record", () => {
+  function CodedWorkspace() {
     const { admissions, openDischargeRecord, readDischargeRecord } = useWardFlow();
     const [handle, setHandle] = useState<ReturnType<typeof openDischargeRecord> | null>(null);
     const admission = admissions.find((a) => a.state === "occupied" && a.patientId)!;
     const actor = { role: "coordinator" } as const;
     const read = readDischargeRecord(actor, admission.id, handle);
-    // Synthetic departed stay coded 60 (left against advice), which separationHandoff accepts.
+    // Synthetic departed stay coded 60 (left against advice).
     const coding = {
       kind: "coding",
       receivingClass: "not_applicable",
@@ -199,7 +196,7 @@ describe("coding review handoff download (H-0356)", () => {
             record={{
               ...read.value,
               admissionState: "departed",
-              leftAt,
+              leftAt: NOW_ANCHOR,
               leavingDestination: "left-against-advice",
               careJourney: { ...emptyCareJourney(), coding },
             }}
@@ -210,42 +207,15 @@ describe("coding review handoff download (H-0356)", () => {
     );
   }
 
-  it.each([
-    [0, "2026-11-03T16:00:00.000Z"],
-    [1440, "2026-11-04T16:00:00.000Z"],
-    [-1, "2026-11-03T15:59:00.000Z"],
-  ])("downloads a standalone calendar basis for departure minute %s", async (leftAt, departureAt) => {
-    download.blob.mockReset();
-    const dayZero = new Date("2026-11-03T16:00:00.000Z");
-    render(
-      <WardFlowProvider initialNow={NOW_ANCHOR} initialDayZero={dayZero.getTime()}>
-        <CodedWorkspace leftAt={leftAt} />
-      </WardFlowProvider>,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Open care record" }));
-    fireEvent.click(screen.getByRole("button", { name: "Download coding review handoff" }));
-    expect(download.blob).toHaveBeenCalledTimes(1);
-    const [blob] = download.blob.mock.calls[0]!;
-    expect(JSON.parse(await blob.text())).toMatchObject({
-      schemaVersion: 2,
-      leftAt,
-      timeBasis: { unit: "minutes", origin: dayZero.toISOString(), timeZone: "Australia/Perth" },
-      departureAt,
-    });
-  });
-
-  it("names the file synthetic and marks the file itself synthetic", async () => {
-    download.blob.mockReset();
+  // cuts-small-2: the coding review download is gone; the record still says nothing is connected.
+  it("offers no coding download and says PAS/HMDC is not connected", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <CodedWorkspace />
       </WardFlowProvider>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Open care record" }));
-    fireEvent.click(screen.getByRole("button", { name: "Download coding review handoff" }));
-    expect(download.blob).toHaveBeenCalledTimes(1);
-    const [blob, filename] = download.blob.mock.calls[0]!;
-    expect(filename).toMatch(/synthetic/);
-    expect(JSON.parse(await blob.text())).toMatchObject({ synthetic: true, kind: "separation-review" });
+    expect(screen.getByText("PAS/HMDC connection: not connected.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Download/ })).toBeNull();
   });
 });

@@ -70,12 +70,28 @@ describe("rail menu follows the chosen desk (Q201)", () => {
 });
 
 describe("rail popover and sheets share one Escape", () => {
-  // B6 (Josh, 19 Oct 2026): the persona popover is gone (one switcher), so the shared Escape is
-  // pinned on the rail's other popover, Appearance, which uses the same Escape handling.
-  it("leaves the appearance popover open while a sheet is open, and closes it on the next press", () => {
+  // The rail's own Appearance button is gone (Josh, 26 Dec 2026): its choices sit in the account
+  // menu, so Escape is pinned there.
+  it("closes the account menu, which holds the appearance choices, and returns to its button", async () => {
+    const user = userEvent.setup();
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <WardRail />
+      </WardFlowProvider>,
+    );
+    expect(screen.queryByTestId("ward-rail-appearance-toggle")).toBeNull();
+    await user.click(trigger());
+    expect(trigger()).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("menuitemradio", { name: "Dark" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(trigger()).toHaveAttribute("aria-expanded", "false");
+    expect(trigger()).toHaveFocus();
+  });
+
+  it("leaves the retired rail's popover open while a sheet is open, and closes it on the next press", () => {
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <RetiredWardRail />
       </WardFlowProvider>,
     );
     const appearance = screen.getByTestId("ward-rail-appearance-toggle");

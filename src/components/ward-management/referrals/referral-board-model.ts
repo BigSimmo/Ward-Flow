@@ -31,9 +31,6 @@ import { referralPresentation, type SenderReferralPresentation } from "../ward-p
  */
 export const GENDER_REVIEW_FLAG = "Coordinator to review: gender or sex not recorded as female or male";
 
-/** R-BEDS-13: the tag a queued referral carries once every asked ward has declined. */
-export const ALL_ASKED_DECLINED_TAG = "All asked wards declined";
-
 export function referralNeedsGenderReview(referral: Referral): boolean {
   const ward = referral.destinations.find((addressing) => addressing.destination.kind === "psychiatric_ward");
   if (!ward || ward.destination.kind !== "psychiatric_ward") return false;
@@ -70,7 +67,7 @@ export function outcomeLabel(referral: Referral, summary?: SenderReferralPresent
         ? "Accepted"
         : presentation.state === "declined"
           ? "Declined"
-          : "Queued";
+          : "Waiting";
   }
   if (
     referral.destinations.length > 0 &&
@@ -81,7 +78,7 @@ export function outcomeLabel(referral: Referral, summary?: SenderReferralPresent
   const state = referralState(referral);
   if (state === "accepted") return "Accepted";
   if (state === "declined") return "Declined";
-  return "Queued";
+  return "Waiting";
 }
 
 /**

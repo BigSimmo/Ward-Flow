@@ -29,6 +29,16 @@ describe("ED board row — pulled bed puts the transport booking first", () => {
     expect(next).not.toHaveTextContent("Record exam");
   });
 
+  it("still says no transport is booked once the pull has expired (R2-23-5)", () => {
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR + 24 * 60}>
+        <EdScreen edId="sjgm-ed" />
+      </WardFlowProvider>,
+    );
+    const expired = screen.getAllByText(/Pull expired/u).map((node) => node.textContent);
+    expect(expired.some((text) => /No transport is booked/u.test(text ?? ""))).toBe(true);
+  });
+
   it("opens the transport booking from the main button", () => {
     renderEd();
     const next = screen.getByTestId("ward-ed-next-WF-004");

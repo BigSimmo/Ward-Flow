@@ -1,0 +1,36 @@
+/* The app's usual fold arrow, in place of the browser's triangle. */
+.fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 600;
+  color: var(--wf-ink-1);
+}
+
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.fold > summary svg {
+  flex: none;
+  transition: rotate var(--wf-m-fast) var(--wf-ease);
+}
+
+.fold[open] > summary svg {
+  rotate: 90deg;
+}
+
+.fold > summary:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--wf-r-xs);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fold > summary svg {
+    transition: none;
+  }
+}

@@ -604,7 +604,7 @@ describe("community hub — referrals this team sent", () => {
     expect(cells[1]).toBe("Ward bedSent less than an hour ago");
     expect(cells[2]).toMatch(/^Asked /);
     expect(cells[3]).toContain("Waiting for an answer.");
-    expect(cells[3]).toMatch(/: Queued\./);
+    expect(cells[3]).toMatch(/: Waiting\./);
     expect(rows[0].textContent).not.toContain("scgh-adult-open");
   });
 
@@ -916,7 +916,7 @@ describe("community hub — what it must never grow", () => {
     renderTeam(TEAM_A.id, [admission({ id: "AD-A", referralId: toA.id })], [toA]);
 
     expect(screen.getByTestId("ward-community-placeholder-notice").textContent).toContain(
-      "This team name comes from the S2015 catchment table",
+      "This team name comes from the 2015 suburb and team list",
     );
   });
 });
@@ -1399,11 +1399,11 @@ describe("confirming a community decline dispatches a real DECLINE_REFERRAL (eng
     fireEvent.click(confirmBtn);
 
     // No reason was chosen, so the click is a no-op: the referral is still on the queue, its own
-    // decline toggle/panel survive untouched, and its addressing still reads "Queued." — nothing
+    // decline toggle/panel survive untouched, and its addressing still reads "Waiting." — nothing
     // reached the reducer.
     expect(within(panel).getByRole("button", { name: /decline referral/i })).toBeTruthy();
     expect(within(panel).queryByTestId("ward-community-waiting-empty")).toBeNull();
-    expect(screen.getByTestId("harness-declined-label").textContent).toBe("Queued.");
+    expect(screen.getByTestId("harness-declined-label").textContent).toBe("Waiting.");
   });
 
   it("choosing a reason and confirming dispatches DECLINE_REFERRAL, and the referral shows as declined with that label", () => {
@@ -1440,7 +1440,7 @@ describe("confirming a community decline dispatches a real DECLINE_REFERRAL (eng
     renderLiveQueue();
 
     const panel = screen.getByTestId("ward-community-waiting");
-    expect(screen.getByTestId("harness-declined-label").textContent).toBe("Queued.");
+    expect(screen.getByTestId("harness-declined-label").textContent).toBe("Waiting.");
 
     fireEvent.click(within(panel).getByRole("button", { name: /accept referral/i }));
 
@@ -1467,7 +1467,7 @@ describe("confirming a community decline dispatches a real DECLINE_REFERRAL (eng
     expect(screen.getByTestId("harness-declined-label").textContent).toBe("Accepted.");
     expect(screen.getByText(/^Referral accepted for \S/u)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^Undo/u }));
-    expect(screen.getByTestId("harness-declined-label").textContent).toBe("Queued.");
+    expect(screen.getByTestId("harness-declined-label").textContent).toBe("Waiting.");
     expect(within(panel).getByRole("button", { name: /accept referral/i })).toBeTruthy();
   });
 
@@ -1486,19 +1486,20 @@ describe("confirming a community decline dispatches a real DECLINE_REFERRAL (eng
     fireEvent.click(within(panel).getByRole("button", { name: /confirm decline/i }));
     expect(screen.getByText(/^Referral declined for \S/u)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^Undo/u }));
-    expect(screen.getByTestId("harness-declined-label").textContent).toBe("Queued.");
+    expect(screen.getByTestId("harness-declined-label").textContent).toBe("Waiting.");
     expect(within(panel).getByRole("button", { name: /decline referral/i })).toBeTruthy();
   });
 });
 
 describe("v10 pass 3: Since you looked and Switch team", () => {
-  it("shows the digest from the record and a Switch team drawer listing every team", () => {
+  it("says once that an empty team has nothing yet, with a Switch team drawer listing every team", () => {
     renderTeam(COMMUNITY_TEAM_PAGES[0].id, [], []);
-    // Device audit option A (11 Oct 2026): with nothing in the record, the digest folds to one
-    // quiet line rather than a card of zeros.
-    expect(screen.getByTestId("ward-community-since-quiet")).toHaveTextContent(
-      "No changes since the start of this shift.",
-    );
+    // F57 (Josh, 26 Dec 2026): one card in place of the quiet digest line and the rows of zeros.
+    const empty = screen.getByTestId("ward-community-empty");
+    expect(empty).toHaveTextContent(`Nothing here for ${COMMUNITY_TEAM_PAGES[0].name} yet`);
+    expect(empty).toHaveTextContent("nothing has changed this shift");
+    expect(within(empty).getByRole("button", { name: "Refer from team" })).toBeInTheDocument();
+    expect(screen.queryByTestId("ward-community-since-quiet")).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId("ward-community-switch-team"));
     const drawer = screen.getByTestId("ward-community-switch-drawer");
     expect(within(drawer).getAllByRole("link")).toHaveLength(COMMUNITY_TEAM_PAGES.length);
@@ -1531,7 +1532,11 @@ describe("the discharged-into-the-area caveat renders above its list, never belo
 
 describe("the KPI figures state absence in words, never a bare zero rendered as nothing", () => {
   it("says 'None waiting' rather than a bare number when nobody is waiting on this team", () => {
-    renderTeam(ACCEPTED_TEAM.id, [], []);
+    // One person in a bed, already accepted, so the page is the usual one and nobody is waiting.
+    const raised = raiseTeamReferral(seedWardFlowState(), ACCEPTED_TEAM.name, NOW_ANCHOR - 20 * MINUTES_PER_DAY);
+    const state = acceptTeamReferral(raised.state, raised.referral.id, NOW_ANCHOR - 15 * MINUTES_PER_DAY);
+    const accepted = state.referrals.find((referral) => referral.id === raised.referral.id)!;
+    renderTeam(ACCEPTED_TEAM.id, [admission({ id: "AD-A", referralId: accepted.id, state: "occupied" })], [accepted]);
 
     // Locked design (1 Nov 2026): the at-a-glance strip's Oldest referral replaces the Longest wait tile.
     expect(screen.getByTestId("ward-community-glance")).toHaveTextContent("Oldest referralNone waiting");

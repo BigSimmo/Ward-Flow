@@ -310,7 +310,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           { sel: "#bed-capacity" },
           "Every bed",
           "One tile per bed with who is in it, the length of stay and any flag. Filter to Needs a look, Due out or Ready.",
-          "Select a bed to record a discharge, move the date or record why they are not leaving.",
+          "Select a bed to record a discharge, move the date or record a held-up reason.",
         ),
         step(
           "Your daily work",
@@ -374,7 +374,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your board at a glance",
           ed
             ? `${count(ed.waiting, "person is", "people are")} on your board.${
-                ed.longest ? ` The longest wait is ${ed.longest} against a ${ed.targetHours}h access target.` : ""
+                ed.longest ? ` The longest wait is ${ed.longest} against a ${ed.targetHours} h access target.` : ""
               } The card also counts who has no bed yet and who is under a form.`
             : "Who is waiting, who has no bed yet, who is under a form and the longest wait against the access target.",
         ),
@@ -796,7 +796,7 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your board at a glance",
           ed
             ? `${count(ed.waiting, "person is", "people are")} on the psychiatry board.${
-                ed.longest ? ` The longest wait is ${ed.longest} against a ${ed.targetHours}h target.` : ""
+                ed.longest ? ` The longest wait is ${ed.longest} against a ${ed.targetHours} h target.` : ""
               }`
             : "Who is waiting, who has no bed yet, who is under a form and the longest wait against the target.",
         ),

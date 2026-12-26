@@ -5,6 +5,7 @@ import { ChevronRight } from "lucide-react";
 
 import { Badge, Button, Card, CardHead } from "@/components/wf";
 import { forecastLead, runsShortToSpare } from "@/components/ward-management/forecast/forecast-range";
+import { confirmedDueOut, dueOutWords } from "@/components/ward-management/ward-bed-count-words";
 import type { BedKindId } from "./capacity-derivations";
 
 import { gapShortWords } from "./capacity-gap-words";
@@ -48,7 +49,8 @@ export function ForecastCard({
   const [tomorrow, ...laterDays] = forecast.horizons;
   const notTimed = horizonsNotTimedNote(forecast.horizons);
   const weekOut = week.total.out.reduce((sum, value) => sum + value, 0);
-  const firmOut = days.reduce((sum, day, index) => sum + (day.offset < 2 ? (week.total.out[index] ?? 0) : 0), 0);
+  const dueSoon = days.reduce((sum, day, index) => sum + (day.offset < 2 ? (week.total.out[index] ?? 0) : 0), 0);
+  const confirmedSoon = confirmedDueOut(model.gapUnits, forecastModel.admissions, model.bedReleases ?? [], now);
   const byKind = tomorrowByKind.kinds
     .map((kind) =>
       kind.likely !== 0 || runsShortToSpare(kind) ? `${KIND_SHORT[kind.id]} ${forecastLead(kind, gapShortWords)}` : "",
@@ -110,7 +112,7 @@ export function ForecastCard({
         <li className={styles.railRow}>
           <span className={styles.railRowMain}>
             <span className={styles.railName}>Going out · {days.length} days</span>
-            <span className={styles.railSub}>{firmOut} firm today and tomorrow</span>
+            <span className={styles.railSub}>{dueOutWords(dueSoon, confirmedSoon)}</span>
           </span>
           <span className={styles.railValue}>
             {weekOut} {weekOut === 1 ? "bed" : "beds"}

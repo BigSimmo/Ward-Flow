@@ -20,4 +20,4 @@ export function actNowOrder(
 }
 
 /** The heading's words for that order, printed on Home and Alerts alike. */
-export const ACT_NOW_ORDER_LINE = "yours first, not yet seen first, then oldest first";
+export const ACT_NOW_ORDER_LINE = "yours, then not yet seen, then oldest";

@@ -566,7 +566,7 @@ describe("ReferralBoard", () => {
     // "0 of 0 units", so a mutation rendering `{accepting.length} of {accepting.length}` — or one
     // excluding forensic beds from the denominator — passed it.
     expect(screen.getByTestId("ward-referral-match-accepting-count")).toHaveTextContent(
-      `0 of ${allUnits().length} units accept this referral right now.`,
+      `0 of ${allUnits().length} wards fit this referral and have a bed ready now.`,
     );
 
     const panel = screen.getByTestId("ward-referral-match-panel");
@@ -1608,7 +1608,7 @@ describe("referralAddressingStateLabel — exhaustive over ReferralAddressingSta
   it("returns the one sentence for every state", () => {
     const labels = REFERRAL_ADDRESSING_STATES.map((state) => referralAddressingStateLabel(addressingFixtureFor(state)));
     expect(labels).toEqual([
-      "Queued.",
+      "Waiting.",
       "Accepted.",
       "Declined — Belongs to another service.",
       "Cancelled — this referral was accepted somewhere else.",

@@ -72,7 +72,7 @@ describe("completion owns only its submitted editor draft", () => {
       </WardFlowProvider>,
     );
     fireEvent.change(screen.getByLabelText("Date written"), { target: { value: "23/09/2026" } });
-    fireEvent.change(screen.getByPlaceholderText("HH:MM"), { target: { value: "08:00" } });
+    fireEvent.change(screen.getByPlaceholderText("HH:MM or am/pm"), { target: { value: "08:00" } });
     fireEvent.click(screen.getByRole("button", { name: "Record time" }));
     expect(accept).toBeTypeOf("function");
     fireEvent.click(screen.getByRole("button", { name: "Replace editor" }));
@@ -538,7 +538,7 @@ describe("returning scopes and delayed discard ownership", () => {
       );
     }
     const view = render(<Fixture opening={1} />);
-    fireEvent.change(screen.getByPlaceholderText("HH:MM"), { target: { value: "08:00" } });
+    fireEvent.change(screen.getByPlaceholderText("HH:MM or am/pm"), { target: { value: "08:00" } });
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await screen.findByRole("button", { name: "Discard" });
     view.rerender(<Fixture opening={2} />);
@@ -546,7 +546,7 @@ describe("returning scopes and delayed discard ownership", () => {
     await act(async () => {});
     expect(onClose).not.toHaveBeenCalled();
     // The replacement's own confirmation still permits an explicit discard.
-    fireEvent.change(screen.getByPlaceholderText("HH:MM"), { target: { value: "09:00" } });
+    fireEvent.change(screen.getByPlaceholderText("HH:MM or am/pm"), { target: { value: "09:00" } });
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     fireEvent.click(await screen.findByRole("button", { name: "Discard" }));
     await act(async () => {});

@@ -8,11 +8,14 @@
  * only the referral ids, so the rail can count what the page counts without loading the demo data.
  * `tests/figure-team-referral-count.test.ts` pins the ids to the demo list.
  *
- * The list is fixed demo data. A signed-in team desk needs a real source for the page itself later
- * (figures spec 7.6); this figure follows the page whatever its source becomes.
+ * The list is fixed demo data, so only the Midland demo desk reads it (FE-18). Every other team, and
+ * the signed-in site, counts its own waiting referrals.
  *
  * The rail (`use-desk-nav-counts.ts`) and the team page (`team-home.tsx`) both read it.
  */
+
+/** The team page that carries this demo team: Midland (Q132). */
+export const MIDLAND_DEMO_TEAM = /^midland$/i;
 
 /** The ids of the team's demo referrals, in the page's order (`REFERRALS` in `midland-demo.ts`). */
 export const TEAM_REFERRAL_IDS = ["r1", "r2", "r3"] as const;

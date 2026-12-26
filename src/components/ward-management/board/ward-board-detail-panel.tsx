@@ -5,6 +5,7 @@
 // one scroll. A sheet rising from the foot on a phone. The drawer is titled with the person, not
 // "Who is in this bed"; the one main action ("Record that they have left") is the foot's primary.
 // Split out of ward-board.tsx to keep that file under the line cap; WardBoard still owns every value.
+import type { ComponentProps } from "react";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import {
   DrawerFootRow,
@@ -118,6 +119,7 @@ export function WardBoardDetailPanel({
   dayZero,
   dialogTriggerRef,
   dispatchAndReport,
+  clearReady,
   emptyTileCount,
   leavingDestination,
   movements,
@@ -150,6 +152,8 @@ export function WardBoardDetailPanel({
   dayZero: Date;
   dialogTriggerRef: RefObject<HTMLElement | null>;
   dispatchAndReport: (record: () => ReturnType<WardCommandDispatch>, success: string, who?: string) => void;
+  /** REG-95: clears the clinically ready record and offers its Undo. */
+  clearReady: ComponentProps<typeof ClinicallyReadyControl>["onClear"];
   emptyTileCount: number;
   leavingDestination: LeavingDestination | "";
   movements: Movement[];
@@ -609,7 +613,7 @@ export function WardBoardDetailPanel({
                       bed record; the board shows it and links there instead of a second list. */}
                   {occupied.days !== null ? (
                     <p className={cx(styles.personLine, styles.fullRowSpaced)} data-testid="ward-board-why-not-leaving">
-                      <span className={cx(styles.leavingLabel, redesign.fieldLabel)}>Why not leaving</span>{" "}
+                      <span className={cx(styles.leavingLabel, redesign.fieldLabel)}>Held-up reason</span>{" "}
                       {whyAnswer.length > 0 ? whyAnswer.join(" · ") : "None recorded"}{" "}
                       <Link href={bedRecordHref} data-testid="ward-board-why-not-leaving-link">
                         {whyAnswer.length > 0 ? "Change on the bed record" : "Record on the bed record"}
@@ -626,6 +630,7 @@ export function WardBoardDetailPanel({
                       dayZero={dayZero}
                       raise={raise}
                       dispatchAndReport={dispatchAndReport}
+                      onClear={clearReady}
                       nameFor={nameFor}
                       linkedReason={readyLinkedReason(whyStored)}
                       holdUp={whyAnswer[0]}

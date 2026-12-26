@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId } from "react";
 import { ChevronRight } from "lucide-react";
 
 import { Card, CardHead, ShowMoreRow, WindowWord } from "@/components/wf";
@@ -10,12 +10,13 @@ import { closedBedsPastReview } from "@/components/ward-management/ward-bed-clos
 import type { BedRelease } from "@/components/ward-management/ward-model";
 
 import { isConfirmationFresh } from "./capacity-gap-words";
-import { wardExtras, wardNotes, wardSquareCounts } from "./capacity-bed-map-cards";
+import { useStaffAsked, wardExtras, wardNotes, wardSquareCounts } from "./capacity-bed-map-cards";
 import { ForecastCard } from "./capacity-forecast-card";
 import { HeldUpCard } from "./capacity-held-up-rail";
 import { ReadyByRoadTime } from "./capacity-road-time";
 import type { CapacityModel } from "./capacity-model";
 import styles from "./capacity-page.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /**
  * The phone's Overview (wave 4, notes item 6, D-191): three cards. Held up · by tomorrow first, then
@@ -54,10 +55,11 @@ export function PhoneOverview({
   const pastReview = new Set(closedBedsPastReview(units, now).map(({ unit }) => unit.id));
   const checkIds = new Set([...wardsToCheck.map((row) => row.unit.id), ...pastReview]);
   const toCheck = networkRows.filter((row) => checkIds.has(row.unit.id));
+  const staffAsked = useStaffAsked(now);
   const extras = wardExtras(units, model.bedReleases ?? [], now);
   const detailIdBase = useId();
   // D-251: the first 8 wards, then a Show more row, so the list matches its count.
-  const [showAllToCheck, setShowAllToCheck] = useState(false);
+  const [showAllToCheck, setShowAllToCheck] = useShowAll();
   const toCheckHidden = Math.max(0, toCheck.length - 8);
   return (
     <div className={styles.phoneOverview}>
@@ -99,7 +101,13 @@ export function PhoneOverview({
                         <BedSquares
                           counts={wardSquareCounts(ward, extras.get(ward.unit.id)?.dischargesToday ?? 0)}
                           tag={bedSquaresTag(ward.unit)}
-                          notes={wardNotes(ward, rowOf.get(ward.unit.id), now, extras.get(ward.unit.id), false)}
+                          notes={wardNotes(
+                            ward,
+                            rowOf.get(ward.unit.id),
+                            now,
+                            extras.get(ward.unit.id),
+                            staffAsked(ward.unit.id),
+                          )}
                         />
                       </span>
                     ) : null}

@@ -1019,7 +1019,7 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
               <LayoutGrid aria-hidden="true" className={styles.railGlyph} strokeWidth={1.75} />
               <span className={styles.railText}>
                 <span className={styles.railLine}>
-                  <span className={styles.railLabel}>More</span>
+                  <span className={styles.railLabel}>More pages</span>
                 </span>
               </span>
             </button>
@@ -1055,6 +1055,8 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
                           <span className={`day ${styles.previewPane}`} />
                           <span className={`night ${styles.previewPane}`} />
                         </>
+                      ) : choice.id === "glare" ? (
+                        <span className={`day ${styles.previewBright}`} />
                       ) : (
                         <span className={`${choice.id === "dark" ? "night" : "day"} ${styles.previewPane}`} />
                       )}

@@ -16,7 +16,13 @@ const TOOLS_TOOL_EVENT = "ward-flow-tools-open-tool";
  * L11-2 (approved 1 Dec 2026): Find a bed opened for one patient starts at that patient's age group
  * and recorded gender. Never legal status (D-309): the finder asks for it afresh.
  */
-export type BedFinderPreset = { cohort: Cohort; gender?: ReferralGender };
+export type BedFinderPreset = {
+  cohort: Cohort;
+  gender?: ReferralGender;
+  bed?: "locked" | "open";
+  /** REG-81: opened from Capacity for the one bed type that is short, not for a patient. */
+  shortage?: boolean;
+};
 
 let pendingBedFinderPreset: BedFinderPreset | undefined;
 
@@ -25,7 +31,7 @@ export function peekBedFinderPreset(): BedFinderPreset | undefined {
   return pendingBedFinderPreset;
 }
 
-/** The finder has read it; a later opening without a patient starts from the remembered choice. */
+/** The finder has read it; a later opening without a patient starts from the plain filters. */
 export function clearBedFinderPreset() {
   pendingBedFinderPreset = undefined;
 }

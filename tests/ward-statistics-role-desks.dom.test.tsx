@@ -65,7 +65,7 @@ describe("an ED desk's own Statistics page leads with its counts", () => {
     renderAs(coordinator, <StatisticsEdScreen edId={ownEd!.id} />);
     expect(screen.getByTestId("ward-statistics-ed-site")).toBeTruthy();
     expect(screen.queryByTestId("ward-statistics-people-not-listed")).toBeNull();
-    expect(screen.getByTestId("ward-statistics-ed-declines").textContent).toMatch(/Declined, no suitable bed/u);
+    expect(screen.getByTestId("ward-statistics-ed-declines").textContent).toMatch(/No suitable bed/u);
   });
 });
 

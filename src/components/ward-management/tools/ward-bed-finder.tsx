@@ -7,7 +7,7 @@ import { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 
 import { useWardFlowSelect } from "../ward-flow-provider";
-import { bedsPendingPreparation } from "../ward-bed-availability";
+import { bedsPendingPreparationToOffer } from "../ward-bed-availability";
 import { readyBedsNow, type ReservationReferral } from "../ward-bed-states";
 import type { Admission } from "../ward-admissions";
 import { heldBedsByKind } from "../ward-movement-bed-hold";
@@ -145,7 +145,7 @@ export function findBeds(
           free,
           // The ward's own confirmed count time, as the referral's placement step shows it (CS-10).
           recordedAt: unit.allocatable.confirmedAt,
-          pending: bedsPendingPreparation(unit.id, releases),
+          pending: bedsPendingPreparationToOffer(unit, releases),
           home: filters.home !== "any" && service === filters.home,
         };
       })

@@ -24,7 +24,7 @@ function serviceShortName(service: string): string {
 export function ServiceNameTag({ service, className }: { service: string; className?: string }) {
   const short = serviceShortName(service);
   return (
-    <Badge variant="tag" size="sm" className={className} title={short === service ? undefined : service}>
+    <Badge size="sm" className={className} title={short === service ? undefined : service}>
       {short}
     </Badge>
   );

@@ -8,6 +8,8 @@ import { buildCensus } from "@/components/ward-management/search/patient-census"
 import { answerQuestion, questionFor } from "@/components/ward-management/search/search-answers";
 import { searchWardFlow } from "@/components/ward-management/search/ward-smart-search";
 import { dueSoonThresholdsOf } from "@/components/ward-management/ward-clock";
+import { deskFindView } from "@/components/ward-management/search/ward-search-views";
+import { officerJobResults } from "@/components/ward-management/search/officer-job-results";
 import { useDebouncedValue } from "@/components/ward-management/search/use-debounced-value";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -80,6 +82,7 @@ function useMenuSearch(query: string, entries: RailEntry[], findHelp: ReturnType
   return useMemo(() => {
     if (!needle || isPending) return null;
     const refusal = refusalFor(needle);
+    const lookup = { patients, referrals, movements, plannedAdmissions };
     const matches = searchWardFlow({
       query: needle,
       patients,
@@ -95,9 +98,14 @@ function useMenuSearch(query: string, entries: RailEntry[], findHelp: ReturnType
     });
     // Preserve engine keyword matches, then use the same destinations as the role menu.
     const views = accessNav(
-      matches.views.map(({ view, href }) => ({ ...view, href, id: view.key, label: view.title })),
+      matches.views.map(({ view, href }) =>
+        deskFindView({ ...view, href, id: view.key, label: view.title }, canOpenHref),
+      ),
     );
-    const results = { ...matches, views: views.map((view) => ({ view, href: view.href })) };
+    const results = {
+      ...matches,
+      views: views.map((view) => ({ view: { ...view, title: view.label }, href: view.href })),
+    };
     // A common question ("over 24 hours") is answered from the Patients page's census, built only
     // when the text is one of those questions (search-answers.ts), as the header palette does.
     const answer =
@@ -132,15 +140,7 @@ function useMenuSearch(query: string, entries: RailEntry[], findHelp: ReturnType
     const help = refusal ? { items: [] } : findHelp(needle);
     const groups: SearchResultGroup[] = refusal
       ? []
-      : smartSearchGroups(
-          results,
-          needle,
-          units,
-          { patients, referrals, movements, plannedAdmissions },
-          answer,
-          help.items,
-          deskRole,
-        )
+      : smartSearchGroups(results, needle, units, lookup, answer, help.items, deskRole)
           .map((group) =>
             group.key === "views"
               ? {
@@ -153,7 +153,9 @@ function useMenuSearch(query: string, entries: RailEntry[], findHelp: ReturnType
           )
           .map((group) => ({
             ...group,
-            items: group.items.flatMap((item) => permittedSearchResult(item, canOpenHref)),
+            items: group.items
+              .flatMap((item) => officerJobResults(item, deskRole, lookup))
+              .flatMap((item) => permittedSearchResult(item, canOpenHref)),
           }))
           .filter((group) => group.items.length > 0);
     const truncatedGroups =

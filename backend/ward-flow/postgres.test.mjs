@@ -891,6 +891,7 @@ test(
         );
         assert.equal(stale.body.code, "stale");
         assert.equal(stale.body.recordType, "record", "a ward's capacity is a record");
+        assert.equal(typeof stale.body.desk, "string", "the refusal names the desk by role");
         assert.equal(stale.body.snapshot.revision, 3, "a stale command always carries the board");
       });
       await t.test("demo controls are refused on the shared workspace unless switched on", async () => {

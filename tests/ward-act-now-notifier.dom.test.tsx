@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useMemo, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const navigation = vi.hoisted(() => ({ pathname: "/bedchart", push: vi.fn() }));
@@ -12,8 +13,13 @@ import {
   setActNowNotificationPreference,
 } from "@/components/ward-management/shell/ward-act-now-notifications";
 import { WardActNowNotifier } from "@/components/ward-management/shell/ward-act-now-notifier";
-import { WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
-import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { WardAccessScope } from "@/components/ward-management/shell/ward-access";
+import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
+import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
+import { WardFlowOverride, WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
+import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
+import type { WardAccess } from "@/components/ward-management/ward-role-access";
+import { NOW_ANCHOR, edById } from "@/components/ward-management/ward-sites";
 
 /**
  * Stream A, 9 Oct 2026: the act-now notifier follows the Tasks drawer's role gate. Since the device
@@ -93,4 +99,84 @@ describe("act-now notifier", () => {
       expect(shown).toHaveLength(1);
     },
   );
+});
+
+// L17-4 (D-347, R2-46-14): the ward, ED and bed manager desks are told of their own red rows too.
+describe("act-now notifier on the other desks", () => {
+  const target = seedWardFlowState().movements.find(
+    (movement) => !movement.closure && movement.legalForm && !movement.legalForm.dueAt && movement.originEdId,
+  )!;
+  const otherEd = target.originEdId === "rph-ed" ? "fsh-ed" : "rph-ed";
+  const comingToAWard = seedWardFlowState().movements.find(
+    (movement) => !movement.closure && movement.stage === "moving" && movement.acceptedUnitId && movement.legalForm,
+  )!;
+
+  /** The passed form is laid over the live state, because a site bed manager may not record one. */
+  function Desk({ movementId }: { movementId: string }) {
+    const flow = useWardFlow();
+    const [passed, setPassed] = useState(false);
+    const movements = useMemo(
+      () =>
+        passed
+          ? flow.movements.map((movement) =>
+              movement.id === movementId
+                ? { ...movement, legalForm: { ...movement.legalForm!, dueAt: NOW - 30 } }
+                : movement,
+            )
+          : flow.movements,
+      [passed, flow.movements, movementId],
+    );
+    return (
+      <WardFlowOverride value={{ ...flow, movements }}>
+        <button onClick={() => setPassed(true)}>Pass the end time</button>
+        <WardAccessScope>
+          <WardActNowNotifier />
+        </WardAccessScope>
+      </WardFlowOverride>
+    );
+  }
+
+  async function shownFor(access: WardAccess, movementId = target.id) {
+    act(() => {
+      setWardFeatureFlagOnDevice("role-access", true);
+      setWardAccess(access);
+    });
+    render(
+      <WardFlowProvider initialNow={NOW}>
+        <Desk movementId={movementId} />
+      </WardFlowProvider>,
+    );
+    await act(async () => {});
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Pass the end time" }));
+    });
+    return shown.length;
+  }
+
+  afterEach(() => {
+    act(() => {
+      setWardFeatureFlagOnDevice("role-access", null);
+      resetWardAccessStoreForTests();
+    });
+  });
+
+  it("tells the person's own ED", async () => {
+    expect(await shownFor({ role: "ed", scope: { kind: "ed", edId: target.originEdId! } })).toBe(1);
+  });
+
+  it("tells the bed manager of the person's site", async () => {
+    const siteCode = edById(target.originEdId)!.siteCode;
+    expect(await shownFor({ role: "bed_manager", scope: { kind: "site", siteCode } } as WardAccess)).toBe(1);
+  });
+
+  it("tells the ward that accepted the person", async () => {
+    const access: WardAccess = { role: "ward", scope: { kind: "ward", unitIds: [comingToAWard.acceptedUnitId!] } };
+    expect(await shownFor(access, comingToAWard.id)).toBe(1);
+  });
+
+  it("does not tell another ED or the transport desk", async () => {
+    expect(await shownFor({ role: "ed", scope: { kind: "ed", edId: otherEd } })).toBe(0);
+    cleanup();
+    expect(await shownFor({ role: "officer", scope: { kind: "jobs" } } as WardAccess)).toBe(0);
+  });
 });

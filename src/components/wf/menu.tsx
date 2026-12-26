@@ -143,6 +143,10 @@ export function usePanelFit(
     if (!open || !anchor || !panel) return;
     const style = panel.style;
     const pinned = inSidewaysRow(anchor);
+    // DA-085: under reduced motion every element carries a 0.01ms transition (globals.css), so a box
+    // read straight after its place is set still reports the old place, and the panel landed off the
+    // screen. The panel is placed, never slid, so its placement takes no transition.
+    style.transitionProperty = "none";
     function fit() {
       // A resize (rotation, a narrower window) refits from the stylesheet placement.
       style.top = style.bottom = style.maxHeight = style.overflowY = style.translate = "";

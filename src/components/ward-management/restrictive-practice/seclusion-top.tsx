@@ -88,7 +88,7 @@ export function SeclusionTop({
               ? [
                   {
                     id: "room",
-                    label: "Change a room",
+                    label: "Room status",
                     icon: <Lock strokeWidth={1.75} aria-hidden="true" />,
                     testId: "seclusion-room-open",
                     onClick: () => onAsk("room"),

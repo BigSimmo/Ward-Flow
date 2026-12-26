@@ -31,6 +31,7 @@ import {
   Tile,
   redesignStyles as s,
 } from "./statistics-redesign-parts";
+import { WeeklyCard, WeeklyFolds } from "./statistics-weekly-fold";
 
 type Count = number | string;
 type ReasonCount = { reason: string; count: Count };
@@ -200,15 +201,20 @@ export function WeeklyBody(props: WeeklyBodyProps) {
     },
     {
       name: "Bed pulls ran out",
-      sub: `given back ${pilot.holds.givenBack} · of ${pilot.holds.held} pulled`,
+      sub: `given back ${pilot.holds.givenBack} · of ${pilot.holds.held} pulled${
+        pilot.now.pullsExpired === undefined ? "" : ` · ${pilot.now.pullsExpired} expired now`
+      }`,
       value: pilot.holds.ranOut.text,
       rate: pilot.holds.ranOutRate,
       flag: pilot.holds.ranOut.positive,
       testId: "ward-pilot-holds-ran-out",
     },
     {
-      name: `Transport over ${pilot.transport.lateWindow} late`,
-      sub: `against the estimate · ${pilot.transport.cancelled} cancelled · ${pilot.transport.legalFormExceptions} moved with legal paper open`,
+      // REG-65: this counts people already collected; a job still running late is said beside it.
+      name: `Collected over ${pilot.transport.lateWindow} late`,
+      sub: `against the estimate${
+        pilot.now.transportLate === undefined ? "" : ` · ${pilot.now.transportLate} late to arrive now`
+      } · ${pilot.transport.cancelled} cancelled · ${pilot.transport.legalFormExceptions} moved with legal paper open`,
       value: pilot.transport.late.text,
       rate: `of ${pilot.transport.collections}`,
       flag: pilot.transport.late.positive,
@@ -369,294 +375,312 @@ export function WeeklyBody(props: WeeklyBodyProps) {
         </Strip>
       </StatCardR>
 
-      <Grid layout="wide">
-        <StatCardR
-          id="rd-time"
-          title="Where the time goes"
-          // Audit two (#66): the end-to-end total is the card's meta, not a row of its own.
-          meta={"Typical per step"}
-          foot={
-            <Foot>
-              {/* The foot is a wrapping flex row, so each part is one item and carries the "·" after
+      <WeeklyFolds>
+        <Grid layout="wide">
+          <WeeklyCard
+            id="rd-time"
+            fold={longestStep ? `Longest step: ${longestStep.label.toLowerCase()}` : "Typical per step"}
+            title="Where the time goes"
+            // Audit two (#66): the end-to-end total is the card's meta, not a row of its own.
+            meta={"Typical per step"}
+            foot={
+              <Foot>
+                {/* The foot is a wrapping flex row, so each part is one item and carries the "·" after
                   it: a wrapped line never starts with a separator (final look, 26 Nov 2026). */}
-              {longestStep ? (
-                <span>
-                  Longest step: <b>{longestStep.label.toLowerCase()}</b> ·
-                </span>
-              ) : null}
-              <span>
-                {longestStep ? "steps finished in the week" : "Steps finished in the week"}
-                {pilot.replayedSampleJourneys ? " ·" : null}
-              </span>
-              {pilot.replayedSampleJourneys ? <span>includes example journeys replayed through the app</span> : null}
-            </Foot>
-          }
-        >
-          <ol className={s.steps} aria-label="Typical time per step" data-testid="ward-pilot-steps">
-            {pilot.steps.map((step) => (
-              <li key={step.id} data-longest={step.id === pilot.longestStepId ? "" : undefined}>
-                <span>
-                  {step.label}
-                  {step.note ? <small className={s.stepNote}>{step.note}</small> : null}
-                </span>
-                <span className={s.stepBar} aria-hidden="true">
-                  <i style={{ width: `${((step.minutes ?? 0) / stepMax) * 100}%` }} />
-                </span>
-                <b>{step.typical}</b>
-              </li>
-            ))}
-          </ol>
-          <StepShare steps={pilot.steps} longestId={pilot.longestStepId} longestShare={pilot.longestStepShare} />
-        </StatCardR>
-        <StatCardR
-          id="rd-support"
-          title="Supporting figures"
-          meta="Not agreed measures"
-          foot={
-            <Foot
-              how={[
-                "Transport is measured against the estimate, as booking times are not recorded.",
-                ...(supportHidden > 0 ? ["A figure with too few records this week is left out."] : []),
-                "People in an ED with no bed request are not held here; the daily check on Waiting lists them.",
-              ]}
-            >
-              {supportHidden > 0 ? "Not enough this week" : null}
-            </Foot>
-          }
-        >
-          <ul className={s.support}>
-            {supportShown.map((row) => (
-              <li key={row.name}>
-                <span>
-                  {row.name}
-                  <small>{row.sub}</small>
-                </span>
-                <span>
-                  <span className={s.gv} data-testid={row.testId}>
-                    {row.flag ? <Glyph tone="warning" /> : null}
-                    {row.value}
+                {longestStep ? (
+                  <span>
+                    Longest step: <b>{longestStep.label.toLowerCase()}</b> ·
                   </span>
-                  {row.rate ? <small>{row.rate}</small> : null}
+                ) : null}
+                <span>
+                  {longestStep ? "steps finished in the week" : "Steps finished in the week"}
+                  {pilot.replayedSampleJourneys ? " ·" : null}
                 </span>
-              </li>
-            ))}
-          </ul>
-        </StatCardR>
-      </Grid>
+                {pilot.replayedSampleJourneys ? <span>includes example journeys replayed through the app</span> : null}
+              </Foot>
+            }
+          >
+            <ol className={s.steps} aria-label="Typical time per step" data-testid="ward-pilot-steps">
+              {pilot.steps.map((step) => (
+                <li key={step.id} data-longest={step.id === pilot.longestStepId ? "" : undefined}>
+                  <span>
+                    {step.label}
+                    {step.note ? <small className={s.stepNote}>{step.note}</small> : null}
+                  </span>
+                  <span className={s.stepBar} aria-hidden="true">
+                    <i style={{ width: `${((step.minutes ?? 0) / stepMax) * 100}%` }} />
+                  </span>
+                  <b>{step.typical}</b>
+                </li>
+              ))}
+            </ol>
+            <StepShare steps={pilot.steps} longestId={pilot.longestStepId} longestShare={pilot.longestStepShare} />
+          </WeeklyCard>
+          <WeeklyCard
+            id="rd-support"
+            fold="Not agreed measures"
+            title="Supporting figures"
+            meta="Not agreed measures"
+            foot={
+              <Foot
+                how={[
+                  "Transport lateness uses the estimated time, not the booking time.",
+                  ...(supportHidden > 0 ? ["A figure with too few records this week is left out."] : []),
+                  "People in an ED with no bed request are not held here; the daily check on Waiting lists them.",
+                ]}
+              >
+                {supportHidden > 0 ? "Not enough this week" : null}
+              </Foot>
+            }
+          >
+            <ul className={s.support}>
+              {supportShown.map((row) => (
+                <li key={row.name}>
+                  <span>
+                    {row.name}
+                    <small>{row.sub}</small>
+                  </span>
+                  <span>
+                    <span className={s.gv} data-testid={row.testId}>
+                      {row.flag ? <Glyph tone="warning" /> : null}
+                      {row.value}
+                    </span>
+                    {row.rate ? <small>{row.rate}</small> : null}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </WeeklyCard>
+        </Grid>
 
-      {/* Audit two (#98): on a desktop the four pressure figures are the hero's own, with their
+        {/* Audit two (#98): on a desktop the four pressure figures are the hero's own, with their
           people counts in the labels and their notes under the Pilot card. A phone's hero holds three
           figures, so the card stays there (GATE fallback). */}
-      {isPhone ? (
-        <StatCardR
-          id="rd-pressure-week"
-          title="Pressure this week"
-          foot={
-            <Foot
-              how={[
-                `ED waits are counted in the week the wait first passes ${targetText}, the target set in Settings.`,
-                "Delayed discharge uses the current expected date, counted from when it was set; earlier dates are not kept.",
-                <span key="occupancy" data-testid="ward-weekly-occupancy-definition">
-                  {occupancy.definition}
-                </span>,
-              ]}
-            >
-              Counts only what this prototype holds, so earlier weeks read low
-            </Foot>
-          }
-        >
-          <Strip label="Pressure this week" cols={4}>
-            <Tile
-              title={`ED waits first passing ${targetText}`}
-              now={stillWaiting > 0 ? <Now tone="danger">{stillWaiting} waiting</Now> : null}
-              fig={<span data-testid="ward-weekly-ed-count">{edWaits.count}</span>}
-              unit={edWaits.count === 1 ? "movement" : "movements"}
-              sub={
-                <>
-                  Longest <b>{edWaits.longest}</b>
-                  {edWaits.longestEd ? ` · ${edWaits.longestEd}` : null}
-                </>
-              }
-            />
-            <Tile
-              title="Out of area"
-              now={<Now>{plural(outOfArea.people, "person", "people")}</Now>}
-              fig={<span data-testid="ward-weekly-ooa-days">{outOfArea.bedDays}</span>}
-              unit="bed days"
-              sub={outOfArea.meta}
-            />
-            {delayed.unknown ? (
-              <Tile title="Delayed discharge">
-                {/* with no expected date set for the week, a sentence instead of two "Not known" figures. */}
-                <p className={s.outside} data-testid="ward-weekly-delayed-days">
-                  Not enough history: no expected date set for this week.
-                </p>
-              </Tile>
-            ) : (
+        {isPhone ? (
+          <WeeklyCard
+            id="rd-pressure-week"
+            fold="ED waits, out of area, delays, occupied time"
+            title="Pressure this week"
+            foot={
+              <Foot
+                how={[
+                  `ED waits are counted in the week the wait first passes ${targetText}, the target set in Settings.`,
+                  "Delayed discharge uses the current expected date, counted from when it was set; earlier dates are not kept.",
+                  <span key="occupancy" data-testid="ward-weekly-occupancy-definition">
+                    {occupancy.definition}
+                  </span>,
+                ]}
+              >
+                Counts only what this prototype holds, so earlier weeks read low
+              </Foot>
+            }
+          >
+            <Strip label="Pressure this week" cols={4}>
               <Tile
-                title="Delayed discharge"
-                now={<Now>{plural(delayed.people, "person", "people")}</Now>}
-                fig={<span data-testid="ward-weekly-delayed-days">{delayed.bedDays}</span>}
-                unit="bed days"
+                title={`ED waits first passing ${targetText}`}
+                now={stillWaiting > 0 ? <Now tone="danger">{stillWaiting} waiting</Now> : null}
+                fig={<span data-testid="ward-weekly-ed-count">{edWaits.count}</span>}
+                unit={edWaits.count === 1 ? "movement" : "movements"}
                 sub={
-                  delayed.note ? (
-                    <span data-testid="ward-weekly-delayed-history">{delayed.note}</span>
-                  ) : (
-                    "Past the expected date"
-                  )
+                  <>
+                    Longest <b>{edWaits.longest}</b>
+                    {edWaits.longestEd ? ` · ${edWaits.longestEd}` : null}
+                  </>
                 }
               />
-            )}
-            <Tile
-              title="Recorded occupied bed time"
-              fig={<span data-testid="ward-weekly-occupancy">{occupancy.percent}</span>}
-              sub={
-                <>
-                  In use now{" "}
-                  <b>
-                    {occupancy.inUse} of {occupancy.beds}
-                  </b>{" "}
-                  · {occupancy.bedDays.toLocaleString("en-AU")} bed days
-                </>
-              }
-            >
-              {/* no recorded figure ("—"): no meter, so a screen reader is not told 0%. */}
-              {occupancy.value === null ? null : (
-                <Meter value={occupancy.value} max={100} label="Recorded occupied bed time" valueText={null} />
-              )}
-            </Tile>
-          </Strip>
-        </StatCardR>
-      ) : null}
-
-      {props.referralPressure ? (
-        <StatCardR
-          id="rd-referral-pressure"
-          title="Referral pressure"
-          meta="Referrals to wards with no bed ready"
-          foot={
-            <Foot>
-              Wait lists are counted now; acceptance to bed counts only people who have arrived, so a recent week reads
-              short
-            </Foot>
-          }
-        >
-          <ul className={s.support} data-testid="ward-weekly-referral-pressure">
-            <li>
-              <span>
-                Waited for a bed<small>put on a ward wait list in the week</small>
-              </span>
-              <span data-testid="ward-weekly-waited">{props.referralPressure.waited}</span>
-            </li>
-            <li>
-              <span>
-                On ward wait lists now<small>whichever week is chosen</small>
-              </span>
-              <span data-testid="ward-weekly-on-lists">{props.referralPressure.onListsNow}</span>
-            </li>
-            <li>
-              <span>
-                Acceptance to bed<small>typical · accepted in the week, arrived</small>
-              </span>
-              <span data-testid="ward-weekly-to-bed">
-                {props.referralPressure.typicalToBed}
-                <small>{props.referralPressure.arrived} arrived</small>
-              </span>
-            </li>
-          </ul>
-        </StatCardR>
-      ) : null}
-
-      {props.heatmap}
-
-      {props.delayedReasons}
-
-      <Grid layout="wide">
-        <StatCardR
-          id="rd-waits"
-          title={`ED waits first passing ${targetText}`}
-          // Audit two (#98): the waiting-now count and the longest wait moved here from the pressure card.
-          meta={[
-            `${edWaits.count} in the week`,
-            ...(stillWaiting > 0 ? [`${stillWaiting} waiting now`] : []),
-            `longest ${edWaits.longest}${edWaits.longestEd ? `, ${edWaits.longestEd}` : ""}`,
-          ].join(" · ")}
-          // F-54 (A9-35): only a desk that may open Waiting is linked to it (the executive desk is not).
-          foot={
-            <Foot
-              link={canOpen(props.waitingHref) ? <MoreLink href={props.waitingHref}>Open Waiting</MoreLink> : undefined}
-            >
-              {edWaits.waitedTo}
-            </Foot>
-          }
-        >
-          {edWaits.rows === undefined ? (
-            <div className={s.empty}>
-              <PeopleNotListed />
-            </div>
-          ) : edWaits.rows.length === 0 ? (
-            <p className={s.empty}>No wait first passed {targetText} in this week.</p>
-          ) : (
-            <div data-testid="ward-weekly-ed-table" className={s.edWaitsTable}>
-              <DataTable
-                cols={["Admission", "ED", ">Waited", "Now"]}
-                caption={`ED waits first passing ${targetText} in the week, synthetic`}
-                rows={edWaits.rows.map((row) => ({
-                  key: row.id,
-                  cells: [
-                    row.admission ?? "Not yet admitted",
-                    <Name key="n" name={row.ed} sub={`Opened ${row.opened}`} />,
-                    <span key="w" className={s.gv}>
-                      <Glyph tone={row.veryLong ? "danger" : "warning"} />
-                      {row.waited}
-                    </span>,
-                    row.stillWaiting ? (
-                      <Badge key="b" size="sm" tone="warning">
-                        Still waiting
-                      </Badge>
-                    ) : (
-                      <Badge key="b" size="sm">
-                        Left the ED
-                      </Badge>
-                    ),
-                  ],
-                }))}
+              <Tile
+                title="Out of area"
+                now={<Now>{plural(outOfArea.people, "person", "people")}</Now>}
+                fig={<span data-testid="ward-weekly-ooa-days">{outOfArea.bedDays}</span>}
+                unit="bed days"
+                sub={outOfArea.meta}
               />
+              {delayed.unknown ? (
+                <Tile title="Delayed discharge">
+                  {/* with no expected date set for the week, a sentence instead of two "Not known" figures. */}
+                  <p className={s.outside} data-testid="ward-weekly-delayed-days">
+                    Not enough history: no expected date set for this week.
+                  </p>
+                </Tile>
+              ) : (
+                <Tile
+                  title="Delayed discharge"
+                  now={<Now>{plural(delayed.people, "person", "people")}</Now>}
+                  fig={<span data-testid="ward-weekly-delayed-days">{delayed.bedDays}</span>}
+                  unit="bed days"
+                  sub={
+                    delayed.note ? (
+                      <span data-testid="ward-weekly-delayed-history">{delayed.note}</span>
+                    ) : (
+                      "Past the expected date"
+                    )
+                  }
+                />
+              )}
+              <Tile
+                title="Recorded occupied bed time"
+                fig={<span data-testid="ward-weekly-occupancy">{occupancy.percent}</span>}
+                sub={
+                  <>
+                    In use now{" "}
+                    <b>
+                      {occupancy.inUse} of {occupancy.beds}
+                    </b>{" "}
+                    · {occupancy.bedDays.toLocaleString("en-AU")} bed days
+                  </>
+                }
+              >
+                {/* no recorded figure ("—"): no meter, so a screen reader is not told 0%. */}
+                {occupancy.value === null ? null : (
+                  <Meter value={occupancy.value} max={100} label="Recorded occupied bed time" valueText={null} />
+                )}
+              </Tile>
+            </Strip>
+          </WeeklyCard>
+        ) : null}
+
+        {props.referralPressure ? (
+          <WeeklyCard
+            id="rd-referral-pressure"
+            fold={`${props.referralPressure.waited} put on a wait list ${props.week.value === "-1" ? "this week" : "in the week"}`}
+            title="Referral pressure"
+            meta="Referrals to wards with no bed ready"
+            foot={
+              <Foot>
+                Wait lists are counted now; acceptance to bed counts only people who have arrived, so a recent week
+                reads short
+              </Foot>
+            }
+          >
+            <ul className={s.support} data-testid="ward-weekly-referral-pressure">
+              <li>
+                <span>
+                  Waited for a bed<small>put on a ward wait list in the week</small>
+                </span>
+                <span data-testid="ward-weekly-waited">{props.referralPressure.waited}</span>
+              </li>
+              <li>
+                <span>
+                  On ward wait lists now<small>whichever week is chosen</small>
+                </span>
+                <span data-testid="ward-weekly-on-lists">{props.referralPressure.onListsNow}</span>
+              </li>
+              <li>
+                <span>
+                  Acceptance to bed<small>typical · accepted in the week, arrived</small>
+                </span>
+                <span data-testid="ward-weekly-to-bed">
+                  {props.referralPressure.typicalToBed}
+                  <small>{props.referralPressure.arrived} arrived</small>
+                </span>
+              </li>
+            </ul>
+          </WeeklyCard>
+        ) : null}
+
+        {props.heatmap}
+
+        {props.delayedReasons}
+
+        <Grid layout="wide">
+          <WeeklyCard
+            id="rd-waits"
+            fold={
+              edWaits.rows === undefined
+                ? `${edWaits.count} in the week`
+                : `${edWaits.count} in the week, ${stillWaiting} waiting now`
+            }
+            title={`ED waits first passing ${targetText}`}
+            // Audit two (#98): the waiting-now count and the longest wait moved here from the pressure card.
+            meta={[
+              `${edWaits.count} in the week`,
+              ...(stillWaiting > 0 ? [`${stillWaiting} waiting now`] : []),
+              `longest ${edWaits.longest}${edWaits.longestEd ? `, ${edWaits.longestEd}` : ""}`,
+            ].join(" · ")}
+            // F-54 (A9-35): only a desk that may open Waiting is linked to it (the executive desk is not).
+            foot={
+              <Foot
+                link={
+                  canOpen(props.waitingHref) ? <MoreLink href={props.waitingHref}>Open Waiting</MoreLink> : undefined
+                }
+              >
+                {edWaits.waitedTo}
+              </Foot>
+            }
+          >
+            {edWaits.rows === undefined ? (
+              <div className={s.empty}>
+                <PeopleNotListed />
+              </div>
+            ) : edWaits.rows.length === 0 ? (
+              <p className={s.empty}>No wait first passed {targetText} in this week.</p>
+            ) : (
+              <div data-testid="ward-weekly-ed-table" className={s.edWaitsTable}>
+                <DataTable
+                  cols={["Admission", "ED", ">Waited", "Now"]}
+                  caption={`ED waits first passing ${targetText} in the week, synthetic`}
+                  rows={edWaits.rows.map((row) => ({
+                    key: row.id,
+                    cells: [
+                      row.admission ?? "Not yet admitted",
+                      <Name key="n" name={row.ed} sub={`Opened ${row.opened}`} />,
+                      <span key="w" className={s.gv}>
+                        <Glyph tone={row.veryLong ? "danger" : "warning"} />
+                        {row.waited}
+                      </span>,
+                      row.stillWaiting ? (
+                        <Badge key="b" size="sm" tone="warning">
+                          Still waiting
+                        </Badge>
+                      ) : (
+                        <Badge key="b" size="sm">
+                          Left the ED
+                        </Badge>
+                      ),
+                    ],
+                  }))}
+                />
+              </div>
+            )}
+          </WeeklyCard>
+          <WeeklyCard
+            id="rd-decisions"
+            fold={
+              declineTotal === undefined || overrideTotal === undefined
+                ? "By reason"
+                : `${plural(declineTotal, "decline", "declines")}, ${plural(overrideTotal, "override", "overrides")}`
+            }
+            title="Declines and overrides"
+            aside={
+              <Segmented
+                label="Show"
+                value={reasons}
+                onChange={setReasons}
+                items={[
+                  { id: "declines", label: "Declines", count: declineTotal },
+                  { id: "overrides", label: "Overrides", count: overrideTotal },
+                ]}
+              />
+            }
+            foot={<Foot>Placement and referral decisions in the week</Foot>}
+          >
+            {/* both are drawn so a printed report carries both; the switch hides the other on screen only. */}
+            <div className={reasons === "declines" ? undefined : s.printOnly}>
+              <h3 className={s.printOnly}>Declines</h3>
+              <ReasonBars decisions={props.declines} label="Declines by reason" testId="ward-weekly-declines" />
             </div>
-          )}
-        </StatCardR>
-        <StatCardR
-          id="rd-decisions"
-          title="Declines and overrides"
-          aside={
-            <Segmented
-              label="Show"
-              value={reasons}
-              onChange={setReasons}
-              items={[
-                { id: "declines", label: "Declines", count: declineTotal },
-                { id: "overrides", label: "Overrides", count: overrideTotal },
-              ]}
-            />
-          }
-          foot={<Foot>Placement and referral decisions in the week</Foot>}
-        >
-          {/* both are drawn so a printed report carries both; the switch hides the other on screen only. */}
-          <div className={reasons === "declines" ? undefined : s.printOnly}>
-            <h3 className={s.printOnly}>Declines</h3>
-            <ReasonBars decisions={props.declines} label="Declines by reason" testId="ward-weekly-declines" />
-          </div>
-          <div className={reasons === "overrides" ? undefined : s.printOnly}>
-            <h3 className={s.printOnly}>Overrides</h3>
-            <ReasonBars decisions={props.overrides} label="Overrides by reason" testId="ward-weekly-overrides" />
-          </div>
-        </StatCardR>
-      </Grid>
+            <div className={reasons === "overrides" ? undefined : s.printOnly}>
+              <h3 className={s.printOnly}>Overrides</h3>
+              <ReasonBars decisions={props.overrides} label="Overrides by reason" testId="ward-weekly-overrides" />
+            </div>
+          </WeeklyCard>
+        </Grid>
+      </WeeklyFolds>
 
       {isPhone ? (
         <div className={s.printRow}>
           <Button variant="sec" icon={Printer} onClick={props.onPrint} data-testid="ward-weekly-print">
-            Print the report
+            Print the one-page summary
           </Button>
         </div>
       ) : null}

@@ -1,5 +1,7 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/bedchart/bed-meeting" }));
 
 import BedMeetingTvLoading from "@/app/bedchart/bed-meeting/loading";
 import { TvFooterText } from "@/components/ward-management/bed-meeting/tv-leave-link";

@@ -31,7 +31,8 @@ import {
   URGENCY_OPTIONS,
 } from "./ed-screen-model";
 import { EdPickerField, EdTimeBox } from "./ed-referral-choices";
-import { EdConfirmedStep } from "./ed-screen-row-menu";
+import { EdFormReceivedForm } from "./ed-form-received-form";
+import { EdConfirmedStep, recordEdFormReceived } from "./ed-screen-row-menu";
 import { renderEdTransportDialog } from "./ed-screen-transport-dialog";
 import controls from "./ed-board-controls.module.css";
 import styles from "./ed.module.css";
@@ -94,6 +95,7 @@ export function renderEdRowForms(row: EdBoardRowModel, ctx: EdScreenContext): Re
     legalFormExpirySaveBlocked,
     legalFormExpirySaveBlockedReason,
     receiptCorrectionOpen,
+    formReceivedOpen,
   } = row;
   const {
     setWithdrawOpenFor,
@@ -123,6 +125,7 @@ export function renderEdRowForms(row: EdBoardRowModel, ctx: EdScreenContext): Re
     submitLegalStatusChange,
     submitLegalFormExpiry,
     submitReceiptCorrection,
+    setFormReceivedOpenFor,
     recordSaveState,
   } = ctx;
   // Audit 24-1 B-06: an accepted request is live too (acceptance empties `referredUnitIds`), and
@@ -568,6 +571,19 @@ export function renderEdRowForms(row: EdBoardRowModel, ctx: EdScreenContext): Re
             </DisabledReason>
           ) : null}
         </form>
+      ) : null}
+
+      {formReceivedOpen ? (
+        <EdFormReceivedForm
+          movementId={movement.id}
+          patientName={patientInfo.displayName}
+          now={ctx.now}
+          dayZero={ctx.dayZero}
+          onSave={(receivedAt) => {
+            setFormReceivedOpenFor(undefined);
+            recordEdFormReceived(movement.id, receivedAt, ctx);
+          }}
+        />
       ) : null}
 
       {receiptCorrectionOpen ? (

@@ -328,7 +328,6 @@
   .dash {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--wf-s-4);
-    align-items: start;
   }
 }
 

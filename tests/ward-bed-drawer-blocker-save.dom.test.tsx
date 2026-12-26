@@ -88,7 +88,7 @@ function asPhone() {
 function openEditor() {
   const tab = screen.queryByRole("tab", { name: "Leaving" });
   if (tab) fireEvent.click(tab);
-  fireEvent.click(getBedStep(/^(Record|Change) why not leaving$/));
+  fireEvent.click(getBedStep(/^(Record|Change) held-up reason$/));
 }
 
 afterEach(() => {
@@ -107,24 +107,24 @@ describe.each([
   it("offers no blocker control where this desk has no handler", () => {
     setup();
     render(drawer(bed()));
-    expect(queryBedStep(/^(Record|Change) why not leaving$/)).toBeNull();
+    expect(queryBedStep(/^(Record|Change) held-up reason$/)).toBeNull();
     cleanup();
     render(drawer(bed("Awaiting clean")));
     const tab = screen.queryByRole("tab", { name: "Leaving" });
     if (tab) fireEvent.click(tab);
-    expect(queryBedStep(/^(Record|Change) why not leaving$/)).toBeNull();
+    expect(queryBedStep(/^(Record|Change) held-up reason$/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Clear the reason" })).toBeNull();
     expect(screen.queryByTestId("ward-why-not-leaving-picker")).toBeNull();
   });
 
-  // A2 / CP 23a (5 Dec 2026): one "Why are they not leaving?" list; a tap saves, so there is no
+  // A2 / CP 23a (5 Dec 2026): one "Held-up reason" list; a tap saves, so there is no
   // separate Save. A desk that records only hold-ups saves a paired word as its hold-up.
   it("opens the one list blank and sends nothing until a word is tapped", () => {
     setup();
     const onUpdateBlocker = vi.fn(() => Promise.resolve<WardCommandOutcome>({ commandId: "c-0", status: "accepted" }));
     render(drawer(bed(), onUpdateBlocker));
     openEditor();
-    expect(chosenChip("Why are they not leaving?")).toBe("");
+    expect(chosenChip("Held-up reason")).toBe("");
     expect(screen.queryByRole("button", { name: "Clear the reason" })).toBeNull();
     expect(onUpdateBlocker).not.toHaveBeenCalled();
   });
@@ -135,7 +135,7 @@ describe.each([
     const onUpdateBlocker = vi.fn(() => new Promise<WardCommandOutcome>((resolve) => (finish = resolve)));
     render(drawer(bed(), onUpdateBlocker));
     openEditor();
-    chooseChip("Why are they not leaving?", "Accommodation / Housing");
+    chooseChip("Held-up reason", "Accommodation / Housing");
     expect(onUpdateBlocker).toHaveBeenCalledWith("adm-blocker", "Awaiting accommodation");
     // Not answered yet: still open, saying so.
     expect(screen.getByTestId("ward-why-not-leaving-picker")).toBeInTheDocument();
@@ -152,7 +152,7 @@ describe.each([
     openEditor();
     // The summary row steps aside while the picker is open: the same fact is not shown twice.
     expect(screen.queryByTestId("ward-drawer-hold-up-today")).toBeNull();
-    expect(chosenChip("Why are they not leaving?")).toBe("Social / Family");
+    expect(chosenChip("Held-up reason")).toBe("Social / Family");
     fireEvent.click(screen.getByRole("button", { name: "Clear the reason" }));
     expect(onUpdateBlocker).toHaveBeenCalledWith("adm-blocker", null);
   });
@@ -164,7 +164,7 @@ describe.each([
     );
     render(drawer(bed(), onUpdateBlocker));
     openEditor();
-    chooseChip("Why are they not leaving?", "Awaiting pharmacy");
+    chooseChip("Held-up reason", "Awaiting pharmacy");
     await act(async () => {});
     expect(onUpdateBlocker).toHaveBeenCalledWith("adm-blocker", "Awaiting pharmacy");
     expect(screen.getByTestId("ward-why-not-leaving-picker")).toBeInTheDocument();
@@ -219,9 +219,9 @@ async function recordBlockerOnScreen(control: ReturnType<typeof commands>) {
   fireEvent.click(occupied.at(-1)!);
   const drawerEl = await screen.findByTestId("bed-telemetry-drawer");
   fireEvent.click(within(drawerEl).getByRole("tab", { name: "Leaving" }));
-  fireEvent.click(getBedStep("Record why not leaving", drawerEl));
+  fireEvent.click(getBedStep("Record held-up reason", drawerEl));
   // A16-06: "Awaiting clean" is an empty-bed reason (draft split), so it is not offered here.
-  chooseChip("Why are they not leaving?", "Awaiting pharmacy", drawerEl);
+  chooseChip("Held-up reason", "Awaiting pharmacy", drawerEl);
   expect(control.record).toHaveBeenCalledTimes(1);
   const sent = control.record.mock.calls[0]![0];
   expect(["RECORD_STAY_DISCHARGE_BLOCKER", "BLOCK_BED_RELEASE"]).toContain(sent.type);

@@ -35,6 +35,7 @@ import type {
   Unit,
 } from "@/components/ward-management/ward-model";
 import { CAPACITY_FIGURE_LABELS } from "@/components/ward-management/ward-morning-rollup";
+import { strandedPromptText, type StrandedFlag } from "@/components/ward-management/ward-stranded";
 import { daysUntilExpected } from "./ward-daily-sheet-model";
 
 export type Tile =
@@ -486,14 +487,14 @@ export const OUTGOING_BASIS_LABEL: Record<OutgoingBasis, string> = {
  * Each `ReleaseBand` id, in words.
  *
  * A FORMATTING of ids that already exist (`RELEASE_BANDS` in `ward-bed-availability.ts`), never a
- * new vocabulary: "by-1600" and "By 16:00" are the same fact spelled for a reader. Keyed by band
+ * new vocabulary: "by-1600" and "By 4:00 pm" are the same fact spelled for a reader. Keyed by band
  * id in a total `Record`, the same discipline `BAND_CLASS` holds, so adding a fifth band is a
  * compile error rather than a row that silently renders its raw id.
  */
 export const RELEASE_BAND_PHRASE: Record<ReleaseBand, string> = {
   now: "Expected now",
   "by-midday": "Expected by midday",
-  "by-1600": "Expected by 16:00",
+  "by-1600": "Expected by 4:00 pm",
   tonight: "Expected tonight",
   // WB-DB-7, 2026-08-30. Said plainly rather than folded into "tonight", which is what the four
   // time-of-day bands would have done to it silently.
@@ -661,6 +662,65 @@ export interface ShiftTileItem {
   /** The bed and person the tile is about ("Bed 4 · Surname, Given"), from `boardCardLine`. Leads
    *  the tile's heading and names each action, so two overdue discharges never read the same. */
   subject?: string;
+}
+
+/** Where a Decisions row takes a person's Before handover line and buttons, by admission id. */
+export type JoinedRowSlots = ReadonlyMap<string, { line: HTMLElement; acts: HTMLElement }>;
+
+/**
+ * Decisions names each person once (SA-03, SA-04): a Before handover row says the days in bed and a
+ * missing or waiting date that the "Worth a look" list used to repeat, and a person that list named
+ * who has no row of their own gets one, so nobody drops off the page with it.
+ */
+export function withStayPrompts(
+  tiles: readonly ShiftTileItem[],
+  flags: readonly StrandedFlag[],
+  subjectFor: (admissionId: string) => string | undefined,
+  daysFor: (admissionId: string) => number | null,
+): ShiftTileItem[] {
+  const said = new Set<string>();
+  const joined = tiles.map((tile) => {
+    const id = tile.selectableKey;
+    const days = id === undefined ? null : daysFor(id);
+    if (id === undefined || days === null || said.has(id)) return tile;
+    said.add(id);
+    const flag = flags.find((entry) => entry.admissionId === id);
+    return { ...tile, text: `${tile.text} ${flag ? stayPromptText(flag, tile) : daysInBedText(days)}` };
+  });
+  const extra = flags
+    .filter((flag) => !said.has(flag.admissionId))
+    .map((flag): ShiftTileItem => ({
+      key: `stay-${flag.admissionId}`,
+      selectableKey: flag.admissionId,
+      subject: subjectFor(flag.admissionId),
+      label: flag.waitingOn === null ? "Discharge date" : "Ready but waiting",
+      tone: "warn",
+      when: "",
+      chip: "",
+      text: stayPromptText(flag),
+      acts: [],
+    }));
+  return [...joined, ...extra];
+}
+
+const daysInBedText = (days: number) => `${days} day${days === 1 ? "" : "s"} in bed.`;
+
+/** "No expected discharge date recorded yet. 3 days in bed." Leaves out what the row already says. */
+function stayPromptText(flag: StrandedFlag, row?: ShiftTileItem): string {
+  const dateSaid = row?.key.startsWith("discharge-") === true;
+  const holdSaid = row !== undefined && /\b(?:awaiting|waiting on)\b/iu.test(row.text);
+  const prompt = strandedPromptText({
+    ...flag,
+    reasons: flag.reasons.filter((reason) => !(dateSaid && reason === "date-passed")),
+    waitingOn: holdSaid ? null : flag.waitingOn,
+  });
+  return [
+    prompt ? `${prompt.replaceAll(" · ", ". ")}.` : null,
+    flag.barrier === null ? null : `Held up by: ${flag.barrier}.`,
+    daysInBedText(flag.days),
+  ]
+    .filter((part) => part !== null)
+    .join(" ");
 }
 
 /**

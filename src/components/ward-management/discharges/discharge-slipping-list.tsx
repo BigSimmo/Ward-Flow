@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Button, Card } from "@/components/wf";
 import type { Unit } from "@/components/ward-management/ward-model";
 import type { DischargeRecord } from "@/components/ward-management/ward-discharge-records";
@@ -8,6 +7,7 @@ import { slippingDischarges } from "@/components/ward-management/ward-discharge-
 import { EDD_SLIP_FLAG_DAYS } from "@/components/ward-management/ward-operational-defaults";
 import { recordedDate, recordName, unitLabel } from "./discharge-board-model";
 import styles from "./discharge-slipping-list.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 const FIRST_ROWS = 5;
 
@@ -42,7 +42,7 @@ export function DischargeSlippingList({
   /** Opens the stay's discharge. Absent where this board cannot open one. */
   onOpen?: (admissionId: string, opener: HTMLElement) => void;
 }) {
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useShowAll();
   const rows = slippingRecords(records);
   if (rows.length === 0) return null;
   const shown = all ? rows : rows.slice(0, FIRST_ROWS);
@@ -111,4 +111,19 @@ export function DischargeSlippingList({
       ) : null}
     </Card>
   );
+}
+
+/** The page top's own figure for these dates (R2-3-18, D-703); it shows or folds the list. Nothing when none move. */
+export function movingDatesFigure(count: number, open: boolean, onToggle: () => void) {
+  if (count === 0) return [];
+  return [
+    {
+      id: "moving",
+      value: count,
+      label: count === 1 ? "date that keeps moving" : "dates that keep moving",
+      testId: "ward-discharge-figure-moving",
+      onClick: onToggle,
+      pressed: open,
+    },
+  ];
 }

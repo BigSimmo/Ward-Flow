@@ -360,8 +360,10 @@
   font-weight: 600;
 }
 
+/* DA-095: the day sits under the time, at every width. */
 .tickTime {
   display: flex;
+  flex-direction: column;
   min-width: 0;
   color: var(--wf-ink-3);
   font-family: var(--wf-font);
@@ -375,7 +377,7 @@
 .tickDay {
   min-width: 0;
   overflow: hidden;
-  white-space: pre;
+  white-space: nowrap;
   text-overflow: ellipsis;
 }
 
@@ -789,16 +791,6 @@
 
   .fullscreen .corridorRail .edGroups {
     overflow-y: auto;
-  }
-}
-
-@media (max-width: 68.75rem) {
-  .tickTime {
-    flex-direction: column;
-  }
-
-  .tickDay {
-    white-space: nowrap;
   }
 }
 

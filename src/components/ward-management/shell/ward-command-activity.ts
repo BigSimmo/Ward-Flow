@@ -37,6 +37,8 @@ import type { Admission } from "@/components/ward-management/ward-admissions";
 import { allEmergencyDepartments } from "@/components/ward-management/ward-sites";
 import { DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referrals";
 
+import { staffRequestReasonText, type StaffRequestRecord } from "@/components/ward-management/staffing/staff-requests";
+
 import type { WardActivityCategory, WardActivityContent } from "./ward-shell-types";
 import { patientChronologyHref } from "@/components/ward-management/reports/report-routes";
 import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
@@ -72,6 +74,7 @@ export type CommandActivityInput = {
   leaveBeds: LeaveBed[];
   /** Read only so "beds ready" leaves out a bed pulled for an incoming patient (`readyBedsNow`). */
   admissions?: readonly Admission[];
+  staffRequests?: readonly StaffRequestRecord[];
   refreshRequests: { unitId: string; at: Instant; byRole: string }[];
   now: Instant;
   thresholds: DueSoonThresholds;
@@ -215,6 +218,16 @@ export function deriveCommandActivity(input: CommandActivityInput): CommandActiv
     });
   });
 
+  for (const request of input.staffRequests ?? []) {
+    events.push({
+      at: request.updatedAt ?? request.requestedAt,
+      id: `staff-request:${request.id}`,
+      text: `${unitNames.get(request.unitId) ?? request.unitId} asked for more staff: ${staffRequestReasonText(request)}.`,
+      tone: "info",
+      category: "other",
+    });
+  }
+
   const ordered = events.filter((event) => event.at <= now).sort((left, right) => right.at - left.at);
   const counts = wardNavCounts({
     movements,
@@ -241,7 +254,7 @@ export function deriveCommandActivity(input: CommandActivityInput): CommandActiv
   );
   const recordHref = (eventId: string): string | undefined => {
     const [kind, key] = eventId.split(":");
-    if (!key || kind === "rejection" || kind === "capacity-refresh") return undefined;
+    if (!key || kind === "rejection" || kind === "capacity-refresh" || kind === "staff-request") return undefined;
     const subject = kind?.startsWith("referral-") ? referralById.get(key) : movementById.get(key);
     const patientId = subject ? resolveSubjectPatient(subject, lookup).patient?.id : undefined;
     return patientId ? patientChronologyHref(patientId) : undefined;
@@ -265,7 +278,7 @@ export function deriveCommandActivity(input: CommandActivityInput): CommandActiv
               value: String(bedsReady),
               tone: bedsReady > 0 ? "good" : "warning",
             },
-        { label: "Queued referrals", value: String(queuedReferrals), tone: queuedReferrals > 0 ? "warning" : "good" },
+        { label: "Waiting referrals", value: String(queuedReferrals), tone: queuedReferrals > 0 ? "warning" : "good" },
         { label: "Urgent delays", value: String(urgentDelays), tone: urgentDelays > 0 ? "danger" : "good" },
       ],
       changes: shown.map((event) => ({

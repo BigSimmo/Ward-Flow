@@ -92,9 +92,13 @@ export function BedMeetingSheetDialog({
       window: "now" as const,
       value: short.gap === 0 ? "Enough" : Math.abs(short.gap),
       // Review P4-5: the bed gap is counted across the network (bed-meeting-derivations), so a
-      // one-service sheet says so, as Capacity's own network figures do.
+      // one-service sheet says so, as Capacity's own network figures do. A site desk's sheet counts its
+      // own wards only and names the site in its title, so it does not (REG-80).
       // D11 (friction challenge): one short line, the spare beds and the network note on a second line.
-      sub: [`${short.waiting} need a bed`, [...(sheet.service === null ? [] : ["Network-wide"]), ...spare].join(" · ")],
+      sub: [
+        `${short.waiting} need a bed`,
+        [...(sheet.service === null || sheet.scopeName !== undefined ? [] : ["Network-wide"]), ...spare].join(" · "),
+      ],
     },
     {
       id: "discharges",

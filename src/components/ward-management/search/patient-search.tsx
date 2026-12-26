@@ -118,8 +118,8 @@ import {
   type CensusScrollPosition,
   countPeople,
   PhoneCensus,
-  ShiftSummary,
 } from "./patient-census-view";
+import { ShiftSummary } from "./census-shift-summary";
 
 import styles from "./search.module.css";
 import cs from "./census.module.css";
@@ -223,7 +223,6 @@ interface UnifiedCaseloadPatient {
   stage: string;
   transportNeeded: boolean;
   transportStatus: string;
-  nurseEscort: boolean;
   presence: "live" | "community" | "scheduled" | "past";
   presenceLabel: string;
   presenceDetail: string;
@@ -411,19 +410,33 @@ export function PatientSearchPage({
    * text match reads the record's id, department, ward, stage and owner, none of which holds the
    * name, so typing a name the table shows used to empty the table (9 Oct 2026).
    */
-  const subjectWords = useMemo(() => {
+  const { subjectWords, subjectPerson } = useMemo(() => {
     const words = new Map<string, string>();
+    const persons = new Map<string, string>();
     const context = { patients, referrals, movements };
     for (const movement of movements) {
       const info = resolveSubjectPatient(movement, context);
       words.set(movement.id, foldPatientSearchHaystack(`${info.displayName} ${info.formalName} ${info.umrn}`));
+      if (info.patient) persons.set(movement.id, info.patient.id);
     }
     for (const referral of referrals) {
       const info = resolveSubjectPatient(referral, context);
       words.set(referral.id, foldPatientSearchHaystack(`${info.displayName} ${info.formalName} ${info.umrn}`));
+      if (info.patient) persons.set(referral.id, info.patient.id);
     }
-    return words;
+    return { subjectWords: words, subjectPerson: persons };
   }, [patients, referrals, movements]);
+
+  // R2-30-3: the one person match the header search uses (record numbers and dates of birth however
+  // they are typed), so a person's open movement or referral is found here whenever it is found there.
+  const matchedPeople = useMemo(
+    () => (isChip ? [] : findPatients(patients, text, { movements, referrals, units })),
+    [isChip, patients, text, movements, referrals, units],
+  );
+  const matchesPerson = useMemo(() => {
+    const ids = new Set<string>(matchedPeople.map((person) => person.id));
+    return (recordId: string) => ids.has(subjectPerson.get(recordId) ?? "");
+  }, [matchedPeople, subjectPerson]);
 
   const census = useMemo(
     () =>
@@ -451,10 +464,11 @@ export function PatientSearchPage({
       (result) =>
         byRecord.has(resultId(result)) ||
         (subjectWords.get(resultId(result)) ?? "").includes(needle) ||
+        matchesPerson(resultId(result)) ||
         (needle.length >= 2 &&
           census.rows.some((row) => row.key === resultId(result) && row.placeText.includes(needle))),
     );
-  }, [movements, referrals, units, query, isChip, text, subjectWords, census]);
+  }, [movements, referrals, units, query, isChip, text, subjectWords, matchesPerson, census]);
 
   const results = useMemo(() => {
     return baseResults.filter((result) => {
@@ -528,8 +542,8 @@ export function PatientSearchPage({
       }
       return allPeople;
     }
-    return findPatients(patients, text, { movements, referrals, units });
-  }, [patients, text, isChip, referrals, movements, units]);
+    return matchedPeople;
+  }, [patients, text, isChip, referrals, movements, units, matchedPeople]);
 
   // ═══ UNIFIED CASELOAD DATA PIPELINE (100% RECONCILED) ═══
   const unifiedCaseload: UnifiedCaseloadPatient[] = useMemo(() => {
@@ -592,7 +606,6 @@ export function PatientSearchPage({
           stage: stageCopy[m.stage].label,
           transportNeeded: Boolean(m.transport),
           transportStatus: operational.transportStatus,
-          nurseEscort: Boolean(m.transport?.escortRequired),
           presence: "live",
           presenceLabel: "On this board",
           presenceDetail: `${operational.setting === "transit" ? "Collected from" : "Origin"} ${originText} · ${operational.holdStatus}`,
@@ -645,12 +658,11 @@ export function PatientSearchPage({
           stage: "Referred",
           transportNeeded: !isComm,
           transportStatus: isComm ? "Not required" : "Pending allocation",
-          nurseEscort: false,
           presence: isComm ? "community" : "live",
           presenceLabel: isComm ? "Not in Hospital" : "On this board",
           presenceDetail: isComm
             ? `Active Community Referral · ${ref.originSiteCode ?? ORIGIN_NOT_RECORDED}`
-            : `Queued Referral · ${ref.originSiteCode === undefined ? ORIGIN_NOT_RECORDED : `${ref.originSiteCode} ED`}`,
+            : `Waiting referral · ${ref.originSiteCode === undefined ? ORIGIN_NOT_RECORDED : `${ref.originSiteCode} ED`}`,
           clinicalNote: NO_CLINICAL_NOTE,
           personRecordId: info.patient?.id ?? null,
           openedAtInstant: ref.raisedAt,
@@ -746,6 +758,7 @@ export function PatientSearchPage({
         (m) =>
           text.trim() === "" ||
           byRecord.has(m.id) ||
+          matchesPerson(m.id) ||
           (needle !== "" && (subjectWords.get(m.id) ?? "").includes(needle)),
       ).length;
     };
@@ -759,7 +772,7 @@ export function PatientSearchPage({
       ),
       allDepartmentsCount: countMovements(query.stage, undefined),
     };
-  }, [movements, units, text, isChip, subjectWords, query.stage, query.edId]);
+  }, [movements, units, text, isChip, subjectWords, matchesPerson, query.stage, query.edId]);
 
   // ═══ THE CENSUS (Josh's pick, 9 Oct 2026: direction A with search bar 1) ═══
   // Every person the app holds, grouped by where they are now. The movement and referral rows are

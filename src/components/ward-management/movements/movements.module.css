@@ -640,9 +640,9 @@
  */
 @media print {
   .drawerSection,
-  .drawerSection *,
+  .drawerSection *:not(:empty),
   .drawerFoot,
-  .drawerFoot * {
+  .drawerFoot *:not(:empty) {
     color: CanvasText !important;
     background-color: Canvas !important;
   }
@@ -663,7 +663,7 @@
 .main {
   display: flex;
   gap: 1rem;
-  padding: 1rem clamp(0.75rem, 2vw, 1.5rem) 2rem;
+  padding: 1rem var(--wf-s-4) 2rem;
 }
 
 .pageHeader {
@@ -1268,7 +1268,7 @@
 
 @media print {
   .screen,
-  .screen * {
+  .screen *:not(:empty) {
     color: CanvasText !important;
     background-color: Canvas !important;
   }
@@ -2088,6 +2088,15 @@
   align-items: stretch;
 }
 
+/* DA-095: on a tablet the tab row sits on the slate, so the Graph or Table switch lifts clear of the
+   sheet's edge. From 64rem the tabs are on the light page and it sits level with them. */
+@media (min-width: 46.5rem) and (max-width: 63.99rem) {
+  .viewSwitch {
+    position: relative;
+    top: -14px;
+  }
+}
+
 /* Phone: the day section steps aside so its folder tabs pin under the header for the whole page
    (a sticky row only pins inside its parent). The page column keeps the same 12px gap. */
 @media (max-width: 46.4375rem) {
@@ -2112,6 +2121,12 @@
   text-underline-offset: 2px;
   cursor: pointer;
   border-radius: var(--wf-r-xs);
+}
+
+.searchHint {
+  display: block;
+  margin-top: 4px;
+  color: var(--wf-ink-3);
 }
 
 .clearSearch:focus-visible {

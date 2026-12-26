@@ -6,7 +6,7 @@ import { BedActions, type BedAction } from "@/components/ward-management/ward/wa
 
 const actions: BedAction[] = [
   { id: "leave", label: "Record discharge", onAction: vi.fn() },
-  { id: "blocker", label: "Record why not leaving", onAction: vi.fn() },
+  { id: "blocker", label: "Record held-up reason", onAction: vi.fn() },
   { id: "ed", label: "Mark at an ED", onAction: vi.fn() },
 ];
 
@@ -31,7 +31,7 @@ describe("BedActions compact", () => {
     const items = within(bar)
       .getAllByRole("menuitem")
       .map((i) => i.textContent);
-    expect(items).toEqual(expect.arrayContaining(["Record why not leaving", "Mark at an ED", "Patient page"]));
+    expect(items).toEqual(expect.arrayContaining(["Record held-up reason", "Mark at an ED", "Patient page"]));
   });
 
   it("leads with the first step when none is marked for the stay", () => {

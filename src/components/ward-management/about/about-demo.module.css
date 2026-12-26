@@ -10,7 +10,7 @@
   gap: var(--wf-s-4);
   width: 100%;
   min-width: 0;
-  padding: var(--wf-s-4) var(--wf-s-6) var(--wf-s-6);
+  padding: var(--wf-s-4) var(--wf-s-4) var(--wf-s-6);
 }
 
 .layout {
@@ -20,9 +20,19 @@
   min-width: 0;
 }
 
-/* A card's two halves side by side, a hairline between; the Leaving steps do the same. */
-.pair,
-.steps {
+/* The safety message leads: the act row comes before the figure, and takes the room beside it. */
+.messageFirst > :first-child > [data-testid="about-hero-act"] {
+  order: -1;
+}
+
+@media (min-width: 46.5rem) {
+  .messageFirst.messageFirst > :first-child {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+}
+
+/* A card's two halves side by side, a hairline between. */
+.pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -31,26 +41,21 @@
   min-width: 0;
 }
 
-.pair > * + *,
-.steps li + li {
+.pair > * + * {
   border-left: 1px solid var(--wf-line);
 }
 
-.steps li {
-  border-top: 0;
-}
-
 /* A group head at the top of a half sits under the card head's own line, so it needs no second one. */
-.pair > section > .groupHead {
+.pair > * > .groupHead:first-child {
   border-top: 0;
 }
 
 .lead {
   margin: 0;
-  padding: var(--wf-s-4) var(--wf-s-4) 0;
+  padding: var(--wf-s-3) var(--wf-s-4);
   color: var(--wf-ink-1);
-  font-size: var(--wf-fs-15);
-  line-height: var(--wf-lh-16);
+  font-size: var(--wf-fs-14);
+  line-height: var(--wf-lh-14);
   text-wrap: pretty;
   max-width: 68ch;
 }
@@ -58,13 +63,17 @@
 .isGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--wf-s-4);
-  padding: var(--wf-s-4);
 }
 
-.capsLabel,
+.leaving {
+  margin: 0;
+  padding: var(--wf-s-3) var(--wf-s-4);
+  color: var(--wf-ink-2);
+  font-size: var(--wf-fs-13);
+  line-height: var(--wf-lh-13);
+}
+
 .groupHead {
-  margin: 0 0 var(--wf-s-2);
   color: var(--wf-ink-2);
   font-size: var(--wf-fs-12);
   line-height: var(--wf-lh-12);
@@ -91,7 +100,7 @@
   flex-direction: column;
   gap: var(--wf-s-2);
   margin: 0;
-  padding: 0;
+  padding: var(--wf-s-3) var(--wf-s-4);
   list-style: none;
   font-size: var(--wf-fs-14);
   line-height: var(--wf-lh-14);
@@ -118,15 +127,13 @@
   color: var(--wf-ink-3);
 }
 
-.rows,
-.steps {
+.rows {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.row,
-.steps li {
+.row {
   display: flex;
   align-items: flex-start;
   gap: var(--wf-s-3);
@@ -134,8 +141,7 @@
   border-top: 1px solid var(--wf-line);
 }
 
-.row:first-child,
-.steps li:first-child {
+.row:first-child {
   border-top: 0;
 }
 
@@ -175,20 +181,6 @@
   flex: none;
 }
 
-.stepNo {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: var(--wf-s-6);
-  height: var(--wf-s-6);
-  border: 1px solid var(--wf-line-2);
-  border-radius: var(--wf-r-pill);
-  color: var(--wf-ink-2);
-  font-family: var(--wf-mono);
-  font-size: var(--wf-fs-12);
-}
-
 .footNote {
   margin: 0;
   color: var(--wf-ink-3);
@@ -202,13 +194,11 @@
   }
 
   .isGrid,
-  .pair,
-  .steps {
+  .pair {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .pair > * + *,
-  .steps li + li {
+  .pair > * + * {
     border-top: 1px solid var(--wf-line);
     border-left: 0;
   }

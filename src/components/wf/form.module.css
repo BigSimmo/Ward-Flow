@@ -115,6 +115,11 @@
     border-color var(--wf-m-base);
 }
 
+/* Room for the whole time hint, so it is never cut to "HH:MM or a". */
+.in:has(> input[placeholder="HH:MM or am/pm"]) {
+  min-width: min(100%, 9.75rem);
+}
+
 .in:focus-within {
   border-color: var(--wf-accent);
   outline: 2px solid var(--wf-focus-ring);
@@ -693,7 +698,7 @@
    HH:MM box, in place of the browser's datetime picker. It wraps to two rows on a narrow card. */
 .dateTime {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
   gap: var(--wf-s-2);
   min-width: 0;
 }
