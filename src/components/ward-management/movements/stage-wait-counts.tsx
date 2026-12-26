@@ -3,7 +3,7 @@ import type { Instant } from "@/components/ward-management/ward-clock";
 import { WAIT_BANDS, waitBand } from "@/components/ward-management/delays/delays-board-model";
 import { minutesInEd } from "@/components/ward-management/ward-shared-figures";
 import { stageGroupLabel } from "@/components/ward-management/ward-stage-copy";
-import { cx } from "@/components/wf";
+import { cx, SrOnly } from "@/components/wf";
 import type { MovementPeopleList } from "./movement-people-sheet";
 import styles from "./stage-wait-counts.module.css";
 
@@ -11,7 +11,8 @@ import styles from "./stage-wait-counts.module.css";
  * SA-02: how many people at a stage are in each waiting time, on the Stages cards (tablet and laptop)
  * and in the phone's Stages band. It replaced the "Where they wait" grid and keeps its bands and its
  * one rule: a person with no ED arrival recorded goes in no band. They are counted apart (`untimed`),
- * so the bands and `untimed` always add up to the stage's own total. Each count opens its people.
+ * so the bands and `untimed` always add up to the stage's own total. Each count opens its people; on a
+ * phone, where four counts side by side are too narrow to tap (40px), the row opens them together.
  */
 export type StageWaits = { cells: readonly Movement[][]; untimed: readonly Movement[] };
 
@@ -58,13 +59,36 @@ export function StageWaitCounts({
   className?: string;
 }) {
   const stage = stageGroupLabel(stageId);
+  if (onHero) {
+    const everyone = waits.cells.flat();
+    return (
+      <button
+        type="button"
+        className={cx(styles.counts, className)}
+        data-hero=""
+        disabled={everyone.length === 0}
+        aria-haspopup="dialog"
+        onClick={() =>
+          onShowPeople({
+            title: `${stage}, by waiting time`,
+            caption: "Open movements at this stage with an ED arrival time.",
+            movements: everyone,
+          })
+        }
+      >
+        <SrOnly>{`${stage}, by waiting time: `}</SrOnly>
+        {waits.cells.map((people, band) => (
+          <span key={WAIT_BANDS[band]} className={styles.count} data-empty={people.length === 0 ? "" : undefined}>
+            <i data-band={band} aria-hidden="true" />
+            <SrOnly>{`${WAIT_BANDS[band].toLowerCase()}, `}</SrOnly>
+            {people.length}
+          </span>
+        ))}
+      </button>
+    );
+  }
   return (
-    <div
-      className={cx(styles.counts, className)}
-      data-hero={onHero ? "" : undefined}
-      role="group"
-      aria-label={`${stage}, by waiting time`}
-    >
+    <div className={cx(styles.counts, className)} role="group" aria-label={`${stage}, by waiting time`}>
       {waits.cells.map((people, band) => {
         const words = `${stage}, ${WAIT_BANDS[band].toLowerCase()}`;
         const name = `${words}: ${people.length}`;

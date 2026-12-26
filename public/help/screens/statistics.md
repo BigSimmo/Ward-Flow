@@ -13,7 +13,7 @@ Counts and waits for the network, a service or a ward, worked out from the recor
 5. Export the figures. Export, in the Share menu, saves the figures at the top of the page as a spreadsheet file. On a phone it is in the … menu.
 6. Bed board, Movement or Map. Shows the network as a bed board, as the movement of people, or on a map.
 7. Occupancy by service. Beds in use for each health service.
-8. Ask a question. Fixed questions answered from the records, such as which pulled beds are past their pull time limit.
+8. More figures. Open it for declines and discharges held up by reason, and fixed questions answered from the records, such as which pulled beds are past their pull time limit.
 
 ## On a phone
 
