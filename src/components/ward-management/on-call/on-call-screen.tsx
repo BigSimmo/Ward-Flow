@@ -440,11 +440,12 @@ export function OnCallScreen() {
                   type="button"
                   className={heroChipClassName}
                   data-testid="ward-on-call-cover"
-                  aria-label={`Cover at ${coverLabel}`}
+                  aria-label={atLater ? `Cover at ${coverLabel}` : "Cover now"}
                 >
                   <Icon icon={Clock} size={16} />
                   <span>
-                    Cover at <b className={styles.coverValue}>{coverLabel}</b>
+                    {atLater ? "Cover at " : "Cover "}
+                    <b className={styles.coverValue}>{atLater ? coverLabel : "now"}</b>
                   </span>
                   <Icon icon={ChevronDown} size={14} />
                 </button>
@@ -466,7 +467,7 @@ export function OnCallScreen() {
             <button
               type="button"
               className={heroChipClassName}
-              title="Preview until the Downtime page exists"
+              title="Key phone lines and My list, to copy for paper use"
               data-testid="ward-on-call-downtime-open"
               onClick={() => setDowntimeOpen(true)}
             >
