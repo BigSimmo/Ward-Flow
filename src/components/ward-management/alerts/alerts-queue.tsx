@@ -1,5 +1,6 @@
 "use client";
 
+import { refocusIfLost } from "@/components/ward-management/refocus-if-lost";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { AlarmClock, Check } from "lucide-react";
@@ -276,7 +277,10 @@ export function AlertRow({
               className={styles.seenTick}
               aria-label={`Mark ${entry.item.title} for ${subject.displayName} seen`}
               data-testid="alerts-row-seen"
-              onClick={() => handlers.onSeen?.(entry)}
+              onClick={(event) => {
+                refocusIfLost(nextSeenButton(event.currentTarget));
+                handlers.onSeen?.(entry);
+              }}
             >
               Seen
             </Button>
@@ -286,6 +290,17 @@ export function AlertRow({
       />
     </li>
   );
+}
+
+/** REG-160: once a row is seen, focus goes to Seen on the row now in its place, else to that row's own name. */
+function nextSeenButton(pressed: HTMLElement): () => HTMLElement | null {
+  const shown = (testId: string) =>
+    [...document.querySelectorAll<HTMLElement>(`[data-testid="${testId}"]`)].filter((button) => button.offsetParent);
+  const place = shown("alerts-row-seen").indexOf(pressed);
+  return () => {
+    const left = shown("alerts-row-seen");
+    return left[Math.min(Math.max(place, 0), left.length - 1)] ?? shown("ward-alerts-open")[0] ?? null;
+  };
 }
 
 export function GroupHead({

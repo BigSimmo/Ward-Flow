@@ -72,8 +72,10 @@ describe("Movements row arrival time", () => {
     expect(row).not.toHaveTextContent(/, late|No arrival time yet/u);
   });
 
-  it("adds late once the recorded time has passed", () => {
-    expect(rowFor({ eta: NOW_ANCHOR - 1 })).toHaveTextContent(/Expected \d{1,2}:\d{2} [ap]m, late/u);
+  it("adds late once the signed 60 minutes have passed, not before (D-221)", () => {
+    expect(rowFor({ eta: NOW_ANCHOR - 60 })).not.toHaveTextContent(/, late/u);
+    cleanup();
+    expect(rowFor({ eta: NOW_ANCHOR - 61 })).toHaveTextContent(/Expected \d{1,2}:\d{2} [ap]m, late/u);
   });
 
   it("says nothing about an expected time once the person has arrived", () => {

@@ -364,8 +364,8 @@ export function StageRow({
           .join(" · ")
       : "";
   // F21: when the person is due at the ward, from the one arrival rule (`ward-arrival-timing.ts`): the
-  // recorded time only, never a guess. "late" is Josh's word for a recorded time the clock has passed
-  // while the person has not arrived. A diverted person is not on the way, so nothing is said.
+  // recorded time only, never a guess. "late" waits for the signed grace (60 minutes, D-221), as every
+  // other screen does. A diverted person is not on the way, so nothing is said.
   const arrival = arrivalTiming(movement, now);
   const arrivalDue = arrival.state === "none" || arrival.state === "diverted" ? null : arrival.eta;
   const expectsArrival =
@@ -377,7 +377,7 @@ export function StageRow({
     arrivalDue !== null ? (
       <span className={flow.eta}>
         Expected {clockWithDay(arrivalDue, now)}
-        {arrivalDue < now ? ", late" : ""}
+        {arrival.state === "late" ? ", late" : ""}
       </span>
     ) : expectsArrival ? (
       "No arrival time yet"
