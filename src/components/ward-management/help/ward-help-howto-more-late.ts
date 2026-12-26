@@ -423,7 +423,7 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
     keywords:
       "carer personal support person psp mhas advocacy notification told informed alerts check advocacy and other notifications to record",
     answer:
-      'Open the Carer, PSP and MHAS panel on the movement, a discharge or Legal forms. Press Record on a row, choose the outcome, who was told and when, then Save. Alerts lists who is left under "Advocacy and other notifications to record". It is a reminder, not a legal check.',
+      'Open the Carer, personal support person and advocacy service panel on the movement, a discharge or Legal forms. Press Record on a row, choose the outcome, who was told and when, then Save. Alerts lists who is left under "Advocacy and other notifications to record". It is a reminder, not a legal check.',
     desks: ["ward", "coordinator"],
     acts: ["RECORD_SUPPORT_NOTIFICATION"],
     go: ["movements", "legal-forms", "home"],
@@ -437,7 +437,7 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
       },
       {
         target: { sel: '[data-testid="ward-support-notifications"]' },
-        title: "Carer, PSP and MHAS",
+        title: "Carer, personal support person and advocacy service",
         body: "One row each. Record or Change opens the short form.",
       },
       {

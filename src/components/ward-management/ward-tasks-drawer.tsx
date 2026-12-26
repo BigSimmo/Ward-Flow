@@ -76,6 +76,7 @@ import { useDirtyStateGuard } from "./use-dirty-state-guard";
 import { DISCARD_ESCALATION, useEscalationDiscard } from "./use-escalation-discard";
 import { AcknowledgeVisibleButton, acknowledgeVisibleRow, useHeldAcknowledgements } from "./tasks-acknowledge-visible";
 
+import { SpelledCodes } from "./ward-abbreviations";
 import styles from "./ward-tasks-drawer.module.css";
 import { AlertKindGroupRow, groupByTitle } from "./ward-tasks-drawer-group";
 import { originName, originSiteCode } from "@/components/ward-management/ward-movement-origin";
@@ -938,7 +939,9 @@ export function WardTasksDrawer({
 
         {isExpanded ? (
           <div className={styles.rowDetail}>
-            <p className={styles.detailLine}>{detail}</p>
+            <p className={styles.detailLine}>
+              <SpelledCodes text={detail} />
+            </p>
             {movement ? (
               <p className={styles.detailMeta}>
                 <Clock aria-hidden="true" />
@@ -1306,7 +1309,15 @@ export function WardTasksDrawer({
                 {snoozedItems.map((item) => {
                   const entry = activeSnooze(snoozes?.[item.id], now, item.since);
                   const movement = records?.movements.find((row) => row.id === item.movementId);
-                  const patient = records ? resolveSubjectPatient(movement, records) : undefined;
+                  const patient = records
+                    ? resolveSubjectPatient(
+                        movement ??
+                          stayOf(item) ??
+                          item.plannedAdmission ??
+                          (item.personId ? { id: "", patientId: item.personId } : undefined),
+                        records,
+                      )
+                    : undefined;
                   return (
                     <li
                       key={item.id}
