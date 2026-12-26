@@ -4708,6 +4708,42 @@
     }
   },
   {
+    "event": "CLOSE_TRANSFER_ARRIVAL_CHECK",
+    "status": "modelled",
+    "reason": "Source-reviewed command model: a person clears a ward transfer with no arrival recorded; no bed figure moves.",
+    "source": "src/components/ward-management/ward-flow-record-stay-events.ts",
+    "model": {
+      "subject": "One departed admission's transferArrival mark",
+      "before": "Named admission departed to another psychiatric ward, with no arrival recorded",
+      "after": "transferArrival closed with a time and a role; the row leaves Recorded after 7 days as others do",
+      "payload": ["admissionId; actingUnitId", "role and finite now"],
+      "scope": "Ward or coordinator; actingUnitId must equal the admission's unit. EVENT_ROLE alone is not place authority.",
+      "guards": [
+        "Non-finite time refused",
+        "Unknown admission, another unit's admission, or an admission with no missing arrival refused"
+      ],
+      "effects": ["Clears the reminder only: no arrival, bed or movement is recorded"],
+      "sources": [
+        {
+          "path": "src/components/ward-management/ward-flow-record-stay-events.ts",
+          "line": 279,
+          "sha256": "ef8df6639d0a8b10484a0f0ddbb77f730e4712d77721d4c4e8d8cbd0359aa822"
+        },
+        {
+          "path": "src/components/ward-management/ward-flow-event-roles.ts",
+          "line": 235,
+          "sha256": "bf730d9d6ea87bd0c8e6a3a75971eb4d3f02ff94c9026ac2c4f5b63c342cd9d9"
+        },
+        {
+          "path": "src/components/ward-management/ward-discharge-still-open.ts",
+          "line": 30,
+          "sha256": "61f622551e82b067c6c5f0411e1248429c16a7291cb3eaad92b16e4b908b4482"
+        }
+      ],
+      "tests": ["tests/ward-discharge-still-open.dom.test.tsx"]
+    }
+  },
+  {
     "event": "HAND_OVER_ITEM",
     "status": "modelled",
     "reason": "Reviewed command model: a pending hand-over of one open item, owner unchanged.",

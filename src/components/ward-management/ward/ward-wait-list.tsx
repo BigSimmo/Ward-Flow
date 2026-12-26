@@ -4,18 +4,18 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { Button, StatusGlyph, WindowWord, cx } from "@/components/wf";
 import { formatInstantWithDay, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
-import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
+import type { Movement, Unit } from "@/components/ward-management/ward-model";
 import { legalFormNowWords } from "@/components/ward-management/ward-legal-form-progression";
-import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import {
+  useWardFlowClock,
+  useWardFlowSelect,
+  type WardFlowContextValue,
+} from "@/components/ward-management/ward-flow-provider";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
 import { movementHref, patientHref } from "@/components/ward-management/shell/ward-facade";
 import { useWardRecordActors } from "@/components/ward-management/shell/ward-access";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
-import {
-  wardReferralInboxEntries,
-  type WardReferralInboxEntry,
-} from "@/components/ward-management/referrals/referral-inbox";
 import { isAwaitingAnswer } from "@/components/ward-management/ward-referrals";
 import { waitlistStands } from "@/components/ward-management/ward-waitlist";
 import type { Admission } from "@/components/ward-management/ward-admissions";
@@ -38,10 +38,13 @@ export function wardWaitList(movements: readonly Movement[], unitId: string): Mo
     .sort((a, b) => waitListSince(a) - waitListSince(b) || a.id.localeCompare(b.id));
 }
 
+/** This ward's own copy of a referral, as the provider's `wardReferralInbox` hands it out. */
+type InboxEntry = ReturnType<WardFlowContextValue["wardReferralInbox"]>[number];
+
 /** One person on a ward's wait list: a journey, or a referral the ward wait-listed before any journey. */
 export type WaitListEntry =
   | { id: string; since: Instant; movement: Movement; referral?: undefined }
-  | { id: string; since: Instant; movement?: undefined; referral: WardReferralInboxEntry };
+  | { id: string; since: Instant; movement?: undefined; referral: InboxEntry };
 
 /**
  * R2-3-3 (Josh: "A named row stays until a person closes it"): the ward's whole wait list. A referral
@@ -50,7 +53,7 @@ export type WaitListEntry =
  */
 export function wardWaitListEntries(
   movements: readonly Movement[],
-  inbox: readonly WardReferralInboxEntry[],
+  inbox: readonly InboxEntry[],
   unitId: string,
 ): WaitListEntry[] {
   const journeys = wardWaitList(movements, unitId).map((movement): WaitListEntry => ({
@@ -105,11 +108,9 @@ export function waitListAhead(
   movements: readonly Movement[],
   unitId: string,
   movementId: string,
-  referrals: readonly Referral[] = [],
+  inbox: readonly InboxEntry[] = [],
 ): number | undefined {
-  const ahead = wardWaitListEntries(movements, wardReferralInboxEntries(referrals, unitId), unitId).findIndex(
-    (entry) => entry.id === movementId,
-  );
+  const ahead = wardWaitListEntries(movements, inbox, unitId).findIndex((entry) => entry.id === movementId);
   return ahead < 0 ? undefined : ahead;
 }
 
@@ -136,9 +137,10 @@ export function WardWaitList({
   /** Only the "Ready for next patient" mark, for an empty Referrals tab. */
   readyOnly?: boolean;
 }) {
-  const { movements, referrals, patients, dispatch, rejections, admissions } = useWardFlowSelect(
+  const { movements, referrals, wardReferralInbox, patients, dispatch, rejections, admissions } = useWardFlowSelect(
     "movements",
     "referrals",
+    "wardReferralInbox",
     "patients",
     "dispatch",
     "rejections",
@@ -153,8 +155,8 @@ export function WardWaitList({
   const role = actor?.role === "ward" ? "ward" : "coordinator";
   const { run } = useUndoableStep({ dispatch, rejections, now, routeRole: role });
   const list = useMemo(
-    () => wardWaitListEntries(movements, wardReferralInboxEntries(referrals, unit.id), unit.id),
-    [movements, referrals, unit.id],
+    () => wardWaitListEntries(movements, wardReferralInbox?.(unit.id) ?? [], unit.id),
+    [movements, wardReferralInbox, unit.id],
   );
   const nextDischarge = nextDischargeWords(admissions, unit.id, now);
   const resolverState = useMemo(() => ({ patients, referrals, movements }), [patients, referrals, movements]);

@@ -63,7 +63,7 @@ describe("waitListAhead", () => {
     };
     const entries = wardWaitListEntries(state.movements, wardReferralInboxEntries([asked], UNIT), UNIT);
     expect(entries.map((entry) => entry.id)).toEqual(["RF-R233", ...listed.map((movement) => movement.id)]);
-    expect(waitListAhead(state.movements, UNIT, listed[0]!.id, [asked])).toBe(1);
+    expect(waitListAhead(state.movements, UNIT, listed[0]!.id, wardReferralInboxEntries([asked], UNIT))).toBe(1);
     const answered = { ...asked, destinations: [{ ...asked.destinations[0]!, state: "accepted" as const }] };
     expect(wardWaitListEntries(state.movements, wardReferralInboxEntries([answered], UNIT), UNIT)).toHaveLength(
       listed.length,

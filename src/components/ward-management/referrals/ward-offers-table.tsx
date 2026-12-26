@@ -23,6 +23,7 @@ import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flo
 import { movementOfferNoReplyWaits } from "./referral-no-reply";
 import { EscalateNoReply, NoReplyTimer } from "./referral-no-reply-timers";
 import { awaitingWardAnswer, waitlistStands } from "@/components/ward-management/ward-waitlist";
+import { wardReferralInboxEntries } from "./referral-inbox";
 import { nextDischargeWords, waitListAhead } from "@/components/ward-management/ward/ward-wait-list";
 
 import styles from "./referral-page.module.css";
@@ -163,7 +164,9 @@ export function WardOffersTable({
               const no = declined.has(unitId) && !listed;
               // Offered-to-wards look check (5 Dec 2026): the pill keeps the short word ("wait list");
               // the place in line and the next expected discharge sit as muted text under it.
-              const ahead = listed ? waitListAhead(movements, unitId, movement.id, referrals) : undefined;
+              const ahead = listed
+                ? waitListAhead(movements, unitId, movement.id, wardReferralInboxEntries(referrals, unitId))
+                : undefined;
               return (
                 <span key={unitId} className={styles.offerWard}>
                   <span className={cx(styles.offerChip, no && styles.offerChipNo)}>
