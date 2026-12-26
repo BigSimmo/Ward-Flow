@@ -21,6 +21,7 @@ import type {
 } from "@/components/ward-management/ward-model";
 import { wardNavCounts } from "@/components/ward-management/ward-nav-counts";
 import { refusalReasonText, refusedActionText } from "@/components/ward-management/ward-refusal-words";
+import { askedByLabel } from "@/components/ward-management/ward/ward-buzz-keys";
 
 /** A reason that starts a sentence starts with a capital. */
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -207,7 +208,7 @@ export function deriveCommandActivity(input: CommandActivityInput): CommandActiv
     events.push({
       at: request.at,
       id: `capacity-refresh:${request.unitId}:${request.at}:${index}`,
-      text: `Capacity refresh requested from ${unitNames.get(request.unitId) ?? request.unitId} by ${request.byRole}.`,
+      text: `Capacity refresh requested from ${unitNames.get(request.unitId) ?? request.unitId} by the ${askedByLabel(request.byRole).toLowerCase()}.`,
       tone: "info",
       category: "other",
     });

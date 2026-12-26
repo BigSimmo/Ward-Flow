@@ -87,3 +87,19 @@ test("a site bed manager confirms a ward's beds at its site as itself, and the w
   const elsewhere = { ...confirm, role: "bed_manager", unitId: other.id, actingUnitId: other.id };
   assert.notEqual(engine.commandRefusal(world, bedManager, elsewhere, at), null);
 });
+
+test("a site bed manager asks a ward at its own site to update its beds, and no other site's (D-709)", async () => {
+  const engine = await import("./dist/engine.mjs");
+  const at = new Date("2026-10-07T10:00:00Z");
+  const world = engine.seedWorld(at);
+  const own = world.state.units.find((candidate) => candidate.siteCode === "RPH");
+  const other = world.state.units.find((candidate) => candidate.siteCode !== "RPH");
+  const bedManager = engine.parseAccess("bed_manager", { kind: "site", siteCode: "RPH" });
+  const ask = (unitId) => engine.deskCommand(bedManager, { type: "REQUEST_CAPACITY_REFRESH", unitId });
+  assert.equal(ask(own.id).role, "bed_manager");
+  assert.equal(engine.commandRefusal(world, bedManager, ask(own.id), at), null);
+  assert.equal(
+    engine.commandRefusal(world, bedManager, ask(other.id), at),
+    "This change names a record outside your role's place.",
+  );
+});

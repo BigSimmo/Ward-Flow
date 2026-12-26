@@ -19,6 +19,7 @@ import type { BedItem } from "./ward-beds-matrix";
 import { type WardFlowTab, WardHomeTab, type WardShiftView } from "./ward-home-tab";
 import type { WardBedFilter } from "./ward-telemetry-ribbon";
 import { shiftLine } from "./ward-screen-helpers";
+import { askedByLabel } from "./ward-buzz-keys";
 import { WardBedBoard, WardOutageCatchUpCard } from "./ward-screen-lazy";
 import type { Dispatch, ReactElement, RefObject, SetStateAction } from "react";
 import type {
@@ -392,7 +393,8 @@ export function WardScreenHomeSection({
         refreshMark={
           latestRefreshRequest ? (
             <p className={styles.refreshRequestMark} data-testid="ward-refresh-request-mark">
-              Asked to refresh at {formatInstant(latestRefreshRequest.at)} by {latestRefreshRequest.byRole}
+              Asked to refresh at {formatInstant(latestRefreshRequest.at)} by the{" "}
+              {askedByLabel(latestRefreshRequest.byRole).toLowerCase()}
             </p>
           ) : null
         }
@@ -400,7 +402,8 @@ export function WardScreenHomeSection({
           <>
             {latestRefreshRequest ? (
               <p className={styles.refreshRequestMark} data-testid="ward-refresh-request-mark">
-                Asked to refresh at {formatInstant(latestRefreshRequest.at)} by {latestRefreshRequest.byRole}
+                Asked to refresh at {formatInstant(latestRefreshRequest.at)} by the{" "}
+                {askedByLabel(latestRefreshRequest.byRole).toLowerCase()}
               </p>
             ) : null}
             {/* Wave 4 (D-191): the mock's "What the squares mean", keeping the old figures' explanation.

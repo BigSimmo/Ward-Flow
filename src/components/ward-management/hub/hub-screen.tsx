@@ -706,15 +706,14 @@ export function HubScreen() {
                   </dd>
                   {/* The action is the row's second value, so the list keeps only dt and dd (axe). */}
                   <dd className={styles.factAction}>
-                    {deskSite !== undefined ? (
-                      // ROLE BRANCH (bed_manager): asking is the coordinator's; this desk confirms its own
-                      // wards itself, on the ward's page, and other sites' counts are not its to chase.
-                      canOpen(selected.href) ? (
-                        <Link className={buttonClass({ variant: "sec", size: "sm" })} href={selected.href}>
-                          Confirm beds
-                        </Link>
-                      ) : null
-                    ) : selectedRequest === undefined ? (
+                    {/* ROLE BRANCH (bed_manager): this desk confirms its own wards itself, on the ward's page, or
+                        asks the ward to (D-709). Other sites' counts are not its to chase. */}
+                    {deskSite !== undefined && canOpen(selected.href) ? (
+                      <Link className={buttonClass({ variant: "sec", size: "sm" })} href={selected.href}>
+                        Confirm beds
+                      </Link>
+                    ) : null}
+                    {deskSite !== undefined && !ownEntries.includes(selected) ? null : selectedRequest === undefined ? (
                       <button
                         type="button"
                         className={buttonClass({ variant: "sec", size: "sm" })}
@@ -724,7 +723,7 @@ export function HubScreen() {
                             () =>
                               dispatch({
                                 type: "REQUEST_CAPACITY_REFRESH",
-                                role: "coordinator",
+                                role: deskSite === undefined ? "coordinator" : "bed_manager",
                                 now,
                                 unitId: selected.id,
                               }),

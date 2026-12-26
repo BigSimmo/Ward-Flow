@@ -390,8 +390,9 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
    */
   WITHDRAW_REFERRAL: ["ed", "community", "ward", "coordinator"],
   // The one thing a coordinator may do to a ward's bed data. It changes no number: it marks that
-  // somebody asked. Spec D12.
-  REQUEST_CAPACITY_REFRESH: ["coordinator"],
+  // somebody asked. Spec D12. FR-08 (D-709): the site bed manager asks too, its own site's wards only
+  // (`PLACE_RULES` "targets").
+  REQUEST_CAPACITY_REFRESH: ["coordinator", "bed_manager"],
   // Task 3 (Phase 7, "The front door"): the community role raises a referral; only the
   // coordinator decides whether the service takes it. Two different decisions, kept apart from
   // `DECLINE` (a ward declining a specific movement, downstream) — see this file's own top-level
