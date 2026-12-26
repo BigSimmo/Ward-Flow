@@ -7,6 +7,8 @@
  */
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import Link from "next/link";
+import { ESCALATION_RECORDED_ONLY, escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
+import { withWardRang } from "@/components/ward-management/ward-rang";
 import { movementHref } from "../shell/ward-facade";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
@@ -210,7 +212,12 @@ export function HandoverFlowPanel({
     // PJ-16: the shared arrival words, whatever the stage, so a late job says so here too.
     ...(arrivalWords ? ([["Arrival", arrivalWords]] as [string, string][]) : []),
     ["Owner", row.owner],
-    ["Escalated", row.escalated ? "Yes, State bed desk" : "No"],
+    [
+      "Escalated",
+      row.movement.escalation
+        ? `${escalationContactLabel(row.movement.escalation.contact)}. ${ESCALATION_RECORDED_ONLY}`
+        : "No",
+    ],
     ["Referred", formatInstantWithDay(row.openedAt, now)],
   ];
   // Item 2c: no ED arrival recorded shows the words in place of the wait (D-296).
@@ -321,7 +328,7 @@ export function HandoverFlowPanel({
                 ? `ETA ${formatInstantWithDay(row.eta, now)}`
                 : row.stage === "pulled"
                   ? "Bed pulled"
-                  : "Accepted"}
+                  : withWardRang("Accepted", row.wardRang)}
             </span>
           </div>
         ) : row.asked.length ? (

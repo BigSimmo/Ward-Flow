@@ -17,6 +17,8 @@ import {
   movementStatusLabel,
   stageCopy,
 } from "@/components/ward-management/ward-stage-copy";
+import { acceptedByPhone, withWardRang } from "@/components/ward-management/ward-rang";
+import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { bedHold, bedHoldLapsed } from "@/components/ward-management/ward-bed-hold";
 import { pulledBedText } from "@/components/ward-management/ward-pulled-bed-text";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
@@ -270,6 +272,8 @@ export type HandoverRow = {
   /** The referring clinician's high-acuity nursing mark, carried on the movement. */
   highAcuity?: boolean;
   to?: { unitId: string; name: string };
+  /** FE-66: the ward rang with the acceptance that stands. */
+  wardRang?: boolean;
   /** Wards asked and not declined. `waitlisted`: it answered with its wait list, so it owes nothing. */
   asked: { unitId: string; name: string; waitlisted?: true }[];
   declines: { unitId: string; name: string; reason: string; at: Instant }[];
@@ -380,6 +384,7 @@ export function toHandoverRow(
         : referrals.find((referral) => referral.id === movement.referralId)?.intake?.riskFlags,
     highAcuity: movement.highAcuity,
     to: accepted === undefined ? undefined : { unitId: accepted, name: unitName(units, accepted) },
+    ...(accepted !== undefined && acceptedByPhone(movement) ? { wardRang: true } : {}),
     asked:
       accepted === undefined
         ? movement.referredUnitIds.map((id) => ({
@@ -673,6 +678,16 @@ function transportTrouble(row: HandoverRow, now: Instant, face: LegalClockFace):
   return words === "" ? "" : `${words[0]!.toUpperCase()}${words.slice(1)}. `;
 }
 
+/**
+ * R2-7-08: recording an escalation tells nobody, so the handover names who was chosen and says the
+ * call is still owed (`ESCALATION_RECORDED_ONLY`, in one line).
+ */
+function escalationWords(row: HandoverRow): string {
+  const contact = row.movement.escalation?.contact;
+  const to = contact ? ` to ${escalationContactLabel(contact)}` : "";
+  return `Escalation${to} recorded only, someone still needs to ring`;
+}
+
 /** The one next step each journey is waiting on, from its stage and the times it holds. */
 export function nextStep(
   row: HandoverRow,
@@ -725,11 +740,11 @@ export function nextStep(
           ? `Chase ${owing[0]!.name} for a decision`
           : `Chase ${owing.length} wards for a decision`;
   } else if (row.declines.length) {
-    text = `Ask another ward, ${row.declines.length} declined${row.escalated ? ", escalated" : ""}`;
+    text = `Ask another ward, ${row.declines.length} declined${row.escalated ? ", escalation recorded only" : ""}`;
   } else if (row.noEligibleWard) {
-    text = row.escalated ? "No ward suits, escalated to State bed desk" : "Record escalation";
+    text = row.escalated ? `No ward suits. ${escalationWords(row)}` : "Record escalation";
   } else {
-    text = row.escalated ? "Ask a ward, escalated to State bed desk" : "Ask a ward";
+    text = row.escalated ? `Ask a ward. ${escalationWords(row)}` : "Ask a ward";
   }
   text = `${transportTrouble(row, now, face)}${text}`;
   // Master stress test D1a-E-2 (14 Nov 2026): a recorded legal mismatch leads the step, so "Pull the
@@ -742,13 +757,13 @@ export function nextStep(
 function backgroundLine(row: HandoverRow, now: Instant, face: LegalClockFace): string {
   if (row.declines.length) {
     const last = row.declines[row.declines.length - 1]!;
-    return `${row.declines.length} declined, last ${last.name} ${holdClock(last.at, now, face)}${row.escalated ? ", escalated" : ""}`;
+    return `${row.declines.length} declined, last ${last.name} ${holdClock(last.at, now, face)}${row.escalated ? ", escalation recorded only" : ""}`;
   }
-  if (row.to) return `Accepted by ${row.to.name}`;
+  if (row.to) return withWardRang(`Accepted by ${row.to.name}`, row.wardRang);
   if (row.destinationStatus && row.destinationStatus !== "not_requested") return destinationText(row);
   if (row.asked.length)
-    return `Asked ${row.asked.map((ward) => ward.name).join(", ")}${row.escalated ? ", escalated" : ""}`;
-  return row.escalated ? "Escalated to State bed desk" : "No ward yet";
+    return `Asked ${row.asked.map((ward) => ward.name).join(", ")}${row.escalated ? ", escalation recorded only" : ""}`;
+  return row.escalated ? escalationWords(row) : "No ward yet";
 }
 
 /**

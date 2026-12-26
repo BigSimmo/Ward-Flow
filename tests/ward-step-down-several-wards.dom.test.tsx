@@ -82,14 +82,12 @@ describe("a step-down request from a desk holding several wards", () => {
     expect(asWardFor([firstOther!.id, secondOther!.id]).asWard).toBe(false);
   });
 
-  it("is refused by the engine from any ward but the patient's own", () => {
-    const refused = send(firstOther!.id);
-    expect(refused.referrals).toHaveLength(seed.referrals.length);
-    expect(refused.rejections.at(-1)?.reason).toContain("Only the ward they are on can send them to a ward");
-    expect(
-      send(stay.unitId)
-        .rejections.map((r) => r.reason)
-        .join(),
-    ).not.toContain("Only the ward they are on");
+  // No ruling refuses this, so the engine keeps taking it. D-652 item 3 only says which ward the form sends from.
+  it("leaves the engine's rule for the sending ward as it was", () => {
+    for (const unitId of [firstOther!.id, stay.unitId]) {
+      const sent = send(unitId);
+      expect(sent.rejections).toHaveLength(seed.rejections.length);
+      expect(sent.referrals).toHaveLength(seed.referrals.length + 1);
+    }
   });
 });

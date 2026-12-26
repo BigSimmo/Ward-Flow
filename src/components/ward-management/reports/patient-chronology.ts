@@ -864,7 +864,10 @@ function auditBeforeAfter(
     case "referral":
       return {
         before: "",
-        after: event.details.targets.map((target) => `${target.unitId ?? NOT_RECORDED} ${target.outcome}`).join(", "),
+        after: withWardRang(
+          event.details.targets.map((target) => `${target.unitId ?? NOT_RECORDED} ${target.outcome}`).join(", "),
+          event.details.wardRang,
+        ),
         reason: event.details.reason ?? event.details.overCapReason ?? "",
       };
     case "discharge": {

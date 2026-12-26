@@ -6,6 +6,7 @@ import type { Movement, Referral, Unit } from "@/components/ward-management/ward
 import { ARRIVAL_MODE_LABELS } from "@/components/ward-management/ward-model-vocabulary";
 import { acceptedAddressing } from "@/components/ward-management/ward-referrals";
 import { originName, sourceWardName } from "@/components/ward-management/ward-movement-origin";
+import { acceptedByPhone, withWardRang } from "@/components/ward-management/ward-rang";
 import { stageCopy } from "@/components/ward-management/ward-stage-copy";
 import { transportStatusLabel } from "@/components/ward-management/ward-derivations-transport";
 
@@ -68,7 +69,7 @@ export function referralAcceptanceNotesText(
   return [
     SYNTHETIC_COPY_LINE,
     `BedChart acceptance: ${context.patientName}.`,
-    `Referral ${referral.id} accepted by ${ward}${when}.`,
+    `${withWardRang(`Referral ${referral.id} accepted by ${ward}${when}`, accepted.wardRang)}.`,
     bedLine(accepted.heldBedNumber, !pulled),
     `Urgency: Tier ${referral.urgency}.`,
   ].join("\n");
@@ -97,7 +98,7 @@ export function movementTransferNotesText(
   return [
     SYNTHETIC_COPY_LINE,
     `BedChart transfer: ${context.patientName}.`,
-    `From ${from} to ${to}.`,
+    `${withWardRang(`From ${from} to ${to}`, acceptedByPhone(movement))}.`,
     `Stage: ${stageCopy[movement.stage].label}.`,
     bedLine(movement.heldBedNumber, heldNotYetPulled(movement)),
     // The transport job and the arrival plan are separate records: a job can be booked with no

@@ -14,12 +14,17 @@ import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provid
 import { wardRaise } from "@/components/ward-management/ward-flow-raise";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
+import { LocalMark } from "@/components/ward-management/ward-local-mark";
+import { NOT_RECORDED_LABEL } from "@/components/ward-management/ward-distance";
+import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
+import { useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import type { StepDownBoardRow } from "@/components/ward-management/ward-step-down";
 import styles from "@/components/ward-management/capacity/step-down-board.module.css";
 import {
   StepDownRequestButton,
   useStepDownRequestGate,
+  useStepDownTravel,
 } from "@/components/ward-management/referrals/step-down-request";
 
 /**
@@ -27,10 +32,12 @@ import {
  * step-down pop-up (Capacity issue 6, Josh 3 Nov 2026), so both refer the same way.
  */
 export function useStepDownRefer(now: Instant) {
-  const { dispatch, configuration, setFocusMovementId } = useWardFlowSelect(
+  const { dispatch, rejections, configuration, setFocusMovementId, units } = useWardFlowSelect(
     "dispatch",
+    "rejections",
     "configuration",
     "setFocusMovementId",
+    "units",
   );
   const patientOf = usePatientOf();
   // Item 2's cap warns and asks for a reason, never blocks: one reason per stay at the limit.
@@ -43,15 +50,26 @@ export function useStepDownRefer(now: Instant) {
   // Capacity, such as a bed manager, sees the board read-only rather than raising as coordinator.
   const canRefer = useEffectiveWardAccess().role === "coordinator";
   const NOT_COORDINATOR = "Only the bed coordinator can refer.";
+  // REG-114 (Josh, 26 Dec 2026): Refer has no confirm step, so its toast offers the usual Undo.
+  const routeRole = useRouteRole();
+  const { offer: offerUndo } = useUndoableStep({ dispatch, rejections, now, routeRole });
   const refer = (movement: Movement, unitId: string, reason: ReferralCapReason | "" | undefined) => {
     if (!canRefer) return;
-    raise("REFER_TO_UNITS", {
+    const completion = raise("REFER_TO_UNITS", {
       movementId: movement.id,
       unitIds: [unitId],
       ...(movement.referredUnitIds.length >= configuration.parallelReferralCap && reason
         ? { overCapReason: reason }
         : {}),
     });
+    offerUndo(
+      {
+        success: `Asked ${units.find((unit) => unit.id === unitId)?.name ?? "the ward"}`,
+        who: patientOf(movement).formalName,
+        undo: (at) => ({ type: "UNDO_REFER_TO_UNITS", role: routeRole, now: at, movementId: movement.id }),
+      },
+      { completion },
+    );
   };
   return { refer, canRefer, capReasons, setCapReasons, configuration, patientOf, setFocusMovementId, NOT_COORDINATOR };
 }
@@ -76,6 +94,7 @@ export function StepDownRowDetail({
   // instead of the coordinator's Refer, which it cannot use.
   const { asWard } = useStepDownRequestGate(row.fromUnit.id, row.admission);
   const wardRequest = !canRefer && asWard;
+  const { home, noTravel, travelWords } = useStepDownTravel(row);
   return (
     <>
       {hideWho ? null : (
@@ -117,7 +136,11 @@ export function StepDownRowDetail({
         <ul className={styles.wards} aria-label="Wards that fit with a Ready bed">
           {row.wards.map((ward) => (
             <li key={ward.unit.id} className={styles.ward}>
-              {ward.unit.name}, {ward.readyBeds} ready
+              <span>
+                {ward.unit.name}
+                <LocalMark siteCode={ward.unit.siteCode} home={home} />, {ward.readyBeds} ready
+                {noTravel ? null : <span className={styles.travel}>{travelWords(ward.unit.siteCode)}</span>}
+              </span>
               {row.transferMovement ? (
                 <Button
                   size="sm"
@@ -141,6 +164,7 @@ export function StepDownRowDetail({
           ))}
         </ul>
       )}
+      {!wardRequest && noTravel ? <p className={styles.meta}>{NOT_RECORDED_LABEL}</p> : null}
       {primaryStepDownWard ? (
         <div className={styles.swapSection} data-testid="step-down-swap-candidates">
           {row.swapCandidates.length > 0 ? (
