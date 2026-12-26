@@ -18,7 +18,7 @@ import {
   TrendingUp,
   Ambulance,
 } from "lucide-react";
-import { releaseBand, type ReleaseBand } from "@/components/ward-management/ward-bed-availability";
+import { releaseBand } from "@/components/ward-management/ward-bed-availability";
 import { type LeavingDestination } from "@/components/ward-management/ward-admissions";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
@@ -74,7 +74,7 @@ import pageTop from "../page-top-hero.module.css";
 import {
   PHONE_GROUP_TONES,
   GROUP_ORDER,
-  BAND_LABELS,
+  bandLabel,
   unitLabel,
   healthServiceLabel,
   WORK_STATUS_LABELS,
@@ -1326,7 +1326,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                               happened says "Left", never "Now". */}
                                           {release.state === "discharged"
                                             ? "Left"
-                                            : BAND_LABELS[releaseBand(release, now) as ReleaseBand]}
+                                            : bandLabel(releaseBand(release, now), face.amPm)}
                                         </span>
                                       )}
                                       <span className={pageStyles.outWhen}>
@@ -1401,7 +1401,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                             the time it left. It says "Left" and keeps that time. */}
                                             {release.state === "discharged"
                                               ? "Left"
-                                              : BAND_LABELS[releaseBand(release, now) as ReleaseBand]}
+                                              : bandLabel(releaseBand(release, now), face.amPm)}
                                           </strong>{" "}
                                           <span className={pageStyles.due}>
                                             {/* Josh, 30 Oct: a Later row shows its date alone; its clock time

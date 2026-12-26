@@ -1,4 +1,4 @@
-import { dayOf, minuteOfDay, workingDayOf, type Instant } from "@/components/ward-management/ward-clock";
+import { dayOf, formatInstant, minuteOfDay, workingDayOf, type Instant } from "@/components/ward-management/ward-clock";
 
 /** Midday is the usual release goal; "left by 11:00" is the count the flow guidance asks for. */
 const LEFT_BY_MINUTE = 11 * 60;
@@ -36,12 +36,16 @@ export function dischargeGoalCounts(records: readonly DischargeGoalRecord[], now
   };
 }
 
-export function dischargeGoalText(counts: DischargeGoalCounts): { today: string; dates: string } {
+/** `clock` is the reader's face: am/pm on screen, 24-hour on paper (`usePrintClock`, D-254). */
+export function dischargeGoalText(
+  counts: DischargeGoalCounts,
+  clock: (instant: Instant) => string = formatInstant,
+): { today: string; dates: string } {
   return {
     today:
       counts.leftToday === 0
         ? "Left today: none yet"
-        : `Left by 11:00 today: ${counts.leftByEleven} of ${counts.leftToday}`,
+        : `Left by ${clock(LEFT_BY_MINUTE)} today: ${counts.leftByEleven} of ${counts.leftToday}`,
     dates:
       counts.datesConsidered === 0
         ? "Dates met: no discharge with a date yet"

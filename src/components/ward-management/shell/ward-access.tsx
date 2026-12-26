@@ -54,13 +54,7 @@ import { isBreakGlassReviewId } from "@/components/ward-management/ward-break-gl
 import type { RecordRead, WardRecordActor } from "@/components/ward-management/ward-discharge-records";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { teamIsOwn } from "@/components/ward-management/ward-permit-place-rules";
-import {
-  formatClock24,
-  formatClock24WithDay,
-  formatInstant,
-  formatInstantWithDay,
-  type Instant,
-} from "@/components/ward-management/ward-clock";
+import { formatClock24, formatClock24WithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
 import {
   WardFlowOverride,
@@ -1239,14 +1233,11 @@ export function WardPrintAttribution({
   at,
   className,
   lead = "Printed by",
-  clock24 = false,
 }: {
   at?: Instant;
   className?: string;
   /** Callers that stamp before the print dialog opens say "Prepared for printing by". */
   lead?: string;
-  /** A sheet that keeps the 24-hour face on paper (D-254) stamps its line on that face too. */
-  clock24?: boolean;
 }) {
   const access = useEffectiveWardAccess();
   const shell = useWardShellPublic();
@@ -1256,10 +1247,11 @@ export function WardPrintAttribution({
   const { now } = shell;
   const stamped = at ?? now;
   // F-109 (A14-23): the time is the demo's scripted board clock, not the printer's real clock, so
-  // it says "board time" beside the browser's own date and AWST. `formatInstantWithDay` always
+  // it says "board time" beside the browser's own date and AWST. Paper keeps the 24-hour clock
+  // (D-254, D-269 item 1). `formatClock24WithDay` always
   // starts with the clock face, so the rest is its day words ("yesterday", ", 2 days ago").
-  const clock = clock24 ? formatClock24(stamped) : formatInstant(stamped);
-  const day = (clock24 ? formatClock24WithDay(stamped, now) : formatInstantWithDay(stamped, now)).slice(clock.length);
+  const clock = formatClock24(stamped);
+  const day = formatClock24WithDay(stamped, now).slice(clock.length);
   return (
     <span className={className} data-testid="ward-print-attribution">
       {lead} {ACCESS_ROLE_LABELS[access.role]}, {shell.placeLabel}, at {clock} board time{day}.{" "}
@@ -1269,13 +1261,10 @@ export function WardPrintAttribution({
 }
 
 /** Every print names who printed it, from where, and when (feature 11). */
-export function WardPrintFooter({
-  clock24 = false,
-  reportCoverage,
-}: { clock24?: boolean; reportCoverage?: string } = {}) {
+export function WardPrintFooter({ reportCoverage }: { reportCoverage?: string } = {}) {
   return (
     <p className={styles.printFooter} data-testid="ward-print-footer">
-      <WardPrintAttribution clock24={clock24} /> <LocalSettingsNote as="span" testId="ward-print-local-settings" />
+      <WardPrintAttribution /> <LocalSettingsNote as="span" testId="ward-print-local-settings" />
       {reportCoverage ? <> {reportCoverage}</> : null}
     </p>
   );

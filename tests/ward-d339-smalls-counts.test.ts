@@ -35,9 +35,11 @@ describe("D-339 smalls: counts from recorded times only", () => {
     );
     expect(counts).toEqual({ leftToday: 4, leftByEleven: 3, datesConsidered: 4, datesMet: 3 });
     expect(dischargeGoalText(counts)).toEqual({
-      today: "Left by 11:00 today: 3 of 4",
+      today: "Left by 11:00 am today: 3 of 4",
       dates: "Dates met: 3 of 4",
     });
+    // N-37 (D-254): the same line on paper reads the 24-hour clock.
+    expect(dischargeGoalText(counts, () => "11:00").today).toBe("Left by 11:00 today: 3 of 4");
     expect(dischargeGoalText(dischargeGoalCounts([], NOW))).toEqual({
       today: "Left today: none yet",
       dates: "Dates met: no discharge with a date yet",

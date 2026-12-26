@@ -104,10 +104,10 @@ interface WindowSpec {
 }
 
 const WINDOWS: readonly WindowSpec[] = [
-  { id: "staffing", title: "Staffing", hours: "07:00–09:30" },
-  { id: "intake", title: "Intake", hours: "09:30–13:00" },
-  { id: "departures", title: "Discharges", hours: "11:00–14:00" },
-  { id: "leave", title: "Leave", hours: "14:00–18:00" },
+  { id: "staffing", title: "Staffing", hours: "7:00 am to 9:30 am" },
+  { id: "intake", title: "Intake", hours: "9:30 am to 1:00 pm" },
+  { id: "departures", title: "Discharges", hours: "11:00 am to 2:00 pm" },
+  { id: "leave", title: "Leave", hours: "2:00 pm to 6:00 pm" },
 ];
 
 const GROUP_ORDER: readonly Group[] = ["act", "wait", "ready", "done"];
@@ -161,7 +161,7 @@ export function WardDecisionsCockpit({
   demonstration = false,
   rollupOverdue = false,
   rollupConfirmed = false,
-  rollupTimeLabel = "09:30",
+  rollupTimeLabel = "9:30 am",
   rollupConfirmedAtLabel,
   plannedDischarges = 0,
   onConfirmRollup,

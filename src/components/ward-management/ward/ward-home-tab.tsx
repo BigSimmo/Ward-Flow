@@ -173,7 +173,7 @@ export function WardHomeTab({
   answerBlockedReason,
   liveFormAlerts,
   morningRollupConfirmed = false,
-  morningRollupTimeLabel = "09:30",
+  morningRollupTimeLabel = "9:30 am",
   onConfirmMorningRollup,
   onConfirmBedsAndMorningRollup,
   onOpenConfirmNumbers,

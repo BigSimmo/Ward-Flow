@@ -21,7 +21,8 @@ import {
   WhoDoesThis,
 } from "@/components/wf";
 import { GatedButton, permitFromRoleGate } from "@/components/ward-management/shell/gated-action";
-import { formatInstantWithDay, type Instant } from "../ward-clock";
+import { minuteOfDayFromClockText, type Instant } from "../ward-clock";
+import { usePrintClock } from "../use-print-clock";
 import type { WardFlowEvent, WardFlowRole } from "../ward-flow-events";
 import type { Patient } from "../ward-patients";
 import { uploadedFileLabel } from "../ward-uploaded-file";
@@ -130,6 +131,11 @@ export function PatientCarePlansCard({
     "referrals",
     "supportNotifications",
   );
+  const { clock, clockWithDay } = usePrintClock();
+  const hearingClock = (time: string) => {
+    const minute = minuteOfDayFromClockText(time);
+    return minute === undefined ? time : clock(minute);
+  };
   // The advisory checklist's completed moves for this person, newest first (`RECORD_SUPPORT_NOTIFICATION`).
   const carerTold = useMemo(() => {
     // D-14: the person behind each move is read through the allow-listed resolver, never here.
@@ -495,13 +501,13 @@ export function PatientCarePlansCard({
                 <>
                   <span className={styles.mono}>
                     {typedDay(hearing.date)}
-                    {hearing.time ? ` ${hearing.time}` : ""}
+                    {hearing.time ? ` ${hearingClock(hearing.time)}` : ""}
                   </span>
                   {hearing.outcome ? (
                     <>
                       {" · "}
                       {hearing.outcome.value}, recorded{" "}
-                      <span className={styles.mono}>{formatInstantWithDay(hearing.outcome.recordedAt, now)}</span>
+                      <span className={styles.mono}>{clockWithDay(hearing.outcome.recordedAt, now)}</span>
                     </>
                   ) : null}
                   {hearingPassed ? (
@@ -572,7 +578,7 @@ export function PatientCarePlansCard({
                         <>
                           Told{moment.who ? ` ${moment.who}` : ""} ·{" "}
                           <span className={styles.mono}>
-                            {moment.contactedAt === undefined ? "" : formatInstantWithDay(moment.contactedAt, now)}
+                            {moment.contactedAt === undefined ? "" : clockWithDay(moment.contactedAt, now)}
                           </span>
                         </>
                       ) : moment.status === "not-yet" ? (

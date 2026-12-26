@@ -54,11 +54,16 @@ export const GROUP_ORDER: readonly GroupKey[] = ["blocked", "confirmed", "expect
 export const BAND_LABELS: Record<ReleaseBand | "beyond-today", string> = {
   now: "Now",
   "by-midday": "By midday",
-  "by-1600": "By 16:00",
+  "by-1600": "By 4:00 pm",
   tonight: "Tonight",
   tomorrow: "Tomorrow",
   "beyond-today": "Later",
 };
+
+/** A band's words on the reader's clock face: am/pm on screen, 24-hour on paper (D-254). */
+export function bandLabel(band: ReleaseBand | "beyond-today", amPm: boolean): string {
+  return band === "by-1600" && !amPm ? "By 16:00" : BAND_LABELS[band];
+}
 
 /** The timing word for a release: how far past its date when late, never "Now" for a late one. */
 export function releaseTimingWords(release: BedRelease, now: Instant): string {

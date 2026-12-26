@@ -78,7 +78,7 @@ const MORE_SCREENS: readonly Around[] = [
       step(id("ward-home-more"), { title: "More", body: "Today's review." }),
       step(id("home-since-banner"), {
         title: "Since the time shown",
-        body: "What changed since the time shown, such as Since 07:00. Review opens the changes to go through.",
+        body: "What changed since the time shown, such as Since 7:00 am. Review opens the changes to go through.",
       }),
       step(id("home-my-list"), {
         title: "Needs you",
@@ -684,7 +684,7 @@ const AROUND: readonly Around[] = [
       }),
       step(id("ward-on-call-cover"), {
         title: "Cover at",
-        body: "Shows who answers at a later time, such as 22:00 or 03:00. Choose Now to go back.",
+        body: "Shows who answers at a later time, such as 10:00 pm or 3:00 am. Choose Now to go back.",
       }),
       step(named("On-call actions", "ul"), {
         device: "desk",
@@ -1321,7 +1321,7 @@ export const MORE_JOBS: readonly HowTo[] = [
       ),
       step(id("ward-on-call-cover"), {
         title: "Cover at",
-        body: "Shows who answers at a later time, such as 22:00 or 03:00. Choose Now to go back.",
+        body: "Shows who answers at a later time, such as 10:00 pm or 3:00 am. Choose Now to go back.",
       }),
       step([starts("ward-on-call-row-"), id("ward-on-call-phone-more")], {
         title: "Keep it under Mine",
