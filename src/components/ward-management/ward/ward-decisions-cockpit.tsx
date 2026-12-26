@@ -7,6 +7,7 @@ import { CountBubble, Dialog, Icon, StatusGlyph, buttonClass, cx, useIsPhone, ty
 import bulkStyles from "./ward-decisions-bulk-confirm.module.css";
 import styles from "./ward-decisions-cockpit.module.css";
 import { openDecisionCount } from "./ward-decision-count";
+import { isSecondRowTap, onRowTap } from "../row-tap-guard";
 import { UNDO_WINDOW_TOAST_MS } from "../ward-operational-defaults";
 
 export { openDecisionCount };
@@ -335,7 +336,7 @@ function Queue({
           type="button"
           className={cx(buttonClass({ variant: "sec", size: "sm" }), styles.pill)}
           data-testid="ward-confirm-morning-rollup-btn"
-          onClick={onConfirmRollup}
+          onClick={() => onRowTap(onConfirmRollup)}
         >
           Confirm morning numbers
         </button>
@@ -384,6 +385,7 @@ function Queue({
           aria-haspopup="dialog"
           onClick={() => {
             // Q93: the screen's named accept dialog decides; the result is reported back here.
+            if (isSecondRowTap()) return;
             onAccept((recordedHere) => {
               answer(begin("accept", [row]), row.id, recordedHere);
             });
@@ -416,7 +418,7 @@ function Queue({
               type="button"
               className={cx(buttonClass({ variant: isPhone ? "sec" : "ghost", size: "sm" }), styles.pill)}
               onClick={() => {
-                send("sign", [{ id: row.id, title: row.title, run: onConfirm }]);
+                onRowTap(() => send("sign", [{ id: row.id, title: row.title, run: onConfirm }]));
               }}
             >
               Sign off
@@ -427,7 +429,7 @@ function Queue({
               type="button"
               className={cx(buttonClass({ variant: "sec", size: "sm" }), styles.pill)}
               onClick={() => {
-                send("clear", [{ id: row.id, title: row.title, run: onClear }]);
+                onRowTap(() => send("clear", [{ id: row.id, title: row.title, run: onClear }]));
               }}
             >
               Clear
@@ -454,7 +456,7 @@ function Queue({
           type="button"
           className={cx(buttonClass({ variant: isPhone ? "sec" : "ghost", size: "sm" }), styles.pill)}
           onClick={() => {
-            send("sign", [{ id: row.id, title: row.title, run: onConfirm }]);
+            onRowTap(() => send("sign", [{ id: row.id, title: row.title, run: onConfirm }]));
           }}
         >
           Sign off
@@ -694,11 +696,13 @@ function Queue({
       primary={{
         label: `Sign off ${bulkRows.length}`,
         onAction: () => {
-          setBulkIds(null);
-          send(
-            "sign",
-            bulkRows.map((row) => ({ id: row.id, title: row.title, run: row.onConfirm })),
-          );
+          onRowTap(() => {
+            setBulkIds(null);
+            send(
+              "sign",
+              bulkRows.map((row) => ({ id: row.id, title: row.title, run: row.onConfirm })),
+            );
+          });
         },
       }}
       data-testid="ward-decisions-bulk-sign-off-confirm"

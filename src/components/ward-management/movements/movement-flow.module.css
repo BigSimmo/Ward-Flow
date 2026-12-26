@@ -1752,3 +1752,15 @@
     padding-block: 11px;
   }
 }
+
+/* Paper (P-339, D-145 item 3): the row's facts print, its next-step controls and open chevron do not. */
+@media print {
+  .next :is(a, button),
+  .review {
+    display: none !important;
+  }
+
+  .row {
+    break-inside: avoid;
+  }
+}

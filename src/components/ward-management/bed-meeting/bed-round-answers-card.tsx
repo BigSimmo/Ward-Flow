@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import { Card, CardBody, CardHead, FilterChip, ShowMoreRow, StatusGlyph, foldLimit } from "@/components/wf";
 
 import { formatInstantWithDay } from "../ward-clock";
+import { usePrinting } from "../use-printing";
 import { useWardFlowSelect } from "../ward-flow-provider";
 import type { HealthService } from "../ward-model-vocabulary";
 import { unitHealthService } from "../ward-service-scope";
@@ -28,7 +29,7 @@ export function BedRoundAnswersCard({ service }: { service: HealthService | null
   const answers = bedRoundAnswers(scoped, broadcastAlerts, now);
   const missing = notConfirmedOnly(answers);
   const shown = notConfirmed ? missing : answers;
-  const limit = all ? shown.length : foldLimit(shown.length, WARDS_SHOWN);
+  const limit = usePrinting() || all ? shown.length : foldLimit(shown.length, WARDS_SHOWN);
 
   return (
     <Card data-testid="bed-meeting-agenda-bed-round" id="agenda-bed-round" className={styles.anchored}>

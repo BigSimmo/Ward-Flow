@@ -436,6 +436,9 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-493](#d-493-leave-return-warnings-and-form-times-labels-signed-off-22-december-2026)                                                                                        | Leave-return warnings and Form times labels signed off                                                                     | Active                                           |
 | [D-494](#d-494-ward-screen-size-ceiling-raised-to-687-kb-22-december-2026)                                                                                                     | Ward screen size ceiling raised to 687 KB                                                                                  | Active                                           |
 | [D-495](#d-495-late-scheduled-releases-stop-and-failed-sweeps-alert-23-december-2026)                                                                                          | Late scheduled releases stop, and failed sweeps alert                                                                      | Active                                           |
+| [D-496](#d-496-first-set-of-audit-fixes-and-what-a-wards-ready-number-means-26-december-2026)                                                                                  | First set of audit fixes, and what a ward's Ready number means                                                             | Active                                           |
+| [D-497](#d-497-answers-from-the-26-december-audit-cards-26-december-2026)                                                                                                      | Answers from the 26 December audit cards                                                                                   | Active                                           |
+| [D-498](#d-498-ten-visual-rulings-on-the-combined-issue-list-26-december-2026)                                                                                                 | Ten visual rulings on the combined issue list                                                                              | Active                                           |
 
 ---
 
@@ -4355,3 +4358,38 @@ The next free number is D-493.
   3. The nightly browsers issue keeps a count of failing nights instead of adding a comment each night.
 - **Why:** from 14 to 17 December the 6 am release started between 10 am and midnight Perth, so the live site could change under staff during the day. A failed sweep read as healthy.
 - **Boundary:** no clinical wording, data or permission changes. The live site still moves only by the daily release or "release now".
+
+## D-496. First set of audit fixes, and what a ward's Ready number means (26 December 2026)
+
+- **Date:** 26 December 2026, 2:03 pm to 2:52 pm AWST (06:03 to 06:52 UTC), decision cards in the thread "Build master list of all issues". **Decided by:** Josh.
+- **Decision:**
+  1. "The first set only": build the first audit fixes (missing legal end times, ED patients who vanish when a ward pulls a bed from its own board, double taps, leave records, outage and list prints), then show Josh before going further. Promised beds join once item 3 is answered.
+  2. "Build it now" for missing legal end times: a form with no end time shows "No end time recorded" in amber, on lists and in counts (the words of D-329 item 2). People with no form at all, and risk and discharge lines, wait for the clinical sitting.
+  3. "Ready right now": the box in Confirm numbers means Ready now, the same as the tile beside it. Help says cleaning and staffing are not recorded.
+- **Why:** each fault could hide a person, act on the wrong person, or print a list with people or times missing.
+- **Boundary:** synthetic data only. No Mental Health Act time is worked out (D-70, D-93). GP, crisis-service and inter-hospital referrals keep their bed pull on the ward board (D-181 item 12). No separate count of absent people is added.
+
+## D-497. Answers from the 26 December audit cards (26 December 2026)
+
+- **Date:** 26 December 2026, 2:04 pm AWST (06:04 UTC), decision cards in the thread "Build master list of all issues". **Decided by:** Josh.
+- **Decision:**
+  1. Held for a clinical sitting, nothing changes until then: a missing record always showing as a gap; risk and identity before sending, accepting or collecting; the same safety facts on every handover, list and print; what happens when a step conflicts with a safety fact; warning before a typed legal end time; the bell counting each desk's own alerts; keeping everyone who still needs a bed on every list; one meaning of "today"; one look and named clock for long waits.
+  2. Community teams may see a dates-only list of their patients in hospital, with no ward or clinical detail and no absence flag.
+  3. Staff names wait until before real data. Every opening of a patient record asks why. PIN or passkey sign-in gets a mock-up first.
+- **Boundary:** items 2 and 3 set the approach. Building them waits for Josh, who approved the first set only (D-496).
+
+## D-498. Ten visual rulings on the combined issue list (26 December 2026)
+
+- **Date:** 26 December 2026, 2:53 pm AWST (06:53 UTC), decision card "Accept my recommendations on the ten non-clinical clashes?", answer "Accept all ten", in the thread "Combine both visual issue lists". **Decided by:** Josh.
+- **Decision:**
+  1. Figures and times: keep the D-48 digits. Close the wide gaps, with units in the normal font.
+  2. The ward Answer page: fold it into the ward page, as long as every Accept there asks before it records.
+  3. Stripes on waiting bars: keep the stripes, make them neutral and show the key.
+  4. The T1, T2, T3 badge: one plain outlined badge everywhere, including the ED board on laptops.
+  5. The ward page's right column: leave it as it is. The 19 December choice stands.
+  6. The late arrivals chart: plain rows for one or two people, the fixed chart for three or more.
+  7. "This shift" on Find: use the single row.
+  8. Saved or not saved: say "Not sent yet" in place of "Not saved yet". This updates the wording in D-339.
+  9. "Beds nearly full" in the menu: do not restyle it yet. Whether it stays in the menu is still Josh's choice.
+  10. Leave the bed squares as they are. Centre the phone search words as a minor fix.
+- **Boundary:** approach only. Nothing here is approved to build.

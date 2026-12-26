@@ -22,6 +22,7 @@ import {
   cx,
 } from "@/components/wf";
 import type { WardTomorrowOutlook } from "./ward-home-outlook";
+import { onRowTap } from "@/components/ward-management/row-tap-guard";
 import type { ComingRow } from "./ward-coming-and-going-rows";
 import styles from "./ward-coming-and-going.module.css";
 
@@ -393,7 +394,7 @@ export function WardComingAndGoing(props: ComingAndGoingProps) {
                   <p className={cx(styles.rowLine, styles.ink3)}>Waiting since {entry.since}</p>
                 </div>
                 <div className={styles.rowAct}>
-                  <Button variant="sec" size="sm" onClick={entry.onCollected}>
+                  <Button variant="sec" size="sm" onClick={() => onRowTap(entry.onCollected)}>
                     Collected <SrOnly>{entry.name}</SrOnly>
                   </Button>
                 </div>

@@ -12,6 +12,7 @@ import { Button, Radio } from "@/components/wf";
 import { MOVEMENT_DECLINE_REASONS, type DeclineReason } from "@/components/ward-management/ward-model";
 import { DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referrals";
 import { DeclineReasonText, declineReasonHintId } from "./ward-decline-reason-text";
+import { onRowTap } from "@/components/ward-management/row-tap-guard";
 import { canSubmitDecline, DECLINE_SUBMIT_UNAVAILABLE_REASON } from "./ward-home-tab-model";
 import styles from "./ward-decline-reasons.module.css";
 
@@ -70,7 +71,8 @@ export function WardDeclineReasons({
             reasonDisplay="page"
             type="submit"
             onClick={(event) => {
-              if (!ready) event.preventDefault();
+              // MR-01: the declined row leaves the list, so its press starts the double tap guard.
+              if (!ready || !onRowTap()) event.preventDefault();
             }}
           >
             Confirm decline

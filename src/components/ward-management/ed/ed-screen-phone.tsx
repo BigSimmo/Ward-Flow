@@ -15,7 +15,8 @@ import { edRowReferralStatus } from "./ed-referral-status";
 import type { EdScreenContext } from "./ed-screen-context";
 import { edWaitTone } from "./ed-screen-model";
 import { typedClock } from "@/components/ward-management/ward-legal-time-as-typed";
-import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
+import { NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
+import { currentLegalPosition, legalEndMissing } from "@/components/ward-management/ward-legal-form-progression";
 import { noFormWords } from "@/components/ward-management/ward-legal-status";
 import { legalFormNowWords } from "@/components/ward-management/ward-legal-form-progression";
 import styles from "./ed.module.css";
@@ -148,6 +149,23 @@ export function renderEdBoardPhoneRow(
     formEndDueAt !== undefined && formExpiryTone !== undefined
       ? `${legalFormNowWords(movement) ?? "Form"} ${isClockBreached(formEndDueAt, now) ? "ended" : "ends"} ${typedClock(formEndDueAt, now, dayZero)}`
       : undefined;
+  const metaWords = [
+    // No em-dash and no truncated destination; the form lives in the sheet. Change 2 (D-77):
+    // the second line says where the referral stands, the same words as the board.
+    formEndLine,
+    edRowReferralStatus(row, ctx).phone,
+    ...(isPhone
+      ? []
+      : [
+          // Audit CS3-04: the desktop rule, "No form" only for a recorded Voluntary status.
+          // 1.1 (K1): the one current legal position ("Form 3B", or "Form 3B ended" once recorded).
+          legalFormNowWords(movement) ?? noFormWords(movement.legalStatus),
+          medicalClearance === undefined ? "Clearance pending" : medicalClearance.cleared ? "Cleared" : "Not cleared",
+          movement.examination ? "Reviewed" : "Not reviewed",
+        ]),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <Fragment key={movement.id}>
       <PhoneListRow
@@ -159,6 +177,7 @@ export function renderEdBoardPhoneRow(
         // Master stress test RV1a-1: a typed form expiry within the urgent warning, or passed, is act
         // now too, as on Forms and Delays (D-210 ruling 3).
         // Live ED review (20 Dec 2026): a pull past its limit with no transport booked is act now too.
+        data-no-end={legalEndMissing(movement) ? "true" : undefined}
         actNow={phoneOverTarget || formExpiryTone === "danger" || pullExpired}
         leading={
           <span
@@ -178,27 +197,17 @@ export function renderEdBoardPhoneRow(
             <span className={styles.phoneUmrn}> · {patientInfo.umrn}</span>
           </>
         }
-        meta={[
-          // No em-dash and no truncated destination; the form lives in the sheet. Change 2 (D-77):
-          // the second line says where the referral stands, the same words as the board.
-          formEndLine,
-          edRowReferralStatus(row, ctx).phone,
-          ...(isPhone
-            ? []
-            : [
-                // Audit CS3-04: the desktop rule, "No form" only for a recorded Voluntary status.
-                // 1.1 (K1): the one current legal position ("Form 3B", or "Form 3B ended" once recorded).
-                legalFormNowWords(movement) ?? noFormWords(movement.legalStatus),
-                medicalClearance === undefined
-                  ? "Clearance pending"
-                  : medicalClearance.cleared
-                    ? "Cleared"
-                    : "Not cleared",
-                movement.examination ? "Reviewed" : "Not reviewed",
-              ]),
-        ]
-          .filter(Boolean)
-          .join(" · ")}
+        meta={
+          // P-251: a current form with no end time typed says so on the row, before it is opened.
+          legalEndMissing(movement) ? (
+            <>
+              <NoEndTimeRecorded /> {isPhone ? `${legalFormNowWords(movement)} · ` : null}
+              {metaWords}
+            </>
+          ) : (
+            metaWords
+          )
+        }
         value={
           <>
             {phoneWaitTone ? <StatusGlyph tone={phoneWaitTone} size={8} /> : null}{" "}

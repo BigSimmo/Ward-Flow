@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterRowTapGuard } from "./helpers/ward-row-tap-clock";
 
 // The answer view's back link goes through contextual history (ContextualBackLink), which reads
 // the app router; jsdom has none mounted.
@@ -60,6 +61,8 @@ function renderAnswer(withProbe = false) {
     </WardFlowProvider>,
   );
 }
+
+beforeEach(() => afterRowTapGuard());
 
 describe("Ward answer current facts", () => {
   it("renders eight movement facts and real gates without joining identity or making failed capacity a UI gate", () => {

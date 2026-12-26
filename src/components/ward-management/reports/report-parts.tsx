@@ -18,6 +18,10 @@ export function reportDay(instant: Instant, dayZero: Date): string {
 }
 
 /** "Sat 10 Oct 10:42". */
-export function reportMoment(instant: Instant, dayZero: Date): string {
-  return `${reportDay(instant, dayZero)} ${formatInstant(instant)}`;
+export function reportMoment(
+  instant: Instant,
+  dayZero: Date,
+  clock: (instant: Instant) => string = formatInstant,
+): string {
+  return `${reportDay(instant, dayZero)} ${clock(instant)}`;
 }

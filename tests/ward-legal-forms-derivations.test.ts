@@ -9,7 +9,6 @@ import {
   legalFormBreakdown,
   legalFormGroupOf,
   legalFormGroupRows,
-  legalFormHasClockConcept,
   legalFormOrdered,
   legalFormPopulation,
   legalFormRowClassification,
@@ -121,19 +120,6 @@ describe("legalFormOrdered (sort order)", () => {
     });
     const ordered = legalFormOrdered([...wardMovements, breached], NOW);
     expect(ordered[0].id).toBe("WF-TEST-BREACHED");
-  });
-});
-
-describe("legalFormHasClockConcept", () => {
-  it("is true only for transport (4A) and transfer (4C) kinds", () => {
-    expect(legalFormHasClockConcept({ code: "4A", kind: "transport" })).toBe(true);
-    expect(legalFormHasClockConcept({ code: "4C", kind: "transfer" })).toBe(true);
-    expect(legalFormHasClockConcept({ code: "1A", kind: "examination" })).toBe(false);
-    expect(legalFormHasClockConcept({ code: "3B", kind: "detention" })).toBe(false);
-  });
-
-  it("fails closed to false for an unclassified form (3D carries no `kind` at all)", () => {
-    expect(legalFormHasClockConcept({ code: "3D" })).toBe(false);
   });
 });
 
@@ -274,20 +260,28 @@ describe("legalFormRowClassification (the visibly-different-row requirement)", (
     const classification = legalFormRowClassification(movement, NOW, DEFAULT_DUE_SOON_THRESHOLDS);
     expect(classification.tone).toBe("warning");
     expect(classification.chip).toEqual({ level: "stalled", text: "No end time recorded" });
-    // ⚠️ The chip may not say anything about the TYPE. This branch fires only for 4A/4C, which DO
-    // normally carry a deadline, so a claim about the type here states the opposite of the truth.
+    // ⚠️ The chip may not say anything about the TYPE. It says only what
+    // this record holds.
     expect(classification.chip?.text, "the chip asserts something about the form type").not.toMatch(
       /form type|usually|statutory/i,
     );
     expect(classification.chip?.text).not.toBe("Form end time passed");
   });
 
-  it("gives a structurally clockless form neutral tone and NO chip — the only case WardRecordRow allows one", () => {
-    const movement = synthetic({ legalForm: { code: "1A", kind: "examination" } });
-    const classification = legalFormRowClassification(movement, NOW, DEFAULT_DUE_SOON_THRESHOLDS);
-    expect(classification.tone).toBe("neutral");
-    expect(classification.chip).toBeUndefined();
-    expect(classification.reasonLevel).toBe("ok");
+  it("flags any current form with no end time typed, and never an ended form or a Form 3E (P-251)", () => {
+    const classify = (legalForm: Movement["legalForm"]) =>
+      legalFormRowClassification(synthetic({ legalForm }), NOW, DEFAULT_DUE_SOON_THRESHOLDS);
+    expect(classify({ code: "1A", kind: "examination" })).toMatchObject({
+      tone: "warning",
+      chip: { level: "stalled", text: "No end time recorded" },
+    });
+    for (const form of [
+      { code: "1A", endedBy: "revoked" },
+      { code: "4A", kind: "transport", endedBy: "replaced" },
+      { code: "3E" },
+    ] as Movement["legalForm"][]) {
+      expect(classify(form)).toEqual({ tone: "neutral", reasonLevel: "ok" });
+    }
   });
 
   it("gives a real, not-yet-due deadline neutral tone and no chip too — only a breach or a gap earns one", () => {

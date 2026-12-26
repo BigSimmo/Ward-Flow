@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Network } from "lucide-react";
 import { Button, Card, CardHead } from "@/components/wf";
-import { formatDatedMoment, type Instant } from "@/components/ward-management/ward-clock";
+import { usePrinting } from "@/components/ward-management/use-printing";
+import { formatSheetMoment, type Instant } from "@/components/ward-management/ward-clock";
 import { heldUpAnyDate, type HeldUpRelease } from "@/components/ward-management/ward-bed-availability";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
 import { siteByCode } from "@/components/ward-management/ward-sites";
@@ -67,6 +68,8 @@ export function DischargeHeldUpNetwork({
 }) {
   // Review fix (18 Dec 2026): counts by reason and by who recorded it; the names stay behind one tap
   // per reason, so the page never lists the same held-up people a third time by default.
+  // D-254: am/pm on screen, 24-hour on paper.
+  const amPm = !usePrinting();
   const [openReason, setOpenReason] = useState<string | null>(null);
   // The open releases with a recorded hold-up, any date, the same set as the Held up chip.
   const all = heldUpAnyDate(releases);
@@ -173,7 +176,7 @@ export function DischargeHeldUpNetwork({
                                   {unitLabel(unit, release.unitId)} · {siteName(release.unitId)}
                                 </span>
                                 <span className={styles.rowSide}>
-                                  Out {formatDatedMoment(release.expectedAt, dayZero)}
+                                  Out {formatSheetMoment(release.expectedAt, dayZero, { amPm })}
                                 </span>
                               </button>
                             </li>
@@ -193,7 +196,7 @@ export function DischargeHeldUpNetwork({
         </p>
       ) : null}
       <p className={styles.foot}>
-        Every open discharge with a recorded hold-up, any date. As at {formatDatedMoment(now, dayZero)}.
+        Every open discharge with a recorded hold-up, any date. As at {formatSheetMoment(now, dayZero, { amPm })}.
       </p>
     </Card>
   );

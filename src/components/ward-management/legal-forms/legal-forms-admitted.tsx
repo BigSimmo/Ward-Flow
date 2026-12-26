@@ -1,14 +1,17 @@
 "use client";
 
 import { Button } from "@/components/wf";
-import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { usePrintClock } from "@/components/ward-management/use-print-clock";
+import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Movement } from "@/components/ward-management/ward-model";
 import {
   formProgression,
   formProgressionPhrase,
+  legalEndMissing,
   legalFormNowWords,
   NEXT_FORM_TO_RECORD,
 } from "./legal-form-progression";
+import { NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
 import styles from "./legal-forms.module.css";
 
 // The list lives at the ward root so the ward desk and the coordinator's alerts read it too.
@@ -43,6 +46,7 @@ export function LegalFormsAdmitted({
   wardNameOf,
   recordUnavailable,
   onRecord,
+  onAddEndTime,
 }: {
   rows: readonly Movement[];
   now: Instant;
@@ -51,7 +55,10 @@ export function LegalFormsAdmitted({
   wardNameOf: (movement: Movement) => string | null;
   recordUnavailable?: string;
   onRecord: (movementId: string) => void;
+  /** Opens the end time sheet, on the ward's own page only: the ward records it once admitted (#219). */
+  onAddEndTime?: (movement: Movement) => void;
 }) {
+  const { clockWithDay } = usePrintClock();
   if (rows.length === 0) return null;
   return (
     <section aria-label="Admitted on a form" data-testid="ward-legal-forms-admitted">
@@ -71,8 +78,19 @@ export function LegalFormsAdmitted({
               <span>{admittedFormLine(movement)}</span>
               <span className={styles.sub}>
                 {wardNameOf(movement) ?? "Receiving ward"}
-                {movement.closure ? `, arrived ${formatInstantWithDay(movement.closure.at, now)}` : ""}
+                {movement.closure ? `, arrived ${clockWithDay(movement.closure.at, now)}` : ""}
               </span>
+              {legalEndMissing(movement) ? <NoEndTimeRecorded /> : null}
+              {onAddEndTime && legalEndMissing(movement) ? (
+                <button
+                  type="button"
+                  className={styles.rowLink}
+                  onClick={() => onAddEndTime(movement)}
+                  aria-label={`Add the end time for ${nameOf(movement)}`}
+                >
+                  Add the end time
+                </button>
+              ) : null}
             </span>
             <Button
               variant="sec"

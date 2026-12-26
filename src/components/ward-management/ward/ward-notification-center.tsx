@@ -44,6 +44,7 @@ import { triggerUrgentBuzzAlert, useAudioBuzzPreference } from "@/components/war
 import drawer from "../ward-tasks-drawer.module.css";
 import styles from "./ward-notification-center.module.css";
 import { ShowMoreRow } from "@/components/wf";
+import { onRowTap } from "@/components/ward-management/row-tap-guard";
 
 /** A list longer than this (and two more) shows these rows first, then Show more. */
 const FIRST_ROWS = 6;
@@ -363,10 +364,10 @@ export function WardNotificationCenter({
 
   // Audit 24-7 (CT-13): acknowledging stops the alert; it never plays the chime again.
   const handleAcknowledgeBuzz = (buzzKey: string) => {
-    onDismissBuzz?.(buzzKey);
+    onRowTap(() => onDismissBuzz?.(buzzKey));
   };
   const acknowledgeGroup = (group: readonly BuzzEntry[]) => {
-    for (const { buzzKey } of group) onDismissBuzz?.(buzzKey);
+    onRowTap(() => group.forEach(({ buzzKey }) => onDismissBuzz?.(buzzKey)));
   };
   // Urgent buzzes first, then newest first.
   const buzzGroups = groupRepeatedBuzzes(matchingBuzzes).sort(
@@ -448,7 +449,7 @@ export function WardNotificationCenter({
           <button
             type="button"
             className={`${drawer.btn} ${drawer.btnPrimary}`}
-            onClick={() => onConfirmMorningRollup?.()}
+            onClick={() => onRowTap(() => onConfirmMorningRollup?.())}
           >
             Confirm numbers
           </button>
@@ -659,7 +660,7 @@ export function WardNotificationCenter({
             <button
               type="button"
               className={`${drawer.btn} ${drawer.btnPrimary}`}
-              onClick={() => onAcknowledgeNotice?.(notice.id)}
+              onClick={() => onRowTap(() => onAcknowledgeNotice?.(notice.id))}
             >
               Acknowledge
             </button>

@@ -95,6 +95,7 @@ import { isConstantObservation, observationSummary } from "@/components/ward-man
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import { identityAbsenceNote } from "./ward-screen-derivations";
 import { WardAnswerCensus } from "./ward-answer-census";
+import { isSecondRowTap, onRowTap } from "@/components/ward-management/row-tap-guard";
 import { wardRecentAnswers } from "./ward-recent-answers";
 import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-management/ward-shared-figures";
 
@@ -1448,7 +1449,9 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                               title={blocked ?? undefined}
                               aria-expanded={declineOpen}
                               className={buttonClass({ variant: "sec", size: decisionSize })}
-                              onClick={blocked ? undefined : () => toggleDecline(activeMovement.id)}
+                              onClick={
+                                blocked ? undefined : () => void (isSecondRowTap() || toggleDecline(activeMovement.id))
+                              }
                             >
                               Decline
                             </button>
@@ -1468,7 +1471,8 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                                   openPhoneAccept();
                                   return;
                                 }
-                                handleAccept(activeMovement.id, extendedHoldFor(activeMovement.id));
+                                // MR-01: the next request takes this one's place, under the same button.
+                                onRowTap(() => handleAccept(activeMovement.id, extendedHoldFor(activeMovement.id)));
                               }}
                             >
                               Accept
@@ -1511,7 +1515,9 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                             onClick={
                               declinePending || !canSubmitDecline(declineReason)
                                 ? ignoreUnavailableActivation
-                                : undefined
+                                : (event) => {
+                                    if (!onRowTap()) event.preventDefault();
+                                  }
                             }
                             aria-describedby={
                               !canSubmitDecline(declineReason)

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterRowTapGuard } from "./helpers/ward-row-tap-clock";
 
 import {
   WardNotificationCenter,
@@ -57,6 +58,8 @@ const BASE_NOTICE: Notice = {
 function makeNotice(partial: Partial<Notice>): Notice {
   return { ...BASE_NOTICE, ...partial };
 }
+
+beforeEach(() => afterRowTapGuard());
 
 describe("WardNotificationCenter DOM Component", () => {
   const defaultProps: WardNotificationCenterProps = {
@@ -122,6 +125,7 @@ describe("WardNotificationCenter DOM Component", () => {
       "ward-alpha:540:coordinator:Please review pending discharges immediately:true#0",
     );
 
+    afterRowTapGuard();
     fireEvent.click(acknowledgeButtons[1]);
     expect(onDismissBuzz).toHaveBeenCalledTimes(2);
     expect(onDismissBuzz).toHaveBeenCalledWith("ward-alpha:570:coordinator::false#0");

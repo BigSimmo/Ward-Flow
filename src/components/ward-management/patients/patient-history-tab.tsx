@@ -35,7 +35,7 @@ import {
   type WfTone,
 } from "@/components/wf";
 import { formTitleForCode } from "@/lib/form-register";
-import { ABSENCE_STEP_LABELS, type LeaveBed, type Movement } from "../ward-model";
+import { ABSENCE_STEP_LABELS, returnTimeChanges, type LeaveBed, type Movement } from "../ward-model";
 import { LEAVING_DESTINATIONS, type Admission } from "../ward-admissions";
 import type { Patient } from "../ward-patients";
 import type { PatientRegistrationScope } from "../ward-patient-registration";
@@ -349,6 +349,34 @@ export function historyLeadTitle(current: boolean, eventCount: number, creationO
   return creationOnly ? "Record" : "Last movement";
 }
 
+/** A leave as recorded: when they left, then each changed return time with the time it replaced. */
+function leaveEvents(
+  leave: Pick<LeaveBed, "confirmedAt" | "kind" | "earlierReturns" | "expectedReturn">,
+  dayZero: Date,
+): LogEvent[] {
+  const moment = (at: number) => `${timeLabel(at, dayZero)} ${dayLabel(at, dayZero)}`;
+  return [
+    {
+      at: leave.confirmedAt,
+      tone: "neutral",
+      text: leave.kind === "medical_trip" ? "Left on a medical trip" : "Left on leave",
+    },
+    ...returnTimeChanges(leave).map((change): LogEvent => ({
+      at: change.at,
+      tone: "neutral",
+      text: `Return time changed from ${moment(change.from)} to ${moment(change.to)} · ${change.by}`,
+    })),
+  ];
+}
+
+/** An absence as recorded: when it began, then each missing person step done. */
+function absenceEvents(absence: NonNullable<LeaveBed["absentWithoutLeave"]>, word: string): LogEvent[] {
+  return [
+    { at: absence.since, tone: "danger", text: `${word}, recorded` },
+    ...absence.steps.map((done): LogEvent => ({ at: done.at, tone: "info", text: ABSENCE_STEP_LABELS[done.step] })),
+  ];
+}
+
 // ── Tab ───────────────────────────────────────────────────────────────────────────────────────
 
 export function PatientHistoryTab({
@@ -415,12 +443,13 @@ export function PatientHistoryTab({
       if (liveStay.arrivedAt != null)
         events.push({ at: liveStay.arrivedAt, tone: "success", text: `Arrived on ${ward}` });
     }
-    if (leaveBed)
-      events.push({
-        at: leaveBed.confirmedAt,
-        tone: "neutral",
-        text: leaveBed.kind === "medical_trip" ? "Left on a medical trip" : "Left on leave",
-      });
+    if (leaveBed) events.push(...leaveEvents(leaveBed, dayZero));
+    // P-296: a leave that has ended stays on its stay, so its steps and the return are still read here.
+    for (const leave of liveStay.endedLeaves ?? []) {
+      events.push(...leaveEvents(leave, dayZero));
+      if (leave.absentWithoutLeave) events.push(...absenceEvents(leave.absentWithoutLeave, absenceWord));
+      events.push({ at: leave.endedAt, tone: "success", text: "Back on the ward" });
+    }
     if (liveStay.awayAtEmergencyDepartmentSince != null)
       events.push({
         at: liveStay.awayAtEmergencyDepartmentSince,
@@ -428,10 +457,7 @@ export function PatientHistoryTab({
         text: "Away at an emergency department",
       });
   }
-  if (absence) {
-    events.push({ at: absence.since, tone: "danger", text: `${absenceWord}, recorded` });
-    for (const done of absence.steps) events.push({ at: done.at, tone: "info", text: ABSENCE_STEP_LABELS[done.step] });
-  }
+  if (absence) events.push(...absenceEvents(absence, absenceWord));
   // who created this record and when, from the registration itself.
   const created = createdEvent(
     patients.find((p) => p.id === (patientId ?? record.id)),

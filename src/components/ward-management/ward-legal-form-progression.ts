@@ -156,6 +156,18 @@ export function currentLegalPosition(
   };
 }
 
+/** D-329 item 2: the one wording for a current form with no end time typed. */
+export const NO_END_TIME_RECORDED = "No end time recorded";
+
+/**
+ * P-251 (Josh, 26 Dec 2026): whether a current form has no end time typed, so lists and counts say so
+ * in amber. Never for a form a person recorded as ended or replaced, a Form 3E, or no form at all.
+ */
+export function legalEndMissing(movement: LegalPositionSource | undefined): boolean {
+  const position = currentLegalPosition(movement);
+  return position.inForce && position.dueAt === undefined;
+}
+
 /**
  * The short form words every chip and row shares: "Form 3B", or "Form 3B ended" once a person
  * recorded its end, else undefined when no form is on file.

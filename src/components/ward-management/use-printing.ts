@@ -20,9 +20,14 @@ function emit() {
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   const query = typeof window.matchMedia === "function" ? window.matchMedia("print") : null;
+  // Drawn before the browser lays out the sheet: a print started from a button's own click would
+  // otherwise be taken before React rendered the change (as `printPage` below).
   const before = () => {
-    forced = true;
-    emit();
+    if (forced) return;
+    flushSync(() => {
+      forced = true;
+      emit();
+    });
   };
   const after = () => {
     forced = false;

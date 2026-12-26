@@ -103,6 +103,8 @@ import {
 import { useDischargeDeskView } from "./discharge-desk-view";
 import { useDischargeWorkspaceState } from "./use-discharge-workspace-state";
 import { useConfirmReleaseDate } from "./use-confirm-release-date";
+import { copyNowSummary } from "./discharge-now-summary";
+import { onRowTap } from "@/components/ward-management/row-tap-guard";
 import { DischargeRecordDeparture, useDischargeDepartureField } from "./discharge-departure-field";
 import { dischargeChartDays } from "./discharge-chart-days";
 // Closing-the-loop package B (24 Oct 2026): the weekend and holiday list. Since the redesign (approved
@@ -118,6 +120,7 @@ import { DischargeChecklistTag } from "./discharge-checklist-tag";
 import { followUpWithinWindowCheck } from "./discharge-follow-up-check";
 import { useAskOverdueWards } from "./discharge-message-ward";
 import { OnBehalfReasonForm } from "../on-behalf-reason-form-lazy";
+import { usePrinting } from "@/components/ward-management/use-printing";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 
 /**
@@ -160,6 +163,7 @@ export function DischargeBoard({ initialAdmissionId }: { initialAdmissionId?: st
 function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: string }) {
   const zone = useClockZoneLabel();
   const base = useDischargeWorkspaceState({ initialAdmissionId });
+  const face = { amPm: !usePrinting() }; // D-254: am/pm on screen, 24-hour on paper.
   useOpenGroupsForPrint(base.setPhoneGroupsOpen, GROUP_ORDER);
   /* Josh, 30 Oct: on Now the barrier panel and the day chart count bed releases, the list's
      own rows, and a click on either highlights within Now; it never switches to History. History keeps
@@ -185,20 +189,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
       }
     }
   };
-  const copyCounts = nowView
-    ? () => {
-        const text =
-          `Discharges, by bed, as of ${formatSheetMoment(base.now, base.dayZero)}. ` +
-          `${toWorkCount} to work now of ${openReleases.length} open: ${groups.blocked.length} held up, ` +
-          `${groups.confirmed.length} confirmed, ${groups.expected.length} expected · ` +
-          `${groups["discharged-today"].length} discharged today. ` +
-          `${base.datePassed.length} past the ward's date, ${base.bedDaysPast} bed days.`;
-        copyTextToClipboard(text).then(
-          () => base.setCopyNote("Summary copied."),
-          () => base.setCopyNote("Copying is not available in this browser."),
-        );
-      }
-    : base.copySummary;
+  const copyCounts = nowView ? () => copyNowSummary(base, toWorkCount, openReleases.length) : base.copySummary;
   const s: typeof base = {
     ...base,
     highlightOn: highlightWithinView,
@@ -598,13 +589,16 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
         className={pageStyles.drawerPrimary}
         data-testid="ward-discharge-clear-blocker"
         onClick={() =>
-          dispatch({
-            type: "CLEAR_BED_RELEASE_BLOCK",
-            role: s.releaseActor.role,
-            now,
-            releaseId: detailRelease.id,
-            actingUnitId: detailRelease.unitId,
-          })
+          onRowTap(
+            () =>
+              void dispatch({
+                type: "CLEAR_BED_RELEASE_BLOCK",
+                role: s.releaseActor.role,
+                now,
+                releaseId: detailRelease.id,
+                actingUnitId: detailRelease.unitId,
+              }),
+          )
         }
       >
         Clear hold-up
@@ -1172,9 +1166,9 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                               )}
                             </td>
                             <td data-label="Left" className={pageStyles.timingCell}>
-                              <strong className={pageStyles.due}>{recordedMoment(record.leftAt, dayZero)}</strong>
+                              <strong className={pageStyles.due}>{recordedMoment(record.leftAt, dayZero, face)}</strong>
                             </td>
-                            <td data-label="Going to">{recordGoingTo(record, dayZero)}</td>
+                            <td data-label="Going to">{recordGoingTo(record, dayZero, face)}</td>
                             <td data-label="7 day follow-up">
                               <span className={releaseList.followUp} data-warning={check.warning || undefined}>
                                 <StatusGlyph tone={check.warning ? "warning" : "success"} size={9} />
@@ -1337,10 +1331,10 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                       )}
                                       <span className={pageStyles.outWhen}>
                                         {release.state === "discharged"
-                                          ? recordedMoment(release.confirmedAt, dayZero)
+                                          ? recordedMoment(release.confirmedAt, dayZero, face)
                                           : overdue || releaseBand(release, now) === "beyond-today"
                                             ? recordedDate(release.expectedAt, dayZero)
-                                            : recordedMoment(release.expectedAt, dayZero)}
+                                            : recordedMoment(release.expectedAt, dayZero, face)}
                                       </span>
                                     </td>
                                     <td className={pageStyles.colBlocker}>
@@ -1420,6 +1414,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                                     ? release.confirmedAt
                                                     : release.expectedAt,
                                                   dayZero,
+                                                  face,
                                                 )}
                                           </span>
                                         </>

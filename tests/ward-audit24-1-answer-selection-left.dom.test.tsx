@@ -3,7 +3,8 @@
 // the one-step Accept toast names the person. Synthetic seed data only.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useLayoutEffect, type ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterRowTapGuard } from "./helpers/ward-row-tap-clock";
 
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
@@ -67,6 +68,8 @@ const withSecond: Adjust = (movements) => {
   const first = movements.find((movement) => movement.referredUnitIds.includes(UNIT))!;
   return [...movements, { ...first, id: "WF-AUDIT-NEXT", openedAt: first.openedAt + 60_000 }];
 };
+
+beforeEach(() => afterRowTapGuard());
 
 describe("ward answer view: a request that leaves elsewhere is named, not swapped (D-01)", () => {
   it("shows nobody and names who left, so Accept cannot reach the next person", () => {
@@ -201,6 +204,7 @@ describe("ward answer view: a request that leaves elsewhere is named, not swappe
     fireEvent.click(screen.getByTestId(`ward-accept-${shownId()}`));
     stage = "refused";
     act(() => view.rerender(tree()));
+    afterRowTapGuard();
     fireEvent.click(screen.getByTestId(`ward-decline-toggle-${id}`));
     const form = screen.getByTestId(`ward-decline-form-${id}`);
     fireEvent.click(within(form).getByRole("radio", { name: "Capability mismatch" }));

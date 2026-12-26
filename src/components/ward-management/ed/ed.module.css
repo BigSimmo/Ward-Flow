@@ -4519,6 +4519,12 @@
     -webkit-line-clamp: 2;
   }
 
+  /* P-251: the amber end time line is extra, so the referral words after it keep their two lines. */
+  .phoneBoardRow[data-no-end] [class*="rowMeta"] {
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+  }
+
   .phoneBoardRow [class*="rowValue"] {
     display: inline-flex;
     align-items: center;

@@ -2166,6 +2166,24 @@ button.gLaneL:hover {
   .card {
     box-shadow: none;
   }
+
+  /* P-157: each person's name, UMRN and ED in full; the heading's glyphs share its line. */
+  .colP {
+    width: 32% !important;
+  }
+
+  .tbl td,
+  .whoBtn,
+  .whoBtn * {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+
+  .gin > svg {
+    display: inline-block !important;
+    margin-right: 1mm;
+  }
 }
 
 @media (forced-colors: active) {

@@ -43,6 +43,7 @@ import { type Movement, type Unit } from "@/components/ward-management/ward-mode
 import { referralBelongsToService } from "@/components/ward-management/ward-service-scope";
 import { bandIncludes, originCode, WAIT_BANDS, windowText, type WaitBandId } from "./wait-bands";
 import { ShowMoreRow, InfoTip, StatusGlyph, buttonClass } from "@/components/wf";
+import { usePrinting } from "@/components/ward-management/use-printing";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import { askWardsHref } from "@/components/ward-management/movements/movement-next-step";
 import { useKeepPlaceOnResize } from "./use-keep-place-on-resize";
@@ -110,7 +111,7 @@ import {
   useReturnToPlace,
 } from "@/components/ward-management/use-return-to-place";
 import { WaitBar, phoneUpdate, updateCell, wardAskedNote } from "./delays-board-rows";
-import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
+import { currentLegalDueAt, legalEndMissing } from "@/components/ward-management/legal-forms/legal-form-progression";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import { LegalFormsLegend } from "./legal-forms-legend";
 import { WhoLabel } from "./delays-board-who-label";
@@ -284,7 +285,9 @@ export function DelaysBoard({
   const [sideScrollRef, sideScroll] = useSideScroll();
   // v10 phone: the registers, the longest quiet list and the graphs sit one tap away as cards.
   const isPhone = useIsPhone();
-  const isTabletPortrait = useIsTabletPortrait();
+  const printing = usePrinting();
+  // A4 is as wide as an iPad held upright; paper takes the full table, not that layout (P-157).
+  const isTabletPortrait = useIsTabletPortrait() && !printing;
   /* iPad portrait (820px, device audit 11 Oct 2026): list rows and the registers as a slide-over. */
   const portrait = isTabletPortrait && !isPhone;
   useKeepPlaceOnResize(`${isPhone}/${portrait}`, '[data-testid^="delays-select-"]');
@@ -476,7 +479,9 @@ export function DelaysBoard({
     // WORDS-30: a row with no Ask wards button says why in a few words.
     const askedNote = wardDesk || edDesk || askWards !== null ? undefined : wardAskedNote(movement);
     const formLine =
-      isPhone && row.movement.legalForm !== undefined && currentLegalDueAt(row.movement) !== undefined
+      isPhone &&
+      row.movement.legalForm !== undefined &&
+      (currentLegalDueAt(row.movement) !== undefined || legalEndMissing(row.movement))
         ? phonePrefix(row, now, thresholds, dayZero)
         : null;
     return [
@@ -680,36 +685,38 @@ export function DelaysBoard({
 
   let body: ReactNode[] = [];
   if (pinned.length > 0 || attentionOffList > 0) {
-    const limit = attentionMore ? pinned.length : ATTENTION_LIMIT;
+    // On paper every group is open and every row prints.
+    const attentionShown = attentionOpen || printing;
+    const limit = attentionMore || printing ? pinned.length : ATTENTION_LIMIT;
     body.push(
       <tr
         role="row"
         key="attention"
         className={`${styles.grpH} ${polish.groupRow}`}
         data-tone="danger"
-        data-open={attentionOpen || undefined}
+        data-open={attentionShown || undefined}
       >
         <td role="cell" colSpan={6}>
           <button
             type="button"
             className={`${styles.gin} ${polish.ginStack}`}
-            aria-expanded={attentionOpen}
-            aria-label={`Act now, ${pinned.length}, ${attentionOpen ? "form ending soon or no suitable bed, act first" : "folded"}`}
+            aria-expanded={attentionShown}
+            aria-label={`Act now, ${pinned.length}, ${attentionShown ? "form ending soon or no suitable bed, act first" : "folded"}`}
             onClick={() => setAttentionOpen((open) => !open)}
             data-testid="delays-attention-group"
           >
-            <ChevronDown size={14} aria-hidden="true" className={attentionOpen ? undefined : styles.folded} />
+            <ChevronDown size={14} aria-hidden="true" className={attentionShown ? undefined : styles.folded} />
             <Glyph tone="danger" />
             <span className={styles.gTitle}>Act now</span> <span className={styles.k}>{pinned.length}</span>{" "}
             <span className={styles.sp} />{" "}
             <span className={styles.mut}>
-              {attentionOpen ? "Form ending soon or no suitable bed · act first" : "folded"}
+              {attentionShown ? "Form ending soon or no suitable bed · act first" : "folded"}
             </span>
           </button>
         </td>
       </tr>,
     );
-    if (attentionOpen) {
+    if (attentionShown) {
       body.push(...pinned.slice(0, limit).flatMap(renderRow));
       if (pinned.length > ATTENTION_LIMIT)
         body.push(
@@ -742,8 +749,8 @@ export function DelaysBoard({
     const list = banded.filter(band.test).sort(byWait);
     if (list.length === 0) continue;
     // Role view (nurse in charge): a short ward list opens every band in full rather than folding it.
-    const open = bandOpen[band.id] ?? (wardShort || band.limit > 0);
-    const limit = bandMore[band.id] || wardShort ? list.length : band.limit;
+    const open = printing || (bandOpen[band.id] ?? (wardShort || band.limit > 0));
+    const limit = printing || bandMore[band.id] || wardShort ? list.length : band.limit;
     const includes = band.id === "transit" ? undefined : bandIncludes(list);
     // Audit two #51 (P14): the head's aside no longer repeats "longest first"; an aside that says
     // something else (folded, or the phone's in-transit count) stays.

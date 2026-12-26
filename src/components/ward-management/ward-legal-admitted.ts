@@ -9,8 +9,8 @@ import { activeCommunityTreatmentOrder, type Patient } from "@/components/ward-m
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import {
   currentLegalDueAt,
-  currentLegalPosition,
   currentLegalStanding,
+  legalEndMissing,
 } from "@/components/ward-management/ward-legal-form-progression";
 import type { Movement } from "@/components/ward-management/ward-model";
 
@@ -65,7 +65,7 @@ export function admittedLegalUpcoming(
   return admittedOnAForm(movements, admissions).flatMap((movement): AdmittedLegalUpcoming[] => {
     const standing = currentLegalStanding(movement, now, thresholds);
     if (standing === "urgent" || standing === "soon") return [{ movement, standing }];
-    if (standing === "none" && currentLegalPosition(movement).inForce) return [{ movement, standing: "not_recorded" }];
+    if (legalEndMissing(movement)) return [{ movement, standing: "not_recorded" }];
     return [];
   });
 }

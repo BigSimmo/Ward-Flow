@@ -65,10 +65,12 @@ import {
   type Instant,
 } from "@/components/ward-management/ward-clock";
 import { typedClock } from "@/components/ward-management/ward-legal-time-as-typed";
+import { NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
 import type { AccessEntry } from "./access-record";
 import {
   CENSUS_GROUPS,
   CENSUS_HIGHLIGHTS,
+  censusFacts,
   dobText,
   type CensusGlyph,
   type CensusGroup,
@@ -665,7 +667,7 @@ const CensusTableRow = memo(function CensusTableRow({
       <td>
         <span className={styles.two}>
           <b>{row.legal}</b>
-          <span>{row.legalSub}</span>
+          <span>{row.formEndMissing ? <NoEndTimeRecorded /> : row.legalSub}</span>
         </span>
       </td>
       <td className={styles.num}>
@@ -714,6 +716,7 @@ export function ShiftSummary(props: ShiftSummaryProps) {
       null,
     );
   const dues = rows.filter((row) => row.formDueAt !== null).sort((a, b) => (a.formDueAt ?? 0) - (b.formDueAt ?? 0));
+  const noEnd = rows.filter((row) => row.formEndMissing).length;
   // #86 (audit two, 27 Nov 2026): three tiles on equal thirds. Over 24h, Past expected date and
   // Away at an ED repeat the Highlight chips (their words are the chips' hover text); Arrived today is
   // the hero's Today band, which opens History; the foot line goes.
@@ -722,6 +725,7 @@ export function ShiftSummary(props: ShiftSummaryProps) {
     glyph: CensusGlyph;
     title: string;
     sub: string;
+    note?: string;
     value: ReactNode;
     onPress?: () => void;
     chip?: CensusHighlight;
@@ -745,9 +749,11 @@ export function ShiftSummary(props: ShiftSummaryProps) {
     },
     {
       id: "form",
-      glyph: "wait",
+      // P-251: amber, and counted in words, while any current form has no end time typed.
+      glyph: noEnd > 0 ? "risk" : "wait",
       title: "Forms with an end time",
       sub: dues[0] ? `Next ${typedClock(dues[0].formDueAt ?? now, now, props.dayZero)} · ${dues[0].name}` : "None",
+      note: noEnd > 0 ? `${noEnd} with no end time recorded` : undefined,
       value: dues.length,
       chip: "form",
     },
@@ -777,6 +783,7 @@ export function ShiftSummary(props: ShiftSummaryProps) {
                 <span className={styles.two}>
                   <b>{item.title}</b>
                   <span>{item.sub}</span>
+                  {item.note ? <span>{item.note}</span> : null}
                 </span>
                 <span className={styles.summaryValue}>{item.value}</span>
               </button>
@@ -836,35 +843,6 @@ function useCensusBedLinkReturn(rowKey: string) {
       writeCensusMarker("wardflow:census-bed-opener", null);
     }
   }, [rowKey]);
-}
-
-function censusFacts(row: CensusRow): [string, string, string][] {
-  return row.kind === "admission" && row.group === "ward"
-    ? [
-        ["Ward", row.where, row.whereSub],
-        [
-          "Expected discharge",
-          row.to,
-          row.next.startsWith("Waiting on") ? row.next : row.pastExpected ? "Date has passed" : "",
-        ],
-        ["Legal", row.legal, "As recorded"],
-        ["Community team", row.communityTeam ?? "Not recorded", ""],
-      ]
-    : row.kind === "person"
-      ? [
-          ["Date of birth", dobText(row.dob), row.age === null ? "Age not recorded" : `${row.age}y`],
-          ["Community team", row.communityTeam ?? "Not recorded", ""],
-          ["Legal", row.legal, "As recorded"],
-          ["Open records", "None", ""],
-        ]
-      : [
-          ["Where now", row.where, row.whereSub],
-          ["Heading to", row.to, row.toSub],
-          ["Legal", row.legal, row.legalSub],
-          row.kind === "movement"
-            ? ["Transport", row.transport ?? "Not recorded", row.escort ? "Nurse escort" : ""]
-            : ["Community team", row.communityTeam ?? "Not recorded", ""],
-        ];
 }
 
 function hasCensusRecordLink(row: CensusRow): boolean {
@@ -1457,7 +1435,8 @@ export function PhoneCensus(props: PhoneCensusProps) {
                             {/* Redesign: wraps, so a legal line and a place are never cut with "…". */}
                             <span className={cx(styles.phoneMeta, styles.phoneMetaWrap)}>
                               {row.next}
-                              {row.formCode ? ` · Form ${row.formCode}` : ""}
+                              {row.formCode ? ` · Form ${row.formCode}` : ""}{" "}
+                              {row.formEndMissing ? <NoEndTimeRecorded /> : null}
                             </span>
                           </span>
                           <span className={styles.phoneEnd}>

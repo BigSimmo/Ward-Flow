@@ -87,8 +87,13 @@ export function typedTimeLine(
 }
 
 /** The same words for the middle of a sentence: "ends 15:42" or "ended 15:42". */
-export function typedTimePhrase(dueAt: Instant, now: Instant, dayZero: Date | undefined): string {
-  return `${isClockBreached(dueAt, now) ? "ended" : "ends"} ${typedClock(dueAt, now, dayZero)}`;
+export function typedTimePhrase(
+  dueAt: Instant,
+  now: Instant,
+  dayZero: Date | undefined,
+  face: LegalClockFace = "screen",
+): string {
+  return `${isClockBreached(dueAt, now) ? "ended" : "ends"} ${typedClock(dueAt, now, dayZero, face)}`;
 }
 
 /**

@@ -221,7 +221,7 @@ describe("the Forms screen", () => {
     ).toBeInTheDocument();
   });
 
-  it("gives a structurally clockless row (a real 1A/3B/3D with no dueAt) no chip and neutral tone — the one case that must render silently", () => {
+  it("gives a current form with no end time typed an amber tone and says so, with no passed chip (P-251)", () => {
     renderScreen();
     const clockless = rows.find((movement) => movement.legalForm?.dueAt === undefined);
     if (!clockless) {
@@ -232,7 +232,8 @@ describe("the Forms screen", () => {
     const listRegion = screen.getByRole("region", { name: "Legal forms list" });
     const row = listRegion.querySelector(`[data-record-key="${clockless.id}"]`) as HTMLElement;
     expect(row, "no row carries the clockless movement's id in data-record-key").toBeTruthy();
-    expect(row.getAttribute("data-tone")).toBe("neutral");
+    expect(row.getAttribute("data-tone")).toBe("warning");
+    expect(within(row).getAllByText("No end time recorded").length).toBeGreaterThan(0);
     expect(within(row).queryByText("Form end time passed")).not.toBeInTheDocument();
     // ⚠️ UPDATED WITH THE CHIP'S RENAME, OR THIS ASSERTION WOULD HAVE BECOME UNFAILABLE: a negative
     // match on text that no longer exists anywhere can never fire, and would go on reporting success

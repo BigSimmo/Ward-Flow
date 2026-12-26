@@ -98,6 +98,7 @@ import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-pro
 import { MovementsPhoneNav } from "./movements-phone-nav";
 import { MovementsListMenu } from "./movements-list-tools";
 import { rememberReturnRow, rowWithAttribute, useReturnedView, useReturnToPlace } from "../use-return-to-place";
+import { usePrinting } from "@/components/ward-management/use-printing";
 import { ShapeOfTheDay } from "./movements-shape-of-day";
 import { MovementPeopleSheet, corridorPeople, type MovementPeopleList } from "./movement-people-sheet";
 import { TransportFeed } from "./movements-transport-now";
@@ -249,6 +250,7 @@ export function MovementsScreen() {
   const [shapeTab, setShapeTab] = useState<MovementsPlace["shapeTab"]>(returned?.shapeTab ?? "stage");
   // Phone (v10): the timeline, corridors and transport panels open as sheets from nav cards.
   const isPhone = useIsPhone();
+  const printing = usePrinting();
   const trafficView = useTrafficView();
   const [phoneSheet, setPhoneSheet] = useState<"arrivals" | "corridors" | "transport" | "shape" | null>(null);
   // v10 phone: Arrivals ahead reads as a list; the timeline opens under it on request.
@@ -659,7 +661,8 @@ export function MovementsScreen() {
   // Each group shows its first rows until Show all. A row the reader jumped to, opened or marked
   // stays on screen even past that point, so a jump or a highlight always lands on a visible row.
   const pinnedRowIds = new Set<string>([reveal?.id, detailId].filter((id): id is string => typeof id === "string"));
-  const capping = !showAll;
+  // On paper every row prints: "Show all" cannot be pressed there (D-145 item 3).
+  const capping = !showAll && !printing;
   const capRows = (rows: Movement[], cap: number) =>
     capping
       ? rows.filter((movement, index) => index < cap || pinnedRowIds.has(movement.id) || isMarked(movement))
@@ -679,7 +682,7 @@ export function MovementsScreen() {
     phoneOpenGroups ??
     new Set([...(firstPhoneGroup ? [firstPhoneGroup.id] : []), ...(movingStage ? [movingStage.id] : [])]);
   const groupRows = (id: string, rows: Movement[]) =>
-    isPhone
+    isPhone && !printing
       ? openPhoneGroups.has(id)
         ? phoneFullGroups.has(id)
           ? rows

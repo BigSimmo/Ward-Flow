@@ -116,6 +116,7 @@ export {
 } from "./ward-home-tab-model";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
+import { isSecondRowTap, onRowTap } from "@/components/ward-management/row-tap-guard";
 
 // The arrival identity check loads on first use, so it adds nothing to the ward page's first load.
 /** One column below this width (`.homeTop` in the CSS module repeats it). */
@@ -248,6 +249,9 @@ export function WardHomeTab({
     [bedReleases, unit.id],
   );
   const unitLeaveBeds = useMemo(() => (leaveBeds ?? []).filter((bed) => bed.unitId === unit.id), [leaveBeds, unit.id]);
+
+  // D-332 item 10: the squares' "on leave" note leaves out people absent without leave, as Capacity does.
+  const approvedLeaveBeds = unitLeaveBeds.filter((bed) => !bed.absentWithoutLeave);
 
   function toggleLocalCheck(id: string) {
     setLocalChecks((current) => ({ ...current, [id]: current[id] === null ? now : null }));
@@ -982,7 +986,7 @@ export function WardHomeTab({
                 <button
                   type="button"
                   className={buttonClass({ variant: "sec", size: "sm" })}
-                  onClick={() => runFromSheet(row.action!.run)}
+                  onClick={() => onRowTap(() => runFromSheet(row.action!.run))}
                 >
                   {row.action.label}
                   <SrOnly> {row.title}</SrOnly>
@@ -993,7 +997,7 @@ export function WardHomeTab({
               <button
                 type="button"
                 className={`${buttonClass({ variant: "ghost", size: "sm" })} ${styles.todoSecondary}`}
-                onClick={() => runFromSheet(row.secondaryAction!.run)}
+                onClick={() => onRowTap(() => runFromSheet(row.secondaryAction!.run))}
               >
                 {row.secondaryAction.label}
               </button>
@@ -1018,7 +1022,7 @@ export function WardHomeTab({
       squares={bedRows.map((row) => squareOf(row.bed))}
       heldUp={heldUp.length}
       pulled={bedTally.pulled}
-      onLeave={unitLeaveBeds}
+      onLeave={approvedLeaveBeds}
       after={squaresAfter}
     />
   );
@@ -1031,7 +1035,7 @@ export function WardHomeTab({
     pulled: bedTally.pulled,
     prep: squareTally.prep,
     closed: squareTally.closed,
-    onLeave: unitLeaveBeds,
+    onLeave: approvedLeaveBeds,
   })
     .map((note) => note.text)
     .join(" · ");
@@ -1200,7 +1204,7 @@ export function WardHomeTab({
                               blocked
                                 ? ignoreUnavailableActivation
                                 : () => {
-                                    toggleDecline(movement.id);
+                                    if (!isSecondRowTap()) toggleDecline(movement.id);
                                   }
                             }
                           >

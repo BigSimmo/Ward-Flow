@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterRowTapGuard } from "./helpers/ward-row-tap-clock";
 import type { WardSharedConnection } from "@/components/ward-management/ward-shared-access";
 import type { WardCommandDispatch, WardCommandOutcome } from "@/components/ward-management/ward-shared-client";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
@@ -129,6 +130,8 @@ afterEach(() => {
   vi.unstubAllEnvs();
   route.pathname = "/bedchart/referrals";
 });
+
+beforeEach(() => afterRowTapGuard());
 
 describe("SV-5 seclusion room status (shared mode)", () => {
   beforeEach(() => vi.stubEnv("NEXT_PUBLIC_WARD_SHARED_ENABLED", "true"));
