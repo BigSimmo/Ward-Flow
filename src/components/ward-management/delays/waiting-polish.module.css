@@ -238,8 +238,6 @@ button.strip:disabled {
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 .regTabs {
   display: grid;
@@ -530,8 +528,6 @@ button.strip:disabled {
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 /* Note 8, issue 6 (Josh, 8 Nov 2026): plain boxes on one neutral surface, no heat shading. Each
    box: its count and an "over 8h" tag on one line, its wait bands under them. */
@@ -809,8 +805,6 @@ button.strip:disabled {
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 .pWards.pWards {
   gap: 2px;
@@ -1251,8 +1245,6 @@ button.strip:disabled {
 .keyStripHead {
   color: var(--wf-ink-3);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 .keyStrip b {
   font-family: var(--wf-mono);
@@ -1470,4 +1462,11 @@ button.strip:disabled {
   margin-inline-start: auto;
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
+}
+
+/* No row action on paper (P-157). */
+@media print {
+  .rowAsk {
+    display: none !important;
+  }
 }

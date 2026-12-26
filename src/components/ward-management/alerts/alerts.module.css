@@ -43,8 +43,6 @@
 .eyebrow {
   color: var(--wf-ink-3);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 /* ---------- Hero ---------- */
@@ -191,8 +189,6 @@
   flex: none;
   color: var(--wf-hero-ink-3);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 /* Every watched condition stays in view: the list wraps by item (each item stays on one line). */
@@ -350,8 +346,6 @@ button.check[aria-pressed="true"] {
   background: var(--wf-surface-2);
   color: var(--wf-ink-2);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .group:first-child .groupHead {
@@ -540,7 +534,7 @@ button.check[aria-pressed="true"] {
 }
 
 .umrn {
-  font-family: var(--wf-mono);
+  font-family: var(--wf-mono-code);
   font-weight: 500;
 }
 
@@ -1299,8 +1293,6 @@ button.check[aria-pressed="true"] {
   margin: 0;
   color: var(--wf-ink-3);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .drawerFoot {

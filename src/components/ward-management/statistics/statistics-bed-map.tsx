@@ -93,7 +93,10 @@ export function bedMapCells(
   // D-115: a bed named for an incoming patient is drawn Pulled, not Ready (it has no stay to attach).
   const states = bedStates(unit, admissions, bedReleases, leaveBeds, holds);
   const here = admissions.filter((admission) => admission.unitId === unit.id && admission.state !== "departed");
-  const leaveIds = new Set(leaveBeds.filter((bed) => bed.unitId === unit.id).map((bed) => bed.admissionId));
+  // As `states.onLeave` counts it: somebody absent without leave stays in the Occupied cells (D-332 item 10).
+  const leaveIds = new Set(
+    leaveBeds.filter((bed) => bed.unitId === unit.id && !bed.absentWithoutLeave).map((bed) => bed.admissionId),
+  );
   const byLongestStay = (a: Admission, b: Admission) => (daysInBed(b, now) ?? -1) - (daysInBed(a, now) ?? -1);
   const occupants = here.filter((admission) => admission.state === "occupied");
   const onLeave = occupants.filter((admission) => leaveIds.has(admission.id)).sort(byLongestStay);

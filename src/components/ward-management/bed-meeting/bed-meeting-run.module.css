@@ -22,8 +22,6 @@
   margin: 0 0 6px;
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 .table {

@@ -1,8 +1,13 @@
 // PT1 round 3: the facts behind Discharge readiness and Last 24 hours. Split from
 // patient-now-ward.ts so they load with the lazily loaded ward cards, not with the page.
 import type { Admission } from "@/components/ward-management/ward-admissions";
-import { ABSENCE_STEP_LABELS, type LeaveBed, type Movement } from "@/components/ward-management/ward-model";
-import { perthDayLabel, type Instant } from "@/components/ward-management/ward-clock";
+import {
+  ABSENCE_STEP_LABELS,
+  returnTimeChanges,
+  type LeaveBed,
+  type Movement,
+} from "@/components/ward-management/ward-model";
+import { formatDatedMoment, perthDayLabel, type Instant } from "@/components/ward-management/ward-clock";
 import { observationSummary } from "@/components/ward-management/ward-observation";
 import { recordExtrasFor } from "./patient-record-extras";
 import type { Patient } from "@/components/ward-management/ward-patients";
@@ -104,14 +109,31 @@ export function recentStayEvents({
       );
     add("discharge-confirmed", admission.dischargeConfirmedAt, "Discharge date confirmed");
   }
-  if (leaveBed && (!admission || leaveBed.admissionId === admission.id)) {
-    add("leave", leaveBed.confirmedAt, leaveBed.kind === "medical_trip" ? "Left for a medical trip" : "Left on leave");
-    if (leaveBed.absentWithoutLeave) {
-      add("absent", leaveBed.absentWithoutLeave.since, "Marked absent");
-      leaveBed.absentWithoutLeave.steps.forEach((entry) =>
-        add(`step-${entry.step}`, entry.at, `${ABSENCE_STEP_LABELS[entry.step]}, recorded`),
+  const addLeave = (leave: Omit<LeaveBed, "unitId" | "admissionId">, prefix = "") => {
+    add(
+      `${prefix}leave`,
+      leave.confirmedAt,
+      leave.kind === "medical_trip" ? "Left for a medical trip" : "Left on leave",
+    );
+    returnTimeChanges(leave).forEach((change, index) =>
+      add(
+        `${prefix}return-time-${index}`,
+        change.at,
+        `Return time changed from ${formatDatedMoment(change.from, dayZero)} to ${formatDatedMoment(change.to, dayZero)}`,
+      ),
+    );
+    if (leave.absentWithoutLeave) {
+      add(`${prefix}absent`, leave.absentWithoutLeave.since, "Marked absent");
+      leave.absentWithoutLeave.steps.forEach((entry) =>
+        add(`${prefix}step-${entry.step}`, entry.at, `${ABSENCE_STEP_LABELS[entry.step]}, recorded`),
       );
     }
+  };
+  if (leaveBed && (!admission || leaveBed.admissionId === admission.id)) addLeave(leaveBed);
+  // P-296: a leave that has ended stays on the stay, so its steps and the return stay readable.
+  for (const leave of admission?.endedLeaves ?? []) {
+    addLeave(leave, `${leave.id}-`);
+    add(`${leave.id}-back`, leave.endedAt, "Back on the ward");
   }
   if (movement) {
     movement.statusChanges.forEach((change, index) =>

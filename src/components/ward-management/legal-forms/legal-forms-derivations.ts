@@ -10,14 +10,16 @@ import {
 } from "@/components/ward-management/ward-clock";
 import { elapsedLabel, isOpen } from "@/components/ward-management/ward-derivations";
 import { legalFormName } from "@/components/ward-management/ward-legal-forms";
-import type { LegalForm, Movement } from "@/components/ward-management/ward-model";
+import type { Movement } from "@/components/ward-management/ward-model";
 import type { WardRecordTone } from "@/components/ward-management/ward-record-row";
 import {
   currentLegalDueAt,
   currentLegalPosition,
   formProgressionPhrase,
+  legalEndMissing,
   legalFormEnd,
   NEXT_FORM_TO_RECORD,
+  NO_END_TIME_RECORDED,
   ORDER_ENDING_FORM_CODE,
 } from "./legal-form-progression";
 export { currentLegalDueAt } from "./legal-form-progression";
@@ -47,12 +49,6 @@ import { requestMadeAt } from "@/components/ward-management/ward-ed-arrival-time
  * only this comment, which used to describe an absence as structural when it is now simply
  * whatever a clinician has, or has not yet, typed.
  *
- * `legalFormHasClockConcept` below still answers a narrower, still-true question — whether a
- * form's `kind` is one this fixture's data has historically populated a `dueAt` for (transport and
- * transfer orders) — and is read only by `legalFormRowClassification`'s own "unrecorded gap"
- * warning chip, never by the group split. It is not, and was never meant to be read as, a claim
- * about which forms MAY carry a typed expiry: any of them may.
- *
  * ⚠️ **NEVER INVENT A NUMBER.** Nothing here computes a `dueAt` for a form that lacks one —
  * every function below either reads a real `dueAt` off the model or states its absence in words.
  */
@@ -76,31 +72,6 @@ export function legalOrdersEndedToday(movements: Movement[], now: Instant): numb
     const at = movement.formedAt ?? form.earlierForms?.at(-1)?.at;
     return at !== undefined && dayOf(at) === dayOf(now);
   }).length;
-}
-
-/**
- * Whether this form's KIND is one this fixture's data has historically populated a real `dueAt`
- * for — transport and transfer orders, seeded with illustrative deadlines from the start. `kind`
- * is `"examination" | "detention" | "transport" | "transfer" | undefined` (`ward-model.ts`).
- *
- * 🔴 **CORRECTED 2026-09-17, T2 — NOT A CLAIM ABOUT WHICH FORMS MAY CARRY ONE.** Until this date
- * only `"transport"`/`"transfer"` forms could acquire a `dueAt` at all, so this function doubled
- * as that gate. Owner answer 1, 2026-09-17: any form may now carry a clinician-typed expiry, so
- * this is read only by `legalFormRowClassification`'s "unrecorded gap" warning chip — a screen
- * nicety distinguishing a 4A/4C that usually HAS a recorded expiry in the data and happens not to,
- * from every other row — never by `legalFormGroupOf`, which grouped by the RECORD before this date
- * and still does.
- *
- * ⚠️ **LEFT AS-IS BY THE T2r FIX ROUND (2026-09-17, finding 12) — PENDING A FOLLOW-UP, NOT
- * SETTLED.** Now that any form may carry a typed expiry, this "unrecorded gap" chip's own premise
- * (a 4A/4C is the kind that USUALLY has one recorded) may no longer be the right thing to single
- * out — a 1A or 3D with no typed expiry could deserve the same visible chip. That is a design
- * question under owner answer 1, not a defect in this function, and it is recorded here rather
- * than decided unilaterally: whoever picks this up next should ask whether the gap chip belongs
- * on every code an expiry could exist for, or stays scoped to the two the fixture happens to seed.
- */
-export function legalFormHasClockConcept(legalForm: LegalForm): boolean {
-  return legalForm.kind === "transport" || legalForm.kind === "transfer";
 }
 
 /**
@@ -324,23 +295,12 @@ export function legalFormRowClassification(
       reasonLevel: "warning",
     };
   }
-  if (currentLegalPosition(movement).typedEndAt === undefined && legalFormHasClockConcept(legalForm)) {
-    /*
-     * 🔴 THE CHIP SAYS WHAT THE RECORD HOLDS AND NOTHING ABOUT THE TYPE — Ward Lead's ruling,
-     * 2026-09-12, correcting wording he had approved.
-     *
-     * It used to end with "for this form type". ⚠️ **This branch fires only for a 4A or 4C — the
-     * two kinds that DO normally carry a deadline — so that phrasing asserted the opposite of the
-     * truth about exactly the rows it appeared on.** The whole point of this row is that the type
-     * has a clock and this RECORD does not.
-     *
-     * The distinction survives without the claim: the warning tone and the chip together make this
-     * visibly a different row from a structurally clockless one, which is what "visibly a different
-     * kind of row" asked for. The appearance carries it; the prose does not have to.
-     */
+  // P-251 (Josh, 26 Dec 2026): any current form with no end time typed, whatever its type, says only
+  // what the record holds and never what a form type usually has.
+  if (legalEndMissing(movement)) {
     return {
       tone: "warning",
-      chip: { level: "stalled", text: "No end time recorded" },
+      chip: { level: "stalled", text: NO_END_TIME_RECORDED },
       reasonLevel: "warning",
     };
   }

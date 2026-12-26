@@ -58,8 +58,6 @@
   color: var(--ward-warning);
   font-size: var(--text-3xs);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .pageHeader {

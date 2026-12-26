@@ -159,8 +159,6 @@
   font-family: var(--mono);
   font-size: var(--t-0);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 /* ─── Base Third-Edition Panel Primitives ─── */
@@ -410,8 +408,6 @@
   font-style: normal;
   font-size: var(--t-0);
   font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1002,8 +998,6 @@
   font-family: var(--body);
   font-size: var(--t-0);
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--muted);
   border-bottom: 1px solid var(--line);
   background: var(--surface-2);
@@ -1616,8 +1610,6 @@
   font-family: var(--body);
   font-size: var(--t-0);
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--muted);
   background: var(--surface-2);
 }
@@ -1809,8 +1801,6 @@
   margin: 8px 12px 2px;
   font-size: var(--t-0);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--muted);
 }
 
@@ -1946,8 +1936,6 @@
 .outstandingLabel {
   margin-inline-end: 0.35rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
   font-size: var(--t-0, 12px);
 }
 
@@ -2650,8 +2638,6 @@
   font-family: var(--body);
   font-size: var(--t-0);
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--muted);
   border-bottom: 1px solid var(--line-strong);
   white-space: nowrap;
@@ -2682,8 +2668,6 @@
   font-family: var(--body);
   font-weight: 700;
   font-size: var(--t-0);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--ink);
   white-space: nowrap;
 }
@@ -2921,8 +2905,6 @@
 .pxBlock h3 {
   font-size: var(--t-0);
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--muted);
   margin-bottom: 8px;
 }
@@ -4054,8 +4036,6 @@
   .expandedHeading {
     margin: 0 0 var(--wf-s-2);
     font: 600 var(--wf-fs-12) / 1.3 var(--wf-font);
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
     color: var(--wf-ink-3);
   }
 
@@ -4519,6 +4499,12 @@
     -webkit-line-clamp: 2;
   }
 
+  /* P-251: the amber end time line is extra, so the referral words after it keep their two lines. */
+  .phoneBoardRow[data-no-end] [class*="rowMeta"] {
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+  }
+
   .phoneBoardRow [class*="rowValue"] {
     display: inline-flex;
     align-items: center;
@@ -4562,7 +4548,7 @@
 
   .phoneSheetUmrn,
   .phoneSheetMono {
-    font-family: var(--wf-mono);
+    font-family: var(--wf-mono-code);
   }
 
   .phoneSheetFacts {
@@ -4626,8 +4612,6 @@
   .phoneSheetHeading {
     margin: 0 0 var(--wf-s-2);
     font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
     color: var(--wf-ink-2);
   }
 
@@ -5274,7 +5258,7 @@
 
 [data-placement="right"] .phoneSheetUmrn,
 [data-placement="right"] .phoneSheetMono {
-  font-family: var(--wf-mono);
+  font-family: var(--wf-mono-code);
 }
 
 [data-placement="right"] .phoneSheetFacts {
@@ -5340,8 +5324,6 @@
 [data-placement="right"] .phoneSheetHeading {
   margin: 0 0 var(--wf-s-2);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--wf-ink-2);
 }
 
@@ -5568,7 +5550,7 @@
 
 /* Audit CS3-09: the UMRN after the name on a phone ED row, quieter than the name it follows. */
 .phoneUmrn {
-  font: 500 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-mono);
+  font: 500 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-mono-code);
   color: var(--wf-ink-3);
   white-space: nowrap;
 }

@@ -108,7 +108,7 @@
 
 .umrnLink {
   color: var(--wf-ink-2);
-  font-family: var(--wf-mono);
+  font-family: var(--wf-mono-code);
   text-decoration: underline;
   text-decoration-color: var(--wf-line-3);
   text-underline-offset: 2px;
@@ -535,8 +535,6 @@ html .table td.away {
   border-top: 1px solid var(--wf-line);
   color: var(--wf-ink-3);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .mini3 {

@@ -19,6 +19,7 @@ import {
 import type { DischargeCriteriaRecord } from "@/components/ward-management/ward-discharge-criteria";
 import type {
   Cohort,
+  EndedLeave,
   HomeRegion,
   LegalStatus,
   Movement,
@@ -818,6 +819,12 @@ export type Admission = {
     readonly by: WardFlowRole;
   }>;
   /**
+   * P-296: each leave or absence on this stay that has ended, oldest first (`END_LEAVE_BED`). The
+   * open one stays in `leaveBeds`. History only, never a count. Times, roles and fixed choices, no
+   * typed text. Sent only to a desk that holds this stay's ward. Absent until the first return.
+   */
+  endedLeaves?: EndedLeave[];
+  /**
    * Item 4 (Josh, 11 Nov 2026): when the Chief Psychiatrist was notified that this person, under 18,
    * is on an adult ward (`RECORD_CHIEF_PSYCHIATRIST_NOTIFIED`). `notifiedAt` is the time a person
    * typed, never pre-filled (D-93). Records what a person says happened; nothing here decides
@@ -940,6 +947,7 @@ const ADMISSION_FIELD_PRESENCE: Record<keyof Admission, true> = {
   stayBlockRecords: true,
   weekendDischargeReviews: true,
   stayEscalations: true,
+  endedLeaves: true,
   chiefPsychiatristNotice: true,
   leavingDestination: true,
   leftAt: true,

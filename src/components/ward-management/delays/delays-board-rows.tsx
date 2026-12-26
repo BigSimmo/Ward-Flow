@@ -17,7 +17,12 @@ import {
   splitDuration,
 } from "@/components/ward-management/ward-clock";
 import { useDueSoonThresholds, useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
-import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
+import {
+  currentLegalDueAt,
+  legalEndMissing,
+  NO_END_TIME_RECORDED,
+} from "@/components/ward-management/legal-forms/legal-form-progression";
+import { NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
 import { type Movement, type Unit } from "@/components/ward-management/ward-model";
 import { legalStatusFull, legalStatusShort } from "@/components/ward-management/ward-legal-forms";
 import { movementOriginLabel, originName } from "@/components/ward-management/ward-movement-origin";
@@ -71,6 +76,13 @@ export function legalCell(
   const typed = row.movement.legalForm === undefined ? undefined : currentLegalDueAt(row.movement);
   // V1-48: a plain Voluntary (no form on file) reads as quiet grey text; only forms keep the outlined chip.
   const plain = row.movement.legalForm === undefined && classifyLegalStatus(row.movement.legalStatus) === "voluntary";
+  if (legalEndMissing(row.movement))
+    return (
+      <span className={redesign.legalTyped}>
+        {legalTip(`${full}, ${NO_END_TIME_RECORDED.toLowerCase()}`, <>{short}</>)}
+        <NoEndTimeRecorded />
+      </span>
+    );
   if (typed === undefined) return legalTip(full, <>{short}</>, plain);
   const ends = `${isClockBreached(typed, now) ? "Ended" : "Ends"} ${typedClock(typed, now, dayZero)}`;
   const standing = typedTimeStanding(row.movement, now, thresholds);
@@ -163,6 +175,16 @@ export function phonePrefix(
       </span>
     );
   }
+  // P-251: no end time typed says so in amber, on the same line of its own.
+  if (form !== undefined && legalEndMissing(row.movement))
+    return (
+      <span className={redesign.phLegalLine}>
+        <b
+          className={styles.phPre}
+        >{`Form ${form.code}${row.movement.escalation === undefined ? "" : " · Escalated"} ·`}</b>{" "}
+        <NoEndTimeRecorded />
+      </span>
+    );
   // A person on an order always shows their form, before the UMRN, even with no typed time.
   const onOrderForm = form !== undefined && isNotVoluntary(row.movement.legalStatus) ? form : undefined;
   if (row.movement.escalation !== undefined)

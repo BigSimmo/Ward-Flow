@@ -2,12 +2,14 @@
 
 import { Button, DataRow, PhoneListRow, StatusGlyph, cx, tableClasses } from "@/components/wf";
 import type { Instant } from "@/components/ward-management/ward-clock";
+import { usePrintClock } from "@/components/ward-management/use-print-clock";
 import { useDueSoonThresholds, useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { legalFormName } from "@/components/ward-management/ward-legal-forms";
 import type { Movement } from "@/components/ward-management/ward-model";
 
 import { currentLegalDueAt, legalDeadlineText, legalFormRowClassification } from "./legal-forms-derivations";
-import { formProgression, formProgressionShort } from "./legal-form-progression";
+import { formProgression, formProgressionShort, legalEndMissing } from "./legal-form-progression";
+import { NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
 import { nextStep, type NextStepAction } from "./legal-forms-next-step";
 import {
   STANDING_TONE,
@@ -50,6 +52,7 @@ const STEP_LABEL: Record<Exclude<NextStepAction, "none" | "next-form">, string> 
   received: "Mark received",
   examination: "Record examination",
   extend: "Extend or next form",
+  "end-time": "Add the end time",
 };
 const CHECK_COLUMNS = "minmax(0,1.4fr) 56px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)";
 
@@ -65,6 +68,8 @@ type FormRowProps = {
   dimmed: boolean;
   onSelect: (movement: Movement) => void;
   onAddTime: (movement: Movement) => void;
+  /** Opens the end time sheet; undefined when this desk may not record one, so the row opens the panel. */
+  onAddEndTime?: (movement: Movement) => void;
 };
 
 /**
@@ -84,9 +89,11 @@ export function FormRow({
   dimmed,
   onSelect,
   onAddTime,
+  onAddEndTime,
 }: FormRowProps) {
   const thresholds = useDueSoonThresholds();
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
+  const { face } = usePrintClock();
   const legalForm = movement.legalForm;
   if (!legalForm) {
     throw new Error(`FormRow rendered for movement ${movement.id}, which carries no legal form`);
@@ -105,6 +112,12 @@ export function FormRow({
   const hasDue = dueAt !== undefined;
   // H13: a typed extension is named in words on the row; the panel says how many and warns.
   const extended = extensionsOfCurrentForm(movement) > 0;
+  const openStep =
+    step.action === "written" && canAddTime
+      ? onAddTime
+      : step.action === "end-time" && onAddEndTime
+        ? onAddEndTime
+        : onSelect;
   // A form ending within the "soon" setting (3 hours unless changed), or already passed, gets a button.
   const endsSoon = !progression && hasDue && ["danger", "warning"].includes(STANDING_TONE[standing]);
   const stepLabel = step.action === "none" ? "" : step.action === "next-form" ? step.title : STEP_LABEL[step.action];
@@ -112,7 +125,7 @@ export function FormRow({
     // The name starts with the words shown, so speech and voice control match (axe label-content-name-mismatch).
     "aria-label": `${stepLabel} for ${name}`,
     title: step.detail,
-    onClick: () => (step.action === "written" && canAddTime ? onAddTime(movement) : onSelect(movement)),
+    onClick: () => openStep(movement),
   };
 
   return (
@@ -159,12 +172,14 @@ export function FormRow({
             <span className={styles.leftLine} data-wrap="true">
               <span className={cx(styles.sub, styles.subWrap)}>{formProgressionShort(progression)}</span>
             </span>
+            {/* P-251: the form is still current until the next one is recorded. */}
+            {hasDue ? null : <NoEndTimeRecorded />}
           </>
         ) : hasDue ? (
           <>
             <span className={styles.leftLine}>
               <StatusGlyph tone={STANDING_TONE[standing]} size={9} />
-              <strong className={styles.leftValue}>{typedClock(dueAt!, now, dayZero)}</strong>
+              <strong className={styles.leftValue}>{typedClock(dueAt!, now, dayZero, face)}</strong>
               <span className={styles.sub}>{standingWord(standing, thresholds)}</span>
             </span>
             {/* U25 (30 Nov 2026): the column is headed Ends, so a row says only what differs. */}
@@ -177,12 +192,8 @@ export function FormRow({
           </>
         ) : (
           <>
-            <span className={styles.leftLine}>
-              <span className={styles.sub}>
-                {/* U25: one phrase for no end time, as the group and the hero figure say. */}
-                No end time recorded
-              </span>
-            </span>
+            {/* U25: one phrase for no end time, as the group and the hero figure say. */}
+            <NoEndTimeRecorded />
             <span className={cx(styles.sub, styles.mono)}>
               {inEdWaitText(movement, now, (minutes) => `In ED ${durText(minutes)}`)}
             </span>
@@ -224,6 +235,7 @@ export function FormRow({
 export function PhoneFormRow({ movement, now, name, umrn, edName, wardName, dimmed, onSelect }: FormRowProps) {
   const thresholds = useDueSoonThresholds();
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
+  const { face } = usePrintClock();
   const legalForm = movement.legalForm!;
   const standing = clockStanding(movement, now, thresholds);
   // FS1: the row names its one next step, the same one the sheet leads with.
@@ -258,7 +270,7 @@ export function PhoneFormRow({ movement, now, name, umrn, edName, wardName, dimm
         hasDue ? (
           <span className={styles.leftLine}>
             <StatusGlyph tone={STANDING_TONE[standing]} size={9} />
-            {typedClock(dueAt!, now, dayZero)}
+            {typedClock(dueAt!, now, dayZero, face)}
             {standing === "passed" ? (
               <>
                 {" "}
@@ -283,7 +295,7 @@ export function PhoneFormRow({ movement, now, name, umrn, edName, wardName, dimm
       // screen's edge still matches its name), then the record number and full form for a screen reader.
       time={
         <>
-          {typed.word}
+          {legalEndMissing(movement) ? <NoEndTimeRecorded /> : typed.word}
           <span className="sr-only">{`. ${umrn}, ${legalFormName(legalForm)}, ${legalDeadlineText(movement, now, dayZero)}${standingSuffix(typed)}`}</span>
         </>
       }
@@ -313,6 +325,7 @@ export function ChecklistView({
   onSelect: (movement: Movement) => void;
 }) {
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
+  const { face } = usePrintClock();
   const gaps: RecordGap[] = ["written", "received", "examination"];
   return (
     <div className={styles.table} role="region" aria-label="Checklist">
@@ -365,7 +378,7 @@ export function ChecklistView({
                   <span key={gap} className={styles.leftLine} data-label={GAP_LABEL[gap]}>
                     <StatusGlyph tone={fact.at !== undefined ? "success" : "neutral"} size={9} />
                     <span className={cx(styles.sub, fact.at !== undefined && styles.mono)}>
-                      {fact.at !== undefined ? typedClock(fact.at, now, dayZero) : "To record"}
+                      {fact.at !== undefined ? typedClock(fact.at, now, dayZero, face) : "To record"}
                     </span>
                   </span>
                 );

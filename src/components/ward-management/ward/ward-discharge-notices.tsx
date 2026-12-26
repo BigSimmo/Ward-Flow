@@ -5,6 +5,7 @@ import { Badge, Button, Card, CardBody, CardFoot, CardHead } from "@/components/
 import { wardCommandFailure } from "@/components/ward-management/ward/use-ward-command-completion";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import type { BedRelease } from "@/components/ward-management/ward-model";
+import { isSecondRowTap, onRowTap } from "@/components/ward-management/row-tap-guard";
 import {
   SUPPORT_SERVICE_TYPES,
   type SupportServiceType,
@@ -135,7 +136,8 @@ export function WardDischargeNoticesCard({
                       aria-pressed={isSent}
                       aria-describedby={`${baseId}-ward-discharge-notice-${service}`}
                       onClick={() => {
-                        if (!isSent && !isPending) onSendService?.(service);
+                        // MR-01: this card appears on Sign off, so that double tap must not send a notice.
+                        if (!isSent && !isPending && !isSecondRowTap()) onSendService?.(service);
                       }}
                     >
                       {isSent ? "Notice sent" : isPending ? "Sending notice" : "Send notice"}
@@ -157,7 +159,7 @@ export function WardDischargeNoticesCard({
         ) : null}
       </CardBody>
       <CardFoot>
-        <Button variant="ghost" size="sm" onClick={onClose}>
+        <Button variant="ghost" size="sm" onClick={() => onRowTap(onClose)}>
           Close
         </Button>
       </CardFoot>

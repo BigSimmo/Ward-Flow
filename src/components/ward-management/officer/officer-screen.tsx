@@ -131,6 +131,7 @@ import { hasOpenSheet } from "@/components/wf/sheet-focus";
 import { useWardShellPublic } from "@/components/ward-management/shell/ward-shell-public-context";
 import { replaceSearchParams, useLocationSearch } from "@/components/ward-management/ward-url-state";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
+import { usePrinting } from "@/components/ward-management/use-printing";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 export {
   acceptedBlockedReason,
@@ -175,6 +176,7 @@ export function OfficerScreen() {
   // Release gate (layout shift 0.144 on a phone, 31 Oct 2026): the kit's hook reads the server's
   // phone guess on first paint, so the phone hero is drawn at once instead of after the code runs.
   const isPhone = useIsPhone();
+  const printing = usePrinting();
   const officerPatientName = useCallback(
     (movement: Movement) => {
       const info = resolveSubjectPatient(movement, { patients, referrals, movements });
@@ -371,6 +373,7 @@ export function OfficerScreen() {
   const listedJobs =
     !officerDesk ||
     showAllJobs ||
+    printing ||
     anyHighlight ||
     (selectedJob !== undefined && tableJobs.indexOf(selectedJob) >= OFFICER_JOB_ROWS)
       ? tableJobs

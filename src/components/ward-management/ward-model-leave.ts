@@ -87,6 +87,55 @@ export type LeaveBed = {
 };
 
 /**
+ * P-296: a leave or absence that has ended, kept on the stay it belonged to (`Admission.endedLeaves`)
+ * so its history can still be read. The leave as it was recorded plus `endedAt`, when the return was
+ * recorded. History only: it holds no bed, is never counted and never reported (R2-40-03 is held).
+ */
+export type EndedLeave = Pick<
+  LeaveBed,
+  | "id"
+  | "expectedReturn"
+  | "confirmedAt"
+  | "confirmedBy"
+  | "kind"
+  | "psychiatristAuthorised"
+  | "carerTold"
+  | "earlierReturns"
+  | "span"
+  | "absentWithoutLeave"
+> & { endedAt: Instant };
+
+/** Built field by field, never spread, so the stored copy holds only the fields `EndedLeave` names. */
+export function endedLeaveOf(leave: LeaveBed, endedAt: Instant): EndedLeave {
+  return {
+    id: leave.id,
+    expectedReturn: leave.expectedReturn,
+    confirmedAt: leave.confirmedAt,
+    confirmedBy: leave.confirmedBy,
+    ...(leave.kind === undefined ? {} : { kind: leave.kind }),
+    ...(leave.psychiatristAuthorised === undefined ? {} : { psychiatristAuthorised: leave.psychiatristAuthorised }),
+    ...(leave.carerTold === undefined ? {} : { carerTold: leave.carerTold }),
+    ...(leave.earlierReturns === undefined ? {} : { earlierReturns: leave.earlierReturns }),
+    ...(leave.span === undefined ? {} : { span: leave.span }),
+    ...(leave.absentWithoutLeave === undefined ? {} : { absentWithoutLeave: leave.absentWithoutLeave }),
+    endedAt,
+  };
+}
+
+/** R2-37-4: each "Change return time" on a leave, oldest first, with the time it replaced and the new one. */
+export function returnTimeChanges(
+  leave: Pick<LeaveBed, "earlierReturns" | "expectedReturn">,
+): { at: Instant; by: string; from: Instant; to: Instant }[] {
+  const earlier = leave.earlierReturns ?? [];
+  return earlier.map((change, index) => ({
+    at: change.at,
+    by: change.by,
+    from: change.expectedReturn,
+    to: earlier[index + 1]?.expectedReturn ?? leave.expectedReturn,
+  }));
+}
+
+/**
  * D-38: where the person whose bed is held is, in the words every list uses. An absence without
  * leave is never shown as approved leave. The Patients census and the statistics rosters read this.
  */

@@ -298,8 +298,6 @@
   font-family: var(--body);
   font-size: var(--t-0);
   font-weight: 600;
-  letter-spacing: var(--label-track, 0.08em);
-  text-transform: uppercase;
 }
 
 [data-ward-design="third-edition"] .table tbody th {

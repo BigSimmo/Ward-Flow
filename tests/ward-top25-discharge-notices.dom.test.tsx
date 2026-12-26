@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterRowTapGuard } from "./helpers/ward-row-tap-clock";
 
 vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }: { children: ReactNode; href: string }) => (
@@ -37,6 +38,8 @@ function confirmFirstRelease() {
   fireEvent.click(confirm);
 }
 
+beforeEach(() => afterRowTapGuard());
+
 describe("discharge support notices", () => {
   it("sends a notice through the recorded event and shows Sent only once it is recorded", () => {
     confirmFirstRelease();
@@ -45,6 +48,7 @@ describe("discharge support notices", () => {
     expect(within(card).queryByText(/not wired/iu)).toBeNull();
     expect(within(card).queryByText("Sent")).toBeNull();
     const [pharmacy] = within(card).getAllByRole("button", { name: "Send notice" });
+    afterRowTapGuard();
     fireEvent.click(pharmacy!);
     expect(within(card).getAllByText("Sent")).toHaveLength(1);
     expect(within(card).getByRole("button", { name: "Notice sent" })).toHaveAttribute("aria-disabled", "true");

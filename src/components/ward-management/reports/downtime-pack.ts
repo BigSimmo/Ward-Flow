@@ -38,8 +38,8 @@ export type DowntimeWard = {
   pendingPreparation: number;
   /**
    * D-115 (audit 6): each person this ward holds a bed for who is absent without leave, named by the
-   * pack's own `identify`, oldest absence first. Their bed stays in `counts.onLeave` (D-38 keeps the
-   * held bed); this line is what stops a printed pack reading them as approved leave.
+   * pack's own `identify`, oldest absence first. Their bed stays held in `counts.occupied`
+   * (D-38) and is never in `counts.onLeave` (D-332 item 10); this line is where the pack says who.
    */
   absentWithoutLeave?: { admissionId: string; person: string; since: Instant }[];
   /**

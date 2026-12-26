@@ -45,7 +45,6 @@ import { codeName, SpelledCodes } from "@/components/ward-management/ward-abbrev
 import { BED_STATE_DETAILS, BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import {
   calendarDateOf,
-  formatInstantWithDay,
   formatSheetMoment,
   perthCalendarDay,
   splitDuration,
@@ -80,6 +79,8 @@ import topTitle from "../shell/page-top-title.module.css";
 import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import styles from "./reports.module.css";
 import tabsStyles from "./downtime-pack-tabs.module.css";
+import { usePrinting } from "@/components/ward-management/use-printing";
+import { usePrintClock } from "@/components/ward-management/use-print-clock";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 
 primeBedListRows(wardBedListRows);
@@ -287,6 +288,8 @@ export function DowntimePackScreen() {
   }, [pack, recordPrint]);
 
   const [section, setSection] = useState<Section>("beds");
+  const printing = usePrinting();
+  const { clock, clockWithDay } = usePrintClock();
   // Batch 4 item 25 (D-142): the coordinator's Record an outage form, opened from its chip.
   const [recordingOutage, setRecordingOutage] = useState(false);
   const [sheet, setSheet] = useState<SheetRow | null>(null);
@@ -305,7 +308,7 @@ export function DowntimePackScreen() {
     const year = (value: Instant) => perthCalendarDay(calendarDateOf(value, dayZero)).year;
     // The provenance names the pack's year and zone. A row from another year must say its own year.
     return year(instant) === year(pack?.generatedAt ?? now)
-      ? reportMoment(instant, dayZero)
+      ? reportMoment(instant, dayZero, clock)
       : formatSheetMoment(instant, dayZero, { includeYearAndZone: true, zone });
   };
 
@@ -351,8 +354,8 @@ export function DowntimePackScreen() {
   const ageMinutes = syncedAt === null ? Infinity : Math.max(0, now - syncedAt);
   const stale = ageMinutes >= STALE_AFTER_MINUTES;
   const frozenAt = pack.offline
-    ? `${OFFLINE_LABEL} · last updated ${syncedAt === null ? NOT_RECORDED.toLowerCase() : formatInstantWithDay(syncedAt, now)}`
-    : formatInstantWithDay(pack.generatedAt, now);
+    ? `${OFFLINE_LABEL} · last updated ${syncedAt === null ? NOT_RECORDED.toLowerCase() : clockWithDay(syncedAt, now)}`
+    : clockWithDay(pack.generatedAt, now);
   const groups = serviceGroups(pack.wards);
 
   const totals = packTotals(pack);
@@ -410,7 +413,7 @@ export function DowntimePackScreen() {
   // The ED queue counts people still in the department; All EDs counts every open journey.
   const edPopulation = leftEdNote(pack.leftEd);
   // The shell retakes the pack every hour and at each shift change (downtime-pack-schedule.ts).
-  const nextPackAt = formatInstantWithDay(nextDowntimePackAt(pack.generatedAt), now);
+  const nextPackAt = clockWithDay(nextDowntimePackAt(pack.generatedAt), now);
   const takenLine = (
     <span data-testid="ward-downtime-generated">
       {pack.offline
@@ -429,7 +432,7 @@ export function DowntimePackScreen() {
   // Page-top redesign (Josh, 9 Nov 2026): the frozen time is the title, then the pack's totals, the
   // print as the act row and New snapshot as the one chip. The tables follow as folder tabs.
   const frozenTitle = pack.offline
-    ? `Offline · last updated ${syncedAt === null ? "not recorded" : formatInstantWithDay(syncedAt, now)}`
+    ? `Offline · last updated ${syncedAt === null ? "not recorded" : clockWithDay(syncedAt, now)}`
     : `Frozen at ${frozenAt}`;
   const day = reportDay(pack.generatedAt, dayZero);
   const twins = before && !taking && twinFor === pack;
@@ -521,7 +524,7 @@ export function DowntimePackScreen() {
             sub={
               lastPrinted === null ? undefined : (
                 <span data-testid="ward-downtime-last-printed">
-                  Last printed <b>{formatInstantWithDay(lastPrinted, now)}</b>
+                  Last printed <b>{clockWithDay(lastPrinted, now)}</b>
                 </span>
               )
             }
@@ -581,6 +584,66 @@ export function DowntimePackScreen() {
     group.wards.flatMap((ward) =>
       ward.bedList && ward.bedList.length > 0 ? [{ unitId: ward.unitId, name: ward.name, rows: ward.bedList }] : [],
     ),
+  );
+  // P-238: the screen lists every ward in one table. Paper takes one table a ward, its name in the head,
+  // because the browser repeats a table's head on each page the ward runs onto.
+  const bedTable = (wards: typeof bedRows, headName?: string) => (
+    <table
+      key={wards[0]?.unitId}
+      className={`${tableClasses.table} ${styles.table} ${styles.packTable} ${styles.pinBed}`}
+      data-testid="ward-downtime-bed-list"
+    >
+      {/* D-339 item 7: who is in each of the desk's own beds, as the ward's printed bed list. */}
+      <caption className={styles.srOnly}>Bed by bed at {at(pack.generatedAt)}, synthetic</caption>
+      <thead>
+        {headName ? (
+          <tr data-downtime-ward-head="">
+            <th scope="colgroup" colSpan={7}>
+              {headName} bed by bed
+            </th>
+          </tr>
+        ) : null}
+        <tr>
+          <th scope="col">Bed</th>
+          <th scope="col">Patient</th>
+          <th scope="col">State</th>
+          <th scope="col">Legal status</th>
+          <th scope="col">Form end</th>
+          <th scope="col">Observations</th>
+          <th scope="col">Expected out</th>
+        </tr>
+      </thead>
+      <tbody>
+        {wards.map((ward) => (
+          <Fragment key={ward.unitId}>
+            {headName ? null : (
+              <tr className={cx(styles.subtotal, tabsStyles.groupHead)}>
+                <th scope="rowgroup" colSpan={7}>
+                  {ward.name} bed by bed
+                </th>
+              </tr>
+            )}
+            {ward.rows.map((row) => (
+              <tr key={row.bedNumber} data-testid={`ward-downtime-bed-${ward.unitId}-${row.bedNumber}`}>
+                <th scope="row">{row.bed}</th>
+                <td>
+                  <span className={styles.cellMain}>{row.person}</span>
+                  {row.umrn ? <span className={styles.cellSub}>{row.umrn}</span> : null}
+                </td>
+                <td>
+                  <span className={styles.cellMain}>{row.state}</span>
+                  {row.note ? <span className={styles.cellSub}>{row.note}</span> : null}
+                </td>
+                <td>{row.legalStatus}</td>
+                <td className={styles.time}>{row.formEnd}</td>
+                <td>{row.observation}</td>
+                <td className={styles.time}>{row.expectedOut}</td>
+              </tr>
+            ))}
+          </Fragment>
+        ))}
+      </tbody>
+    </table>
   );
   // The four tables, shared by desktop and by the phone's printout: paper from any device carries
   // every table in full, never only the section a phone had open (remaining-pages audit 13 Oct 2026).
@@ -702,7 +765,7 @@ export function DowntimePackScreen() {
                             isBedCountStale(ward.countedAt, pack.generatedAt) && tabsStyles.countedLate,
                           )}
                         >
-                          {formatInstantWithDay(ward.countedAt, pack.generatedAt)}
+                          {clockWithDay(ward.countedAt, pack.generatedAt)}
                         </td>
                       </tr>
                     ))}
@@ -741,52 +804,7 @@ export function DowntimePackScreen() {
           ) : null}
           {bedRows.length > 0 ? (
             <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Bed by bed table">
-              <table
-                className={`${tableClasses.table} ${styles.table} ${styles.packTable} ${styles.pinBed}`}
-                data-testid="ward-downtime-bed-list"
-              >
-                {/* D-339 item 7: who is in each of the desk's own beds, as the ward's printed bed list. */}
-                <caption className={styles.srOnly}>Bed by bed at {at(pack.generatedAt)}, synthetic</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Bed</th>
-                    <th scope="col">Patient</th>
-                    <th scope="col">State</th>
-                    <th scope="col">Legal status</th>
-                    <th scope="col">Form end</th>
-                    <th scope="col">Observations</th>
-                    <th scope="col">Expected out</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {bedRows.map((ward) => (
-                    <Fragment key={ward.unitId}>
-                      <tr className={cx(styles.subtotal, tabsStyles.groupHead)}>
-                        <th scope="rowgroup" colSpan={7}>
-                          {ward.name} bed by bed
-                        </th>
-                      </tr>
-                      {ward.rows.map((row) => (
-                        <tr key={row.bedNumber} data-testid={`ward-downtime-bed-${ward.unitId}-${row.bedNumber}`}>
-                          <th scope="row">{row.bed}</th>
-                          <td>
-                            <span className={styles.cellMain}>{row.person}</span>
-                            {row.umrn ? <span className={styles.cellSub}>{row.umrn}</span> : null}
-                          </td>
-                          <td>
-                            <span className={styles.cellMain}>{row.state}</span>
-                            {row.note ? <span className={styles.cellSub}>{row.note}</span> : null}
-                          </td>
-                          <td>{row.legalStatus}</td>
-                          <td className={styles.time}>{row.formEnd}</td>
-                          <td>{row.observation}</td>
-                          <td className={styles.time}>{row.expectedOut}</td>
-                        </tr>
-                      ))}
-                    </Fragment>
-                  ))}
-                </tbody>
-              </table>
+              {printing ? bedRows.map((ward) => bedTable([ward], ward.name)) : bedTable(bedRows)}
             </div>
           ) : null}
         </Card>
@@ -1037,7 +1055,7 @@ export function DowntimePackScreen() {
                               {
                                 id: "counted",
                                 label: "Counted",
-                                value: formatInstantWithDay(ward.countedAt, pack.generatedAt),
+                                value: clockWithDay(ward.countedAt, pack.generatedAt),
                               },
                               ...(ward.pendingPreparation > 0
                                 ? [
@@ -1102,7 +1120,7 @@ export function DowntimePackScreen() {
                     as="li"
                     name={line.person}
                     meta={<span className={styles.phoneMetaWrap}>{`${line.from} to ${line.to}`}</span>}
-                    value={line.plannedAt === null ? NOT_RECORDED : formatInstantWithDay(line.plannedAt, now)}
+                    value={line.plannedAt === null ? NOT_RECORDED : clockWithDay(line.plannedAt, now)}
                     time="planned"
                     onSelect={() =>
                       setSheet({
@@ -1131,7 +1149,7 @@ export function DowntimePackScreen() {
                         className={styles.phoneMetaWrap}
                       >{`${line.form || NOT_RECORDED} · ${line.legalStatus}`}</span>
                     }
-                    value={line.madeAt === null ? NOT_RECORDED : formatInstantWithDay(line.madeAt, now)}
+                    value={line.madeAt === null ? NOT_RECORDED : clockWithDay(line.madeAt, now)}
                     time="made"
                     onSelect={() =>
                       setSheet({

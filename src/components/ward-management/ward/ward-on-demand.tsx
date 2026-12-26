@@ -19,6 +19,11 @@ export const WardScreenDecisionJobs = dynamic(
   withLoadRetry(() => import("./ward-screen-decision-jobs").then((m) => m.WardScreenDecisionJobs)),
   { ssr: false },
 );
+// P-611: the Bed board's Pull the bed sheet, loaded when a bed is first pulled from the board.
+export const WardBoardPull = dynamic(
+  withLoadRetry(() => import("./ward-board-pull").then((m) => m.WardBoardPull)),
+  { ssr: false },
+);
 export const OverrideRegister = dynamic(
   withLoadRetry(() => import("@/components/ward-management/override-register").then((m) => m.OverrideRegister)),
   { ssr: false, loading: () => <StateLine kind="loading" compact title="Loading overrides" /> },

@@ -3,12 +3,8 @@
 import { CalendarDays } from "lucide-react";
 
 import { Card, CardHead, EmptyState, PhoneListRow } from "@/components/wf";
-import {
-  formatInstant,
-  minuteOfDayFromClockText,
-  perthDateText,
-  perthMidnight,
-} from "@/components/ward-management/ward-clock";
+import { minuteOfDayFromClockText, perthDateText, perthMidnight } from "@/components/ward-management/ward-clock";
+import { usePrintClock } from "@/components/ward-management/use-print-clock";
 import { patientListName, type Patient } from "@/components/ward-management/ward-patients";
 import styles from "./legal-forms.module.css";
 
@@ -70,11 +66,11 @@ function hearingDayWords(iso: string): string {
   return perthDateText(perthMidnight(y, m - 1, d), { weekday: "short", day: "numeric", month: "short" });
 }
 
-/** "2:00 pm": a recorded 24-hour time on the screen's am/pm face; the typed text if it cannot be read. */
-function hearingTimeWords(time: string | undefined): string {
+/** "2:00 pm": a recorded 24-hour time on the page's clock face (24-hour on paper); the typed text if it cannot be read. */
+function hearingTimeWords(time: string | undefined, clock: (minuteOfDay: number) => string): string {
   if (!time) return "Time not recorded";
   const hearingMinuteOfDay = minuteOfDayFromClockText(time);
-  return hearingMinuteOfDay === undefined ? time : formatInstant(hearingMinuteOfDay);
+  return hearingMinuteOfDay === undefined ? time : clock(hearingMinuteOfDay);
 }
 
 /**
@@ -82,6 +78,7 @@ function hearingTimeWords(time: string | undefined): string {
  * "Mon 21 Dec" and "2:00 pm" and names "Surname, First", as on the rest of Legal forms.
  */
 export function HearingsThisWeek({ hearings }: { hearings: readonly WeekHearing[] }) {
+  const { clock } = usePrintClock();
   const list =
     hearings.length === 0 ? (
       <EmptyState
@@ -99,7 +96,7 @@ export function HearingsThisWeek({ hearings }: { hearings: readonly WeekHearing[
             // Review fix (18 Dec 2026): the title already says tribunal hearing; rows don't repeat it.
             meta={h.outcome ? `${h.umrn} · ${h.outcome}` : h.umrn}
             value={hearingDayWords(h.date)}
-            time={hearingTimeWords(h.time)}
+            time={hearingTimeWords(h.time, clock)}
           />
         ))}
       </ul>

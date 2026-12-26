@@ -18,9 +18,11 @@ import {
   OPERATIONAL_DEFAULT_LABEL,
 } from "@/components/ward-management/ward-operational-defaults";
 import { formTitleForCode } from "@/lib/form-register";
+import { NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
 import {
   currentLegalPosition,
   FORM_RECORDED_ENDED,
+  legalEndMissing,
   legalFormNowWords,
 } from "@/components/ward-management/ward-legal-form-progression";
 import { ReferralIntakeSummary } from "@/components/ward-management/referrals/referral-intake-summary";
@@ -468,6 +470,8 @@ export function EdFormsTable({ ctx }: { ctx: EdScreenContext }) {
               <td>
                 {legal.ended ? (
                   <span className={handover.listQuiet}>{FORM_RECORDED_ENDED}</span>
+                ) : legalEndMissing(m) ? (
+                  <NoEndTimeRecorded />
                 ) : due === undefined || due === null ? (
                   <span className={handover.listQuiet}>Not recorded</span>
                 ) : (

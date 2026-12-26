@@ -11,7 +11,7 @@
  * legal times are as typed, not legally checked.
  */
 import { useState } from "react";
-import { Clock8, FileClock, Hourglass } from "lucide-react";
+import { Clock8, FileClock, FileQuestion, Hourglass } from "lucide-react";
 
 import { formatInstantWithDay, type Instant, splitDuration } from "@/components/ward-management/ward-clock";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
@@ -22,6 +22,7 @@ import { H24, H8, OVER_24H, OVER_8H, RUNWAY_WINDOW, type BoardRow } from "./dela
 import { ShowMoreRow } from "@/components/wf";
 import { useWaitingDeskWords } from "./waiting-desk-words";
 import { typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { legalEndMissing, NO_END_TIME_RECORDED } from "@/components/ward-management/legal-forms/legal-form-progression";
 import styles from "./waiting-polish.module.css";
 
 type Crossing = {
@@ -73,6 +74,8 @@ export function NextCrossings({
   const pass8 = list.filter((item) => item.kind === "8h").length;
   const pass24 = list.filter((item) => item.kind === "24h").length;
   const forms = list.filter((item) => item.kind === "form").length;
+  // P-251: a form with no end time typed can never fall in the window, so it is counted beside it.
+  const noEnd = rows.filter((row) => legalEndMissing(row.movement)).length;
   const shown = all ? list : list.slice(0, LIMIT);
   // V1-49: the axis fits the data, now to the latest crossing rounded up to the hour, at least 2 h,
   // never past the 4 h window, so a short list does not sit in the first fifth of an empty track.
@@ -110,6 +113,15 @@ export function NextCrossings({
           <b className={styles.nxSumN}>{forms}</b>
           <span className={styles.nxSumL}>{forms === 1 ? "legal time" : "legal times"}</span>
         </span>
+        {noEnd > 0 ? (
+          <span className={styles.nxStat} data-tone="warning" data-testid="delays-no-end-time">
+            <span className={styles.nxStatIcon} aria-hidden="true">
+              <FileQuestion size={15} aria-hidden="true" />
+            </span>
+            <b className={styles.nxSumN}>{noEnd}</b>
+            <span className={styles.nxSumL}>{NO_END_TIME_RECORDED.toLowerCase()}</span>
+          </span>
+        ) : null}
       </div>
       {list.length === 0 ? (
         <p

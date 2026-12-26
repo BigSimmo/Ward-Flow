@@ -221,7 +221,7 @@ describe("ward screen live unit capacity", () => {
     );
 
     expect(screen.getByRole("region", { name: "Staffing", hidden: true })).toHaveTextContent(
-      "Last bed count: 1 ready to offer",
+      "1 ready now · last bed count",
     );
 
     fireEvent.click(screen.getByRole("button", { name: "confirm rph-adult-secure capacity at zero" }));
@@ -229,7 +229,7 @@ describe("ward screen live unit capacity", () => {
     // After a real CONFIRM_CAPACITY dispatch updates state.units, the screen must show the new
     // live count — resolving from the frozen fixture would keep showing 1 forever.
     expect(screen.getByRole("region", { name: "Staffing", hidden: true })).toHaveTextContent(
-      "Last bed count: 0 ready to offer",
+      "0 ready now · last bed count",
     );
   });
 

@@ -697,8 +697,6 @@
   margin: 0;
   padding: var(--wf-s-1) 0;
   font: 600 var(--wf-fs-11) / var(--wf-lh-11) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--wf-ink-2);
 }
 
@@ -2030,8 +2028,6 @@ label.todoMain:has(.todoTick:focus-visible) {
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
   font-weight: 650;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
 }
 
 .todayFigure {

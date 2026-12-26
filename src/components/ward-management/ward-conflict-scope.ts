@@ -3,6 +3,7 @@
  * cancelled; queued actions on other records still go through. The message names the record type
  * and the desk only, never a patient identifier (Josh, Oct 27 2026).
  */
+import type { Instant } from "./ward-clock";
 import type { EventLogEntry } from "./ward-event-log";
 import type { WardFlowEvent } from "./ward-flow-events";
 import type { WardFlowState } from "./ward-flow-reducer";
@@ -64,6 +65,7 @@ const namedConflict = (value: unknown): boolean =>
 
 type ClashSnapshot = {
   revision: number;
+  now: Instant;
   payload: { state: Pick<WardFlowState, "auditSequence" | "auditEvents" | "units" | "worldGeneration"> };
 };
 type ClashCommand = { event: WardFlowEvent; expectedRevision: number };
@@ -78,7 +80,7 @@ const BOARDS_REMEMBERED = 100;
 export class ClashText {
   private seen: { revision: number; sequence: number }[] = [];
   /** Call for every board this tab takes on. */
-  note({ revision, payload }: ClashSnapshot) {
+  note({ revision, payload }: Omit<ClashSnapshot, "now">) {
     const kept = this.seen.filter((board) => board.revision < revision);
     this.seen = [...kept, { revision, sequence: payload.state.auditSequence }].slice(-BOARDS_REMEMBERED);
   }
@@ -89,9 +91,9 @@ export class ClashText {
     const next = "Check the latest details, then try again.";
     try {
       const words = await import("./ward-conflict-words");
-      const board = (value as { snapshot?: ClashSnapshot } | null)?.snapshot?.payload.state;
+      const snapshot = (value as { snapshot?: ClashSnapshot } | null)?.snapshot;
       const since = this.seen.findLast((each) => each.revision <= command.expectedRevision)?.sequence;
-      const who = words.whoChangedText(board, type, command.event, since, own);
+      const who = words.whoChangedText(snapshot?.payload.state, type, command.event, since, own, snapshot?.now);
       return `${who ?? generic} ${words.notSavedText(command.event)} ${next}`;
     } catch {
       return `${generic} Your action was not applied. ${next}`;

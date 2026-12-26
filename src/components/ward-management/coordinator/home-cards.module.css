@@ -36,8 +36,6 @@
   padding: var(--wf-s-2) var(--wf-s-4);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   text-align: end;
   color: var(--wf-ink-3);
 }

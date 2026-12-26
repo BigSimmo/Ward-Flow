@@ -473,6 +473,24 @@ export function createdStayStillNamed(undone: object, record: StepUndo): boolean
   return created.some((id) => text.includes(JSON.stringify(id)));
 }
 
+type EndedLeaveRows = readonly { id: string }[];
+type StayRow = Record<string, unknown> & { endedLeaves?: EndedLeaveRows };
+
+/**
+ * P-296: a return also files the ended leave on its stay. That list only grows, so a stay row is
+ * compared without it: recording a return never blocks the Undo of another step on the stay, and a
+ * later step on the stay never blocks the Undo of the return. `own` is what the step itself filed;
+ * `onlyEnded` is true when that is all it changed on the stay. Undefined for any other change.
+ */
+function stayChangeWithEndedLeaves(change: StepChange) {
+  if (change.slice !== "admissions" || change.mode !== "id" || change.before === null || change.after === null)
+    return undefined;
+  const { endedLeaves: was = [], ...before } = change.before as StayRow;
+  const { endedLeaves: now = [], ...after } = change.after as StayRow;
+  const own = now.filter((leave) => !was.some((earlier) => earlier.id === leave.id));
+  return { before, after, own, onlyEnded: own.length > 0 && sameRecord(before, after) };
+}
+
 /** Rule 2 for a step: whether any record it changed reads differently now. */
 export function stepChangedSince(state: object, record: StepUndo): boolean {
   const current = state as Record<string, unknown>;
@@ -484,6 +502,12 @@ export function stepChangedSince(state: object, record: StepUndo): boolean {
     // A notice the step raised may since have been read; the undo withdraws it all the same.
     if (change.slice === "notices" && change.before === null) return false;
     const row = list.find((candidate) => isRow(candidate) && candidate.id === change.id);
+    const stay = stayChangeWithEndedLeaves(change);
+    if (stay && row !== undefined) {
+      const { endedLeaves = [], ...rest } = row as StayRow;
+      if (!stay.own.every((leave) => endedLeaves.some((kept) => sameRecord(kept, leave)))) return true;
+      return !stay.onlyEnded && !sameRecord(rest, stay.after);
+    }
     return change.after === null ? row !== undefined : row === undefined || !sameRecord(row, change.after);
   });
 }
@@ -527,6 +551,15 @@ export function applyStepUndo<S extends object>(state: S, record: StepUndo): S {
     } else {
       let restored = structuredClone(change.before) as Record<string, unknown>;
       if (change.slice === "units" && at >= 0) restored = withRevisionPast(restored, list[at]);
+      const stay = stayChangeWithEndedLeaves(change);
+      if (stay && at >= 0) {
+        const { endedLeaves = [], ...rest } = list[at] as StayRow;
+        const kept = endedLeaves.filter((leave) => !stay.own.some((own) => own.id === leave.id));
+        restored = {
+          ...(stay.onlyEnded ? rest : structuredClone(stay.before)),
+          ...(kept.length > 0 ? { endedLeaves: kept } : {}),
+        };
+      }
       if (at >= 0) list[at] = restored;
       else list.splice(Math.min(change.index, list.length), 0, restored);
     }

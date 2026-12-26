@@ -218,8 +218,6 @@
   margin: 0;
   color: var(--wf-hero-ink-3);
   font: 600 12px/16px var(--wf-font);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .brandTitle {
@@ -453,8 +451,6 @@
 
 .mono {
   font-family: var(--wf-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .reveal {

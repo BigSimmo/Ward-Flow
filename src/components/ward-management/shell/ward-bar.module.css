@@ -611,8 +611,6 @@
 .serviceGroupLabel {
   margin: 8px 8px 2px;
   font: 700 var(--wf-fs-12) / 16px var(--wf-font);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 
@@ -2670,8 +2668,6 @@
   border-bottom: 1px solid var(--wf-line);
   font-size: var(--t-0);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   text-align: right;
   color: var(--wf-ink-3);
 }

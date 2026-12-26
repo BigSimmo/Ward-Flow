@@ -118,8 +118,6 @@
   color: var(--ward-warning);
   font-size: var(--t-0);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .liveDot {
@@ -894,8 +892,6 @@
   color: var(--ward-danger);
   font-size: var(--t-0);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .matchUnitInfo {
@@ -1615,8 +1611,6 @@
   font-size: var(--t-0);
   font-weight: 600;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   margin-right: 0.25rem;
 }
 
@@ -2097,7 +2091,7 @@
 }
 
 .screen[data-referral-view="register"] .registerDetail .matchHeadingUmrn {
-  font-family: var(--mono);
+  font-family: var(--wf-mono-code);
   font-size: 0.8125rem;
   font-weight: 700;
   color: var(--ink-soft);
@@ -2478,9 +2472,7 @@
   margin: 0;
   font-size: var(--t-0, 12px);
   font-weight: 700;
-  text-transform: uppercase;
   color: var(--muted);
-  letter-spacing: 0.04em;
 }
 
 .historyTextContainer {
@@ -2785,8 +2777,6 @@
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .v6TabBody {
@@ -3291,8 +3281,6 @@
   margin: 0 0 var(--wf-s-2);
   color: var(--wf-ink-3);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .v10AskCard {

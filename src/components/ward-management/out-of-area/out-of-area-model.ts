@@ -20,7 +20,7 @@ import type {
 import { BED_MEETING_MINUTES, SHIFT_PATTERN } from "@/components/ward-management/ward-operational-defaults";
 import { outOfAreaLedger, type OutOfAreaEntry } from "@/components/ward-management/ward-referrals";
 import { siteByCode, siteDirectory } from "@/components/ward-management/ward-sites";
-import { boundedBedAvailability } from "@/components/ward-management/ward-ready-beds";
+import { readyBedsFor, type ReadyBedsLookup } from "@/components/ward-management/ward-eligibility";
 import {
   instantFromEstimatedTimeInputs,
   minutesFromTimeInput,
@@ -263,15 +263,14 @@ export type BedOption = {
   stale: boolean;
 };
 
-function bedOption(unit: Unit, band: TravelBand, now: Instant): BedOption {
+function bedOption(unit: Unit, band: TravelBand, now: Instant, ready?: ReadyBedsLookup): BedOption {
   const ageMinutes = Math.max(0, now - unit.allocatable.confirmedAt);
   return {
     unit,
     siteCode: unit.siteCode,
     band,
-    // The same `min(allocatable, empty)` every other screen shows: a ward can confirm more
-    // allocatable beds than it has physically empty once arrivals land.
-    beds: boundedBedAvailability(unit).available,
+    // P-510: the shared Ready every other screen shows, when the caller holds the bed records.
+    beds: readyBedsFor(unit, ready),
     ageMinutes,
     stale: isBedCountStale(unit.allocatable.confirmedAt, now),
   };
@@ -307,7 +306,12 @@ export const HOME_REGION_BEDS_NOTE =
  * region than the bed they are in now. Shortest band first, then A to Z by ward name: never most beds
  * first, which would nudge towards one ward (never-build sweep, Josh 24 Oct 2026).
  */
-export function closerBedOptions(entry: OutOfAreaEntry, units: Unit[], now: Instant): BedOption[] {
+export function closerBedOptions(
+  entry: OutOfAreaEntry,
+  units: Unit[],
+  now: Instant,
+  ready?: ReadyBedsLookup,
+): BedOption[] {
   const region = entry.admission.homeRegion;
   if (region === null) return [];
   const current = ROAD_RANK[entry.band];
@@ -318,7 +322,7 @@ export function closerBedOptions(entry: OutOfAreaEntry, units: Unit[], now: Inst
     const band = travelBand(region, unit.siteCode);
     const rank = band === undefined ? undefined : ROAD_RANK[band];
     if (band === undefined || rank === undefined || rank >= current) continue;
-    options.push(bedOption(unit, band, now));
+    options.push(bedOption(unit, band, now, ready));
   }
   return options.sort(
     (a, b) => (ROAD_RANK[a.band] ?? 0) - (ROAD_RANK[b.band] ?? 0) || a.unit.name.localeCompare(b.unit.name, "en-AU"),
@@ -336,7 +340,12 @@ export type HomeRegionBeds = {
  * People away by home region, most first, then the adult units at the sites the band table
  * records as the shortest travel from that region.
  */
-export function homeRegionBeds(entries: OutOfAreaEntry[], units: Unit[], now: Instant): HomeRegionBeds[] {
+export function homeRegionBeds(
+  entries: OutOfAreaEntry[],
+  units: Unit[],
+  now: Instant,
+  ready?: ReadyBedsLookup,
+): HomeRegionBeds[] {
   const counts = new Map<HomeRegion, number>();
   for (const entry of entries) {
     const region = entry.admission.homeRegion;
@@ -358,7 +367,7 @@ export function homeRegionBeds(entries: OutOfAreaEntry[], units: Unit[], now: In
       const band = pool[0]?.[1];
       const options = units
         .filter((unit) => sites.includes(unit.siteCode) && unit.cohort === "Adult")
-        .map((unit) => bedOption(unit, travelBand(region, unit.siteCode)!, now));
+        .map((unit) => bedOption(unit, travelBand(region, unit.siteCode)!, now, ready));
       return { region, away, band, options };
     });
 }

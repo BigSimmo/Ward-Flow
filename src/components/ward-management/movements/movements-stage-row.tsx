@@ -6,7 +6,8 @@
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import { currentLegalPosition, FORM_RECORDED_ENDED } from "@/components/ward-management/ward-legal-form-progression";
 import Link from "next/link";
-import { formatInstantWithDay, type Instant, splitDuration } from "@/components/ward-management/ward-clock";
+import { usePrintClock } from "@/components/ward-management/use-print-clock";
+import { type Instant, splitDuration } from "@/components/ward-management/ward-clock";
 import {
   movementHealthService,
   stageCopy,
@@ -218,6 +219,7 @@ export function StageRow({
 }) {
   const thresholds = useDueSoonThresholds();
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
+  const { face, clockWithDay } = usePrintClock();
   const sender = useSenderPresentation();
   // INV-CM (14 Nov 2026): the ward name links to its Bed board only when this desk may open it.
   const canOpen = useCanOpenHref();
@@ -275,7 +277,7 @@ export function StageRow({
       legalText = "No end time recorded";
     } else {
       if (standing.word) legalTagTone = standing.urgent ? "danger" : "warn";
-      legalText = `${typedTimePhrase(dueAt, now, dayZero)}${standingSuffix(standing)}`;
+      legalText = `${typedTimePhrase(dueAt, now, dayZero, face)}${standingSuffix(standing)}`;
     }
   } else if (isNotVoluntary(movement.legalStatus)) {
     legalTagTone = "warn";
@@ -365,9 +367,9 @@ export function StageRow({
   const legTimes =
     leg && legState && legState !== "Requested"
       ? [
-          leg.acceptedAt !== undefined ? `Booked ${formatInstantWithDay(leg.acceptedAt, now)}` : "",
-          leg.collectedAt !== undefined ? `Collected ${formatInstantWithDay(leg.collectedAt, now)}` : "",
-          leg.arrivedAt !== undefined ? `Arrived ${formatInstantWithDay(leg.arrivedAt, now)}` : "",
+          leg.acceptedAt !== undefined ? `Booked ${clockWithDay(leg.acceptedAt, now)}` : "",
+          leg.collectedAt !== undefined ? `Collected ${clockWithDay(leg.collectedAt, now)}` : "",
+          leg.arrivedAt !== undefined ? `Arrived ${clockWithDay(leg.arrivedAt, now)}` : "",
         ]
           .filter(Boolean)
           .join(" · ")
@@ -584,7 +586,7 @@ export function StageRow({
         ) : presentation.kind === "unavailable" ? (
           <span className={flow.nextOwner}>{progressText}</span>
         ) : step === null ? (
-          <span className={flow.nextOwner}>{closure ? formatInstantWithDay(closure.at, now) : ""}</span>
+          <span className={flow.nextOwner}>{closure ? clockWithDay(closure.at, now) : ""}</span>
         ) : step.kind !== "wait" ? (
           <PatientPeekLink
             movementId={step.kind === "refer" ? movement.id : undefined}

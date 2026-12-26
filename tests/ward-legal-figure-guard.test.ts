@@ -210,6 +210,10 @@ const DURATION_TOKENS = new Set([
  * — the clinician or the product owner — and a date.
  */
 const MODEL_CONSTANT_PROVENANCE: Record<string, string> = {
+  returnTimeChanges:
+    "Not a Mental Health Act figure. Pairs each earlier typed return time on a leave with the one that " +
+    "replaced it (D-496, Josh, 26 December 2026, docs/ward-flow/decisions.md). The only number is the 1 " +
+    "that reads the next entry in the list; no timeframe, threshold or interval.",
   overnightLeaveNote:
     "Not a Mental Health Act figure. Owner decision D-366 (Josh, 5 December 2026, " +
     "docs/ward-flow/decisions.md): an on-leave count says how many are overnight once. The only " +

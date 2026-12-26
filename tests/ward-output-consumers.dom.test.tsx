@@ -90,6 +90,7 @@ describe("output audit rendered wording", () => {
           beds: 4,
           counts,
           pendingPreparation: 0,
+          countedAt: 600,
         },
       ],
       totals: { ...counts, pendingPreparation: 0 },

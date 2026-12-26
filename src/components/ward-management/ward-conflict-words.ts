@@ -4,7 +4,7 @@
  * wording only, never a patient or anything typed. Loaded only when a save is refused this way.
  */
 import { sharedHistoryLine, type AuditEvent, type AuditSubject } from "./ward-audit";
-import { formatInstant } from "./ward-clock";
+import { formatInstantWithDay, type Instant } from "./ward-clock";
 import type { EventLogEntry } from "./ward-event-log";
 import type { WardFlowEvent } from "./ward-flow-events";
 import type { WardFlowState } from "./ward-flow-reducer";
@@ -62,9 +62,10 @@ export function whoChangedText(
   event: WardFlowEvent,
   since: number | undefined,
   own: readonly EventLogEntry[],
+  now: Instant | undefined,
 ): string | null {
   const line = board && since !== undefined ? changeSince(board, event, since, own) : null;
-  if (!board || !line) return null;
+  if (!board || !line || now === undefined) return null;
   const places = { unit: (id: string) => board.units.find((unit) => unit.id === id)?.name };
   const details = line.details as { kind?: unknown; line?: HistoryLineDetails | null };
   const what = historyLineWording(
@@ -72,5 +73,5 @@ export function whoChangedText(
     details.kind === "history-line" ? details.line : null,
     places,
   );
-  return `${historyActorLabel(line.actor, places)} changed this ${recordType} at ${formatInstant(line.at!)}: ${what}.`;
+  return `${historyActorLabel(line.actor, places)} changed this ${recordType} at ${formatInstantWithDay(line.at!, now)}: ${what}.`;
 }

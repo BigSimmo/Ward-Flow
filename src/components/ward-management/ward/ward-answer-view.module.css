@@ -101,8 +101,6 @@
   color: var(--muted);
   border: 1px solid var(--line);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   font-size: var(--t-0);
   white-space: nowrap;
 }
@@ -182,8 +180,6 @@
 .kpiLabel {
   font-size: var(--t-0);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   color: var(--muted);
 }
 
@@ -255,8 +251,6 @@
   margin: 0;
   font-size: var(--t-2);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   color: var(--ink-soft);
 }
 
@@ -322,8 +316,6 @@
 .sbarTag {
   font-size: var(--t-0);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   color: var(--accent);
 }
 
@@ -353,8 +345,6 @@
   color: var(--muted);
   font-size: var(--t-0);
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   margin: 0;
 }
 
@@ -386,8 +376,6 @@
   color: var(--muted);
   font-size: var(--t-0);
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .answerGatesHeading span {
@@ -454,8 +442,6 @@
 .answerGateVerdict {
   font-size: var(--t-0);
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--good);
   white-space: nowrap;
 }
@@ -597,8 +583,6 @@
   border-radius: var(--wf-r-tag);
   font-size: var(--t-0);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   white-space: nowrap;
 }
 
@@ -810,8 +794,6 @@ span.bedCell.vacant:hover {
   color: var(--muted);
   font-size: var(--t-0);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   line-height: 1.35;
 }
 
@@ -963,8 +945,6 @@ span.bedCell.vacant:hover {
 .formLabel {
   font-size: var(--t-0);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--muted);
 }
 
@@ -1017,8 +997,6 @@ span.bedCell.vacant:hover {
 .declineLegend {
   font-size: var(--t-0);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--muted);
   padding: 0 0.25rem;
 }
@@ -2365,8 +2343,6 @@ details[open] > summary > .phoneFoldChevron {
   padding: 0;
   color: var(--wf-ink-2);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .phoneRadioRow {

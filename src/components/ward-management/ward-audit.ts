@@ -678,6 +678,19 @@ export function auditSubject(state: WardFlowState, event: WardFlowEvent): AuditS
     const release = uniqueRecord(state.bedReleases, event.releaseId);
     if (release && uniqueRecord(state.units, release.unitId))
       return { kind: "bed-release", releaseId: release.id, unitId: release.unitId };
+  } else if ("leaveBedId" in event && typeof event.leaveBedId === "string") {
+    // R2-15-03: a return or a changed return time names only the leave, so its stay is read from the
+    // state before the change. Undo of a return names a leave the return ended, now kept on its stay.
+    const admission =
+      uniqueRecord(state.admissions, uniqueRecord(state.leaveBeds, event.leaveBedId)?.admissionId) ??
+      state.admissions.find((stay) => stay.endedLeaves?.some((leave) => leave.id === event.leaveBedId));
+    if (admission && uniqueRecord(state.units, admission.unitId))
+      return {
+        kind: "admission",
+        admissionId: admission.id,
+        unitId: admission.unitId,
+        patientId: patientReference(state, admission.patientId),
+      };
   } else if (event.type === "REVIEW_AUDIT_EVENT") {
     const entry = governanceAuditEntry(state, event.eventId);
     if (entry) return { kind: "audit-event", eventId: entry.id };

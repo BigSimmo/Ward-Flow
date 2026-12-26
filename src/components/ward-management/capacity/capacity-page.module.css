@@ -70,8 +70,6 @@
   font-size: var(--wf-fs-12);
   line-height: var(--wf-lh-12);
   font-weight: 600;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 .srOnly {
@@ -2033,8 +2031,6 @@ button.helpLink {
   grid-area: name;
   font-size: var(--wf-fs-12);
   font-weight: 650;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-3);
   white-space: nowrap;
   overflow: hidden;
@@ -2101,8 +2097,6 @@ button.helpLink {
   font-size: var(--wf-fs-12);
   line-height: var(--wf-lh-12);
   font-weight: 650;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-2);
 }
 .pmGroupHead::after {
@@ -2409,8 +2403,6 @@ button.helpLink {
   font-size: var(--wf-fs-12);
   line-height: var(--wf-lh-12);
   font-weight: 650;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 .pmStops {
@@ -2684,8 +2676,6 @@ button.helpLink {
 .mmTile .mmTileTitle {
   font-size: var(--wf-fs-12);
   font-weight: 650;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-3);
   white-space: nowrap;
   overflow: hidden;
@@ -2719,8 +2709,6 @@ button.helpLink {
 }
 .fcStrip .fcFigLabel {
   font-weight: 650;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
 }
 .fcStrip .fcFigValue {
   font-size: var(--wf-fs-20);
@@ -2962,8 +2950,6 @@ button.helpLink {
 .mmKicker {
   font-size: var(--wf-fs-12);
   font-weight: 650;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 .mmRange {

@@ -11,8 +11,6 @@
   margin: var(--wf-s-1) 0 0;
   color: var(--wf-ink-3);
   font: 650 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .row {
@@ -66,8 +64,6 @@
   color: var(--wf-ink-2);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .chip {

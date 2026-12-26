@@ -1,5 +1,6 @@
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
+import { onRowTap } from "@/components/ward-management/row-tap-guard";
 import type { BedRelease } from "@/components/ward-management/ward-model";
 
 import { releaseActionPart, releaseDatePast } from "./discharge-release-actions";
@@ -55,5 +56,6 @@ export function useConfirmReleaseDate(
   // FLOW-19: a past date is never confirmed from the row; "Set new date" opens the date control.
   const confirmsDate = (release: BedRelease) =>
     releaseActionPart(release, canChangeDate) === "date" && !releaseDatePast(release, s.now);
-  return { confirmDate, confirmsDate };
+  // MR-01: the confirmed row leaves Expected, so a double tap's second tap is ignored here.
+  return { confirmDate: (release: BedRelease) => onRowTap(() => confirmDate(release)), confirmsDate };
 }

@@ -1,0 +1,10 @@
+/* P-251: the words wrap in a narrow column and are never cut, on screen or paper. */
+.missing.missing {
+  line-height: var(--wf-lh-12);
+  white-space: normal;
+}
+
+.missing.missing svg {
+  flex: none;
+  margin: 0;
+}

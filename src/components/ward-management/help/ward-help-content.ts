@@ -1011,7 +1011,7 @@ const WARD_FLOW_TERMS: readonly GlossaryTerm[] = [
     meaning:
       "A released bed still being prepared. It is not counted as Ready, but a patient can still be pulled into it.",
   },
-  { term: "Ready", meaning: "A bed the ward has confirmed is clean and staffed for an admission." },
+  { term: "Ready", meaning: "Empty, and offered by the ward. Cleaning and staffing are not recorded." },
   { term: "Held up", meaning: "A discharge or move that is delayed. It is not a bed state." },
   {
     term: "Short",

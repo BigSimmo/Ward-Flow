@@ -122,7 +122,10 @@
   --wf-m-base: 200ms;
   --wf-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --wf-font: var(--font-geist-sans), Geist, "Segoe UI", system-ui, sans-serif;
-  --wf-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, monospace;
+  /* Figures: mono digits, with units, am/pm and spaces in Geist (LE-01, D-520). */
+  --wf-mono: var(--font-geist-digits), var(--font-geist-sans), Geist, "Segoe UI", system-ui, sans-serif;
+  /* The whole typewriter face, for record numbers and codes only. */
+  --wf-mono-code: var(--font-geist-mono), "Geist Mono", ui-monospace, monospace;
   color-scheme: light;
 }
 

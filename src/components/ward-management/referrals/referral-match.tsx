@@ -107,6 +107,7 @@ import {
   staleCountWords,
 } from "@/components/ward-management/ward-eligibility";
 import { useSharedReadyLookup } from "@/components/ward-management/use-shared-ready";
+import { readyPartition } from "@/components/ward-management/ward-shared-ready";
 import { wardRaise } from "@/components/ward-management/ward-flow-raise";
 import { outcomeLabel } from "./referral-board-model";
 import { destinationWords, outcomeDetail } from "./referral-ward-names";
@@ -917,6 +918,13 @@ export function ReferralMatchView({
           },
           pick.unit,
           { referralId: referral.id },
+          readyPartition(
+            pick.unit,
+            turnaroundState.admissions,
+            turnaroundState.bedReleases,
+            [...turnaroundState.movements, ...turnaroundState.referrals],
+            { referralId: referral.id },
+          ),
         )
       : undefined;
   /* A ward that fits, or fails only its gender designation, and still needs the gender placement

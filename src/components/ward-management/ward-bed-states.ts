@@ -39,7 +39,7 @@ export type BedStateCounts = {
    * `ready + beingMadeReady + pulled + closed + occupied === unit.beds`.
    */
   beingMadeReady: number;
-  /** Inside `occupied`: beds held for a patient who is on leave. */
+  /** Inside `occupied`: beds held for a patient on leave, never one absent without leave (D-332 item 10). */
   onLeave: number;
 };
 
@@ -73,7 +73,8 @@ export function bedStates(
     closed: capacity.held - pulledFromEmpty - namedFromClosed + capacity.blocked,
     occupied,
     beingMadeReady,
-    onLeave: Math.min(leaveBeds.filter((bed) => bed.unitId === unit.id).length, occupied),
+    // P-522, D-332 item 10: a person absent without leave is not on leave. Their bed stays Occupied (D-38).
+    onLeave: Math.min(leaveBeds.filter((bed) => bed.unitId === unit.id && !bed.absentWithoutLeave).length, occupied),
   };
 }
 

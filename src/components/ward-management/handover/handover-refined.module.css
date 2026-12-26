@@ -670,8 +670,6 @@ html .sheetTable tr.groupRow > td {
   align-items: center;
   gap: 6px;
   font: 600 var(--wf-fs-12) var(--wf-font);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 
@@ -792,8 +790,6 @@ html .sheetTable tr.groupRow > td {
   gap: 8px;
   min-height: 24px;
   font: 600 var(--wf-fs-12) var(--wf-font);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 
@@ -1346,8 +1342,6 @@ html .moreList > :is(a, button) > svg {
 .viewHead {
   margin-top: 4px;
   font: 600 var(--wf-fs-12) / 16px var(--wf-font);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 
@@ -1388,8 +1382,6 @@ html .moreList > :is(a, button) > svg {
 .sinceRailTitle {
   margin: 0 0 8px;
   font: 600 var(--wf-fs-12) / 16px var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 

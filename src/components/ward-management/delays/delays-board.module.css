@@ -45,8 +45,6 @@
   font-size: var(--wf-fs-12);
   line-height: var(--wf-lh-12);
   font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 
@@ -784,9 +782,7 @@ button.stat:hover .statV {
   font-size: var(--wf-fs-12);
   line-height: var(--wf-lh-12);
   font-weight: 600;
-  letter-spacing: 0.06em;
   text-align: left;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -1297,8 +1293,6 @@ button.stat:hover .statV {
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .sec > p {
@@ -1698,8 +1692,6 @@ button.gLaneL:hover {
   fill: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .rwProj {
@@ -2165,6 +2157,24 @@ button.gLaneL:hover {
 
   .card {
     box-shadow: none;
+  }
+
+  /* P-157: each person's name, UMRN and ED in full; the heading's glyphs share its line. */
+  .colP {
+    width: 32% !important;
+  }
+
+  .tbl td,
+  .whoBtn,
+  .whoBtn * {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+
+  .gin > svg {
+    display: inline-block !important;
+    margin-right: 1mm;
   }
 }
 
@@ -3151,8 +3161,6 @@ button.legalChip {
     margin: 0;
     color: var(--wf-ink-3);
     font: 600 var(--wf-fs-11) / var(--wf-lh-11) var(--wf-font);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   .sheetViewGrid {

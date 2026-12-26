@@ -200,7 +200,7 @@ describe("Ward Bed board — pick up and place, with Undo", () => {
       ],
       homeRegion: "Perth Metropolitan",
       suburb: { kind: "named", name: "Armadale" },
-      source: "community",
+      source: "gp",
       urgency: 2,
       originSiteCode: "SCGH",
       transportNeeded: false,

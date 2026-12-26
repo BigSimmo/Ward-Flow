@@ -65,8 +65,6 @@
   [data-wf-print-doc="triage"] > div:first-child > div > div:first-child {
     font-size: 7.5pt;
     font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     color: var(--wf-print-muted);
   }
 
@@ -119,8 +117,6 @@
     margin: 0;
     font-size: 8pt;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
     color: var(--wf-print-ink);
   }
 
@@ -362,7 +358,38 @@
   [data-testid="ward-downtime-pack"] table tbody td {
     font-size: 8pt !important;
     line-height: 1.25 !important;
-    white-space: nowrap !important;
+  }
+
+  /* The pack's own page is landscape, but a person may still print it upright: a long cell takes a
+     second line rather than running off the sheet (the discharge date was cut, P-238). */
+  [data-testid="ward-downtime-pack"] table {
+    min-width: 0 !important;
+  }
+
+  [data-testid="ward-downtime-pack"] table tbody th,
+  [data-testid="ward-downtime-pack"] table tbody td,
+  [data-testid="ward-downtime-pack"] table td * {
+    white-space: normal !important;
+    overflow-wrap: break-word !important;
+  }
+
+  /* The ward's name leads its table's head, so it repeats on every page the ward runs onto. */
+  [data-testid="ward-downtime-pack"] table thead [data-downtime-ward-head] th {
+    background: var(--wf-print-tint) !important;
+    color: var(--wf-print-navy) !important;
+    font-size: 9pt !important;
+    text-align: start !important;
+    text-transform: none !important;
+    letter-spacing: normal !important;
+  }
+
+  [data-testid="ward-downtime-pack"] [data-testid="ward-downtime-bed-list"] + table {
+    margin-block-start: 3mm;
+  }
+
+  /* The totals close the table once; a table foot would repeat them on every page. */
+  [data-testid="ward-downtime-pack"] table tfoot {
+    display: table-row-group;
   }
 
   /* Each table starts on a fresh sheet only when it would not fit; headings stay with their rows. */
@@ -737,8 +764,6 @@
     display: block;
     margin-block-end: 4pt;
     font: 600 9pt / 1.2 var(--wf-font-mono, ui-monospace, monospace);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     color: var(--wf-print-ink);
   }
 }
@@ -1117,5 +1142,35 @@
     overflow: visible !important;
     -webkit-mask-image: none !important;
     mask-image: none !important;
+  }
+}
+
+/* ----- Names that are buttons, on lists printed with the browser (P-338, P-339, P-157, R2-10-21) -----
+   The global print rule drops every button. On these lists the button is the person's name (or a
+   group's title, or a recorded value), so it prints as plain text in the page's flow; row actions
+   stay off paper. D-83: names in full; D-140: the UMRN beside them. Print only. */
+@media print {
+  button[data-movement-name],
+  button[data-testid^="ward-officer-select-"],
+  button[data-testid^="ward-referral-board-select-"] {
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    white-space: normal !important;
+  }
+
+  button[data-testid^="ward-officer-select-"] > * {
+    display: block;
+  }
+
+  button[data-testid^="ward-officer-select-"]::after {
+    content: none !important;
   }
 }

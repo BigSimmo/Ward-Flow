@@ -164,6 +164,7 @@ type PullAcceptedReferralProps = {
   onPulled?: (pulled: PulledBed) => void;
   onCancel?: () => void;
   footSlot?: HTMLElement | null;
+  bedNumber?: number;
 };
 
 function PullAcceptedReferralForm({
@@ -172,7 +173,10 @@ function PullAcceptedReferralForm({
   onPulled,
   onCancel,
   footSlot,
+  bedNumber,
 }: {
+  /** P-611: the bed chosen on the ward's bed board; without it the ward chooses the bed later. */
+  bedNumber?: number;
   item: AcceptedAwaitingPull;
   /** Closes the step. */
   onDone: () => void;
@@ -410,6 +414,7 @@ function PullAcceptedReferralForm({
           acceptedUnitId: unitId,
           ...(actingAs === undefined ? {} : { actingUnitId: actingAs }),
           ...(pullBed ? { pullBed: true } : {}),
+          ...(pullBed && bedNumber !== undefined ? { pullBedNumber: bedNumber } : {}),
           ...(pullBed && changedFacts.length > 0 ? { changedOnPull: changedFacts } : {}),
           draft: {
             cohort: referral.ageBand,
@@ -441,6 +446,7 @@ function PullAcceptedReferralForm({
   }
 
   const decidedAt = acceptedDecisionAt(item);
+  const namedBed = bedNumber ?? acceptedAddressing(referral)?.heldBedNumber;
   const formId = `${baseId}-form`;
   const formElementId = `${baseId}-pull`;
   const foot = (
@@ -529,7 +535,11 @@ function PullAcceptedReferralForm({
           <dd>{withSendingTeam(originPlace(referral), referral)}</dd>
           <dt>Bed</dt>
           {/* Item 16 (30 Nov 2026 rulings, psychology P7), words only: the ward picks the bed later. */}
-          <dd className={styles.nr}>Ward to choose the bed</dd>
+          {namedBed === undefined ? (
+            <dd className={styles.nr}>Ward to choose the bed</dd>
+          ) : (
+            <dd>Bed {String(namedBed).padStart(2, "0")}</dd>
+          )}
         </dl>
       </section>
       {reopened ? (

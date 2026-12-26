@@ -25,8 +25,6 @@
   padding: var(--wf-s-3) var(--wf-s-3) var(--wf-s-2);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-2);
 }
 .offersNote {
@@ -522,8 +520,6 @@
   text-align: start;
   color: var(--wf-ink-1);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 .offersTable .offerGroupRow[data-quiet="true"] > th {
   color: var(--wf-ink-3);

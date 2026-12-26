@@ -28,7 +28,7 @@ import { wardChoiceName } from "./helpers/ward-choice-name";
  * transport is needed (patient or carer accompanied). The coordinator sees the referral on Home,
  * "sent by" the team, and on the Referral board, where the ward the team asked is shown to accept
  * it. The ward answers from its own desk: on its Bed board it picks the referral up and places it
- * in a free bed, which accepts the referral and holds that bed. The coordinator's board then lists
+ * in a free bed, which accepts the referral and opens the Pull the bed sheet. The coordinator's board then lists
  * it as accepted at that ward, and the team's own desk is unchanged: the referral went to a ward,
  * so it never joins the team's own "waiting for your answer" queue.
  *
@@ -117,7 +117,7 @@ async function homeReferralIds(page: Page): Promise<string[]> {
     .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-referral-id") ?? ""));
 }
 
-test("Community referral: a community team refers from its own desk, the ward it asked accepts into a held bed, and the coordinator's board and the team's desk agree", async ({
+test("Community referral: a community team refers from its own desk, the ward it asked accepts from its Bed board, and the coordinator's board and the team's desk agree", async ({
   page,
 }, testInfo) => {
   const team = communityTeamById(TEAM_ID);
@@ -314,7 +314,7 @@ test("Community referral: a community team refers from its own desk, the ward it
   }
   await expectNoReloadSince(page, "the coordinator reviewing the referral");
 
-  // --- The ward answers from its own desk: accept into a held bed on its Bed board. ---
+  // --- The ward answers from its own desk: accept on its Bed board. ---
   await goToDesk(page, wardDesk(UNIT_ID, unitName), "ward-unit-screen");
   // The ward's referral inbox is its Referrals tab (CRIT-07 reversed, #1360).
   await page.getByTestId("ward-tab-referrals").click();
@@ -336,7 +336,14 @@ test("Community referral: a community team refers from its own desk, the ward it
   // WH8: the lit bed asks one confirm before the referral is accepted into it.
   await page.getByTestId("ward-board-confirm-send").click();
   await expect(page.getByTestId("ward-board-say")).toContainText("Referral accepted");
-  await expect(page.getByTestId(bedTestId)).toHaveAttribute("data-state", "held");
+  // P-611 (D-496): accepting names no bed. The Pull the bed sheet opens for the bed pressed; cancelled
+  // here, the acceptance stands and the bed stays free, so the ward starts the journey later (D-76).
+  const pullSheet = page.getByTestId("home-pull-accepted-sheet");
+  await expect(pullSheet.getByTestId("ward-pull-accepted-confirm")).toHaveAttribute("aria-disabled", "true");
+  await expectAccessible(page, testInfo, "Pull the bed sheet opened from the ward Bed board");
+  await pullSheet.getByTestId("ward-pull-accepted-cancel").click();
+  await expect(pullSheet).toHaveCount(0);
+  await expect(page.getByTestId(bedTestId)).toHaveAttribute("data-state", "ready");
   // H-0893: an answered referral folds behind "Show N answered" below the waiting ones, on the
   // ward's Referrals tab. Page tops (9 Nov 2026): the phone's view tabs now sit under the hero
   // rather than pinned under the header, so leaving a long Bed board scrolls back up to them and the
@@ -353,8 +360,8 @@ test("Community referral: a community team refers from its own desk, the ward it
     await expect(answeredToggle).toHaveAttribute("aria-expanded", "true", { timeout: 2_000 });
   }).toPass({ timeout: 15_000 });
   await expect(inboxEntry).toContainText("Accepted");
-  await expectAccessible(page, testInfo, "ward Bed board after accepting into a held bed");
-  await expectNoReloadSince(page, "the ward accepting into a held bed");
+  await expectAccessible(page, testInfo, "ward Bed board after accepting");
+  await expectNoReloadSince(page, "the ward accepting");
 
   // --- The coordinator's board shows the ward's answer. ---
   await goToDesk(page, (drawer) => drawer.getByTestId("workstation-open-coordinator"), "ward-coordinator");

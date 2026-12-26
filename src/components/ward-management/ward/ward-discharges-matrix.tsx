@@ -15,6 +15,7 @@ import {
 } from "@/components/ward-management/ward-clock";
 import { SuburbTeamPanel } from "./suburb-team-panel";
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
+import { onRowTap } from "@/components/ward-management/row-tap-guard";
 
 interface WardDischargesMatrixProps {
   unit: Unit;
@@ -136,7 +137,7 @@ export function WardDischargesMatrix({
                       type="button"
                       className={styles.btnDischargeAction}
                       data-testid={`ward-today-release-confirm-${release.id}`}
-                      onClick={() => confirmBedRelease(release.id)}
+                      onClick={() => onRowTap(() => confirmBedRelease(release.id))}
                     >
                       Confirm ready
                     </button>
@@ -187,7 +188,7 @@ export function WardDischargesMatrix({
                     <button
                       type="button"
                       className={`${styles.btnDischargeAction} ${styles.btnSec}`}
-                      onClick={() => endLeaveBed(leaveBed.id)}
+                      onClick={() => onRowTap(() => endLeaveBed(leaveBed.id))}
                     >
                       Ended
                     </button>
@@ -232,7 +233,7 @@ export function WardDischargesMatrix({
                   <button
                     type="button"
                     className={`${styles.btnDischargeAction} ${styles.btnSec}`}
-                    onClick={() => clearBedReleaseBlock(release.id)}
+                    onClick={() => onRowTap(() => clearBedReleaseBlock(release.id))}
                   >
                     No longer held up
                   </button>

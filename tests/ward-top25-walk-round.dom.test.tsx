@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterRowTapGuard } from "./helpers/ward-row-tap-clock";
 
 import {
   bedStripWord,
@@ -95,6 +96,8 @@ function Harness({
   );
 }
 
+beforeEach(() => afterRowTapGuard());
+
 describe("phone round (item 23, redrawn as Option B on 20 Oct 2026)", () => {
   it("walks beds in bed order on their own card, marks them reviewed and goes back to the list", () => {
     render(<Harness />);
@@ -170,7 +173,9 @@ describe("phone round (item 23, redrawn as Option B on 20 Oct 2026)", () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole("button", { name: "Start the round" }));
     fireEvent.click(screen.getByRole("button", { name: "Reviewed, next bed" }));
+    afterRowTapGuard();
     fireEvent.click(screen.getByRole("button", { name: "Reviewed, next bed" }));
+    afterRowTapGuard();
     fireEvent.click(screen.getByRole("button", { name: "Reviewed, finish" }));
     expect(screen.getByTestId("walk-round-progress").textContent).toBe("3 of 3 reviewed");
     fireEvent.click(screen.getByRole("button", { name: "Start again from bed 01" }));
@@ -186,7 +191,9 @@ describe("phone round (item 23, redrawn as Option B on 20 Oct 2026)", () => {
     expect(announce).toHaveBeenLastCalledWith("Now on bed 01.");
     fireEvent.click(screen.getByRole("button", { name: "Reviewed, next bed" }));
     expect(announce).toHaveBeenLastCalledWith("Now on bed 02.");
+    afterRowTapGuard();
     fireEvent.click(screen.getByRole("button", { name: "Reviewed, next bed" }));
+    afterRowTapGuard();
     fireEvent.click(screen.getByRole("button", { name: "Reviewed, finish" }));
     expect(announce).toHaveBeenLastCalledWith("Round finished. Every bed reviewed.");
   });

@@ -576,8 +576,6 @@ input.planInput {
   padding: var(--wf-s-2) var(--wf-s-2) var(--wf-s-1);
   color: var(--wf-ink-3);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
 }
 .actionItems button:not([data-unavailable-fix]) {
   gap: var(--wf-s-2);

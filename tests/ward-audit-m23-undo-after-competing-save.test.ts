@@ -100,7 +100,14 @@ function colleagueSaves(state: WardFlowState, record: StepUndo): WardFlowState |
   if (
     removed &&
     removed.mode === "id" &&
-    record.changes.every((change) => change.mode === "id" && change.after === null)
+    // P-296: a return also files the ended leave on its stay, so the stay changes with the removal. A
+    // colleague's other change on that stay neither blocks this Undo nor is lost
+    // (tests/ward-leave-history-kept.dom.test.tsx).
+    record.changes.every(
+      (change) =>
+        change.mode === "id" &&
+        (change.after === null || (record.action === "END_LEAVE_BED" && change.slice === "admissions")),
+    )
   )
     return {
       ...state,

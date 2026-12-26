@@ -27,6 +27,7 @@ import type { RepatriationRecord } from "@/components/ward-management/ward-flow-
 import type { TransportExceptionReason } from "@/components/ward-management/ward-model";
 import type { TransportBookingAnswers, TransportSiteUnits } from "@/components/ward-management/ward-transport-checks";
 import { useDirtyStateGuard } from "../use-dirty-state-guard";
+import { usePrinting } from "@/components/ward-management/use-printing";
 import { useHoldOpenForm } from "@/components/ward-management/use-hold-open-form";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 import { useWardRaise, type WardRaise } from "@/components/ward-management/ward-flow-raise";
@@ -182,9 +183,10 @@ export function NeedsTransportCard({
   highlighted = false,
 }: NeedsTransportProps) {
   const [showAll, setShowAll] = useState(false);
+  const printing = usePrinting();
   if (needing.length === 0) return null;
   const first = isPhone ? 2 : 4;
-  const shown = showAll ? needing : needing.slice(0, first);
+  const shown = showAll || printing ? needing : needing.slice(0, first);
   return (
     <Card
       className={styles.needCard}

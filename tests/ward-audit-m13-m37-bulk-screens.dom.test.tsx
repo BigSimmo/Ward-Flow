@@ -4,6 +4,7 @@
 // not, and an unconfirmed save must never read as done. Synthetic data only.
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterRowTapGuard } from "./helpers/ward-row-tap-clock";
 
 import { ToastProvider } from "@/components/wf";
 import { WardDecisionsCockpit } from "@/components/ward-management/ward/ward-decisions-cockpit";
@@ -51,6 +52,8 @@ function signOffAll(departures: ReturnType<typeof threeReady>) {
   fireEvent.click(within(dialog).getByRole("button", { name: "Sign off 3" }));
 }
 
+beforeEach(() => afterRowTapGuard());
+
 describe("M13/M37: Ward Decisions Sign off N with the middle save refused or unconfirmed", () => {
   it("names who was signed off and who was not when the middle save is refused", () => {
     const departures = threeReady([true, false, true]);
@@ -97,7 +100,10 @@ describe("M13/M37: Ward Decisions Sign off N with the middle save refused or unc
 });
 
 describe("M37 (D-129): Sign off N offers a short Undo", () => {
-  beforeEach(() => vi.useFakeTimers());
+  beforeEach(() => {
+    vi.useFakeTimers();
+    afterRowTapGuard();
+  });
   afterEach(() => vi.useRealTimers());
 
   /** Each row signs off and hands back an Undo whose answer is `undoAnswers[index]`. */

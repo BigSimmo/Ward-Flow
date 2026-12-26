@@ -100,7 +100,7 @@ export function WaitingStagesCard({
                 Typical
               </th>
               <th scope="col" className={redesign.r}>
-                Slowest 10%
+                Slowest 1 in 10
               </th>
               <th scope="col" className={redesign.r}>
                 Timed

@@ -80,16 +80,12 @@
 .eyebrow {
   margin: 0;
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 
 .sectionHead {
   margin: 0;
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 
@@ -406,8 +402,6 @@ button.taskLabel[aria-pressed="true"] {
   background: var(--wf-surface-2);
   color: var(--wf-ink-2);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .groupCount {
@@ -1046,6 +1040,25 @@ button.taskLabel[aria-pressed="true"] {
   .rowStep,
   .rowLink {
     display: none !important;
+  }
+
+  /* P-245: every cell in full on paper; the Ends time and its word take a second line, never "…". */
+  .row {
+    break-inside: avoid;
+  }
+
+  .row .leftLine {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+
+  .row :is(.sub, .name, .formTitle, .subWrap) {
+    display: revert;
+    overflow: visible;
+    white-space: normal;
+    text-overflow: clip;
+    -webkit-line-clamp: none;
+    line-clamp: none;
   }
 }
 

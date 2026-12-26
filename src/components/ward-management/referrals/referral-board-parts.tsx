@@ -3,15 +3,14 @@
 import { placementFit, wardAddressing, type ReadyBedsLookup } from "@/components/ward-management/ward-eligibility";
 import { ORIGIN_NOT_RECORDED } from "@/components/ward-management/ward-model";
 import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
-import { lockedBedsFree } from "@/components/ward-management/ward-bed-designation";
 import { readyBedsNow, type ReservationReferral } from "@/components/ward-management/ward-bed-states";
-import { numberedReservationBeds } from "@/components/ward-management/ward-movement-bed-hold";
+import { readyBedKinds } from "@/components/ward-management/ward-shared-ready";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
+import type { Referral, Unit } from "@/components/ward-management/ward-model";
 import type { BedRelease } from "@/components/ward-management/ward-model";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import {
@@ -358,13 +357,6 @@ export type BedsReadySummary = {
   oldestUpdateMinutes: number | undefined;
 };
 
-/** The kinds of this ward's beds named for an incoming patient (the same rule as `bedStates`). */
-function namedHeldKinds(unit: Unit, admissions: readonly Admission[], holds: readonly ReservationReferral[]) {
-  const movements = holds.filter((row): row is Movement => "stage" in row);
-  const others = holds.filter((row): row is Exclude<ReservationReferral, Movement> => !("stage" in row));
-  return numberedReservationBeds(unit, admissions, movements, others).values();
-}
-
 export function bedsReadySummary(
   units: Unit[],
   admissions: readonly Admission[],
@@ -384,8 +376,7 @@ export function bedsReadySummary(
     totals[unit.cohort] += ready;
     // Locked is the ready locked portion of any ward, mixed wards included.
     // D-115: a locked bed named for an incoming patient is not a ready locked bed.
-    const heldLocked = [...namedHeldKinds(unit, admissions, holds)].filter((kind) => kind === "locked").length;
-    totals.Locked += Math.min(ready, Math.max(0, lockedBedsFree(unit) - heldLocked));
+    totals.Locked += readyBedKinds(unit, admissions, holds, ready).locked;
     preparing += bedsPendingPreparation(unit.id, bedReleases);
     const age = Math.max(0, now - unit.allocatable.confirmedAt);
     oldest = oldest === undefined ? age : Math.max(oldest, age);

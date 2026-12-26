@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { ChevronRight, Network } from "lucide-react";
 import { Card, cx, IconTile, Popover } from "@/components/wf";
-import { formatDatedMoment } from "@/components/ward-management/ward-clock";
+import { usePrinting } from "@/components/ward-management/use-printing";
+import { formatSheetMoment } from "@/components/ward-management/ward-clock";
 import { heldUpAnyDate, type HeldUpRelease } from "@/components/ward-management/ward-bed-availability";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
 import { siteByCode } from "@/components/ward-management/ward-sites";
@@ -64,6 +65,8 @@ export function DischargeHeldUpNetwork({
   foldable?: boolean;
   onOpen?: (releaseId: string, opener: HTMLElement) => void;
 }) {
+  // D-254: am/pm on screen, 24-hour on paper.
+  const amPm = !usePrinting();
   const [phoneOpen, setPhoneOpen] = useState(false);
   // The open releases with a recorded hold-up, any date, the same set as the Held up chip.
   const all = heldUpAnyDate(releases);
@@ -94,7 +97,7 @@ export function DischargeHeldUpNetwork({
                   {umrn ? <span className={styles.mono}>{umrn} · </span> : null}
                   {unitLabel(unit, release.unitId)} · {siteName(release.unitId)}
                 </span>
-                <span className={styles.rowSide}>Out {formatDatedMoment(release.expectedAt, dayZero)}</span>
+                <span className={styles.rowSide}>Out {formatSheetMoment(release.expectedAt, dayZero, { amPm })}</span>
               </button>
             </li>
           );

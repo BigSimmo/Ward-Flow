@@ -24,8 +24,6 @@
 .eyebrow {
   color: var(--wf-ink-2);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .warnText {
@@ -252,7 +250,7 @@
 
 .jobUmrn {
   color: var(--wf-ink-2);
-  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-mono);
+  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-mono-code);
 }
 
 .jobRouteTo {
@@ -849,8 +847,6 @@
   margin: 0;
   color: var(--wf-ink-2);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .planGrid {
@@ -3020,4 +3016,26 @@
 .stageStrip ul > li > * > span > span:last-child {
   font-size: var(--wf-fs-20);
   line-height: 28px;
+}
+/* R2-10-21: on paper the Arrivals list names its people. The "now" line reaches far below its card
+   and printed an empty last sheet, so it stays on the screen. */
+@media print {
+  .arrivals {
+    --arr-who: 18rem;
+  }
+
+  .nowLine {
+    display: none;
+  }
+
+  .arrivalWho {
+    display: flex !important;
+  }
+
+  .arrivalPatient,
+  .arrivalName,
+  .stageBookedAt {
+    white-space: normal;
+    overflow: visible;
+  }
 }

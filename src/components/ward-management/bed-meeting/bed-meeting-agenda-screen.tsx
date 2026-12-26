@@ -53,6 +53,7 @@ import { useCanOpenHref, useDeskInScope } from "../shell/ward-access";
 import { waitWords } from "../referrals/referral-board-parts";
 import { WardPrototypeFooter } from "../shell/ward-prototype-footer";
 import { formatInstantWithDay, type Instant, isTimePassed } from "../ward-clock";
+import { usePrinting } from "../use-printing";
 import { useDueSoonThresholds, useWardFlowSelect } from "../ward-flow-provider";
 import { useWardFormSave, type WardFormSave } from "../use-ward-form-save";
 import { WARD_FLOW_ROLE_LABELS } from "../ward-flow-roles";
@@ -984,7 +985,8 @@ function AgendaList({
 }) {
   const [all, setAll] = useState(false);
   const listId = useId();
-  const limit = all ? count : foldLimit(count, ROWS_SHOWN);
+  // Paper holds everyone in the list: "Show all" cannot be pressed there.
+  const limit = usePrinting() || all ? count : foldLimit(count, ROWS_SHOWN);
   return (
     // `agenda-<id>` is the list's address: the Referrals page links to #agenda-referrals.
     <Card data-testid={`bed-meeting-agenda-${id}`} id={`agenda-${id}`} className={cx(styles.anchored, className)}>

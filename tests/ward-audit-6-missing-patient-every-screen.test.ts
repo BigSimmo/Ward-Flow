@@ -17,7 +17,7 @@ import {
   newActNowItems,
   type TaskSource,
 } from "@/components/ward-management/ward-act-now-items";
-import { bedStates } from "@/components/ward-management/ward-bed-states";
+import { bedStates, networkNamedHolds } from "@/components/ward-management/ward-bed-states";
 import { demoDayZero, dueSoonThresholdsOf } from "@/components/ward-management/ward-clock";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import { seedWardFlowState, wardFlowReducer } from "@/components/ward-management/ward-flow-reducer";
@@ -215,8 +215,10 @@ describe("audit 6: a person marked absent without leave reaches every screen aft
     });
     const ward = pack.wards.find((candidate) => candidate.unitId === unit.id)!;
     expect(ward.absentWithoutLeave).toEqual([{ admissionId: stay.id, person: `person ${stay.id}`, since: NOW }]);
-    // The held bed is still a held bed (D-38): the count does not move.
-    expect(ward.counts.onLeave).toBe(after.leaveBeds.filter((bed) => bed.unitId === unit.id).length);
+    // The held bed is still held (D-38), inside Occupied, but the person is not on leave (D-332 item 10, P-522).
+    const before = seedWardFlowState();
+    const holds = networkNamedHolds(before.movements, before.referrals);
+    expect(ward.counts).toEqual(bedStates(unit, before.admissions, before.bedReleases, before.leaveBeds, holds));
   });
 
   it("executive statistics count an absence without leave apart from approved leave (D-115 item 6)", () => {

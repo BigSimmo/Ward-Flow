@@ -22,6 +22,7 @@ import { renderEdBoardRow } from "./ed-screen-board-row";
 import { TierBarsKey } from "./ed-handover-cells";
 import handover from "./ed-handover.module.css";
 import { EdCrewsWaitingLine } from "@/components/ward-management/ed-crews-waiting-line";
+import { usePrinting } from "@/components/ward-management/use-printing";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 import { ED_ARRIVAL_NOT_RECORDED, minutesInEdUntil } from "@/components/ward-management/ward-shared-figures";
 
@@ -81,6 +82,7 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
     accessTarget,
     now,
   } = ctx;
+  const printing = usePrinting();
   const [folded, setFolded] = useState<Record<string, boolean>>({});
   // The enlarged table covers the page; Escape gives the page back.
   useEffect(() => {
@@ -142,7 +144,7 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
       if (list.length === 0) continue;
       // The first recorded wait in the band's order, as before; an unknown arrival is skipped.
       const bandLongest = list.map(minutesOf).find((minutes) => minutes !== undefined);
-      const open = !folded[band.id];
+      const open = printing || !folded[band.id];
       body.push(
         <tr key={`band-${band.id}`} className={handover.bandRow} data-open={open || undefined}>
           <td colSpan={COLUMNS.length}>
@@ -256,7 +258,8 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
                 <tr>
                   {COLUMNS.map((column) => {
                     const sortId = column === "Patient" ? "name" : column === "In ED" ? "longest" : null;
-                    if (!sortId) {
+                    // P-157: a repeated print heading drops buttons, so paper gets the plain word.
+                    if (!sortId || printing) {
                       return (
                         <th key={column} scope="col">
                           {column}
