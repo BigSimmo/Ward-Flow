@@ -5,6 +5,10 @@ import { describe, expect, it } from "vitest";
 
 import { DISCHARGE_BARRIERS } from "@/components/ward-management/ward-admissions";
 import { BED_RELEASE_BLOCKERS, DISCHARGE_DELAY_CLEAR_REASONS } from "@/components/ward-management/ward-change-reasons";
+import { ESCALATION_STEP_ROLE } from "@/components/ward-management/escalation/escalation-calls";
+import { isOpen } from "@/components/ward-management/ward-derivations";
+import { edWaitStep } from "@/components/ward-management/ward-ed-wait-steps";
+import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import { seedWardFlowState, wardFlowReducer, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { isValidStoredWardFlowState } from "@/components/ward-management/ward-flow-storage-validation";
@@ -65,6 +69,29 @@ describe("Undo for steps that had none (bug-hunt card 4)", () => {
     expect(done.leaveBeds.length).toBe(state.leaveBeds.length + 1);
     expect(undoStepSubjectId(step)).toBe(`leave-start:${occupied.id}`);
     expect(undoStepSubjectId(undo)).toBe(undoStepSubjectId(step));
+  });
+
+  it("takes back a call outcome on Who to call, and keeps both in the history (REG-235)", () => {
+    const state = seedWardFlowState();
+    const waiting = state.movements.find(
+      (movement) => isOpen(movement) && isWaitingInEd(movement) && edWaitStep(NOW - movement.openedAt)?.step === 1,
+    )!;
+    const step: WardFlowEvent = {
+      type: "RECORD_ESCALATION_CALL",
+      role: "ed",
+      now: NOW,
+      movementId: waiting.id,
+      step: 1,
+      roleCalled: ESCALATION_STEP_ROLE[1],
+      outcome: "no_answer",
+    };
+    const done = expectExactUndo(state, step, {
+      type: "UNDO_ED_STEP",
+      role: "ed",
+      now: NOW + 1,
+      movementId: waiting.id,
+    });
+    expect(done.auditEvents.at(-1)).toMatchObject({ action: "RECORD_ESCALATION_CALL", outcome: "accepted" });
   });
 
   it("takes back a changed discharge date, and refuses once the date has moved again", () => {
