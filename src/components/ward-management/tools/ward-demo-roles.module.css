@@ -12,8 +12,6 @@
   margin: 0;
   font-size: var(--wf-fs-12);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--wf-ink-2);
 }
 /* The one-line note sits on its own quiet line under the choices, at every width. */

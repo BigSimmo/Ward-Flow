@@ -130,8 +130,6 @@
   margin-bottom: 4px;
   color: var(--wf-ink-3);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .statValue {
@@ -166,8 +164,6 @@
 .followLabel {
   color: var(--wf-ink-3);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 /* ── Shared list parts: uppercase group label, hairline rows ── */
@@ -181,8 +177,6 @@
   padding: var(--wf-s-2) var(--wf-s-4) 2px;
   color: var(--wf-ink-3);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .rows {

@@ -119,8 +119,6 @@
   color: var(--text-muted);
   font-size: var(--text-3xs);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
 }
 
 .tieBody {
@@ -289,8 +287,6 @@
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 4px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .tierBadge.tier1 {
@@ -320,8 +316,6 @@
 .statusPill {
   font-size: var(--t-0);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   padding: 1px 7px;
   border-radius: var(--wf-r-tag);
 }
@@ -409,8 +403,6 @@
 .statItemLabel {
   font-size: var(--t-0);
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .statItemValue {
@@ -429,8 +421,6 @@
 .sectionTitle {
   font-size: var(--t-0);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--muted);
 }
 
@@ -453,8 +443,6 @@
 .trajLabel {
   font-size: var(--t-0);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--muted);
 }
 
@@ -508,8 +496,6 @@
   font-size: var(--t-0);
   font-weight: 600;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .historyVal {

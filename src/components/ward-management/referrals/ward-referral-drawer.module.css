@@ -589,8 +589,6 @@
   font-size: var(--wf-fs-12);
   font-weight: 600;
   line-height: var(--wf-lh-12);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .bodyMeta {
@@ -1756,8 +1754,6 @@ html .footLink[aria-disabled="true"] {
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .wardTableHead > span:first-child {
@@ -1882,8 +1878,6 @@ html .footLink[aria-disabled="true"] {
   font-size: var(--wf-fs-12);
   font-weight: 600;
   line-height: var(--wf-lh-12);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .factGrid dd {
@@ -2043,8 +2037,6 @@ html .footLink[aria-disabled="true"] {
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 details.refCard {
@@ -2242,8 +2234,6 @@ details.refCard > summary {
 .inboxPane > .refCard > .refCardTitle {
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .inboxPane article.refCard {
@@ -3046,9 +3036,7 @@ details.refCard > summary {
     overflow: hidden;
     color: var(--wf-hero-ink-2);
     font: 600 var(--wf-fs-12) / 1 var(--wf-font);
-    letter-spacing: var(--wf-tr-caps, 0.06em);
     text-overflow: ellipsis;
-    text-transform: uppercase;
     white-space: nowrap;
   }
 

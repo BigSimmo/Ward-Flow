@@ -434,8 +434,6 @@
   font-size: var(--wf-fs-12);
   line-height: var(--wf-lh-12);
   font-weight: 650;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-3);
   white-space: nowrap;
 }
@@ -963,8 +961,6 @@
     margin: var(--wf-s-4) 0 var(--wf-s-2);
     color: var(--wf-ink-3);
     font: 650 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-    letter-spacing: var(--wf-tr-caps);
-    text-transform: uppercase;
   }
 
   .phoneKv {
@@ -1293,8 +1289,6 @@
 /* Phone facts read as the desktop hero's small caps labels. */
 .phoneFacts .factLabel {
   font-weight: 650;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
 }
 
 @media (max-width: 46.4375rem) {

@@ -14,8 +14,6 @@
   gap: var(--wf-s-3);
   color: var(--wf-hero-ink-3);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 .head .legend {
   margin-left: auto;

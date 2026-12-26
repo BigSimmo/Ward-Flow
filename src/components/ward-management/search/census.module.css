@@ -367,8 +367,6 @@
   flex: none;
   color: var(--wf-ink-3);
   font: 600 var(--wf-fs-12) / 1 var(--wf-font);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .chipBar > button {
@@ -710,8 +708,6 @@ html tr:has(+ .moreRow) > td {
   background: var(--wf-surface-2);
   color: var(--wf-ink-2);
   font: 600 var(--wf-fs-12) / 1 var(--wf-font);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .historyNote {
@@ -929,8 +925,6 @@ html tr:has(+ .moreRow) > td {
 .sectionHead {
   color: var(--wf-ink-3);
   font: 600 var(--wf-fs-12) / 1 var(--wf-font);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .actions {
@@ -1316,8 +1310,6 @@ html tr:has(+ .moreRow) > td {
   background: var(--wf-surface-2);
   color: var(--wf-ink-2);
   font: 600 var(--wf-fs-12) / 1 var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .phoneGroupCount {

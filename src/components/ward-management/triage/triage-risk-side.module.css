@@ -50,8 +50,6 @@
   font-size: var(--wf-fs-12);
   line-height: var(--wf-lh-12);
   font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 

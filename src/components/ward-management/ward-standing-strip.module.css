@@ -366,8 +366,6 @@
 .drawerSectionTag {
   font-size: var(--text-xs); /* 12px floor */
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--ward-muted);
 }
 

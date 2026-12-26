@@ -41,8 +41,6 @@
   margin: 0;
   font-size: var(--text-sm);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.085em;
   color: var(--ward-muted);
   line-height: var(--ward-leading-ui);
 }

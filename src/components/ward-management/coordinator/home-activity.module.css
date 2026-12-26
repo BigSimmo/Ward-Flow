@@ -129,8 +129,6 @@
   background: var(--wf-surface-2);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 .afterShift + .twoLine {
@@ -355,8 +353,6 @@
   border-top: 1px solid var(--wf-line);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 .groupCount {
@@ -615,8 +611,6 @@ a.eventText:hover {
   padding: 0 var(--wf-s-4);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-3);
   cursor: pointer;
 }

@@ -29,8 +29,6 @@
   line-height: var(--wf-lh-12);
   font-weight: 600;
   color: var(--wf-ink-3);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
 }
 
 .nextTitle {

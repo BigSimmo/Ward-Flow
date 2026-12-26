@@ -235,7 +235,6 @@
   font-size: 12px;
   font-weight: 700;
   color: var(--muted);
-  text-transform: uppercase;
 }
 
 .releaseStateLabel {

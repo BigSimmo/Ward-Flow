@@ -121,8 +121,6 @@
   font-size: var(--t-0);
   font-weight: 600;
   line-height: 1.35;
-  letter-spacing: var(--label-track, 0.08em);
-  text-transform: uppercase;
 }
 
 [data-ward-design="third-edition"] .figureValue {

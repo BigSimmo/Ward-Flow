@@ -206,8 +206,6 @@
   align-items: center;
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 

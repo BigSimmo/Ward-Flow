@@ -503,8 +503,6 @@
   height: 26px;
   padding: 0 10px;
   font: 600 var(--wf-fs-11) / var(--wf-lh-11) var(--wf-font);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 
@@ -638,7 +636,7 @@
 
 .umrn {
   flex: none;
-  font-family: var(--wf-mono);
+  font-family: var(--wf-mono-code);
   font-feature-settings:
     "tnum" 1,
     "zero" 1;

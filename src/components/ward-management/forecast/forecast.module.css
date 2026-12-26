@@ -128,8 +128,6 @@
   margin: 0 0 var(--wf-s-1);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 
@@ -402,8 +400,6 @@
   margin-bottom: var(--wf-s-1);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 

@@ -34,8 +34,6 @@
 .edLabel {
   margin: 0;
   font: 600 var(--wf-fs-12) / 16px var(--wf-font);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--wf-hero-ink-3);
 }
 

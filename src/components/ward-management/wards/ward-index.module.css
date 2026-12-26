@@ -80,8 +80,6 @@
 .moreFilters .filterLabel {
   font-size: var(--wf-fs-12);
   font-weight: 650;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 
@@ -546,8 +544,6 @@
   margin: 0;
   font-size: var(--wf-fs-12);
   font-weight: 650;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 
@@ -657,8 +653,6 @@
   min-height: 32px;
   font-size: var(--wf-fs-11);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 
@@ -885,8 +879,6 @@
   border-bottom: 1px solid var(--wf-line);
   background: var(--wf-surface-2);
   font: 600 var(--wf-fs-12) / 1 var(--wf-font);
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-2);
 }
 
@@ -1231,8 +1223,6 @@
   margin: 0;
   font-size: var(--wf-fs-12);
   font-weight: 650;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 

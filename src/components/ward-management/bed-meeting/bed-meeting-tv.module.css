@@ -189,8 +189,6 @@
   color: var(--wf-ink-3);
   font-size: var(--tv-least);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .eyebrow {
@@ -199,8 +197,6 @@
   font-size: var(--tv-small);
   line-height: 1.25;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .title {
@@ -343,8 +339,6 @@
   color: var(--wf-ink-3);
   font-size: var(--tv-least);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   column-span: all;
 }
 
@@ -499,8 +493,6 @@
   font-size: var(--tv-least);
   line-height: 1.4;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
