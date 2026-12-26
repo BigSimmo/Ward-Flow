@@ -10,6 +10,8 @@ import {
   approveRefusal,
   coverRefusal,
   grantRefusal,
+  longerLiveRoles,
+  sameLiveRole,
   daysToUnusedSwitchOff,
   membershipStatus,
   requestRefusal,
@@ -150,6 +152,30 @@ describe("granting a role", () => {
     const southCoordinator: WardAccess = { role: "coordinator", scope: south };
     expect(give(southCoordinator, team)).toBe("Granting and removing roles is not part of your role.");
     expect(give(southCoordinator, officer)).toBe("Granting and removing roles is not part of your role.");
+  });
+});
+
+describe("the same role given again (REG-50)", () => {
+  const day = 1440;
+  const held = membership({ expiresAt: now + 90 * day });
+  const wanted = (days: number) => ({ actorId: "person", access: fshWard, expiresAt: now + days * day });
+
+  it("refuses only an end within a day of the one held", () => {
+    expect(sameLiveRole([held], wanted(90), now)).toBe(held);
+    expect(sameLiveRole([held], wanted(90.5), now)).toBe(held);
+    expect(sameLiveRole([held], wanted(30), now)).toBeUndefined();
+    expect(sameLiveRole([held], wanted(180), now)).toBeUndefined();
+  });
+
+  it("names the longer role a shorter end replaces, and nobody else's", () => {
+    const others = [
+      membership({ id: "other-person", actorId: "someone", expiresAt: held.expiresAt }),
+      membership({ id: "cover", kind: "cover", expiresAt: held.expiresAt }),
+      membership({ id: "removed", revokedAt: now - 1, expiresAt: held.expiresAt }),
+    ];
+    expect(longerLiveRoles([held, ...others], wanted(30), now)).toEqual([held]);
+    expect(longerLiveRoles([held], wanted(90), now)).toEqual([]);
+    expect(longerLiveRoles([held], wanted(180), now)).toEqual([]);
   });
 });
 

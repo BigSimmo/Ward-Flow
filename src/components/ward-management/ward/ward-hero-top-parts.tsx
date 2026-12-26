@@ -35,6 +35,8 @@ export type WardHeroTopInput = {
   openNextDecision: () => void;
   /** Referrals still waiting for this ward's answer: the step opens the longest wait first. */
   waitingReferrals?: number;
+  /** Those of them that are bed requests: the only waiting referrals `decisionsDue` counts. */
+  waitingBedRequests?: number;
   /** Ruling 10: stays with no observation level recorded (`obsNotRecordedCount`, ward-screen-derivations). */
   obsNotRecorded: number;
   /** The bed board's filter, so a figure that sets it says it is pressed. */
@@ -61,6 +63,7 @@ export function wardHeroTopParts({
   countOld,
   openNextDecision,
   waitingReferrals = 0,
+  waitingBedRequests = waitingReferrals,
   bedFilter,
   pickBedFilter,
   openShiftTodo,
@@ -127,11 +130,23 @@ export function wardHeroTopParts({
       : waitingReferrals > 0
         ? "Open next: oldest referral"
         : "Open next: first decision";
+  // The step opens a waiting referral first (18 Dec 2026). When that referral is not the one decision
+  // counted, the title names the decision, so the two are never read as the same job.
+  const onlyDecision =
+    decisionsDue === 1 && waitingReferrals > 0 && waitingBedRequests === 0
+      ? rollupOpen
+        ? ": morning numbers"
+        : ": a discharge"
+      : "";
   const wardAct =
     decisionsDue > 0 ? (
       <HeroAct
         tone={decisionsOverdue ? "danger" : "warning"}
-        title={decisionsOpen ? "Decisions due" : `${decisionsDue} ${decisionsDue === 1 ? "decision" : "decisions"} due`}
+        title={
+          decisionsOpen
+            ? "Decisions due"
+            : `${decisionsDue} ${decisionsDue === 1 ? "decision" : "decisions"} due${onlyDecision}`
+        }
         action={{
           label: nextLabel,
           phoneLabel: "Open",

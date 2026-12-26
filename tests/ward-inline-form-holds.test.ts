@@ -169,6 +169,10 @@ const REGISTER: Record<string, { cover: Cover; why?: string; formIn?: string }> 
   "ward/ward-drawer-discharge-date.tsx": { cover: "popup", why: "Opens only inside the bed drawer (WT-16)." },
   "ward/ward-observation-control.tsx": { cover: "held" },
   "ward/ward-screen.tsx": { cover: "held" },
+  "ward/ward-referrals-tab-body.tsx": {
+    cover: "no form",
+    why: "No fields: acceptOpen only notes that the answer view's Accept box, a modal there, is open (R2-11-7).",
+  },
   "ward/ward-under-18-notice.tsx": {
     cover: "popup",
     why: "The Chief Psychiatrist notified time renders only inside the bed drawer and phone bed sheet (item 4).",
