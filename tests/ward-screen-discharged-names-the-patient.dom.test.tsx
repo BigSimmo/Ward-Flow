@@ -147,6 +147,7 @@ describe("a bed held for an absence without leave never reads as approved leave 
       (admission) =>
         admission.state === "occupied" &&
         admission.patientId &&
+        admission.awayAtEmergencyDepartmentSince === null &&
         // On an order: a voluntary patient's absence reads "Not back from leave" (D-493).
         isOnOrder(stayLegalStatus(admission, { patients: wardPatients })) &&
         !leaveBeds.some((leaveBed) => leaveBed.admissionId === admission.id),

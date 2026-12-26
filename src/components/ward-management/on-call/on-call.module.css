@@ -1340,9 +1340,7 @@ html .row[data-dim="true"] td *,
   grid-column: 1 / -1;
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .sibling .number {
