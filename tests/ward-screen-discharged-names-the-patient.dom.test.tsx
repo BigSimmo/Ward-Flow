@@ -144,9 +144,11 @@ describe("a bed held for an absence without leave never reads as approved leave 
       (admission) =>
         admission.state === "occupied" &&
         admission.patientId &&
+        // "Absent without leave" is the term for a person on an order; a voluntary one is "Not back from leave" (D-493).
+        /^involuntary/iu.test(wardPatients.find((patient) => patient.id === admission.patientId)?.legalStatus ?? "") &&
         !leaveBeds.some((leaveBed) => leaveBed.admissionId === admission.id),
     );
-    expect(occupied, "an occupied stay with no leave bed").toBeDefined();
+    expect(occupied, "an occupied stay on an order with no leave bed").toBeDefined();
     function AbsenceProbe() {
       const { dispatch, leaveBeds: live } = useWardFlow();
       const held = live.find((leaveBed) => leaveBed.admissionId === occupied!.id);
