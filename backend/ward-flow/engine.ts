@@ -48,6 +48,7 @@ import {
   accessIsValid,
   accessIsWholeNetwork,
   canBreakGlass,
+  isTvAccess,
   type WardAccess,
   type WardAccessScope,
 } from "../../src/components/ward-management/ward-role-access";
@@ -620,6 +621,10 @@ export function parseAccess(role: unknown, scope: unknown): WardAccess | null {
           ? { kind: "ward", unitIds: [...(fields.unitIds as string[])] }
           : null;
       break;
+    case "tv":
+      // D-772: one ward's wall TV. A server from before this kind gives such a role nothing.
+      parsed = only("unitId") && text(fields.unitId, 100) ? { kind: "tv", unitId: fields.unitId } : null;
+      break;
     case "ed":
       parsed = only("edId") && text(fields.edId, 100) ? { kind: "ed", edId: fields.edId } : null;
       break;
@@ -735,6 +740,7 @@ export function archivePartialViewForWorld(
   grants: readonly StoredGrant[] = [],
 ) {
   const empty = { version: 1 as const, referrals: [], movements: [] };
+  if (isTvAccess(access)) return empty;
   if ((access.role !== "ward" && access.role !== "bed_manager") || !archived.length) return empty;
   const shown = new Set(
     scopeArchive(world, archived, access, at, grants).map((record) => `${record.collection}\0${record.id}`),
@@ -815,6 +821,8 @@ export function commandRefusal(
 ): string | null {
   const type = supplied.type as WardFlowEvent["type"];
   if (!Object.hasOwn(EVENT_ROLE, type)) return UNKNOWN_CHANGE;
+  // D-772: a ward TV changes nothing (`permit` says the same).
+  if (isTvAccess(access)) return NOT_YOUR_ROLE;
   // The server's desk never switches, so every refusal is final. `permit` also answers, in the
   // server's order, the site feature switch (D-142), the access admin and executive, the
   // demonstration controls and the outage record (D-142) before the role. The whole network is asked
@@ -966,7 +974,7 @@ export { PUSH_ROLES };
  * rows only (D-80).
  */
 export function scopedActNowAlerts(world: SharedWorld, access: WardAccess, at: Date): PushAlert[] {
-  if (!validWorld(world) || !PUSH_ROLES.includes(access.role)) return [];
+  if (!validWorld(world) || !PUSH_ROLES.includes(access.role) || isTvAccess(access)) return [];
   const heard: PushAlert["kind"] =
     access.role === "officer" ? "job" : access.role === "community" ? "community" : "act-now";
   let alertWorld = accessIsWholeNetwork(access) ? world : scopeWorld(world, access, at);
@@ -1046,7 +1054,8 @@ export const BREAK_GLASS_SHIFT_HOURS = CLINICAL_VALUES.breakGlassShift.value;
 export const BREAK_GLASS_NOT_OPENED = "That record cannot be opened outside your care from here.";
 
 export function breakGlassRefusal(world: SharedWorld, access: WardAccess, patientId: unknown, at: Date): string | null {
-  if (!canBreakGlass(access.role)) return "Opening a record outside your care is not part of your role.";
+  if (!canBreakGlass(access.role) || isTvAccess(access))
+    return "Opening a record outside your care is not part of your role.";
   if (typeof patientId !== "string" || !world.state.patients.some((patient) => patient.id === patientId))
     return BREAK_GLASS_NOT_OPENED;
   const { state, scoped } = scopeWardFlowState(world.state, access, {

@@ -66,6 +66,7 @@ export function PatientJourneyExtras({
     const edContacts: HandoverContact[] = callRows(
       callTargets.filter((target) => target.kind === "ed"),
       now,
+      dayZero,
     ).map((row) => ({ name: row.name, role: row.role, number: row.number }));
     const community = recordExtrasFor(patient?.id)?.community?.find((episode) => episode.status === "active");
     const careContacts: HandoverContact[] = community

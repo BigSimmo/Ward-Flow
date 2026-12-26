@@ -11,6 +11,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+import { dischargePageGrouping } from "./helpers/ward-discharge-page-grouping";
 import { DischargeBoard, groupDischarges } from "@/components/ward-management/discharges/discharge-board";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { bedReleases } from "@/components/ward-management/ward-movements";
@@ -39,7 +40,7 @@ describe("discharges: due first sort", () => {
     renderBoard();
     const sort = screen.getByTestId("ward-discharges-sort");
     expect(sort).toHaveAccessibleName("Sort: Due first");
-    const groups = groupDischarges(bedReleases, NOW_ANCHOR, { heldUpAnyDate: true });
+    const groups = groupDischarges(bedReleases, NOW_ANCHOR, dischargePageGrouping());
     const byId = new Map(bedReleases.map((release) => [release.id, release.expectedAt]));
     let compared = 0;
     for (const key of ["blocked", "confirmed", "expected"] as const) {
@@ -60,12 +61,12 @@ describe("discharges: due first sort", () => {
     expect(items.map((item) => item.textContent)).toEqual(["Due first", "Time band"]);
     fireEvent.click(screen.getByRole("menuitemradio", { name: "Time band" }));
     expect(sort).toHaveAccessibleName("Sort: Time band");
-    const groups = groupDischarges(bedReleases, NOW_ANCHOR, { heldUpAnyDate: true });
+    const groups = groupDischarges(bedReleases, NOW_ANCHOR, dischargePageGrouping());
     expect(renderedIds("expected")).toEqual(groups.expected.map((release) => release.id));
   });
 
   it("keeps stored order inside one time band, which is why the default line names bands only", () => {
-    const open = groupDischarges(bedReleases, NOW_ANCHOR, { heldUpAnyDate: true }).expected[0]!;
+    const open = groupDischarges(bedReleases, NOW_ANCHOR, dischargePageGrouping()).expected[0]!;
     const later = { ...open, id: "band-later", expectedAt: open.expectedAt + 1 };
     const earlier = { ...open, id: "band-earlier", expectedAt: open.expectedAt };
     expect(releaseBand(later, NOW_ANCHOR)).toBe(releaseBand(earlier, NOW_ANCHOR));

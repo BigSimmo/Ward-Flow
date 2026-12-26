@@ -5,10 +5,11 @@ import { ChevronRight, Network } from "lucide-react";
 import { Card, cx, IconTile, Popover } from "@/components/wf";
 import { usePrinting } from "@/components/ward-management/use-printing";
 import { formatSheetMoment, type Instant } from "@/components/ward-management/ward-clock";
-import { heldUpAnyDate } from "@/components/ward-management/ward-bed-availability";
+import { WARD_FLOW_ROLE_LABELS, recordedByWords } from "@/components/ward-management/ward-flow-roles";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { BLOCKER_CATEGORIES, barrierCategory, barrierLabel, type HeldUpStay, unitLabel } from "./discharge-board-model";
+import { releaseHoldUps } from "./discharge-hold-ups";
 import styles from "./discharge-held-up-network.module.css";
 import strip from "./discharge-weekend-prep.module.css";
 
@@ -16,7 +17,8 @@ import strip from "./discharge-weekend-prep.module.css";
  * One network view of people ready to leave but held up (mock-up, item 122, Josh 14 Dec 2026).
  *
  * Every open release with a recorded hold-up, across every site the desk may read, grouped by the
- * existing held-up reasons (`barrierCategory`). One short row (DA-100, 26 Dec 2026), drawn as the
+ * existing held-up reasons (`barrierCategory`), with a quiet count of who recorded each hold-up by
+ * role only, never a ward name (R2-29-04, D-756). One short row (DA-100, 26 Dec 2026), drawn as the
  * closed-services strip above it. No new page, rule or count: it reads the same releases as the Held up
  * chip above it, whatever their date. Review fix (18 Dec 2026): counts first; names sit behind one
  * tap on a reason, so the page's own held-up list is not repeated.
@@ -31,8 +33,9 @@ export function heldUpNetworkNamesShown(role: string | undefined): boolean {
 }
 
 /** One held-up person here: from a bed release, or from the stay alone when it has none (N-07). */
-export type HeldUpPerson = Pick<BedRelease, "id" | "admissionId" | "unitId" | "waitingOn" | "blockedBy"> & {
-  blocker: NonNullable<BedRelease["blocker"]>;
+export type HeldUpPerson = Pick<BedRelease, "id" | "admissionId" | "unitId" | "blocker" | "waitingOn" | "blockedBy"> & {
+  /** Every listed reason (PJ-11, D-764); the first names the group, so a person counts once. */
+  holdUps: readonly string[];
   /** `null` when the ward has recorded no expected discharge date. */
   expectedAt: Instant | null;
   stay?: HeldUpStay;
@@ -40,13 +43,47 @@ export type HeldUpPerson = Pick<BedRelease, "id" | "admissionId" | "unitId" | "w
 
 export type HeldUpReasonCount = { id: string; label: string; count: number };
 
+/** R2-29-04 (D-756): the role alone. A saved "NUM <ward>" is the nurse in charge; no ward name shows. */
+function recorderRole(by: string | null): string {
+  if (by === null) return "Not recorded";
+  if (/^NUM\b/u.test(by)) return WARD_FLOW_ROLE_LABELS.ward;
+  const words = recordedByWords(by);
+  return Object.values(WARD_FLOW_ROLE_LABELS).includes(words) ? words : "Not recorded";
+}
+
+/** "Nurse in charge 3 · Not recorded 2": one count a role, largest first. */
+function recorderTally(people: readonly HeldUpPerson[]): string {
+  const tally = new Map<string, number>();
+  for (const person of people) {
+    const who = recorderRole(person.blockedBy);
+    tally.set(who, (tally.get(who) ?? 0) + 1);
+  }
+  return [...tally]
+    .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
+    .map(([who, count]) => `${who} ${count}`)
+    .join(" · ");
+}
+
+const reasonOf = (person: HeldUpPerson) => barrierCategory(person.holdUps[0] ?? "");
+
+/** The open releases held up by any listed reason, whatever their date. */
+export function heldUpReleasePeople(
+  releases: readonly BedRelease[],
+  holdUpsOf: (release: BedRelease) => readonly string[],
+): (BedRelease & { holdUps: readonly string[] })[] {
+  return releases
+    .filter((release) => release.state !== "discharged")
+    .map((release) => ({ ...release, holdUps: holdUpsOf(release) }))
+    .filter((release) => release.holdUps.length > 0);
+}
+
 /** Counts by reason, largest first; reasons with none are left out. */
 function heldUpReasonCounts(releases: readonly HeldUpPerson[]): HeldUpReasonCount[] {
   return [...BLOCKER_CATEGORIES.map((category) => category.id as string), "other"]
     .map((id) => ({
       id,
       label: barrierLabel(id),
-      count: releases.filter((release) => barrierCategory(release.blocker) === id).length,
+      count: releases.filter((release) => reasonOf(release) === id).length,
     }))
     .filter((reason) => reason.count > 0)
     .sort((a, b) => b.count - a.count);
@@ -56,6 +93,7 @@ export function DischargeHeldUpNetwork({
   releases,
   stays = [],
   units,
+  holdUpsOf = (release) => releaseHoldUps(release, null),
   showNames,
   nameFor,
   umrnFor,
@@ -67,6 +105,8 @@ export function DischargeHeldUpNetwork({
   /** Held-up stays with no release, so the total is everyone held up (N-07). */
   stays?: readonly HeldUpPerson[];
   units: readonly Unit[];
+  /** PJ-11 (D-764): the page's own reasons for a release. Left out, its blocker alone. */
+  holdUpsOf?: (release: BedRelease) => readonly string[];
   /** Coordinator and bed manager desks only. Never the executive desk (D-137). */
   showNames: boolean;
   nameFor?: (release: HeldUpPerson) => string | null;
@@ -80,7 +120,7 @@ export function DischargeHeldUpNetwork({
   const amPm = !usePrinting();
   const [phoneOpen, setPhoneOpen] = useState(false);
   // Everyone with a recorded hold-up, any date or none, the same set as the Held up chip.
-  const all: HeldUpPerson[] = [...heldUpAnyDate(releases), ...stays];
+  const all: HeldUpPerson[] = [...heldUpReleasePeople(releases, holdUpsOf), ...stays];
   const counts = heldUpReasonCounts(all);
   const siteCount = new Set(all.map((release) => units.find((unit) => unit.id === release.unitId)?.siteCode)).size;
   const siteName = (unitId: string) => siteByCode(units.find((unit) => unit.id === unitId)?.siteCode)?.name ?? "";
@@ -88,7 +128,7 @@ export function DischargeHeldUpNetwork({
   const rowsFor = (reasonId: string, close?: () => void) => (
     <ul className={styles.rows}>
       {all
-        .filter((release) => barrierCategory(release.blocker) === reasonId)
+        .filter((release) => reasonOf(release) === reasonId)
         .map((release) => {
           const unit = units.find((candidate) => candidate.id === release.unitId);
           const umrn = umrnFor?.(release) ?? null;
@@ -203,6 +243,11 @@ export function DischargeHeldUpNetwork({
             </section>
           ))}
         </div>
+      ) : null}
+      {all.length > 0 && (!foldable || phoneOpen) ? (
+        <p className={styles.foot} data-testid="ward-network-recorded-by">
+          Recorded by: {recorderTally(all)}
+        </p>
       ) : null}
     </Card>
   );

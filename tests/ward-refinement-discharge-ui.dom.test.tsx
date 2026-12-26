@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { CapacityScreen } from "@/components/ward-management/capacity/capacity-screen";
+import { dischargePageGrouping, dischargePageHeldUpStays } from "./helpers/ward-discharge-page-grouping";
 import { DischargeBoard, groupDischarges } from "@/components/ward-management/discharges/discharge-board";
 import { WardDemoPanel } from "@/components/ward-management/tools/ward-demo-panel";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
@@ -124,9 +125,11 @@ describe("Q004 Capacity and Discharges refinement journeys", () => {
     // work now. DC4 (3 Nov 2026): Recorded is the last 7 days of discharges and carries no count.
     const releases = screen.getByRole("tab", { name: /^Now, \d+ to work now$/u });
     const recorded = screen.getByRole("tab", { name: "Recorded, discharges in the last 7 days" });
-    const groups = groupDischarges(bedReleases, NOW_ANCHOR, { heldUpAnyDate: true });
-    // N-07: held up counts every held-up current stay, as Statistics does, with a release or not.
-    const heldUp = blockedDischargesByReason(seedWardFlowState().admissions).totalCount;
+    const groups = groupDischarges(bedReleases, NOW_ANCHOR, dischargePageGrouping());
+    // N-07, PJ-11 (D-764): held up counts every current stay with any recorded reason, once, with a
+    // release or not. Statistics counts recorded blockers alone (D-191), so it can be lower.
+    const heldUp = dischargePageHeldUpStays().length;
+    expect(heldUp).toBeGreaterThanOrEqual(blockedDischargesByReason(seedWardFlowState().admissions).totalCount);
     const toWork = heldUp + groups.confirmed.length + groups.expected.length;
     expect(toWork).toBeGreaterThan(0);
     expect(releases).toHaveAccessibleName(`Now, ${toWork} to work now`);

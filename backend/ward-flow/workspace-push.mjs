@@ -3,7 +3,7 @@
 // delivering them after commit or from the sweep, and each device's subscription.
 import { ACCESS_COVER_MIGRATION } from "./migrations.mjs";
 import { errorFields, freshAlerts, isActNowRow } from "./push.mjs";
-import { singleFlight } from "./workspace-shared.mjs";
+import { isWardTv, singleFlight } from "./workspace-shared.mjs";
 
 const SUBSCRIPTION_PAGE = 200;
 /** Desks with a phone turned on, read a page at a time when new alerts are queued. */
@@ -63,7 +63,7 @@ export function createPushDelivery({
     const result = new Map();
     for (const desk of desks) {
       const access = engine.parseAccess(desk.role, desk.scope);
-      if (!access) continue;
+      if (!access || isWardTv(access)) continue;
       const extra = access.role === "ward" && desk.kind !== "cover" ? covers.get(desk.actor_id) : undefined;
       result.set(desk.id, extra?.length ? engine.withCover(access, extra) : access);
     }
@@ -500,7 +500,7 @@ export function createPushDelivery({
     const desks = new Map();
     for (const row of rows) {
       const access = engine.parseAccess(row.role, row.scope);
-      if (!access || !engine.scopeWithin(world, access.scope, view.access.scope)) continue;
+      if (!access || isWardTv(access) || !engine.scopeWithin(world, access.scope, view.access.scope)) continue;
       const heard =
         row.listening === true ||
         (row.kind === "cover" &&

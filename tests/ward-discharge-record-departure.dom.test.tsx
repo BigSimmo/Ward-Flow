@@ -171,6 +171,12 @@ function TransportProbe() {
   );
 }
 
+/** The held-up group shows its first rows, then Show more (PJ-11 put more people in it). */
+function showAllHeldUp() {
+  const more = screen.queryByTestId("ward-discharge-more-blocked")?.querySelector("button");
+  if (more?.getAttribute("aria-expanded") === "false") fireEvent.click(more);
+}
+
 describe("Record discharge asks about transport while it is still to come (item 18, CodeRabbit #1608)", () => {
   it("asks before recording, and a still-waiting answer puts the person on the Waiting for transport list", () => {
     render(
@@ -179,6 +185,7 @@ describe("Record discharge asks about transport while it is still to come (item 
         <DischargeBoard />
       </WardFlowProvider>,
     );
+    showAllHeldUp();
     const [pendingIds] = screen.getByTestId("transport-probe").textContent!.split("|");
     const releaseId = pendingIds!.split(",").filter(Boolean)[0];
     expect(releaseId, "the seed has a confirmed release still waiting on transport").toBeDefined();
@@ -207,6 +214,7 @@ describe("Record discharge asks about transport while it is still to come (item 
         <DischargeBoard />
       </WardFlowProvider>,
     );
+    showAllHeldUp();
     const releaseId = screen.getByTestId("transport-probe").textContent!.split("|")[0]!.split(",")[0];
     fireEvent.click(document.querySelector(`[data-release-id="${releaseId}"]`) as HTMLElement);
     fireEvent.change(screen.getByTestId("ward-discharge-departure-destination"), {

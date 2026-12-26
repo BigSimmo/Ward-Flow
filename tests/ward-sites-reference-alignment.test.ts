@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { referenceEntity } from "../src/components/ward-management/reference/ward-reference-registry";
-import { allUnits, wardSites } from "../src/components/ward-management/ward-sites";
+import { seedWardFlowState } from "../src/components/ward-management/ward-flow-reducer";
+import { allUnits, isCountryEmergencyDepartment, wardSites } from "../src/components/ward-management/ward-sites";
 
 /**
  * The demo network borrows real WA ward and hospital NAMES, and nothing else.
@@ -114,5 +115,29 @@ describe("demo wards borrow real WA names", () => {
     // hand-types a published figure into the fixture and cites the pack for it in the same breath.
     const source = readFileSync("src/components/ward-management/ward-sites.ts", "utf8");
     expect(source).not.toMatch(/staffed_?[Bb]eds|commissioned_?[Bb]eds|available_?[Bb]eds/);
+  });
+});
+
+describe("country emergency departments (REG-185, D-760)", () => {
+  const country = ["ALB", "BUN", "BRM", "GER"];
+  const seed = seedWardFlowState();
+  const eds = wardSites.filter((site) => site.emergencyDepartment).map((site) => site.emergencyDepartment!);
+  const countryEds = eds.filter((ed) => isCountryEmergencyDepartment(ed));
+
+  it("lists one for each of Albany, Bunbury, Broome and Geraldton, plainly named", () => {
+    expect(countryEds.map((ed) => ed.name).sort()).toEqual([
+      "Albany Health Campus Emergency Department",
+      "Broome Hospital Emergency Department",
+      "Bunbury Hospital Emergency Department",
+      "Geraldton Hospital Emergency Department",
+    ]);
+    expect(eds).toHaveLength(14);
+    expect(wardSites.filter((site) => site.emergencyDepartment && country.includes(site.code))).toHaveLength(4);
+  });
+
+  it("puts no demo patient there and claims no register entry or road time", () => {
+    const ids = new Set(countryEds.map((ed) => ed.id));
+    expect(seed.movements.filter((movement) => ids.has(movement.originEdId ?? ""))).toEqual([]);
+    for (const ed of countryEds) expect(ed.referenceEdId).toBeUndefined();
   });
 });

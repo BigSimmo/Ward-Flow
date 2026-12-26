@@ -110,6 +110,8 @@ import { copyNowSummary } from "./discharge-now-summary";
 import { onRowTap } from "@/components/ward-management/row-tap-guard";
 import { DischargeRecordDeparture, useDischargeDepartureField } from "./discharge-departure-field";
 import { dischargeChartDays, dischargeChartNote } from "./discharge-chart-days";
+import { HoldUpCell } from "./discharge-hold-up-cell";
+import { holdUpLine, recordHoldUps } from "./discharge-hold-ups";
 // Closing-the-loop package B (24 Oct 2026): the weekend and holiday list. Since the redesign (approved
 // 31 Oct 2026) it is a compact notice ABOVE the list, so it loads with the board: loaded lazily, the
 // server's copy vanished on hydration and came back, and the whole list jumped (layout shift 0.21).
@@ -208,7 +210,10 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
     highlightOn: highlightWithinView,
     copySummary: copyCounts,
     barrierCounts: nowView
-      ? heldUpByReason([...groups.blocked, ...heldStays.map((stay) => ({ blocker: stay.blockReason }))])
+      ? heldUpByReason([
+          ...groups.blocked.map((release) => base.holdUpsOf(release)[0]),
+          ...heldStays.map((stay) => recordHoldUps(stay)[0]),
+        ])
       : base.barrierCounts,
   };
   // Josh, 30 Oct: a row's button opens the release panel on the part it names.
@@ -301,7 +306,15 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
   const { confirmDate, confirmsDate } = useConfirmReleaseDate(s, records, canChangeDate);
   const placeLine = (unit: (typeof units)[number] | undefined, unitId: string) =>
     siteName ? unitLabel(unit, unitId) : `${unitLabel(unit, unitId)} · ${healthServiceLabel(unit)}`;
-  const chartDays = dischargeChartDays({ now, dayZero, nowView, units, openReleases, openScopedRecords });
+  const chartDays = dischargeChartDays({
+    now,
+    dayZero,
+    nowView,
+    units,
+    openReleases,
+    openScopedRecords,
+    isHeldUp: base.isHeldUp,
+  });
   const chartNote = nowView ? dischargeChartNote(units, openReleases, now) : undefined;
   // The phone's Per day chip shows the overdue count, as the old Per day card did; its name adds today.
   const phoneOverdue = chartDays[0] ? chartDays[0].expected + chartDays[0].blocked : 0;
@@ -370,7 +383,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
         ),
       releases: visibleReleaseGroups.flatMap((key) =>
         rowsOf(key).map((row) => ({
-          ...("admissionState" in row ? heldStayExportRow(row) : row),
+          ...("admissionState" in row ? heldStayExportRow(row) : { ...row, holdUps: base.holdUpsOf(row) }),
           statusWord: WORK_STATUS_LABELS[key === "discharged-today" ? "departed" : key],
         })),
       ),
@@ -1232,6 +1245,8 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                             const unit = units.find((candidate) => candidate.id === release.unitId);
                             const linked = records.find((candidate) => candidate.admissionId === release.admissionId);
                             const overdue = release.state !== "discharged" && release.expectedAt < now;
+                            // PJ-11 (D-764): hold-up, long-stay and ready-delay reasons, listed words only.
+                            const holdUps = base.holdUpsOf(release);
                             const criteriaChip =
                               criteriaLedOn && linked && release.state !== "discharged"
                                 ? criteriaLedTileChip(
@@ -1320,29 +1335,8 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                       </span>
                                     </td>
                                     <td className={pageStyles.colBlocker}>
-                                      {release.state !== "discharged" && release.blocker ? (
-                                        <span className={pageStyles.blockerCell}>
-                                          <span className={pageStyles.blockerTag}>
-                                            {/* Icon rules (3 Nov 2026): the tag carries no triangle (red tint only); the one act-now mark is the overdue date. */}
-                                            {release.blocker.replace(/^Awaiting (\w)/, (_, first: string) =>
-                                              first.toUpperCase(),
-                                            )}
-                                          </span>
-                                          <span className={pageStyles.personMeta}>
-                                            {release.waitingOn ? (
-                                              <>
-                                                <Ambulance
-                                                  size={12}
-                                                  className={pageStyles.inlineIcon}
-                                                  aria-hidden="true"
-                                                />{" "}
-                                                {release.waitingOn}
-                                                {" · "}
-                                              </>
-                                            ) : null}
-                                            {release.state === "confirmed" ? "Confirmed" : "Expected"}
-                                          </span>
-                                        </span>
+                                      {holdUps.length > 0 ? (
+                                        <HoldUpCell release={release} holdUps={holdUps} />
                                       ) : release.state === "discharged" ? null : (
                                         <span className="sr-only">Not held up</span>
                                       )}
@@ -1407,7 +1401,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                         {/* A stuck release keeps its own stage word, so a blocked confirmation
                                         still reads apart from a blocked prediction, but never with the
                                         green tick beside its blocker (UX audit, 21 Oct 2026). */}
-                                        {release.state !== "discharged" && release.blocker !== null ? (
+                                        {release.state !== "discharged" && holdUps.length > 0 ? (
                                           <span className={pageStyles.badge} data-status="blocked">
                                             {/* Phone audit (Josh, 1 Nov 2026): one warning mark per row; a
                                             row already marked past its date keeps that mark alone. */}
@@ -1426,11 +1420,11 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                             }
                                           </SrOnly>
                                         )}
-                                        {release.blocker && (
+                                        {holdUps.length > 0 && (
                                           <>
                                             {/* Q238: a hidden comma in place of the old "· " prefix. */}
                                             <SrOnly>, </SrOnly>
-                                            <span className={pageStyles.blocker}>{release.blocker}</span>
+                                            <span className={pageStyles.blocker}>{holdUpLine(holdUps)}</span>
                                           </>
                                         )}
                                         {release.waitingOn && (
@@ -1483,7 +1477,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                           <tr className={releaseList.moreRow} data-testid={`ward-discharge-more-${key}`}>
                             <td colSpan={4}>
                               {phoneGroupsOpen[key] ? null : (
-                                <DischargeFoldCount shown={groupCap(key)} total={shownGroups[key].length} />
+                                <DischargeFoldCount shown={groupCap(key)} total={rowsOf(key).length} />
                               )}
                               <ShowMoreRow
                                 expanded={Boolean(phoneGroupsOpen[key])}

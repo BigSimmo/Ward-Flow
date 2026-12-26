@@ -1,0 +1,12 @@
+/* A ward TV account's whole window (D-772): no rail or bar beside it. */
+.screen {
+  height: calc(100dvh - var(--wf-data-bar-height, 0px));
+  overflow: auto;
+}
+
+/* A wall TV is for the wall: it prints nothing, because its prints could not be logged. */
+@media print {
+  .screen {
+    display: none;
+  }
+}

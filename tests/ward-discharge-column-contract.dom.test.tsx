@@ -10,9 +10,11 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+import { dischargePageHeldUpStays } from "./helpers/ward-discharge-page-grouping";
 import { DischargeBoard, groupDischarges } from "@/components/ward-management/discharges/discharge-board";
+import { dischargeReleaseExportLines } from "@/components/ward-management/discharges/discharge-export";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
-import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
+import { useWardFlow, WardFlowOverride, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import type { BedRelease } from "@/components/ward-management/ward-model";
 
@@ -187,5 +189,60 @@ describe("the discharges board's column contract", () => {
     ).toEqual(["confirmed", "expected"]);
     expect(groups.confirmed, "a blocked confirmation leaked into the Confirmed group").toHaveLength(0);
     expect(groups.expected, "a blocked prediction leaked into the Expected group").toHaveLength(0);
+  });
+
+  it("shows a stay's ready-delay reason, and counts it as held up beside its row (PJ-11, D-764)", () => {
+    const seed = seedWardFlowState();
+    const open = seed.bedReleases.filter((release) => release.state !== "discharged");
+    const stayOf = (release: BedRelease) => seed.admissions.find((stay) => stay.id === release.admissionId);
+    const delayedOnly = open.filter((release) => release.blocker === null && stayOf(release)?.delayedDischargeReason);
+    expect(delayedOnly.length).toBeGreaterThan(0);
+    // N-07: held-up stays with no release are in the same group and count.
+    const heldUp = dischargePageHeldUpStays(seed.admissions);
+
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <DischargeBoard />
+      </WardFlowProvider>,
+    );
+    const group = screen.getByTestId("ward-discharge-group-blocked");
+    const more = within(group).queryByRole("button", { name: /^Show \d+ more/u });
+    if (more) fireEvent.click(more);
+    expect(within(group).getByRole("heading", { level: 3 })).toHaveTextContent(new RegExp(`${heldUp.length}$`, "u"));
+    for (const release of delayedOnly) {
+      const row = group.querySelector(`[data-release-id="${release.id}"]`);
+      expect(row).toHaveTextContent(stayOf(release)!.delayedDischargeReason!);
+    }
+    expect(screen.getByTestId("ward-discharge-kpi-blocked")).toHaveTextContent(`Held up ${heldUp.length}`);
+  });
+
+  it("never prints a stored hold-up that is on no list, in the row, the drawer or the export text (PJ-11)", () => {
+    const TYPED = "Typed words nobody listed";
+    function WithTyped() {
+      const flow = useWardFlow();
+      const first = flow.bedReleases.find((release) => release.state === "expected")!;
+      return (
+        <WardFlowOverride
+          value={{ ...flow, bedReleases: [{ ...first, blocker: TYPED as unknown as BedRelease["blocker"] }] }}
+        >
+          <DischargeBoard />
+        </WardFlowOverride>
+      );
+    }
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <WithTyped />
+      </WardFlowProvider>,
+    );
+    const group = screen.getByTestId("ward-discharge-group-blocked");
+    expect(group).toHaveTextContent("Other hold-up");
+    fireEvent.click(group.querySelector("[data-release-id]")!);
+    expect(screen.getByTestId("ward-discharge-detail")).toHaveTextContent("Other hold-up");
+    expect(document.body).not.toHaveTextContent(TYPED);
+    const lines = dischargeReleaseExportLines(
+      [{ id: "r", admissionId: "a", unitId: "u", expectedAt: 0, blocker: TYPED as never, waitingOn: null }],
+      { umrnOf: () => "", wardName: () => "", statusOf: () => "", at: () => "" },
+    );
+    expect(JSON.stringify(lines)).not.toContain(TYPED);
   });
 });

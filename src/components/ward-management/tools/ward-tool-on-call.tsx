@@ -4,17 +4,24 @@ import Link from "next/link";
 import { useContext, useEffect, useMemo, useReducer, useState } from "react";
 import { ArrowUpRight, ChevronDown, Copy, Phone, Star } from "lucide-react";
 
-import { WardFlowContext, useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
+import {
+  WardFlowContext,
+  useOptionalWardFlowSelect,
+  useWardFlowClock,
+} from "@/components/ward-management/ward-flow-provider";
 import { minuteOfDay } from "@/components/ward-management/ward-clock";
 import {
   KEY_LINE_IDS,
   availability,
   buildOnCallDirectory,
+  coverDaysAt,
   entryMatchesQuery,
   hhmm,
   isAnswering,
   keyLineLabel,
+  notConfirmedText,
   numberAt,
+  type CoverDays,
   type DirectoryEntry,
 } from "@/components/ward-management/on-call/on-call-directory";
 import {
@@ -57,8 +64,9 @@ const VIEWS: { id: ContactsView; label: string }[] = [
 
 const SHOWN = 12;
 
-function availabilityLine(entry: DirectoryEntry, minute: number): { tone: WfTone; text: string } {
-  const now = availability(entry, minute);
+function availabilityLine(entry: DirectoryEntry, minute: number, days: CoverDays): { tone: WfTone; text: string } {
+  const now = availability(entry, minute, days);
+  if (now.kind === "unconfirmed") return { tone: "neutral", text: notConfirmedText(now.day) };
   if (now.kind === "none") return { tone: "neutral", text: "No line recorded" };
   if (now.kind === "on" && now.allDay) return { tone: "success", text: now.email ? "Inbox open" : "On now, all day" };
   if (now.kind === "on") return { tone: now.soon ? "warning" : "success", text: `On now until ${hhmm(now.until)}` };
@@ -80,7 +88,12 @@ function ExecutiveOnCall({ onNavigate }: { onNavigate: () => void }) {
     [report],
   );
   return report && entries ? (
-    <OnCallBody entries={entries} minute={minuteOfDay(report.network.asAt.now)} onNavigate={onNavigate} />
+    <OnCallBody
+      entries={entries}
+      minute={minuteOfDay(report.network.asAt.now)}
+      days={coverDaysAt(report.network.asAt.now, new Date(report.network.asAt.dayZero))}
+      onNavigate={onNavigate}
+    />
   ) : (
     <p role="status">On-call is unavailable until this report is ready.</p>
   );
@@ -92,17 +105,20 @@ function OperationalOnCall({ onNavigate }: { onNavigate: () => void }) {
     () => buildOnCallDirectory(scenario ? scenarioWardNetwork(scenario).sites : undefined),
     [scenario],
   );
-  const minute = minuteOfDay(useWardFlowClock());
-  return <OnCallBody entries={entries} minute={minute} onNavigate={onNavigate} />;
+  const now = useWardFlowClock();
+  const days = coverDaysAt(now, useOptionalWardFlowSelect("dayZero")?.dayZero);
+  return <OnCallBody entries={entries} minute={minuteOfDay(now)} days={days} onNavigate={onNavigate} />;
 }
 
 function OnCallBody({
   entries,
   minute,
+  days,
   onNavigate,
 }: {
   entries: DirectoryEntry[];
   minute: number;
+  days: CoverDays;
   onNavigate: () => void;
 }) {
   const canOpen = useCanOpenHref();
@@ -156,7 +172,7 @@ function OnCallBody({
       : which === "mine"
         ? favourites.includes(entry.id)
         : which === "now"
-          ? isAnswering(entry, minute)
+          ? isAnswering(entry, minute, days)
           : which === "recent"
             ? recent.includes(entry.id)
             : true;
@@ -205,9 +221,9 @@ function OnCallBody({
           {rows.slice(0, SHOWN).map((entry) => {
             const name = (KEY_LINE_IDS as readonly string[]).includes(entry.id) ? keyLineLabel(entry) : entry.name;
             // An email-only inbox shows its address, so every row has something to use.
-            const number = numberAt(entry, minute);
+            const number = numberAt(entry, minute, days);
             const detail = number ?? entry.email;
-            const status = availabilityLine(entry, minute);
+            const status = availabilityLine(entry, minute, days);
             const starred = favourites.includes(entry.id);
             return (
               <li key={entry.id} className={styles.row}>

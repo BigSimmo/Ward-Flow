@@ -40,12 +40,12 @@ import { accountPreferencesStore } from "./account-preferences.mjs";
 import { staleReply } from "./conflict-desk.mjs";
 import { deskAuditPage } from "./desk-audit.mjs";
 import { ownCommandReceipt } from "./own-command-receipt.mjs";
-import { canonical, createReadValidator, jsonbOrdered } from "./workspace-shared.mjs";
+import { canonical, createReadValidator, isSenderDesk, isWardTv, jsonbOrdered } from "./workspace-shared.mjs";
 import { createPushDelivery, pushStore } from "./workspace-push.mjs";
 import { createReviewAuthority } from "./workspace-review-authority.mjs";
 import { accessStore, createViewer } from "./workspace-access.mjs";
 import { createArchiveReader } from "./workspace-archive.mjs";
-import { createCommandAuthority } from "./workspace-command-authority.mjs";
+import { createCommandAuthority, REQUEST_ENDED } from "./workspace-command-authority.mjs";
 import { recordViewsStore } from "./workspace-record-views.mjs";
 import { storedAuditChanges, warmBoardAfterSave } from "./workspace-save-aftercare.mjs";
 
@@ -146,6 +146,7 @@ export function createWorkspaceStore(
     slowCommandMs = 500,
     retryAfterMs = 60_000,
     demoEvents = false,
+    tvSignIn = false, // D-772, config.mjs `WARD_TV_SIGN_IN`
     warmAfterSave = true,
     // M113: the bootstrap coordinators at a time (auth.mjs `bootstrapCoordinators`), so a
     // bootstrap account's archive and audit reads are re-checked under the lock as a membership
@@ -426,9 +427,7 @@ export function createWorkspaceStore(
     if (view?.access?.role === "executive") return executiveSnapshot(connection, row, at, view, stamp);
     const context = accessContext(at, view);
     const revision = Number(row.revision);
-    const senderView =
-      typeof context.accessContext === "string" &&
-      (view?.access?.role === "ward" || view?.access?.role === "bed_manager");
+    const senderView = typeof context.accessContext === "string" && isSenderDesk(view?.access);
     const parts = scopedParts(row, at, view, senderView, stamp, replyTicket);
     return {
       dataMode: row.data_mode,
@@ -458,8 +457,8 @@ export function createWorkspaceStore(
       payload: parts.payload,
       now: engine.worldNow(row.payload, at),
       // From migration 14: how many records this world generation has archived, so a desk reads the
-      // archive again for History only when the number changes.
-      ...(Number.isSafeInteger(row.archived) ? { archived: row.archived } : {}),
+      // archive again for History only when the number changes. A ward TV has no History.
+      ...(Number.isSafeInteger(row.archived) && !isWardTv(view?.access) ? { archived: row.archived } : {}),
     };
   };
   /** The cutoff before which a role not used since switches off (synthetic, clinical values). */
@@ -1091,7 +1090,8 @@ export function createWorkspaceStore(
     readLimit: ARCHIVE_READ_LIMIT,
     sumModulus: ARCHIVE_SUM_MODULUS,
   });
-  const { viewer, resolveViewer } = createViewer({
+  /** What the sign-in check and the access methods both work from. */
+  const accessBasics = {
     pool,
     workspaceId,
     engine,
@@ -1100,14 +1100,16 @@ export function createWorkspaceStore(
     forgetVersionOnMissing,
     unusedBefore,
     MAX_TERM,
-  });
+    tvSignIn,
+  };
+  const { viewer, resolveViewer } = createViewer(accessBasics);
   const { recordsInPlace, prepareReviewAuthority, reviewIdsFor, breakGlassReviewRefusal } = createReviewAuthority({
     pool,
     workspaceId,
     engine,
     readWorld,
   });
-  const { commandScopeRefusal, removedRecordConflict } = createCommandAuthority({
+  const { commandScopeRefusal, removedRecordConflict, endedOwnRequest } = createCommandAuthority({
     workspaceId,
     engine,
     version: () => known.version,
@@ -1144,12 +1146,7 @@ export function createWorkspaceStore(
     }
   }
   const accessStoreArgs = {
-    pool,
-    workspaceId,
-    engine,
-    clock,
-    schemaVersion,
-    forgetVersionOnMissing,
+    ...accessBasics,
     transaction,
     lock,
     audit,
@@ -1157,8 +1154,7 @@ export function createWorkspaceStore(
     readWorld,
     snapshot,
     prepareReviewAuthority,
-    unusedBefore,
-    MAX_TERM,
+    bootstrapIds: (/** @type {Date} */ at) => bootstrapCoordinatorIds?.(at.getTime()) ?? [],
   };
   const accessMethods = accessStore({ ...accessStoreArgs, queueCoverPush: push ? queueCoverGrowth : null, deliver });
   const { auditPage, ...recordViewMethods } = recordViewsStore({
@@ -1174,6 +1170,7 @@ export function createWorkspaceStore(
   });
   const store = {
     pushEnabled: !!push,
+    tvSignIn,
     async ready() {
       const { rows } = await pool.query("SELECT max(version) AS version FROM ward_flow.migrations");
       const version = rows[0]?.version;
@@ -1613,8 +1610,8 @@ export function createWorkspaceStore(
           } else {
             outcome = "denied";
             status = 422;
-            reason = scopeRefusal;
-            code = "scope";
+            code = endedOwnRequest(row, view, event, at) ? "request-ended" : "scope";
+            reason = code === "scope" ? scopeRefusal : REQUEST_ENDED;
           }
         } else if (demoRefused) {
           // Refused like any other denial, so the attempt is audited and a retry replays it.

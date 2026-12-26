@@ -18,7 +18,7 @@ import { membershipStatus } from "../src/components/ward-management/ward-access-
 import { HEALTH_SERVICES } from "../src/components/ward-management/ward-model";
 
 const NEEDS_SERVICE =
-  "Your transport officer role names no health service. Ask your access admin to give it again with one.";
+  "Your transport officer role names no health service. Ask your access admin or the statewide bed coordinator to give it again with one.";
 
 beforeEach(() => {
   resetWardAccessStoreForTests();

@@ -21,7 +21,12 @@ import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-valu
 import { deriveAfternoonDischarges } from "@/components/ward-management/ward-derivations";
 import { stalePreparingReleases } from "@/components/ward-management/ward-bed-availability";
 import { useBlockerSave, type SetBarrier, type UpdateBlocker } from "./ward-bed-blocker-editor";
-import { readyLinkedReason, whyNotLeavingAnswer } from "@/components/ward-management/ward-why-not-leaving";
+import { clinicallyReadyOf } from "@/components/ward-management/ward-delayed-discharge";
+import {
+  readyLinkedReason,
+  whyNotLeavingAnswer,
+  whyNotLeavingShown,
+} from "@/components/ward-management/ward-why-not-leaving";
 import { WhyNotLeavingPicker } from "./ward-why-not-leaving-picker";
 import { WardBedBoardTool, type WardBedBoardTools } from "./ward-bed-board-tools";
 import { BedClosureControls, closedBedWords, type BedClosureActions } from "./ward-bed-closure-controls";
@@ -483,6 +488,9 @@ export function WardBedDossierDrawer({
       admission && bedItem?.admissionId ? (admission.dischargeBarrier ?? null) : (bedItem?.dischargeBarrier ?? null),
   };
   const whyAnswer = whyNotLeavingAnswer(whyStored);
+  // FE-40 (D-763): the clinically ready record's own reason, shown read only beside the answer.
+  const readyDelayReason = admission ? (clinicallyReadyOf(admission, now)?.reason ?? null) : null;
+  const whyShown = whyNotLeavingShown(whyStored, readyDelayReason);
   const whyPicker = bedItem?.admissionId ? (
     <WhyNotLeavingPicker
       open={quickBlockerOpen}
@@ -504,9 +512,7 @@ export function WardBedDossierDrawer({
     (Boolean(admission && stayDays !== null && onSetBarrier) || Boolean(blockerSave.submit));
   const holdUpRow = whyPickerShown ? null : (
     <Row label="Why not leaving">
-      <div data-testid="ward-drawer-hold-up-today">
-        {whyAnswer.length > 0 ? whyAnswer.join(" · ") : "None recorded"}
-      </div>
+      <div data-testid="ward-drawer-hold-up-today">{whyShown.length > 0 ? whyShown.join(" · ") : "None recorded"}</div>
     </Row>
   );
   // Top 25 item 4: still being made ready past the set time. A question for the ward, never an
@@ -1173,6 +1179,7 @@ export function WardBedDossierDrawer({
         >
           <PhoneBedSheet
             bedItem={bedItem}
+            readyDelayReason={readyDelayReason}
             isReady={isReady}
             closedEmpty={closedEmpty}
             isOccupied={isOccupied}
@@ -1231,7 +1238,7 @@ export function WardBedDossierDrawer({
   // WH1 (Josh, 3 Nov 2026): a hero head in the Capacity drawer's style. One large figure (the stay
   // day), a soft pill for where the stay is, the three facts a nurse checks first, the reason they
   // have not left, and the plan to leave as recorded steps.
-  const status = isOccupied ? stayStatus(bedItem) : null;
+  const status = isOccupied ? stayStatus(bedItem, readyDelayReason) : null;
   const stayDay = stayDays === null ? null : stayDayNumber(admission, now);
   const stayFigure = stayDay === null ? "Not recorded" : `Day ${stayDay}`;
   const stepNow =

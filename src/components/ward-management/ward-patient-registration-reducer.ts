@@ -7,6 +7,7 @@ import {
   ADMIN_DETAIL_FIELDS,
   GENDERS,
   sameRecordNumber,
+  UMRN_PLACEHOLDER_REFUSAL,
   umrnIsPlaceholder,
   type AdminDetailField,
   type Patient,
@@ -79,6 +80,8 @@ export function reducePatientRegistration(
   }
   if (toAllocate && umrn !== "") return reject(state, event, "ADD_PATIENT has a UMRN and UMRN to allocate later");
   if (umrn === "" && !toAllocate) return reject(state, event, "ADD_PATIENT needs a UMRN");
+  // REG-45 (D-771): a word such as "TBC" is no record number. The rule RECORD_PATIENT_UMRN already uses.
+  if (umrn !== "" && umrnIsPlaceholder(umrn)) return reject(state, event, UMRN_PLACEHOLDER_REFUSAL);
   if (givenName === "" || familyName === "") return reject(state, event, "ADD_PATIENT needs a given and a family name");
   // The reducer holds no calendar day of its own, so the upper bound is the real date, tightened to
   // the caller's demo day when one is sent (H-0372, TC2-10: a loaded scenario can set the demo day
@@ -152,7 +155,7 @@ export function reducePatientUmrn(
   if (patient.umrn.trim() !== "") return reject(state, event, "This person already has a UMRN");
   const umrn = typeof event.umrn === "string" ? event.umrn.trim() : "";
   if (umrn === "") return reject(state, event, "RECORD_PATIENT_UMRN needs a UMRN");
-  if (umrnIsPlaceholder(umrn)) return reject(state, event, "Type the real UMRN, not a placeholder.");
+  if (umrnIsPlaceholder(umrn)) return reject(state, event, UMRN_PLACEHOLDER_REFUSAL);
   const owner = state.patients.find((other) => other.id !== patient.id && sameRecordNumber(other.umrn, umrn));
   if (owner) return reject(state, event, "This UMRN is already on file.");
   decision.outcome = "accepted";

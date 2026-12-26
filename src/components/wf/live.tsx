@@ -80,17 +80,25 @@ function usePublishLivePause(paused: boolean, onTogglePause: (() => void) | unde
    * shared board is the one that publishes its refresh (`publishLiveRefresh`); the demo device
    * publishes none, so its Pause is unchanged (D-229). Nothing new is drawn: the chip goes back to Live.
    */
-  const shared = useSyncExternalStore(
-    subscribeLiveRefresh,
-    () => liveRefresh !== undefined,
-    () => false,
-  );
+  const shared = useSharedBoard();
   useEffect(() => {
     if (!canPause || !paused || !shared) return;
     const timer = setTimeout(() => toggleRef.current?.(), SHARED_PAUSE_LIMIT_MS);
     return () => clearTimeout(timer);
   }, [canPause, paused, shared]);
 }
+
+/** True on the signed-in site: only the shared board publishes its refresh. */
+function useSharedBoard(): boolean {
+  return useSyncExternalStore(
+    subscribeLiveRefresh,
+    () => liveRefresh !== undefined,
+    () => false,
+  );
+}
+
+/** REG-172 (D-770): the signed-in site's live chip says "Synthetic", and this sentence is its name. */
+const SHARED_WORDS = "Synthetic data only, not approved for clinical use";
 
 /** Item 4 (30 Nov 2026 rulings): how long a Pause lasts on the shared board before it resumes. */
 const SHARED_PAUSE_LIMIT_MS = 5 * 60_000;
@@ -296,10 +304,16 @@ export function LiveChip({ state: requested, age, asAt, onHero = false, onToggle
   // connection, so no page shows a live dot over a session that is not updating. CS-13: and Stale
   // once the last good refresh is too old.
   const freshness = useLiveFreshness(requested === "live");
+  const shared = useSharedBoard();
   usePublishLivePause(requested === "paused", onTogglePause);
   const state: LiveState = requested !== "live" ? requested : freshness.state;
   // M8: Stale is said in words ("Not updating since 10:42"), replacing "Stale as at 10:42".
-  const word = state === "stale" ? notUpdatingWords(asAt ?? freshness.since) : WORD[state];
+  const word =
+    state === "stale"
+      ? notUpdatingWords(asAt ?? freshness.since)
+      : shared && state === "live"
+        ? "Synthetic"
+        : WORD[state];
   const paused = state === "paused";
   // R24 (1 Dec audit): a paused view says when it was paused, so a held screen is not read as current.
   // The minute clock freezes while paused, so its value is the minute the pause began.
@@ -331,6 +345,7 @@ export function LiveChip({ state: requested, age, asAt, onHero = false, onToggle
   const spokenAge =
     state === "live" && (typeof shownAge === "string" || typeof shownAge === "number") ? shownAge : null;
   const toggleWords = [word, pausedWords, spokenAge].filter((part) => part != null).join(" ");
+  const sentence = shared && state === "live" ? SHARED_WORDS : undefined;
   const chip = (
     <span className={cx(styles.lv, onHero && styles.onHero)} aria-hidden="true">
       {state === "live" ? <span className={styles.pulse} /> : null}
@@ -360,7 +375,7 @@ export function LiveChip({ state: requested, age, asAt, onHero = false, onToggle
     </span>
   );
   return (
-    <span className={cx(hidden ? primitiveStyles.srOnly : styles.group, className)} data-wf-live="">
+    <span className={cx(hidden ? primitiveStyles.srOnly : styles.group, className)} data-wf-live="" title={sentence}>
       {/* Device audit (11 Oct 2026): the pause is folded into the Live pill — one control, not a pill
           and a separate 32 x 48 tile. The whole pill is the button; its glyph shows pause or play. */}
       {hidden ? null : onTogglePause ? (
@@ -369,7 +384,9 @@ export function LiveChip({ state: requested, age, asAt, onHero = false, onToggle
           className={styles.toggle}
           // One name with aria-pressed: swapping the name too reads as "Resume, pressed". F-19 (WCAG
           // 2.5.3): it starts with the words on the pill, so a voice command can say what it sees.
-          aria-label={`${toggleWords}, pause demo updates`}
+          aria-label={[toggleWords, sentence, shared ? "pause updates" : "pause demo updates"]
+            .filter(Boolean)
+            .join(", ")}
           aria-pressed={paused}
           onClick={onTogglePause}
         >
@@ -378,7 +395,7 @@ export function LiveChip({ state: requested, age, asAt, onHero = false, onToggle
       ) : (
         chip
       )}
-      <SrOnly role="status">{word}</SrOnly>
+      <SrOnly role="status">{sentence ?? word}</SrOnly>
     </span>
   );
 }

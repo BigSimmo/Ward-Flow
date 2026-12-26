@@ -5,6 +5,7 @@ import { type ReactNode } from "react";
 import { formatInstant } from "@/components/ward-management/ward-clock";
 import { useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
 import { useWardShellPublic } from "./shell/ward-shell-public-context";
+import { useDemoToolShown } from "@/components/ward-management/ward-flow-raise";
 import { requestDemoMenu } from "@/components/ward-management/tools/ward-demo-menu-open";
 import { notUpdatingWords, useLiveFreshness } from "@/components/wf";
 import barStyles from "@/components/ward-management/shell/ward-bar.module.css";
@@ -51,7 +52,32 @@ function WardDemoClockView({
   const freshness = useLiveFreshness();
   const stateWords =
     freshness.state === "offline" ? "Offline" : freshness.state === "stale" ? notUpdatingWords(freshness.since) : null;
+  const demoShown = useDemoToolShown();
   const name = stateWords ? `${stateWords}. Board time ${clockText}` : (ariaLabel ?? `Board time ${clockText}`);
+  const face = stateWords ? (
+    <>
+      <span className={barStyles.demoClockDot} data-offline="true" aria-hidden="true" />
+      <span>{stateWords}</span>
+    </>
+  ) : (
+    (children ?? (
+      <>
+        <span>Board time</span> <b>{clockText}</b>
+      </>
+    ))
+  );
+  // D-770: with the Demo tool hidden, the clock is only a clock.
+  if (!demoShown)
+    return (
+      <span
+        className={className}
+        title={name}
+        data-testid={testId}
+        data-freshness={stateWords ? freshness.state : undefined}
+      >
+        {face}
+      </span>
+    );
   return (
     <button
       type="button"
@@ -62,18 +88,7 @@ function WardDemoClockView({
       data-freshness={stateWords ? freshness.state : undefined}
       onClick={(event) => (onOpen ?? requestDemoMenu)(event.currentTarget)}
     >
-      {stateWords ? (
-        <>
-          <span className={barStyles.demoClockDot} data-offline="true" aria-hidden="true" />
-          <span>{stateWords}</span>
-        </>
-      ) : (
-        (children ?? (
-          <>
-            <span>Board time</span> <b>{clockText}</b>
-          </>
-        ))
-      )}
+      {face}
     </button>
   );
 }

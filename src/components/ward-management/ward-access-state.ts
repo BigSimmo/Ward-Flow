@@ -17,6 +17,7 @@ import { meetingActionOfInboxId } from "./bed-meeting/bed-meeting-actions";
 import { sharedHistoryLine, type AuditEvent, type AuditReview } from "@/components/ward-management/ward-audit";
 import type { WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { syntheticGovernanceAuditEvents } from "@/components/ward-management/ward-governance-seed";
+import { projectWardTvState } from "@/components/ward-management/ward-tv-projection";
 import { OUTSIDE_PLACE, placeRuleRefusal, teamIsOwn } from "@/components/ward-management/ward-permit-place-rules";
 import { adjustSexMix, mixSexOf } from "@/components/ward-management/ward-eligibility";
 import { plannedAdmissionLegalStatus } from "@/components/ward-management/ward-discharge-records";
@@ -38,6 +39,7 @@ import {
 } from "@/components/ward-management/ward-access-scope";
 import {
   accessIsWholeNetwork,
+  isTvAccess,
   ROLE_SCREENS,
   unitInScope,
   type PlaceLookup,
@@ -468,6 +470,19 @@ export function scopeWardFlowState(
       scoped: { ...state, breakGlassPatientIds: emptyGrants, datesOnlyAdmissionIds: emptyGrants },
     };
   }
+  // D-772: a ward TV starts from its ward desk's own copy, with no grants, then keeps only what the
+  // ward TV views read.
+  if (isTvAccess(access)) {
+    const desk: WardAccess = { role: "ward", scope: { kind: "ward", unitIds: [access.scope.unitId] } };
+    const ward = scopeWardFlowState(state, desk, { now: options.now, places: options.places });
+    const tv = projectWardTvState(ward.state, access.scope.unitId);
+    const none = new Set<string>();
+    return {
+      state: tv,
+      breakGlassPatientIds: none,
+      scoped: { ...tv, breakGlassPatientIds: none, datesOnlyAdmissionIds: none },
+    };
+  }
   const { places } = options;
   const scoped = scopeWorkspace(state, access, { now: options.now, places, grants: options.grants });
   const unitIn = (unitId: string) => unitInScope(access.scope, unitId, places);
@@ -823,6 +838,7 @@ export function commandScopeRefusal(
   options: StateScopeOptions,
 ): string | null {
   if (accessIsWholeNetwork(access)) return null;
+  if (isTvAccess(access)) return OUTSIDE_PLACE;
   // R-STRUCT-1 (D-223): every place rule lives in one table, `PLACE_RULES`, which `permit()` asks too.
   // The rules that answer in their own words come first in the table, and every other refusal here
   // reads `OUTSIDE_PLACE`, so running the table before the record-reference pass gives the same words.

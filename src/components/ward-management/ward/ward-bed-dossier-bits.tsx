@@ -280,7 +280,11 @@ export function BedActions({
  * Redesign (review notes): why the person has not left yet, from what the ward has recorded, with
  * one short word for the hero's pill. Nothing here is worked out from a legal time.
  */
-export function stayStatus(bedItem: BedItem | undefined): { tone: WfTone; word: string; text: string } | null {
+export function stayStatus(
+  bedItem: BedItem | undefined,
+  /** FE-40 (D-763): the reason on the clinically ready record, shown read only. */
+  readyDelayReason?: string | null,
+): { tone: WfTone; word: string; text: string } | null {
   if (!bedItem?.admissionId) return null;
   // Item 161: a bed held for leave says so here, as its tile does, with when they are due back.
   if (bedItem.leaveBack)
@@ -303,7 +307,17 @@ export function stayStatus(bedItem: BedItem | undefined): { tone: WfTone; word: 
       text: `Away at an ED for ${bedItem.awayAtEdHours} h. The bed is held for them.`,
     };
   // Redesign: the date is on the Going out fact and in Leaving; the line gives the reason only.
-  if (bedItem.pastDate) return { tone: "warning", word: "Past date", text: "Nothing is recorded as holding them up." };
+  // FE-40 (D-763): a recorded reason is read before this line may say that there is none.
+  if (bedItem.pastDate)
+    return {
+      tone: "warning",
+      word: "Past date",
+      text: bedItem.dischargeBarrier
+        ? `Long-stay reason: ${bedItem.dischargeBarrier}.`
+        : readyDelayReason
+          ? `Clinically ready, waiting on ${readyDelayReason}.`
+          : "Nothing is recorded as holding them up.",
+    };
   if (bedItem.dischargeBarrier)
     return { tone: "warning", word: "Long stay", text: `Long-stay reason: ${bedItem.dischargeBarrier}.` };
   if (bedItem.status === "incoming") return { tone: "neutral", word: "Arriving", text: "Not on the ward yet." };
@@ -321,8 +335,16 @@ export function stayStatus(bedItem: BedItem | undefined): { tone: WfTone; word: 
 }
 
 /** The phone sheet's notice: why the person has not left yet, as the desktop hero's line says it. */
-export function NotLeftNotice({ bedItem, isOccupied }: { bedItem: BedItem | undefined; isOccupied: boolean }) {
-  const status = isOccupied ? stayStatus(bedItem) : null;
+export function NotLeftNotice({
+  bedItem,
+  isOccupied,
+  readyDelayReason,
+}: {
+  bedItem: BedItem | undefined;
+  isOccupied: boolean;
+  readyDelayReason?: string | null;
+}) {
+  const status = isOccupied ? stayStatus(bedItem, readyDelayReason) : null;
   if (!status) return null;
   return (
     <p className={styles.notLeft} data-tone={status.tone} data-testid="bed-record-not-left">

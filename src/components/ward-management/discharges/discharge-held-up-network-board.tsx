@@ -3,7 +3,6 @@
 import { Download } from "lucide-react";
 
 import { formatSheetMoment, type Instant } from "@/components/ward-management/ward-clock";
-import { heldUpAnyDate } from "@/components/ward-management/ward-bed-availability";
 import type { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import type { Admission } from "@/components/ward-management/ward-admissions";
@@ -18,7 +17,13 @@ import {
   recordName,
   unitLabel,
 } from "./discharge-board-model";
-import { DischargeHeldUpNetwork, heldUpNetworkNamesShown, type HeldUpPerson } from "./discharge-held-up-network";
+import { releaseHoldUps } from "./discharge-hold-ups";
+import {
+  DischargeHeldUpNetwork,
+  heldUpNetworkNamesShown,
+  type HeldUpPerson,
+  heldUpReleasePeople,
+} from "./discharge-held-up-network";
 
 /** Item 122: whether this desk gets the network card (coordinator and bed manager desks only). */
 export function useHeldUpNetworkShown(): boolean {
@@ -35,6 +40,8 @@ function peopleOf(records: readonly DischargeRecord[]) {
   const recordOf = (release: Pick<BedRelease, "admissionId">) =>
     records.find((candidate) => candidate.admissionId === release.admissionId);
   return {
+    // PJ-11 (D-764): every kind of recorded reason, the stay's own from its guarded record.
+    holdUpsOf: (release: BedRelease) => releaseHoldUps(release, recordOf(release)),
     nameOf: (release: Pick<BedRelease, "admissionId">) => {
       const record = recordOf(release);
       return record ? recordName(record) : null;
@@ -54,9 +61,12 @@ function stayPeople({
   admissions,
 }: NetworkPeople & { admissions: readonly Admission[] }): HeldUpPerson[] {
   return heldUpStaysWithoutRelease(records, releases).map((stay) => {
-    const entry = admissions
-      .find((admission) => admission.id === stay.admissionId)
-      ?.stayBlockRecords?.findLast((record) => record.blocker === stay.blockReason);
+    const entry =
+      stay.blockReason === null
+        ? undefined
+        : admissions
+            .find((admission) => admission.id === stay.admissionId)
+            ?.stayBlockRecords?.findLast((record) => record.blocker === stay.blockReason);
     const ward = units.find((unit) => unit.id === stay.unitId)?.name ?? stay.unitId;
     return { ...heldStayExportRow(stay), blockedBy: entry ? recordedByLabel(entry.by, ward) : null, stay };
   });
@@ -74,12 +84,13 @@ export function heldUpExportItems(
   onExportFailed: (note: string) => void,
 ) {
   if (!releases) return [];
+  const { holdUpsOf } = peopleOf(rest.records);
   return [
     {
       id: "export-held-up",
       label: <span data-testid="ward-discharge-network-export">Export held up</span>,
       icon: Download,
-      disabled: heldUpAnyDate(releases).length === 0 && stayPeople({ releases, ...rest }).length === 0,
+      disabled: heldUpReleasePeople(releases, holdUpsOf).length === 0 && stayPeople({ releases, ...rest }).length === 0,
       onSelect: () => exportHeldUpNetwork({ releases, ...rest }, onExportFailed),
     },
   ];
@@ -90,14 +101,13 @@ function exportHeldUpNetwork(
   { releases, units, records, admissions, now, dayZero, zone }: NetworkExport,
   onExportFailed: (note: string) => void,
 ) {
-  const { umrnOf } = peopleOf(records);
+  const { umrnOf, holdUpsOf } = peopleOf(records);
   void import("./discharge-export")
     .then(({ downloadDischargeReleases }) =>
       downloadDischargeReleases(
-        [...heldUpAnyDate(releases), ...stayPeople({ releases, units, records, admissions })].map((person) => ({
-          ...person,
-          statusWord: "Held up",
-        })),
+        [...heldUpReleasePeople(releases, holdUpsOf), ...stayPeople({ releases, units, records, admissions })].map(
+          (person) => ({ ...person, statusWord: "Held up" }),
+        ),
         {
           umrnOf: (release) => umrnOf(release) ?? "UMRN not recorded",
           wardName: (unitId) =>
@@ -138,13 +148,14 @@ export function DischargeHeldUpNetworkOnBoard({
   /** A held-up stay with no release opens its own record (N-07). */
   onOpenStay: (stay: HeldUpStay, opener: HTMLElement) => void;
 }) {
-  const { nameOf, umrnOf } = peopleOf(records);
+  const { nameOf, umrnOf, holdUpsOf } = peopleOf(records);
   const { admissions } = useWardFlowSelect("admissions");
   return (
     <DischargeHeldUpNetwork
       releases={releases}
       stays={stayPeople({ releases, units, records, admissions })}
       units={units}
+      holdUpsOf={holdUpsOf}
       showNames
       nameFor={nameOf}
       umrnFor={umrnOf}

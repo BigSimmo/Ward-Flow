@@ -45,7 +45,7 @@ export function WardSearchCommands({
       <span className={styles.group} data-testid="ward-global-search-group-commands">
         <span>Quick commands</span>
       </span>
-      {demoOff ? (
+      {demoOff && onAdvanceClock ? (
         <p id={demoOffId} className={styles.commandNote} data-testid="ward-global-search-demo-off">
           {demoOffText}
         </p>

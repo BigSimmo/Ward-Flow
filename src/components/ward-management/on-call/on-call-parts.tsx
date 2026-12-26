@@ -22,11 +22,14 @@ import {
   availability,
   escalationChain,
   hhmm,
+  hoursConfirmed,
+  hoursText,
   isAnswering,
   lineAt,
+  notConfirmedText,
   numberAt,
-  windowText,
   type ContactWindow,
+  type CoverDays,
   type DirectoryEntry,
   type DirectoryService,
 } from "./on-call-directory";
@@ -39,6 +42,8 @@ import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles"
 /** What a row or card can ask the screen to do. One set of handlers serves desktop and phone. */
 export type ContactActions = {
   minute: number;
+  /** Whether the day shown is a weekend or WA public holiday (D-762). Left out: a working day. */
+  days?: CoverDays;
   entries: readonly DirectoryEntry[];
   favourites: readonly string[];
   onPick: (id: string) => void;
@@ -104,6 +109,15 @@ export function FavouriteButton({ entry, actions }: { entry: DirectoryEntry; act
   );
 }
 
+/** Who to ring instead while this line is closed or its hours are not confirmed: only someone answering. */
+function alternativeNow(entry: DirectoryEntry, actions: ContactActions, email: boolean): DirectoryEntry | undefined {
+  return email
+    ? actions.entries.find(
+        (item) => item.kind === "nurseInCharge" && item.group === entry.group && item.name === entry.name,
+      )
+    : escalationChain(entry, actions.entries).find((item) => isAnswering(item, actions.minute, actions.days));
+}
+
 /** "Until 08:00, then bed flow office" or "Opens 08:00, now: executive on call". */
 export function UntilCell({
   entry,
@@ -114,8 +128,24 @@ export function UntilCell({
   actions: ContactActions;
   compact?: boolean;
 }) {
-  const now = availability(entry, actions.minute);
+  const now = availability(entry, actions.minute, actions.days);
   if (now.kind === "none") return null;
+  if (now.kind === "unconfirmed") {
+    const other = alternativeNow(entry, actions, now.email);
+    return (
+      <span className={cx(styles.until, styles.untilOff)}>
+        <span className={styles.untilMain}>
+          <StatusGlyph tone="neutral" size={10} />
+          {notConfirmedText(now.day)}
+        </span>
+        {compact || !other ? null : (
+          <span className={styles.untilSub}>
+            Now: {other.kind === "nurseInCharge" ? "nurse in charge" : lower(other.name)}
+          </span>
+        )}
+      </span>
+    );
+  }
   if (now.kind === "on" && now.allDay) {
     return (
       <span className={styles.until}>
@@ -128,7 +158,13 @@ export function UntilCell({
     );
   }
   if (now.kind === "on") {
-    const then = now.email ? "inbox closes" : now.then ? `then ${lower(now.then.label)}` : "then closed";
+    const then = now.email
+      ? "inbox closes"
+      : now.then
+        ? `then ${lower(now.then.label)}`
+        : now.thenNotConfirmed
+          ? `then ${lower(notConfirmedText(now.thenNotConfirmed))}`
+          : "then closed";
     return (
       <span className={cx(styles.until, now.soon && styles.untilSoon)}>
         <span className={styles.untilMain}>
@@ -139,11 +175,7 @@ export function UntilCell({
       </span>
     );
   }
-  const alternative = now.email
-    ? actions.entries.find(
-        (item) => item.kind === "nurseInCharge" && item.group === entry.group && item.name === entry.name,
-      )
-    : escalationChain(entry, actions.entries).find((item) => isAnswering(item, actions.minute));
+  const alternative = alternativeNow(entry, actions, now.email);
   return (
     <span className={cx(styles.until, styles.untilOff)}>
       <span className={styles.untilMain}>
@@ -164,10 +196,11 @@ export function UntilCell({
 /** The number to ring now, its line, and how many other lines it has. */
 export function NumberCell({ entry, actions }: { entry: DirectoryEntry; actions: ContactActions }) {
   if (entry.lines.length === 0) return entry.email ? <span className={styles.cellSub}>Email only</span> : null;
-  const now = availability(entry, actions.minute);
+  const now = availability(entry, actions.minute, actions.days);
   const shown = (now.kind === "on" ? now.line : now.kind === "off" ? now.next : null) ?? entry.lines[0]!;
+  const quiet = now.kind === "off" || now.kind === "unconfirmed";
   return (
-    <span className={cx(styles.numberCell, now.kind === "off" && styles.numberOff)}>
+    <span className={cx(styles.numberCell, quiet && styles.numberOff)}>
       <span className={styles.number}>{shown.number ?? "Not recorded"}</span>
       <span className={styles.cellSub}>
         {shown.label}
@@ -188,13 +221,29 @@ function segments(window: ContactWindow | null): [number, number][] {
 }
 
 /** One day of a contact's lines, the line answering now drawn solid, with a marker at the shown time. */
-function DayBar({ entry, minute, ticks = true }: { entry: DirectoryEntry; minute: number; ticks?: boolean }) {
-  const lines = entry.lines.length
+function DayBar({
+  entry,
+  minute,
+  days,
+  ticks = true,
+}: {
+  entry: DirectoryEntry;
+  minute: number;
+  days?: CoverDays;
+  ticks?: boolean;
+}) {
+  const all = entry.lines.length
     ? entry.lines.map((item) => ({ label: item.label, window: item.window }))
     : entry.email
       ? [{ label: "Inbox", window: entry.emailWindow }]
       : [];
-  const current = entry.lines.length ? lineAt(entry, minute)?.label : isAnswering(entry, minute) ? "Inbox" : undefined;
+  // Hours that are not confirmed for this day are not drawn (D-762).
+  const lines = all.filter((item) => hoursConfirmed(item.window, days));
+  const current = entry.lines.length
+    ? lineAt(entry, minute, days)?.label
+    : isAnswering(entry, minute, days)
+      ? "Inbox"
+      : undefined;
   return (
     <div className={styles.dayBar} aria-hidden="true">
       <div className={styles.dayTrack}>
@@ -223,7 +272,7 @@ function DayBar({ entry, minute, ticks = true }: { entry: DirectoryEntry; minute
 }
 
 function StatusBlock({ entry, actions }: { entry: DirectoryEntry; actions: ContactActions }) {
-  const now = availability(entry, actions.minute);
+  const now = availability(entry, actions.minute, actions.days);
   if (now.kind === "none") return null;
   if (now.kind === "on" && now.allDay) {
     return (
@@ -253,6 +302,8 @@ function StatusBlock({ entry, actions }: { entry: DirectoryEntry; actions: Conta
             <>
               Then {lower(now.then.label)}, <span className={styles.mono}>{now.then.number ?? "Not recorded"}</span>
             </>
+          ) : now.thenNotConfirmed ? (
+            `Then ${lower(notConfirmedText(now.thenNotConfirmed))}`
           ) : (
             "Then closed"
           )}
@@ -260,20 +311,22 @@ function StatusBlock({ entry, actions }: { entry: DirectoryEntry; actions: Conta
       </div>
     );
   }
-  const alternative = now.email
-    ? actions.entries.find(
-        (item) => item.kind === "nurseInCharge" && item.group === entry.group && item.name === entry.name,
-      )
-    : escalationChain(entry, actions.entries).find((item) => isAnswering(item, actions.minute));
+  const alternative = alternativeNow(entry, actions, now.email);
   return (
     <div className={styles.status}>
       <span className={styles.statusCap}>
         <StatusGlyph tone="neutral" size={12} />
         <b>
-          Closed, opens <span className={styles.mono}>{hhmm(now.opens)}</span>
+          {now.kind === "unconfirmed" ? (
+            notConfirmedText(now.day)
+          ) : (
+            <>
+              Closed, opens <span className={styles.mono}>{hhmm(now.opens)}</span>
+            </>
+          )}
         </b>
       </span>
-      <span className={styles.statusLeft}>in {durMinutes(now.wait)}</span>
+      {now.kind === "off" ? <span className={styles.statusLeft}>in {durMinutes(now.wait)}</span> : null}
       <span className={styles.statusNext}>
         {alternative ? (
           <>
@@ -281,8 +334,10 @@ function StatusBlock({ entry, actions }: { entry: DirectoryEntry; actions: Conta
             <button type="button" className={styles.textLink} onClick={() => actions.onPick(alternative.id)}>
               {alternative.kind === "nurseInCharge" ? `${alternative.name} nurse in charge` : alternative.name}
             </button>{" "}
-            <span className={styles.mono}>{numberAt(alternative, actions.minute) ?? ""}</span>
+            <span className={styles.mono}>{numberAt(alternative, actions.minute, actions.days) ?? ""}</span>
           </>
+        ) : now.kind === "unconfirmed" ? (
+          "Nobody is confirmed to answer now"
         ) : (
           "Nobody covers now"
         )}
@@ -293,7 +348,7 @@ function StatusBlock({ entry, actions }: { entry: DirectoryEntry; actions: Conta
 
 function LinesBlock({ entry, actions }: { entry: DirectoryEntry; actions: ContactActions }) {
   if (!entry.lines.length) return null;
-  const now = availability(entry, actions.minute);
+  const now = availability(entry, actions.minute, actions.days);
   return (
     <Fold label="All numbers" meta={`${entry.lines.length} ${entry.lines.length === 1 ? "line" : "lines"}`}>
       <ul className={styles.lines} aria-label="Numbers">
@@ -304,12 +359,12 @@ function LinesBlock({ entry, actions }: { entry: DirectoryEntry; actions: Contac
             <li key={item.label} className={cx(styles.lineRow, current && styles.lineNow)}>
               <span className={styles.lineLabel}>
                 <b>{item.label}</b>
-                <span className={styles.mono}>{windowText(item.window)}</span>
+                <span className={styles.mono}>{hoursText(item.window, actions.days)}</span>
               </span>
               <span className={styles.lineNumber}>{item.number ?? "Not recorded"}</span>
               <span className={cx(styles.lineState, !current && styles.lineStateOff)}>
                 <StatusGlyph tone={current ? "success" : "neutral"} size={9} />
-                {current ? "Now" : next ? "Next" : "Off"}
+                {current ? "Now" : next ? "Next" : item.window && actions.days?.today ? "Not known" : "Off"}
               </span>
               {item.number ? (
                 <button
@@ -327,7 +382,7 @@ function LinesBlock({ entry, actions }: { entry: DirectoryEntry; actions: Contac
           );
         })}
       </ul>
-      <DayBar entry={entry} minute={actions.minute} />
+      <DayBar entry={entry} minute={actions.minute} days={actions.days} />
     </Fold>
   );
 }
@@ -342,7 +397,8 @@ function EmailBlock({ entry, actions }: { entry: DirectoryEntry; actions: Contac
       meta={
         window ? (
           <>
-            Read <span className={styles.mono}>{windowText(window)}</span>
+            {hoursConfirmed(window, actions.days) ? "Read " : null}
+            <span className={styles.mono}>{hoursText(window, actions.days)}</span>
           </>
         ) : (
           "Read daily"
@@ -398,7 +454,7 @@ function LadderBlock({ entry, actions }: { entry: DirectoryEntry; actions: Conta
       </Badge>
       <ol className={styles.ladder} aria-label="Who to try next">
         {chain.map((item, index) => {
-          const now = availability(item, actions.minute);
+          const now = availability(item, actions.minute, actions.days);
           return (
             <li key={item.id}>
               <button type="button" className={styles.ladderRow} onClick={() => actions.onPick(item.id)}>
@@ -410,7 +466,7 @@ function LadderBlock({ entry, actions }: { entry: DirectoryEntry; actions: Conta
                   </span>
                 </span>
                 <span className={styles.ladderEnd}>
-                  <span className={styles.number}>{numberAt(item, actions.minute) ?? "Email"}</span>
+                  <span className={styles.number}>{numberAt(item, actions.minute, actions.days) ?? "Email"}</span>
                   <span className={styles.cellSub}>
                     {now.kind === "on"
                       ? now.allDay
@@ -418,7 +474,9 @@ function LadderBlock({ entry, actions }: { entry: DirectoryEntry; actions: Conta
                         : `Until ${hhmm(now.until)}`
                       : now.kind === "off"
                         ? `Opens ${hhmm(now.opens)}`
-                        : ""}
+                        : now.kind === "unconfirmed"
+                          ? notConfirmedText(now.day)
+                          : ""}
                   </span>
                 </span>
               </button>
@@ -458,8 +516,8 @@ function SiteBlock({ entry, actions }: { entry: DirectoryEntry; actions: Contact
         {siblings.map((item) => (
           <button key={item.id} type="button" className={styles.sibling} onClick={() => actions.onPick(item.id)}>
             <b>{item.name}</b>
-            <span className={styles.number}>{numberAt(item, actions.minute) ?? "Email"}</span>
-            <StatusGlyph tone={isAnswering(item, actions.minute) ? "success" : "neutral"} size={9} />
+            <span className={styles.number}>{numberAt(item, actions.minute, actions.days) ?? "Email"}</span>
+            <StatusGlyph tone={isAnswering(item, actions.minute, actions.days) ? "success" : "neutral"} size={9} />
           </button>
         ))}
       </div>
@@ -484,9 +542,9 @@ function NowBlock({
   /** Audit four #98: the contact drawer draws the copy actions in its foot, so its body leaves them out. */
   showActions?: boolean;
 }) {
-  const number = numberAt(entry, actions.minute);
-  const current = entry.lines.length ? lineAt(entry, actions.minute) : null;
-  const now = availability(entry, actions.minute);
+  const number = numberAt(entry, actions.minute, actions.days);
+  const current = entry.lines.length ? lineAt(entry, actions.minute, actions.days) : null;
+  const now = availability(entry, actions.minute, actions.days);
   const starred = actions.favourites.includes(entry.id);
   return (
     <section className={styles.nowBlock} aria-label="Who answers now">
@@ -501,8 +559,10 @@ function NowBlock({
         </div>
       ) : number ? (
         <div className={styles.nowLine}>
-          <span className={styles.nowLabel}>{current?.label ?? "Number"}</span>
-          <span className={styles.nowNumber}>{number}</span>
+          <span className={styles.nowLabel}>
+            {current?.label ?? (now.kind === "unconfirmed" ? now.next?.label : undefined) ?? "Number"}
+          </span>
+          <span className={cx(styles.nowNumber, now.kind === "unconfirmed" && styles.nowNumberOff)}>{number}</span>
         </div>
       ) : null}
       <StatusBlock entry={entry} actions={actions} />
@@ -766,7 +826,7 @@ function ContactFootButtons({
   mark?: ReactNode;
   status?: ReactNode;
 }) {
-  const number = numberAt(entry, actions.minute);
+  const number = numberAt(entry, actions.minute, actions.days);
   const starred = actions.favourites.includes(entry.id);
   return (
     <>

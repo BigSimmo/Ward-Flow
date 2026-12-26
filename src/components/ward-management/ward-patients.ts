@@ -853,6 +853,7 @@ export function sameRecordNumber(left: string, right: string): boolean {
  * Whether a typed UMRN is only a placeholder word ("UMRN not recorded", "to allocate", "TBC"), which
  * is no record number. No format is enforced beyond that: the app accepts the UMRNs the wards use.
  */
+export const UMRN_PLACEHOLDER_REFUSAL = "Type the real UMRN, not a placeholder.";
 export function umrnIsPlaceholder(umrn: string): boolean {
   const letters = umrn.toLowerCase().replace(/[^a-z]/gu, "");
   if (/\d/u.test(umrn)) return false;

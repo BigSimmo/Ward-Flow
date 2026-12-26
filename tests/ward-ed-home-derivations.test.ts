@@ -305,11 +305,11 @@ describe("worstEdSummary", () => {
 });
 
 describe("groupByHealthService", () => {
-  it("assigns every real department to exactly one of the four bands, East then North then South then CAHS", () => {
-    expect(ED_HOME_SERVICE_BAND_ORDER).toEqual(["East Metro", "North Metro", "South Metro", "CAHS"]);
+  it("assigns every real department to exactly one of the five bands, East then North then South then CAHS then WACHS", () => {
+    expect(ED_HOME_SERVICE_BAND_ORDER).toEqual(["East Metro", "North Metro", "South Metro", "CAHS", "WACHS"]);
     const summaries = edHomeSummaries([], NOW, ED_ACCESS_TARGET_MINUTES);
     const bands = groupByHealthService(summaries);
-    expect(bands.map((band) => band.service)).toEqual(["East Metro", "North Metro", "South Metro", "CAHS"]);
+    expect(bands.map((band) => band.service)).toEqual(["East Metro", "North Metro", "South Metro", "CAHS", "WACHS"]);
     // Perth Children's is the CAHS band's one department (owner ruling 2026-09-25).
     expect(bands[3].departments.map((summary) => summary.ed.id)).toEqual(["pch-ed"]);
     const totalAcrossBands = bands.reduce((sum, band) => sum + band.departments.length, 0);

@@ -61,6 +61,31 @@ const places = wardPlaceLookup(state.units);
 const unitId = state.units[0].id;
 const wardDesk: WardAccess = { role: "ward", scope: { kind: "ward", unitIds: [unitId] } };
 
+describe("a ward TV account (D-772)", () => {
+  const tv = { role: "ward", scope: { kind: "tv", unitId } } as const satisfies WardAccess;
+
+  it("opens the bed meeting's TV view for its own ward and no other screen", () => {
+    for (const id of WARD_SCREEN_IDS)
+      expect(screenDecision(tv, { screen: id, unitId } as Parameters<typeof screenDecision>[1], places).open, id).toBe(
+        id === "bed-meeting",
+      );
+    expect(homeHrefFor(tv, String)).toBe(`${BASE}/bed-meeting?ward=${unitId}`);
+  });
+
+  it("is exactly one ward, held by the ward role only", () => {
+    expect(accessIsValid(tv)).toBe(true);
+    expect(accessIsValid({ role: "ward", scope: { kind: "tv", unitId: "" } })).toBe(false);
+    for (const role of WARD_ACCESS_ROLES.filter((each) => each !== "ward"))
+      expect(accessIsValid({ role, scope: tv.scope }), role).toBe(false);
+  });
+
+  it("reads back from storage whole, and a scope nobody knows is refused", () => {
+    expect(parseStoredAccess(JSON.stringify(tv))).toEqual(tv);
+    for (const scope of [{ kind: "tv" }, { kind: "tv", unitId: 7 }, { kind: "tv-2", unitId }])
+      expect(parseStoredAccess(JSON.stringify({ role: "ward", scope })), JSON.stringify(scope)).toBeNull();
+  });
+});
+
 describe("the access table", () => {
   it("gives the coordinator every screen, whole", () => {
     for (const screen of WARD_SCREEN_IDS) expect(ROLE_SCREENS.coordinator[screen], screen).toBe("all");

@@ -566,7 +566,8 @@
   transform: translateY(1px);
 }
 
-.btnPrimary:disabled {
+.btnPrimary:disabled,
+.btnPrimary[aria-disabled="true"] {
   cursor: default;
   filter: saturate(0.6);
   opacity: 0.82;
@@ -634,6 +635,22 @@
   width: 14px;
   height: 14px;
   margin-top: 2px;
+}
+
+/* D-772: the ward TV's way in, between the sign-in and the foot. */
+.tvSetup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--wf-line);
+  color: var(--wf-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.tvSetup p {
+  margin: 0;
 }
 
 .cardFoot {

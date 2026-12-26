@@ -698,6 +698,12 @@ export const STANDARD_WARD_SITES: Site[] = [
     referenceSiteId: "albany",
     name: "Albany Health Campus",
     service: "WACHS",
+    // D-760: country EDs are listed. No measured road route is held for one, so no `referenceEdId`.
+    emergencyDepartment: {
+      id: "alb-ed",
+      siteCode: "ALB",
+      name: "Albany Health Campus Emergency Department",
+    },
     units: [
       {
         id: "alb-adult-open",
@@ -726,6 +732,11 @@ export const STANDARD_WARD_SITES: Site[] = [
     referenceSiteId: "bunbury",
     name: "Bunbury Hospital",
     service: "WACHS",
+    emergencyDepartment: {
+      id: "bun-ed",
+      siteCode: "BUN",
+      name: "Bunbury Hospital Emergency Department",
+    },
     units: [
       {
         id: "bun-adult-open",
@@ -754,6 +765,11 @@ export const STANDARD_WARD_SITES: Site[] = [
     referenceSiteId: "broome",
     name: "Broome Hospital",
     service: "WACHS",
+    emergencyDepartment: {
+      id: "brm-ed",
+      siteCode: "BRM",
+      name: "Broome Hospital Emergency Department",
+    },
     units: [
       {
         id: "brm-adult-secure",
@@ -803,6 +819,11 @@ export const STANDARD_WARD_SITES: Site[] = [
     referenceSiteId: "geraldton",
     name: "Geraldton Hospital",
     service: "WACHS",
+    emergencyDepartment: {
+      id: "ger-ed",
+      siteCode: "GER",
+      name: "Geraldton Hospital Emergency Department",
+    },
     units: [
       {
         id: "ger-adult-open",
@@ -950,6 +971,14 @@ let emergencyDepartmentList: EmergencyDepartment[] = STANDARD_WARD_SITES.flatMap
  */
 export function allEmergencyDepartments(): EmergencyDepartment[] {
   return emergencyDepartmentList;
+}
+
+/**
+ * D-760: a WA Country Health Service department. They are listed with the rest, but the prototype holds
+ * no sample patients, measured road routes or ED contact numbers for one, so none is made up.
+ */
+export function isCountryEmergencyDepartment(ed: EmergencyDepartment): boolean {
+  return siteByCode(ed.siteCode)?.service === "WACHS";
 }
 
 /**

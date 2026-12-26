@@ -11,7 +11,11 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-import { heldUpStaysWithoutRelease } from "@/components/ward-management/discharges/discharge-board-model";
+import { DISCHARGE_BARRIERS } from "@/components/ward-management/ward-admissions";
+import {
+  heldStayExportRow,
+  heldUpStaysWithoutRelease,
+} from "@/components/ward-management/discharges/discharge-board-model";
 import { DischargeBoard } from "@/components/ward-management/discharges/discharge-board";
 import { dischargeReleaseExportLines } from "@/components/ward-management/discharges/discharge-export";
 import { blockedDischargesByReason } from "@/components/ward-management/statistics/statistics-derivations";
@@ -25,14 +29,18 @@ import {
   COMMUNITY_TEAM_PAGES,
 } from "@/components/ward-management/community/community-derivations";
 import { selectDischargeRecords } from "@/components/ward-management/ward-discharge-records";
+import { dischargePageHeldUpStays } from "./helpers/ward-discharge-page-grouping";
 import { giveOnBehalfReason } from "./helpers/ward-on-behalf-reason";
 
-/** N-07: Discharges lists and counts everyone held up, as Statistics does, dated or not. Synthetic data only. */
+/**
+ * N-07: Discharges lists and counts everyone held up, dated or not, for any recorded reason (PJ-11,
+ * D-764). Statistics counts recorded blockers alone (D-191). Synthetic data only.
+ */
+const LONG_STAY = DISCHARGE_BARRIERS[0]!;
 const seed = seedWardFlowState();
-const heldUp = blockedDischargesByReason(seed.admissions).totalCount;
-const undated = seed.admissions.filter(
-  (stay) => stay.state !== "departed" && stay.blockReason !== null && stay.expectedDischargeAt === null,
-);
+const heldUpStays = dischargePageHeldUpStays(seed.admissions);
+const heldUp = heldUpStays.length;
+const undated = heldUpStays.filter((stay) => stay.expectedDischargeAt === null);
 
 function renderBoard() {
   render(
@@ -45,8 +53,9 @@ function renderBoard() {
 }
 
 describe("held-up people with no expected discharge date (N-07)", () => {
-  it("lists them with No date and counts them, matching Statistics", () => {
+  it("lists them with No date and counts each once, never fewer than Statistics", () => {
     expect(undated.length, "the seed has no undated held-up stay, so nothing is checked").toBeGreaterThan(0);
+    expect(heldUp).toBeGreaterThanOrEqual(blockedDischargesByReason(seed.admissions).totalCount);
     renderBoard();
     const group = screen.getByTestId("ward-discharge-group-blocked");
     const rows = within(group).getAllByTestId("ward-discharge-held-stay-row");
@@ -103,6 +112,7 @@ describe("held-up people with no expected discharge date (N-07)", () => {
       ({ admissionId, admissionState, blockReason }) as unknown as DischargeRecord;
     const releases = [
       { admissionId: "a", state: "expected", blocker: "Awaiting transport" },
+      { admissionId: "g", state: "expected", blocker: null },
     ] as unknown as BedRelease[];
     const found = heldUpStaysWithoutRelease(
       [
@@ -110,10 +120,19 @@ describe("held-up people with no expected discharge date (N-07)", () => {
         record("b", "occupied", "Awaiting pharmacy"),
         record("c", "departed", "Awaiting pharmacy"),
         record("d", "occupied", null),
+        // PJ-11 (D-764): a long-stay or ready-delay reason alone lists a stay, once.
+        { ...record("e", "occupied", null), dischargeBarrier: LONG_STAY },
+        { ...record("f", "occupied", null), delayedDischargeReason: "Typed words nobody listed" as never },
+        { ...record("g", "occupied", null), dischargeBarrier: LONG_STAY },
       ],
       releases,
     );
-    expect(found.map((stay) => stay.admissionId)).toEqual(["b"]);
+    expect(found.map((stay) => stay.admissionId)).toEqual(["b", "e", "f"]);
+    expect(found.map((stay) => heldStayExportRow(stay).holdUps)).toEqual([
+      ["Awaiting pharmacy"],
+      [LONG_STAY],
+      ["Other hold-up"],
+    ]);
   });
 
   it("exports the row with No date", () => {

@@ -55,6 +55,7 @@ import { OfficerStageCell } from "./officer-stage-cell";
 import {
   UMRN_NOT_SHOWN,
   movementUmrn,
+  noticeTextForDesk,
   resolveSubjectPatient,
 } from "@/components/ward-management/ward-patient-resolver";
 import { formatDateOfBirth } from "@/components/ward-management/ward-patients";
@@ -500,7 +501,9 @@ export function OfficerScreen() {
         cadNumber: "",
         at: notice.raisedAt,
         note: "",
-        sentence: notice.sentence as string | undefined,
+        // PJ-20 (D-766): the notice names its patient when this desk can see the job, looked up here.
+        sentence: noticeTextForDesk(notice, (subject) => resolveSubjectPatient(subject, umrnLookup)) as
+          string | undefined,
       })),
   ];
 

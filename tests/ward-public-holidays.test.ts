@@ -3,6 +3,7 @@ import { nextNonWorkingClosure } from "@/components/ward-management/discharges/d
 import { horizonDays } from "@/components/ward-management/forecast/forecast-horizon";
 import {
   holidaysListedFor,
+  offDayOf,
   WA_PUBLIC_HOLIDAYS,
   WA_PUBLIC_HOLIDAYS_LAST_YEAR,
 } from "@/components/ward-management/wa-public-holidays";
@@ -46,5 +47,23 @@ describe("WA public holidays", () => {
     // Wednesday 22 December 2027: Christmas and Boxing Day fall on the weekend, the additional days after.
     const days = horizonDays(10 * 60, perthMidnight(2027, 11, 22));
     expect(days.filter((day) => day.holiday).map((day) => day.label)).toEqual(["Mon 27", "Tue 28"]);
+  });
+});
+
+describe("offDayOf (D-762)", () => {
+  // Friday 22 January 2027 is day 0; Australia Day is the Tuesday after.
+  const dayZero = perthMidnight(2027, 0, 22);
+  it("names a weekend, a public holiday or a working day in Perth", () => {
+    expect([0, 1, 2, 3, 4, 5].map((day) => offDayOf(day, dayZero))).toEqual([
+      null,
+      "weekend",
+      "weekend",
+      null,
+      "holiday",
+      null,
+    ]);
+  });
+  it("reads a holiday that falls on a weekend as a holiday", () => {
+    expect(offDayOf(0, perthMidnight(2026, 11, 26))).toBe("holiday");
   });
 });

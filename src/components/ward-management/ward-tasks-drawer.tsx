@@ -432,7 +432,7 @@ export function WardTasksDrawer({
           <span>{row.role}</span>
         </span>
         <span className={styles.callNumber}>
-          {row.number ? <b className={styles.mono}>{row.number}</b> : <span>No line recorded</span>}
+          {row.number ? <b className={styles.mono}>{row.number}</b> : <span>{row.missing ?? "No line recorded"}</span>}
           {row.hours ? <span>{row.hours}</span> : null}
         </span>
       </li>
@@ -679,7 +679,7 @@ export function WardTasksDrawer({
 
   function renderContacts(item: InboxItem, movement?: Movement) {
     if (contacting !== item.id || !movement) return null;
-    const rows = callRows(contactTargets(item, movement, records?.units), now);
+    const rows = callRows(contactTargets(item, movement, records?.units), now, dayZero);
     return (
       <div className={styles.escalationForm} data-ward-task-contacts data-testid={`ward-task-contacts-${item.id}`}>
         <ul className={styles.callList} aria-label="Who to call, synthetic numbers">
@@ -765,7 +765,7 @@ export function WardTasksDrawer({
         </div>
         {/* Ops-6: each pick's number. Nothing is recorded until Record escalation is pressed. */}
         <ul className={styles.callList} aria-label="Escalation contacts, synthetic numbers">
-          {callRows(escalationTargets(movement), now).map((row) => renderCallRow(row))}
+          {callRows(escalationTargets(movement), now, dayZero).map((row) => renderCallRow(row))}
         </ul>
         {escalationSave.error ? (
           <p className={styles.escalationNote} role="alert">

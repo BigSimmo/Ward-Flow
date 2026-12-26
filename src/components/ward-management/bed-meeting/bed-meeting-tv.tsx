@@ -11,7 +11,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { ChevronDown, Tv } from "lucide-react";
+import { ChevronDown, LogOut, Tv } from "lucide-react";
 
 import { bedMeetingSheet, type BedMeetingSheet } from "@/components/ward-management/capacity/bed-meeting-derivations";
 import type { BedKindGap, BedKindId } from "@/components/ward-management/capacity/capacity-derivations";
@@ -1146,6 +1146,15 @@ function ScreenPicker({
   );
 }
 
+function TvSignOut({ className, onSignOut }: { className: string; onSignOut: () => void }) {
+  return (
+    <button type="button" className={className} onClick={onSignOut} data-testid="ward-tv-sign-out">
+      <LogOut aria-hidden="true" />
+      Sign out
+    </button>
+  );
+}
+
 export type BedMeetingTvScreenProps = {
   /**
    * `?service=` a health service's acronym (`nmhs`) or `all`: that bed meeting. Without it the bed
@@ -1158,6 +1167,11 @@ export type BedMeetingTvScreenProps = {
   ed?: string;
   /** `?board=` on a ward or ED screen: one of the boards in `tv-board-switch.tsx`. Bed flow without it. */
   board?: string;
+  /**
+   * A ward TV account's screen (D-772): only the ward's boards and Sign out. No screen picker, lock or
+   * way into another page.
+   */
+  onSignOut?: () => void;
 };
 
 export function BedMeetingTvScreen({
@@ -1165,6 +1179,7 @@ export function BedMeetingTvScreen({
   ward,
   ed,
   board: boardParam,
+  onSignOut,
 }: BedMeetingTvScreenProps = {}) {
   const thresholds = useDueSoonThresholds();
   const liveRecords = useWardFlowSelect(
@@ -1394,11 +1409,13 @@ export function BedMeetingTvScreen({
       <main id="main-content" className={styles.off} data-testid="bed-meeting-tv-off">
         <h1 className={styles.offTitle}>TV views are switched off</h1>
         <p>
-          {deviceCanChange
+          {deviceCanChange && !onSignOut
             ? "Turn them on in Settings, under Data and about, Feature flags."
             : "They are switched off on this site."}
         </p>
-        {tvLocked ? (
+        {onSignOut ? (
+          <TvSignOut className={styles.offLink} onSignOut={onSignOut} />
+        ) : tvLocked ? (
           <TvLockControl href={selfHref} className={styles.offLink} shared={shared?.enabled === true} />
         ) : (
           <Link href={WARD_CAPACITY_HREF} className={styles.offLink}>
@@ -1545,16 +1562,22 @@ export function BedMeetingTvScreen({
               TV screen, and moving around has its own row below, so changing screen or view never
               shifts a button. */}
           <div className={styles.actions}>
-            <TvLockControl
-              href={selfHref}
-              className={styles.action}
-              shared={shared?.enabled === true}
-              onLock={fullscreen.supported ? fullscreen.enter : undefined}
-            />
-            {tvLocked ? null : <TvLeaveLink className={styles.action} />}
+            {onSignOut ? (
+              <TvSignOut className={styles.action} onSignOut={onSignOut} />
+            ) : (
+              <>
+                <TvLockControl
+                  href={selfHref}
+                  className={styles.action}
+                  shared={shared?.enabled === true}
+                  onLock={fullscreen.supported ? fullscreen.enter : undefined}
+                />
+                {tvLocked ? null : <TvLeaveLink className={styles.action} />}
+              </>
+            )}
           </div>
           <div className={styles.navBar} data-testid="bed-meeting-tv-nav">
-            {tvLocked ? null : (
+            {tvLocked || onSignOut ? null : (
               <div className={styles.navGroup}>
                 <span className={styles.navLabel} aria-hidden="true">
                   Screen
@@ -1617,7 +1640,8 @@ export function BedMeetingTvScreen({
       ) : (
         <>
           <p className={styles.empty} data-testid="bed-meeting-tv-missing">
-            This {view.what} is not in the network. Choose another screen above.
+            This {view.what} is not in the network.{" "}
+            {onSignOut ? "Tell an access admin." : "Choose another screen above."}
           </p>
           {/* The app's own prototype marks are hidden on the TV, so this screen keeps its own. */}
           <Footer scope="Bed meeting TV" scenario={scenarioLabel} now={now} />

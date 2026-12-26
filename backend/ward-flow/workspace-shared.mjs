@@ -82,3 +82,17 @@ export function jsonbOrdered(value) {
   keys.sort((a, b) => a.bytes.length - b.bytes.length || Buffer.compare(a.bytes, b.bytes));
   return Object.fromEntries(keys.map(({ key }) => [key, jsonbOrdered(value[key])]));
 }
+
+/**
+ * A ward's wall TV (D-772): role "ward" held for a "tv" place. It reads its own ward's TV board and
+ * nothing else, so everything that acts on a nurse in charge's role leaves it out by this.
+ * @param {{ scope?: { kind?: string } } | null | undefined} access
+ */
+export const isWardTv = (access) => access?.scope?.kind === "tv";
+
+/**
+ * A ward or bed manager desk also reads the referrals it sent. A ward TV sends none, so it reads none.
+ * @param {{ role?: string, scope?: { kind?: string } } | null | undefined} access
+ */
+export const isSenderDesk = (access) =>
+  !isWardTv(access) && (access?.role === "ward" || access?.role === "bed_manager");

@@ -5,7 +5,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { ACCESS_COVER_MIGRATION, RECORD_ACCESS_MIGRATION, ROLE_ACCESS_MIGRATION } from "./migrations.mjs";
 import { membershipPage } from "./membership-page.mjs";
 import { LruCache } from "./reply-cache.mjs";
-import { canonical, minutesFrom } from "./workspace-shared.mjs";
+import { canonical, isWardTv, minutesFrom } from "./workspace-shared.mjs";
 
 /** A break glass record opened or ended this recently still sends the whole scoped workspace on a poll. */
 const GRANT_SETTLE_MS = 60_000;
@@ -51,6 +51,7 @@ export function createViewer({
   forgetVersionOnMissing,
   unusedBefore,
   MAX_TERM,
+  tvSignIn = false,
 }) {
   /**
    * Who this account is working as. The role always comes from here, never from the browser.
@@ -67,17 +68,19 @@ export function createViewer({
   /**
    * `touch: false` (fresh audit X-2) skips the "last worked as" write, for the push opt-out that a
    * signed-out or expired sign-in may still call, so it cannot keep an unused role switched on.
+   * `touch: "tv"` writes it only for a ward TV, which may run past a person's session limit (D-772).
    * @returns {Promise<any>}
    */
   async function resolveViewer(
     actorId,
-    { bootstrap = false, workingAs = null, touch = true },
+    { bootstrap = false, workingAs = null, touch = /** @type {boolean | "tv"} */ (true) },
     connection,
     at,
     version,
   ) {
     const choices = bootstrap ? [{ membershipId: null, access: engine.STATEWIDE, own: engine.STATEWIDE }] : [];
     let needsService = false;
+    let tvHeld = false;
     /** Every cover this account holds, for the screen's own notes (card 26). */
     const heldCovers = [];
     /** Break glass rows per membership, read with the memberships (one round trip, not two). */
@@ -131,12 +134,29 @@ export function createViewer({
       };
       const roles = [];
       const wardCovers = [];
+      /** @type {any[]} */
+      const tvs = [];
       for (const row of rows) {
         // A row the access table would not allow is skipped, never widened. One that names no
         // health service is noted, so the account is told why it has no role (RA-02).
         const access = engine.parseAccess(row.role, row.scope);
         if (!access) {
           if (engine.accessNeedsService(row.role, row.scope)) needsService = true;
+          continue;
+        }
+        // D-772: kept apart, so it is never a nurse in charge's ward and never gains cover.
+        if (isWardTv(access)) {
+          tvHeld = true;
+          if (tvSignIn && row.kind !== "cover")
+            tvs.push({
+              membershipId: row.id,
+              access,
+              kind: "role",
+              own: null,
+              grantedAt: row.granted_at ?? null,
+              lastUsed: row.last_used_at ?? null,
+              accessUntil: termClampedUntil(row),
+            });
           continue;
         }
         if (row.kind === "cover" && access.role === "ward")
@@ -178,6 +198,10 @@ export function createViewer({
             : choice,
         );
       if (!wardRoles.length) for (const cover of wardCovers) choices.push({ ...cover, own: null });
+      // A TV account is a TV and nothing else: with any other role it opens as the person's role
+      // only, and for two wards it opens neither. Given again for the same ward, the later end counts.
+      if (!choices.length && tvs.length && new Set(tvs.map((tv) => tv.access.scope.unitId)).size === 1)
+        choices.push(tvs.reduce((latest, tv) => (tv.accessUntil > latest.accessUntil ? tv : latest)));
     }
     const chosen = workingAs
       ? choices.find((choice) => (choice.membershipId ?? "bootstrap") === workingAs)
@@ -192,12 +216,12 @@ export function createViewer({
           }
         : needsService && !choices.length
           ? { status: "none", needsService: true }
-          : { status: "none" };
+          : { status: "none", ...(tvHeld ? { tvHeld } : {}) };
     let grants = [];
     let recentGrant = false;
     const writeEvery = new Date(at.getTime() - LAST_USED_EVERY_MS);
     const willTouch =
-      touch &&
+      (touch === "tv" ? isWardTv(chosen.access) : touch) &&
       chosen.membershipId &&
       version >= ACCESS_COVER_MIGRATION &&
       (!chosen.lastUsed || new Date(chosen.lastUsed) < writeEvery);
@@ -295,6 +319,8 @@ export function accessStore({
   prepareReviewAuthority,
   unusedBefore,
   MAX_TERM,
+  tvSignIn = false,
+  bootstrapIds = /** @type {(at: Date) => string[]} */ (() => []),
   queueCoverPush = /** @type {null | ((client: any, world: any, coverId: string, actorId: string, at: Date) => Promise<boolean>)} */ (
     null
   ),
@@ -371,6 +397,32 @@ export function accessStore({
     minutes: { requested: minutesFrom(row.requested_at, at) },
   });
   const refused = (status, error) => ({ status, body: { error } });
+  /**
+   * D-772: why this role cannot be given to this account because of ward TVs, or null. A TV account
+   * holds one ward's TV and nothing else, so a person's account can never become the TV and a TV
+   * can never gain a person's role. Asked inside the workspace lock, so two grants cannot both pass.
+   */
+  async function tvGrantRefusal(client, actorId, access, at) {
+    const tv = isWardTv(access);
+    // Off, no TV opens anything, and a person's role always wins over one (`resolveViewer`).
+    if (!tv && !tvSignIn) return null;
+    if (tv && !tvSignIn) return refused(422, "Ward TV sign-in is not switched on.");
+    if (tv && bootstrapIds(at).includes(actorId))
+      return refused(422, "This account already has a role. A ward TV needs an account of its own.");
+    const { rows } = await client.query(
+      "SELECT role, scope FROM ward_flow.memberships WHERE workspace_id=$1 AND data_mode='prototype' AND actor_id=$2 AND revoked_at IS NULL AND expires_at > $3",
+      [workspaceId, actorId, at],
+    );
+    if (!tv)
+      return rows.some((row) => isWardTv(row))
+        ? refused(422, "This account is a ward TV. Give the role to the person's own account.")
+        : null;
+    if (rows.some((row) => !isWardTv(row)))
+      return refused(422, "This account already has a role. A ward TV needs an account of its own.");
+    if (rows.some((row) => row.scope?.unitId !== access.scope.unitId))
+      return refused(422, "This account is already another ward's TV. Remove that first.");
+    return null;
+  }
   const notAdmin = "Granting and removing roles is not part of your role.";
   /**
    * Inside one locked transaction: approve or remove a membership the access admin's own place
@@ -533,7 +585,8 @@ export function accessStore({
     return (
       view.membershipId !== null &&
       view.version >= ACCESS_COVER_MIGRATION &&
-      engine.PUSH_ROLES.includes(view.access.role)
+      engine.PUSH_ROLES.includes(view.access.role) &&
+      !isWardTv(view.access)
     );
   }
   return {
@@ -646,6 +699,8 @@ export function accessStore({
         if (!engine.scopeExists(row.payload, access.scope)) return refused(422, "That place is not in the workspace.");
         if (!engine.scopeWithin(row.payload, access.scope, view.access.scope))
           return refused(403, "That role is wider than your own.");
+        const tvRefusal = await tvGrantRefusal(client, request.actorId, access, at);
+        if (tvRefusal) return tvRefusal;
         const granted = await insertGrant(
           client,
           row,
@@ -697,7 +752,7 @@ export function accessStore({
         if (!giver) return refused(403, "Cover cannot be passed on. Ask the ward's nurse in charge or a coordinator.");
         // D-80: only a colleague who already holds a ward or ED role, still in use, may be given cover.
         const { rows: held } = await client.query(
-          `SELECT role FROM ward_flow.memberships WHERE workspace_id=$1 AND data_mode='prototype' AND actor_id=$2 AND kind='role' AND revoked_at IS NULL AND expires_at > $3 AND granted_at > $3::timestamptz - ${MAX_TERM} AND coalesce(last_used_at, granted_at) > $4 AND role IN ('ward','ed') LIMIT 1`,
+          `SELECT role FROM ward_flow.memberships WHERE workspace_id=$1 AND data_mode='prototype' AND actor_id=$2 AND kind='role' AND revoked_at IS NULL AND expires_at > $3 AND granted_at > $3::timestamptz - ${MAX_TERM} AND coalesce(last_used_at, granted_at) > $4 AND role IN ('ward','ed') AND scope->>'kind' <> 'tv' LIMIT 1`,
           [workspaceId, request.actorId, at, unusedBefore(at)],
         );
         const refusal = engine.coverRefusal(
@@ -885,6 +940,8 @@ export function accessStore({
           if (tooLong(expiresAt, at)) return refused(400, engine.ACCESS_TOO_LONG);
           if (!engine.scopeExists(row.payload, access.scope))
             return refused(422, "That place is not in the workspace.");
+          const tvRefusal = await tvGrantRefusal(client, request.actor_id, access, at);
+          if (tvRefusal) return tvRefusal;
           membership = await insertGrant(
             client,
             row,
@@ -938,7 +995,15 @@ export function accessStore({
       const at = clock();
       const limitMs = engine.SESSION_LIMIT_MINUTES * 60_000;
       const from = Number.isFinite(startedAt) ? Math.min(startedAt, at.getTime()) : at.getTime();
-      const until = new Date(Math.max(from + limitMs, at.getTime() + 60_000));
+      // D-772: a ward TV's sign-in may outlast the limit, up to its role's own end, so where TVs are
+      // on a sign-out is kept that long too.
+      const until = new Date(
+        Math.max(
+          from + limitMs,
+          at.getTime() + 60_000,
+          tvSignIn ? at.getTime() + engine.ACCESS_MAX_TERM_MINUTES * 60_000 : 0,
+        ),
+      );
       await pool.query(
         "INSERT INTO ward_flow.session_sign_outs(session_id, workspace_id, actor_id, signed_out_at, until) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (session_id) DO NOTHING",
         [sessionId, workspaceId, actorId, at, until],

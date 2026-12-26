@@ -1,14 +1,9 @@
-import {
-  heldUpAnyDate,
-  RELEASE_BANDS,
-  releaseBand,
-  stayIsHeldUp,
-  type ReleaseBand,
-} from "@/components/ward-management/ward-bed-availability";
+import { RELEASE_BANDS, releaseBand, type ReleaseBand } from "@/components/ward-management/ward-bed-availability";
 import { workingDayOf, formatSheetMoment, perthDateLabel, type Instant } from "@/components/ward-management/ward-clock";
 import type { DischargeRecord } from "@/components/ward-management/ward-discharge-records";
 import { LEAVING_DESTINATIONS } from "@/components/ward-management/ward-admissions";
 import { HELD_UP_ANY_DATE_LABEL } from "@/components/ward-management/ward-held-up";
+import { recordHoldUps, releaseHoldUps } from "./discharge-hold-ups";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
 import { wardLabel } from "@/components/ward-management/ward-absence-labels";
 import { siteByCode } from "@/components/ward-management/ward-sites";
@@ -114,7 +109,14 @@ export type DischargeGroups = {
  * with a blocker, whatever its date. The bed meeting and its TV keep today and tomorrow (NA3-02),
  * which their own label states, so this is a choice the caller makes.
  */
-export type DischargeGrouping = { heldUpAnyDate?: boolean };
+export type DischargeGrouping = {
+  heldUpAnyDate?: boolean;
+  /**
+   * PJ-11 (D-764): the Discharges page alone also holds up a release for its stay's long-stay or
+   * ready-delay reason, so its counts match the reasons on its rows. Left out, a blocker decides.
+   */
+  isHeldUp?: (release: BedRelease) => boolean;
+};
 
 /**
  * The one place this board's grouping and ordering rules live, so the component itself is pure
@@ -124,7 +126,7 @@ export type DischargeGrouping = { heldUpAnyDate?: boolean };
 export function groupDischarges(
   releases: BedRelease[],
   now: Instant,
-  { heldUpAnyDate = false }: DischargeGrouping = {},
+  { heldUpAnyDate = false, isHeldUp = (release) => release.blocker !== null }: DischargeGrouping = {},
 ): DischargeGroups {
   const buckets: Record<GroupKey, BedRelease[]> = {
     blocked: [],
@@ -160,7 +162,7 @@ export function groupDischarges(
       continue;
     }
     if (band === "beyond-today") openLater += 1;
-    if (band === "beyond-today" && !(heldUpAnyDate && release.blocker !== null)) {
+    if (band === "beyond-today" && !(heldUpAnyDate && isHeldUp(release))) {
       excludedBeyondToday += 1;
       continue;
     }
@@ -170,7 +172,7 @@ export function groupDischarges(
     // board exists to surface. `discharged` still wins over everything — a bed that is already
     // free is nobody's work, and the reducer clears the flag when it releases anyway.
     if (release.state === "discharged") buckets["discharged-today"].push(release);
-    else if (release.blocker !== null) buckets.blocked.push(release);
+    else if (isHeldUp(release)) buckets.blocked.push(release);
     else if (release.state === "confirmed") buckets.confirmed.push(release);
     else buckets.expected.push(release);
   }
@@ -193,22 +195,29 @@ export function groupDischarges(
   };
 }
 
-/** A current stay with a recorded hold-up, read from its own record. */
-export type HeldUpStay = DischargeRecord & { readonly blockReason: NonNullable<DischargeRecord["blockReason"]> };
+/** A current stay held up by any listed reason (PJ-11, D-764), read from its own record. */
+export type HeldUpStay = DischargeRecord;
 
 /**
  * N-07: the current stays with a hold-up and no held-up bed release, so nobody held up is left off.
- * A stay with no expected discharge date has no release. With the held-up releases these make
- * Statistics' "Held up · any date" (`blockedDischargesByReason`, D-220).
+ * A stay with no expected discharge date has no release. PJ-11 (D-764): the long-stay and ready-delay
+ * reasons count too, so this can be more than Statistics' "Held up · any date", which counts recorded
+ * blockers alone (`blockedDischargesByReason`, D-191, D-220). A stay whose own release is held up is
+ * listed there, once.
  */
 export function heldUpStaysWithoutRelease(
   records: readonly DischargeRecord[],
   releases: readonly BedRelease[],
 ): HeldUpStay[] {
-  const listed = new Set(heldUpAnyDate(releases).map((release) => release.admissionId));
+  const recordOf = new Map(records.map((record) => [record.admissionId, record]));
+  const listed = new Set(
+    releases
+      .filter((release) => releaseHoldUps(release, recordOf.get(release.admissionId)).length > 0)
+      .map((release) => release.admissionId),
+  );
   return records.filter(
-    (record): record is HeldUpStay =>
-      record.admissionState !== "departed" && stayIsHeldUp(record) && !listed.has(record.admissionId),
+    (record) =>
+      record.admissionState !== "departed" && recordHoldUps(record).length > 0 && !listed.has(record.admissionId),
   );
 }
 
@@ -220,6 +229,7 @@ export function heldStayExportRow(stay: HeldUpStay) {
     unitId: stay.unitId,
     expectedAt: stay.expectedDischargeAt,
     blocker: stay.blockReason,
+    holdUps: recordHoldUps(stay),
     waitingOn: null,
   };
 }
@@ -324,7 +334,7 @@ export function recordStage(record: DischargeRecord): "confirmed" | "expected" |
 }
 export function recordStatus(record: DischargeRecord): WorkStatus {
   const stage = recordStage(record);
-  return stage !== "departed" && record.blockReason !== null ? "blocked" : stage;
+  return stage !== "departed" && recordHoldUps(record).length > 0 ? "blocked" : stage;
 }
 export function recordName(record: DischargeRecord): string {
   return record.identity.kind === "linked"

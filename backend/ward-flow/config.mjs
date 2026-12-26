@@ -96,6 +96,9 @@ export function readConfig(env = process.env, dependencies = {}) {
   const shared = env.WARD_SHARED_ENABLED === "true";
   // The demonstration controls (advance clock, reset or set scenario) on the shared workspace.
   const sharedDemoEvents = env.WARD_SHARED_DEMO_EVENTS === "true";
+  // D-772: ward TV accounts. Off unless this says "on": no TV role is given and one already given
+  // opens nothing.
+  const tvSignIn = env.WARD_TV_SIGN_IN?.trim() === "on";
   // Drill 4: a new value after each database restore, sent with every workspace read, so open tabs
   // drop the board they hold and read the restored one. Not a secret; unset sends none.
   const restoreMarker = env.WARD_RESTORE_MARKER?.trim() || null;
@@ -141,6 +144,7 @@ export function readConfig(env = process.env, dependencies = {}) {
     authProvider,
     shared,
     sharedDemoEvents,
+    tvSignIn,
     dataMode,
     coordinatorIds,
     coordinatorUntil,

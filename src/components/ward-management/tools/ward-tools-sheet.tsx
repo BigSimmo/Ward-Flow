@@ -47,6 +47,7 @@ import {
 import { useUnconfirmedWards, WardUpdatesRequest } from "./ward-tools-quick-actions";
 
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { NO_TEAM_CONTACT } from "@/components/ward-management/reference/ward-reference-teams";
 import { contactForTeam } from "@/components/ward-management/community/community-team-contact-mapping";
 import { DOWNTIME_PACK_HREF, PATIENT_CHRONOLOGY_HREF } from "@/components/ward-management/reports/report-routes";
 import { handoverHref } from "@/components/ward-management/shell/ward-facade";
@@ -65,6 +66,7 @@ import {
   WardDemoPanel,
   useDemoConfirmHold,
 } from "@/components/ward-management/tools/ward-demo-panel";
+import { useDemoToolShown } from "@/components/ward-management/ward-flow-raise";
 import { useWardNavCounts } from "@/components/ward-management/use-ward-nav-counts";
 import { WARD_REFERRAL_INTAKE_HREF } from "@/components/ward-management/ward-nav";
 import { useExecutiveStatisticsControl } from "@/components/ward-management/statistics/executive-statistics-context";
@@ -441,13 +443,16 @@ function ToolsSheetView({
   const recent = useRecent();
   const unconfirmed = counts.unconfirmed ?? 0;
 
-  const [open, setOpen] = useState<ToolsSheetToolId | null>(null);
+  const [asked, setOpen] = useState<ToolsSheetToolId | null>(null);
+  // REG-172 (D-770): where the server switched demo controls off, nothing here opens or lists Demo.
+  const demoShown = useDemoToolShown();
+  const open = asked === "demo" && !demoShown ? null : asked;
   // Review E-14 (F-142): the demo panel's pending confirm lives here, above the two-pane switch, so
   // a window crossing 1280 wide (which redraws the panel elsewhere) keeps it. Closing Tools drops it.
   const demoConfirm = useDemoConfirmHold();
   // A pending confirm always keeps its panel on screen below two panes, so it can never sit unseen
   // while Escape closes Tools. Adjusted during render, not in an effect.
-  if (!twoPane && open === null && demoConfirm[0] !== null) setOpen("demo");
+  if (demoShown && !twoPane && open === null && demoConfirm[0] !== null) setOpen("demo");
   const [query, setQuery] = useState("");
   const [noSearch, setNoSearch] = useState(false);
   const [expanded, setExpanded] = useState<ReadonlySet<GroupId>>(new Set());
@@ -677,9 +682,11 @@ function ToolsSheetView({
             return (
               <span className={styles.clinicLine}>
                 <Phone aria-hidden="true" strokeWidth={1.75} />
-                {clinic?.publishedPhone
-                  ? `Clinic ${clinic.publishedPhone}, invented demo number`
-                  : "Clinic number not recorded"}
+                {clinic === null
+                  ? NO_TEAM_CONTACT
+                  : clinic.publishedPhone
+                    ? `Clinic ${clinic.publishedPhone}, invented demo number`
+                    : "Clinic number not recorded"}
               </span>
             );
           }}
@@ -978,7 +985,7 @@ function ToolsSheetView({
   // One door to Go to a desk (A27, 26 Nov 2026): the person button and the phone Menu hold it, so the
   // Demo row no longer repeats it. V5-30 (D-436): Demo leads on desktop but closes the phone list.
   const demoBlock =
-    !words && (isPhone || !executive) ? (
+    demoShown && !words && (isPhone || !executive) ? (
       <section className={styles.group} aria-label="Demo">
         <h3 className={styles.groupHeading}>Demo</h3>
         <div className={styles.card}>

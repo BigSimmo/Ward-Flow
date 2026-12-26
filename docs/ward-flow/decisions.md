@@ -106,7 +106,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-81](#d-81-pulled-with-a-pull-time-limit-for-a-bed-kept-for-an-incoming-patient-24-october-2026)                                                                             | Pulled, with a pull time limit, for a bed kept for an incoming patient                                                     | Active                                                                               |
 | [D-82](#d-82-a-pr-may-raise-a-phone-size-limit-by-up-to-5-kb-per-screen-without-asking-26-october-2026)                                                                        | A PR may raise a phone size limit by up to 5 KB per screen without asking                                                  | Active                                                                               |
 | [D-83](#d-83-patient-names-stay-in-full-on-every-screen-copy-and-tv-privacy-work-must-not-make-the-app-less-useful-26-october-2026)                                            | Patient names in full                                                                                                      | Partly replaced by D-102 (exports), D-130 (call sheet and meeting prints)            |
-| [D-84](#d-84-the-live-app-stays-on-railway-singapore-for-now-and-there-is-no-server-side-tv-account-yet-26-october-2026)                                                       | Live app stays on Railway Singapore                                                                                        | Active                                                                               |
+| [D-84](#d-84-the-live-app-stays-on-railway-singapore-for-now-and-there-is-no-server-side-tv-account-yet-26-october-2026)                                                       | Live app stays on Railway Singapore                                                                                        | Partly replaced by D-772                                                             |
 | [D-85](#d-85-held-only-for-a-bed-kept-for-its-own-patient-pulled-for-an-incoming-bed-held-up-for-a-delay-26-october-2026)                                                      | Held, pulled and held up                                                                                                   | Active                                                                               |
 | [D-86](#d-86-no-second-approver-for-role-grants-at-pilot-or-otherwise-27-october-2026)                                                                                         | No second approver for role grants, at pilot or otherwise                                                                  | Active                                                                               |
 | [D-87](#d-87-d-36-and-d-37-are-replaced-by-the-real-data-gate-27-october-2026)                                                                                                 | D-36 and D-37 replaced by the real-data gate                                                                               | Active                                                                               |
@@ -324,7 +324,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-308](#d-308-form-defaults-and-today-or-tomorrow-the-incident-time-gets-a-now-button-transport-works-out-the-day-from-the-time-30-november-2026)                             | Form defaults: Now button, transport works out the day; amends 31 Oct rule                                                 | Active; amends the 31 October 2026 rule                                              |
 | [D-309](#d-309-transport-bookings-legal-status-is-not-prefilled-legal-now-sits-beside-the-two-choices-30-november-2026)                                                        | Transport legal status: no prefill; keeps 31 Oct rule                                                                      | Replaced by D-436 (transport prefill, with Change)                                   |
 | [D-310](#d-310-a-form-chosen-on-pull-the-bed-stays-on-the-pull-and-is-not-saved-to-the-journey-30-november-2026)                                                               | Pull the bed form choice not saved to the journey                                                                          | Active                                                                               |
-| [D-311](#d-311-privacy-logging-is-built-now-and-what-leaves-the-app-is-logged-names-on-copies-and-the-bed-meeting-tv-stay-held-30-november-2026)                               | Privacy logs built now; names in copies and on the TV held                                                                 | Active; held parts for the privacy officer                                           |
+| [D-311](#d-311-privacy-logging-is-built-now-and-what-leaves-the-app-is-logged-names-on-copies-and-the-bed-meeting-tv-stay-held-30-november-2026)                               | Privacy logs built now; names in copies and on the TV held                                                                 | Partly replaced by D-755; parts held for privacy                                     |
 | [D-312](#d-312-small-mock-up-items-community-referrals-strip-line-one-time-format-access-target-help-on-call-tabs-30-november-2026)                                            | Small mock-up items: strip line, time format, access target help, On-call tabs                                             | Active                                                                               |
 | [D-313](#d-313-recorded-but-not-built-before-pilot-items-no-change-items-and-owner-actions-30-november-2026)                                                                   | Recorded, not built: before-pilot, no-change and owner items                                                               | Recorded; item 23 replaced by D-438 (amber from 95%)                                 |
 | [D-314](#d-314-ticked-mock-up-items-are-built-u52-is-not-30-november-2026)                                                                                                     | Ticked mock-up items built; U52 not built                                                                                  | Partly replaced by D-325 (U52 wording built)                                         |
@@ -451,6 +451,24 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-605](#d-605-one-set-of-ward-labels-sounds-and-dead-controls-removed-and-the-rule-book-corrected-26-december-2026)                                                           | One set of ward labels, sounds and dead controls removed, and the rule book corrected                                      | Active                                                                               |
 | [D-640](#d-640-quick-unlock-after-the-idle-lock-passkey-chosen-then-left-as-it-is-26-december-2026)                                                                            | Quick unlock: passkey chosen, then left as it is                                                                           | Active                                                                               |
 | [D-641](#d-641-the-november-clinical-changes-are-reviewed-ten-stay-two-change-26-december-2026)                                                                                | The November clinical changes are reviewed: ten stay, two change                                                           | Active; items 3 and 5 wait for the held clinical update                              |
+| [D-755](#d-755-the-sign-in-page-says-opening-a-record-is-logged-26-december-2026)                                                                                              | The sign-in page says opening a record is logged                                                                           | Active                                                                               |
+| [D-756](#d-756-recorded-by-on-discharges-is-by-role-only-26-december-2026)                                                                                                     | "Recorded by" on Discharges is by role only                                                                                | Active                                                                               |
+| [D-757](#d-757-a-ward-is-told-when-a-request-was-withdrawn-26-december-2026)                                                                                                   | A ward is told when a request was withdrawn                                                                                | Active                                                                               |
+| [D-758](#d-758-lower-great-southern-and-albany-stay-two-teams-26-december-2026)                                                                                                | "Lower Great Southern" and "Albany" stay two teams                                                                         | Active                                                                               |
+| [D-759](#d-759-teams-with-no-contact-say-so-26-december-2026)                                                                                                                  | Teams with no contact say so                                                                                               | Active                                                                               |
+| [D-760](#d-760-four-country-emergency-departments-join-the-lists-26-december-2026)                                                                                             | Four country emergency departments join the lists                                                                          | Active                                                                               |
+| [D-761](#d-761-the-desk-picker-is-sorted-by-name-26-december-2026)                                                                                                             | The desk picker is sorted by name                                                                                          | Active                                                                               |
+| [D-762](#d-762-weekend-and-holiday-hours-read-not-confirmed-26-december-2026)                                                                                                  | Weekend and holiday hours read "not confirmed"                                                                             | Active                                                                               |
+| [D-763](#d-763-the-bed-panel-shows-the-recorded-reason-for-a-held-up-discharge-26-december-2026)                                                                               | The bed panel shows the recorded reason for a held-up discharge                                                            | Active                                                                               |
+| [D-764](#d-764-discharges-shows-every-kind-of-hold-up-reason-26-december-2026)                                                                                                 | Discharges shows every kind of hold-up reason                                                                              | Active                                                                               |
+| [D-765](#d-765-overdue-discharges-on-the-shift-brief-carry-the-bed-number-26-december-2026)                                                                                    | Overdue discharges on the shift brief carry the bed number                                                                 | Active                                                                               |
+| [D-766](#d-766-every-notice-says-which-patient-it-is-about-26-december-2026)                                                                                                   | Every notice says which patient it is about                                                                                | Active                                                                               |
+| [D-767](#d-767-community-teams-can-set-a-reminder-on-a-referral-26-december-2026)                                                                                              | Community teams can set a reminder on a referral                                                                           | Active                                                                               |
+| [D-768](#d-768-the-statewide-bed-coordinator-is-the-night-contact-for-access-26-december-2026)                                                                                 | The statewide bed coordinator is the night contact for access                                                              | Active                                                                               |
+| [D-769](#d-769-a-session-that-ends-says-how-many-saves-were-lost-26-december-2026)                                                                                             | A session that ends says how many saves were lost                                                                          | Active                                                                               |
+| [D-770](#d-770-the-signed-in-site-drops-its-demo-labels-26-december-2026)                                                                                                      | The signed-in site drops its "Demo" labels                                                                                 | Active                                                                               |
+| [D-771](#d-771-tbc-and-unknown-are-not-record-numbers-26-december-2026)                                                                                                        | "TBC" and "unknown" are not record numbers                                                                                 | Active                                                                               |
+| [D-772](#d-772-a-read-only-sign-in-for-a-wards-tv-switched-off-26-december-2026)                                                                                               | A read-only sign-in for a ward's TV, switched off                                                                          | Active                                                                               |
 | [D-780](#d-780-the-live-branch-gets-its-last-protection-after-the-27-december-release-26-december-2026)                                                                        | Live branch: last protection waits for a safe route                                                                        | Deferred by D-787                                                                    |
 | [D-781](#d-781-the-invented-test-patients-are-already-off-the-live-site-26-december-2026)                                                                                      | Test patients already off the live site                                                                                    | Done; nothing to archive                                                             |
 | [D-782](#d-782-supabase-ai-and-data-sharing-options-are-turned-off-by-josh-26-december-2026)                                                                                   | Supabase AI and data sharing off, by Josh                                                                                  | Deferred by D-787                                                                    |
@@ -4633,6 +4651,132 @@ D-500 is reserved for other threads, noted in PR #1865. D-501 is reserved for ot
   10. Triage "see by" times are 2, 12 and 48 hours and 14 days for B to E. ED flags a referral not seen after 1 hour. The ward TV lists leave returns due within 12 hours.
 - **Decision, to change in the held clinical update:** 3. "No order made" becomes "No treatment order made", and the bed search stays open until staff record whether the person is going ahead as voluntary. 5. The notice for a person under 18 on an adult ward also names the written report to the parent or guardian.
 - **Limits:** the review read the code and the Mental Health Act 2014, not the screens. It is not legal advice. When the transport order check should appear is still open and needs someone who knows the Act. Items 3 and 5 change nothing until Josh signs off their wording in the held update.
+
+## D-755. The sign-in page says opening a record is logged (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), R2-29-05, question 8 on the questions page. **Decided by:** Josh, "As recommended", confirmed "Done" in the project chat.
+- **Decision:** the signed-in site's sign-in page carries one plain line saying that opening a patient's record is logged.
+- **Why:** staff should know at the start, not find out later.
+- **Boundary:** synthetic data only; partly replaces D-311 item 38 and 39's "invisible" for that one line. Lists, prints and copies are still logged without a notice.
+
+## D-756. "Recorded by" on Discharges is by role only (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), R2-29-04, question 9 on the questions page. **Decided by:** Josh, "As recommended", confirmed "Done" in the project chat.
+- **Decision:** keep the tally of who recorded each hold-up by role, with no ward name.
+- **Why:** with the ward name it became a count for one manager.
+- **Boundary:** synthetic data only; no staff name or ward is shown or worked out.
+
+## D-757. A ward is told when a request was withdrawn (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), R2-11-4, question 10 on the questions page. **Decided by:** Josh, "As recommended", confirmed "Done" in the project chat.
+- **Decision:** a ward that accepts a request already withdrawn or closed reads "This request was withdrawn or closed. Nothing was saved."
+- **Why:** it was told it had no access, which was wrong.
+- **Boundary:** synthetic data only; only a ward that was asked reads it. It names no patient or desk, and every other refusal is unchanged. A request another ward took first keeps the earlier words.
+
+## D-758. "Lower Great Southern" and "Albany" stay two teams (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), REG-181, question 11 on the questions page. **Decided by:** Josh, "As recommended", confirmed "Done" in the project chat.
+- **Decision:** keep the two community team names apart until Josh confirms they are one team.
+- **Why:** joining two real teams by mistake would misdirect referrals.
+- **Boundary:** synthetic data only; open question for Josh. A test fails if they are joined.
+
+## D-759. Teams with no contact say so (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), REG-176, question 12 on the questions page. **Decided by:** Josh, "As recommended", confirmed "Done" in the project chat.
+- **Decision:** say "No contact is held for this team" until Josh supplies a contact.
+- **Why:** a phone number is never guessed.
+- **Boundary:** synthetic data only; no contact was added.
+
+## D-760. Four country emergency departments join the lists (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), REG-185, question 13 on the questions page. **Decided by:** Josh, "As recommended", confirmed "Done" in the project chat.
+- **Decision:** add Albany, Bunbury, Broome and Geraldton emergency departments.
+- **Why:** all ten listed were in Perth.
+- **Boundary:** synthetic data only; no phone number, road time or patient was invented. A return transfer from a country ward now starts from that site's own emergency department.
+
+## D-761. The desk picker is sorted by name (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), REG-213, question 14 on the questions page. **Decided by:** Josh, "As recommended", confirmed "Done" in the project chat.
+- **Decision:** sort community teams by name and keep near-identical names, such as "Gascoyne H.S." and "Gascoyne HS", separate until Josh confirms.
+- **Why:** joining them wrongly would misdirect referrals.
+- **Boundary:** synthetic data only; ordering and the count's words only. No names are joined.
+
+## D-762. Weekend and holiday hours read "not confirmed" (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), R2-24-2, question 15 on the questions page. **Decided by:** Josh, "As recommended", confirmed "Done" in the project chat.
+- **Decision:** office and community lines on On-call say their weekend or public holiday hours are not confirmed until Josh sends the list.
+- **Why:** the hours in the app are invented and took no account of the day.
+- **Boundary:** synthetic data only; round-the-clock lines and overnight on-call lines keep their hours.
+
+## D-763. The bed panel shows the recorded reason for a held-up discharge (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), FE-40, question 99 on the questions page. **Decided by:** Josh, "As recommended", confirmed "Done" in the project chat.
+- **Decision:** show the reason held on the clinically ready record, to read only.
+- **Why:** the panel said nothing was holding the person up.
+- **Boundary:** synthetic data only; nothing stored changes.
+
+## D-764. Discharges shows every kind of hold-up reason (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), PJ-11, question 100 on the questions page. **Decided by:** Josh, "As recommended", confirmed "Done" in the project chat.
+- **Decision:** show the hold-up, long-stay and ready-delay reasons, as the listed reason only.
+- **Why:** eleven of 19 reasons never appeared there.
+- **Boundary:** synthetic data only; no typed words, owner or chase-by date. The coordinator, ward and site bed manager see the added reasons. Capacity, Statistics and the bed meeting keep their D-191 count of blockers, so their held-up figure can be lower than Discharges.
+
+## D-765. Overdue discharges on the shift brief carry the bed number (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), REG-307, question 101 on the questions page. **Decided by:** Josh, "As recommended", confirmed "Done" in the project chat.
+- **Decision:** add the bed number to each overdue line.
+- **Why:** two people could read almost the same.
+- **Boundary:** synthetic data only; still no name, and only on the overdue list.
+
+## D-766. Every notice says which patient it is about (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), PJ-20, question 102 on the questions page. **Decided by:** Josh, "As recommended", confirmed "Done" in the project chat.
+- **Decision:** look the patient up when the notice is opened, and show the UMRN only on a desk that can already see that patient.
+- **Why:** some said "UMRN not recorded" or named nobody.
+- **Boundary:** synthetic data only; the identity is never stored in the notice. Any other desk reads "patient not shown to this desk". Activity names the role that withdrew an acceptance.
+
+## D-767. Community teams can set a reminder on a referral (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), REG-182, question 103 on the questions page. **Decided by:** Josh, "As recommended", confirmed "Done" in the project chat.
+- **Decision:** "Remind me" offers Referral to community desks, by reference and never by name.
+- **Why:** they could pick only a ward, bed or movement.
+- **Boundary:** synthetic data only; only the team's own referrals. The reminder stays on the device. Because D-39 keeps record numbers off screens, the reference is the app's link code.
+
+## D-768. The statewide bed coordinator is the night contact for access (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), R2-52-02 and R2-52-03, question 16 on the questions page. **Decided by:** Josh, "As recommended", confirmed "Done" in the project chat.
+- **Decision:** staff who need access, or need someone's access ended, at any hour are told to ring the statewide bed coordinator.
+- **Why:** the page named nobody.
+- **Boundary:** synthetic data only; names the role, with no phone number. Who may give or end access is unchanged, and no alert is sent.
+
+## D-769. A session that ends says how many saves were lost (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), BL-24, question 105 on the questions page. **Decided by:** Josh, "As recommended", confirmed "Done" in the project chat.
+- **Decision:** say how many waiting saves were lost, as a number only.
+- **Why:** work could be lost without anyone being told.
+- **Boundary:** synthetic data only; no patient detail. A change already sent is mentioned but never counted as lost. This adds the number to D-125 item 3.
+
+## D-770. The signed-in site drops its "Demo" labels (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), REG-172, question 104 on the questions page. **Decided by:** Josh, "As recommended", confirmed "Done" in the project chat.
+- **Decision:** the signed-in site says "Synthetic data only, not approved for clinical use", and hides the Demo tool where it is switched off.
+- **Why:** it called itself a demo beside "Real Perth time".
+- **Boundary:** synthetic data only; the public demo is unchanged.
+
+## D-771. "TBC" and "unknown" are not record numbers (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), REG-45, question 106 on the questions page. **Decided by:** Josh, "As recommended", confirmed "Done" in the project chat.
+- **Decision:** refuse placeholder words as a UMRN when a patient is added.
+- **Why:** they were accepted, and the later "add the UMRN" step already refused them.
+- **Boundary:** synthetic data only; no format is enforced, and "Not allocated yet, add it later" (D-441 item 5) still works.
+
+## D-772. A read-only sign-in for a ward's TV, switched off (26 December 2026)
+
+- **Date:** 26 December 2026, 6:46 pm AWST (10:46 UTC), rest-pilot-8 on the pictures page. **Decided by:** Josh, with the 256 pictures he confirmed.
+- **Decision:** build the approved ward TV sign-in: one ward's board, read only, belonging to the ward and not a person. It has no 15-minute lock or 12-hour limit; people keep both.
+- **Why:** a wall TV should not run on a person's own account.
+- **Boundary:** synthetic data only; partly replaces D-84 item 2. It is off until Josh turns it on and an account is made, each needing his separate yes. The TV reads only the fields the ward's wall view shows, and every change is refused. Names stay in full (D-83); the privacy officer's review before real data (D-68, D-84) still stands.
 
 ## D-780. The live branch gets its last protection after the 27 December release (26 December 2026)
 

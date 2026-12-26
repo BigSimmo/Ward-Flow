@@ -218,3 +218,16 @@ describe("the ratified service aliases", () => {
     }
   });
 });
+
+describe("Albany and Lower Great Southern stay apart (REG-181, D-758)", () => {
+  // Josh has not confirmed they are one service. Joining them needs his answer, not a tidy-up.
+  it("offers both names and joins neither to anything", () => {
+    expect(communityTeamOptions()).toEqual(expect.arrayContaining(["Albany", "Lower Great Southern"]));
+    for (const name of ["Albany", "Lower Great Southern"]) {
+      expect(RATIFIED_SERVICE_ALIASES.some((entry) => (entry.members as readonly string[]).includes(name))).toBe(false);
+      expect(ratifiedAliasesFor(name)).toEqual([]);
+    }
+    expect(ratifiedSameServiceNames("Albany")).not.toContain("Lower Great Southern");
+    expect(ratifiedSameServiceNames("Lower Great Southern")).not.toContain("Albany");
+  });
+});

@@ -31,6 +31,7 @@ describe("Night entrance sign-in", () => {
     const controls = form();
     render(<FrontDoor form={controls} demoUrl={publicDemoUrl()} />);
     expect(screen.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+    expect(screen.getByText("Opening a patient's record is logged.")).toBeVisible(); // D-755
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: " synthetic@example.test " } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "synthetic-password" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
@@ -96,6 +97,7 @@ describe("Night entrance sign-in", () => {
 
   it("says plainly when sign-in is not set up on this site", () => {
     render(<FrontDoor form={undefined} notice="Shared sign-in configuration is unavailable." />);
+    expect(screen.queryByText("Opening a patient's record is logged.")).toBeNull();
     expect(screen.getByText("Sign-in is not available on this site.")).toBeVisible();
     expect(screen.getByRole("button", { name: "Sign in" })).toBeDisabled();
   });

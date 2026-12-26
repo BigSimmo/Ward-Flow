@@ -44,6 +44,44 @@ function Probe() {
 
 afterEach(() => setDeskRole("coordinator"));
 
+describe("the bed drawer shows the clinically ready record's reason, read only (FE-40, D-763)", () => {
+  it("names the recorded reason instead of saying nothing holds them up", () => {
+    setDeskRole("ward");
+    const ready = state.admissions.find(
+      (row) =>
+        row.state === "occupied" && row.delayedDischargeReason && row.blockReason === null && !row.dischargeBarrier,
+    )!;
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <WardBedDossierDrawer
+          selectedBed={3}
+          bedItem={{
+            bedNumber: 3,
+            bedLabel: "Bed 03",
+            status: "occupied",
+            statusText: "Inpatient",
+            admissionId: ready.id,
+            patientAlias: "Synthetic person",
+            pastDate: true,
+          }}
+          unit={state.units.find((row) => row.id === ready.unitId)!}
+          onClose={() => {}}
+          drawerLeavingDestination={LEAVING_DESTINATIONS[0].id}
+          setDrawerLeavingDestination={() => {}}
+          onRecordLeft={() => {}}
+          bedDrawerRef={createRef<HTMLElement>()}
+          onKeyDown={() => {}}
+        />
+      </WardFlowProvider>,
+    );
+    const drawer = screen.getByTestId("bed-telemetry-drawer");
+    expect(drawer).toHaveTextContent(`Clinically ready, waiting on ${ready.delayedDischargeReason}.`);
+    expect(drawer).not.toHaveTextContent("Nothing is recorded as holding them up");
+    fireEvent.click(screen.getByRole("tab", { name: "Leaving" }));
+    expect(screen.getByTestId("ward-drawer-hold-up-today")).toHaveTextContent(ready.delayedDischargeReason!);
+  });
+});
+
 describe("the ward sets the discharge date from the bed drawer (WT-16)", () => {
   it("records tomorrow at the typed time as the ward", () => {
     setDeskRole("ward");

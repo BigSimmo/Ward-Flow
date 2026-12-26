@@ -51,7 +51,11 @@ import type { Patient } from "@/components/ward-management/ward-patients";
 import { PersonEntry } from "./ward-board-person-entry";
 import { WardDiagnosisControl } from "./ward-board-ward-diagnosis";
 import { ClinicallyReadyControl } from "./ward-board-clinically-ready";
-import { readyLinkedReason, whyNotLeavingAnswer } from "@/components/ward-management/ward-why-not-leaving";
+import {
+  readyLinkedReason,
+  whyNotLeavingAnswer,
+  whyNotLeavingShown,
+} from "@/components/ward-management/ward-why-not-leaving";
 import Link from "next/link";
 import { WardStepDownRequest } from "@/components/ward-management/referrals/step-down-request";
 import dynamic from "next/dynamic";
@@ -281,6 +285,8 @@ export function WardBoardDetailPanel({
     dischargeBarrier: occupied?.dischargeBarrier ?? null,
   };
   const whyAnswer = whyNotLeavingAnswer(whyStored);
+  // FE-40 (D-763): the clinically ready record's own reason, shown read only beside the answer.
+  const whyShown = whyNotLeavingShown(whyStored, occupied?.clinicallyReady?.reason);
   const bedRecordHref = `/bedchart/ward/${encodeURIComponent(unit.id)}${
     selectedAdmission?.bedNumber !== undefined ? `?bed=${selectedAdmission.bedNumber}` : ""
   }`;
@@ -634,9 +640,9 @@ export function WardBoardDetailPanel({
                   {occupied.days !== null ? (
                     <p className={cx(styles.personLine, styles.fullRowSpaced)} data-testid="ward-board-why-not-leaving">
                       <span className={cx(styles.leavingLabel, redesign.fieldLabel)}>Why not leaving</span>{" "}
-                      {whyAnswer.length > 0 ? whyAnswer.join(" · ") : "None recorded"}{" "}
+                      {whyShown.length > 0 ? whyShown.join(" · ") : "None recorded"}{" "}
                       <Link href={bedRecordHref} data-testid="ward-board-why-not-leaving-link">
-                        {whyAnswer.length > 0 ? "Change on the bed record" : "Record on the bed record"}
+                        {whyShown.length > 0 ? "Change on the bed record" : "Record on the bed record"}
                       </Link>
                     </p>
                   ) : null}

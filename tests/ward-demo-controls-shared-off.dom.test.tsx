@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { WardDemoReset } from "@/components/ward-management/demo-reset/ward-demo-reset";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
+import { WardSharedSaveContext } from "@/components/ward-management/shell/ward-shared-save-context";
+import { WardDemoClockPopover } from "@/components/ward-management/ward-demo-controls";
 import { WardDemoPanel } from "@/components/ward-management/tools/ward-demo-panel";
 import { WardFlowOverride, WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
 import { WardGlobalSearch } from "@/components/ward-management/ward-global-search";
@@ -112,5 +114,28 @@ describe("demo controls when the shared workspace switches them off", () => {
     // Unavailable but still focusable, so the reason beside it can be reached and read.
     expect(clock).toHaveAttribute("aria-disabled", "true");
     expect(clock.getAttribute("aria-describedby")).toBe(note.id);
+  });
+});
+
+describe("the Demo tool on the signed-in site (REG-172, D-770)", () => {
+  const signedIn = { unconfirmedSave: false, status: "ready" as const, error: null, retry: vi.fn() };
+  const clock = <WardDemoClockPopover />;
+
+  it("has no way in where the server switched its controls off", () => {
+    renderOff(<WardSharedSaveContext.Provider value={signedIn}>{clock}</WardSharedSaveContext.Provider>);
+    expect(screen.getByTestId("ward-demo-clock-pill")).toHaveTextContent(/^Board time/);
+    expect(screen.queryByRole("button", { name: /Open demo controls/ })).toBeNull();
+  });
+
+  it("stays where the server allows it, and on the public demo", () => {
+    const { unmount } = render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <WardSharedSaveContext.Provider value={signedIn}>{clock}</WardSharedSaveContext.Provider>
+      </WardFlowProvider>,
+    );
+    expect(screen.getByRole("button", { name: /Open demo controls/ })).toBeInTheDocument();
+    unmount();
+    renderOff(clock);
+    expect(screen.getByRole("button", { name: /Open demo controls/ })).toBeInTheDocument();
   });
 });

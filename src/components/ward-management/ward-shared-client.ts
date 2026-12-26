@@ -21,6 +21,7 @@ import {
   legacyUrgencyOutcome,
   notModifiedUpdate,
   onDeviceClock,
+  refusalText,
   sentence,
   serverClockLead,
   trackWorkspaceReads,
@@ -81,6 +82,7 @@ import {
   loadSharedStateCheck,
   mergeSharedPartialView,
 } from "./ward-shared-state-check";
+import { unsavedOnPage, type UnsavedChanges } from "./ward-unsaved-changes";
 import { SharedPacing } from "./ward-shared-pacing";
 import type { SharedSnapshot, SharedView, SharedChangeResult, WardCommandOutcome } from "./ward-shared-client-types";
 import { SharedIntentKeys } from "./shared-intent-keys";
@@ -182,6 +184,14 @@ export class SharedWorkspaceClient {
   }
   private completions = new Map<string, (outcome: WardCommandOutcome) => void>();
   private confirmations = new Map<string, (outcome: WardCommandOutcome) => void>();
+  /** A save whose answer was lost, so a later refusal of its resend cannot prove it was not saved. */
+  private uncertainId: string | null = null;
+  /** D-769: what ending the session now would lose. `refused`: the save in flight was just refused. */
+  unsavedNow(refused = false): UnsavedChanges {
+    const id = this.pending?.commandId;
+    const unsure = !!id && (this.uncertainId === id || (!refused && this.sentCommandId === id));
+    return unsavedOnPage(id, unsure, this.queue, this.options.recoveryStorage);
+  }
   private roleLifetime = new AbortController();
   private settle(
     commandId: string,
@@ -698,12 +708,13 @@ export class SharedWorkspaceClient {
         error instanceof WardAuthError &&
         error.kind === "session"
       ) {
+        const unsaved = this.unsavedNow();
         this.clearRecovery();
         this.settleForSessionEnd(body, error.message, false);
         this.cancelAll("The session ended. Sign in and review the board before trying again.");
         this.roleLifetime.abort();
         this.roleLifetime = new AbortController();
-        this.publish({ snapshot: null, eventLog: [], status: "not-authorised", error: error.message });
+        this.publish({ snapshot: null, eventLog: [], status: "not-authorised", error: error.message, unsaved });
       }
       throw error;
     }
@@ -768,13 +779,14 @@ export class SharedWorkspaceClient {
     };
     // Audit 8 (#1571): an ended session or role forgets the downtime pack, as the access deadline does.
     const denied = (error: string) => {
+      const unsaved = this.unsavedNow(!!body && body === this.pending);
       this.clearRecovery();
       forgetDowntimePack();
       this.settleForSessionEnd(body, error, true);
       this.cancelAll(saveProblem("sessionEnded"), saveProblem("sessionEndedWhileSaving"));
       this.roleLifetime.abort();
       this.roleLifetime = new AbortController();
-      this.publish({ snapshot: null, eventLog: [], status: "not-authorised", error });
+      this.publish({ snapshot: null, eventLog: [], status: "not-authorised", error, unsaved });
       return new Error("Access denied");
     };
     const settleForRoleGate = () => {
@@ -1338,18 +1350,7 @@ export class SharedWorkspaceClient {
             error:
               response.status === 409
                 ? (scoped && clash) || saveProblem("changedMeanwhile")
-                : value?.code === "scope" && typeof value.error === "string"
-                  ? `${value.error} Nothing was changed.`
-                  : value?.code === "role-ended" && typeof value.error === "string"
-                    ? value.error
-                    : command.event.role === "demo" && value.snapshot?.demoControls === false
-                      ? saveProblem("demoControlsOff")
-                      : response.status === 422 && typeof value?.error === "string" && value.error.trim()
-                        ? // Audit F-08: the workflow's own reason, as the local board shows it.
-                          `${sentence(value.error)} Nothing was changed.`
-                        : response.status === 413 && value?.code === "workspace-full"
-                          ? saveProblem("boardFull")
-                          : saveProblem("refused"),
+                : refusalText(response.status, value, command.event.role === "demo"),
           });
           this.settle(command.commandId, "refused", this.view.error ?? "The action was not applied.");
           refusal = this.view.error;
@@ -1373,6 +1374,7 @@ export class SharedWorkspaceClient {
       }
     } catch {
       if (generation === this.viewGeneration) {
+        if (this.pending && this.sentCommandId === this.pending.commandId) this.uncertainId = this.sentCommandId;
         if (this.pending) this.settle(this.pending.commandId, "failed", saveProblem("connectionLost"));
         // A server that answered waits on Retry, so a fault is not resent on every poll.
         if (this.saveAnswered || (!this.pending && !this.queue.length)) {

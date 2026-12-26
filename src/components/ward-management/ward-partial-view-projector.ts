@@ -4,7 +4,7 @@ import { scopeWorkspace, type ScopableWorkspace, type ScopeOptions } from "./war
 import { referralSentByDesk } from "./ward-referral-sender";
 import { referralDecidedAt, referralState, referralWithdrawable, referralWithdrawn } from "./ward-referrals";
 import type { Movement, Referral } from "./ward-model";
-import { edInScope, unitInScope, type WardAccess } from "./ward-role-access";
+import { edInScope, isTvAccess, unitInScope, type WardAccess } from "./ward-role-access";
 import { CLINICAL_VALUES } from "./ward-clinical-values";
 import { MINUTES_PER_DAY } from "./ward-clock";
 import type {
@@ -160,7 +160,9 @@ export function projectWardPartialView(
   options: ScopeOptions,
 ): WardPartialView {
   // Only the existing ward/bed-manager sender read populations receive summaries.
-  if (access.role !== "ward" && access.role !== "bed_manager") return { version: 1, referrals: [], movements: [] };
+  // A ward TV shows no sender summary (D-772).
+  if ((access.role !== "ward" && access.role !== "bed_manager") || isTvAccess(access))
+    return { version: 1, referrals: [], movements: [] };
   const own = scopeWorkspace(workspace, access, { ...options, grants: undefined });
   const visible = options.grants?.some((grant) => grant.until > options.now)
     ? scopeWorkspace(workspace, access, options)

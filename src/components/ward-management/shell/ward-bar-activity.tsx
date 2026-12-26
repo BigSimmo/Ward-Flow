@@ -74,7 +74,7 @@ export function WardBarActivityBody({
   unreadOnly: boolean;
   setUnreadOnly: (unreadOnly: boolean) => void;
   visibleNotices: readonly Notice[];
-  noticeText: (sentence: string) => string;
+  noticeText: (notice: Notice) => string;
   markNoticeRead: (noticeId: string) => void;
   filteredActivityChanges: WardActivityContent["changes"];
   service: HealthService | null;
@@ -209,7 +209,7 @@ export function WardBarActivityBody({
                     <time className={styles.feedTime}>{formatInstantWithDay(notice.raisedAt, now)}</time>
                     <StatusGlyph tone={isRead ? "neutral" : "info"} size={8} className={styles.feedGlyph} />
                     <div className={styles.noticeContent}>
-                      <span>{noticeText(notice.sentence)}</span>
+                      <span>{noticeText(notice)}</span>
                       {/* No automatic read on opening the drawer — this is the only place
                             `MARK_NOTICE_READ` is dispatched from, and only a person's own click
                             reaches it (item 48, Q2, owner answer 48). */}

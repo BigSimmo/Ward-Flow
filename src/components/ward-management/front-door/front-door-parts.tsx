@@ -101,8 +101,17 @@ export function doorPoints(demo: boolean) {
       };
 }
 
-function Brand({ demo }: { demo: boolean }) {
-  const points = doorPoints(demo);
+/** D-772: a ward TV has no role of a person's and does not lock, so its set-up page says neither. */
+const TV_DOOR_POINTS: ReturnType<typeof doorPoints> = {
+  role: { pill: "One ward, read only", title: "One ward, read only", body: "Nothing can be changed from the TV." },
+  lock: {
+    pill: "Stays on",
+    title: "Stays on",
+    body: "It does not lock when left. Its access can be ended at any time.",
+  },
+};
+
+function Brand({ points }: { points: ReturnType<typeof doorPoints> }) {
   return (
     <section className={styles.brand} aria-label="About BedChart">
       <div className={styles.brandTop}>
@@ -203,15 +212,18 @@ export function DoorScreen({
   label,
   note,
   demo = false,
+  tv = false,
   children,
 }: {
   label: string;
   note: boolean;
   /** The demo-code door: its first two points describe the demo, not the signed-in site (A15-04). */
   demo?: boolean;
+  /** The ward TV's set-up page (D-772). */
+  tv?: boolean;
   children: ReactNode;
 }) {
-  const points = doorPoints(demo);
+  const points = tv ? TV_DOOR_POINTS : doorPoints(demo);
   const panel = useRef<HTMLDivElement>(null);
   const screen = useRef<HTMLDivElement>(null);
   useKeyboardSettle(screen);
@@ -232,7 +244,7 @@ export function DoorScreen({
     <div ref={screen} className={styles.screen}>
       <main id="main-content" className={`${styles.door} ${note ? styles.doorNote : ""}`} aria-label={label}>
         <BedBoardTexture />
-        <Brand demo={demo} />
+        <Brand points={points} />
         <div ref={panel} className={styles.panel}>
           {children}
           <ul className={styles.facts}>

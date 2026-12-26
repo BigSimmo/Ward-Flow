@@ -270,6 +270,8 @@ describe("PR15 discharge and referral provenance", () => {
       dischargeConfirmedBy: null,
       leftAt: null,
       blockReason: null,
+      dischargeBarrier: null,
+      delayedDischargeReason: null,
     };
     // Discharges redesign (3 Nov 2026): Recorded (which replaced History) lists only departures from
     // the last 7 days, so a record that has only an expected date is reached from its own bed

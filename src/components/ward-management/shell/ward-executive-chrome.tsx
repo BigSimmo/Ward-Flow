@@ -56,6 +56,7 @@ import { WardDeskPendingClear } from "./ward-access-hold";
 import { WardOfflineBanner } from "./ward-offline-banner";
 import { WardSignInEnding } from "./ward-sign-in-ending";
 import { WardGround } from "../ward-shell";
+import { useDemoToolShown } from "../ward-flow-raise";
 import { WardDemoPanel } from "../tools/ward-demo-panel";
 import { WardToolsSheet } from "../tools/ward-tools-sheet";
 import { railEntries, roleMenu, isActiveRailEntry, type RailEntry } from "./ward-rail-entries";
@@ -228,6 +229,7 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
       }),
     [],
   );
+  const demoShown = useDemoToolShown();
   useEffect(() => subscribeToolsTool((tool) => setPanel(tool === "demo" ? "demo" : "tools")), []);
   useEffect(() => {
     const handle = (event: KeyboardEvent) => {
@@ -835,7 +837,7 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
           sheetAutofocus
         />
       </Sheet>
-      {panel === "demo" && <ExecutiveDemoMenu onClose={close} />}
+      {panel === "demo" && demoShown && <ExecutiveDemoMenu onClose={close} />}
       <WardHelpHost />
     </>
   );

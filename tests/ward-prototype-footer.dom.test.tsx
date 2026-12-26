@@ -2,6 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
+import { WardSharedSaveContext } from "@/components/ward-management/shell/ward-shared-save-context";
 
 afterEach(cleanup);
 
@@ -15,6 +16,19 @@ describe("the prototype footer (DA-33)", () => {
     expect(footer.outerHTML).not.toContain("WA Health");
     expect(footer).toHaveTextContent("Not approved for clinical use");
     expect(footer).toHaveTextContent("Demo board clock");
+  });
+
+  it("drops the Demo words on the signed-in site (REG-172, D-770)", () => {
+    render(
+      <WardSharedSaveContext.Provider
+        value={{ unconfirmedSave: false, status: "ready", error: null, retry: () => undefined }}
+      >
+        <WardPrototypeFooter />
+      </WardSharedSaveContext.Provider>,
+    );
+    const footer = screen.getByTestId("ward-prototype-footer");
+    expect(footer).toHaveTextContent("Synthetic data only, not approved for clinical use");
+    expect(footer).not.toHaveTextContent(/demo/iu);
   });
 
   it("keeps configurable content and attributes live while preserving the disclosure", () => {

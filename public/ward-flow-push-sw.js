@@ -13,11 +13,18 @@
  * data. Never kept: a page (HTML), a React Server Components payload, anything under /api, or any
  * other request. A page is always fetched from the network; only when that fails is the offline
  * page shown in its place.
+ *
+ * The front door's own page, /sign-in, sits outside /bedchart, so it registers this file a second time
+ * with its own scope (front-door/front-door-offline.tsx). There it keeps the offline page and nothing
+ * else, in its own cache, so an update to one registration never empties the other's.
  */
 const WARD_FLOW_PATH = "/bedchart";
 // The sign-in page starts with the scope's own path, so this worker already answers for it. It gets the
 // same offline page and, like every page, is never stored.
 const SIGN_IN_PATH = "/bedchart-sign-in";
+const FRONT_DOOR_PATH = "/sign-in";
+/** True in the front door's own registration of this file. */
+const AT_FRONT_DOOR = self.registration?.scope === `${self.location.origin}${FRONT_DOOR_PATH}`;
 const ALERTS_PATH = `${WARD_FLOW_PATH}/alerts`;
 const FALLBACK = { title: "BedChart: act now", body: "Open Alerts to review. Synthetic demo data." };
 // The only words a push may show: the templates pushPayload builds in backend/ward-flow/push.mjs.
@@ -61,7 +68,7 @@ const PUSH_KINDS = { "ward-flow-act-now": "act-now", "ward-flow-jobs": "jobs", "
 // OFFLINE_PAGE_REVISION is the first 12 hex digits of the SHA-256 of public/ward-flow-offline.html
 // (LF line endings), so a changed offline page gets a new cache on installed devices (H-0308).
 // tests/ward-pwa-worker.test.ts recomputes it and fails when the page changes without it.
-const CACHE_PREFIX = "ward-flow-static-";
+const CACHE_PREFIX = AT_FRONT_DOOR ? "ward-flow-door-" : "ward-flow-static-";
 const CACHE_VERSION = "v2";
 const OFFLINE_PAGE_REVISION = "ca0ccb3b06b2";
 const STATIC_CACHE = `${CACHE_PREFIX}${CACHE_VERSION}-${OFFLINE_PAGE_REVISION}`;
@@ -106,6 +113,7 @@ function wardFlowCacheRule(request, origin) {
     return null;
   }
   if (url.origin !== origin) return null;
+  if (AT_FRONT_DOOR) return request.mode === "navigate" && url.pathname === FRONT_DOOR_PATH ? "navigate" : null;
   if (request.mode === "navigate")
     return insideWardFlow(url.pathname) || url.pathname === SIGN_IN_PATH ? "navigate" : null;
   // React Server Components payloads carry page data: never cached, whatever the path.
@@ -235,6 +243,7 @@ self.addEventListener("install", (event) => {
     (async () => {
       const cache = await caches.open(STATIC_CACHE);
       await cache.add(new Request(OFFLINE_URL, { cache: "reload" }));
+      if (AT_FRONT_DOOR) return;
       await Promise.all(
         PRECACHE_OPTIONAL.map((path) => cache.add(new Request(path, { cache: "reload" })).catch(() => undefined)),
       );

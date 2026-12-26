@@ -23,11 +23,20 @@ const DAY_MINUTES = 24 * 60;
    plainly that there is nothing, instead of blaming filters nobody set. */
 function BoardWith({ releases }: { releases: (flow: ReturnType<typeof useWardFlow>) => BedRelease[] }) {
   const flow = useWardFlow();
-  // N-07: a held-up stay with no release is listed too, so an empty list needs nobody held up.
+  // N-07, PJ-11 (D-764): a stay held up for any recorded reason is listed too, with a release or not,
+  // so an empty list needs nobody held up.
   const readDischargeRecords: typeof flow.readDischargeRecords = (actor) => {
     const read = flow.readDischargeRecords(actor);
     return read.status === "allowed"
-      ? { ...read, value: read.value.map((record) => ({ ...record, blockReason: null })) }
+      ? {
+          ...read,
+          value: read.value.map((record) => ({
+            ...record,
+            blockReason: null,
+            dischargeBarrier: null,
+            delayedDischargeReason: null,
+          })),
+        }
       : read;
   };
   return (

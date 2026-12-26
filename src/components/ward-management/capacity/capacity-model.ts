@@ -24,7 +24,7 @@ import { horizonDays, sevenDayHorizon } from "@/components/ward-management/forec
 import { useForecastModel } from "@/components/ward-management/forecast/use-forecast-model";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { ownUnits } from "@/components/ward-management/ward-own-units";
-import { siteByCode } from "@/components/ward-management/ward-sites";
+import { isCountryEmergencyDepartment, siteByCode } from "@/components/ward-management/ward-sites";
 import { heldUpReleases } from "./capacity-held-up";
 
 const NO_PLANNED: never[] = [];
@@ -117,7 +117,9 @@ export function useCapacityModel() {
   const site = siteCode === undefined ? undefined : siteByCode(siteCode);
   // Site bed manager: road time is measured from the site's own ED, to every site's wards.
   const pressedEdId = useMemo(() => edPressure(now, movements)[0]?.ed.id, [now, movements]);
-  const roadTimeFromEdId = site?.emergencyDepartment?.id ?? pressedEdId;
+  // D-760: a country ED has no measured routes, so its desk keeps the list it had.
+  const siteEd = site?.emergencyDepartment;
+  const roadTimeFromEdId = siteEd && !isCountryEmergencyDepartment(siteEd) ? siteEd.id : pressedEdId;
   // Site bed manager: every other site's wards, for bed counts only (place information,
   // no patient). Empty for every other desk, whose rows above are already the whole network.
   const otherSiteRows = useMemo(

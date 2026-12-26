@@ -4,6 +4,8 @@ import type { Unit } from "@/components/ward-management/ward-model";
 import { Button, SrOnly } from "@/components/wf";
 import { holdLiveRowPress } from "../ward-live-row-press";
 import { type HeldUpStay, healthServiceLabel, recordName, recordedDate, unitLabel } from "./discharge-board-model";
+import { HoldUpTag } from "./discharge-hold-up-cell";
+import { holdUpLine, recordHoldUps } from "./discharge-hold-ups";
 import pageStyles from "./discharges-third-edition.module.css";
 import releaseList from "./discharge-release-list.module.css";
 
@@ -39,6 +41,8 @@ export function DischargeHeldStayRow({
   dim: "true" | undefined;
   onOpen: (stay: HeldUpStay, opener: HTMLElement, part: "milestones" | "barriers") => void;
 }) {
+  // PJ-11 (D-764): every kind of recorded reason, listed words only.
+  const holdUps = recordHoldUps(stay);
   const date = stay.expectedDischargeAt === null ? "No date" : recordedDate(stay.expectedDischargeAt, dayZero);
   const person = (
     <button
@@ -86,7 +90,7 @@ export function DischargeHeldStayRow({
           <td data-label="Hold-up">
             <div className={pageStyles.stageCluster}>
               <SrOnly>Held up: </SrOnly>
-              <span className={pageStyles.blocker}>{stay.blockReason}</span>
+              <span className={pageStyles.blocker}>{holdUpLine(holdUps)}</span>
             </div>
           </td>
         </>
@@ -106,9 +110,7 @@ export function DischargeHeldStayRow({
           </td>
           <td className={pageStyles.colBlocker}>
             <span className={pageStyles.blockerCell}>
-              <span className={pageStyles.blockerTag}>
-                {stay.blockReason.replace(/^Awaiting (\w)/, (_, letter: string) => letter.toUpperCase())}
-              </span>
+              <HoldUpTag holdUps={holdUps} />
             </span>
           </td>
         </>

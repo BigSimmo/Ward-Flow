@@ -42,7 +42,7 @@ import {
   useWardFlowSelect,
   useWardNetwork,
 } from "@/components/ward-management/ward-flow-provider";
-import { useUmrnText } from "@/components/ward-management/ward-patient-name";
+import { useNoticeText } from "@/components/ward-management/ward-patient-name";
 import { wardRaise } from "@/components/ward-management/ward-flow-raise";
 import { useWardNavCounts } from "@/components/ward-management/use-ward-nav-counts";
 
@@ -206,7 +206,7 @@ function OpenActivityPanel({
         .sort((a, b) => b.raisedAt - a.raisedAt),
     [notices, role, noticePlaces, now],
   );
-  const umrnText = useUmrnText();
+  const noticeText = useNoticeText();
   const unitName = useMemo(() => new Map(units.map((unit) => [unit.id, unit.name])), [units]);
   const noticeViews: NoticeView[] = deskNotices.map((notice) => {
     const unit = notice.about.unitId ? unitName.get(notice.about.unitId) : undefined;
@@ -214,7 +214,7 @@ function OpenActivityPanel({
       id: notice.id,
       raisedAt: notice.raisedAt,
       source: unit ? `${noticeKindWords(notice.kind)} · ${unit}` : noticeKindWords(notice.kind),
-      text: umrnText(notice.sentence),
+      text: noticeText(notice),
       read: notice.readAt !== undefined,
     };
   });

@@ -1,10 +1,14 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
+import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR, allEmergencyDepartments } from "@/components/ward-management/ward-sites";
-import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
+import { seedWardFlowState, wardFlowReducer } from "@/components/ward-management/ward-flow-reducer";
 import { ToolRemindMe } from "@/components/ward-management/tools/ward-tool-remind-me";
+import { referralReference } from "@/components/ward-management/tools/ward-tool-remind-store";
+import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
+import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
+import type { WardAccess } from "@/components/ward-management/ward-role-access";
 
 /*
  * Audit M126, GNG row C3: Tools reminders keep a target label in localStorage, which outlives the
@@ -73,5 +77,95 @@ describe("M126 C3: reminder labels hold place or bed text only", () => {
     const patient = seed.patients.find((p) => !PLACE_TEXT.includes(p.familyName.toLowerCase()))!;
     expect(leaks(JSON.stringify([{ targetLabel: `Movement for ${patient.familyName}` }])).length).toBeGreaterThan(0);
     expect(leaks(JSON.stringify([{ targetLabel: `Movement for ${patient.umrn}` }])).length).toBeGreaterThan(0);
+  });
+});
+
+describe("Remind me about a referral (REG-182, D-767)", () => {
+  const TEAM = "Mead Centre (Armadale)";
+  const OTHER_TEAM = "Albany";
+  const refer = (movementId: string, team: string) =>
+    ({ type: "REFER_TO_COMMUNITY_TEAM", role: "ed", now: NOW_ANCHOR, movementId, team }) as const;
+  // Two seeded people the reducer lets an ED refer on, so each referral belongs to a named person.
+  const [first, second] = seed.movements.filter((movement) => {
+    const next = wardFlowReducer(seed, refer(movement.id, TEAM));
+    return next.referrals.length > seed.referrals.length;
+  });
+
+  let ids: Record<string, string> = {};
+  function Fixture() {
+    const { dispatch, referrals } = useWardFlow();
+    ids = Object.fromEntries(
+      referrals.flatMap((referral) =>
+        referral.destinations.flatMap(({ destination }) =>
+          destination.kind === "community_team" ? [[destination.teamName, referral.id]] : [],
+        ),
+      ),
+    );
+    return (
+      <button
+        onClick={() => {
+          dispatch(refer(first!.id, TEAM));
+          dispatch(refer(second!.id, OTHER_TEAM));
+        }}
+      >
+        Refer both
+      </button>
+    );
+  }
+
+  function atDesk(access: WardAccess) {
+    const view = render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <Fixture />
+        <ToolRemindMe onNavigate={vi.fn()} />
+      </WardFlowProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Refer both" }));
+    act(() => setWardFeatureFlagOnDevice("role-access", true));
+    act(() => setWardAccess(access));
+    return view;
+  }
+  afterEach(() => {
+    act(() => setWardFeatureFlagOnDevice("role-access", null));
+    resetWardAccessStoreForTests();
+  });
+
+  it("offers the desk its own team's open referrals by reference, with nothing that names a person", () => {
+    const { container } = atDesk({ role: "community", scope: { kind: "team", teamName: TEAM } });
+    expect(ids[TEAM]).toBeTruthy();
+    expect(ids[OTHER_TEAM]).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "Referral" }));
+    const picks = within(screen.getByRole("list", { name: "Which referral" })).getAllByRole("button");
+    expect(picks).toHaveLength(1);
+    expect(picks[0]!.textContent).toMatch(new RegExp(`^Referral ${referralReference(ids[TEAM]!)}From .+, sent `, "u"));
+    expect(container.textContent).not.toContain(referralReference(ids[OTHER_TEAM]!));
+
+    fireEvent.click(picks[0]!);
+    fireEvent.click(within(screen.getByRole("group", { name: "Reason" })).getByRole("button", { name: "Call back" }));
+    fireEvent.click(screen.getByRole("button", { name: "Set reminder" }));
+    // The store keeps the movement reminders set above in memory, so read only the referral's.
+    const all: { kind: string; targetId: string; targetLabel: string }[] = JSON.parse(
+      window.localStorage.getItem(KEY) ?? "[]",
+    );
+    const saved = all.filter((reminder) => reminder.kind === "referral");
+    const stored = JSON.stringify(saved);
+    expect(saved).toHaveLength(1);
+    expect(saved[0]!.targetId).toBe(referralReference(ids[TEAM]!));
+    expect(saved[0]!.targetLabel).toBe(`Referral ${referralReference(ids[TEAM]!)}`);
+    for (const text of [stored, container.innerHTML]) {
+      expect(leaks(text)).toEqual([]);
+      // D-39: no record numbers on screen or in storage.
+      expect(text).not.toMatch(/\b(?:RF|WF|PT|AD)-\d/u);
+    }
+  });
+
+  it.each([
+    ["ward", { role: "ward", scope: { kind: "ward", unitIds: ["rph-adult-secure"] } }],
+    ["coordinator", { role: "coordinator", scope: { kind: "statewide" } }],
+    ["emergency department", { role: "ed", scope: { kind: "ed", edId: "rph-ed" } }],
+  ] as const)("does not offer the kind to a %s desk", (_name, access) => {
+    atDesk(access as unknown as WardAccess);
+    expect(screen.getByRole("radio", { name: "Ward" })).toBeTruthy();
+    expect(screen.queryByRole("radio", { name: "Referral" })).toBeNull();
   });
 });

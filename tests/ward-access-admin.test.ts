@@ -322,7 +322,7 @@ describe("asking for access", () => {
   it("takes one open request per person, for a real place", () => {
     expect(requestRefusal({ access: fshWard, openRequests: 0, places })).toBeNull();
     expect(requestRefusal({ access: fshWard, openRequests: 1, places })).toBe(
-      "You have already asked. An access admin will answer it.",
+      "You have already asked. An access admin or the statewide bed coordinator will answer it.",
     );
     expect(
       requestRefusal({ access: { role: "ed", scope: { kind: "ed", edId: "nowhere" } }, openRequests: 0, places }),
@@ -405,7 +405,7 @@ describe("the local demo access admin", () => {
     expect(localDecide(desk, second.id, "declined", { expiresAt: now + 1440, now, places })).toBeNull();
     expect(localRequest({ actorId: "demo-staff-h", access: fshWard, now, places })).toBeNull();
     expect(localRequest({ actorId: "demo-staff-h", access: fshWard, now, places })).toBe(
-      "You have already asked. An access admin will answer it.",
+      "You have already asked. An access admin or the statewide bed coordinator will answer it.",
     );
   });
 
