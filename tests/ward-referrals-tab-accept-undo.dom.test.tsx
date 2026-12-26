@@ -48,5 +48,5 @@ it("records nothing on the first press, then says so and offers Undo for the las
   expect(await screen.findByText(/^Accepted in principle for /)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: /Undo/ })).toBeInTheDocument();
   expect(screen.queryByTestId("ward-referrals-total")).toBeNull();
-  expect(screen.getByTestId("ward-referrals-bed-requests")).not.toBeVisible();
+  expect(screen.queryByTestId("ward-referrals-bed-requests")).toBeNull();
 });

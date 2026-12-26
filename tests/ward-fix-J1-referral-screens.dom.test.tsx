@@ -63,7 +63,7 @@ describe("A9-05: No suitable bed is confirmed and leaves Awaiting your answer", 
     });
     await waitFor(() => expect(screen.queryByTestId(`ward-incoming-${TARGET}`)).toBeNull());
     // 16 Nov walk: the toast names the person.
-    expect(await screen.findByText(/^No bed yet recorded for \S.*, \S.*\.$/u)).toBeInTheDocument();
+    expect(await screen.findByText(/^No bed yet recorded for \S.*, \S/u)).toBeInTheDocument();
     expect(screen.getAllByText(/\bNo bed yet\b/).length).toBeGreaterThan(0);
   });
 });

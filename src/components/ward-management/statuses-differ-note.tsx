@@ -3,8 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 
-import { Badge } from "@/components/wf";
-import { OverlayPortal } from "@/components/wf/overlay-root";
+import { Badge, OverlayPortal } from "@/components/wf";
 import { resolveTipPosition } from "@/components/wf/tooltip";
 import { LEGAL_STATUSES_DIFFER } from "@/components/ward-management/ward-stay-legal";
 import styles from "./statuses-differ-note.module.css";

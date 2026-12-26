@@ -136,12 +136,14 @@ export function communityAlerts(state: Pick<WardFlowState, "referrals" | "admiss
     // Named by the destination and the answer's time, not its place in the list, so a desk's
     // trimmed copy of the referral gives the same id as the whole record, and two wards answering
     // in the same minute are two alerts. A team's name is hashed, never written into the id.
-    for (const line of referral.destinations)
-      if ((line.state === "accepted" || line.state === "declined") && recent(line.decidedAt, now))
-        alerts.push({
-          id: `answered:${referral.id}:${destinationKey(line.destination)}:${line.decidedAt}:${line.state}`,
-          kind: "community",
-        });
+    // D-657: the sending team's copy names no ward, so only there does the place in the list tell
+    // two wards apart. That copy keeps every line, in order.
+    referral.destinations.forEach((line, index) => {
+      if ((line.state !== "accepted" && line.state !== "declined") || !recent(line.decidedAt, now)) return;
+      const unnamedWard = line.destination.kind === "psychiatric_ward" && line.destination.unitId === undefined;
+      const place = unnamedWard ? `ward-${index + 1}` : destinationKey(line.destination);
+      alerts.push({ id: `answered:${referral.id}:${place}:${line.decidedAt}:${line.state}`, kind: "community" });
+    });
   }
   for (const admission of state.admissions) {
     if (recent(admission.arrivedAt, now)) alerts.push({ id: `admitted:${admission.id}`, kind: "community" });

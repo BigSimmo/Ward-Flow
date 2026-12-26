@@ -59,6 +59,8 @@
   composes: wardTokens from "../ward-tokens.module.css";
   composes: wardShellTokens from "../../../app/ward-flow-shell-tokens.module.css";
 
+  /* The curve under the top takes the page's own grey, not the shell's white. */
+  --wf-page-canvas: var(--wf-canvas);
   display: block;
   min-height: 100dvh;
   /* ⚠️ NO `background` HERE, DELIBERATELY. This was painting `var(--surface)` straight over

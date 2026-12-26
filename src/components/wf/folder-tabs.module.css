@@ -121,6 +121,12 @@
   .nav.nav > .filters.filters {
     order: 2;
   }
+
+  /* The slate behind a quiet tool stops at the sheet's edge; the 44px target runs on below it. */
+  .more.more.more.more:not(:hover, .moreOutlined) {
+    border-bottom: 6px solid transparent;
+    background-clip: padding-box;
+  }
 }
 
 /* Wider screens anchor the shape here. */
