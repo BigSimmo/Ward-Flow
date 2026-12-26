@@ -19,7 +19,7 @@ export const GROUP_LABELS = {
   blocked: "Held up",
   confirmed: "Confirmed",
   expected: "Expected",
-  "discharged-today": "Discharged today",
+  "discharged-today": "Discharged in the last 24 hours",
 } as const;
 
 export type GroupKey = keyof typeof GROUP_LABELS;
@@ -70,7 +70,7 @@ export const EMPTY_REASON: Record<GroupKey, string> = {
   blocked: "Nobody held up.",
   confirmed: "No confirmed discharges.",
   expected: "No expected discharges.",
-  "discharged-today": "Nobody discharged today.",
+  "discharged-today": "Nobody discharged in the last 24 hours.",
 };
 
 export const GROUP_DESCRIPTIONS: Record<GroupKey, string> = {

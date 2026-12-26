@@ -28,7 +28,7 @@ import { patientIdentityLine, resolveSubjectPatient } from "@/components/ward-ma
 import { bedStates } from "@/components/ward-management/ward-bed-states";
 import { useWardFlowClock, useWardFlowSelect, useWardNetwork } from "@/components/ward-management/ward-flow-provider";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
-import { useRouteRole } from "@/components/ward-management/ward-role-gate";
+import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { derivedBedReleases } from "@/components/ward-management/ward-discharge-dates";
 import { CAPACITY_FIGURE_LABELS } from "@/components/ward-management/ward-morning-rollup";
 import { confirmedHeldUpNote } from "@/components/ward-management/capacity/capacity-derivations";
@@ -37,6 +37,7 @@ import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { BED_RELEASE_BLOCKERS, type BedReleaseBlocker } from "@/components/ward-management/ward-change-reasons";
 
 import { asAtStamp } from "./ward-daily-sheet-model";
+import { WardLeavingOpenNotes } from "./ward-leaving-open-notes";
 import { StrandedPrompts, WardForecastShare } from "./stranded-prompts";
 import { strandedFlags } from "@/components/ward-management/ward-stranded";
 import { useOnlineStatus } from "@/components/ward-management/use-online-status";
@@ -207,6 +208,17 @@ export function WardBoard({
   const now = useWardFlowClock();
   // D-80: a site bed manager blocks a release in its own name; the scope check keeps it to its wards.
   const raise = useWardRaise(useRouteRole() === "bed_manager" ? "bed_manager" : "ward");
+  // FE-41 (D-80 item 3, D-192): a step this desk may never record is not offered on a handover row.
+  const gate = useRoleGate();
+  const neverOffered = new Set(
+    (
+      [
+        ["Record discharge", "RECORD_LEAVING"],
+        ["Mark them back", "RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT"],
+        ["Patient arrived", "PATIENT_ARRIVED"],
+      ] as const
+    ).flatMap(([word, event]) => (gate(event).allowed ? [] : [word as string])),
+  );
   const [blockerDialogItem, setBlockerDialogItem] = useState<ShiftTileItem | null>(null);
   const [selectedBlocker, setSelectedBlocker] = useState<BedReleaseBlocker>(BED_RELEASE_BLOCKERS[0]);
   // Audit r1 item 4: an arrival with no transport leg and fit to travel open, waiting on a reason.
@@ -1421,7 +1433,10 @@ export function WardBoard({
               setToastMessage={setToastMessage}
               shiftDigest={shiftDigest}
               shiftExpanded={shiftExpanded}
-              shiftTiles={shiftTiles}
+              shiftTiles={shiftTiles.map((tile) => ({
+                ...tile,
+                acts: tile.acts.filter((act) => !neverOffered.has(act.word)),
+              }))}
               unit={unit}
             />
           )}
@@ -1541,6 +1556,9 @@ export function WardBoard({
                   Leave unticked and the bed shows as Being made ready.
                 </p>
               </div>
+            ) : null}
+            {pendingConfirm.kind === "leaving" ? (
+              <WardLeavingOpenNotes admission={admissions.find((admission) => admission.id === confirmAdmissionId)} />
             ) : null}
             {leavingLate?.field ?? null}
           </Dialog>

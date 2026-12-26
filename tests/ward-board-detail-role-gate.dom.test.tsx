@@ -59,4 +59,28 @@ describe("the board's bed record follows the permission matrix", () => {
     expect(within(detail).queryByRole("button", { name: "Move the date" })).toBeNull();
     expect(within(detail).getByRole("button", { name: "Record held-up reason" })).toBeInTheDocument();
   });
+
+  it("leaves the ward-only steps off the site bed manager's Before handover rows too (FE-41)", () => {
+    const due = seedWardFlowState().admissions.find(
+      (stay) =>
+        stay.state === "occupied" &&
+        stay.expectedDischargeAt !== null &&
+        stay.expectedDischargeAt <= WARD_ADMISSIONS_ANCHOR,
+    )!;
+    const band = () => {
+      render(
+        <WardFlowProvider initialNow={WARD_ADMISSIONS_ANCHOR}>
+          <WardBoard unitId={due.unitId} />
+        </WardFlowProvider>,
+      );
+      return within(screen.getByTestId("ward-board-work-band"));
+    };
+    setDeskRole("ward", "/bedchart/ward/board");
+    expect(band().getAllByRole("button", { name: /^Record discharge/u, hidden: true }).length).toBeGreaterThan(0);
+    cleanup();
+    setDeskRole("bed_manager", "/bedchart/ward/board");
+    const site = band();
+    expect(site.queryAllByRole("button", { name: /^Record discharge/u, hidden: true })).toHaveLength(0);
+    expect(site.getAllByRole("button", { name: /^Record held-up reason/u, hidden: true }).length).toBeGreaterThan(0);
+  });
 });
