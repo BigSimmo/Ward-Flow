@@ -11,7 +11,13 @@ import { amendmentLines, bookingCanBeAmended } from "@/components/ward-managemen
 import { Check, ListChecks, Lock } from "lucide-react";
 
 import { Button, Icon, Select, StatusGlyph, Timeline, type TimelineItem } from "@/components/wf";
-import { formatInstantWithDay, type ClockZoneLabel, type Instant } from "@/components/ward-management/ward-clock";
+import { directoryEntryById, coverDaysAt, numberAt } from "@/components/ward-management/on-call/on-call-directory";
+import {
+  formatInstantWithDay,
+  minuteOfDay,
+  type ClockZoneLabel,
+  type Instant,
+} from "@/components/ward-management/ward-clock";
 import { transportEtaRemainingLabel } from "@/components/ward-management/ward-board-time-features";
 import { type Movement, type Unit } from "@/components/ward-management/ward-model";
 import { escortValue } from "@/components/ward-management/ward-model-movement-parts";
@@ -104,6 +110,8 @@ export type OfficerJobDetailContext = {
   identityFor: (movement: Movement) => { name: string; umrn: string; dob: string };
   isPhone: boolean;
   now: Instant;
+  /** The board's day 0, so a weekend or public holiday is known. */
+  dayZero: Date | undefined;
   officerPatientName: (movement: Movement) => string;
   originLabelFor: (movement: Movement) => string;
   raise: WardRaise;
@@ -129,8 +137,16 @@ export const DIVERTED_END_LINE = "Nothing more for you on this job. The coordina
 /** FE-02: the same, while the new destination is still to be recorded. */
 export const DIVERTED_DESTINATION_LINE =
   "Add the new destination when you know it. The coordinator or ward releases the bed.";
-export function divertedEndLine(movement: Movement): string {
-  return movement.transport?.diversion?.newDestination === undefined ? DIVERTED_DESTINATION_LINE : DIVERTED_END_LINE;
+/** FE-02: who to ring about the bed, from On call. The day matters: an office line is not known to answer (D-762). */
+function bedDeskLine(now: Instant, dayZero: Date | undefined): string {
+  const desk = directoryEntryById("sw-bfc");
+  const number = desk && numberAt(desk, minuteOfDay(now), coverDaysAt(now, dayZero));
+  return number ? ` Ring the State bed desk about the bed: ${number} (synthetic).` : "";
+}
+export function divertedEndLine(movement: Movement, now: Instant, dayZero: Date | undefined): string {
+  const line =
+    movement.transport?.diversion?.newDestination === undefined ? DIVERTED_DESTINATION_LINE : DIVERTED_END_LINE;
+  return line + bedDeskLine(now, dayZero);
 }
 
 /** v10 phone: the job sheet's four stage buttons, pinned to its foot; the next one is primary and
@@ -156,7 +172,7 @@ export function renderPhoneNextStep(movement: Movement, ctx: OfficerJobDetailCon
     return (
       <div className={styles.phStageRow}>
         <p className={styles.nextNote} data-testid={`ward-officer-diverted-end-${movement.id}`}>
-          {divertedEndLine(movement)}
+          {divertedEndLine(movement, ctx.now, ctx.dayZero)}
         </p>
       </div>
     );

@@ -18,6 +18,7 @@ import { openReferralSheet } from "@/components/ward-management/shell/ward-drawe
 import { raiseReferralHref } from "@/components/ward-management/shell/ward-facade";
 import { useSharedReadyLookup } from "@/components/ward-management/use-shared-ready";
 import { deriveStepDownBoard, type StepDownBoardRow } from "@/components/ward-management/ward-step-down";
+import { travelTimeGap, useStayHome, WardNearHome } from "./ward-near-home";
 import styles from "./step-down-request.module.css";
 
 /**
@@ -86,6 +87,11 @@ export function StepDownRequestButton({
       ? "No person on file for this bed, so the request cannot name them."
       : undefined;
   const wardIds = row.wards.map((ward) => ward.unit.id);
+  const home = useStayHome(row.admission);
+  const travelGap = travelTimeGap(
+    row.wards.map((ward) => ward.unit.siteCode),
+    home,
+  );
   const preselected = wardIds.length > 0 && wardIds.length <= configuration.parallelReferralCap;
   const button = (
     <Button
@@ -128,11 +134,15 @@ export function StepDownRequestButton({
           >
             {row.wards.map((ward) => (
               <li key={ward.unit.id}>
-                <span className={styles.name}>{ward.unit.name}</span>
+                <span className={styles.name}>
+                  {ward.unit.name}
+                  <WardNearHome siteCode={ward.unit.siteCode} home={home} />
+                </span>
                 <span className={styles.figure}>{ward.readyBeds} ready</span>
               </li>
             ))}
           </ul>
+          {travelGap ? <p className={styles.note}>{travelGap}</p> : null}
           {preselected ? null : (
             <p className={styles.note}>Choose up to {configuration.parallelReferralCap} in the request.</p>
           )}

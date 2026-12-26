@@ -5,6 +5,7 @@
  * for one journey) and the sign-off sheet, which is what the panel shows when no patient is picked
  * (Josh, 9 Oct 2026: "the placeholder on the right is a sign off sheet for the handover").
  */
+import { ESCALATION_RECORDED_ONLY } from "@/components/ward-management/ward-change-reasons";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import Link from "next/link";
 import { movementHref } from "../shell/ward-facade";
@@ -210,7 +211,7 @@ export function HandoverFlowPanel({
     // PJ-16: the shared arrival words, whatever the stage, so a late job says so here too.
     ...(arrivalWords ? ([["Arrival", arrivalWords]] as [string, string][]) : []),
     ["Owner", row.owner],
-    ["Escalated", row.escalated ? "Yes, State bed desk" : "No"],
+    ["Escalated", row.escalated ? `Yes, State bed desk. ${ESCALATION_RECORDED_ONLY}` : "No"],
     ["Referred", formatInstantWithDay(row.openedAt, now)],
   ];
   // Item 2c: no ED arrival recorded shows the words in place of the wait (D-296).

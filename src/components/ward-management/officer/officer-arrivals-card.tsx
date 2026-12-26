@@ -93,7 +93,7 @@ export function renderArrivalsCard(ctx: OfficerArrivalsContext) {
                       type="button"
                       className={styles.arrivalWho}
                       // axe 4.14: the name says the action, then the row's visible words in order.
-                      aria-label={`Open the job: ${formatInstantWithDay(eta, now)}, ${destinationLabelFor(movement)}, ${officerPatientName(movement)} · ${umrnFor(movement)}, ${isLate ? "Late" : booked ? "Est." : "Ward ETA"}`}
+                      aria-label={`Open the job: ${formatInstantWithDay(eta, now)}, ${destinationLabelFor(movement)}, ${officerPatientName(movement)} · ${umrnFor(movement)}, ${isLate ? "Late" : booked ? "Booking estimate" : "Ward ETA"}`}
                       onClick={() => openJob(movement.id)}
                     >
                       {/* Spaces keep the words apart for axe; the row is a flex column, where they take no room. */}
@@ -107,7 +107,7 @@ export function renderArrivalsCard(ctx: OfficerArrivalsContext) {
                         <span className={styles.arrivalUmrn}>· {umrnFor(movement)}</span>
                       </span>{" "}
                       <span className={cx(styles.arrivalKind, isLate && styles.warnText)}>
-                        {isLate ? "Late" : booked ? "Est." : "Ward ETA"}
+                        {isLate ? "Late" : booked ? "Booking estimate" : "Ward ETA"}
                       </span>
                     </button>
                     <span className={styles.arrivalTrack}>

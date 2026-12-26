@@ -6,6 +6,7 @@ import { ShortlistPanel } from "@/components/ward-management/coordinator/shortli
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import {
   ESCALATION_CONTACTS,
+  ESCALATION_RECORDED_ONLY,
   CANCEL_TRANSPORT_REASONS,
   changeReasonLabels,
 } from "@/components/ward-management/ward-change-reasons";
@@ -88,13 +89,13 @@ describe("shortlist confirmed outcomes", () => {
       target: { value: ESCALATION_CONTACTS[0] },
     });
     fireEvent.click(screen.getByTestId("ward-shortlist-escalation-submit"));
-    expect(screen.queryByText("Escalation recorded")).toBeNull();
+    expect(screen.queryByText(ESCALATION_RECORDED_ONLY)).toBeNull();
     await act(async () => {
       result.finish({ commandId: "mine", status, message: "This escalation was refused." });
       await result.promise;
     });
     expect(screen.getByRole("status").textContent).toContain(
-      status === "accepted" ? "Escalation recorded" : "This escalation was refused.",
+      status === "accepted" ? ESCALATION_RECORDED_ONLY : "This escalation was refused.",
     );
   });
   it("retains an escalation choice after refusal and while uncertain", async () => {

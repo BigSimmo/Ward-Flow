@@ -40,6 +40,7 @@ import pageTop from "../page-top-title.module.css";
 import { BedMeetingSheetLauncher } from "../capacity/bed-meeting-sheet";
 import { BedRoundAnswersCard } from "./bed-round-answers-card";
 import { tvSiteScope } from "./tv-derivations";
+import { deskServiceOf, gapUnits } from "@/components/ward-management/ward-own-units";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import { useWardFeatureFlag } from "../shell/ward-feature-flag-store";
 import { setServiceScope, useServiceScope } from "../shell/ward-service-store";
@@ -238,6 +239,8 @@ function BedMeetingAgenda() {
       thresholds,
       service: sheetSite?.service ?? service,
       ...(sheetSite ? { scopeName: sheetSite.name } : {}),
+      // REG-41 (D-672): a service desk's gap sets its own people against its own wards.
+      ...(deskServiceOf(access) ? { gapUnits: gapUnits(access, units), gapScope: deskServiceOf(access) } : {}),
       // M103 (Josh, 10 Nov 2026): the printed sheet shows initials and UMRN only.
       nameOf: (movement) => sheetPatientLabel(patientOf(movement)),
       referrals,

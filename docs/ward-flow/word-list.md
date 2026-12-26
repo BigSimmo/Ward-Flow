@@ -308,9 +308,9 @@ Held is only for a patient's own leave or away bed (D-85). Held up is for delays
 | Release pulled bed             | Release bed (for a pulled bed)          |
 | Error reference                | Digest                                  |
 
-## Mock-up terms (30 November 2026, on the tick page, not yet ruled)
+## Mock-up terms (30 November 2026, ruled by D-314)
 
-Builder A's mock-up words. Each stands only if Josh ticks its item; an unticked item's row comes out.
+Builder A's mock-up words. Josh ticked every item but U52 (D-314), and D-325 later built U52.
 
 | Say                            | Means                                                                                                         | Do not say                        |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------- | --------------------------------- |

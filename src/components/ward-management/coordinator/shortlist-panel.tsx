@@ -23,6 +23,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormE
 import { holdOpenForm } from "@/components/wf/sheet-focus";
 import { useDirtyStateGuard } from "@/components/ward-management/use-dirty-state-guard";
 import {
+  Badge,
   Button,
   DisabledReason,
   SrOnly,
@@ -42,6 +43,7 @@ import {
   URGENT_MARK_REASONS,
   type UrgentMarkReason,
   type EscalationContact,
+  ESCALATION_RECORDED_ONLY,
   GENDER_PLACEMENT_REASONS,
   GENDER_PLACEMENT_REFUSAL,
   type GenderPlacementReason,
@@ -101,6 +103,8 @@ import {
 import { DECLINE_REASON_LABELS, referralSuburbLabel } from "@/components/ward-management/ward-referrals";
 import { askedWardsDeclinedLine, referralAsked } from "@/components/ward-management/referral-asked-words";
 import { riskFlagsWords } from "@/components/ward-management/referral-risk-flags";
+import { movementHomeCatchment } from "@/components/ward-management/referrals/referral-home-catchment";
+import { wardIsLocal } from "@/components/ward-management/ward-local";
 import { referralDueAt } from "@/components/ward-management/referrals/referral-board-model";
 import {
   useDueSoonThresholds,
@@ -684,6 +688,8 @@ export function ShortlistPanel({
   // Owner, 26 Sept 2026: the patient's name, not the WF journey number.
   const patientIdentity = resolvePatientIdentity(movement);
   const patientWho = patientIdentity.displayName;
+  // REG-131: the "Local" mark beside a ward. A fact only; the order does not change.
+  const home = movementHomeCatchment(movement, referrals, patientIdentity.patient);
   const patientUmrn = patientIdentity.umrn;
   // The tier wait, as the queue reads it: from the referral (audit M5, D-210 (Josh, 14 Nov 2026)).
   const tierWait = tierWaitFromReferral(movement, now);
@@ -978,7 +984,7 @@ export function ShortlistPanel({
           triedUnitIds: declinedUnitIds,
           contact: escalationContact,
         });
-        offerUndo({ success: "Escalation recorded" }, { completion });
+        offerUndo({ success: ESCALATION_RECORDED_ONLY }, { completion });
         return completion;
       },
       () => {
@@ -1301,7 +1307,15 @@ export function ShortlistPanel({
               <Check aria-hidden="true" />
             </span>
             <span className={shortlistStyles.candidateTop}>
-              <span className={styles.shortlistCandidateName}>{candidate.unit.name}</span>
+              <span className={styles.shortlistCandidateName}>
+                {candidate.unit.name}
+                {wardIsLocal(candidate.unit.siteCode, home) ? (
+                  <>
+                    {" "}
+                    <Badge size="sm">Local</Badge>
+                  </>
+                ) : null}
+              </span>
               <span className={`${shortlistStyles.cardRight} ${shortlistStyles.tabularNum}`}>
                 {label ? (
                   <span className={shortlistStyles.candidateState} data-state="live">
@@ -1393,7 +1407,15 @@ export function ShortlistPanel({
           onClick={ignoreUnavailableActivation}
         >
           <span className={shortlistStyles.candidateTop}>
-            <span className={styles.shortlistCandidateName}>{candidate.unit.name}</span>
+            <span className={styles.shortlistCandidateName}>
+              {candidate.unit.name}
+              {wardIsLocal(candidate.unit.siteCode, home) ? (
+                <>
+                  {" "}
+                  <Badge size="sm">Local</Badge>
+                </>
+              ) : null}
+            </span>
             {kind === "no-bed" ? null : (
               <span className={shortlistStyles.candidateState} data-state={kind}>
                 <StatusGlyph tone={FIT_LABEL[kind].tone} size={9} />
@@ -2648,7 +2670,7 @@ export function ShortlistPanel({
               data-testid="ward-shortlist-escalation-record"
             >
               {/* Appraisal, 3 Nov 2026: plain sentences, no dashes or quotes. */}
-              {`Escalated at ${formatInstantWithDay(movement.escalation.at, now)}, tried ${movement.escalation.triedUnitIds.length} unit${movement.escalation.triedUnitIds.length === 1 ? "" : "s"}. Contact: ${escalationContactLabel(movement.escalation.contact)}.`}
+              {`Escalated at ${formatInstantWithDay(movement.escalation.at, now)}, tried ${movement.escalation.triedUnitIds.length} unit${movement.escalation.triedUnitIds.length === 1 ? "" : "s"}. Contact: ${escalationContactLabel(movement.escalation.contact)}. ${ESCALATION_RECORDED_ONLY}`}
             </p>
           ) : null}
           {!hasEligible && !movement.acceptedUnitId ? (

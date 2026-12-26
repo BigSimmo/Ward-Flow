@@ -58,7 +58,7 @@ export function useEdDeskReferrals(movements: readonly Movement[], referrals: re
       raised.length > 0
         ? `${raised.length} raised from ${departmentName}`
         : `Nothing raised from ${departmentName} is open`;
-    return raised.length > 0 && asked > 0 ? `${raisedWords} · ${raised.length + asked} open in all` : raisedWords;
+    return raised.length > 0 && asked > 0 ? `${raisedWords} · ${asked} to review` : raisedWords;
   };
   const phoneHero = (asked: number): EdDeskHero | undefined =>
     edDesk

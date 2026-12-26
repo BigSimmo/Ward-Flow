@@ -151,7 +151,8 @@ export function PersonPanel({
   // no ward asked yet that is Ask wards (the placement peek, as the row's own Ask wards), and Escalate
   // steps down into the row below. Once a ward is asked, Escalate leads as before.
   // D-677: every ward asked having wait-listed the person counts as asking again, so Ask more wards leads.
-  const nextStep = movementNextStep(movement);
+  // REG-59 (D-675): with the clock, so a run-out pull is the coordinator's here as everywhere.
+  const nextStep = movementNextStep(movement, now);
   const askFirst =
     !wardDesk &&
     !edDesk &&

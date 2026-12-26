@@ -106,31 +106,38 @@ export function CommunityScreenDesktopHero({ view }: { view: CommunityScreenView
           </Button>
         }
         bar={
-          <div className={v6.heroChips}>
-            <HeroStat
-              inline
-              command
-              value={urgentAnswerCount}
-              label="Act now"
-              tone={urgentAnswerCount > 0 ? "danger" : undefined}
-              onToggle={() => openTeamSection("referrals")}
-            />
-            <HeroStat
-              inline
-              command
-              value={waitingCount}
-              label="Referrals to answer"
-              // WF-01: the live waiting count, the same one the Referrals tab and menu badge read.
-              onToggle={() => openTeamSection("referrals")}
-            />
-            <HeroStat
-              inline
-              command
-              value={leavingSoon.length}
-              label="Leaving hospital in 7 days"
-              onToggle={() => openTeamSection("hospital")}
-            />
-          </div>
+          // REG-229: with every count at zero, one line says so in place of a row of zeros.
+          urgentAnswerCount + waitingCount + leavingSoon.length === 0 ? (
+            <span className={v6.heroSub} data-testid="ward-community-nothing-waiting">
+              Nothing waiting
+            </span>
+          ) : (
+            <div className={v6.heroChips}>
+              <HeroStat
+                inline
+                command
+                value={urgentAnswerCount}
+                label="Act now"
+                tone={urgentAnswerCount > 0 ? "danger" : undefined}
+                onToggle={() => openTeamSection("referrals")}
+              />
+              <HeroStat
+                inline
+                command
+                value={waitingCount}
+                label="Referrals to answer"
+                // WF-01: the live waiting count, the same one the Referrals tab and menu badge read.
+                onToggle={() => openTeamSection("referrals")}
+              />
+              <HeroStat
+                inline
+                command
+                value={leavingSoon.length}
+                label="Leaving hospital in 7 days"
+                onToggle={() => openTeamSection("hospital")}
+              />
+            </div>
+          )
         }
         barAside={
           isDemoMode ? (

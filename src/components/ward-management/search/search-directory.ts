@@ -9,6 +9,7 @@
  */
 import {
   buildOnCallDirectory,
+  coverDaysAt,
   numberAt,
   entrySearchFields,
   type DirectoryEntry,
@@ -54,13 +55,18 @@ export function searchContacts(
   now: number | undefined,
   entries: readonly DirectoryEntry[] = onCallDirectory(),
   nearly = true,
+  /** The board's day 0, so a weekend or public holiday is known (R2-24-2, D-762). */
+  dayZero?: Date,
 ): ContactSearchResult[] {
   if (query.trim().length < 3) return [];
   // `now` is the board's clock in minutes; without it the first listed line is shown.
   const minute = now === undefined ? null : minuteOfDay(now);
   return filterBySearchText(entries, query, entrySearchFields, { ignoreWords: CONTACT_WORDS, nearly }).map((entry) => ({
     entry,
-    number: minute === null ? (entry.lines[0]?.number ?? null) : numberAt(entry, minute),
+    number:
+      minute === null
+        ? (entry.lines[0]?.number ?? null)
+        : numberAt(entry, minute, now === undefined ? undefined : coverDaysAt(now, dayZero)),
     href: "/bedchart/on-call",
   }));
 }

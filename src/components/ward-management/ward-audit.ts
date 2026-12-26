@@ -214,6 +214,8 @@ type OverrideDetails = {
   secondSignOff?: { role: WardFlowRole | null; name: string };
   /** Top 25 item 2: the reason for asking more wards than the referral cap; absent when within it. */
   overCapReason?: ReferralCapReason;
+  /** FE-66 (D-651): the coordinator recorded this yes because the ward rang; absent when nobody said so. */
+  wardRang?: true;
 };
 export type BedReleaseAuditFacts = {
   state: BedRelease["state"] | null;
@@ -236,6 +238,10 @@ export type BedReleaseAuditRequest =
   | { action: "CONFIRM_BED_RELEASE" | "CLEAR_BED_RELEASE_BLOCK" | "RELEASE_BED" }
   /** #398: the service a discharge support notice went to. */
   | { action: "SEND_RELEASE_SUPPORT_NOTICE"; service: SupportServiceType | null };
+/** FE-66: the engine keeps "Ward rang" only on an accepted answer the coordinator recorded for a ward. */
+function rangWithAnswer(event: WardFlowEvent, accepted: boolean): boolean {
+  return accepted && event.role === "coordinator" && "wardRang" in event && event.wardRang === true;
+}
 type DischargeDetails =
   | { kind: "care"; operation: CareChange["kind"] | null; recorded: CareChange | null }
   | { kind: "follow-up"; before: FollowUpState | null; requested: FollowUpState | null; after: FollowUpState | null }
@@ -373,7 +379,13 @@ type TypedAuditEvent = AuditBase &
         // decline count can be checked against the trail. Fixed-list reason and ward only.
         category: "referral-answer";
         action: "DECLINE" | "DECLINE_REFERRAL";
-        details: { answer: "declined" | "waitlisted" | "no_bed" | null; unitId: string | null; reason: string | null };
+        details: {
+          answer: "declined" | "waitlisted" | "no_bed" | null;
+          unitId: string | null;
+          reason: string | null;
+          /** FE-66: as `OverrideDetails.wardRang`, for a no. */
+          wardRang?: true;
+        };
       }
     | {
         // M35 (Josh, 10 Nov 2026): a patient reaching the ward (or the officer's Delivered step).
@@ -1098,6 +1110,7 @@ export function captureAuditEvent(
       const overCapReason =
         event.type === "REFER_TO_UNITS" ? enumValue(REFERRAL_CAP_REASONS, event.overCapReason) : null;
       if (overCapReason !== null && decision.overCapRecorded === true) details.overCapReason = overCapReason;
+      if (rangWithAnswer(event, decision.outcome === "accepted")) details.wardRang = true;
       // v10 pass 3: the second sign-off, kept only with an override this event actually recorded.
       const signOff = "overrideSignOff" in event ? event.overrideSignOff : undefined;
       if (signOff !== undefined && decision.overrideFactRecorded === true && typeof signOff.name === "string")
@@ -1254,6 +1267,8 @@ export function captureAuditEvent(
           // never falls out of ward scope.
           unitId: uniqueRecord(before.units, event.unitId ?? event.actingUnitId)?.id ?? null,
           reason: declineAnswerReason(event.reason),
+          // A wait-list place is not one of the answers the mark is kept on (as the engine keeps it).
+          ...(!waitlisted && rangWithAnswer(event, accepted) ? { wardRang: true as const } : {}),
         },
       };
       break;

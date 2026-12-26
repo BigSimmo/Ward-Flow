@@ -688,7 +688,7 @@ export function OfficerScreen() {
     if (movement.transport?.diversion) {
       return (
         <p className={styles.nextNote} data-testid={`${testId}-diverted-${movement.id}`}>
-          {divertedEndLine(movement)}
+          {divertedEndLine(movement, now, dayZero)}
         </p>
       );
     }
@@ -824,6 +824,7 @@ export function OfficerScreen() {
     identityFor,
     isPhone,
     now,
+    dayZero,
     officerPatientName,
     originLabelFor,
     raise,
@@ -1154,7 +1155,7 @@ export function OfficerScreen() {
                       ? "Past booking estimate "
                       : "Past ward ETA "
                     : expected.booked
-                      ? "Est. "
+                      ? "Booking estimate "
                       : "Ward ETA "}
                   {formatInstantWithDay(expected.at, now)}
                 </span>

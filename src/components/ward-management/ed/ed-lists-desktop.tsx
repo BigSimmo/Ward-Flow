@@ -86,7 +86,8 @@ export function edMyListCount(ctx: EdScreenContext) {
     ...ctx.clearedPatients,
     ...ctx.underFormPatients,
     ...ctx.outbox,
-    ...[...ctx.inbox, ...ctx.expects, ...ctx.answeredAll].map(({ referral }) => referral),
+    // REG-56: an answered review is finished, so it is listed but not counted.
+    ...[...ctx.inbox, ...ctx.expects].map(({ referral }) => referral),
   ];
   return new Set(listed.map(personKey)).size;
 }

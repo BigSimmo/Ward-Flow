@@ -1,3 +1,4 @@
+import { acceptedByPhone, withWardRang } from "@/components/ward-management/ward-rang";
 import { newDestinationLine } from "@/components/ward-management/ward-diversion-destination";
 import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { inboxOwnerRoles } from "../ward-act-now-items";
@@ -739,12 +740,17 @@ export function nextStep(
   return { text, tone };
 }
 
+/** FE-66 (D-651): "Ward rang" shows wherever the ward's answer does. */
+function acceptedByWords(row: HandoverRow, ward: string): string {
+  return withWardRang(`Accepted by ${ward}`, acceptedByPhone(row.movement));
+}
+
 function backgroundLine(row: HandoverRow, now: Instant, face: LegalClockFace): string {
   if (row.declines.length) {
     const last = row.declines[row.declines.length - 1]!;
     return `${row.declines.length} declined, last ${last.name} ${holdClock(last.at, now, face)}${row.escalated ? ", escalated" : ""}`;
   }
-  if (row.to) return `Accepted by ${row.to.name}`;
+  if (row.to) return acceptedByWords(row, row.to.name);
   if (row.destinationStatus && row.destinationStatus !== "not_requested") return destinationText(row);
   if (row.asked.length)
     return `Asked ${row.asked.map((ward) => ward.name).join(", ")}${row.escalated ? ", escalated" : ""}`;
@@ -775,7 +781,7 @@ export function situationState(row: HandoverRow, now: Instant, face: LegalClockF
   if (diversion) return `Diverted, not going to ${to}. ${newDestinationLine(diversion)}`;
   if (row.stage === "pulled") return pulledBedText(to, row.pullExpiresAt, now, face);
   if (row.stage === "placement_requested" || row.stage === "destination_review") return destinationText(row);
-  if (row.stage === "accepted_awaiting_bed") return `Accepted by ${to}, awaiting a bed`;
+  if (row.stage === "accepted_awaiting_bed") return `${acceptedByWords(row, to)}, awaiting a bed`;
   if (row.stage === "moving")
     return row.transport?.leg === "Collected" ? `Collected, on the way to ${to}` : `Awaiting collection for ${to}`;
   if (row.stage === "handover_ready") return `Ready to send to ${to}`;

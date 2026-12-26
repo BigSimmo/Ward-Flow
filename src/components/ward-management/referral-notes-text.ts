@@ -7,6 +7,7 @@ import { ARRIVAL_MODE_LABELS } from "@/components/ward-management/ward-model-voc
 import { acceptedAddressing } from "@/components/ward-management/ward-referrals";
 import { originName, sourceWardName } from "@/components/ward-management/ward-movement-origin";
 import { stageCopy } from "@/components/ward-management/ward-stage-copy";
+import { WARD_RANG_LABEL, acceptedByPhone } from "@/components/ward-management/ward-rang";
 import { transportStatusLabel } from "@/components/ward-management/ward-derivations-transport";
 
 /**
@@ -68,7 +69,7 @@ export function referralAcceptanceNotesText(
   return [
     SYNTHETIC_COPY_LINE,
     `BedChart acceptance: ${context.patientName}.`,
-    `Referral ${referral.id} accepted by ${ward}${when}.`,
+    `Referral ${referral.id} accepted by ${ward}${when}${accepted.wardRang ? `. ${WARD_RANG_LABEL}` : ""}.`,
     bedLine(accepted.heldBedNumber, !pulled),
     `Urgency: Tier ${referral.urgency}.`,
   ].join("\n");
@@ -99,6 +100,7 @@ export function movementTransferNotesText(
     `BedChart transfer: ${context.patientName}.`,
     `From ${from} to ${to}.`,
     `Stage: ${stageCopy[movement.stage].label}.`,
+    ...(acceptedByPhone(movement) ? [`${to} accepted. ${WARD_RANG_LABEL}.`] : []),
     bedLine(movement.heldBedNumber, heldNotYetPulled(movement)),
     // The transport job and the arrival plan are separate records: a job can be booked with no
     // plan, and a cancelled job leaves the plan in place, so each gets its own line.

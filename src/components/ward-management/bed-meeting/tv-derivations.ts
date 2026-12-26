@@ -524,7 +524,11 @@ export type MeetingTvExtras = {
   bedCount: TvBedCountAge;
 };
 
-type MeetingInputs = TvInputs & { service: HealthService | null };
+type MeetingInputs = TvInputs & {
+  service: HealthService | null;
+  /** REG-41 (D-672): a service desk's own wards, for "Beds that fit" on the all-services view. */
+  gapUnits?: readonly Unit[];
+};
 
 /**
  * One pass for the whole service rather than a ward sheet each: ready and locked from Capacity's
@@ -587,7 +591,14 @@ export function meetingTvExtras(input: MeetingInputs): MeetingTvExtras {
   return {
     services: service === null ? tvHealthServices(units).map((each) => serviceRow(input, each)) : [],
     wards: service === null ? [] : serviceWardRows(input, scopedUnits),
-    gaps: bedKindGaps(scopedMovements, scopedUnits, now, input.admissions, input.namedHolds ?? [], bedReleases),
+    gaps: bedKindGaps(
+      scopedMovements,
+      service === null && input.gapUnits ? [...input.gapUnits] : scopedUnits,
+      now,
+      input.admissions,
+      input.namedHolds ?? [],
+      bedReleases,
+    ),
     pendingPreparation: scopedUnits.reduce((sum, unit) => sum + bedsPendingPreparationToOffer(unit, bedReleases), 0),
     bedCount: bedCountAge(scopedUnits, now),
   };

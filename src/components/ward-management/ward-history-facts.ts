@@ -3,6 +3,7 @@
  * ward and the reason. D-222 keeps typed words out, so every word here comes from a fixed list; where
  * a reason was typed the line says only that one was given. Pure and browser free.
  */
+import { WARD_RANG_LABEL } from "@/components/ward-management/ward-rang";
 import type { AuditEvent } from "./ward-audit";
 import { LEAVING_DESTINATIONS } from "./ward-admissions";
 import { changeReasonLabels, legalFormReceiptCorrectionReasonLabels } from "./ward-change-reasons";
@@ -140,6 +141,7 @@ export function typedHistoryFacts(event: AuditEvent): readonly HistoryFact[] {
         ...(unitIds.length > 0 ? [{ t: "wards", unitIds } as const] : []),
         ...reason(event.details.reason),
         ...reason(event.details.overCapReason),
+        ...(event.details.wardRang ? [{ t: "words", words: WARD_RANG_LABEL } as const] : []),
       ];
     }
     case "RECORD_LEAVING":

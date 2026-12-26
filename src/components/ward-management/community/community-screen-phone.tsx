@@ -130,6 +130,14 @@ export function CommunityScreenPhone({ view }: { view: CommunityScreenView }) {
     setToastMessage,
     umrnLookup,
   } = view;
+  // REG-229: said in words when nothing has been sent, asked, in a bed or due back.
+  const nothingWaiting =
+    sentReferrals.sent.length +
+      phoneWaitingValue +
+      (isDemoMode
+        ? teamConfig.inpatients + teamConfig.egress
+        : lists.currentlyAdmitted.length + lists.expectedBack.length) ===
+    0;
   const sinceElement = communitySinceElement(view);
   const noticesSection = communityNoticesSection(view);
   const howToReachPanel = communityHowToReachPanel(view);
@@ -574,6 +582,7 @@ export function CommunityScreenPhone({ view }: { view: CommunityScreenView }) {
               ? `${suburbsNamingTeam} ${suburbsNamingTeam === 1 ? "suburb" : "suburbs"}`
               : "Suburbs not recorded"}
             {isDemoMode ? "" : " · Crisis hours not recorded"}
+            {nothingWaiting ? " · Nothing waiting" : null}
           </>
         }
         figures={[

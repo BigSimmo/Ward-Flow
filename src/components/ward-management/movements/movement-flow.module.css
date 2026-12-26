@@ -1785,6 +1785,7 @@
 @media (max-width: 46.4375rem), (pointer: coarse) {
   .wardLink {
     position: relative;
+    z-index: 1;
   }
 
   .wardLink::after {

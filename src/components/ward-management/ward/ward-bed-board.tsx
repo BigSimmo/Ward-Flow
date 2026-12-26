@@ -677,6 +677,7 @@ export function WardBedBoard({
       <div className={styles.waitStrip}>
         <span className={styles.stepLabel} id="ward-board-step-who">
           Who needs a bed
+          {waiting.length > 1 ? <span className={styles.stepHint}>Longest wait first</span> : null}
         </span>
         <ul className={styles.waitlist} aria-labelledby="ward-board-step-who" data-testid="ward-board-waitlist">
           {waitChips}

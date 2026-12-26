@@ -510,7 +510,7 @@ export function OnCallScreen() {
   const ownService = ownLineService(access);
   const defaultLines =
     ownService && access.scope.kind === "team" && (!scope || scope === ownService)
-      ? ownLineIds(access.scope.teamName, SERVICE_META[ownService].short.toLowerCase(), entries, minute)
+      ? ownLineIds(access.scope.teamName, SERVICE_META[ownService].short.toLowerCase(), entries, minute, days)
       : scopeKey
         ? [`${scopeKey}-bfc`, `${scopeKey}-scon`, `${scopeKey}-exec`, "sw-mherl"]
         : KEY_LINE_IDS.filter((id) => id !== "sw-bfc");
@@ -1139,7 +1139,8 @@ function DirectoryTable({
                       <ServiceAnswering
                         answering={block.groups.reduce(
                           (total, group) =>
-                            total + group.rows.filter((entry) => isAnswering(entry, actions.minute)).length,
+                            total +
+                            group.rows.filter((entry) => isAnswering(entry, actions.minute, actions.days)).length,
                           0,
                         )}
                         total={block.groups.reduce((total, group) => total + group.rows.length, 0)}

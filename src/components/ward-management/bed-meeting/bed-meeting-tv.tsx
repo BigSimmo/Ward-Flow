@@ -19,6 +19,7 @@ import { bedMeetingSheet, type BedMeetingSheet } from "@/components/ward-managem
 import type { BedKindGap, BedKindId } from "@/components/ward-management/capacity/capacity-derivations";
 import { asAtStamp, type DailySheetPerson } from "@/components/ward-management/board/ward-daily-sheet-model";
 import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
+import { deskServiceOf, gapUnits } from "@/components/ward-management/ward-own-units";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { useWardFeatureFlag, useWardFeatureFlags } from "@/components/ward-management/shell/ward-feature-flag-store";
@@ -1268,6 +1269,7 @@ export function BedMeetingTvScreen({
   // A9-16 (Q12, Josh 13 Nov 2026): a site bed manager's bed meeting is its own site, whatever the link
   // asks for: its people are that site's, so its beds and title are too.
   const siteScope = useMemo(() => tvSiteScope(access, units), [access, units]);
+  const deskService = deskServiceOf(access);
   // Resolve names against the same selected records as the rows and counts. A supported scenario
   // change while offline must not pair the previous world's movements with the new world's people.
   const patientOf = useMemo(
@@ -1379,19 +1381,24 @@ export function BedMeetingTvScreen({
       };
     }
     if (service === undefined) return { kind: "missing" as const, what: "health service" };
+    // REG-41 (D-672): a service desk's gap sets its own people against its own wards.
+    const ownGap = deskService ? { gapUnits: gapUnits(access, units), gapScope: deskService } : undefined;
     return {
       kind: "network" as const,
       sheet: bedMeetingSheet({
         ...inputs,
         service,
+        ...(ownGap ?? {}),
         thresholds,
         referrals,
         referralLimitMinutes: configuration.referralDecisionTargetMinutes,
       }),
-      extras: meetingTvExtras({ ...inputs, service, thresholds }),
+      extras: meetingTvExtras({ ...inputs, service, thresholds, gapUnits: ownGap?.gapUnits }),
       site: undefined,
     };
   }, [
+    access,
+    deskService,
     units,
     movements,
     bedReleases,
