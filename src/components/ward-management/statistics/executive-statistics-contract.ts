@@ -287,7 +287,11 @@ const weeklySummary = z.strictObject({
       count: foundationCount,
       longestMinutes: duration,
     }),
-    outOfArea: z.strictObject({ bedDays: z.number().finite().nonnegative(), people: foundationCount }),
+    outOfArea: z.strictObject({
+      bedDays: z.number().finite().nonnegative().nullable(),
+      people: foundationCount,
+      notRecorded: foundationCount,
+    }),
     delayedDischarge: z.strictObject({
       bedDays: z.number().finite().nonnegative(),
       people: foundationCount,

@@ -9,7 +9,7 @@ My team
 ## Jobs you do most
 
 1. Send a referral. Use New referral. For another team, choose the purpose and first contact time, then Review and send.
-2. Check what you sent. The Sent tab shows your referrals and whether a ward accepted.
+2. Check what you sent. Under Referrals, Sent by team (Sent on a phone) shows your referrals and whether a ward accepted.
 3. Answer a referral. Open it, then Accept or Decline referral.
 
 ## What you cannot do

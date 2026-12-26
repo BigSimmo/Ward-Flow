@@ -595,6 +595,12 @@ export type StageChange = {
    * never updates the patient record. Absent when nothing was changed, or the pull predates it.
    */
   changedOnPull?: readonly PullFormField[];
+  /**
+   * FE-24: on a `to: "pulled"` entry only, the hold-up note (`Movement.blocker`) this pull cleared,
+   * word for word, so History still shows it and an Undo of the pull puts it back. Absent when no
+   * note stood, or only the engine's own "waiting for a bed" sentence did.
+   */
+  clearedHoldUp?: string;
 };
 
 /** The pull form's facts a desk may change when it pulls a bed (D-191 item 1, settling D-188). */

@@ -161,6 +161,14 @@ export function holdEndsBeforeEta(
   return etaAt > holdEnd ? holdEnd : undefined;
 }
 
+/**
+ * FE-32: what to do about a pull that ends before the ETA. A desk that may extend a pull is told to;
+ * one that may not (`EVENT_ROLE.EXTEND_PULL`) is told who can.
+ */
+export function extendOrRebookWords(canExtend: boolean): string {
+  return canExtend ? "Extend the pull or rebook." : "Ask the ward or bed coordinator to extend the pull, or rebook.";
+}
+
 /** A long quoted ETA needs a check with the provider, without refusing the booking. */
 export function quotedEtaNeedsReview(etaAt: Instant | undefined, now: Instant): boolean {
   return (
@@ -400,7 +408,7 @@ export const BLANK_TRANSPORT_BOOKING: TransportBookingAnswers = {
 /** What each unanswered booking question asks, in the order the popups show them. */
 const TRANSPORT_ANSWER_ASKS = {
   provider: "choose who is collecting the patient",
-  time: "enter the estimated time",
+  time: "enter the estimated arrival",
   day: "choose today or tomorrow",
   escort: "answer the escort question",
   legalStatus: "state whether the transport is voluntary or involuntary",
@@ -458,7 +466,7 @@ export function escortNotAnsweredOnWardMove(
 
 /** W32: what a booking is logged without, as warnings. Booking still goes ahead. */
 export function transportAnswerWarnings(draft: TransportBookingAnswers): string[] {
-  return draft.estimatedTime.trim() ? [] : ["estimated time"];
+  return draft.estimatedTime.trim() ? [] : ["estimated arrival"];
 }
 
 /**

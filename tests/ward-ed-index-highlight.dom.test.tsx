@@ -137,7 +137,7 @@ describe("All EDs — v10 pass 3: RowSpark, preview and service bars", () => {
     fireEvent.click(screen.getByTestId("ed-index-preview-arm-ed"));
     // The preview body loads lazily (phone script budget), so wait for it to draw.
     const body = await screen.findByTestId("ed-index-preview-body");
-    expect(within(body).getByText("Waiting, longest first")).toBeInTheDocument();
+    expect(within(body).getByText("Waiting, longest in ED first")).toBeInTheDocument();
     expect(screen.getByTestId("ed-index-preview-enter")).toHaveAttribute("href", "/bedchart/ed/arm-ed");
     fireEvent.click(screen.getByRole("button", { name: "Next ED" }));
     expect(screen.getByTestId("ed-index-preview-enter")).not.toHaveAttribute("href", "/bedchart/ed/arm-ed");

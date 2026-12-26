@@ -135,7 +135,7 @@ export interface WardHomeTabProps {
   boardWaitingCount?: number;
 }
 
-/** The Movements card's empty line: referrals in the ward's inbox still count as waiting (FLOW-2). */
+/** The Coming and going card's empty line: referrals in the ward's inbox still count as waiting (FLOW-2). */
 export function referralsEmptyLine(inboxWaiting: number): string {
   if (inboxWaiting <= 0) return "No referrals waiting.";
   return `${inboxWaiting} ${inboxWaiting === 1 ? "referral is" : "referrals are"} waiting in the Referrals tab.`;

@@ -19,6 +19,7 @@ import {
   type GroupKey,
   GROUP_ORDER,
   groupDischarges,
+  heldUpStaysWithoutRelease,
   unitLabel,
   healthServiceLabel,
   type Population,
@@ -233,6 +234,14 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
   );
   // WT-17: held up counts every blocked release on this board, as on the ward.
   const groupedReleases = groupDischarges(scopedReleases, now, { heldUpAnyDate: true });
+  const inBlockerCategory = (record: (typeof records)[number]) =>
+    blockerCategory === "all" ||
+    (record.blockReason !== null && record.blockReason.toLowerCase().includes(blockerCategory.toLowerCase()));
+  // N-07: held-up stays with no release (no expected discharge date) are listed and counted too.
+  const heldStays = heldUpStaysWithoutRelease(
+    records.filter((record) => inScope(record.unitId) && inBlockerCategory(record)),
+    bedReleases,
+  );
   // Stream A, 9 Oct 2026: "Due first" orders each release group by its expected time, earliest
   // first; the groups themselves keep their order. "Time band" keeps the band order.
   const releaseDue = (release: BedRelease) => release.expectedAt;
@@ -251,13 +260,12 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
       (identity === "all" ||
         (identity === "linked" ? record.identity.kind === "linked" : record.identity.kind !== "linked")) &&
       (destination === "all" || record.leavingDestination === destination) &&
-      (blockerCategory === "all" ||
-        (record.blockReason !== null && record.blockReason.toLowerCase().includes(blockerCategory.toLowerCase()))),
+      inBlockerCategory(record),
   );
   const counts: Record<WorkStatus, number> =
     population === "releases"
       ? {
-          blocked: releaseGroups.blocked.length,
+          blocked: releaseGroups.blocked.length + heldStays.length,
           confirmed: releaseGroups.confirmed.length,
           expected: releaseGroups.expected.length,
           departed: releaseGroups["discharged-today"].length,
@@ -325,7 +333,7 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
   // Walk C item 6 (F-107, 13 Nov 2026): a record opened from the slipped-dates list opens over Now
   // without moving the page to Recorded. Changing tab clears the selection, so none carries across.
   const opened =
-    selected && visibleRecords.some((record) => record.admissionId === selected.admissionId)
+    selected && [...visibleRecords, ...heldStays].some((record) => record.admissionId === selected.admissionId)
       ? readDischargeRecord(
           recordActorFor(records.find((record) => record.admissionId === selected.admissionId)?.unitId),
           selected.admissionId,
@@ -371,7 +379,8 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
   const phoneClearBlocker =
     canChangeRelease && isPhone && !!detailRelease?.blocker && detailRelease.state !== "discharged";
   const selectedUnit = units.find((unit) => unit.id === selectedUnitId);
-  const shown = population === "records" ? visibleRecords.length : visibleReleaseIds.length;
+  const shownHeldStays = visibleReleaseGroups.includes("blocked") ? heldStays : [];
+  const shown = population === "records" ? visibleRecords.length : visibleReleaseIds.length + shownHeldStays.length;
   const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
   const closeDrawer = () => {
     setSelected(null);
@@ -501,7 +510,8 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
   const highlightedCount =
     population === "records"
       ? visibleRecords.filter(recordLit).length
-      : visibleReleaseGroups.reduce((sum, key) => sum + releaseGroups[key].filter(releaseLit).length, 0);
+      : visibleReleaseGroups.reduce((sum, key) => sum + releaseGroups[key].filter(releaseLit).length, 0) +
+        shownHeldStays.filter(recordLit).length;
   const datePassed =
     population === "records"
       ? openScopedRecords
@@ -680,6 +690,7 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
     groupedReleases,
     releaseDue,
     releaseGroups,
+    heldStays,
     scopedRecords,
     counts,
     releaseStatus,

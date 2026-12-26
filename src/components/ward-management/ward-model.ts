@@ -900,8 +900,9 @@ export type Movement = MovementBase & {
    *   - `STAGE_TRANSITION_BLOCKERS` (ward-flow-reducer.ts), restated by the reducer at every
    *     transition that CONTRADICTS the standing sentence. A blocker the record beside it
    *     disproves is wrong by construction, not merely out of date. ⚠️ The property is not "never
-   *     older than the stage": `PULL_PATIENT` and `HANDOVER_READY` both advance the stage and
-   *     deliberately leave the sentence alone, because neither is told anything that falsifies it.
+   *     older than the stage": `HANDOVER_READY` advances the stage and deliberately leaves the
+   *     sentence alone, because it is told nothing that falsifies it. `PULL_PATIENT` clears it and
+   *     keeps the words on its own stage change (`clearedHoldUp`, FE-24).
    *     See that constant's own comment for why the stronger-sounding claim is the false one.
    *
    * A human's prose overwrites the machine's and stands until the situation next changes — the

@@ -587,7 +587,7 @@ export function PatientCommunityTab({
                   <p className={styles.quiet}>
                     Recorded {dateTime(order.recordedAt, flow?.dayZero)} · {order.recordedBy} ·{" "}
                     {order.dueAt !== undefined && flow?.now !== undefined
-                      ? `${typedTimeLine(order.dueAt, flow.now, flow.dayZero)} as typed`
+                      ? typedTimeLine(order.dueAt, flow.now, flow.dayZero)
                       : "No end time recorded"}
                   </p>
                 </>

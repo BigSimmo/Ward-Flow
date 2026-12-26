@@ -6,10 +6,19 @@ import { formatSheetMoment, type Instant } from "@/components/ward-management/wa
 import { heldUpAnyDate } from "@/components/ward-management/ward-bed-availability";
 import type { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
+import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
 import type { DischargeRecord } from "@/components/ward-management/ward-discharge-records";
-import { recordName, unitLabel } from "./discharge-board-model";
-import { DischargeHeldUpNetwork, heldUpNetworkNamesShown } from "./discharge-held-up-network";
+import { recordedByLabel } from "@/components/ward-management/ward-flow-departure";
+import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import {
+  heldStayExportRow,
+  heldUpStaysWithoutRelease,
+  type HeldUpStay,
+  recordName,
+  unitLabel,
+} from "./discharge-board-model";
+import { DischargeHeldUpNetwork, heldUpNetworkNamesShown, type HeldUpPerson } from "./discharge-held-up-network";
 
 /** Item 122: whether this desk gets the network card (coordinator and bed manager desks only). */
 export function useHeldUpNetworkShown(): boolean {
@@ -23,20 +32,41 @@ type NetworkPeople = {
 };
 
 function peopleOf(records: readonly DischargeRecord[]) {
-  const recordOf = (release: BedRelease) => records.find((candidate) => candidate.admissionId === release.admissionId);
+  const recordOf = (release: Pick<BedRelease, "admissionId">) =>
+    records.find((candidate) => candidate.admissionId === release.admissionId);
   return {
-    nameOf: (release: BedRelease) => {
+    nameOf: (release: Pick<BedRelease, "admissionId">) => {
       const record = recordOf(release);
       return record ? recordName(record) : null;
     },
-    umrnOf: (release: BedRelease) => {
+    umrnOf: (release: Pick<BedRelease, "admissionId">) => {
       const record = recordOf(release);
       return record?.identity.kind === "linked" ? record.identity.patient.umrn : null;
     },
   };
 }
 
-type NetworkExport = NetworkPeople & { now: Instant; dayZero: Date; zone: ReturnType<typeof useClockZoneLabel> };
+/** Held-up stays with no release, as people on the row and in its export (N-07). */
+function stayPeople({
+  releases,
+  units,
+  records,
+  admissions,
+}: NetworkPeople & { admissions: readonly Admission[] }): HeldUpPerson[] {
+  return heldUpStaysWithoutRelease(records, releases).map((stay) => {
+    const entry = admissions
+      .find((admission) => admission.id === stay.admissionId)
+      ?.stayBlockRecords?.findLast((record) => record.blocker === stay.blockReason);
+    const ward = units.find((unit) => unit.id === stay.unitId)?.name ?? stay.unitId;
+    return { ...heldStayExportRow(stay), blockedBy: entry ? recordedByLabel(entry.by, ward) : null, stay };
+  });
+}
+
+type NetworkExport = NetworkPeople & { admissions: readonly Admission[] } & {
+  now: Instant;
+  dayZero: Date;
+  zone: ReturnType<typeof useClockZoneLabel>;
+};
 
 /** "Export held up" in the page's Share menu, while the network row is on the page. */
 export function heldUpExportItems(
@@ -49,7 +79,7 @@ export function heldUpExportItems(
       id: "export-held-up",
       label: <span data-testid="ward-discharge-network-export">Export held up</span>,
       icon: Download,
-      disabled: heldUpAnyDate(releases).length === 0,
+      disabled: heldUpAnyDate(releases).length === 0 && stayPeople({ releases, ...rest }).length === 0,
       onSelect: () => exportHeldUpNetwork({ releases, ...rest }, onExportFailed),
     },
   ];
@@ -57,14 +87,17 @@ export function heldUpExportItems(
 
 /** The network's held-up people through the page's own CSV builder, from the page's Share menu. */
 function exportHeldUpNetwork(
-  { releases, units, records, now, dayZero, zone }: NetworkExport,
+  { releases, units, records, admissions, now, dayZero, zone }: NetworkExport,
   onExportFailed: (note: string) => void,
 ) {
   const { umrnOf } = peopleOf(records);
   void import("./discharge-export")
     .then(({ downloadDischargeReleases }) =>
       downloadDischargeReleases(
-        heldUpAnyDate(releases).map((release) => ({ ...release, statusWord: "Held up" })),
+        [...heldUpAnyDate(releases), ...stayPeople({ releases, units, records, admissions })].map((person) => ({
+          ...person,
+          statusWord: "Held up",
+        })),
         {
           umrnOf: (release) => umrnOf(release) ?? "UMRN not recorded",
           wardName: (unitId) =>
@@ -77,7 +110,7 @@ function exportHeldUpNetwork(
         },
         {
           asAt: formatSheetMoment(now, dayZero, { includeYearAndZone: true, zone }),
-          scope: "Held up across the network, every open discharge with a recorded hold-up",
+          scope: "Held up across the network, everyone with a recorded hold-up",
         },
       ),
     )
@@ -96,23 +129,28 @@ export function DischargeHeldUpNetworkOnBoard({
   dayZero,
   foldable,
   onOpen,
+  onOpenStay,
 }: NetworkPeople & {
   dayZero: Date;
   /** Phone: the row folds, and its reasons open under it. */
   foldable: boolean;
   onOpen: (releaseId: string, opener: HTMLElement) => void;
+  /** A held-up stay with no release opens its own record (N-07). */
+  onOpenStay: (stay: HeldUpStay, opener: HTMLElement) => void;
 }) {
   const { nameOf, umrnOf } = peopleOf(records);
+  const { admissions } = useWardFlowSelect("admissions");
   return (
     <DischargeHeldUpNetwork
       releases={releases}
+      stays={stayPeople({ releases, units, records, admissions })}
       units={units}
       showNames
       nameFor={nameOf}
       umrnFor={umrnOf}
       dayZero={dayZero}
       foldable={foldable}
-      onOpen={onOpen}
+      onOpen={(person, opener) => (person.stay ? onOpenStay(person.stay, opener) : onOpen(person.id, opener))}
     />
   );
 }

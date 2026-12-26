@@ -840,9 +840,8 @@ export function WardAnswerView({ unitId, initialMovementId, acceptStep, onAccept
                               controls="ward-answer-facts"
                               onClick={() => setShowAllFacts((open) => !open)}
                             >
-                              {showAllFacts
-                                ? "Show fewer"
-                                : `Show all ${activeMovement.gender === activeMovement.sex ? 8 : 9}`}
+                              {/* No figure: beside "8/8 Gates pass" the two read as one count (FE-57). */}
+                              {showAllFacts ? "Show fewer" : "Show all details"}
                             </ShowMoreRow>
                           ) : null}
                           {isPhone ? (

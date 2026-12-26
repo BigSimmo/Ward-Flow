@@ -459,11 +459,15 @@ export function deskActionFor(
   return { kind: "link", label: "Patient page", href: subject.patientHref ?? "/bedchart/movements" };
 }
 
-/** F46: one line for a notice sent to several desks: the same words about the same move at the same minute. */
+/**
+ * F46: one line for a notice sent to several desks: the same words about the same move or referral
+ * at the same minute.
+ */
 export function groupNotices(notices: readonly Notice[]): Notice[][] {
   const groups = new Map<string, Notice[]>();
   for (const notice of notices) {
-    const key = JSON.stringify([notice.raisedAt, notice.about.movementId, notice.sentence]);
+    const { movementId, referralId } = notice.about;
+    const key = JSON.stringify([notice.raisedAt, movementId, referralId, notice.sentence]);
     groups.set(key, [...(groups.get(key) ?? []), notice]);
   }
   return [...groups.values()];
@@ -482,6 +486,9 @@ export function extractOverdue(detail: string): string | null {
   const match = detail.match(/(\d+\s*d(?:\s*\d+\s*h)?\s*overdue|\d+\s*(?:h|min|m)(?:\s*\d+\s*(?:min|m))?\s*overdue)/i);
   return match ? match[1] : null;
 }
+
+/** R2-10-09: the row's own words for the place `byOldest` gives an alert with no recorded start. */
+export const NO_TIME_LISTED_LAST = "No time recorded, listed last";
 
 /** Queue order inside a group: oldest first, rows without a recorded start last. */
 export function byOldest(a: { at?: Instant }, b: { at?: Instant }): number {

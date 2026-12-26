@@ -66,4 +66,22 @@ describe("the Referrals badge is the page's figure on every desk (B3)", () => {
       openRaisedFromEd(state.movements, edId).length + 2,
     );
   });
+
+  it("PJ-21: the ward badge leaves out a request the ward sent to another ward", () => {
+    const [own, other] = state.units;
+    const source = referralQueueOrder(state.referrals).find((referral) =>
+      referral.destinations.every((arm) => arm.destination.kind === "psychiatric_ward"),
+    )!;
+    const to = (id: string, unitId: string, sentBy?: string) => ({
+      ...source,
+      id,
+      ...(sentBy ? { source: "psychiatric_ward" as const, originUnitId: sentBy } : {}),
+      destinations: source.destinations.map((arm) =>
+        arm.destination.kind === "psychiatric_ward" ? { ...arm, destination: { ...arm.destination, unitId } } : arm,
+      ),
+    });
+    const referrals = [to("asked-of-us", own!.id), to("we-asked", other!.id, own!.id)];
+    const scope = { kind: "ward", unitIds: [own!.id] } as never;
+    expect(wardNavCounts({ ...input, movements: [], referrals, scope }).referrals!.value).toBe(1);
+  });
 });

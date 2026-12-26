@@ -285,7 +285,7 @@ export function stageSince(movement: Movement): Instant {
 
 /**
  * The ward ETA a job carries, if any: the arrival plan's time only. The time typed at booking is
- * the provider's estimate, not a ward ETA, so lateness is never measured against it.
+ * the provider's estimate, never called a ward ETA; with no ward ETA it starts the late clock (D-221).
  */
 function wardEta(movement: Movement): Instant | undefined {
   return movement.arrivalDetails?.estimatedArrivalAt;

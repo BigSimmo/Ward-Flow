@@ -57,4 +57,16 @@ describe("groupNotices", () => {
     const groups = groupNotices([notice("A", "ed"), notice("A", "ward"), notice("B", "ed")]);
     expect(groups.map((group) => group.length)).toEqual([2, 1]);
   });
+
+  it("never joins two referrals' notices that read the same", () => {
+    const notice = (referralId: string) =>
+      ({
+        id: referralId,
+        kind: "late",
+        raisedAt: 10,
+        sentence: "Withdrawn.",
+        about: { referralId },
+      }) as unknown as Notice;
+    expect(groupNotices([notice("RF-1"), notice("RF-2"), notice("RF-1")]).map((group) => group.length)).toEqual([2, 1]);
+  });
 });

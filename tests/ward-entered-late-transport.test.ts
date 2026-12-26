@@ -56,12 +56,12 @@ describe("Transport done on paper during an outage (R2-50-01)", () => {
     expect(isValidStoredWardFlowState(JSON.parse(JSON.stringify(next)))).toBe(true);
   });
 
-  it("refuses a time outside the outage or before the step it follows", () => {
+  it("refuses a time more than a day ago or before the step it follows", () => {
     const accepted = (times: readonly (number | undefined)[], count: number) =>
       steps(job.id, times)
         .slice(0, count)
         .reduce((state, event) => wardFlowReducer(state, event), world);
-    expect(last(accepted([now - 5], 1))).toContain("inside a recorded outage");
+    expect(last(accepted([now - 25 * 60], 1))).toBe("The time it happened must be in the last 24 hours");
     expect(last(accepted([now - 100, now - 120], 2))).toBe(
       "The time the crew set off cannot be before the crew accepted",
     );

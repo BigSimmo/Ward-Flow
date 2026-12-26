@@ -23,8 +23,8 @@ export function RecordReasonGate({
   ask: boolean;
   children: (reason: OnBehalfReasonId | undefined) => ReactNode;
 }) {
-  const [given, setGiven] = useState<{ patientId: string; reason: OnBehalfReasonId } | null>(null);
-  const reason = given?.patientId === patientId ? given.reason : undefined;
+  const [given, setGiven] = useState<{ record: string; reason: OnBehalfReasonId } | null>(null);
+  const reason = given?.record === patientId ? given.reason : undefined;
   if (!ask || reason) return <>{children(reason)}</>;
   return (
     <WardGround>
@@ -34,7 +34,7 @@ export function RecordReasonGate({
           key={patientId}
           about="patient"
           testId="ward-record-reason-form"
-          onOpen={(chosen) => setGiven({ patientId, reason: chosen })}
+          onOpen={(chosen) => setGiven({ record: patientId, reason: chosen })}
         />
       </main>
     </WardGround>
