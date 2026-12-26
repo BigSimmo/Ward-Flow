@@ -1,3 +1,4 @@
+import { holdPullBedNumber, journeyHalfOf } from "./ward-flow-pull-bed-number";
 import type { ClinicalFollowUp } from "./ward-clinical-follow-up";
 import { movementWithUrgentFlagCleared } from "@/components/ward-management/ward-urgent-flag-clear";
 import { reducerSlices } from "./ward-flow-reducer-slice-registry";
@@ -1561,19 +1562,18 @@ export function wardFlowReducer(state: WardFlowState, event: WardFlowEvent): War
  * History line; the two halves write none of their own.
  */
 function raiseAndPullBed(state: WardFlowState, event: Extract<WardFlowEvent, { type: "RAISE_REFERRAL" }>) {
-  const raise: typeof event = { ...event };
-  delete raise.pullBed;
-  delete raise.changedOnPull;
   const refuse = (reason: string) =>
     appendAudit(state, reject(state, event, reason), event, { outcome: "denied", reasonCode: "transition" });
   if (event.acceptedUnitId === undefined) return refuse("Pulling the bed needs the ward that accepted");
   const changedRefusal = event.changedOnPull === undefined ? null : changedOnPullRefusal(event.changedOnPull);
   if (changedRefusal) return refuse(changedRefusal);
-  const started = wardFlowReducer(state, nestedHistoryEvent(raise));
+  const before = holdPullBedNumber(state, event, (from, hold) => wardFlowReducer(from, nestedHistoryEvent(hold)));
+  if (typeof before === "string") return refuse(before);
+  const started = wardFlowReducer(before, nestedHistoryEvent(journeyHalfOf(event)));
   const journey = started.movements.find(
     (movement) => movement.referralId === event.referralId && !state.movements.some(({ id }) => id === movement.id),
   );
-  if (!journey) return appendAudit(state, started, event, { outcome: "denied", reasonCode: "transition" });
+  if (!journey) return refuse(started.rejections.at(-1)?.reason ?? "The movement could not start");
   const pulled = wardFlowReducer(
     started,
     nestedHistoryEvent({

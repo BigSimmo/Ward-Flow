@@ -21,7 +21,6 @@ import {
   eligibilityWarning,
   isOpen,
   restrictionNotice,
-  unitCapacity,
 } from "@/components/ward-management/ward-derivations";
 import {
   checkedGates,
@@ -37,6 +36,7 @@ import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { useWardModalFocus, useWardPageScrollLock } from "@/components/ward-management/ward-modal-focus";
 import { useDirtyStateGuard } from "@/components/ward-management/use-dirty-state-guard";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
+import { offeredForReady, readyPartition } from "@/components/ward-management/ward-shared-ready";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { usePermitFor } from "@/components/ward-management/shell/use-permit";
 import { dispatchPermission } from "@/components/ward-management/ward-role-permissions";
@@ -95,6 +95,7 @@ import { isConstantObservation, observationSummary } from "@/components/ward-man
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import { identityAbsenceNote } from "./ward-screen-derivations";
 import { WardAnswerCensus } from "./ward-answer-census";
+import { isSecondRowTap, onRowTap } from "@/components/ward-management/row-tap-guard";
 import { wardRecentAnswers } from "./ward-recent-answers";
 import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-management/ward-shared-figures";
 
@@ -204,10 +205,14 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
     state: "saving" | "saved" | "failed";
     at?: Instant;
   }>();
+  // D-496 item 3: the stepper starts at and means the shared Ready. A16-25 (3.4): the ward's named
+  // holds, as its board counts them, so Ready matches Capacity.
+  const holds = networkNamedHolds(movements, wardReferralInbox?.(unitId) ?? []);
+  const readyNow = unit ? readyPartition(unit, admissions, bedReleases, holds).ready : 0;
   const capacityValue =
     capacityDraft?.unitId === unitId && capacityDraft.revision === capacityRevision
       ? capacityDraft.value
-      : String(unit?.allocatable.value ?? 0);
+      : String(readyNow);
 
   // Modal & interactive state. The accept dialog belongs to one journey id (CS-08).
   const [acceptModalFor, setAcceptModalFor] = useState<string>();
@@ -276,7 +281,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
     numConsulted ||
     (capacityDraft?.unitId === unitId &&
       capacityDraft.revision === capacityRevision &&
-      capacityDraft.value !== String(unit?.allocatable.value ?? 0)),
+      capacityDraft.value !== String(readyNow)),
   );
   useDirtyStateGuard({ isDirty: hasUnsavedAnswerDraft });
 
@@ -316,11 +321,8 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
   }
 
   const currentUnit = unit;
-  const capacity = unitCapacity(currentUnit, bedReleases);
   const breakdown = capacityBreakdown(currentUnit, bedReleases, leaveBeds, now);
   // The ruled four boxes for the census grid below; "Held" is kept for a leave bed only.
-  // A16-25 (3.4): the ward's named holds, as its board counts them, so Ready matches Capacity.
-  const holds = networkNamedHolds(movements, wardReferralInbox?.(currentUnit.id) ?? []);
   const states = bedStates(currentUnit, admissions, bedReleases, leaveBeds, holds);
   // The one occupancy figure (Occupied + Pulled, `ward-occupancy.ts`), the same as the Ward page.
   const occupancy = wardOccupancy([currentUnit], admissions, bedReleases);
@@ -527,7 +529,8 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
         raiseCapacity("CONFIRM_CAPACITY", {
           unitId: currentUnit.id,
           actingUnitId: currentUnit.id,
-          value: Math.floor(parsed),
+          // The record keeps the offered count: beds being made ready or named are added back.
+          value: offeredForReady(currentUnit, admissions, bedReleases, holds, Math.floor(parsed)),
           expectedRevision: capacityRevision,
         }),
       (outcome) =>
@@ -1383,7 +1386,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                                 </div>
                                 <div>
                                   <dt>Bed</dt>
-                                  <dd>{capacity.available > 0 ? "Ready now" : "Not ready yet"}</dd>
+                                  <dd>{states.ready > 0 ? "Ready now" : "Not ready yet"}</dd>
                                 </div>
                               </dl>
                               <div className={styles.phoneSheetField}>
@@ -1448,7 +1451,9 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                               title={blocked ?? undefined}
                               aria-expanded={declineOpen}
                               className={buttonClass({ variant: "sec", size: decisionSize })}
-                              onClick={blocked ? undefined : () => toggleDecline(activeMovement.id)}
+                              onClick={
+                                blocked ? undefined : () => void (isSecondRowTap() || toggleDecline(activeMovement.id))
+                              }
                             >
                               Decline
                             </button>
@@ -1468,7 +1473,8 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                                   openPhoneAccept();
                                   return;
                                 }
-                                handleAccept(activeMovement.id, extendedHoldFor(activeMovement.id));
+                                // MR-01: the next request takes this one's place, under the same button.
+                                onRowTap(() => handleAccept(activeMovement.id, extendedHoldFor(activeMovement.id)));
                               }}
                             >
                               Accept
@@ -1511,7 +1517,9 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                             onClick={
                               declinePending || !canSubmitDecline(declineReason)
                                 ? ignoreUnavailableActivation
-                                : undefined
+                                : (event) => {
+                                    if (!onRowTap()) event.preventDefault();
+                                  }
                             }
                             aria-describedby={
                               !canSubmitDecline(declineReason)
@@ -1544,26 +1552,21 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
               {phoneFold(
                 "capacity",
                 "Confirm your beds",
-                `Confirmed ready ${unit.allocatable.value} · ${agoMinutes(now - unit.allocatable.confirmedAt)} since confirmed`,
-                unit.allocatable.value,
+                `Ready now ${states.ready} · ${agoMinutes(now - unit.allocatable.confirmedAt)} since confirmed`,
+                states.ready,
                 <section className={styles.panel} data-answer-panel="capacity" aria-label="Confirm your beds">
                   <div className={styles.panelHeader}>
                     <h2 className={styles.panelTitle}>Confirm your beds</h2>
                   </div>
                   <div className={styles.capacityPanelBody}>
                     <dl className={styles.capacityFacts} aria-label={`Current bed facts for ${unit.name}`}>
-                      {/* Round 2: Confirmed ready leads (the form below sets it; the audit's one word for a
-                        free bed, D-436); "Ready now" is the bed board's own count; the discharge figures use the app's labels, as they
-                        count tomorrow too. */}
-                      <div>
-                        <dt>Confirmed ready</dt>
-                        <dd>{unit.allocatable.value}</dd>
-                      </div>
+                      {/* D-496 item 3: Ready now leads, the one Ready figure the form below sets; the
+                        discharge figures use the app's labels, as they count tomorrow too. */}
                       <div>
                         <dt>Ready now</dt>
                         <dd>{states.ready}</dd>
                       </div>
-                      {/* Audit three #56 (28 Nov 2026): plain names on this page; the five rows stay. The
+                      {/* Audit three #56 (28 Nov 2026): plain names on this page. The
                         two discharge rows still count tomorrow (Audit 6), so they say so. */}
                       <div>
                         <dt>Empty, ready or not</dt>

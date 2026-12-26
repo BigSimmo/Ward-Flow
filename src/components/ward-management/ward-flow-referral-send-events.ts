@@ -111,6 +111,8 @@ export function reduceReferralSendEvent(
     case "RAISE_REFERRAL": {
       // D-191: a pull form change is kept on the pull itself, so it comes only with the pull
       // (`raiseAndPullBed` takes it off the journey half before this case runs).
+      if (event.pullBedNumber !== undefined)
+        return reject(state, event, "A numbered bed is only taken when the bed is pulled in the same step");
       if (event.changedOnPull !== undefined)
         return reject(state, event, "A change on the pull form is recorded only when the bed is pulled");
       if (!isObservation(event.draft.observation))

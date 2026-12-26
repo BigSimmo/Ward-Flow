@@ -20,6 +20,7 @@ import { announceToWardShell } from "../shell/ward-live-region";
 import type { BedItem } from "./ward-beds-matrix";
 import type { BedRelease } from "@/components/ward-management/ward-model";
 import { observationSummary } from "@/components/ward-management/ward-observation";
+import { onRowTap } from "@/components/ward-management/row-tap-guard";
 import { ownHistoryState } from "./ward-screen-helpers";
 import styles from "./ward-walk-round.module.css";
 
@@ -442,7 +443,7 @@ export function WardWalkRound({
           <Button variant="sec" icon={ChevronLeft} disabled={index === 0} onClick={() => goTo(-1)}>
             Previous
           </Button>
-          <Button variant="pri" iconEnd={last ? undefined : ChevronRight} onClick={reviewAndNext}>
+          <Button variant="pri" iconEnd={last ? undefined : ChevronRight} onClick={() => onRowTap(reviewAndNext)}>
             {last ? "Reviewed, finish" : "Reviewed, next bed"}
           </Button>
         </div>

@@ -3006,3 +3006,26 @@
     margin-left: calc(10px + var(--wf-s-2));
   }
 }
+
+/* R2-10-21: on paper the Arrivals list names its people. The "now" line reaches far below its card
+   and printed an empty last sheet, so it stays on the screen. */
+@media print {
+  .arrivals {
+    --arr-who: 18rem;
+  }
+
+  .nowLine {
+    display: none;
+  }
+
+  .arrivalWho {
+    display: flex !important;
+  }
+
+  .arrivalPatient,
+  .arrivalName,
+  .stageBookedAt {
+    white-space: normal;
+    overflow: visible;
+  }
+}

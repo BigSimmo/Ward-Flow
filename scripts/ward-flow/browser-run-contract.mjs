@@ -19,7 +19,7 @@ export const REQUIRED_RELEASE_JOURNEY_FILES = Object.freeze([
   {
     file: "release-gate-community-referral.spec.ts",
     title:
-      "Community referral: a community team refers from its own desk, the ward it asked accepts into a held bed, and the coordinator's board and the team's desk agree",
+      "Community referral: a community team refers from its own desk, the ward it asked accepts from its Bed board, and the coordinator's board and the team's desk agree",
   },
   // Tier 1 item 7 (Josh, 4 Nov 2026): filing a Mental Health Act form, with its Undo.
   {

@@ -1,4 +1,4 @@
-import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
+import type { Movement, ReadyCounts, Referral, Unit } from "@/components/ward-management/ward-model";
 import { boundedBedAvailability } from "@/components/ward-management/ward-ready-beds";
 
 /*
@@ -61,16 +61,23 @@ export function readyBedsPromised(sources: PromiseSources, unitId: string, subje
  * Ready beds and the yeses already counting on them, when the yeses use them all up. `undefined`
  * when a bed is still free for this acceptance, or when Ready is 0 (the screens already say there
  * is no bed then).
+ *
+ * R2-4-2, D-179 item 8: `shared` is the ward's Ready partition (`readyPartition`), so the sentence
+ * prints the Ready every screen prints. A yes that already names a bed is off Ready and still in the
+ * promised count, so that bed is added back before the two are compared. Left out, the ward's own two
+ * figures are read: only for a caller that holds no bed records.
  */
 export function readyBedsAllPromised(
   sources: PromiseSources,
   unit: Unit,
   subject: ReadyBedPromiseSubject,
+  shared?: Pick<ReadyCounts, "ready" | "namedFromReady">,
 ): { ready: number; promised: number } | undefined {
-  const ready = boundedBedAvailability(unit).available;
-  if (ready === 0) return undefined;
+  const { available } = boundedBedAvailability(unit);
+  if (available === 0) return undefined;
+  const { ready, namedFromReady } = shared ?? { ready: available, namedFromReady: 0 };
   const promised = readyBedsPromised(sources, unit.id, subject);
-  return promised >= ready ? { ready, promised } : undefined;
+  return promised > 0 && promised >= ready + namedFromReady ? { ready, promised } : undefined;
 }
 
 /** The warning the accept screens show. */

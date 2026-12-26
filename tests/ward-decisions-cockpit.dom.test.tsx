@@ -1,8 +1,11 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterRowTapGuard } from "./helpers/ward-row-tap-clock";
 import { WardDecisionsCockpit, openDecisionCount } from "@/components/ward-management/ward/ward-decisions-cockpit";
 
 import type { Unit } from "@/components/ward-management/ward-model";
+
+beforeEach(() => afterRowTapGuard());
 
 describe("ward decisions cockpit", () => {
   const mockUnit = {
@@ -105,6 +108,7 @@ describe("ward decisions cockpit", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Sign off" }));
+    afterRowTapGuard();
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(onConfirm).toHaveBeenCalledOnce();
     expect(onClear).toHaveBeenCalledOnce();
@@ -252,6 +256,7 @@ describe("ward decisions cockpit", () => {
 
   it("keeps a refusal past six seconds until it is closed, and lets a recorded step clear (CT-09)", () => {
     vi.useFakeTimers();
+    afterRowTapGuard();
     try {
       const row = { id: "a", title: "SYNTHETIC, One", badge: "Ready" as const, onConfirm: vi.fn() };
       const view = render(<WardDecisionsCockpit unit={mockUnit} departures={[row]} />);
@@ -294,6 +299,7 @@ describe("ward decisions cockpit", () => {
     render(<WardDecisionsCockpit unit={mockUnit} departures={[row, refused]} />);
     fireEvent.click(screen.getByRole("button", { name: "Sign off" }));
     expect(screen.getByRole("status")).toHaveTextContent("SYNTHETIC, One signed off");
+    afterRowTapGuard();
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(screen.getByRole("status")).toHaveTextContent("Hold not cleared for SYNTHETIC, Two. Nothing was changed.");
   });

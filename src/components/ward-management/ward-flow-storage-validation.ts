@@ -633,6 +633,35 @@ const movement = z
     }),
   );
 
+// D-38: an absence holds when it was recorded and the time of each fixed missing person step, and
+// only those two fixed fields: a restored absence must carry no free text. Each step is done once,
+// no earlier than the absence began.
+const absence = z
+  .strictObject({ since: finite, steps: z.array(z.strictObject({ step: z.enum(ABSENCE_STEPS), at: finite })) })
+  .check(
+    z.refine(
+      (absence) =>
+        absence.steps.every((done) => done.at >= absence.since) &&
+        new Set(absence.steps.map((done) => done.step)).size === absence.steps.length,
+    ),
+  );
+// D-332 item 12: the return times "Change return time" replaced, each with when and which role.
+const earlierReturns = z.optional(z.array(z.strictObject({ at: finite, by: text, expectedReturn: finite })));
+// P-296: a leave that has ended, kept on its stay. Strict, so no typed field can ride along.
+const endedLeave = z.strictObject({
+  id,
+  expectedReturn: finite,
+  confirmedAt: finite,
+  confirmedBy: text,
+  kind: z.optional(z.enum(["off_ward", "medical_trip"])),
+  psychiatristAuthorised: z.optional(bool),
+  carerTold: z.optional(bool),
+  span: z.optional(z.enum(["day", "overnight"])),
+  earlierReturns,
+  absentWithoutLeave: z.optional(absence),
+  endedAt: finite,
+});
+
 const admission = z
   .looseObject({
     id,
@@ -664,6 +693,7 @@ const admission = z
     dischargeConfirmedBy: nullableText,
     blockReason: z.nullable(z.enum(BED_RELEASE_BLOCKERS)),
     stayBlockRecords: z.optional(z.custom(isStayBlockRecords)), // absent in older saves.
+    endedLeaves: z.optional(z.array(endedLeave).check(z.refine(distinctIds))), // P-296; absent in older saves.
     ...dischargeFollowThroughFields, // Features 6, 37, 13 and 14 (9 Nov 2026), item 18; absent in older saves.
     leavingDestination: z.nullable(z.custom(isLeavingDestination)),
     // A stored barrier is a list value or absent; free text would be typed text restored (finding A2-2).
@@ -811,18 +841,6 @@ const bedRelease = z.looseObject({
   ...dischargeLogisticsFields,
 });
 
-// D-38: an absence holds when it was recorded and the time of each fixed missing person step, and
-// only those two fixed fields: a restored absence must carry no free text. Each step is done once,
-// no earlier than the absence began.
-const absence = z
-  .strictObject({ since: finite, steps: z.array(z.strictObject({ step: z.enum(ABSENCE_STEPS), at: finite })) })
-  .check(
-    z.refine(
-      (absence) =>
-        absence.steps.every((done) => done.at >= absence.since) &&
-        new Set(absence.steps.map((done) => done.step)).size === absence.steps.length,
-    ),
-  );
 const leaveBed = z.looseObject({
   id,
   unitId: text,
@@ -837,8 +855,7 @@ const leaveBed = z.looseObject({
   carerTold: z.optional(bool),
   // Josh, 5 Dec 2026: Day or Overnight, chosen when the leave starts. Absent on older saves.
   span: z.optional(z.enum(["day", "overnight"])),
-  // D-332 item 12: the return times "Change return time" replaced, each with when and which role.
-  earlierReturns: z.optional(z.array(z.strictObject({ at: finite, by: text, expectedReturn: finite }))),
+  earlierReturns,
 });
 
 const refreshRequest = z.looseObject({

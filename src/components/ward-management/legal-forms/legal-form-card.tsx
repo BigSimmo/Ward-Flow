@@ -17,7 +17,7 @@ import { useDueSoonThresholds, useOptionalWardFlowSelect } from "@/components/wa
 import type { Movement } from "@/components/ward-management/ward-model";
 
 import { ageBandWord, extendedWord, onceOnlyExtensionWarning, regionWord } from "./legal-form-ledger";
-import { legalFormEnd, NEXT_FORM_TO_RECORD } from "./legal-form-progression";
+import { legalEndMissing, legalFormEnd, NEXT_FORM_TO_RECORD, NO_END_TIME_RECORDED } from "./legal-form-progression";
 import { currentLegalDueAt, legalDeadlineText } from "./legal-forms-derivations";
 import { nextStep, type NextStepAction } from "./legal-forms-next-step";
 import { STANDING_TONE, clockStanding, standingSuffix, standingWord, typedTimeStanding } from "./legal-forms-view";
@@ -37,6 +37,7 @@ import p from "./legal-forms-panel.module.css";
 const NEXT_ICON: Record<NextStepAction, LucideIcon> = {
   "next-form": FilePlus2,
   extend: CalendarClock,
+  "end-time": CalendarClock,
   written: Clock,
   received: Inbox,
   examination: Stethoscope,
@@ -64,6 +65,8 @@ export function LegalFormSummary({
   const legalForm = movement.legalForm;
   const end = legalFormEnd(movement);
   const standing = clockStanding(movement, now, thresholds);
+  // P-251: a current form with no end time typed is amber, never the quiet grey of nothing due.
+  const tone = legalEndMissing(movement) ? "warning" : STANDING_TONE[standing];
   // A form a person recorded as ended keeps its typed expiry as history only (A1: never inferred).
   // Legal times only as typed (Josh, 31 Oct 2026): the typed clock time and its warning words, never
   // a running figure or a bar filling towards it.
@@ -74,9 +77,9 @@ export function LegalFormSummary({
   const onceOnly = onceOnlyExtensionWarning(movement);
   return (
     <div className={p.summary}>
-      <div className={p.clock} data-tone={STANDING_TONE[standing]}>
+      <div className={p.clock} data-tone={tone}>
         <span className={p.clockLine}>
-          <StatusGlyph tone={STANDING_TONE[standing]} size={10} />
+          <StatusGlyph tone={tone} size={10} />
           {dueAt !== undefined ? (
             <>
               <span className={p.clockBig}>{typedClock(dueAt, now, dayZero)}</span>
@@ -93,7 +96,7 @@ export function LegalFormSummary({
                   : end
                     ? NEXT_FORM_TO_RECORD
                     : movement.formedAt !== undefined
-                      ? "No end time recorded"
+                      ? NO_END_TIME_RECORDED
                       : standingWord(standing, thresholds)}
               </span>
               <span className={p.clockWord}>{legalDeadlineText(movement, now, dayZero)}</span>
@@ -154,7 +157,10 @@ export function LegalFormSummary({
   );
 }
 
-/** The one next step for the form, with Extend when the typed end has gone by. */
+/**
+ * The one next step for the form, with Extend when the typed end has gone by. A current form with no
+ * end time typed always offers Add the end time here, even while another step leads (P-251).
+ */
 export function LegalFormNextStep({
   movement,
   now,
@@ -170,20 +176,47 @@ export function LegalFormNextStep({
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   const step = nextStep(movement, now, dayZero);
   const NextIcon = NEXT_ICON[step.action];
+  const addEnd = onExtend ? (
+    <Button
+      variant="sec"
+      className={p.nextButton}
+      onClick={onExtend}
+      disabledReason={extendUnavailable}
+      data-testid="ward-legal-add-end-time"
+    >
+      Add the end time
+    </Button>
+  ) : null;
   return (
-    <div className={p.next} data-action={step.action} data-testid="ward-legal-next-step">
-      <span className={p.nextIcon} aria-hidden="true">
-        <NextIcon size={16} aria-hidden="true" />
-      </span>
-      <span className={p.nextText}>
-        <span className={p.nextTitle}>{step.title}</span>
-        <span className={p.nextDetail}>{step.detail}</span>
-      </span>
-      {step.action === "extend" && onExtend ? (
-        <Button variant="sec" className={p.nextButton} onClick={onExtend} disabledReason={extendUnavailable}>
-          Extend recorded form
-        </Button>
+    <>
+      <div className={p.next} data-action={step.action} data-testid="ward-legal-next-step">
+        <span className={p.nextIcon} aria-hidden="true">
+          <NextIcon size={16} aria-hidden="true" />
+        </span>
+        <span className={p.nextText}>
+          <span className={p.nextTitle}>{step.title}</span>
+          <span className={p.nextDetail}>{step.detail}</span>
+        </span>
+        {step.action === "extend" && onExtend ? (
+          <Button variant="sec" className={p.nextButton} onClick={onExtend} disabledReason={extendUnavailable}>
+            Extend recorded form
+          </Button>
+        ) : step.action === "end-time" ? (
+          addEnd
+        ) : null}
+      </div>
+      {addEnd && step.action !== "end-time" && legalEndMissing(movement) ? (
+        <div className={p.next} data-action="end-time">
+          <span className={p.nextIcon} aria-hidden="true">
+            <CalendarClock size={16} aria-hidden="true" />
+          </span>
+          <span className={p.nextText}>
+            <span className={p.nextTitle}>{NO_END_TIME_RECORDED}</span>
+            <span className={p.nextDetail}>Type it from the form.</span>
+          </span>
+          {addEnd}
+        </div>
       ) : null}
-    </div>
+    </>
   );
 }

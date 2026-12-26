@@ -856,3 +856,75 @@
     gap: 2px;
   }
 }
+
+/* P-157: the whole ED board on A4. Columns share the sheet, the bands and recorded values that
+   are buttons on screen print as text, and an unanswered "Add" prints nothing. */
+@media print {
+  .handoverTable[data-columns="handover"] {
+    font-size: 8.5pt;
+  }
+
+  .handoverTable[data-columns="handover"] col[data-col] {
+    width: 13% !important;
+  }
+
+  .handoverTable[data-columns="handover"] col[data-col="Patient"] {
+    width: 21% !important;
+  }
+
+  .handoverTable[data-columns="handover"] col[data-col="Referral"] {
+    width: 17% !important;
+  }
+
+  .handoverTable[data-columns="handover"] col[data-col="Next"] {
+    width: 10% !important;
+  }
+
+  .handoverTable th {
+    position: static !important;
+    font-size: 7pt;
+    letter-spacing: 0;
+  }
+
+  .handoverTable tr {
+    break-inside: avoid;
+  }
+
+  .handoverTable .bandRow {
+    break-after: avoid;
+  }
+
+  .handoverTable[data-columns="handover"] td,
+  .handoverTable[data-columns="handover"] td * {
+    white-space: normal !important;
+    -webkit-line-clamp: none !important;
+    text-overflow: clip !important;
+  }
+
+  .bandButton {
+    display: flex !important;
+  }
+
+  .handoverTable .cellButton:not([data-empty="true"]) {
+    display: block !important;
+    height: auto !important;
+    max-width: none;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+  }
+
+  .bandButton > svg:first-child,
+  .cellButton > svg {
+    display: none;
+  }
+
+  .handoverTable [class*="a2Name"] {
+    overflow-wrap: break-word;
+  }
+
+  .cellPickValue {
+    display: block;
+    overflow: visible;
+  }
+}

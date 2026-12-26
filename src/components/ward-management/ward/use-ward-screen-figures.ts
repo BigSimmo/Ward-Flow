@@ -38,23 +38,29 @@ export function useWardScreenFigures(
   const { unit, admissions, bedReleases, leaveBeds, now, unitLeaveBeds, accepted, movements } = inputs;
   const { resolvePatientIdentity, thresholds, criteriaLedOn, patients, plannedAdmissions, dayZero } = inputs;
   const { wardReferralInbox } = inputs;
-  const steady = useMemo(
-    () =>
-      unit && {
-        capacity: unitCapacity(unit, bedReleases),
-        // A16-25 (3.4): the ward's named holds, as its board counts them, so Ready matches Capacity.
-        // A9-13 (Audit 9): a bed pulled on the board for an accepted referral now lowers the hero too.
-        states: bedStates(
-          unit,
-          admissions,
-          bedReleases,
-          leaveBeds,
-          networkNamedHolds(movements, wardReferralInbox?.(unit.id) ?? []),
-        ),
-        occupancy: wardOccupancy([unit], admissions, bedReleases),
+  const steady = useMemo(() => {
+    if (!unit) return undefined;
+    // A16-25 (3.4): the ward's named holds, as its board counts them, so Ready matches Capacity.
+    // A9-13 (Audit 9): a bed pulled on the board for an accepted referral now lowers the hero too.
+    const states = bedStates(
+      unit,
+      admissions,
+      bedReleases,
+      leaveBeds,
+      networkNamedHolds(movements, wardReferralInbox?.(unit.id) ?? []),
+    );
+    return {
+      // P-510, R2-4-2: `available` is the shared Ready, never the raw offered count, so a bed named
+      // for someone or still being made ready is not Ready in Decisions or Confirm numbers either.
+      capacity: {
+        ...unitCapacity(unit, bedReleases),
+        available: states.ready,
+        beingMadeReady: states.beingMadeReady,
       },
-    [unit, admissions, bedReleases, leaveBeds, movements, wardReferralInbox],
-  );
+      states,
+      occupancy: wardOccupancy([unit], admissions, bedReleases),
+    };
+  }, [unit, admissions, bedReleases, leaveBeds, movements, wardReferralInbox]);
   const breakdown = useMemo(
     () => unit && capacityBreakdown(unit, bedReleases, leaveBeds, now),
     [unit, bedReleases, leaveBeds, now],

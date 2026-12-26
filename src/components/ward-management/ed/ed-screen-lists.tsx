@@ -6,9 +6,11 @@ import { Inbox } from "lucide-react";
 import { EmptyState } from "@/components/wf";
 import { formatElapsed, formatInstantWithDay, splitDuration } from "@/components/ward-management/ward-clock";
 import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
 import {
   currentLegalPosition,
   FORM_RECORDED_ENDED,
+  legalEndMissing,
   legalFormNowWords,
 } from "@/components/ward-management/ward-legal-form-progression";
 import { OPERATIONAL_DEFAULT_LABEL } from "@/components/ward-management/ward-operational-defaults";
@@ -279,7 +281,7 @@ export function EdFormsPhoneList({ ctx }: { ctx: EdScreenContext }) {
                   </span>
                 </span>
                 <span className={styles.lstEnd}>
-                  <span className={styles.stamp}>{stamp}</span>
+                  <span className={styles.stamp}>{legalEndMissing(m) ? <NoEndTimeRecorded /> : stamp}</span>
                 </span>
               </li>
             );

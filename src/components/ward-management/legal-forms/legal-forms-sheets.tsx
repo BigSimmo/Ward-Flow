@@ -585,7 +585,10 @@ export function RecordFormSheet({
   );
 }
 
-/** EXTEND RECORDED FORM. Records the extended expiry typed from the form (not legally checked). */
+/**
+ * EXTEND RECORDED FORM. Records the extended expiry typed from the form (not legally checked). With no
+ * end time recorded yet it is the same sheet for typing the first one, "Add the end time" (P-251).
+ */
 type ExtendSheetProps = {
   target: Movement | null;
   label: string;
@@ -636,22 +639,29 @@ function ExtendSheetContent({
     expiryDate !== "" && dayZero
       ? (instantFromDateAndTimeInputs(expiryDate, expiryValue.trim(), dayZero) ?? null)
       : null;
-  const parsedDueAt = target && datedDueAt !== null && datedDueAt > now ? datedDueAt : null;
   // Audit TC2-03: an extension earlier than the expiry already recorded is shown, not refused.
   // Audit H4 and M13e (14 Nov 2026): the expiry in force, through the one current legal position; a
   // form a person recorded as ended takes no extension, as the engine refuses.
   const targetPosition = currentLegalPosition(target ?? undefined);
   const currentDueAt = targetPosition.dueAt;
+  const adding = currentDueAt === undefined;
+  // A first end time is recorded as typed even when already past, as the ED sheet does; an extension
+  // must still be ahead.
+  const parsedDueAt = target && datedDueAt !== null && (adding || datedDueAt > now) ? datedDueAt : null;
   const onceOnly = target ? onceOnlyExtensionWarning(target) : undefined;
   const shortens = parsedDueAt !== null && currentDueAt !== undefined && parsedDueAt < currentDueAt;
   const extendBlockReason =
-    (saving ? "Saving extension…" : undefined) ??
+    (saving ? (adding ? "Saving end time…" : "Saving extension…") : undefined) ??
     extendUnavailable ??
     (targetPosition.ended ? "This form is recorded as ended, so no extension can be added to it." : undefined) ??
-    (datedDueAt !== null && datedDueAt <= now
+    (!adding && datedDueAt !== null && datedDueAt <= now
       ? "The new end time written on the form is already past. Check the date and time."
       : undefined) ??
-    (parsedDueAt === null ? "Enter the new end time date and time written on the form." : undefined);
+    (parsedDueAt === null
+      ? adding
+        ? "Enter the end date and time written on the form."
+        : "Enter the new end time date and time written on the form."
+      : undefined);
   // Dismissing without saving drops the typed expiry, so it never greets the next patient's form.
   const dismiss = () => {
     if (pending.current) return;
@@ -662,8 +672,8 @@ function ExtendSheetContent({
     <Sheet
       open={target !== null}
       onClose={dismiss}
-      title="Extend recorded form"
-      description="Record the extension from the form"
+      title={adding ? "Add the end time" : "Extend recorded form"}
+      description={adding ? "Type the end time written on the form" : "Record the extension from the form"}
       portal={false}
       testId="ward-legal-extend"
       footer={
@@ -702,7 +712,7 @@ function ExtendSheetContent({
               }
             }}
           >
-            Confirm extension
+            {adding ? "Save end time" : "Confirm extension"}
           </Button>
         </div>
       }
@@ -727,7 +737,11 @@ function ExtendSheetContent({
             <TextInput locked readOnly value={label} />
           </Field>
           <div className={styles.fieldPair}>
-            <Field label="New end date" id={`${baseId}-legal-forms-renew-date`} hint="DD/MM/YYYY">
+            <Field
+              label={adding ? "End date" : "New end date"}
+              id={`${baseId}-legal-forms-renew-date`}
+              hint="DD/MM/YYYY"
+            >
               {/* The kit's typed DD/MM/YYYY box (bug list row 25), never the browser's date picker. */}
               <DateField
                 data-testid="ward-legal-forms-renew-date"
@@ -737,7 +751,11 @@ function ExtendSheetContent({
                 onValueChange={(date) => setExpiryState({ targetId: target.id, value: expiryValue, date })}
               />
             </Field>
-            <Field label="New end time" hint="HH:MM or am/pm" id={`${baseId}-legal-forms-renew-expiry`}>
+            <Field
+              label={adding ? "End time" : "New end time"}
+              hint="HH:MM or am/pm"
+              id={`${baseId}-legal-forms-renew-expiry`}
+            >
               <TextInput
                 data-testid="ward-legal-forms-renew-expiry"
                 icon={Clock}
@@ -756,7 +774,7 @@ function ExtendSheetContent({
           {parsedDueAt !== null ? (
             // The resolved day is shown before Confirm records it.
             <p className={styles.note} role="status" data-testid="ward-legal-forms-renew-resolved">
-              Records the new end time as {typedClock(parsedDueAt, now, dayZero)}.
+              Records the {adding ? "" : "new "}end time as {typedClock(parsedDueAt, now, dayZero)}.
               {shortens && currentDueAt !== undefined
                 ? ` This is earlier than the end time already recorded (${typedClock(currentDueAt, now, dayZero)}). Check the form.`
                 : null}

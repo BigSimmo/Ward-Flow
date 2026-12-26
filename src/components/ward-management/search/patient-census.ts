@@ -42,7 +42,9 @@ import type { LeaveBed, Movement, Referral, Unit } from "@/components/ward-manag
 import {
   currentLegalPosition,
   FORM_RECORDED_ENDED,
+  legalEndMissing,
   legalFormNowWords,
+  NO_END_TIME_RECORDED,
 } from "@/components/ward-management/ward-legal-form-progression";
 import { createPatientResolver } from "@/components/ward-management/ward-patient-resolver";
 import { compareFormalNames } from "@/components/ward-management/ward-name-collation";
@@ -124,6 +126,8 @@ export type CensusRow = {
   legalSub: string;
   formCode: string | null;
   formDueAt: Instant | null;
+  /** P-251: a current form with no end time typed, shown in amber and counted. */
+  formEndMissing?: boolean;
   /**
    * Minutes waited on an open movement or referral; `null` for everybody else, and for a movement
    * with no ED arrival time recorded (item 2c, D-296), whose `timeText` then says so.
@@ -395,10 +399,11 @@ export function buildCensus(state: {
         : legalPosition.dueAt !== undefined
           ? `Due ${typedClock(legalPosition.dueAt, now, dayZero, face)}`
           : form
-            ? "No end time recorded"
+            ? NO_END_TIME_RECORDED
             : "No form",
       formCode: form?.code ?? null,
       formDueAt: legalPosition.dueAt ?? null,
+      formEndMissing: legalEndMissing(movement),
       ...(waited === undefined
         ? {
             waitMinutes: null,
@@ -817,4 +822,34 @@ export function censusLine(row: CensusRow): string {
   const time = row.timeText ? `, ${row.timeText} ${row.timeSub}` : "";
   const form = row.formCode ? `, Form ${row.formCode}` : "";
   return `${row.name} ${row.umrn}, ${row.where}, ${row.next}${who}${time}${form}`;
+}
+
+/** The person panel's facts: a label, its value and a quiet second line. */
+export function censusFacts(row: CensusRow): [string, string, string][] {
+  return row.kind === "admission" && row.group === "ward"
+    ? [
+        ["Ward", row.where, row.whereSub],
+        [
+          "Expected discharge",
+          row.to,
+          row.next.startsWith("Waiting on") ? row.next : row.pastExpected ? "Date has passed" : "",
+        ],
+        ["Legal", row.legal, "As recorded"],
+        ["Community team", row.communityTeam ?? "Not recorded", ""],
+      ]
+    : row.kind === "person"
+      ? [
+          ["Date of birth", dobText(row.dob), row.age === null ? "Age not recorded" : `${row.age}y`],
+          ["Community team", row.communityTeam ?? "Not recorded", ""],
+          ["Legal", row.legal, "As recorded"],
+          ["Open records", "None", ""],
+        ]
+      : [
+          ["Where now", row.where, row.whereSub],
+          ["Heading to", row.to, row.toSub],
+          ["Legal", row.legal, row.legalSub],
+          row.kind === "movement"
+            ? ["Transport", row.transport ?? "Not recorded", row.escort ? "Nurse escort" : ""]
+            : ["Community team", row.communityTeam ?? "Not recorded", ""],
+        ];
 }

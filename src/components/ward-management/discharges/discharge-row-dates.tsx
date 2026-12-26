@@ -5,6 +5,7 @@ import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { dischargeMovement } from "@/components/ward-management/ward-discharge-records";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { usePrinting } from "@/components/ward-management/use-printing";
 import type { Movement } from "@/components/ward-management/ward-model";
 import type { WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { LeaveBed } from "@/components/ward-management/ward-model-leave";
@@ -45,6 +46,7 @@ export function dischargeRowDateFacts(
  */
 export function DischargeRowDates({ admissionId }: { admissionId: string | null | undefined }) {
   const flow = useOptionalWardFlowSelect("admissions", "movements", "plannedAdmissions", "leaveBeds", "dayZero");
+  const amPm = !usePrinting();
   if (!flow || !admissionId) return null;
   const admission = flow.admissions.find((entry) => entry.id === admissionId);
   const facts = dischargeRowDateFacts(admission, flow, flow.leaveBeds);
@@ -55,7 +57,7 @@ export function DischargeRowDates({ admissionId }: { admissionId: string | null 
         <>
           <SrOnly>, </SrOnly>
           <Badge size="sm" tone="info">
-            On leave, back {recordedMoment(facts.leaveReturn, flow.dayZero)}
+            On leave, back {recordedMoment(facts.leaveReturn, flow.dayZero, { amPm })}
           </Badge>
         </>
       ) : null}

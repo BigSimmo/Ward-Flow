@@ -30,6 +30,7 @@ import {
   BED_RELEASE_WAITING_ON,
   type BedRelease,
   type CapacityConfirmer,
+  endedLeaveOf,
   type LeaveBed,
   type Movement,
   type Notice,
@@ -727,7 +728,18 @@ export function reduceBedEvent(
           `END_LEAVE_BED was raised acting as unit ${event.actingUnitId} but leave bed ${leaveBed.id} belongs to unit ${leaveBed.unitId}`,
         );
       }
-      return { ...state, leaveBeds: state.leaveBeds.filter((candidate) => candidate.id !== leaveBed.id) };
+      // The time joins the stay's history, so a non-finite one is refused before anything changes.
+      if (finiteInstant(event.now) === null)
+        return reject(state, event, `${event.type} requires a finite current time`);
+      // P-296: the leave leaves the live list and is kept on its stay, so History can still show it.
+      const ended = endedLeaveOf(leaveBed, event.now);
+      return {
+        ...state,
+        leaveBeds: state.leaveBeds.filter((candidate) => candidate.id !== leaveBed.id),
+        admissions: state.admissions.map((stay) =>
+          stay.id === leaveBed.admissionId ? { ...stay, endedLeaves: [...(stay.endedLeaves ?? []), ended] } : stay,
+        ),
+      };
     }
 
     case "CHANGE_LEAVE_RETURN_TIME": {

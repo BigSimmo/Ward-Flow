@@ -24,4 +24,16 @@ describe("print style for Waiting and Referrals", () => {
   it("adds no button or print control", () => {
     expect(block).not.toMatch(/window\.print|<button/u);
   });
+
+  // P-338, P-339, R2-10-21: a name that is a button prints in the flow, never over the UMRN line.
+  it("prints names that are buttons as text in the page's flow", () => {
+    const names = css.slice(css.indexOf("Names that are buttons, on lists printed"));
+    for (const selector of [
+      "button[data-movement-name]",
+      'button[data-testid^="ward-officer-select-"]',
+      'button[data-testid^="ward-referral-board-select-"]',
+    ])
+      expect(names).toContain(selector);
+    expect(names).toMatch(/display: block !important;\s*position: static !important/u);
+  });
 });

@@ -5,6 +5,7 @@ import {
   eligibility,
   type EligibilitySubject,
   type EligibilityVerdict,
+  type ReadyBedsLookup,
 } from "@/components/ward-management/ward-eligibility";
 import { REFERRABLE_MOVEMENT_STAGES } from "@/components/ward-management/ward-flow-reducer";
 import {
@@ -150,6 +151,8 @@ export function deriveStepDownBoard(input: {
   /** Only for the stay's recorded legal status (`stayLegalStatus`), never anything else. */
   referrals?: StayLegalSource["referrals"];
   now: Instant;
+  /** P-510: the shared Ready each listed ward prints. It never changes which wards are listed. */
+  ready?: ReadyBedsLookup;
 }): StepDownBoardRow[] {
   const rows: StepDownBoardRow[] = [];
   for (const admission of input.admissions) {
@@ -169,6 +172,7 @@ export function deriveStepDownBoard(input: {
         readyBeds: boundedBedAvailability(unit).available,
       }))
       .filter((ward) => ward.verdict.eligible && ward.readyBeds > 0)
+      .map((ward) => ({ ...ward, readyBeds: input.ready?.(ward.unit) ?? ward.readyBeds }))
       // Audit 1, Josh 20 Oct: a fixed order by name, not most Ready beds first.
       .sort((a, b) => a.unit.name.localeCompare(b.unit.name));
     const transferMovement = input.movements.find(

@@ -141,7 +141,8 @@ import { useWardPullThenArrive, WardPullBedChoice } from "./ward-pull-then-arriv
 import { obsNotRecordedCount } from "./ward-screen-derivations";
 import { WardPackPrintedLine } from "./ward-pack-printed-line";
 import { arrivalsExpectedToday } from "./ward-coming-and-going-rows";
-import { WardAcceptDialog, WardBedMoveReasonForm, WardScreenDecisionJobs } from "./ward-on-demand";
+import type { BoardPull } from "./ward-board-pull";
+import { WardAcceptDialog, WardBedMoveReasonForm, WardBoardPull, WardScreenDecisionJobs } from "./ward-on-demand";
 import type { DecisionReport } from "./ward-decisions-cockpit";
 import { signOffUndo } from "./ward-sign-off-undo";
 import { formatDateOfBirth } from "@/components/ward-management/ward-patients";
@@ -388,6 +389,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
   const [boardSay, setBoardSay] = useState("");
   const [openBedAsk, setOpenBedAsk] = useState<OpenBedAsk | null>(null);
   const [placedBed, setPlacedBed] = useState<number | null>(null);
+  const [boardPull, setBoardPull] = useState<BoardPull | null>(null);
   // Each settled place or undo waits here for the effect below, so two in flight both get their answer.
   const boardChecksRef = useRef<(BoardCheck & { outcome?: WardCommandOutcome })[]>([]);
   const [boardToken, setBoardToken] = useState(0);
@@ -1298,6 +1300,8 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
           }),
         check,
       );
+    } else if (pick.accepted && pick.startsJourney) {
+      setBoardPull({ referralId: pick.referralId, bedNumber });
     } else if (pick.accepted) {
       runBoardCommand(
         () =>
@@ -1318,7 +1322,9 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
       const check: BoardCheck = {
         prior: rejections.length,
         bed: bedNumber,
-        success: `Placed ${pick.name} in bed ${bedNumberLabel(bedNumber)}. Referral accepted`,
+        success: pick.startsJourney
+          ? `Referral accepted for ${pick.name}. Bed not pulled yet`
+          : `Placed ${pick.name} in bed ${bedNumberLabel(bedNumber)}. Referral accepted`,
         who: pick.name,
         undo: {
           kind: "referral",
@@ -1333,9 +1339,11 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
             destinationKind: "psychiatric_ward",
             unitId: boardUnitId,
             actingUnitId: boardUnitId,
-            bedNumber,
+            ...(pick.startsJourney ? {} : { bedNumber }),
           }),
         check,
+        // P-611: the bed is pulled on the sheet, which starts the movement; accepting names no bed.
+        pick.startsJourney ? () => setBoardPull({ referralId: pick.referralId, bedNumber }) : undefined,
       );
     }
   }
@@ -1573,7 +1581,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
 
   // The dialog's Confirm beds buttons call this, not a form submit, so the number input's own
   // checks never run: a typed 2.5 must be refused, never saved as 2.
-  function confirmBedsFromDialog() {
+  function confirmBedsFromDialog(ready: number) {
     if (!unit) return;
     const parsed = Number(capacityValue);
     if (capacityValue.trim() === "" || !Number.isInteger(parsed) || parsed < 0 || parsed > unit.beds) {
@@ -1587,7 +1595,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
       (outcome) => {
         const failure = wardCommandFailure(outcome);
         if (failure) warnToast(failure);
-        else savedAtToast(toast, `Beds confirmed: ${parsed} of ${unit.beds}`, submittedAt);
+        else savedAtToast(toast, `Beds confirmed: ${ready} ready`, submittedAt);
       },
     );
   }
@@ -2478,6 +2486,8 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
           criteriaGate={criteriaGate}
           raiseAsRouteRole={raiseAsRouteRole}
         />
+
+        {boardPull ? <WardBoardPull request={boardPull} unitId={unit.id} /> : null}
 
         {/* ─── Confirmation Modal (Confirm Capacity Figures) ───────────── */}
         <WardConfirmBedsDialog

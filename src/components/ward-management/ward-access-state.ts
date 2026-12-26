@@ -306,7 +306,16 @@ const FIELD_RULES: { readonly [K in keyof WardFlowState]-?: (context: Context) =
         ? plannedAdmissionsForDesk(context.state.plannedAdmissions, context.access.role, context.unitIn)
         : [],
     ),
-  admissions: (context) => context.scoped.admissions,
+  // P-296: a stay's ended leaves go only to a desk that holds the stay's own ward. A community team or a
+  // break glass reader sent the whole stay keeps what it was sent before: the open leave, not the past ones.
+  admissions: (context) =>
+    context.scoped.admissions.map((admission) => {
+      if (admission.endedLeaves === undefined) return admission;
+      if (context.access.role !== "executive" && context.unitIn(admission.unitId)) return admission;
+      const { endedLeaves: _ended, ...rest } = admission;
+      void _ended;
+      return rest;
+    }),
   notices: (context) => context.scoped.notices,
   dischargeRevisions: (context) =>
     Object.fromEntries(

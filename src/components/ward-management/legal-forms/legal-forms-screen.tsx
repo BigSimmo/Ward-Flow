@@ -45,7 +45,6 @@ import {
 import { movementOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import {
   formatInstant,
-  formatInstantWithDay,
   formatSheetMoment,
   calendarDateOf,
   perthIsoDay,
@@ -126,13 +125,14 @@ import {
   recentTellSubjects,
   type RecordGap,
 } from "./legal-forms-view";
-import { currentLegalPosition, NEXT_FORM_TO_RECORD } from "./legal-form-progression";
+import { currentLegalPosition, legalEndMissing, NEXT_FORM_TO_RECORD } from "./legal-form-progression";
 import { PhoneChecklist } from "./legal-forms-phone-checklist";
 import { nextStep } from "./legal-forms-next-step";
 import { HearingsThisWeek, hearingsThisWeek } from "./legal-forms-hearings-week";
 import type { LegalFormDetailsSave } from "./legal-form-details";
 import styles from "./legal-forms.module.css";
 import { SAVE_NOT_CONFIRMED } from "@/components/ward-management/ward-save-failure";
+import { usePrintClock } from "@/components/ward-management/use-print-clock";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 
 /**
@@ -260,6 +260,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
     />
   );
   const isPhone = useIsPhone();
+  const { clock, clockWithDay } = usePrintClock();
   const canOpenHref = useCanOpenHref();
   // Forms in force (v10): the three most common types as chips on one line, the rest behind "+N".
   const [allCodes, setAllCodes] = useState(false);
@@ -409,6 +410,12 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
       ? WARD_RECORDS_ADMITTED
       : writtenGate.reason;
   const extendGate = gate("RECORD_LEGAL_FORM_EXPIRY");
+  // The engine takes a ward's end time only for a person admitted to its own bed (#219).
+  const extendReason = (target: Movement): string | undefined =>
+    routeRole === "ward" && !admitted.some((entry) => entry.id === target.id)
+      ? WARD_RECORDS_ADMITTED
+      : extendGate.reason;
+  const addEndTime = (target: Movement) => setExtendId(target.id);
   const receivedTextOf = (movementId: string) => (receivedDraft?.id === movementId ? receivedDraft.text : "");
   const markReceived = (movement: Movement, receivedAt?: Instant) => {
     if (receivedUnavailable(movement) !== undefined) return;
@@ -477,6 +484,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
       setAddTimeRefusalsAtOpen(rejections.length);
       setAddTimeId(target.id);
     },
+    onAddEndTime: extendReason(movement) === undefined ? addEndTime : undefined,
   });
 
   // Ward role: with nobody admitted on a form the group still shows, saying where the ward records one.
@@ -492,6 +500,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
     ) : (
       <LegalFormsAdmitted
         {...{ rows: admitted, now, nameOf, umrnOf, wardNameOf, onRecord: openRecord }}
+        onAddEndTime={routeRole === "ward" && extendGate.allowed ? addEndTime : undefined}
         recordUnavailable={
           writtenGate.reason ?? (routeRole === "ed" ? "The admitting ward records the next form." : undefined)
         }
@@ -505,8 +514,8 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
           const outcome = movement.closure?.outcome;
           const ward = wardNameOf(movement);
           const closedAt = movement.closure?.at;
-          const face = closedAt !== undefined ? formatInstant(closedAt) : "";
-          const full = closedAt !== undefined ? formatInstantWithDay(closedAt, now) : "";
+          const face = closedAt !== undefined ? clock(closedAt) : "";
+          const full = closedAt !== undefined ? clockWithDay(closedAt, now) : "";
           return (
             <PhoneListRow
               key={movement.id}
@@ -558,7 +567,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
                     : "Closed"}
               </span>
               <span className={cx(styles.sub, styles.mono)}>
-                {movement.closure ? formatInstantWithDay(movement.closure.at, now) : ""}
+                {movement.closure ? clockWithDay(movement.closure.at, now) : ""}
               </span>
             </span>
           </li>
@@ -654,7 +663,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
       onReceivedTextChange={(text) => setReceivedDraft({ id: selected.id, text })}
       markReceivedUnavailable={receivedUnavailable(selected)}
       onExtend={() => setExtendId(selected.id)}
-      extendUnavailable={extendGate.reason}
+      extendUnavailable={extendReason(selected)}
       onSaveDetails={(details) => saveDetails(selected, details)}
       detailsUnavailable={recordGate.reason}
       onRequirements={(code) => setRequirementsCode(code)}
@@ -694,19 +703,25 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
   // left to record it is the form's own next step ("Record Form 3"), else "Record next form".
   const selectedStep = selected ? nextStep(selected, now, dayZero) : undefined;
   const phoneSheetPrimary =
-    phonePrimary ??
-    (selected
+    selected && selectedStep?.action === "end-time"
       ? {
-          // Look check F6: the generic "Next form to record" is a label, not an action, so the
-          // button reads "Record next form"; a specific title ("Record Form 3") stays.
-          label:
-            selectedStep?.action === "next-form" && selectedStep.title !== NEXT_FORM_TO_RECORD
-              ? selectedStep.title
-              : "Record next form",
-          disabledReason: recordGate.reason,
-          onAction: () => openRecord(selected.id),
+          label: "Add the end time",
+          disabledReason: extendReason(selected),
+          onAction: () => addEndTime(selected),
         }
-      : undefined);
+      : (phonePrimary ??
+        (selected
+          ? {
+              // Look check F6: the generic "Next form to record" is a label, not an action, so the
+              // button reads "Record next form"; a specific title ("Record Form 3") stays.
+              label:
+                selectedStep?.action === "next-form" && selectedStep.title !== NEXT_FORM_TO_RECORD
+                  ? selectedStep.title
+                  : "Record next form",
+              disabledReason: recordGate.reason,
+              onAction: () => openRecord(selected.id),
+            }
+          : undefined));
 
   // Audit four #98: the form drawer's head and foot, one kit PanelDrawer at every width. Line two
   // of the foot is quiet: the person's own page (when the move links to a patient record this desk
@@ -941,6 +956,15 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
       : actUrgent === 0
         ? `${passed} ${forms(passed)} passed`
         : `${passed} passed · ${actUrgent} within ${urgentWords}`;
+  // P-251 (Josh, 26 Dec 2026): a form with no end time typed cannot be called not passed, so with
+  // nothing to act on the headline counts those forms, never an all clear.
+  const admittedNoEnd = admitted.filter(legalEndMissing).length;
+  const noEndCounts = [
+    ...(noDeadline.length > 0 ? [`${noDeadline.length} ${forms(noDeadline.length)}`] : []),
+    ...(admittedNoEnd > 0
+      ? [`${admittedNoEnd} admitted${noDeadline.length > 0 ? "" : ` ${forms(admittedNoEnd)}`}`]
+      : []),
+  ];
   const formsTop = (
     <HeroTop
       figures={
@@ -982,6 +1006,17 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
             action={
               firstActNow
                 ? { label: "Open next", testId: "ward-legal-act-open", onClick: () => select(firstActNow) }
+                : undefined
+            }
+          />
+        ) : noEndCounts.length > 0 ? (
+          <HeroAct
+            tone="warning"
+            title={`${noEndCounts.join(" and ")} with no end time recorded`}
+            testId="ward-legal-act"
+            action={
+              noDeadline[0]
+                ? { label: "Open next", testId: "ward-legal-act-open", onClick: () => select(noDeadline[0]!) }
                 : undefined
             }
           />
@@ -1455,19 +1490,25 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
           now={now}
           dayZero={dayZero}
           onClose={() => setExtendId(null)}
-          extendUnavailable={extendGate.reason}
+          extendUnavailable={(() => {
+            const target = movements.find((movement) => movement.id === extendId);
+            return target ? extendReason(target) : extendGate.reason;
+          })()}
           onExtendForm={(movement, dueAt) => {
-            if (!extendGate.allowed) return false;
-            if (!openMovements.some((candidate) => candidate.id === movement.id)) return false;
+            if (extendReason(movement) !== undefined) return false;
+            if (![...openMovements, ...admitted].some((candidate) => candidate.id === movement.id)) return false;
+            const adding = currentLegalDueAt(movement) === undefined;
             const completion = settledWardCommand(
               raise("RECORD_LEGAL_FORM_EXPIRY", { movementId: movement.id, dueAt }),
             );
             const accepted = (outcome: Awaited<typeof completion>) => {
               offerStep(
                 {
-                  success: `Form ${movement.legalForm?.code ?? ""} extended for ${nameOf(movement)}`,
+                  success: adding
+                    ? `End time recorded for ${nameOf(movement)}`
+                    : `Form ${movement.legalForm?.code ?? ""} extended for ${nameOf(movement)}`,
                   undo: (at) => ({ type: "UNDO_LEGAL_FORM_RECORD", role: routeRole, now: at, movementId: movement.id }),
-                  undone: `Undone: Form extension for ${nameOf(movement)}`,
+                  undone: `Undone: ${adding ? "End time" : "Form extension"} for ${nameOf(movement)}`,
                 },
                 { completion: outcome },
               );

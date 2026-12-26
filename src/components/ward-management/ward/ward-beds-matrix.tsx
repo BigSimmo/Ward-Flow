@@ -95,6 +95,9 @@ function cardSignal(bed: BedItem, isPastDate: boolean, isAwayAtEd: boolean): str
 type ShiftGroup = "all" | "due-out" | "off-ward" | "in-transit";
 
 /** The count tiles above the full bed list, each one a filter (WH6). */
+/** Free to offer now, as Ward home's Ready filter counts it: not named for anyone, not being made ready. */
+const isReadyNow = (bed: BedItem) => bed.status === "ready" && bed.preparing !== true && bed.heldFor === undefined;
+
 type BedListFilter = "all" | "needs-look" | "past-date" | "away" | "ready" | "nobody-due";
 
 function isPastTheirDate(bed: BedItem): boolean {
@@ -387,7 +390,7 @@ export function WardBedsMatrix({
   // Apply quick filter pills
   const filteredBeds = useMemo(() => {
     if (activeFilter === "needs-look") return needsLookBeds;
-    if (activeFilter === "ready") return podFilteredBeds.filter((b) => b.status === "ready");
+    if (activeFilter === "ready") return podFilteredBeds.filter(isReadyNow);
     if (activeFilter === "nobody-due") return nobodyDueOutBeds;
     if (activeFilter === "past-date") return podFilteredBeds.filter((b) => isPerson(b) && isPastTheirDate(b));
     if (activeFilter === "away") return podFilteredBeds.filter(isAwayFromWard);
@@ -553,8 +556,8 @@ export function WardBedsMatrix({
     const longest = stays.length > 0 ? Math.max(...stays) : null;
     const pulled = beds.filter((bed) => bed.status === "incoming" || bed.isPulled === true).length;
     const closed = beds.filter((bed) => bed.status === "closed" || bed.isClosed === true).length;
-    const ready = beds.filter((bed) => bed.status === "ready");
-    const preparing = ready.filter((bed) => bed.preparing === true).length;
+    const ready = beds.filter(isReadyNow);
+    const preparing = beds.filter((bed) => bed.status === "ready" && bed.preparing === true).length;
     const atEd = beds.filter((bed) => bed.awayAtEdHours != null).length;
     const tiles: Array<{ id: BedListFilter; label: string; count: number; note: string | null; tone: WfTone | null }> =
       [

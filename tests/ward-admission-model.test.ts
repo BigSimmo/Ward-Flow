@@ -83,6 +83,7 @@ function anAdmission(overrides: Partial<Admission> = {}): Admission {
     stayBlockRecords: [],
     weekendDischargeReviews: [],
     stayEscalations: [],
+    endedLeaves: [],
     // Item 4: a recorded Chief Psychiatrist notified time, carried so the field count stays honest.
     chiefPsychiatristNotice: { notifiedAt: 0, at: 0, by: "ward" },
     leavingDestination: null,
@@ -643,6 +644,8 @@ describe("Admission privacy — structural", () => {
     "weekendDischargeReviews",
     // 22d (4 Dec 2026): delayed discharge escalations. Two times-and-a-role fields and a closed role, no free text.
     "stayEscalations",
+    // P-296 (26 Dec 2026): leaves on this stay that have ended. Times, roles and fixed choices, no free text.
+    "endedLeaves",
     // Item 4 (11 Nov 2026): when the Chief Psychiatrist was notified. Two times and a role, no free text.
     "chiefPsychiatristNotice",
     "leavingDestination",
@@ -707,6 +710,7 @@ describe("Admission privacy — structural", () => {
       stayBlockRecords: [],
       weekendDischargeReviews: [],
       stayEscalations: [],
+      endedLeaves: [],
       chiefPsychiatristNotice: {
         notifiedAt: DAY_ZERO + 2 * MINUTES_PER_DAY,
         at: DAY_ZERO + 2 * MINUTES_PER_DAY,

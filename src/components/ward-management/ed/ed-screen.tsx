@@ -22,6 +22,7 @@ import {
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { referralDraftBlockedReason } from "./ed-blocked-reasons";
 import { readEdArrival } from "@/components/ward-management/ward-ed-arrival-time";
+import { usePrinting } from "@/components/ward-management/use-printing";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { allEmergencyDepartments, edById, siteByCode } from "@/components/ward-management/ward-sites";
 import dynamic from "next/dynamic";
@@ -270,7 +271,9 @@ export function EdScreen({ edId }: EdScreenProps) {
   // A12-04 (Josh, 13 Nov 2026): "Open patient" on this board opens the patient page, as on All EDs.
   // Optional, so the board still renders where no app router is mounted (the screen tests).
   const router = useOptionalEdRouter();
-  const isTabletPortrait = useIsTabletPortrait();
+  // A4 is as wide as an iPad held upright; paper takes the full board table (P-157).
+  const printing = usePrinting();
+  const isTabletPortrait = useIsTabletPortrait() && !printing;
   /** Mockups: the board is list rows with one Next button on every width; edits live in the sheet. */
   /*
    * Device audit 11 Oct 2026, ED page (owner pick A2): phone reads the board as list rows; wider

@@ -1034,6 +1034,25 @@ button.taskLabel[aria-pressed="true"] {
   .rowLink {
     display: none !important;
   }
+
+  /* P-245: every cell in full on paper; the Ends time and its word take a second line, never "…". */
+  .row {
+    break-inside: avoid;
+  }
+
+  .row .leftLine {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+
+  .row :is(.sub, .name, .formTitle, .subWrap) {
+    display: revert;
+    overflow: visible;
+    white-space: normal;
+    text-overflow: clip;
+    -webkit-line-clamp: none;
+    line-clamp: none;
+  }
 }
 
 /* ---------- Phone: its own layout (8 Oct phone plan, owner 9 Oct 2026) ----------

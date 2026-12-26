@@ -115,6 +115,7 @@ export function journeyStages({
     (sum, unit) => {
       const states = bedStates(unit, admissions, bedReleases, leaveBeds, [...movements, ...referrals]);
       // D-115 item 6: an absence without leave is a held bed (D-38), counted apart from approved leave.
+      // `states.onLeave` already leaves it out (D-332 item 10), so nothing is taken off again.
       const absent = leaveBeds.filter((bed) => bed.unitId === unit.id && bed.absentWithoutLeave).length;
       return {
         beds: sum.beds + unit.beds,
@@ -122,7 +123,7 @@ export function journeyStages({
         pulled: sum.pulled + states.pulled,
         ready: sum.ready + states.ready,
         onLeave: sum.onLeave + states.onLeave,
-        absent: sum.absent + Math.min(absent, states.onLeave),
+        absent: sum.absent + Math.min(absent, states.occupied - states.onLeave),
       };
     },
     { beds: 0, occupied: 0, pulled: 0, ready: 0, onLeave: 0, absent: 0 },
@@ -208,7 +209,7 @@ export function journeyStages({
       breakdown: [
         // M121 (L1 ruling, D-125): the one occupancy figure, in use (Occupied + Pulled), or "No beds".
         { label: "In use", value: occupancyText({ beds: beds.beds, inUse: beds.occupied + beds.pulled }) },
-        { label: "On leave", value: beds.onLeave - beds.absent },
+        { label: "On leave", value: beds.onLeave },
         { label: "Absent without leave", value: beds.absent, tone: beds.absent > 0 ? "danger" : undefined },
         { label: "Ready beds", value: beds.ready },
       ],

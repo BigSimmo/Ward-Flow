@@ -7,7 +7,7 @@
 import { BED_RELEASE_BLOCKERS, type BedReleaseBlocker } from "@/components/ward-management/ward-change-reasons";
 import { bedIsOccupied, type Admission } from "@/components/ward-management/ward-admissions";
 import { dayOf, MINUTES_PER_DAY, type Instant } from "@/components/ward-management/ward-clock";
-import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
+import type { BedRelease, LeaveBed, Unit } from "@/components/ward-management/ward-model";
 import { forecastReleaseAt } from "./forecast-release-date";
 import { isExpectedToFree } from "@/components/ward-management/ward-releases-expected-to-free";
 
@@ -163,12 +163,12 @@ export type NotYetCounted = { leaveBeds: number; repatriations: number };
 /**
  * What the forecast deliberately leaves out, shown as information under it (build plan decisions 1
  * and 2, 23 Oct 2026). A bed held for someone on leave is already off the ready count, so a return
- * is not new demand. A repatriation frees a bed here and needs one at the home hospital, so the
+ * is not new demand; somebody absent without leave is not on leave (D-332 item 10). A repatriation frees a bed here and needs one at the home hospital, so the
  * network figure does not move. New ED arrivals are not predicted at all.
  */
 export function notYetCounted(
   units: readonly Unit[],
-  leaveBeds: readonly { unitId: string }[],
+  leaveBeds: readonly Pick<LeaveBed, "unitId" | "absentWithoutLeave">[],
   repatriations: readonly { admissionId: string }[],
   admissions: readonly Admission[],
 ): NotYetCounted {
@@ -179,7 +179,7 @@ export function notYetCounted(
       .map((admission) => admission.id),
   );
   return {
-    leaveBeds: leaveBeds.filter((bed) => open.has(bed.unitId)).length,
+    leaveBeds: leaveBeds.filter((bed) => open.has(bed.unitId) && !bed.absentWithoutLeave).length,
     repatriations: new Set(
       repatriations.filter((record) => inBed.has(record.admissionId)).map((record) => record.admissionId),
     ).size,

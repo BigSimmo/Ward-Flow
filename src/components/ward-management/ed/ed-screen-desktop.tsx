@@ -16,9 +16,11 @@ import {
 } from "@/components/ward-management/ward-clock";
 import { targetHoursText } from "@/components/ward-management/ward-target-hours";
 import { typedClock, typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
 import {
   currentLegalPosition,
   FORM_RECORDED_ENDED,
+  legalEndMissing,
   legalFormNowWords,
 } from "@/components/ward-management/ward-legal-form-progression";
 import {
@@ -434,6 +436,10 @@ export function renderEdBoardTableRow(
                     <StatusGlyph tone={formActNow ? "danger" : "warning"} size={8} />
                   ) : null}{" "}
                   {isClockBreached(legal.dueAt, now) ? "ended" : "ends"} {typedClock(legal.dueAt, now, dayZero)}
+                </span>
+              ) : legalEndMissing(movement) ? (
+                <span aria-hidden="true" data-testid={`ward-ed-form-no-end-${movement.id}`}>
+                  <NoEndTimeRecorded />
                 </span>
               ) : null}
             </FormCell>

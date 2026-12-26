@@ -27,12 +27,7 @@ import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-rol
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { unitInScope } from "@/components/ward-management/ward-role-access";
-import {
-  formatInstant,
-  formatInstantWithDay,
-  formatSheetMoment,
-  type Instant,
-} from "@/components/ward-management/ward-clock";
+import { formatInstant, formatSheetMoment, type Instant } from "@/components/ward-management/ward-clock";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import { unitHref } from "@/components/ward-management/shell/ward-facade";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
@@ -42,6 +37,7 @@ import { wardNames } from "@/components/ward-management/tools/ward-tool-remind-s
 import pageTopStyles from "@/components/ward-management/page-top-title.module.css";
 import { LEAVE_STATUS_LABEL, leaveTrackerRows, type LeaveStatus } from "./leave-tracker";
 import styles from "./leave-screen.module.css";
+import { usePrintClock } from "@/components/ward-management/use-print-clock";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 
 /** Red for act now, as the Tools sheet's Due back already marks it: a person missing or overdue back. */
@@ -54,7 +50,8 @@ const STATUS_TONE: Record<LeaveStatus, WfTone> = {
 
 /** The clock face in mono, the day words ("yesterday") in the text face. */
 function LeaveTime({ instant, now }: { instant: Instant; now: Instant }) {
-  const text = formatInstantWithDay(instant, now);
+  const { clockWithDay } = usePrintClock();
+  const text = clockWithDay(instant, now);
   const space = text.indexOf(" ");
   if (space < 0) return <>{text}</>;
   return (

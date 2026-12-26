@@ -4,7 +4,8 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import type { ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterRowTapGuard } from "./helpers/ward-row-tap-clock";
 
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
@@ -57,6 +58,8 @@ function renderAnswer(unitId: string, start: Adjust = (movements) => movements) 
 const shownId = () => screen.getByTestId(/^ward-incoming-/).dataset.testid!.replace("ward-incoming-", "");
 const noClearance: Adjust = (movements) =>
   movements.map((movement) => ({ ...movement, medicalClearance: undefined, referralId: undefined }));
+
+beforeEach(() => afterRowTapGuard());
 
 describe("ward answer view: recorded facts only (CS-02)", () => {
   it.each(["gry-adult-secure", "fsh-older-adult"])("shows no invented narrative or recommendation on %s", (unitId) => {

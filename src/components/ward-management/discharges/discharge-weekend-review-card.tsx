@@ -2,13 +2,8 @@
 
 import { useState } from "react";
 import { Check } from "lucide-react";
-import {
-  formatInstant,
-  formatInstantWithDay,
-  perthDateLabel,
-  perthDayLabel,
-  type Instant,
-} from "@/components/ward-management/ward-clock";
+import { perthDateLabel, perthDayLabel, type Instant } from "@/components/ward-management/ward-clock";
+import { usePrintClock } from "@/components/ward-management/use-print-clock";
 import type { DischargeRecord, WardRecordActor } from "@/components/ward-management/ward-discharge-records";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -82,6 +77,7 @@ export function DischargeWeekendReview({
   embedded?: boolean;
 }) {
   const [showAll, setShowAll] = useState(false);
+  const { clock, clockWithDay } = usePrintClock();
   const window = upcomingWeekendWindow(now, dayZero);
   const rows = weekendReviewRows(records, releases, window);
   const reviewed = rows.filter((row) => row.reviewed !== null).length;
@@ -144,13 +140,13 @@ export function DischargeWeekendReview({
                 </span>
               </span>
               <span className={styles.when}>
-                {perthDayLabel(expectedAt, dayZero)} {formatInstant(expectedAt)}
+                {perthDayLabel(expectedAt, dayZero)} {clock(expectedAt)}
               </span>
               <span className={styles.action}>
                 {tick ? (
                   <span className={styles.done}>
                     <Check size={14} aria-hidden="true" />
-                    Reviewed <span className={styles.figure}>{formatInstantWithDay(tick.at, now)}</span>
+                    Reviewed <span className={styles.figure}>{clockWithDay(tick.at, now)}</span>
                     <span className="sr-only"> by {WARD_FLOW_ROLE_LABELS[tick.by]}</span>
                   </span>
                 ) : canTick ? (

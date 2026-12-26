@@ -1,5 +1,6 @@
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
+import { lockedBedsFree, openBedsFree } from "@/components/ward-management/ward-bed-designation";
 import type { BedRelease, Movement, ReadyCounts, Unit } from "@/components/ward-management/ward-model";
 import {
   numberedReservationBeds,
@@ -81,6 +82,68 @@ export function readyPartition(
     namedFromReady,
     beingMadeReady,
   };
+}
+
+/**
+ * P-212, D-115: how many of a ward's `ready` beds are locked, and how many open. A bed named for an
+ * incoming patient comes off its own kind first, so a promised locked bed is never "locked and ready".
+ */
+export function readyBedKinds(
+  unit: Unit,
+  admissions: readonly Admission[],
+  holds: readonly ReadyHold[],
+  ready: number,
+): { locked: number; open: number } {
+  const movements = holds.filter((row): row is Movement => "stage" in row);
+  const others = holds.filter((row): row is BaseReservationReferral => !("stage" in row));
+  const held = [...numberedReservationBeds(unit, admissions, movements, others).values()];
+  const heldLocked = held.filter((kind) => kind === "locked").length;
+  return {
+    locked: Math.min(ready, Math.max(0, lockedBedsFree(unit) - heldLocked)),
+    open: Math.min(ready, Math.max(0, openBedsFree(unit) - (held.length - heldLocked))),
+  };
+}
+
+/** The Ready this ward would show if its offered count (`allocatable`) were `offered`. */
+export function readyIfOffered(
+  unit: Unit,
+  admissions: readonly Admission[],
+  bedReleases: readonly BedRelease[],
+  holds: readonly ReadyHold[],
+  offered: number,
+): number {
+  const next = { ...unit, allocatable: { ...unit.allocatable, value: offered } };
+  return readyPartition(next, admissions, bedReleases, holds).ready;
+}
+
+/**
+ * D-496 item 3 (Josh, 26 Dec 2026, "Ready right now"): a ward confirms its Ready figure, but the
+ * record keeps the offered count, which also holds beds being made ready, named or closed by number.
+ * This gives the offered count to save for a typed Ready, adding those beds back. The Ready already
+ * shown gives back the count on record, so confirming it changes nothing. Read through
+ * `readyPartition`, never its own sum: up to the first count that shows `ready`, down to the last.
+ */
+export function offeredForReady(
+  unit: Unit,
+  admissions: readonly Admission[],
+  bedReleases: readonly BedRelease[],
+  holds: readonly ReadyHold[],
+  ready: number,
+): number {
+  const current = unit.allocatable.value;
+  if (ready === readyIfOffered(unit, admissions, bedReleases, holds, current)) return current;
+  // A ward closed to admissions shows 0 whatever it offers, so its count is read as if it were open.
+  const open = { ...unit, isClosed: false };
+  const readyAt = (offered: number) => readyIfOffered(open, admissions, bedReleases, holds, offered);
+  const base = readyAt(current);
+  let offered = current;
+  if (ready > base) {
+    while (offered < unit.beds && readyAt(offered) < ready) offered += 1;
+    // More than the feed says are empty: the ward's word still stands, as it always has.
+    return readyAt(offered) < ready ? Math.min(unit.beds, current + ready - base) : offered;
+  }
+  while (offered > 0 && readyAt(offered) > ready) offered -= 1;
+  return offered;
 }
 
 /** The records the shared Ready reads, as the provider and the engine state both hold them. */

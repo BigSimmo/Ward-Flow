@@ -5,6 +5,7 @@ import {
   currentLegalPosition,
   formProgression,
   formProgressionPhrase,
+  legalEndMissing,
   NEXT_FORM_TO_RECORD,
 } from "./legal-form-progression";
 import { currentLegalDueAt, isLegalDeadlineBreached } from "./legal-forms-derivations";
@@ -19,7 +20,7 @@ import { typedTimePhrase } from "./legal-time-as-typed";
  * the step and the control that does it. It computes no legal time and cites no section: a typed
  * time is repeated as typed, and the caveat beside it says it is not legally checked.
  */
-export type NextStepAction = RecordGap | "next-form" | "extend" | "none";
+export type NextStepAction = RecordGap | "next-form" | "extend" | "end-time" | "none";
 
 export type NextStep = {
   action: NextStepAction;
@@ -62,6 +63,15 @@ export function nextStep(movement: Movement, now: Instant, dayZero?: Date): Next
       action: "written",
       title: "Add the time written",
       detail: `Type the date and time written on ${form}.`,
+    };
+  }
+  // P-251 (Josh, 26 Dec 2026): both times come off the same paper, so the end time follows the time
+  // written. Typed only, never worked out; the steps below stay open in the panel meanwhile.
+  if (legalEndMissing(movement)) {
+    return {
+      action: "end-time",
+      title: "Add the end time",
+      detail: `Type the end time written on ${form}.`,
     };
   }
   if (hasGap(movement, "received")) {

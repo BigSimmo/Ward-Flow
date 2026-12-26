@@ -48,7 +48,7 @@ import { edJourneySummaries } from "../ed/ed-home-derivations";
 import { MINIMUM_EFFECTIVENESS_SAMPLE } from "../ward-derivations-records";
 import { isEdOriginJourney } from "../ward-ed-presence";
 import { readyBedsNow } from "../ward-bed-states";
-import { lockedBedsFree, openBedsFree } from "../ward-bed-designation";
+import { readyBedKinds } from "../ward-shared-ready";
 
 export type ExecutivePrivateInput = WeeklyReportInput &
   Pick<WardFlowState, "morningRollupConfirmations"> & {
@@ -163,7 +163,10 @@ export function executiveWardSummary(ward: PublicWard, input: ExecutivePrivateIn
   const recordedMovements = release.count("movements:recorded", input.movements.length, 0);
   for (const count of [askedAndWaiting, everAccepted, everDeclined]) release.subset(recordedMovements, count);
   release.subset(askedAndWaiting, askedAndWaitingOpen);
-  const leaveIds = new Set(input.leaveBeds.filter((bed) => bed.unitId === ward.id).map((bed) => bed.admissionId));
+  // As `ward.beds.onLeave` counts it: somebody absent without leave stays in Occupied (D-332 item 10).
+  const leaveIds = new Set(
+    input.leaveBeds.filter((bed) => bed.unitId === ward.id && !bed.absentWithoutLeave).map((bed) => bed.admissionId),
+  );
   const occupiedRows = currentRows.filter((row) => row.state === "occupied");
   const onLeave = occupiedRows.filter((row) => leaveIds.has(row.id)).length;
   const inBed = occupiedRows.length - onLeave;
@@ -199,7 +202,9 @@ export function executiveWardSummary(ward: PublicWard, input: ExecutivePrivateIn
     .filter((row) => row.state === "pulled" && row.pulledAt !== null && row.pulledAt <= now)
     .map((row) => now - row.pulledAt!);
   // D-115: a bed named for an accepted referral is not ready.
-  const finderReady = readyBedsNow(unit, input.admissions, input.bedReleases, [...input.movements, ...input.referrals]);
+  const holds = [...input.movements, ...input.referrals];
+  const finderReady = readyBedsNow(unit, input.admissions, input.bedReleases, holds);
+  const readyKinds = readyBedKinds(unit, input.admissions, holds, finderReady);
   return {
     ...ward,
     cohort: unit.cohort,
@@ -210,8 +215,8 @@ export function executiveWardSummary(ward: PublicWard, input: ExecutivePrivateIn
     isClosed: unit.isClosed === true,
     sexDesignation: unit.sexDesignation,
     confirmedAt: unit.allocatable.confirmedAt,
-    lockedReady: Math.min(lockedBedsFree(unit), finderReady),
-    openReady: Math.min(openBedsFree(unit), finderReady),
+    lockedReady: readyKinds.locked,
+    openReady: readyKinds.open,
     openNow: openBedsNow(unit, input.bedReleases),
     capacityReady: finderReady,
     empty: unit.empty.value,
@@ -909,14 +914,14 @@ export function executiveJourney(
     openTotal,
     upstream.map((stage) => stage.figure.count),
   );
-  // D-115 item 6: held beds split into approved leave and absent without leave (D-38). Absences
-  // are people, so they follow the small-number line; the held total is already printed exactly as
-  // a bed figure, so the two parts are released as one partition of it and a small absent count
-  // hides the approved count too, never one alone. With nobody absent, On leave stays the exact
-  // held-bed figure it always was.
+  // D-115 item 6: held beds split into approved leave and absent without leave (D-38). `beds.onLeave`
+  // is the approved leave alone (D-332 item 10), so the held total is the two added. Absences are
+  // people, so they follow the small-number line: the two parts are released as one partition of the
+  // held total and a small absent count hides the approved count too, never one alone. With nobody
+  // absent, On leave stays the exact bed figure it always was.
   const scopedUnitIds = new Set(input.units.map((unit) => unit.id));
   const absentHeld = Math.min(
-    beds.onLeave,
+    beds.occupied - beds.onLeave,
     input.leaveBeds.filter((bed) => bed.absentWithoutLeave && scopedUnitIds.has(bed.unitId)).length,
   );
   let leaveRows: { label: string; figure: { kind: "bed"; value: number } | ReturnType<typeof countFigure> }[] = [
@@ -924,8 +929,8 @@ export function executiveJourney(
     { label: "Absent without leave", figure: { kind: "bed" as const, value: 0 } },
   ];
   if (absentHeld > 0) {
-    const heldTotal = c("held", beds.onLeave);
-    const heldApproved = c("held:approved", beds.onLeave - absentHeld);
+    const heldTotal = c("held", beds.onLeave + absentHeld);
+    const heldApproved = c("held:approved", beds.onLeave);
     const heldAbsent = c("held:absent-without-leave", absentHeld);
     release.partition(heldTotal, [heldApproved, heldAbsent]);
     leaveRows = [breakdown("On leave", heldApproved), breakdown("Absent without leave", heldAbsent)];

@@ -39,7 +39,8 @@ type WardScreenTabSectionsProps = {
   intakeDecisions: (IntakeDecision & { id: `WF-${string}` })[];
   departureDecisions: (DepartureDecision & { badge: "Ready" | "Blocked" })[];
   leaveDecisions: { id: string; title: string }[];
-  capacity: ReturnType<typeof unitCapacity>;
+  /** `available` is the shared Ready (`useWardScreenFigures`); beds being made ready sit beside it. */
+  capacity: ReturnType<typeof unitCapacity> & { beingMadeReady: number };
   readyByShiftEnd: number;
   now: number;
   setActiveTab: Dispatch<SetStateAction<"attn" | "board" | "coming" | "out" | "beds" | "referrals" | "return">>;
@@ -160,7 +161,7 @@ export function WardScreenTabSections({
           }
           plannedDischarges={rollupConfirmation?.expectedDischarges ?? releasesCountedToday.length}
           onConfirmRollup={handleConfirmMorningRollup}
-          staffingFact={`Last bed count: ${unit.allocatable.value} free to offer at ${formatInstantWithDay(
+          staffingFact={`${capacity.available} ready now · last bed count ${formatInstantWithDay(
             unit.allocatable.confirmedAt,
             now,
           )}${isBedCountStale(unit.allocatable.confirmedAt, now) ? " · count is stale" : ""}`}
@@ -169,7 +170,8 @@ export function WardScreenTabSections({
           leaves={leaveDecisions}
           projection={{
             freeNow: capacity.available,
-            freeBy: capacity.available + readyByShiftEnd,
+            // A bed being made ready is not Ready now, but it is on its way.
+            freeBy: capacity.available + capacity.beingMadeReady + readyByShiftEnd,
             byLabel: formatInstantWithDay(shiftEndInstant(now), now),
           }}
         />

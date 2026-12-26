@@ -17,7 +17,11 @@ import type { Movement } from "./ward-model";
 import { BED_PULL_UNDO_TOAST_MS } from "./ward-operational-defaults";
 import type { WardCommandDispatch } from "./ward-shared-client";
 import { useWardCommandCompletion, wardCommandFailure } from "./ward/use-ward-command-completion";
-import { acceptedPullDesk, type AcceptedAwaitingPull } from "./referrals/accepted-awaiting-pull";
+import {
+  acceptedPullDesk,
+  acceptedReferralsAwaitingPull,
+  type AcceptedAwaitingPull,
+} from "./referrals/accepted-awaiting-pull";
 import { useRouteRole } from "./ward-role-gate";
 import { useEffectiveWardAccess } from "./shell/ward-access-store";
 import { usePatientOf } from "./ward-patient-name";
@@ -93,7 +97,12 @@ export type PullBedStep = {
   /** The accepted referral whose sheet is open. */
   pulling: AcceptedAwaitingPull | undefined;
   /** Opens the step for an accepted referral. */
-  setPulling: (entry: AcceptedAwaitingPull | undefined) => void;
+  setPulling: (entry: AcceptedAwaitingPull | undefined, bedNumber?: number) => void;
+  /**
+   * P-611: opens the step by id for the ward that accepted, so the ward page never holds the full
+   * referral record (FD-23). False while that ward has no accepted referral of this id to pull.
+   */
+  openFor: (referralId: string, unitId: string, bedNumber?: number) => boolean;
   /** The sheet to render once on the page. */
   sheet: ReactNode;
   /** Beds pulled in the last few minutes, kept on their row with "Undo pull · until HH:MM". */
@@ -111,6 +120,7 @@ export type PullBedStep = {
  */
 export function usePullBedStep(): PullBedStep {
   const [pulling, setPullingState] = useState<AcceptedAwaitingPull | undefined>();
+  const [bedNumber, setBedNumber] = useState<number | undefined>();
   const [kept, setKept] = useState<readonly PulledBed[]>([]);
   const focusAfter = useRef<string | null>(null);
   // Review FR-1: each pull's own toast, so the row's Undo can close it (its Undo would act twice).
@@ -237,12 +247,25 @@ export function usePullBedStep(): PullBedStep {
     [toast, undo],
   );
 
-  const setPulling = useCallback((entry: AcceptedAwaitingPull | undefined) => {
+  const setPulling = useCallback((entry: AcceptedAwaitingPull | undefined, chosenBed?: number) => {
     // Q1: a referral no journey can start from has no sheet; its row links to the ward's bed board.
     if (entry && !entry.startsJourney) return;
     if (entry) focusAfter.current = null;
     setPullingState(entry);
+    setBedNumber(chosenBed);
   }, []);
+  const openFor = useCallback(
+    (referralId: string, unitId: string, chosenBed?: number) => {
+      const entry = flow
+        ? acceptedReferralsAwaitingPull(flow.referrals, flow.units, flow.movements).find(
+            (item) => item.referral.id === referralId && item.unitId === unitId,
+          )
+        : undefined;
+      if (entry) setPulling(entry, chosenBed);
+      return entry !== undefined;
+    },
+    [flow, setPulling],
+  );
   const close = useCallback(() => setPullingState(undefined), []);
   const [footSlot, setFootSlot] = useState<HTMLDivElement | null>(null);
   // Read once the sheet goes: after a pull, the next row; after Cancel, the opener (the sheet's own).
@@ -268,6 +291,7 @@ export function usePullBedStep(): PullBedStep {
         onPulled={flow ? onPulled : undefined}
         onCancel={close}
         footSlot={footSlot}
+        bedNumber={bedNumber}
       />
     </Sheet>
   ) : null;
@@ -295,5 +319,5 @@ export function usePullBedStep(): PullBedStep {
         ...restored.filter((row) => !kept.some((held) => held.entry.referral.id === row.entry.referral.id)),
       ].filter((pulled) => pullStillUndoable(flow.movements, pulled, now))
     : [];
-  return { pulling, setPulling, sheet, kept: shown, undo };
+  return { pulling, setPulling, openFor, sheet, kept: shown, undo };
 }
