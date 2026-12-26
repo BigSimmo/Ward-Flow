@@ -105,6 +105,6 @@ describe("R2-42-04: hours between the two readings", () => {
   it("says the real gap, short or long", () => {
     expect(readingGapText({ forecastAt: 0, actualAt: 39 * 60 })).toBe("39 hours between readings");
     expect(readingGapText({ forecastAt: 0, actualAt: 62 })).toBe("1 hour between readings");
-    expect(readingGapText({ forecastAt: 0, actualAt: 20 })).toBe("Under 1 hour between readings");
+    expect(readingGapText({ forecastAt: 0, actualAt: 20 })).toBe("Less than an hour between readings");
   });
 });
