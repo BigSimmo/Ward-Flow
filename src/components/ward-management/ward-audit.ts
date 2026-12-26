@@ -1429,11 +1429,11 @@ function lineFacts(before: WardFlowState, after: WardFlowState, event: WardFlowE
 }
 
 /**
- * The newest audit entries kept in the saved day. The server's audit table is the full record; the
- * day's copy only feeds the on-screen views, and an unbounded copy eventually passes the 8 MB row
+ * The newest audit entries kept in the shared server's saved day (`engine.ts`). The server's audit
+ * table is the full, append-only record, which is what D-162 item 3 asks for; the day's copy only feeds the on-screen views, and an unbounded copy eventually passes the 8 MB row
  * limit so every save fails. Entries an audit review names are always kept, and so are this
  * scenario's newest record-access receipts, because an open record is read against its receipt.
- * The demo and the shared server keep the same bound (D-222).
+ * The demo has no server table, so its saved day is the only record and is not capped (RR-18).
  */
 export const PERSISTED_AUDIT_EVENTS = 1000;
 export function boundAudit<S extends Pick<WardFlowState, "auditEvents" | "auditReviews" | "worldGeneration">>(
@@ -1478,7 +1478,7 @@ export function appendAudit(
   captured.id = `audit-${sequence}`;
   captured.sequence = sequence;
   // captureAuditEvent already returns a deep copy that nothing else holds, so it is stored as is.
-  return boundAudit({ ...after, auditSequence: sequence, auditEvents: [...after.auditEvents, captured] });
+  return { ...after, auditSequence: sequence, auditEvents: [...after.auditEvents, captured] };
 }
 
 export function readAuditEvents(state: WardFlowState, actor: WardRecordActor): RecordRead<readonly AuditEvent[]> {
