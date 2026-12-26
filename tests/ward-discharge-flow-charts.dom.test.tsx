@@ -215,7 +215,20 @@ describe("why the chart's Overdue and the top's dates overdue differ (N-26, REG-
     { id: "open", isClosed: false },
     { id: "shut", isClosed: true },
   ] as unknown as Unit[];
-  const release = (unitId: string, expectedAt: number) => ({ unitId, expectedAt }) as unknown as BedRelease;
+  const release = (unitId: string, expectedAt: number): BedRelease => ({
+    id: "WR-T01",
+    unitId,
+    admissionId: "AD-TEST-01",
+    state: "expected",
+    expectedAt,
+    waitingOn: "Awaiting ward round",
+    blocker: null,
+    blockedBy: null,
+    preparing: false,
+    preparationNote: null,
+    confirmedAt: NOW_ANCHOR,
+    confirmedBy: "NUM Test Unit",
+  });
 
   it("names closed wards left out and dates that passed earlier today, and says nothing when they agree", () => {
     const now = NOW_ANCHOR;
