@@ -131,7 +131,7 @@ export const CLINICAL_TWMERGE_THEME = {
   ],
 } as const;
 
-export const twMergeClinical = extendTailwindMerge({
+export const twMergeClinical = /* #__PURE__ */ extendTailwindMerge({
   // Spread rather than inline so `tests/tailwind-merge-config.test.ts` can compare
   // this exact object against the `@theme` block in globals.css. A token added to
   // one and not the other is the silent failure this whole module exists to stop.

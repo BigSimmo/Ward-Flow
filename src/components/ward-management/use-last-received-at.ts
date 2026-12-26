@@ -2,7 +2,7 @@
 
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { Instant } from "@/components/ward-management/ward-clock";
-import { lastDowntimeSyncAt } from "@/components/ward-management/reports/downtime-pack";
+import { lastDowntimeSyncAt } from "@/components/ward-management/reports/downtime-pack-store";
 
 /**
  * N-36: the board time this page's information was last received, for an "Updated" or "as at" line.

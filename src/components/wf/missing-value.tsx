@@ -1,4 +1,4 @@
-import { cn } from "@/components/ui-primitives";
+import { cx } from "./cx";
 import { createBoundedDiagnosticRecorder } from "./design-system-diagnostics";
 
 /**
@@ -80,7 +80,7 @@ export function MissingValue({ reason, density = "inline", className }: MissingV
       // --text-muted, never --decoration-soft: this is text carrying meaning, and
       // the decoration tier is asserted below the contrast threshold (Gate 1).
       // Cell density is grey (--wf-ink-3) and wraps: no nowrap, no ellipsis (R-STYLE-2).
-      className={cn(
+      className={cx(
         density === "cell"
           ? "text-xs text-[color:var(--wf-ink-3)] whitespace-normal break-words"
           : density === "tight"

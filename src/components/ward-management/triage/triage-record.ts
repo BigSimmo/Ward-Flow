@@ -12,6 +12,9 @@ import {
   VENUE_CODES,
   type VENUES,
 } from "./triage-psolis-lists";
+import { LEGAL } from "./triage-legal-and-latest";
+
+export { LEGAL, triagesFor } from "./triage-legal-and-latest";
 
 /**
  * TRIAGE SIGNED (Josh's approved triage and risk mock-up, built 7 Nov 2026).
@@ -56,19 +59,6 @@ export const TIER_SHORT = Object.fromEntries(TIERS.map(([tier, short]) => [tier,
 export const OUTCOMES = ["Accepted", "Referred on", "Advice only", "No further action"] as const;
 type TriageOutcome = (typeof OUTCOMES)[number];
 
-/**
- * Legal status in full words, as chosen on the form; nothing is computed or checked. A form number
- * or date is typed, so it is never on the record.
- */
-export const LEGAL = [
-  ["vol", "Voluntary"],
-  // D-187 item 18 (TW-107): the approved status words (D-170 item 4, D-187 item 2), not tied to a form number.
-  ["ref", "Referred for psychiatric examination"],
-  ["det", "Detained"],
-  ["cto", "Community treatment order"],
-  ["ito", "Inpatient treatment order"],
-  ["nyr", "Not yet recorded"],
-] as const;
 export type TriageLegalCode = (typeof LEGAL)[number][0];
 export const TRIAGE_LEGAL_CODES: readonly TriageLegalCode[] = LEGAL.map(([code]) => code);
 
@@ -154,12 +144,3 @@ export type TriageSignedRecord = {
   venue?: TriageVenueCode | null;
   referralType?: TriageReferralTypeCode | null;
 };
-
-/** A person's signed triages, newest first. */
-export function triagesFor(
-  records: readonly TriageSignedRecord[] | undefined,
-  patientId: string | undefined,
-): TriageSignedRecord[] {
-  if (!patientId) return [];
-  return (records ?? []).filter((record) => record.patientId === patientId).sort((a, b) => b.at - a.at);
-}

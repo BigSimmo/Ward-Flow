@@ -18,7 +18,8 @@ import { ED_PRESENTATION_CHOICES, type EdPresentation } from "./ed-presentation"
 import type { Movement } from "@/components/ward-management/ward-model";
 import type { RecordFormSheet as RecordFormSheetType } from "@/components/ward-management/legal-forms/legal-forms-sheets";
 import type { EdStepEvent } from "./ed-screen-model";
-import { EdEndFormDialog, endableFormCode, type EndLegalForm } from "./ed-end-form";
+import { endableFormCode, type EndLegalForm } from "./ed-end-form";
+import { EdEndFormDialog } from "./ed-row-dialogs-lazy";
 import handover from "./ed-handover.module.css";
 
 /** Q120: shown under a recorded form until the time written on it is typed on the Forms page. */
@@ -212,12 +213,12 @@ export function FormCell({
         </span>
       ) : null}
       {children}
-      {onEndForm ? (
+      {onEndForm && ending ? (
         <EdEndFormDialog
           movement={movement}
           who={patientName}
           umrn={umrn}
-          open={ending}
+          open
           onClose={() => setEnding(false)}
           onSave={onEndForm}
         />

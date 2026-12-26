@@ -305,14 +305,6 @@ export function referralCatchmentWords(catchment: ReferralIntakeDetails["catchme
   return `${catchment.teamName} · confirmed${catchment.service ? ` · ${catchment.service}` : ""}`;
 }
 
-/** MR-25: the one wording for the triage and RAMP answer, on every screen and in the letter. */
-export function triageAndRampWords(
-  intake: Pick<ReferralIntakeDetails, "triageAndRampCompleted" | "triageAndRampNotAnswered">,
-): "Completed" | "Not completed" | "Not recorded" {
-  if (intake.triageAndRampCompleted) return "Completed";
-  return intake.triageAndRampNotAnswered ? "Not recorded" : "Not completed";
-}
-
 /** Finding 44: the referrer's phone, then their email only when one was given. */
 export function referrerContactWords(referrer: Pick<ReferralContact, "phone" | "email">): string {
   return referrer.email.trim() ? `${referrer.phone} · ${referrer.email}` : referrer.phone;
@@ -471,3 +463,5 @@ export function referralIntakeError(intake: ReferralIntakeDetails): string | nul
   }
   return referralContactLimitError(intake.referrer);
 }
+
+export { triageAndRampWords } from "./triage-and-ramp-words";

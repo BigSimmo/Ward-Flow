@@ -15,7 +15,7 @@ import { edShortName } from "@/components/ward-management/ward-sites";
 import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { movementReferralLink, transportNeedState } from "@/components/ward-management/ward-derivations";
 import { canSetArrivalPlan } from "@/components/ward-management/referrals/arrival-plan-read";
-import { TransportExceptionDialog } from "@/components/ward-management/transport-exception-dialog";
+import { TransportExceptionDialog } from "./ed-row-dialogs-lazy";
 import { handoverReadyGaps, type FitToTravelClearance } from "@/components/ward-management/ward-transport-checks";
 import type { EdBoardRowModel } from "./ed-screen-board-row";
 import type { EdScreenContext } from "./ed-screen-context";
@@ -138,9 +138,10 @@ export function EdHandoverCheck({
     () => undefined,
   );
   const gaps = handoverReadyGaps(row.movement, row.medicalClearance);
+  if (openFor !== row.movement.id || gaps.length === 0) return null;
   return (
     <TransportExceptionDialog
-      open={openFor === row.movement.id && gaps.length > 0}
+      open
       who={row.patientInfo.formalName}
       action="Mark ready to move"
       gaps={gaps}

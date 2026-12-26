@@ -6,7 +6,10 @@
 import { dayOf, minuteOfDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { WardAccess } from "@/components/ward-management/ward-role-access";
-import { needsExpectedDatePrompt, NO_EXPECTED_DATE_PROMPT_HOURS } from "@/components/ward-management/ward-stranded";
+import {
+  needsExpectedDatePrompt,
+  NO_EXPECTED_DATE_PROMPT_HOURS,
+} from "@/components/ward-management/ward-expected-date-prompt";
 
 /** The wards a ward desk runs, for its own reminder rows. Undefined on every other desk. */
 export function ownWardIdsOf(access: WardAccess): readonly string[] | undefined {

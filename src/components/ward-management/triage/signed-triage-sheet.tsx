@@ -6,7 +6,7 @@
  * here. Opened from the patient page and from New referral; nothing on it can be changed.
  */
 import { DrawerFacts, PanelDrawer } from "@/components/wf";
-import { triageLegalWords } from "@/components/ward-management/ward-recorded-facts";
+import { triageLegalWords } from "@/components/ward-management/ward-triage-facts";
 
 import { PSOLIS_ACTIONS, PSOLIS_PROBLEMS, REFERRAL_TYPES, VENUES } from "./triage-psolis-lists";
 import { REVIEW, TIER_LONG, type TriageSignedRecord } from "./triage-record";

@@ -4,9 +4,7 @@
 // urgency, legal status, typed expiry and receipt correction, plus the transport popup. Split out
 // of `ed-screen.tsx` unchanged (fix list 2.5 and 9.6, 15 Oct 2026).
 import { canDecideAfterExamination } from "@/components/ward-management/ward-after-examination";
-import { EdAfterExaminationDialog } from "./ed-after-examination-dialog";
-import { EdExaminationDialog } from "./ed-examination-dialog";
-import { LateEntryBoxes } from "@/components/ward-management/ward-entered-late-field";
+import { EdAfterExaminationDialog, EdExaminationDialog, LateEntryBoxes } from "./ed-row-dialogs-lazy";
 import { CheckTheDate } from "@/components/ward-management/ward-check-the-date";
 import type { ReactNode } from "react";
 import { useWardFormSave } from "../use-ward-form-save";

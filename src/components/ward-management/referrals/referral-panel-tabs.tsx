@@ -40,7 +40,7 @@ import { LiveDot } from "./referral-panel-parts";
 import redesign from "./referral-page.module.css";
 import s from "./referral-tabs.module.css";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
-import { triageAndRampWords } from "./referral-submission";
+import { triageAndRampWords } from "./triage-and-ramp-words";
 import { wardChoiceReasonLines } from "@/components/ward-management/ward-choice-checks";
 
 function Block({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {

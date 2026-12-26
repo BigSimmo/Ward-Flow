@@ -19,8 +19,8 @@ import {
   recordedFactSource,
   recordedRiskWords,
   referralLegalFact,
-  triageFacts,
 } from "@/components/ward-management/ward-recorded-facts";
+import { triageFacts } from "@/components/ward-management/ward-triage-facts";
 import { rulingsDemoOverlay } from "@/components/ward-management/ward-rulings-demo";
 
 // Clinical sitting 26 Dec 2026, Q1 to Q3: say exactly what is known, with its source and date.

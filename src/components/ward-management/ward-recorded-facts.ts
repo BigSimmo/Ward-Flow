@@ -22,8 +22,6 @@ import {
 import { typedTimeLine } from "@/components/ward-management/ward-legal-time-as-typed";
 import { classifyLegalStatus, noFormWords } from "@/components/ward-management/ward-legal-status";
 import type { Movement } from "@/components/ward-management/ward-model";
-import { LEGAL, triagesFor, type TriageSignedRecord } from "@/components/ward-management/triage/triage-record";
-import { FACTOR_NAME } from "@/components/ward-management/triage/triage-risk-data";
 
 export const FACT_NOT_RECORDED = "Not recorded";
 /** Nothing is open and no community order is on file. The app cannot tell that none exists. */
@@ -60,42 +58,6 @@ export function recordedFactSource(fact: Pick<RecordedFact, "source" | "at" | "d
 /** Risk in words. `flags` undefined means there is no referral to read. */
 export function recordedRiskWords(flags: readonly string[] | undefined, noKnownRisks?: boolean): string {
   return flags === undefined ? FACT_NOT_RECORDED : riskFlagsWords(flags, noKnownRisks);
-}
-
-/** The risks a signed triage marked present, by name; past ones are said to be past. */
-export function triageRiskWords(record: Pick<TriageSignedRecord, "riskFlags">): string {
-  const names = (part: string) =>
-    record.riskFlags.filter((key) => key.includes(part)).map((key) => FACTOR_NAME[key] ?? key);
-  const current = names(".now.");
-  const past = names(".bg.");
-  return (
-    [current.join(", "), past.length ? `Past: ${past.join(", ")}` : ""].filter(Boolean).join(". ") ||
-    "No risk flags marked present"
-  );
-}
-
-const TRIAGE_LEGAL_NAME: Readonly<Record<string, string>> = Object.fromEntries(LEGAL);
-
-/** The legal status chosen on a signed triage. "Not yet recorded" is the form's own answer. */
-export function triageLegalWords(record: Pick<TriageSignedRecord, "legal">): string {
-  return TRIAGE_LEGAL_NAME[record.legal] ?? FACT_NOT_RECORDED;
-}
-
-export function triageFacts(record: TriageSignedRecord): { risk: RecordedFact; legal: RecordedFact } {
-  return {
-    risk: {
-      source: "triage",
-      words: triageRiskWords(record),
-      at: record.at,
-      present: record.riskFlags.length > 0,
-    },
-    legal: {
-      source: "triage",
-      words: triageLegalWords(record),
-      at: record.at,
-      present: record.legal !== "nyr" && TRIAGE_LEGAL_NAME[record.legal] !== undefined,
-    },
-  };
 }
 
 /** What a referral recorded. A status that only names a form ("Form 1A") is said once. */
@@ -148,15 +110,6 @@ export function formEndWords(
   if (position.ended) return FORM_RECORDED_ENDED;
   if (position.dueAt !== undefined) return typedTimeLine(position.dueAt, now, dayZero);
   return legalEndMissing(movement) ? NO_END_TIME_RECORDED : undefined;
-}
-
-/** The last signed triage's risk and legal status, or undefined when none is on record. */
-export function lastTriageFacts(
-  triages: readonly TriageSignedRecord[] | undefined,
-  patientId: string | undefined,
-): ReturnType<typeof triageFacts> | undefined {
-  const latest = triagesFor(triages, patientId)[0];
-  return latest ? triageFacts(latest) : undefined;
 }
 
 /** The clearance items a referral recorded as to follow or not done, for screens outside Referrals. */

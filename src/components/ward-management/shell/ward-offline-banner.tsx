@@ -8,7 +8,7 @@ import {
   lastDowntimePack,
   lastDowntimeSyncAt,
   subscribeDowntimePack,
-} from "@/components/ward-management/reports/downtime-pack";
+} from "@/components/ward-management/reports/downtime-pack-store";
 import { useDowntimePackOwner } from "@/components/ward-management/reports/downtime-pack-context";
 import { lastPrintedByRole } from "@/components/ward-management/ward-downtime-pack-prints";
 import { ownUnits } from "@/components/ward-management/ward-own-units";

@@ -65,7 +65,7 @@ import {
   type AuditEvent,
   type AuditReview,
 } from "./ward-audit";
-import { forgetDowntimePack } from "./reports/downtime-pack";
+import { forgetDowntimePack } from "./reports/downtime-pack-store";
 
 import { anchoredBoardNow, deviceClockMs, sharedBoardNow } from "@/components/ward-management/ward-shared-clock";
 import {

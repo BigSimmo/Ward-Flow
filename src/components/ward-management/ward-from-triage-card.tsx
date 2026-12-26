@@ -9,7 +9,8 @@ import { useState } from "react";
 
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
-import { recordedFactSource, triageFacts } from "@/components/ward-management/ward-recorded-facts";
+import { recordedFactSource } from "@/components/ward-management/ward-recorded-facts";
+import { triageFacts } from "@/components/ward-management/ward-triage-facts";
 
 import styles from "./ward-from-triage-card.module.css";
 import { triagesFor } from "@/components/ward-management/triage/triage-record";

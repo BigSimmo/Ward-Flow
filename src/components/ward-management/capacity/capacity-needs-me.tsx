@@ -13,7 +13,7 @@ import { ChevronRight } from "lucide-react";
 import { Card, CardHead, StatusGlyph } from "@/components/wf";
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import { activeTaskItems, inboxItemsForRole } from "@/components/ward-management/ward-act-now-items";
-import { legalTypedEnd } from "@/components/ward-management/alerts/alerts-model";
+import { legalTypedEnd } from "@/components/ward-management/alerts/alert-kinds";
 import { admissionIdOfInboxId } from "@/components/ward-management/ward-inbox-row-admission";
 import { edArrivalElapsedMinutes, edHomeSummaries } from "@/components/ward-management/ed/ed-home-derivations";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";

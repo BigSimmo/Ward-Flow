@@ -4,10 +4,10 @@
  */
 import {
   clearanceOutstandingWords,
-  lastTriageFacts,
   recordedFactSource,
   type RecordedFact,
 } from "@/components/ward-management/ward-recorded-facts";
+import { lastTriageFacts } from "@/components/ward-management/ward-triage-facts";
 import { withRecordedGuardian } from "@/components/ward-management/referral-risk-flags";
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
 

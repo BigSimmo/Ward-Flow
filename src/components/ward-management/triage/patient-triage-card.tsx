@@ -16,7 +16,7 @@ import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { WARD_TRIAGE_NEW_HREF } from "@/components/ward-management/ward-nav";
-import { triageLegalWords } from "@/components/ward-management/ward-recorded-facts";
+import { triageLegalWords } from "@/components/ward-management/ward-triage-facts";
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 
 import { triageHrefFor } from "@/components/ward-management/triage-href";

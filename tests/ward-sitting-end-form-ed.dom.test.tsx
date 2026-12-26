@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { EdEndFormDialog, endableFormCode, type EndLegalForm } from "@/components/ward-management/ed/ed-end-form";
+import { endableFormCode, type EndLegalForm } from "@/components/ward-management/ed/ed-end-form";
+import { EdEndFormDialog } from "@/components/ward-management/ed/ed-end-form-dialog";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Movement } from "@/components/ward-management/ward-model";
