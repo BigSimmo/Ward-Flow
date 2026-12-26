@@ -599,6 +599,9 @@ export function PatientTransitOperations({
             rows: askedRows.map(({ unit, verdict }) => {
               const accepted = destination?.id === unit.id;
               const acceptGate = gate("ACCEPT_IN_PRINCIPLE", unit.id);
+              // D-328: a full ward the person fits can say yes and wait for a bed, as the engine allows.
+              const waitsForBed = acceptsWaitingForBed(verdict);
+              const canAccept = verdict.eligible || waitsForBed;
               return (
                 <div key={unit.id} role="listitem" className={styles.askedRow} data-testid={`ward-ask-ward-${unit.id}`}>
                   <div className={ph.cand} data-kind={verdict.eligible ? "yes" : "review"}>
@@ -616,11 +619,11 @@ export function PatientTransitOperations({
                     <>
                       <button
                         type="button"
-                        className={styles.secondary}
-                        aria-disabled={!verdict.eligible || !acceptGate.allowed ? "true" : undefined}
+                        className={buttonClass({ variant: "ghost", size: "sm" })}
+                        aria-disabled={!canAccept || !acceptGate.allowed ? "true" : undefined}
                         aria-describedby={acceptGate.buttonProps["aria-describedby"]}
                         onClick={(e) => {
-                          if (!verdict.eligible || !acceptGate.allowed) {
+                          if (!canAccept || !acceptGate.allowed) {
                             ignoreUnavailableActivation(e);
                             return;
                           }
@@ -636,7 +639,10 @@ export function PatientTransitOperations({
                           });
                         }}
                       >
-                        Accept at {unit.name} <ArrowRight size={15} aria-hidden="true" />
+                        {/* FE-26: the desk records the ward's answer, so it never reads as asking the ward. */}
+                        {`${routeRole === "ward" ? `Accept at ${unit.name}` : `Record that ${unit.name} said yes`}${
+                          waitsForBed ? ", wait for a bed" : ""
+                        }`}
                       </button>
                       {acceptGate.note}
                     </>
