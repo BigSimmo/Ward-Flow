@@ -85,8 +85,8 @@ import {
   type WfTone,
 } from "@/components/wf";
 import { MissingValue } from "@/components/wf/missing-value";
-import { bedGlyphTone, type BedItem } from "./ward-bed-tone";
-import { CriteriaLedTag } from "./ward-criteria-led-tag";
+import { bedGlyphTone, DATE_MOVED, eddMovedBadge, type BedItem } from "./ward-bed-tone";
+import { CriteriaLedTag, DateMovedTag } from "./ward-criteria-led-tag";
 import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import { useWalkRound, WardWalkRound, bedStripWord, walkRoundBeds, type WalkRoundMark } from "./ward-walk-round";
 import type { WardBedFilter } from "./ward-telemetry-ribbon";
@@ -476,6 +476,9 @@ export function WardHomeTab({
     const stripWord = bedStripWord(bed, { free, preparing, awayAtEd, leaving });
     // D-64: when a higher note takes the tile (Past date, Due out), the CLD state still shows as a tag.
     const criteriaTag = bed.criteriaLedChip && note !== bed.criteriaLedChip.label ? bed.criteriaLedChip : null;
+    // R2-3-18 (D-703): a date the ward keeps moving shows on the tile, by the same rule as the bed card.
+    const dateMoved =
+      bed.patientAlias && bed.status !== "ready" ? eddMovedBadge(bed.dischargeDateMoves, bed.eddDriftDays) : null;
     const number = String(bed.bedNumber).padStart(2, "0");
     const name = free ? "Ready" : (bed.patientAlias ?? stateWord);
     // The occupant's name is shown on the tile, so a screen reader hears it too.
@@ -486,7 +489,7 @@ export function WardHomeTab({
       bed.criteriaLedChip && note === bed.criteriaLedChip.label ? bed.criteriaLedChip.phrase : note,
       bed.criteriaLedChip && note !== bed.criteriaLedChip.label ? bed.criteriaLedChip.phrase : "",
     ];
-    const accessibleName = [bed.bedLabel, free ? "" : (bed.patientAlias ?? ""), ...spokenState]
+    const accessibleName = [bed.bedLabel, free ? "" : (bed.patientAlias ?? ""), ...spokenState, dateMoved ?? ""]
       .filter(Boolean)
       .join(", ");
     // CB-3 (axe 4.14 label-content-name-mismatch): the tile's name reads its own words first, in order.
@@ -503,15 +506,18 @@ export function WardHomeTab({
     const pulledFor = bed.status === "incoming" && bed.patientAlias !== undefined;
     // Fable fix C: beside a status glyph a ready tag shows "CLD" alone, so the name reads that word in
     // its place and says the full words at the end (axe label-content-name-mismatch keeps the order).
-    const bareTag = criteriaTag !== null && glyph != null && criteriaTag.tone === "success";
+    // Beside the "Date moved" mark the tag is short too, so both fit the tile.
+    const bareTag = criteriaTag !== null && ((glyph != null && criteriaTag.tone === "success") || dateMoved !== null);
     const tileName = [
       bed.bedLabel,
       bareTag ? (criteriaTag?.short.split(" ")[0] ?? "") : (criteriaTag?.label ?? ""),
+      dateMoved ? DATE_MOVED : "",
       pulledFor ? `For ${name}` : name,
       tileStateLine(shownNote, days),
       // A pulled tile's shown line already says "Pulled · …": don't read the state twice.
       ...(pulledFor ? [] : spokenState),
       bareTag ? (criteriaTag?.label ?? "") : "",
+      dateMoved ?? "",
     ]
       .filter(Boolean)
       .join(", ");
@@ -534,6 +540,7 @@ export function WardHomeTab({
       tileNote,
       stripWord,
       criteriaTag,
+      dateMoved,
       glyph,
       number,
       name,
@@ -1657,6 +1664,8 @@ export function WardHomeTab({
                           className={styles.bedTileTag}
                         />
                       ) : null}
+                      {row.dateMoved ? " " : null}
+                      {row.dateMoved ? <DateMovedTag badge={row.dateMoved} className={styles.bedTileTag} /> : null}
                       {row.glyph ? <StatusGlyph tone={row.glyph} size={10} /> : null}
                     </span>{" "}
                     <WardHomeTileText

@@ -328,7 +328,7 @@ function hoursText(minutes: number): string {
 export const VERY_LONG_WAIT_MINUTES = CLINICAL_VALUES.veryLongWait.value;
 
 /**
- * Feature 6 (9 Nov 2026): a stay is listed under "Discharge dates slipping" on the Discharges board
+ * Feature 6 (9 Nov 2026): a stay is listed under "Dates that keep moving" on the Discharges board
  * once its expected discharge date sits more than this many days after the first date the ward set.
  * It flags a stay and colours its bed, so its figure is a synthetic clinical value (not a legal limit).
  */

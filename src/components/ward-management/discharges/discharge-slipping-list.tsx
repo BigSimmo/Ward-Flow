@@ -11,6 +11,20 @@ import styles from "./discharge-slipping-list.module.css";
 
 const FIRST_ROWS = 5;
 
+/** The stays in the list, most slipped first. The hero's own figure counts the same rows. */
+export function slippingRecords(records: readonly DischargeRecord[]) {
+  return slippingDischarges(
+    records.map((record) => ({
+      admissionId: record.admissionId,
+      unitId: record.unitId,
+      departed: record.admissionState === "departed",
+      dischargeDateTrail: record.dischargeDateTrail,
+      expectedDischargeAt: record.expectedDischargeAt,
+    })),
+    EDD_SLIP_FLAG_DAYS,
+  );
+}
+
 /**
  * Feature 6 (9 Nov 2026): stays whose expected discharge date now sits more than
  * `EDD_SLIP_FLAG_DAYS` after the first date the ward set, most slipped first. The ward's plan,
@@ -29,16 +43,7 @@ export function DischargeSlippingList({
   onOpen?: (admissionId: string, opener: HTMLElement) => void;
 }) {
   const [all, setAll] = useState(false);
-  const rows = slippingDischarges(
-    records.map((record) => ({
-      admissionId: record.admissionId,
-      unitId: record.unitId,
-      departed: record.admissionState === "departed",
-      dischargeDateTrail: record.dischargeDateTrail,
-      expectedDischargeAt: record.expectedDischargeAt,
-    })),
-    EDD_SLIP_FLAG_DAYS,
-  );
+  const rows = slippingRecords(records);
   if (rows.length === 0) return null;
   const shown = all ? rows : rows.slice(0, FIRST_ROWS);
   return (
@@ -50,7 +55,7 @@ export function DischargeSlippingList({
     >
       <header className={styles.head}>
         <h2 id="discharge-slipping-heading" className={styles.title}>
-          Discharge dates slipping
+          Dates that keep moving
         </h2>
         <p className={styles.summary}>
           {rows.length} {rows.length === 1 ? "stay" : "stays"} more than {EDD_SLIP_FLAG_DAYS} days later than first set.

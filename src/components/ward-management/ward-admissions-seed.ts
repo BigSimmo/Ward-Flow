@@ -1250,7 +1250,7 @@ const waitlist: Admission[] = [
 const DAY = MINUTES_PER_DAY;
 type SeedTrail = { firstDaysEarlier: number; moves: readonly number[] };
 const SEED_DATE_TRAILS: Readonly<Record<string, SeedTrail>> = {
-  // Moved twice, now six days later than first set: listed under "Discharge dates slipping".
+  // Moved twice, now six days later than first set: listed under "Dates that keep moving".
   "AD-RPHS-06": { firstDaysEarlier: 6, moves: [3, 6] },
   // Moved twice, now five days later.
   "AD-SCGA-06": { firstDaysEarlier: 5, moves: [2, 5] },

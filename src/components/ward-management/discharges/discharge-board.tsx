@@ -114,7 +114,7 @@ import { DischargeWeekendCard } from "./discharge-weekend-card";
 import * as heldUp from "./discharge-held-up-network-board";
 import { DischargeWeekendReview } from "./discharge-weekend-review-card";
 import { weekendReviewLeads } from "./discharge-weekend-review";
-import { DischargeSlippingList } from "./discharge-slipping-list";
+import { DischargeSlippingList, slippingRecords } from "./discharge-slipping-list";
 import { DischargeChecklistTag } from "./discharge-checklist-tag";
 import { followUpWithinWindowCheck } from "./discharge-follow-up-check";
 import { useAskOverdueWards } from "./discharge-message-ward";
@@ -309,6 +309,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
      the last 7 days, newest first, with where each person went and whether their 7 day follow-up is
      booked. Held up and expected people stay on Now alone, so the two tabs never repeat each other. */
   const recordedSince = now - RECORDED_DAYS * MINUTES_PER_DAY;
+  const movingDates = slippingRecords(visibleRecords).length;
   const recorded = visibleRecords
     .filter((record) => recordStage(record) === "departed" && record.leftAt !== null && record.leftAt >= recordedSince)
     .sort((a, b) => (b.leftAt ?? 0) - (a.leftAt ?? 0));
@@ -720,10 +721,21 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                       value: overdueOpen.length,
                       label: overdueOpen.length === 1 ? "date overdue" : "dates overdue",
                       testId: "ward-discharge-figure-overdue",
-                      // #127: the figure shows or folds the Slipping list; it starts folded.
-                      onClick: () => setSlippingOpen((open) => !open),
-                      pressed: slippingOpen,
                     },
+                    // R2-3-18 (D-703): a date that keeps moving is never overdue, so the list it opens
+                    // has a figure of its own name. It starts folded (#127).
+                    ...(movingDates > 0
+                      ? [
+                          {
+                            id: "moving",
+                            value: movingDates,
+                            label: movingDates === 1 ? "date that keeps moving" : "dates that keep moving",
+                            testId: "ward-discharge-figure-moving",
+                            onClick: () => setSlippingOpen((open) => !open),
+                            pressed: slippingOpen,
+                          },
+                        ]
+                      : []),
                   ]}
                 />
               ) : (

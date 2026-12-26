@@ -9,6 +9,7 @@
 import { holdLiveRowPress } from "../ward-live-row-press";
 import { ArrowDownUp } from "lucide-react";
 import { STAY_BANDS } from "@/components/ward-management/ward-admissions";
+import { DATE_MOVED, eddMovedBadge } from "@/components/ward-management/ward/ward-bed-tone";
 import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
@@ -286,6 +287,10 @@ export function WardBoardGridColumn({
           const index = tileIndexMap.get(tile) ?? tiles.indexOf(tile);
           const selected = tile.key === selectedKey;
           const tileOccupant = occupantByKey.get(tile.key);
+          // R2-3-18 (D-703): the bed card's own "Date moved" mark, short on the tile and spoken in full.
+          const dateMoved = tileOccupant
+            ? eddMovedBadge(tileOccupant.dischargeDateMoves, tileOccupant.dischargeDriftDays)
+            : null;
           return (
             <li
               key={tile.key}
@@ -353,6 +358,16 @@ export function WardBoardGridColumn({
                     {tile.pastDate && (
                       <span className={styles.pastMark} data-testid={`ward-board-bed-${index + 1}-past`}>
                         <StatusGlyph tone="warning" size={10} className={styles.statusGlyph} /> <span>Past date</span>
+                      </span>
+                    )}
+                    {dateMoved && (
+                      <span
+                        className={styles.awayMark}
+                        title={dateMoved}
+                        data-testid={`ward-board-bed-${index + 1}-date-moved`}
+                      >
+                        {DATE_MOVED}
+                        <span className="sr-only">{dateMoved.slice(DATE_MOVED.length)}</span>
                       </span>
                     )}
                     {/* Words, never a fill or a colour — the same rule the past-date badge

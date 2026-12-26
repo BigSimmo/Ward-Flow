@@ -37,8 +37,8 @@ describe("A14-12: every row in the slipped-dates list opens a record", () => {
         <DischargeBoard />
       </WardFlowProvider>,
     );
-    // Audit four #127: the dates-overdue figure shows the list; it starts folded.
-    fireEvent.click(within(screen.getByTestId("ward-discharge-figure-overdue")).getByRole("button"));
+    // Audit four #127: the dates-that-keep-moving figure shows the list; it starts folded.
+    fireEvent.click(within(screen.getByTestId("ward-discharge-figure-moving")).getByRole("button"));
     const card = screen.getByTestId("ward-discharge-slipping");
     const showAll = within(card).queryByRole("button", { name: /^Show all/u });
     if (showAll) fireEvent.click(showAll);
