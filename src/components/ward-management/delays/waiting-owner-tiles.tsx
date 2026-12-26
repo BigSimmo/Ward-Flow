@@ -19,7 +19,7 @@ function tileLongest(tile: OwnerTile): string | null {
   const longest = tile.rows.reduce((most, row) => Math.max(most, row.waited), 0);
   // BUGFIX (item 76): the hero's "over 8h in ED" rule, so the chip and the figure agree.
   const over8 = tile.rows.filter(isOver8hInEd).length;
-  return `Longest ${splitDuration(longest)}${over8 > 0 ? ` · ${over8} over ${H8}` : ""}`;
+  return `Longest ${splitDuration(longest)}${over8 > 0 ? ` · ${over8} over ${H8.replace(" ", "\u00a0")}` : ""}`;
 }
 
 export function WaitingOwnerTiles({

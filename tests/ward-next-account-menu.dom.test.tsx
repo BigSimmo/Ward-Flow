@@ -96,7 +96,7 @@ describe("rail account menu (DK1)", () => {
     const menu = openAccountMenu();
     expect(within(menu).getByText("Dr S. Orlenby")).toBeInTheDocument();
     expect(within(menu).getByText(/^Bed coordinator/u)).toBeInTheDocument();
-    expect(itemNames(menu)).toEqual(["Settings", "Try another desk (demo)", "Reset demo"]);
+    expect(itemNames(menu)).toEqual(["Lock now", "Settings", "Try another desk (demo)", "Reset demo"]);
     expect(within(menu).queryByRole("menuitem", { name: /Sign out/u })).toBeNull();
 
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Try another desk (demo)" }));
@@ -148,7 +148,7 @@ describe("rail account menu (DK1)", () => {
 
     let menu = openAccountMenu();
     expect(within(menu).getByText("synthetic-coordinator@example.invalid")).toBeInTheDocument();
-    expect(itemNames(menu)).toEqual(["Settings", "Switch desk", "Reset demo", "Sign out"]);
+    expect(itemNames(menu)).toEqual(["Lock now", "Settings", "Switch desk", "Reset demo", "Sign out"]);
     expect(within(menu).getByRole("separator")).toBeInTheDocument();
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Switch desk" }));
     expect(signedIn.switchRole).toHaveBeenCalledTimes(1);
@@ -161,7 +161,7 @@ describe("rail account menu (DK1)", () => {
   it("signed in with one membership: no Switch desk and no demo desk", () => {
     renderRail(session());
     const menu = openAccountMenu();
-    expect(itemNames(menu)).toEqual(["Settings", "Reset demo", "Sign out"]);
+    expect(itemNames(menu)).toEqual(["Lock now", "Settings", "Reset demo", "Sign out"]);
   });
 
   // Live audit item 22 (11 Nov 2026): on a front-door site the public demo offers Leave the demo,
@@ -176,6 +176,7 @@ describe("rail account menu (DK1)", () => {
       renderRail();
       const menu = openAccountMenu();
       expect(itemNames(menu)).toEqual([
+        "Lock now",
         "Settings",
         "Try another desk (demo)",
         "Reset demo",

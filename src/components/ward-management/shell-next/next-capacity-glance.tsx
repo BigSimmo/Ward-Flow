@@ -9,7 +9,7 @@ import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-
 import { gapUnits } from "@/components/ward-management/ward-own-units";
 import { accessPlaceLabel } from "@/components/ward-management/shell/ward-access-labels";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
-import { dayOf, formatInstantWithDay } from "@/components/ward-management/ward-clock";
+import { workingDayOf, formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
@@ -114,10 +114,10 @@ function GlanceBody({ onClose }: { onClose: () => void }) {
 
   // Planned discharges today, grouped by the hour they are expected: the wards and bed types freeing.
   const timeline = useMemo(() => {
-    const today = dayOf(now);
+    const today = workingDayOf(now);
     const byHour = new Map<number, { n: number; wards: Set<string>; kinds: Set<string> }>();
     for (const release of bedReleases ?? []) {
-      if (release.state === "discharged" || dayOf(release.expectedAt) !== today) continue;
+      if (release.state === "discharged" || workingDayOf(release.expectedAt) !== today) continue;
       const unit = units.find((item) => item.id === release.unitId);
       if (!unit) continue;
       const hour = Math.floor(release.expectedAt / 60) * 60;
@@ -368,8 +368,14 @@ function GlanceBody({ onClose }: { onClose: () => void }) {
               <span className={styles.dot} aria-hidden="true" />
               {chase.name}
             </b>
-            Last confirmed{" "}
-            <span className={styles.mono}>{formatInstantWithDay(chase.allocatable.confirmedAt, now)}</span>
+            {Number.isFinite(chase.allocatable.confirmedAt) ? (
+              <>
+                Last confirmed{" "}
+                <span className={styles.mono}>{formatInstantWithDay(chase.allocatable.confirmedAt, now)}</span>
+              </>
+            ) : (
+              "Never confirmed"
+            )}
             {confirm.waiting.length > 1 ? ` · ${confirm.waiting.length - 1} more` : ""}
           </span>
           <button

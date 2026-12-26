@@ -36,7 +36,7 @@
 .changeForm > .phPresetGroup,
 .changeForm > .phSummary,
 .changeForm > .phOther,
-.changeForm > .tap {
+.changeForm > .saveRow {
   grid-column: 1 / -1;
 }
 
@@ -169,6 +169,35 @@
   font-variant-numeric: tabular-nums;
 }
 
+.changeHintBad {
+  color: var(--wf-danger-ink);
+}
+
+.changeField input[aria-invalid="true"] {
+  border-color: var(--wf-danger);
+}
+
+/* What the form still needs, beside its button; under it, at the right, in the phone sheet. */
+.saveRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wf-s-2) var(--wf-s-3);
+}
+
+.missing {
+  display: flex;
+}
+
+.phSheetFoot > .missing {
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+}
+
+.missing > * {
+  flex: 0 1 auto;
+}
+
 /* Length of leave: the kit Segmented at the form's control height, chosen option filled. */
 .spanSeg.spanSeg {
   display: flex;
@@ -199,12 +228,11 @@
 }
 
 /* Record leave reads as a real button when it waits: solid edge and fill, quiet ink, no dashes. */
-.changeForm > .tap {
-  justify-self: start;
+.saveRow > .tap {
   min-width: 9rem;
 }
 
-.changeForm > .tap:disabled,
+.saveRow > .tap:disabled,
 .phSheetFoot > .tap:disabled {
   border-style: solid;
   border-color: var(--wf-line-2);

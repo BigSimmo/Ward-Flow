@@ -108,7 +108,8 @@ describe("canonical placement actions", () => {
     // D-77: Decline opens the reasons as radio rows, on desktop as on the phone.
     fireEvent.click(screen.getByTestId("ward-referral-match-decline-open"));
     const decline = screen.getByTestId("ward-referral-match-decline");
-    expectPlacement(decline, "sec");
+    // "Decline referral" is the decline form's one filled button; Cancel beside it stays plain.
+    expectPlacement(decline, "pri");
     expect(decline).toHaveAttribute("aria-disabled", "true");
     expect(decline).not.toBeDisabled();
     expect(decline).toHaveAccessibleDescription(/choose the reason/i);

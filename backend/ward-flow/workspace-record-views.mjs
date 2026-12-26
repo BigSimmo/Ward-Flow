@@ -56,10 +56,11 @@ export function recordViewsStore({
    * A bounded audit page; its cursor includes progress through rows outside this desk.
    * @param {string | null} [cursor]
    */
-  async function auditPage(view, cursor = null) {
-    const whole = !view || engine.wholeNetwork(view.access);
+  async function auditPage(view, cursor = null, { accessOnly = false } = {}) {
+    // REG-73: `accessOnly` reads the role changes alone, for Governance's list.
+    const whole = !accessOnly && (!view || engine.wholeNetwork(view.access));
     const scoped = view && view.version >= ROLE_ACCESS_MIGRATION ? ", actor_scope" : "";
-    const statewide = whole || view.access.scope.kind === "statewide";
+    const statewide = whole || !view || view.access.scope.kind === "statewide";
     let payload;
     if (!statewide) {
       payload = (await readWorld(pool, "payload"))?.payload;

@@ -12,7 +12,7 @@ import type { Instant } from "@/components/ward-management/ward-clock";
 import { useWardReadyWords } from "@/components/ward-management/use-shared-ready";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { unitHref } from "@/components/ward-management/shell/ward-facade";
-import { Badge, Button, Count, ShowMoreRow, StatusGlyph, buttonClass } from "@/components/wf";
+import { InfoTip, Badge, Button, Count, ShowMoreRow, StatusGlyph, buttonClass } from "@/components/wf";
 import Link from "next/link";
 import { useId, useState } from "react";
 
@@ -64,7 +64,9 @@ export function AlertPullPhoneRows({
         </span>
         <Badge size="sm">Accepted, bed not pulled</Badge>
         <Count n={toPull.length} />
-        <span className={homeStyles.pullHeadAside}>oldest first</span>
+        <span className={homeStyles.pullHeadAside}>
+          <InfoTip about="this order">Order: oldest first.</InfoTip>
+        </span>
       </h3>
       <ul className={styles.phoneRows} data-testid={testId} id={`${headId}-rows`}>
         {acceptedPullShown(toPull, all).map((entry) => {

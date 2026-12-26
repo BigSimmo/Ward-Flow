@@ -6,7 +6,7 @@
 
 import { useId, useState } from "react";
 
-import { Badge, Count, ShowMoreRow, StatusGlyph, foldHidden, foldLimit } from "@/components/wf";
+import { InfoTip, Badge, Count, ShowMoreRow, StatusGlyph, foldHidden, foldLimit } from "@/components/wf";
 
 import { AcceptedPullRows } from "./coordinator/accepted-pull-rows";
 import { ACCEPTED_PULL_TONE } from "./accepted-pull-tone";
@@ -43,7 +43,9 @@ export function AcceptedPullGroup({ ...props }: Parameters<typeof AcceptedPullRo
             </span>
             <Badge size="sm">Accepted, bed not pulled</Badge>
             <Count n={toPull.length} />
-            <span className={styles.pullHeadAside}>oldest first</span>
+            <span className={styles.pullHeadAside}>
+              <InfoTip about="this order">Order: oldest first.</InfoTip>
+            </span>
           </h3>
         ) : null}
         <div id={rowsId}>

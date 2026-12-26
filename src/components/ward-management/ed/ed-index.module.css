@@ -3,9 +3,16 @@
 .screen {
   min-width: 0;
   --wf-page-canvas: var(--wf-canvas);
+  /* A filtered list can be shorter than the window: the page colour still reaches the foot. */
+  min-height: calc(100dvh - var(--wf-header-height, 3.5rem));
   background: var(--wf-canvas);
   color: var(--wf-ink-1);
   font-family: var(--wf-font);
+}
+
+/* A wait never splits over two lines. */
+.whole {
+  white-space: nowrap;
 }
 
 .main {
@@ -525,18 +532,6 @@
   border: 1px solid var(--wf-line-2);
   border-radius: var(--wf-r-md);
   background: var(--wf-surface-2);
-}
-
-.tier {
-  display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 1px solid var(--wf-line-ctl);
-  border-radius: var(--wf-r-pill);
-  font-family: var(--wf-mono);
-  font-size: var(--wf-fs-12);
-  font-weight: 600;
 }
 
 .pickedName {
@@ -1250,17 +1245,6 @@
   }
 }
 
-/* v10 phone lane sheet: the tier as a small round chip, then quiet label and value lines. */
-.tierChip {
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 7px;
-  border: 1px solid var(--wf-line-2);
-  border-radius: var(--wf-r-pill);
-  font: 600 var(--wf-fs-12) / 1 var(--wf-mono);
-}
-
 .laneFacts {
   display: flex;
   flex-direction: column;
@@ -1473,6 +1457,13 @@
 /* DA-002: between the phone and the desktop the row sits on the navy band, so it takes the band's ink. */
 @media (min-width: 46.5rem) and (max-width: 63.99rem) {
   .serviceSeg.serviceSeg {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+  }
+
+  /* The folder shape behind it marks the chosen service, so it carries no pill of its own. */
+  .serviceSeg.serviceSeg > [aria-checked="true"] {
     border-color: transparent;
     background: none;
     box-shadow: none;

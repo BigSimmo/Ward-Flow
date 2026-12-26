@@ -37,6 +37,7 @@ import { LruCache, registerPart } from "./reply-cache.mjs";
 import { withoutRecordDetail } from "./record-detail.mjs";
 import { forecastHistoryStore } from "./forecast-history.mjs";
 import { accountPreferencesStore } from "./account-preferences.mjs";
+import { staleReply } from "./conflict-desk.mjs";
 import { deskAuditPage } from "./desk-audit.mjs";
 import { ownCommandReceipt } from "./own-command-receipt.mjs";
 import { canonical, createReadValidator } from "./workspace-shared.mjs";
@@ -1758,7 +1759,7 @@ export function createWorkspaceStore(
           ...(outcome === "accepted" ? completion : {}),
           ...(reason ? { error: reason } : outcome === "accepted" && partly ? { error: partly } : {}),
           ...(code ? { code } : {}),
-          ...(outcome === "stale" ? { code: "stale", recordType: recordType ?? "record" } : {}),
+          ...(outcome === "stale" ? await staleReply(client, workspaceId, expectedRevision, recordType) : {}),
           ...(covered?.length ? { covered } : {}),
         };
         // The command's audit row and its receipt go in one statement (one round trip under the

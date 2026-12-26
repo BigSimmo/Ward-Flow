@@ -1,6 +1,6 @@
 /**
  * Q274 (pre-launch review E2, 2 Nov 2026): if the page's code never arrives (patchy Wi-Fi, or a
- * release swapping files mid-load), the "Loading, not live yet" note stayed forever and nothing
+ * release swapping files mid-load), the "Loading" note stayed forever and nothing
  * worked. The error panel and the offline page cannot help, because both need that code.
  *
  * This inline script runs from the first byte. After `WARD_LOADING_SLOW_MS` it marks the document

@@ -5,9 +5,16 @@
 import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import { Fragment, type ReactNode } from "react";
 import { splitDuration } from "@/components/ward-management/ward-clock";
-import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { Maximize2, Minimize } from "lucide-react";
-import { FolderTabs, PhoneFilterFold, PhoneListRow, Segmented, StatusGlyph, folderTabClasses } from "@/components/wf";
+import {
+  FolderTabs,
+  PhoneFilterFold,
+  PhoneListRow,
+  Segmented,
+  StatusGlyph,
+  folderTabClasses,
+  Units,
+} from "@/components/wf";
 import type { EdBoardRowModel } from "./ed-screen-board-row";
 import { EdBoardChips } from "./ed-board-chips";
 import { edMyListCount } from "./ed-lists-desktop";
@@ -17,6 +24,7 @@ import { edWaitTone } from "./ed-screen-model";
 import { EdFormLine } from "./ed-form-line";
 import { noFormWords } from "@/components/ward-management/ward-legal-status";
 import { legalFormNowWords } from "@/components/ward-management/ward-legal-form-progression";
+import { EdTier } from "./ed-handover-cells";
 import styles from "./ed.module.css";
 import foldRow from "./ed-phone-fold.module.css";
 
@@ -143,6 +151,8 @@ export function renderEdBoardPhoneRow(
   const metaWords = [
     // No em-dash and no truncated destination; the form lives in the sheet. Change 2 (D-77):
     // the second line says where the referral stands, the same words as the board.
+    // R2-23-5: "Pull expired" takes the next-step slot, so the booking still owed is said here.
+    pullExpired && movement.transportNeed?.needed !== false ? "No transport is booked" : undefined,
     edRowReferralStatus(row, ctx).phone,
     ...(isPhone
       ? []
@@ -167,16 +177,7 @@ export function renderEdBoardPhoneRow(
         // now too, as on Forms and Delays (D-210 ruling 3).
         // Live ED review (20 Dec 2026): a pull past its limit with no transport booked is act now too.
         actNow={phoneOverTarget || formExpiryTone === "danger" || pullExpired}
-        leading={
-          <span
-            className={styles.phoneTier}
-            data-urgency={movement.urgency}
-            data-testid={`ward-ed-tier-${movement.id}`}
-          >
-            <span aria-hidden="true">T{movement.urgency}</span>
-            <span className="sr-only">{urgencyTierLabel(movement.urgency)}</span>
-          </span>
-        }
+        leading={<EdTier urgency={movement.urgency} testId={`ward-ed-tier-${movement.id}`} />}
         // Audit CS3-09: the UMRN under the name, so two look-alike names on
         // a phone are told apart by a second identifier before a row is opened.
         name={
@@ -194,7 +195,9 @@ export function renderEdBoardPhoneRow(
         value={
           <>
             {phoneWaitTone ? <StatusGlyph tone={phoneWaitTone} size={8} /> : null}{" "}
-            {minutesInDepartment === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(minutesInDepartment)}
+            <Units>
+              {minutesInDepartment === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(minutesInDepartment)}
+            </Units>
             {phoneOverTarget ? <span className="sr-only"> · at or over the access target</span> : null}
           </>
         }

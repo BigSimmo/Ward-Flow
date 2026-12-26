@@ -569,7 +569,7 @@ button.strip:disabled {
 }
 .mx button:disabled {
   align-items: center;
-  border-style: dashed;
+  border-color: var(--wf-line-2);
   background: transparent;
 }
 .mxTop {
@@ -1342,6 +1342,9 @@ button.strip:disabled {
     min-height: 44px;
     padding-block: 8px;
   }
+  .groupRow > td:has(> .ginStack) {
+    height: auto;
+  }
   .ginStack.ginStack > :last-child {
     flex: 1 1 100%;
     margin-left: 43px;
@@ -1537,5 +1540,9 @@ button.strip:disabled {
   .askCell,
   .colAsk {
     display: none !important;
+  }
+  .nxRow {
+    display: grid !important;
+    min-height: 0;
   }
 }

@@ -5,6 +5,7 @@ import { ReturnEarlyAlerts } from "@/components/ward-management/out-of-area/retu
 import { DiversionReturnReview } from "./diversion-return-review-lazy";
 import { HomeTeamHeadsUp } from "./home-team-heads-up-lazy";
 import { WardNotFoundBody } from "@/components/ward-management/shell/ward-not-found";
+import { useCanOpenHref, useDeskHomeHref } from "@/components/ward-management/shell/ward-access";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { currentCareContactCompleted } from "../ward-care-journey";
@@ -73,6 +74,7 @@ import {
   categoriseTeamAdmission,
   declineTargetIsOpen,
   type ActiveTabType,
+  ALL_TEAMS_HREF,
   type DrawerType,
   type ModalType,
   type CaseloadFilter,
@@ -95,6 +97,8 @@ import {
   SECTION_FIRST_LIST,
   type CommunityTeamSection,
 } from "./community-screen-hero";
+import { CommunityTeamEmptyCard, CommunityTeamEmptyHero, communityTeamIsEmpty } from "./community-team-empty";
+import { contactForTeam } from "./community-team-contact-mapping";
 import { CommunityScreenWaitingTab } from "./community-screen-waiting-tab";
 import { CommunityScreenInBedTab } from "./community-screen-in-bed-tab";
 import { CommunityScreenBackTab } from "./community-screen-back-tab";
@@ -401,7 +405,7 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
         now: at,
         referralId,
       }),
-      undone: "Undone: Decision · The referral is back in the queue",
+      undone: "Decision undone · The referral is back in the queue",
     }),
     [umrnLookup],
   );
@@ -423,6 +427,7 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
   // A community team desk opens its own team only (ROLE_SCREENS community: "own"), so the hero and
   // the phone offer no way across to the other teams. Read once here for every section.
   const ownTeamOnly = useEffectiveWardAccess().role === "community";
+  const canOpenHref = useCanOpenHref();
   const [switchQuery, setSwitchQuery] = useState("");
   const switchTriggerRef = useRef<HTMLButtonElement>(null);
 
@@ -1052,6 +1057,7 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
     setSwitchQuery,
     switchTriggerRef,
     ownTeamOnly,
+    canOpenHref,
     acceptanceError,
     setAcceptanceError,
     showCareEditor,
@@ -1182,6 +1188,8 @@ export type CommunityScreenView = NonNullable<ReturnType<typeof useCommunityScre
 
 export function CommunityScreen(props: CommunityScreenProps) {
   const view = useCommunityScreenView(props);
+  const canOpenHref = useCanOpenHref();
+  const ownHome = useDeskHomeHref();
   if (view === null) {
     return (
       <div className={styles.screen} data-ward-design="third-edition" data-testid="ward-community-screen">
@@ -1189,7 +1197,11 @@ export function CommunityScreen(props: CommunityScreenProps) {
           <WardNotFoundBody
             title="Community team not found"
             testId="ward-community-unresolved"
-            list={{ href: "/bedchart/hub/catchments", label: "All community teams" }}
+            list={
+              canOpenHref(ALL_TEAMS_HREF)
+                ? { href: ALL_TEAMS_HREF, label: "All community teams" }
+                : { href: ownHome, label: "My home page" }
+            }
           >
             No community team matches this link.
           </WardNotFoundBody>
@@ -1197,6 +1209,7 @@ export function CommunityScreen(props: CommunityScreenProps) {
       </div>
     );
   }
+  const emptyTeam = communityTeamIsEmpty(view);
   const { isPhone, activeDrawer, acceptanceMessage, acceptanceError, acceptanceRefusal, teamSection, activeTab } = view;
   // One section shows at a time; the others stay mounted (as the lists always have) but undrawn.
   const sectionPanel = (section: CommunityTeamSection) => ({
@@ -1211,11 +1224,11 @@ export function CommunityScreen(props: CommunityScreenProps) {
       <main id="main-content" className={styles.main}>
         {isPhone ? null : (
           <>
-            <CommunityScreenDesktopHero view={view} />
+            {emptyTeam ? <CommunityTeamEmptyHero view={view} /> : <CommunityScreenDesktopHero view={view} />}
 
-            <CommunityScreenTabRow view={view} />
+            <CommunityScreenTabRow view={view} counted={!emptyTeam} />
 
-            {communitySinceElement(view)}
+            {emptyTeam ? null : communitySinceElement(view)}
           </>
         )}
         {isPhone ? <CommunityScreenPhone view={view} /> : null}
@@ -1271,20 +1284,22 @@ export function CommunityScreen(props: CommunityScreenProps) {
 
             {/* ── Team home: what needs the team, and how to reach it ── */}
             <div {...sectionPanel("home")}>
-              <div className={`${styles.tabPanelActive} ${v6.side}`} id="tab-team" data-wf-rail="1201">
-                <CommunityWorthAttention items={communityPhoneAttentionItems(view)} />
-                {communityHowToReachPanel(view)}
-              </div>
+              {emptyTeam ? <CommunityTeamEmptyCard view={view} /> : null}
+              {emptyTeam && contactForTeam(view.team.name) === null ? null : (
+                <div className={`${styles.tabPanelActive} ${v6.side}`} id="tab-team" data-wf-rail="1201">
+                  {/* REG-48: a ward's answer is seen here, not only inside the closed section below. */}
+                  {communityNoticesSection(view)}
+                  {emptyTeam ? null : <CommunityWorthAttention items={communityPhoneAttentionItems(view)} />}
+                  {communityHowToReachPanel(view)}
+                </div>
+              )}
             </div>
 
             {/* ── Clinicians: the sample roster, rooms and cars ── */}
             <div {...sectionPanel("clinicians")}>{communityOnDutyPanel(view)}</div>
 
             {/* ── About this data: notices, limits, facts, links and provenance, closed (option A) ── */}
-            <CommunityAboutThisData>
-              {communityNoticesSection(view)}
-              {communityCoveragePanel(view)}
-            </CommunityAboutThisData>
+            <CommunityAboutThisData>{communityCoveragePanel(view)}</CommunityAboutThisData>
             {/* #41 (audit two, 27 Nov 2026): no Other teams list under the page; the Switch team drawer
                 and Find's Teams tab are the ways across. */}
           </div>

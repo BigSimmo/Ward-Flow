@@ -158,11 +158,11 @@
   height: 20px;
   padding: 0 8px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--wf-info) 14%, transparent);
   font-size: var(--wf-fs-12);
-  font-weight: 600;
   white-space: nowrap;
-  color: var(--wf-info-ink);
+  border: 1px solid var(--wf-line-3);
+  color: var(--wf-ink-2);
+  font-weight: 500;
 }
 
 .none {

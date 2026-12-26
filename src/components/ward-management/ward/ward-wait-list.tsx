@@ -3,7 +3,7 @@
 import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import Link from "next/link";
 import { useMemo } from "react";
-import { Button, StatusGlyph, WindowWord, cx } from "@/components/wf";
+import { Button, StatusGlyph, WindowWord, cx, Units } from "@/components/wf";
 import { formatInstantWithDay, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
 import { legalFormNowWords } from "@/components/ward-management/ward-legal-form-progression";
@@ -210,7 +210,9 @@ export function WardWaitList({
                   </th>
                   <td>{legalAsRecorded(movement)}</td>
                   <td className={styles.end}>
-                    <b className={styles.mono}>{splitDuration(Math.max(0, now - since))}</b>
+                    <b className={styles.mono}>
+                      <Units>{splitDuration(Math.max(0, now - since))}</Units>
+                    </b>
                     <span className={styles.sub}>since {formatInstantWithDay(since, now)}</span>
                   </td>
                 </tr>

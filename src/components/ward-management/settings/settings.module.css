@@ -240,7 +240,6 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--wf-s-3);
-  align-items: start;
 }
 
 /* Demo tools (ST1, 3 Nov 2026): its cards and the feature switches, one column of blocks. */

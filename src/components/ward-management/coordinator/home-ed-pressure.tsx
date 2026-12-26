@@ -5,7 +5,7 @@ import { ChevronRight } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
 import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
 
-import { Card, StatusGlyph, durMinutes, useIsPhone, type WfTone } from "@/components/wf";
+import { Card, StatusGlyph, durMinutes, useIsPhone, type WfTone, Units } from "@/components/wf";
 import { edOpenSummaries, isUnderAForm } from "@/components/ward-management/ed/ed-home-derivations";
 import { clockState, type Instant, splitDuration } from "@/components/ward-management/ward-clock";
 import { useDueSoonThresholds, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -211,7 +211,7 @@ export function HomeEdPressure({
         )
           .filter(Boolean)
           .join(", ");
-        const spoken = [visibleSummary, `${edShortName(row.ed)} (${serviceAcronym || rawService || "Department"})`];
+        const spoken = [visibleSummary, `${row.ed.name} (${rawService || "Department"})`];
         if (row.waiting === 0) spoken.push("no patients waiting");
         else spoken.push(`longest ${splitDuration(row.longestWaitMinutes)}`);
         if (deadline.spoken) spoken.push(deadline.spoken);
@@ -254,7 +254,9 @@ export function HomeEdPressure({
                     {longestTone ? <StatusGlyph tone={longestTone} size={9} /> : null}
                     {/* The longest wait with its glyph (v10: no word "Longest"); the button's
                           spoken name still says "longest". */}
-                    <span className={c.edMono}>{durMinutes(row.longestWaitMinutes)}</span>
+                    <span className={c.edMono}>
+                      <Units>{durMinutes(row.longestWaitMinutes)}</Units>
+                    </span>
                   </>
                 ) : (
                   <span className={c.edWord}>No wait</span>

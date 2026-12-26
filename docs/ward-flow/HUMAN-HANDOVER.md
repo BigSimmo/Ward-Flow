@@ -44,7 +44,7 @@ See [Common incidents](OPERATIONS-RUNBOOK.md#common-incidents-first-steps): app 
 
 ## Add a ward today
 
-There is no admin screen. A ward is code: edit `STANDARD_WARD_SITES` in `src/components/ward-management/ward-sites.ts`, then update the fixture tests that assert counts (`ward-bed-designation-fixture`, `ward-sites-reference-alignment`), run the tests and release as above. Real bed counts need an agreed definition (commissioned, staffed, free) first.
+There is no admin screen. A ward is code: edit `STANDARD_WARD_SITES` in `src/components/ward-management/ward-sites.ts`, then run every check (`npm test` and `npm run test:backend`), not a short list: which ones fail depends on the ward. Read each failure. Update a count that is only out of date; treat anything else as a real fault. Then release as above. Real bed counts need an agreed definition (commissioned, staffed, free) first.
 
 ## Quarterly guide-freshness check
 

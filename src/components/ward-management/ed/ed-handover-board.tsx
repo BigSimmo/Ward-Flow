@@ -6,10 +6,11 @@
 // search and order; the filter chips and tier key under it; quiet capital column heads; rows grouped
 // by time in the department; and an Enlarge button that gives the table the whole screen.
 import { ChevronDown, ChevronUp, Minimize2 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
-import { Button, SearchField, StatusGlyph, FullScreenFrame, FullScreenMarkSlot } from "@/components/wf";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Button, SearchField, StatusGlyph, FullScreenFrame, FullScreenMarkSlot, Units } from "@/components/wf";
 import { hasOpenSheet } from "@/components/wf/sheet-focus";
 import { EdBoardChips } from "./ed-board-chips";
+import { EdTier } from "./ed-handover-cells";
 import type { EdScreenContext } from "./ed-screen-context";
 import styles from "./ed.module.css";
 import { recordedEdDeparture } from "@/components/ward-management/ward-ed-presence";
@@ -17,13 +18,13 @@ import { formatInstantWithDay, formatSheetMoment, splitDuration } from "@/compon
 import { ED_SEVERE_PRESSURE_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { movementUmrn } from "@/components/ward-management/ward-patient-resolver";
 import { edStageLabel } from "./ed-referral-status";
-import { ListExportButton } from "../ward-list-export-button";
+import { ListShareMenu } from "../ward-list-share-menu";
 import { renderEdBoardRow } from "./ed-screen-board-row";
 import { TierKeyTip } from "../tier-key";
 import { patientAgeText } from "@/components/ward-management/ward-patients";
-import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import handover from "./ed-handover.module.css";
 import { EdCrewsWaitingLine } from "@/components/ward-management/ed-crews-waiting-line";
+import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { usePrinting } from "@/components/ward-management/use-printing";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 import { ED_ARRIVAL_NOT_RECORDED, minutesInEdUntil } from "@/components/ward-management/ward-shared-figures";
@@ -81,10 +82,20 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
     patientSort,
     setPatientSort,
     boardMatchCount,
+    isBoardRowDim,
     accessTarget,
     now,
   } = ctx;
   const printing = usePrinting();
+  const searching = patientQuery.trim() !== "";
+  // REG-237: a search moves to its first match, which can sit below the fold of a long board.
+  const rowsRef = useRef<HTMLTableSectionElement>(null);
+  useEffect(() => {
+    if (!searching) return;
+    rowsRef.current
+      ?.querySelector('tr[data-testid^="ward-ed-patient-"]:not([data-dim])')
+      ?.scrollIntoView({ block: "nearest", behavior: wardScrollBehavior() });
+  }, [patientQuery, searching]);
   const [folded, setFolded] = useState<Record<string, boolean>>({});
   // The enlarged table covers the page; Escape gives the page back.
   useEffect(() => {
@@ -140,8 +151,13 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
     });
 
   const isOpen = (id: string) => printing || !folded[id];
-  const bandHead = ({ id, title, note, tone }: Omit<Band, "test">, count: number, longest?: number) => {
-    const open = isOpen(id);
+  const bandHead = (
+    { id, title, note, tone }: Omit<Band, "test">,
+    count: number,
+    longest?: number,
+    holdsMatch = false,
+  ) => {
+    const open = holdsMatch || isOpen(id);
     return (
       <tr key={`band-${id}`} className={handover.bandRow} data-open={open || undefined}>
         <td colSpan={COLUMNS.length}>
@@ -158,7 +174,10 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
             {note ? <span className={handover.bandNote}>{note}</span> : null}
             {longest === undefined ? null : (
               <span className={handover.bandLongest}>
-                Longest <b>{splitDuration(longest)}</b>
+                Longest{" "}
+                <b>
+                  <Units>{splitDuration(longest)}</Units>
+                </b>
               </span>
             )}
           </button>
@@ -174,8 +193,10 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
       if (list.length === 0) continue;
       // The first recorded wait in the band's order, as before; an unknown arrival is skipped.
       const bandLongest = list.map(minutesOf).find((minutes) => minutes !== undefined);
-      body.push(bandHead(band, list.length, bandLongest));
-      if (isOpen(band.id)) body.push(...list.map(renderRow));
+      // REG-237: a search opens a folded band that holds a match, so the match can be reached.
+      const holdsMatch = searching && list.some((movement) => !isBoardRowDim(movement));
+      body.push(bandHead(band, list.length, bandLongest, holdsMatch));
+      if (holdsMatch || isOpen(band.id)) body.push(...list.map(renderRow));
     }
   } else {
     body.push(...visiblePatients.map(renderRow));
@@ -191,10 +212,7 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
           <tr key={id} className={styles.a2Row} data-testid={`ward-ed-accepted-${id}`}>
             <td className={styles.a2Patient}>
               <span className={handover.nameLine}>
-                <span className={styles.phoneTier} data-urgency={urgency}>
-                  <span aria-hidden="true">T{urgency}</span>
-                  <span className="sr-only">{urgencyTierLabel(urgency)}</span>
-                </span>
+                <EdTier urgency={urgency} />
                 <b className={handover.acceptedName}>{person.formalName}</b>
               </span>
               <span className={styles.a2Sub}>
@@ -257,7 +275,7 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
             value={patientQuery}
             onValueChange={setPatientQuery}
           />
-          <ListExportButton load={exportList} disabled={patients.length === 0} testId="ed-handover-export" />
+          <ListShareMenu load={exportList} disabled={patients.length === 0} testId="ed-handover-share" />
           {/* Enlarge sits on the tab row; enlarged, the tab row is covered, so the way back sits here. */}
           {fullscreenBoard ? (
             <Button
@@ -278,6 +296,13 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
       <div className={handover.handoverFilters}>
         <EdBoardChips ctx={ctx} />
         {filtered ? <span className={handover.filterNote}>Filters highlight; everyone stays on the table</span> : null}
+        <span className={styles.boardResult} role="status">
+          {filtered ? (
+            <>
+              <b>{boardMatchCount}</b> of {patients.length} match<span className="sr-only"> · Synthetic data</span>
+            </>
+          ) : null}
+        </span>
         <FullScreenMarkSlot />
       </div>
       {body.length === 0 ? (
@@ -337,7 +362,7 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
                   })}
                 </tr>
               </thead>
-              <tbody>{body}</tbody>
+              <tbody ref={rowsRef}>{body}</tbody>
             </table>
           </div>
           {sheet}

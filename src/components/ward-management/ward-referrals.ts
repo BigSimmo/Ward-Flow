@@ -259,6 +259,17 @@ export function isAwaitingAnswer(addressing: Pick<ReferralAddressing, "state" | 
 }
 
 /**
+ * R2-3-20: every ward asked has declined, whatever sent the referral. A withdrawn ask is not an
+ * answer and is left out; a ward still to answer, or one that accepted, makes this false.
+ */
+export function everyAskedWardDeclined(referral: Pick<Referral, "destinations">): boolean {
+  const asked = referral.destinations.filter(
+    (arm) => arm.destination.kind === "psychiatric_ward" && arm.withdrawnAt === undefined,
+  );
+  return asked.length > 0 && asked.every((arm) => arm.state === "declined");
+}
+
+/**
  * When this referral was decided: the LATEST decision across its destinations.
  *
  * Latest rather than earliest, because the board sorts "most recently decided first" and a

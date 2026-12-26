@@ -58,6 +58,9 @@
   flex: 0 1 15rem;
   min-width: 10rem;
 }
+.handoverFilters > :first-child {
+  flex: 1 1 auto;
+}
 .handoverFilters > * {
   border-bottom: 0;
   padding-bottom: 6px;
@@ -100,6 +103,10 @@
 .handoverTable td {
   height: 60px;
 }
+/* REG-237: a search scrolls to its first match, which stops clear of the pinned column heads. */
+.handoverTable tbody tr {
+  scroll-margin-block: calc(var(--wf-header-height, 3.75rem) + 48px) 24px;
+}
 .handoverTable td:has(> [class*="a2Referral"]) {
   white-space: normal;
 }
@@ -116,6 +123,11 @@
   display: block;
   white-space: normal;
 }
+.handoverTable[data-columns="handover"] .tierCell {
+  padding-inline: 12px 6px;
+  overflow: visible;
+}
+
 /* Everything in a row starts at the same height: the first line of words, and the small buttons' words. */
 .handoverTable td {
   padding-block: 12px;
@@ -677,6 +689,11 @@
   gap: 8px;
   min-width: 0;
 }
+.tier {
+  display: inline-flex;
+  flex: none;
+}
+
 /* The access-target card in the Lists style. It names nobody (M120), so no person or action column. */
 .colRiskNeeds {
   width: 24%;

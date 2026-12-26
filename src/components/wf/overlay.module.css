@@ -154,21 +154,20 @@
   color: var(--wf-ink-3);
 }
 
-/* Shared design parts item 4 (Josh, 13 Nov 2026; replaces note 14's bottom centre): one toast place
-   for the whole app, bottom right of the work area, 24px in, so a toast never sits centred over the
-   row it names. Toasts stack above a showing note (ward-flow-layout.module.css) and above a page's
-   pinned foot bar (data-wf-foot-bar), so neither Save nor the note is covered. The card is the solid
-   overlay surface, not glass, so the page never shows through it (below). Phone keeps the pill above
-   the dock (further below). Every toast has its close button. */
+/* One toast place for the whole app (26 Dec 2026, REG-168; was bottom right, and bottom left under a
+   sheet): bottom left, just above the rail's account button, so a toast already showing never moves
+   when a panel opens and never covers the panel's foot. It still rises for a page's pinned foot bar
+   (data-wf-foot-bar) and a showing note. The card is the solid overlay surface, not glass, so the page
+   never shows through it (below). Phone keeps its own place (further below). */
 @media (min-width: 46.5rem) {
   .toastRegion {
     --wf-toast-rest: calc(var(--wf-foot-bar-lift, 0px) + var(--wf-toast-note-lift, 0px));
     top: auto;
-    right: var(--wf-s-6);
-    bottom: calc(var(--wf-s-6) + var(--wf-toast-rest));
-    left: auto;
+    right: auto;
+    bottom: max(4rem, calc(var(--wf-s-6) + var(--wf-toast-rest)));
+    left: var(--wf-s-3);
     padding: 0 0 env(safe-area-inset-bottom, 0px);
-    align-items: flex-end;
+    align-items: flex-start;
   }
 
   .toast {
@@ -177,21 +176,8 @@
     backdrop-filter: none;
   }
 
-  /* R-STYLE-5 / R-FIGS-20: while a modal sheet or dialog is open (not a left sheet), toasts stack
-     bottom left, clear of its header, its close button and its footer actions, which sit right
-     (live audit, 8 Nov 2026). The rail under them is inert while the modal is open. Ward bar drawers
-     run wider than 32rem (Tools is about 50rem at 1440), so a place "left of a 32rem drawer" landed
-     on the drawer itself and was dropped (14 Nov 2026, browser journeys 2). */
   :global(html:has(:is([role="dialog"], [role="alertdialog"])[aria-modal="true"]:not([data-sheet-placement="left"])))
     .toastRegion {
-    top: auto;
-    right: auto;
-    bottom: var(--wf-s-6);
-    left: var(--wf-s-6);
-    align-items: flex-start;
-    /* Bottom left already clears the note and the foot bar under a sheet. */
-    --wf-toast-rest: 0px;
-    padding: 0 0 env(safe-area-inset-bottom, 0px);
     /* On a tablet a right drawer leaves little room beside it, so the toast narrows to stay clear
        of the drawer's footer actions. */
     --wf-toast-max: max(240px, min(560px, calc(100vw - 33rem)));
@@ -379,8 +365,8 @@
     );
   }
 
-  /* A sheet or dialog is open: sit higher so its footer buttons stay clear. With a foot, 8px above
-     it (audit two B19; toast-provider.tsx measures --wf-toast-sheet-lift), clear of the body facts. */
+  /* A sheet or dialog is open: 12px above the panel, or 8px above its foot when the panel fills the
+     screen (toast-provider.tsx measures --wf-toast-sheet-lift). */
   :global(html:has([role="dialog"][aria-modal="true"])) .toastRegion {
     top: auto;
     bottom: var(--wf-toast-sheet-lift, calc(var(--wf-toast-rest) + 44px));

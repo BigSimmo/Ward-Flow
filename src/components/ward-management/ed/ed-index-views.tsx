@@ -6,7 +6,18 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Eye } from "lucide-react";
 
-import { BarList, Button, Card, PhoneSheet, RowTrend, SrOnly, StatusGlyph, buttonClass, cx } from "@/components/wf";
+import {
+  BarList,
+  Button,
+  Card,
+  PhoneSheet,
+  RowTrend,
+  SrOnly,
+  StatusGlyph,
+  buttonClass,
+  cx,
+  Units,
+} from "@/components/wf";
 import type { HealthService } from "@/components/ward-management/ward-model";
 import { ED_SEVERE_PRESSURE_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { formatInstantWithDay, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
@@ -142,7 +153,9 @@ function Longest({ row }: { row: EdRow }) {
   return (
     <span className={styles.longest}>
       {clock !== "in" ? <StatusGlyph tone={CLOCK_TONE[clock]} size={9} /> : null}
-      <b className={styles.num}>{splitDuration(row.summary.longestWaitMinutes)}</b>
+      <b className={styles.num}>
+        <Units>{splitDuration(row.summary.longestWaitMinutes)}</Units>
+      </b>
     </span>
   );
 }
@@ -530,7 +543,6 @@ export function WaitingSnapshot({
           testId: `ed-index-ed-bar-${row.summary.ed.id}`,
         }))}
         mean={mean}
-        track
         labelWidth="112px"
         onPick={(id) => onPreview(id)}
       />

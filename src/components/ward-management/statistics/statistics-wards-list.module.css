@@ -28,3 +28,34 @@
 .chips > * {
   flex: none;
 }
+
+/* Phone ward row: a slim bar for how full the ward is, the same length on every row. */
+.fullBar {
+  display: block;
+  height: 6px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: var(--wf-r-pill);
+  background: var(--wf-track);
+}
+
+.fullBar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--wf-data-1);
+}
+
+.fullBar > span[data-hot] {
+  background: var(--wf-warning);
+}
+
+.beds {
+  display: inline-block;
+  min-width: 56px;
+}
+
+/* The row's meta line clamps at two lines; here it is a plain block, so a long line never hides the bar. */
+li span:has(> .fullBar) {
+  display: block;
+}

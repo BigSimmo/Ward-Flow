@@ -4,6 +4,7 @@
 // data only; the real PostgreSQL case runs only against an isolated loopback server.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { Pool } from "pg";
 import { migrate } from "./migrate.mjs";
@@ -141,7 +142,18 @@ test("a desk cannot claim a late notice was raised automatically", async () => {
   assert.throws(() => engine.applyCommand(world, { ...command, automatic: true }, START), /invalid-command/);
 });
 
-test("the five-minute sweep raises late notices with push off, and re-checks push only where it is on", async () => {
+// D-221 item 7: what each run does is tested below; this holds that the started server runs it every five
+// minutes. The timer sits in the start-up block, which needs a database, so it is read from the source.
+test("the started server runs the sweep every five minutes", async () => {
+  const source = await readFile(new URL("./server.mjs", import.meta.url), "utf8");
+  const timers = [...source.matchAll(/setInterval\(\(\) => \{\s*void sweep\(sharedStore\);\s*\}, ([\d_]+)\)/gu)];
+  assert.deepEqual(
+    timers.map(([, every]) => Number(every?.replaceAll("_", ""))),
+    [5 * 60_000],
+  );
+});
+
+test("one sweep raises late notices with push off, and re-checks push only where it is on", async () => {
   const calls = [];
   const store = (pushEnabled, failLate = false) => ({
     pushEnabled,

@@ -8,10 +8,11 @@ import { ChevronDown, Plus } from "lucide-react";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { useId, useState, type ComponentProps, type ReactNode } from "react";
-import { Button, Menu, Popover, StatusGlyph, type MenuItem, type WfTone } from "@/components/wf";
+import { Button, Menu, Popover, StatusGlyph, TierTile, type MenuItem, type WfTone } from "@/components/wf";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { RECORDABLE_LEGAL_FORMS } from "@/components/ward-management/ward-legal-forms";
 import { formTitleForCode } from "@/lib/form-register";
+import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { edClearanceTime } from "./ed-clearance-time";
 import { ED_PRESENTATION_CHOICES, type EdPresentation } from "./ed-presentation";
 import type { Movement } from "@/components/ward-management/ward-model";
@@ -29,8 +30,6 @@ const RecordFormSheet = dynamic(
 );
 
 const WRITTEN_TIME_NOT_ENTERED = "Written time not entered";
-/** The same note as it shows under the chip; the chip's own name carries the full words. */
-const TIME_NOT_ENTERED_SHORT = "Time not entered";
 
 export function PresentationCell({
   movementId,
@@ -197,7 +196,7 @@ export function FormCell({
       {/* Owner polish (3 Nov 2026): one short line tucked under the chip, never a second block. */}
       {timeMissing ? (
         <span className={handover.formNote} aria-hidden="true" data-testid={`ward-ed-form-time-missing-${movementId}`}>
-          {TIME_NOT_ENTERED_SHORT}
+          {WRITTEN_TIME_NOT_ENTERED}
         </span>
       ) : null}
       {children}
@@ -354,6 +353,17 @@ export function ChecksCell({
         {lines.map((line) => `${line.words}.`).join(" ")}
       </span>
       {children}
+    </span>
+  );
+}
+
+/** The ED boards' tier: the kit badge, spoken with the tier's own words (D-498). */
+export function EdTier({ urgency, testId }: { urgency: 1 | 2 | 3; testId?: string }) {
+  const label = urgencyTierLabel(urgency);
+  return (
+    <span title={label} data-urgency={urgency} data-testid={testId} className={handover.tier}>
+      <TierTile tier={urgency} aria-hidden="true" />
+      <span className="sr-only">{label}</span>
     </span>
   );
 }

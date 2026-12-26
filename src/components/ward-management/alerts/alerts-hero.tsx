@@ -23,7 +23,8 @@ import {
   type HeroChipItem,
   type MenuItem,
 } from "@/components/wf";
-import { formatInstant, type Instant } from "@/components/ward-management/ward-clock";
+import { formatInstant, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { useLastReceivedAt } from "@/components/ward-management/use-last-received-at";
 import type { usePageLive } from "@/components/ward-management/ward-page-live";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 
@@ -205,7 +206,7 @@ export function AlertsHero({
   broadcastAcks: { acknowledged: number; of: number } | undefined;
   nextQueue: QueueEntry[];
   /** Today's raised and acted-on counts, as the timeline draws them. */
-  today: { raised: number; acted: number };
+  today: { raised: number; raisedEarlier: number; acted: number };
   /** The Checking conditions; a tap opens the Checking sheet. Absent for a quiet ward. */
   checks?: readonly { n: number }[];
   onChecking: () => void;
@@ -216,6 +217,7 @@ export function AlertsHero({
 }) {
   const deskRole = useEffectiveWardAccess().role;
   const canBroadcast = deskBroadcasts(deskRole, broadcastDisabledReason);
+  const updatedAt = useLastReceivedAt(now);
   const next = nextQueue[0];
   const nextFrom = next ? shownAgeFrom(next.item, next.raised) : undefined;
   const flagged = checks?.filter((check) => check.n > 0).length ?? 0;
@@ -263,7 +265,8 @@ export function AlertsHero({
         </>
       }
       // 16 Nov walk: how fresh the list is, in the hero's quiet meta line.
-      titleMeta={`Updated ${formatInstant(now)}`}
+      // N-36: when the list was last received, never just the clock, so it agrees with the offline notice.
+      titleMeta={`Updated ${formatInstantWithDay(updatedAt, now)}`}
       aside={
         <LiveChip
           state={live.paused ? "paused" : "live"}
@@ -351,6 +354,7 @@ export function AlertsHero({
                 // desktop each figure is number first, then its label.
                 label: isPhone ? "Raised" : null,
                 value: isPhone ? today.raised : figure(today.raised, "raised today"),
+                sub: today.raisedEarlier > 0 ? `${today.raisedEarlier} earlier` : undefined,
                 onClick: isPhone ? onToday : undefined,
                 ariaLabel: isPhone ? `Raised ${today.raised}, open the Today timeline` : undefined,
               },
@@ -377,13 +381,13 @@ export function AlertsHero({
                         <>
                           {flagged}{" "}
                           <span className={styles.bandWords}>
-                            flagged · <b>{checks.length - flagged}</b> clear
+                            of <b>{checks.length}</b> kinds flagged
                           </span>
                         </>
                       ),
                       onClick: onChecking,
                       ariaLabel: isPhone
-                        ? `Checking ${flagged} flagged · ${checks.length - flagged} clear`
+                        ? `Checking: ${flagged} of ${checks.length} kinds of check have something`
                         : `${flagged} flagged of ${checks.length} checks, open Checking`,
                       testId: "ward-alerts-checking",
                     },

@@ -225,7 +225,7 @@ test.describe("@mockup Ward screen", () => {
     // DA-32 (overall review, 20 Oct 2026): an unknown ward shows the app's own "Page not found"
     // instead of the ward screen with a message inside it.
     await page.goto(`/bedchart/ward/${bogusUnitId}`, { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("heading", { name: "We could not find that page" })).toBeVisible({ timeout: 15_000 });
 
     // Not-found pages quote no ids (shell-12, 13 Oct 2026), and never a substituted unit.
     await expect(page.locator("body")).not.toContainText(bogusUnitId);
@@ -790,7 +790,7 @@ test.describe("@mockup Emergency department screen", () => {
     // DA-32 (overall review, 20 Oct 2026): an unknown department shows the app's own "Page not
     // found" instead of the ED screen with a message inside it.
     await page.goto(`/bedchart/ed/${bogusEdId}`, { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("heading", { name: "We could not find that page" })).toBeVisible({ timeout: 15_000 });
 
     // Not-found pages quote no ids (shell-12, 13 Oct 2026), and never a substituted department.
     await expect(page.locator("body")).not.toContainText(bogusEdId);
@@ -1411,7 +1411,7 @@ test.describe("@mockup Role switcher — the loop", () => {
     await expect(shortlist.getByTestId("ward-shortlist-unresolved-referred-badge")).toHaveCount(0);
     // Placement is the patient drawer over the page on every screen size (H7, Josh 3 Nov 2026);
     // close it, as a coordinator would, before changing view. The patient stays in focus.
-    await page.getByRole("button", { name: "Close placement and clear selection" }).click();
+    await page.getByRole("button", { name: "Close placement" }).click();
     await expect(page.getByRole("complementary", { name: "Placement", exact: true })).toHaveCount(0);
 
     // --- Step 3: Ward, reached via the picker (three live referrals — R52). ---
@@ -1447,7 +1447,7 @@ test.describe("@mockup Role switcher — the loop", () => {
       );
       // Placement is the patient drawer over the page on every screen size (H7, Josh 3 Nov 2026);
       // close it, as a coordinator would, before changing view. The patient stays in focus.
-      await page.getByRole("button", { name: "Close placement and clear selection" }).click();
+      await page.getByRole("button", { name: "Close placement" }).click();
       await expect(page.getByRole("complementary", { name: "Placement", exact: true })).toHaveCount(0);
     });
 
@@ -1561,7 +1561,7 @@ test.describe("@mockup Role switcher — the loop", () => {
     await switchTo("Bed coordinator", async () => {
       await expect(page.getByTestId("ward-coordinator")).toBeVisible({ timeout: 15_000 });
       await page.waitForLoadState("networkidle");
-      await page.getByRole("button", { name: "Close placement and clear selection" }).click();
+      await page.getByRole("button", { name: "Close placement" }).click();
       await expect(page.getByRole("complementary", { name: "Placement", exact: true })).toHaveCount(0);
     });
     await switchTo("Dabakarn");
@@ -1632,7 +1632,7 @@ test.describe("@mockup Role switcher — the loop", () => {
         .then(() => true)
         .catch(() => false);
       if (reopened) {
-        await page.getByRole("button", { name: "Close placement and clear selection" }).click();
+        await page.getByRole("button", { name: "Close placement" }).click();
         await expect(shortlist).toHaveCount(0);
       }
       await pickQueueRow(homeFlowCard(page), "WF-315");
@@ -1642,7 +1642,7 @@ test.describe("@mockup Role switcher — the loop", () => {
       await shortlist.getByLabel(/Reason for overriding/).selectOption("Clinical urgency outweighs the mismatch");
       await shortlist.getByRole("button", { name: "Record override" }).click();
       await expect(shortlist.getByTestId("ward-shortlist-referred-badge")).toHaveCount(1);
-      await page.getByRole("button", { name: "Close placement and clear selection" }).click();
+      await page.getByRole("button", { name: "Close placement" }).click();
       await expect(page.getByRole("complementary", { name: "Placement", exact: true })).toHaveCount(0);
     }
 

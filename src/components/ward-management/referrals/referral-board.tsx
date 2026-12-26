@@ -38,7 +38,7 @@ import type { WardCommandDispatch } from "@/components/ward-management/ward-shar
 import { createReadmissionIndex, referralReadmissionFlag } from "@/components/ward-management/ward-readmission";
 import { ReadmissionFlag, useReadmissionFlagVisible } from "@/components/ward-management/ward-readmission-flag";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
-import { queueWaitStartedAt, urgencyTierLabel } from "@/components/ward-management/ward-priority";
+import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { acceptedAddressing, referralClocks } from "@/components/ward-management/ward-referrals";
 import {
@@ -103,7 +103,8 @@ import { movementOfferNoReplyWaits } from "./referral-no-reply";
 import desk from "./referral-desk.module.css";
 import panel from "./referral-panel.module.css";
 import { PatientTab, TimelineTab } from "./referral-panel-tabs";
-import { communityQueueTitle, communityTeamAct, communityTeamChip, useCommunityDesk } from "./referral-community-desk";
+import { communityQueueTitle, communityTeamAct, communityTeamChip } from "./referral-community-desk";
+import { ReferralTeamUpdates, useCommunityDesk } from "./referral-community-desk";
 import { decisionStats, deskHeroWords } from "./referral-board-hero";
 import {
   ReferralBedsBand,
@@ -145,11 +146,6 @@ const loadDecidedSection = () => import("./referral-board-sections").then((modul
 const DecidedSection = dynamic(withLoadRetry(loadDecidedSection, "Referral History did not load"));
 preloadWhenIdle(loadDecidedSection);
 
-// Q72 (D-685): only a community desk loads its updates list.
-const ReferralTeamUpdates = dynamic(
-  withLoadRetry(() => import("./referral-team-updates").then((m) => m.ReferralTeamUpdates)),
-);
-
 const PullAcceptedReferral = dynamic(
   withLoadRetry(() => import("./pull-accepted-referral").then((m) => m.PullAcceptedReferral)),
   {
@@ -172,13 +168,12 @@ import {
 import { focusAfterDecision, focusQueueFallback, nextQueuedId } from "./referral-focus-fallback";
 import mph from "./referral-match-phone.module.css";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
-import { ListExportButton } from "@/components/ward-management/ward-list-export-button";
+import { ListShareMenu } from "@/components/ward-management/ward-list-share-menu";
 import { movementHref, patientHref } from "@/components/ward-management/shell/ward-facade";
 import { recordIdFromParam } from "@/components/ward-management/shell/ward-record-address";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
-import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
+import { useBoardService } from "./use-board-service";
 import { WardServiceScopeBar } from "@/components/ward-management/shell/ward-service-scope-bar";
-import { movementBelongsToService, referralBelongsToService } from "@/components/ward-management/ward-service-scope";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 
 /** Item 79: at or under this many rows the highlight chip row stays hidden (a pressed chip always shows). */
@@ -308,14 +303,10 @@ export function ReferralBoard({
   const allQueued = declinedStay.length
     ? [...presentationLists.queued, ...declinedStay].sort((a, b) => a.raisedAt - b.raisedAt || byRecordOrder(a, b))
     : presentationLists.queued;
-  // D-674: the lists follow the chosen service, and the bar above them says how many that hides. A
-  // linked or open referral outside the service still opens (`referrals`, `allQueued`).
-  const chosenService = useServiceScope();
-  const service = wardDesk || edDesk || communityDesk || siteManager ? null : chosenService;
-  const inService = (referral: Referral) => service === null || referralBelongsToService(referral, service, units);
+  // D-674: a linked or open referral outside the chosen service still opens (`referrals`, `allQueued`).
+  const ownPlace = Boolean(wardDesk || edDesk || community || siteManager);
+  const { service, inService, listedMovements } = useBoardService(ownPlace, movements, units);
   const queued = service === null ? allQueued : allQueued.filter(inService);
-  const listedMovements =
-    service === null ? movements : movements.filter((movement) => movementBelongsToService(movement, service, units));
   const decidedAtFor = (referral: Referral) => presentationDecidedAt(referral, sender.referralFor(referral));
   // `undefined` = nobody has chosen yet; `null` = the coordinator closed the detail. Only the first
   // falls back to the page's default, and only where the detail sits beside the queue. Below 64rem
@@ -871,7 +862,8 @@ export function ReferralBoard({
     : queued.length + deskOffers.length;
   const deskOldestMinutes = Math.max(
     oldestClocks ? oldestClocks.sinceReferral : -1,
-    deskOffers[0] ? now - queueWaitStartedAt(deskOffers[0]) : -1,
+    // REG-136: only from a recorded referral time (D-210 item 4), never from when the person came to ED.
+    ...deskOffers.map((offer) => (offer.referredAt === undefined ? -1 : now - offer.referredAt)),
   );
   const deskOldest = edDesk
     ? edDeskView.oldestWait
@@ -1059,10 +1051,10 @@ export function ReferralBoard({
       ) : null}
     </span>
   );
-  // Export (feature 44, #1559) sits with the queue it exports, after the toolbar note.
-  const exportButton =
+  // Share (feature 44, #1559) sits with the queue it exports and prints, after the toolbar note.
+  const shareButton =
     !phoneLayout && view === "queue" && queued.length > 0 ? (
-      <ListExportButton load={exportQueue} testId="ward-referral-export" />
+      <ListShareMenu load={exportQueue} testId="ward-referral-share" />
     ) : null;
   const phoneSheetNode = (
     <Sheet
@@ -1166,7 +1158,7 @@ export function ReferralBoard({
             tabsAside={
               <>
                 {toolbarNote}
-                {exportButton}
+                {shareButton}
               </>
             }
           >
@@ -1188,7 +1180,7 @@ export function ReferralBoard({
             tabsAside={
               <>
                 {toolbarNote}
-                {exportButton}
+                {shareButton}
               </>
             }
           >
@@ -1196,7 +1188,7 @@ export function ReferralBoard({
           </ReferralDeskTop>
         )}
 
-        {communityDesk ? <ReferralTeamUpdates now={now} onSelect={handleRowPick} /> : null}
+        {community ? <ReferralTeamUpdates now={now} onSelect={handleRowPick} /> : null}
         {/* ROLE BRANCH (ward): an empty ward queue has no decision to show, so the queue takes the width. */}
         <div
           className={cx(
@@ -1245,6 +1237,7 @@ export function ReferralBoard({
                     queued={listedQueued}
                     searchMiss={phoneFiltered && listedQueued.length === 0 && queued.length > 0}
                     filterMiss={phoneFiltered}
+                    readOnly={siteManager}
                     now={now}
                     selectedId={selectedReferralId}
                     onSelect={handleRowPick}
@@ -1453,8 +1446,14 @@ export function ReferralBoard({
                   pager={
                     queued.length < 2
                       ? undefined
-                      : // eslint-disable-next-line react-hooks/refs -- onStep runs on a press, never in render; selecting only records the opener ref
-                        { index: position, total: queued.length, noun: "referral", onStep: selectAt }
+                      : {
+                          index: position,
+                          total: queued.length,
+                          noun: "referral",
+                          list: "in the queue",
+                          // eslint-disable-next-line react-hooks/refs -- onStep runs on a press, never in render; selecting only records the opener ref
+                          onStep: selectAt,
+                        }
                   }
                   closeLabel="Close referral detail (Esc)"
                   tabs={

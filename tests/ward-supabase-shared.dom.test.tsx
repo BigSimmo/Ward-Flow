@@ -15,6 +15,10 @@ vi.mock("../src/components/ward-management/shell/ward-phone-push", async (origin
   const actual = await original<typeof import("../src/components/ward-management/shell/ward-phone-push")>();
   return { ...actual, releasePhonePush: vi.fn(async () => {}) };
 });
+import {
+  ACT_NOW_NOTIFICATIONS_STORAGE_KEY,
+  setActNowNotificationPreference,
+} from "../src/components/ward-management/shell/ward-act-now-notifications";
 import { CLINICAL_VALUES } from "../src/components/ward-management/ward-clinical-values";
 import { WARD_AUTH_STORAGE_KEY } from "../src/components/ward-management/ward-supabase-auth";
 import { WARD_RECOVERY_VERIFIER_KEY } from "../src/components/ward-management/ward-auth-link";
@@ -667,7 +671,8 @@ it("turns this device's phone alerts off when the session limit signs the person
   expect((cleanupCall?.[1]?.headers as Record<string, string>)?.authorization).toBe("Bearer access");
   vi.mocked(releasePhonePush).mockResolvedValue();
 });
-it("pauses 3-second polling while document is hidden and refreshes immediately when visible", async () => {
+/** Signs in to a working shared board, holding its three-second and one-minute timers to fire by hand. */
+async function signedInBoard() {
   const snapshot = {
     dataMode: "prototype",
     revision: 1,
@@ -688,10 +693,10 @@ it("pauses 3-second polling while document is hidden and refreshes immediately w
   );
   vi.stubGlobal("fetch", fetcher);
   const realSetTimeout = globalThis.setTimeout;
-  let pollTick: (() => void) | undefined;
+  const ticks: Partial<Record<number, () => void>> = {};
   vi.spyOn(globalThis, "setTimeout").mockImplementation(((fn: TimerHandler, ms?: number) => {
-    if (ms === 3000 && typeof fn === "function") {
-      pollTick = fn as () => void;
+    if ((ms === 3_000 || ms === 60_000) && typeof fn === "function") {
+      ticks[ms] = fn as () => void;
       return 0 as unknown as ReturnType<typeof setTimeout>;
     }
     return realSetTimeout(fn, ms);
@@ -701,24 +706,47 @@ it("pauses 3-second polling while document is hidden and refreshes immediately w
   await act(async () => {
     await result.current.credentials!.signIn("synthetic@example.invalid", "private-password");
   });
-  expect(pollTick).toBeDefined();
-  const initialReads = fetcher.mock.calls.filter(([url]) => String(url).includes("/v1/workspace")).length;
-  expect(initialReads).toBe(1);
-
+  expect(ticks[3_000]).toBeDefined();
+  const reads = () => fetcher.mock.calls.filter(([url]) => String(url).includes("/v1/workspace")).length;
+  expect(reads()).toBe(1);
+  return { ticks, reads, unmount };
+}
+it("pauses 3-second polling while document is hidden and refreshes immediately when visible", async () => {
+  const { ticks, reads, unmount } = await signedInBoard();
   const visibilitySpy = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
   await act(async () => {
-    pollTick!();
+    ticks[3_000]!();
   });
-  expect(fetcher.mock.calls.filter(([url]) => String(url).includes("/v1/workspace"))).toHaveLength(1);
+  expect(reads()).toBe(1);
 
   visibilitySpy.mockReturnValue("visible");
   await act(async () => {
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  await waitFor(() =>
-    expect(fetcher.mock.calls.filter(([url]) => String(url).includes("/v1/workspace"))).toHaveLength(2),
-  );
+  await waitFor(() => expect(reads()).toBe(2));
   unmount();
+});
+// D-300 item 15 (R2-46-05): the timer's own test passes its own cadence, so this holds that the app asks for it.
+it("with desktop alerts on, keeps reading once a minute while the tab is hidden", async () => {
+  setActNowNotificationPreference(true);
+  try {
+    const { ticks, reads, unmount } = await signedInBoard();
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    delete ticks[60_000];
+    await act(async () => {
+      ticks[3_000]!();
+    });
+    await waitFor(() => expect(reads()).toBe(2));
+    await waitFor(() => expect(ticks[60_000]).toBeDefined());
+    await act(async () => {
+      ticks[60_000]!();
+    });
+    await waitFor(() => expect(reads()).toBe(3));
+    unmount();
+  } finally {
+    setActNowNotificationPreference(false);
+    localStorage.removeItem(ACT_NOW_NOTIFICATIONS_STORAGE_KEY);
+  }
 });
 describe("sign-out across tabs and the session limit (Audit 5 PS-08, Audit 4 A4-05, A4-06)", () => {
   const channels: { posted: unknown[]; onmessage: ((event: { data: unknown }) => void) | null }[] = [];

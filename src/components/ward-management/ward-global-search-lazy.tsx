@@ -92,6 +92,8 @@ function DeskSearch(props: WardGlobalSearchProps) {
   const [handingOff, setHandingOff] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
+  // DA-001: a failed background load stays quiet until the person taps or types in search.
+  const [wanted, setWanted] = useState(false);
   const fieldRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -139,6 +141,7 @@ function DeskSearch(props: WardGlobalSearchProps) {
   // Offline before the code arrived: the next tap or keystroke tries again, even in a field that
   // already has the focus.
   const retry = () => {
+    setWanted(true);
     if (!failed) return;
     setFailed(false);
     setAttempt((count) => count + 1);
@@ -166,8 +169,8 @@ function DeskSearch(props: WardGlobalSearchProps) {
     <>
       {Loaded ? <Loaded {...props} initialQuery={draft} takeFocusFrom={fieldRef} /> : null}
       {field}
-      {failed ? (
-        <p role="alert">
+      {failed && wanted ? (
+        <p role="alert" className={styles.loadFailed}>
           Search did not load. Check the connection, then tap the search field to try again. Your text is kept on this
           page.
         </p>

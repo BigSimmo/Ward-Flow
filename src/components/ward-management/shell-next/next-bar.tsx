@@ -1287,11 +1287,6 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
             <Wrench aria-hidden="true" className={styles.drawerHeadingIcon} strokeWidth={1.75} />
           </span>
         }
-        headerActions={
-          <kbd className={styles.escKbd} aria-hidden="true">
-            Esc
-          </kbd>
-        }
         // Tools header polish (Josh, 6 Nov 2026): the desk as a quiet pill under a larger title.
         descriptionContent={
           <p className={polish.toolsDesk}>
@@ -1305,7 +1300,7 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
         contentClassName={`${styles.drawerSheet} ${styles.drawerSheetWide} ${polish.toolsSheet} ${toolsTwoPane ? styles.drawerSheetToolsTwoPane : ""}`}
         headerClassName={`${styles.drawerHeader} ${polish.toolsHeader}`}
         titleClassName={`${styles.drawerTitle} ${polish.toolsTitle}`}
-        closeButtonClassName={styles.drawerClose}
+        closeButtonClassName={polish.toolsClose}
         bodyClassName={styles.drawerBody}
         footer={
           <div className={styles.drawerFoot}>
@@ -1325,9 +1320,9 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
           twoPane={toolsTwoPane}
           roleLabel={deskRoleLabel}
           onNavigate={() => closePopover("tools", false)}
-          onNewReferral={(destination = "ward") =>
+          onNewReferral={(destination = "ward", recipientTeam) =>
             openReferral(
-              { category: roleCategory, destination },
+              { category: roleCategory, destination, ...(recipientTeam ? { recipientTeam } : {}) },
               isPhone ? phoneReturnTarget.current : toolsTriggerRef.current,
             )
           }
@@ -1357,6 +1352,7 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
             initialPatientId={referralRequest.personId}
             initialOriginSiteCode={referralRequest.originSiteCode}
             initialSendingTeam={referralRequest.sendingTeam}
+            initialRecipientTeam={referralRequest.recipientTeam}
             initialUnitIds={referralRequest.unitIds}
             closeRequestRef={referralCloseRef}
             onClose={closeReferral}

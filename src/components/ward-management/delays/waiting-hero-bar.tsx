@@ -45,7 +45,7 @@ export function WaitingKeys() {
         </span>
         <span>
           <i className={board.lgQuietLong} aria-hidden="true" />
-          {`Quiet ${SILENT_MINUTES / 60}h+`}
+          {`Quiet ${SILENT_MINUTES / 60} h+`}
         </span>
       </span>
     </span>

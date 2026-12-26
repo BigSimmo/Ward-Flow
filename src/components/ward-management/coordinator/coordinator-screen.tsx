@@ -24,7 +24,13 @@ import { isBedCountStale } from "@/components/ward-management/ward-clinical-valu
 import { usePrintableDisclosures } from "@/components/ward-management/use-printable-disclosures";
 import { activeTaskItems } from "@/components/ward-management/ward-act-now-items";
 import { alertsNowFigures } from "@/components/ward-management/ward-alerts-figures";
-import { formatInstant, minuteOfDay, splitDuration } from "@/components/ward-management/ward-clock";
+import {
+  formatInstant,
+  formatInstantWithDay,
+  minuteOfDay,
+  splitDuration,
+} from "@/components/ward-management/ward-clock";
+import { askedToConfirmAt } from "@/components/ward-management/alerts/asked-to-confirm";
 import { computeShiftProgress } from "@/components/ward-management/shell/ward-rail-helpers";
 import { originPlace } from "@/components/ward-management/origin-place";
 import { OVERDUE_AFTER_MINUTES_BY_TIER } from "@/components/ward-management/ward-operational-defaults";
@@ -127,7 +133,7 @@ function focusQueue(root: HTMLElement | null): void {
   target?.focus();
 }
 
-/** P124: what the footer's "N refused" count means, for a hover and for a screen reader. */
+/** P124: what the footer's "N refused" count means. */
 const REFUSED_MARKER_EXPLANATION =
   "Actions the app refused to record this session. Details are in Today's review, under Stopped by the app.";
 
@@ -204,6 +210,7 @@ export function CoordinatorScreen() {
     configuration,
     plannedAdmissions,
     broadcastAlerts,
+    refreshRequests,
     patients,
     supportNotifications,
     inboxSnoozes,
@@ -223,6 +230,7 @@ export function CoordinatorScreen() {
     "configuration",
     "plannedAdmissions",
     "broadcastAlerts",
+    "refreshRequests",
     "patients",
     "supportNotifications",
     "inboxSnoozes",
@@ -587,10 +595,20 @@ export function CoordinatorScreen() {
   const checkedUnits = service === null ? units : units.filter((unit) => unitHealthService(unit) === service);
   let staleBedCounts = 0;
   let wardsNotReporting = 0;
+  // REG-117: how many of the counts to confirm have been asked for, and when the last ask went.
+  let countsAsked = 0;
+  let lastAskedAt = 0;
   for (const unit of checkedUnits) {
     const confirmedAt = unit.allocatable.confirmedAt;
     if (!Number.isFinite(confirmedAt)) wardsNotReporting++;
-    else if (isBedCountStale(confirmedAt, now)) staleBedCounts++;
+    else if (isBedCountStale(confirmedAt, now)) {
+      staleBedCounts++;
+      const askedAt = askedToConfirmAt(unit, refreshRequests, broadcastAlerts, now);
+      if (askedAt !== undefined) {
+        countsAsked++;
+        lastAskedAt = Math.max(lastAskedAt, askedAt);
+      }
+    }
   }
 
   // Not deferred: the placement panel's Offer and Refer act on this movement, so it must always be the one
@@ -659,6 +677,7 @@ export function CoordinatorScreen() {
           index: listStepIndex,
           total: listSteps.length,
           noun: "person",
+          list: "in My list",
           onStep: (delta: -1 | 1) => listSteps[(listStepIndex + delta + listSteps.length) % listSteps.length]?.open(),
         };
   const pull = useAcceptedPull();
@@ -831,6 +850,8 @@ export function CoordinatorScreen() {
       ),
     ),
   );
+  const askedWords =
+    countsAsked > 0 ? ` (${countsAsked} asked, last at ${formatInstantWithDay(lastAskedAt, now)})` : "";
   const bedChecks = staleBedCounts + wardsNotReporting > 0;
   const packPointer =
     packWords !== "" ? (
@@ -850,7 +871,7 @@ export function CoordinatorScreen() {
             <span className={heroStyles.longText}>
               {[
                 staleBedCounts > 0
-                  ? `${staleBedCounts} bed ${staleBedCounts === 1 ? "count" : "counts"} to confirm`
+                  ? `${staleBedCounts} bed ${staleBedCounts === 1 ? "count" : "counts"} to confirm${askedWords}`
                   : "",
                 wardsNotReporting > 0
                   ? `${wardsNotReporting} ${wardsNotReporting === 1 ? "ward" : "wards"} not reporting`
@@ -861,7 +882,9 @@ export function CoordinatorScreen() {
             </span>
             <span className={heroStyles.shortText}>
               {[
-                staleBedCounts > 0 ? `${staleBedCounts} ${staleBedCounts === 1 ? "count" : "counts"} to confirm` : "",
+                staleBedCounts > 0
+                  ? `${staleBedCounts} ${staleBedCounts === 1 ? "count" : "counts"} to confirm${askedWords}`
+                  : "",
                 wardsNotReporting > 0 ? `${wardsNotReporting} not reporting` : "",
               ]
                 .filter(Boolean)
@@ -1178,18 +1201,22 @@ export function CoordinatorScreen() {
           note={
             <>
               Demo coordinator view · Not approved for clinical use · CAHS wards not modelled
-              <span
-                className={styles.refusalMarker}
-                data-alert={rejections.length > 0 ? "true" : undefined}
-                data-testid="ward-coordinator-refusal-marker"
-                title={REFUSED_MARKER_EXPLANATION}
-                aria-describedby="ward-coordinator-refusal-explained"
-              >
-                {rejections.length === 1 ? "1 refused" : `${rejections.length} refused`}
-              </span>
-              <span id="ward-coordinator-refusal-explained" className="sr-only">
-                {REFUSED_MARKER_EXPLANATION}
-              </span>
+              {/* Only when the app has refused something: "0 refused" said nothing. */}
+              {rejections.length > 0 ? (
+                <span
+                  className={styles.refusalMarker}
+                  data-testid="ward-coordinator-refusal-marker"
+                  title={REFUSED_MARKER_EXPLANATION}
+                  aria-describedby="ward-coordinator-refusal-explained"
+                >
+                  {rejections.length} refused
+                </span>
+              ) : null}
+              {rejections.length > 0 ? (
+                <span id="ward-coordinator-refusal-explained" className="sr-only">
+                  {REFUSED_MARKER_EXPLANATION}
+                </span>
+              ) : null}
             </>
           }
         />

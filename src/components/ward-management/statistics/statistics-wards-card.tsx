@@ -24,6 +24,7 @@ import { exactStatisticsCount, type StatisticsCount } from "./statistics-small-n
 import { PRESSURE_ROWS, SortTh, type WardSortKey } from "./statistics-screen-parts";
 import { useViewSwitchAction } from "./statistics-view-switch-slot";
 import styles from "./statistics-v6.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /**
  * The ward table's sort, highlight and Show all state. The summary view holds it, so the table keeps
@@ -31,7 +32,7 @@ import styles from "./statistics-v6.module.css";
  */
 export function useWardTable(allPressureWards: readonly SummaryWard[], isPhone: boolean) {
   const [wardOverLine, setWardOverLine] = useState(false);
-  const [wardShowAll, setWardShowAll] = useState(false);
+  const [wardShowAll, setWardShowAll] = useShowAll();
   const [wardSortCol, setWardSortCol] = useState<WardSortKey>("occ");
   const [wardSortAsc, setWardSortAsc] = useState(false);
 
@@ -143,7 +144,7 @@ export function StatisticsWardsCard({
             </small>
           </span>
         </th>
-        <td className={cx(redesign.r, tableClasses.num)}>
+        <td className={tableClasses.num}>
           <Occ
             pct={percent}
             threshold={BED_ALERT_THRESHOLD_PERCENT}
@@ -233,16 +234,19 @@ export function StatisticsWardsCard({
         role="region"
         aria-label="Inpatient mental health ward capacity and demand, scrollable table"
       >
-        <table className={cx(tableClasses.table, redesign.table, redesign.tableFit)} id="wardPressureTable">
+        <table
+          className={cx(tableClasses.table, redesign.table, redesign.tableFit, redesign.wardsFit)}
+          id="wardPressureTable"
+        >
           <caption className="sr-only">Inpatient mental health ward capacity and demand</caption>
           <thead>
             <tr>
               <SortTh id="name" label="Ward" sort={wardSortCol} asc={wardSortAsc} onSort={handleWardSort} />
-              <SortTh id="occ" label="Occupancy" sort={wardSortCol} asc={wardSortAsc} onSort={handleWardSort} numeric />
+              <SortTh id="occ" label="Occupancy" sort={wardSortCol} asc={wardSortAsc} onSort={handleWardSort} />
               <SortTh id="ready" label="Ready" sort={wardSortCol} asc={wardSortAsc} onSort={handleWardSort} numeric />
               <SortTh
                 id="ref"
-                label="Waiting for a ward answer"
+                label="Awaiting answer"
                 sort={wardSortCol}
                 asc={wardSortAsc}
                 onSort={handleWardSort}

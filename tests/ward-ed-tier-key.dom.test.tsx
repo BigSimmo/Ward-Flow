@@ -50,14 +50,13 @@ describe("ED board tier key", () => {
     expect(screen.queryByRole("table", { name: /Emergency department/u })).toBeNull();
   });
 
-  it("keys the tier badges on the wider-screen table, which has no T column (handover build, 1 Nov 2026)", () => {
+  it("spells out the tier codes behind one ⓘ on the wider-screen table (D-498)", () => {
     emulate(false);
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <EdScreen edId="rph-ed" />
       </WardFlowProvider>,
     );
-    // Audit two #77: the key opens from the kit's InfoTip at the list head.
     fireEvent.click(screen.getByRole("button", { name: "About urgency tiers" }));
     const key = screen.getByTestId("ward-tier-key");
     expect(key).toHaveTextContent("T1 most urgent");

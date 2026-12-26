@@ -1167,6 +1167,21 @@ test("the server logs each full read of a desk's list or TV board, and the TV's 
   assert.equal((await failing(request())).status, 503);
 });
 
+test("REG-322: an access admin's read, which holds no patients, is not logged as a list sent", async () => {
+  const admin = {
+    actorId: coordinator,
+    membershipId: other,
+    status: "ok",
+    access: { role: "admin", scope: { kind: "statewide" } },
+    grants: [],
+  };
+  const { handler } = setup(coordinator, "prototype", {
+    viewer: async () => admin,
+    logList: async () => assert.fail("An access admin is sent no patient list"),
+  });
+  assert.equal((await handler(request())).status, 200);
+});
+
 test("item 38 (30 Nov 2026 rulings): each list read names the board revision the desk was sent", async () => {
   const revisions = [];
   let changed = false;

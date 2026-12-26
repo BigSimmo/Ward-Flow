@@ -58,7 +58,7 @@ function samples(report: ExecutiveReportingFoundation | null = data, now = 150) 
       now={now}
       controls={{ executive: true, paused: false, togglePause: null }}
     >
-      <StatisticsSampleFigures />
+      <StatisticsSampleFigures inFold />
     </ExecutiveStatisticsProvider>,
   );
 }
@@ -75,7 +75,7 @@ describe("executive sample chart data boundary", () => {
   it("fails closed for an actual executive without a host provider", () => {
     current.role = "executive";
     setStatisticsSamples(true);
-    render(<StatisticsSampleFigures />);
+    render(<StatisticsSampleFigures inFold />);
     expect(screen.queryByTestId("statistics-sample-figures")).toBeNull();
     expect(current.operational).not.toHaveBeenCalled();
   });

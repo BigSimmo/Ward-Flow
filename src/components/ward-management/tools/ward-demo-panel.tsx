@@ -359,7 +359,7 @@ function OperationalDemoPanel({ oneList = false, grow = false }: { oneList?: boo
           <section className={demo.group} aria-label="Worked examples" data-testid="ward-tools-demo-worked-examples">
             <h3 className={demo.groupHead}>Worked examples</h3>
             <p className={styles.note}>
-              Example people at Armadale ED, one for each legal form. Off by default, so the day&apos;s figures come
+              Example people at Armadale ED, for the main legal forms. Off by default, so the day&apos;s figures come
               from ordinary sample people.
             </p>
             <button

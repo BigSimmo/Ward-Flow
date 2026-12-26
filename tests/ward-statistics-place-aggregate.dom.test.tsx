@@ -182,7 +182,6 @@ describe("public place aggregate views", () => {
     } else {
       for (const id of [
         "ward-statistics-service-placement",
-        "ward-statistics-service-ready-beds",
         "ward-statistics-service-out-of-area",
         "ward-statistics-service-ed-waits",
       ]) {
@@ -230,8 +229,9 @@ describe("public place aggregate views", () => {
     expect(screen.getByTestId("ward-statistics-services-card-South Metro").querySelector("a")).toBeNull();
     first.unmount();
     place(<StatisticsServiceScreen serviceId="North Metro" />, data);
-    const wardLinks = screen.getAllByTestId(/ward-statistics-service-ready-row-/);
-    expect(wardLinks).toHaveLength(data.wards.length);
+    const capacity = screen.getByTestId("ward-statistics-capacity-chart");
+    for (const ward of data.wards) expect(capacity).toHaveTextContent(ward.name);
+    expect(screen.getByTestId("ward-statistics-capacity-showing")).toHaveTextContent(`of ${data.wards.length} wards`);
     expect(data.wards.every((ward) => ward.service === "North Metro")).toBe(true);
     expect(guard.operational).not.toHaveBeenCalled();
   });

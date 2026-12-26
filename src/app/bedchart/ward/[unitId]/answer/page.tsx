@@ -1,21 +1,23 @@
-import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
-import { WardScreen } from "@/components/ward-management/ward/ward-screen";
 import { knownWardUnit } from "@/components/ward-management/ward-known-places";
 import { safeDecodeURIComponent } from "@/components/ward-management/ward-safe-url";
+import { unitHref } from "@/components/ward-management/shell/ward-facade";
 
-export async function generateMetadata({ params }: { params: Promise<{ unitId: string }> }): Promise<Metadata> {
-  const unit = knownWardUnit(safeDecodeURIComponent((await params).unitId));
-  return {
-    title: unit ? `Ward answer — ${unit.name} — BedChart` : "Ward answer not found — BedChart",
-    description: "Synthetic ward bed-request answer view for the BedChart prototype.",
-  };
-}
-
-export default async function WardAnswerPage({ params }: { params: Promise<{ unitId: string }> }) {
+/**
+ * F69 (26 Dec 2026): a bed request is answered on the ward page's Referrals tab. This old address
+ * opens that tab and keeps the same request open. An unknown ward still shows "Page not found" (DA-32).
+ */
+export default async function WardAnswerRedirect({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ unitId: string }>;
+  searchParams: Promise<{ movement?: string | string[] }>;
+}) {
   const unitId = safeDecodeURIComponent((await params).unitId);
-  // DA-32: an address that names no ward in any scenario shows "Page not found", not a page reporting success.
   if (!knownWardUnit(unitId)) notFound();
-  return <WardScreen unitId={unitId} presentation="answer" />;
+  const { movement } = await searchParams;
+  const named = typeof movement === "string" ? `&movement=${encodeURIComponent(movement)}` : "";
+  redirect(`${unitHref(unitId)}?tab=referrals${named}`);
 }

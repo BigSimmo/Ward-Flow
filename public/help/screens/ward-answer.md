@@ -6,7 +6,7 @@ One bed request at a time, for this ward to accept or decline.
 
 ## What is on the screen
 
-1. How full the ward is. The share of beds in use against the alert line, with the ward's occupied, ready, pulled and closed beds.
+1. Referrals. Bed requests and ward referrals waiting for this ward are answered on this tab.
 2. One request at a time. Previous and Next step through the requests when more than one is waiting.
 3. The request. Who is asking for a bed, from which ED, with the safety tags the referral records.
 4. Current facts. Cohort, bed needed, sex, observation level and the other facts, as the referral records them.
@@ -14,9 +14,7 @@ One bed request at a time, for this ward to accept or decline.
 6. Your gates. Each gate reads Pass or Does not pass. They inform your answer and decide nothing.
 7. Decline. Opens the decline reasons. Choose one, then confirm the decline.
 8. Accept. Opens Accept referral to check and confirm. With a ready bed, Accept and pull bed pulls one too.
-9. Confirm your beds. Set Free beds and press Confirm, so the network sees this ward's figure. It changes this ward only.
-10. Census. One square per bed: ready, pulled, closed or occupied.
-11. Recent answers. What this ward answered lately, and when.
+9. This ward's answers. Who is on this ward's wait list, and what it answered lately.
 
 In BedChart, open Help and choose Show me around this screen to see each part lit in turn.
 

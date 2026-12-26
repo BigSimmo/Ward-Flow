@@ -7,8 +7,10 @@
 // itself, logs a call, adds a correction and withdraws a referral it sent (all in its own role),
 // and answers a referral's community arm. Those stay; this file adds wording and a link only.
 
+import dynamic from "next/dynamic";
 import { UsersRound } from "lucide-react";
 
+import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { useDeskNavCounts } from "@/components/ward-management/use-desk-nav-counts";
 import { communityTeamSlug } from "@/components/ward-management/community/community-derivations";
 import { asksTeam } from "@/components/ward-management/community/team-referral-count";
@@ -19,6 +21,11 @@ import { homeHrefFor } from "@/components/ward-management/ward-role-access";
 import { HeroAct, type HeroChipItem } from "@/components/wf";
 import { openArms } from "./referral-board-parts";
 import { destinationWords } from "./referral-ward-names";
+
+/** Q72 (D-685): only a community desk loads its updates list. */
+export const ReferralTeamUpdates = dynamic(
+  withLoadRetry(() => import("./referral-team-updates").then((m) => m.ReferralTeamUpdates)),
+);
 
 export type CommunityTeamDesk = {
   /** The desk's team as its scope names it. Undefined when unscoped. */

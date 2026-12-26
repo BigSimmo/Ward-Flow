@@ -124,6 +124,11 @@
   border-top: 1px solid var(--wf-line);
 }
 
+/* Cancel on the left, the main button on the right, in every short pop-up (Josh, 26 Dec 2026). */
+.footer > :first-child:not(:last-child) {
+  margin-inline-end: auto;
+}
+
 /* The scrim fades its colour, not its opacity: opacity on an ancestor of glass would cut the
    panel's blur off from the page while it runs. */
 @keyframes wfScrimIn {

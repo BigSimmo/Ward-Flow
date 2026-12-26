@@ -4,8 +4,8 @@
 // area 2 item 1, built 28 Nov 2026) folded Flow into Waiting: every open movement is a Waiting row
 // (`delays-row-<id>`), the row opens the person's drawer, and the drawer foot's More menu (or a plain
 // "Open on Home" link for a desk that cannot find beds) opens Home's Placement drawer for that
-// movement. These helpers walk that path the way a coordinator does. Today's review sits under
-// Home's "More for this list" menu.
+// movement. These helpers walk that path the way a coordinator does. Today's review is a link at the
+// end of Home's list tabs.
 import { expect, type Locator, type Page } from "playwright/test";
 
 import { goViaNav } from "./ward-release-gate";

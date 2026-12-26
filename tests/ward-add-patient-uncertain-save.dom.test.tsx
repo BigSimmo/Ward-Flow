@@ -107,6 +107,19 @@ describe("Add patient uncertain shared save", () => {
     expect(dispatch).toHaveBeenCalledTimes(1);
   });
 
+  it("never flags the record being saved as its own duplicate (REG-150)", async () => {
+    const answer = deferred();
+    const dispatch = vi.fn(() => answer.promise);
+    const view = open(dispatch);
+    // The record joins the list before this form hears back.
+    view.rerender(tree({ dispatch, added: [ADDED] }));
+    expect(screen.queryByTestId("ward-add-patient-duplicate-umrn")).toBeNull();
+    expect(screen.getByTestId("ward-add-patient-duplicate-none")).toBeInTheDocument();
+    // A refusal unlocks the form, and the check reads every record again.
+    await act(() => answer.resolve({ commandId: "original", status: "refused", message: "Refused." }));
+    expect(screen.getByTestId("ward-add-patient-duplicate-umrn")).toBeInTheDocument();
+  });
+
   it("preserves the draft and permits correction after Retry definitely refuses the original command", async () => {
     const retry = deferred();
     const dispatch = vi.fn(() =>
@@ -239,7 +252,7 @@ describe("Add patient uncertain shared save", () => {
     const dispatch = vi.fn();
     render(tree({ dispatch }));
     fireEvent.change(screen.getByLabelText("Date of birth"), { target: { value: "12/" } });
-    const link = screen.getByRole("link", { name: "Cancel and go back to patient search" });
+    const link = screen.getByRole("link", { name: "Cancel and go back" });
     const click = new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 });
     const navigate = vi.fn();
     link.addEventListener(
@@ -296,7 +309,7 @@ describe("Add patient uncertain shared save", () => {
     await screen.findByTestId("ward-add-patient-rejection");
     // The leave guard attaches its click listener in an effect after this render.
     await act(async () => {});
-    const link = screen.getByRole("link", { name: "Cancel and go back to patient search" });
+    const link = screen.getByRole("link", { name: "Cancel and go back" });
     const click = new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 });
     link.addEventListener("click", (event) => event.preventDefault(), { once: true });
     act(() => link.dispatchEvent(click));

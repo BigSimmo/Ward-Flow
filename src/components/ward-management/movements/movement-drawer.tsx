@@ -39,7 +39,7 @@ import { currentLegalDueAt } from "@/components/ward-management/legal-forms/lega
 import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { standingSuffix, typedTimeStanding } from "@/components/ward-management/legal-forms/legal-forms-view";
 import { useDueSoonThresholds, useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
-import { patientDisplayName, type Patient } from "@/components/ward-management/ward-patients";
+import { patientListName, type Patient } from "@/components/ward-management/ward-patients";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { edById, siteByCode } from "@/components/ward-management/ward-sites";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
@@ -176,7 +176,7 @@ export function personLine(movement: Movement, referrals: Referral[], patients: 
   if (patient === undefined) {
     return "Person not held in this system.";
   }
-  return patient.umrn ? `${patientDisplayName(patient)} · UMRN: ${patient.umrn}` : patientDisplayName(patient);
+  return patient.umrn ? `${patientListName(patient)} · UMRN: ${patient.umrn}` : patientListName(patient);
 }
 
 /** The six steps a coordinator reads, in order. Arrival is the end of the track, not a step. */
@@ -281,7 +281,6 @@ export function MovementDrawer({
     toast,
   });
   const router = useRouter();
-  // Phone only: the tier uses the shared TierTile; desktop keeps its own pill (owner, 2026-10-11).
   const isPhone = useIsPhone();
   // The typed legal time's colour reads the user's own warning settings, as Waiting and Legal forms do.
   const thresholds = useDueSoonThresholds();
@@ -628,21 +627,13 @@ export function MovementDrawer({
         </div>
         {/* Audit four #31: the kit pager sits before the tier and Close, as in every kit drawer head. */}
         {pager ? <DrawerPager {...pager} /> : null}
-        {isPhone ? (
-          <TierTile
-            tier={movement.urgency}
-            label="Urgency tier"
-            className={d.tierTile}
-            data-tier={movement.urgency}
-            title={`Urgency tier ${movement.urgency}`}
-          />
-        ) : (
-          <span className={d.tier} data-tier={movement.urgency} title={`Urgency tier ${movement.urgency}`}>
-            <span className="sr-only">Urgency tier </span>
-            <span aria-hidden="true">T</span>
-            {movement.urgency}
-          </span>
-        )}
+        <TierTile
+          tier={movement.urgency}
+          label="Urgency tier"
+          className={d.tierTile}
+          data-tier={movement.urgency}
+          title={`Urgency tier ${movement.urgency}`}
+        />
         <button
           type="button"
           className={buttonClass({ variant: "sec", size: "sm", iconOnly: true })}

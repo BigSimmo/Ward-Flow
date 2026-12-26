@@ -3,11 +3,30 @@
 import { ChevronDown, User } from "lucide-react";
 import { Children, cloneElement, isValidElement, type AriaAttributes, type ReactNode } from "react";
 import styles from "./ward-referral-drawer.module.css";
-import { StatusGlyph } from "@/components/wf";
+import { ErrorSummary, StatusGlyph, type ErrorSummaryItem } from "@/components/wf";
 
 /* The referral slide-out's small form parts, moved unchanged from `ward-referral-drawer.tsx`. */
 
 type FieldChildProps = AriaAttributes & { id?: string; children?: ReactNode; required?: boolean };
+
+/** The red line beside a question that still needs an answer. */
+export function InlineError({ children }: { children: ReactNode }) {
+  return (
+    <p className={styles.fieldError}>
+      <StatusGlyph tone="danger" size={9} />
+      {children}
+    </p>
+  );
+}
+
+/**
+ * A refused step's faults (DA-062). Two or more lead with the counted box; one alone has no box, only a
+ * marker that section navigation reads to go straight to that question, where its error shows.
+ */
+export function StepErrors({ items, action }: { items: readonly ErrorSummaryItem[]; action: string }) {
+  if (items.length === 1) return <span hidden data-referral-only-problem={items[0]!.id} />;
+  return <ErrorSummary items={items} action={action} />;
+}
 
 /** Reach the native control through SelectBox and decorative wrappers. */
 function describeControl(
@@ -94,9 +113,15 @@ export function Field({
   );
 }
 
-export function SelectBox({ children }: { children: React.ReactNode }) {
+/** `fullText`: the chosen answer, drawn wrapped behind the select on a phone, where a long name would be cut. */
+export function SelectBox({ children, fullText }: { children: React.ReactNode; fullText?: string }) {
   return (
-    <span className={styles.selectBox}>
+    <span className={styles.selectBox} data-full-text={fullText ? true : undefined}>
+      {fullText ? (
+        <span className={styles.selectFullText} aria-hidden="true">
+          {fullText}
+        </span>
+      ) : null}
       {children}
       <ChevronDown aria-hidden="true" />
     </span>
@@ -113,6 +138,7 @@ export function Choice<T extends string>({
   labels,
   required = false,
   id,
+  error,
 }: {
   legend: string;
   name: string;
@@ -123,6 +149,7 @@ export function Choice<T extends string>({
   required?: boolean;
   /** Put on the first option, for an error summary link. */
   id?: string;
+  error?: string | null;
 }) {
   // Spec item 15 (C18, 13 Nov 2026): four or more answers are separate chips across the full row
   // (a one-per-line list on a phone), never equal columns that cut the words.
@@ -145,6 +172,7 @@ export function Choice<T extends string>({
           </label>
         ))}
       </div>
+      {error ? <InlineError>{error}</InlineError> : null}
     </fieldset>
   );
 }

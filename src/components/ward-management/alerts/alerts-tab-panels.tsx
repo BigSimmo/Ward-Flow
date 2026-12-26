@@ -263,7 +263,7 @@ export function AlertsClearedPanel({
       ) : null}
       {acted.length > 0 ? (
         <section className={styles.group} aria-label="Acted on">
-          <GroupHead label="Acted on" count={acted.length} aside="this session, newest first" />
+          <GroupHead label="Acted on" count={acted.length} aside="this session" order="newest first" />
           <ul className={styles.historyList} aria-label="Acted on this session">
             {acted.map((entry) => (
               <li key={entry.id}>

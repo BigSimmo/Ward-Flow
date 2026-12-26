@@ -18,11 +18,11 @@ vi.mock("next/link", () => ({
 
 import { PriorityQueue } from "@/components/ward-management/coordinator/priority-queue";
 import { DelaysScreen } from "@/components/ward-management/delays/delays-screen";
+import { referralsAwaitingDecision } from "@/components/ward-management/figures/decision-counts";
 import { HandoverPage } from "@/components/ward-management/handover/handover-page";
 import { ShiftSummary } from "@/components/ward-management/search/census-shift-summary";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
-import { referralQueueOrder } from "@/components/ward-management/ward-referrals";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import type { Movement } from "@/components/ward-management/ward-model";
 
@@ -70,14 +70,14 @@ describe("the Delays board's saved views", () => {
     withProvider(<DelaysScreen />);
     expect(screen.queryByTestId("delays-stat-due")).toBeNull();
     const next = screen.queryByTestId("delays-hero-next8");
-    if (next) expect(next).toHaveTextContent(/^Next over 8h/u);
+    if (next) expect(next).toHaveTextContent(/^Next over 8 h/u);
   });
 
   it("counts the referrals not yet on the list, with a link to Referrals", () => {
     window.history.replaceState(null, "", "/bedchart/waiting");
     withProvider(<DelaysScreen />);
     const line = screen.getByTestId("delays-referrals-line");
-    const queued = referralQueueOrder(seedWardFlowState().referrals).length;
+    const queued = referralsAwaitingDecision(seedWardFlowState().referrals).length;
     expect(line).toHaveTextContent(queued === 0 ? "No referrals" : `${queued} referral`);
     expect(within(line).getByRole("link", { name: "Open Referrals" })).toHaveAttribute("href", "/bedchart/referrals");
   });

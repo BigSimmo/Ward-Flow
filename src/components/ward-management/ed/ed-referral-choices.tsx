@@ -147,7 +147,7 @@ export function EdTimeBox({
       inputMode="text"
       autoCapitalize="none"
       autoComplete="off"
-      placeholder="HH:MM"
+      placeholder="HH:MM or am/pm"
       value={text}
       invalid={invalid || wrong}
       aria-label={`${label}, for example 2:30 pm or 14:30`}

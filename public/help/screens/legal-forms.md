@@ -12,7 +12,7 @@ Every open movement with a legal form, and the end time a person typed from that
 4. Record and tell. Forms in force by type, what is still to record on each form, and who to tell about recent moves.
 5. Copy for handover. Copies the form lines for your handover.
 6. On a form, Checklist and History. On a form lists everyone with a form now. Checklist shows what each form still needs. History holds closed moves. Seclusion and restraint, for the desks that see it, shows the seclusion and restraint forms.
-7. Print and Export. Print the list, or Export it as a spreadsheet.
+7. Share. Export list saves the list as a spreadsheet. Print list makes a paper copy.
 8. Choose a patient. Grouped by the typed end time, earliest typed time first. Choose a patient to see their form.
 
 ## Jobs done here

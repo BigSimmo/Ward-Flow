@@ -56,6 +56,7 @@ import {
   referralCandidates,
   travelBandGroupCounts,
   travelBandGroupLabel,
+  isAwaitingAnswer,
   type ReferralCandidate,
   referralPersonFacts,
   referralAddressingStateLabel,
@@ -72,7 +73,7 @@ import notes from "./referral-match-notes.module.css";
 import rs from "./referral-match.module.css";
 import tabs from "./referral-tabs.module.css";
 import { Check, Info, X } from "lucide-react";
-import { Button, RadioGroup, Select, StatusGlyph, buttonClass } from "@/components/wf";
+import { Button, RadioGroup, Select, ShowMoreRow, StatusGlyph, buttonClass } from "@/components/wf";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
 import {
   GATE_LABELS,
@@ -146,6 +147,9 @@ type ReferralMatchViewProps = {
 /** Moved to `./referral-history-corrections`; re-exported so imports keep working. */
 export { ReferralHistoryAndCorrections };
 
+/** Not suitable opens on this many wards, as the Find a ward list does. */
+const UNSUITABLE_FIRST_ROWS = 3;
+
 /**
  * Task 5 (Phase 7, "The front door", spec D10): the match view. One referral, every unit in the
  * network — `referralCandidates` (`ward-referrals.ts`) never truncates, sorts or ranks it, so
@@ -209,6 +213,7 @@ export function ReferralMatchView({
   const [turnaroundRejectionStart, setTurnaroundRejectionStart] = useState<number | null>(null);
   /* D-77: the ward whose Clinical override form is open. A new pick closes it. */
   const [overrideUnitId, setOverrideUnitId] = useState<string | undefined>(undefined);
+  const [showAllUnsuitable, setShowAllUnsuitable] = useState(false);
   const turnaroundRejection =
     turnaroundRejectionStart !== null && rejections.length > turnaroundRejectionStart
       ? rejections
@@ -466,6 +471,11 @@ export function ReferralMatchView({
     genderPlacementChecked?: true,
   ) {
     priorRejectionCountRef.current = rejections.length;
+    // RR-13: the first yes closes an ED review still waiting, so the coordinator is told. Never said on a
+    // ward's own desk, which does not see where else the person was referred (FD-23).
+    const edReviewClosed =
+      deskRole === "coordinator" &&
+      referral.destinations.some((arm) => arm.destination.kind === "emergency_department" && isAwaitingAnswer(arm));
     const completion = dispatch({
       type: "ACCEPT_REFERRAL",
       role: deskRole,
@@ -479,7 +489,10 @@ export function ReferralMatchView({
       genderPlacementChecked,
     });
     setCheckToken((token) => token + 1);
-    onDecision?.(`Accepted at ${units.find((unit) => unit.id === unitId)?.name ?? "the ward"}`, completion);
+    onDecision?.(
+      `Accepted at ${units.find((unit) => unit.id === unitId)?.name ?? "the ward"}${edReviewClosed ? ", ED review request closed" : ""}`,
+      completion,
+    );
   }
 
   /*
@@ -844,6 +857,14 @@ export function ReferralMatchView({
             </Button>
           ) : (
             <div className={styles.confirmActionRow}>
+              <button
+                type="button"
+                className={styles.cancelBtn}
+                data-testid="ward-referral-match-cancel-accept-emergency_department"
+                onClick={() => setEdAcceptConfirmOpen(false)}
+              >
+                Cancel
+              </button>
               <Button
                 variant="pri"
                 size="md"
@@ -854,14 +875,6 @@ export function ReferralMatchView({
               >
                 Confirm: accept ED review
               </Button>
-              <button
-                type="button"
-                className={styles.cancelBtn}
-                data-testid="ward-referral-match-cancel-accept-emergency_department"
-                onClick={() => setEdAcceptConfirmOpen(false)}
-              >
-                Cancel
-              </button>
             </div>
           )}
         </div>
@@ -977,7 +990,8 @@ export function ReferralMatchView({
 
   const candRow = (c: ReferralCandidate, kind: "yes" | "nobed" | "stale" | "review") => {
     // The shared classifier's deciding check names the constraint (H8, H9).
-    const decided = placementFit(c.verdict).gate;
+    const fitNow = placementFit(c.verdict);
+    const decided = fitNow.gate;
     const label =
       kind === "yes"
         ? "Fits"
@@ -992,7 +1006,6 @@ export function ReferralMatchView({
               : "Review";
     const tone = kind === "yes" ? "success" : kind === "nobed" || kind === "stale" ? "warning" : "neutral";
     const checked = pick?.unit.id === c.unit.id;
-    const fitNow = placementFit(c.verdict);
     const recordable = kind === "review" && fitNow.kind !== "not_suitable" && fitNow.overridable;
     return (
       <button
@@ -1017,8 +1030,9 @@ export function ReferralMatchView({
             {everyCandidateUnrecorded ? "" : `${bandOf.get(c.unit.id) ?? NOT_RECORDED_LABEL} · `}
             {kind === "stale"
               ? staleCountWords(c.unit, now)
-              : placementFit(c.verdict).kind === "not_suitable"
-                ? candidateReason(c.verdict)
+              : fitNow.kind === "not_suitable"
+                ? // REG-242: the same check the label names, never another that also fails.
+                  (decided?.detail ?? candidateReason(c.verdict))
                 : `${readyBedsFor(c.unit, ready)} ready`}
           </span>
         </span>
@@ -1036,17 +1050,30 @@ export function ReferralMatchView({
     );
   };
 
-  const group = (title: string, list: ReferralCandidate[], kind: "yes" | "nobed" | "stale" | "review") =>
-    list.length > 0 ? (
+  const group = (
+    title: string,
+    list: ReferralCandidate[],
+    kind: "yes" | "nobed" | "stale" | "review",
+    /** REG-242: a long run opens on this many, then Show all N. A picked ward always stays in view. */
+    firstRows = Number.POSITIVE_INFINITY,
+  ) => {
+    const rows = showAllUnsuitable ? list : list.filter((c, index) => index < firstRows || c === pick);
+    return list.length > 0 ? (
       <>
         <p className={ph.ch}>
           {title} <span className={ph.k}>{list.length}</span>
         </p>
         <RadioGroup className={ph.cands} aria-label={title}>
-          {(kind === "yes" ? fitsShown : list).map((c) => candRow(c, kind))}
+          {(kind === "yes" ? fitsShown : rows).map((c) => candRow(c, kind))}
         </RadioGroup>
+        {list.length > firstRows ? (
+          <ShowMoreRow onClick={() => setShowAllUnsuitable((all) => !all)} expanded={showAllUnsuitable}>
+            {showAllUnsuitable ? "Show fewer" : `Show all ${list.length}`}
+          </ShowMoreRow>
+        ) : null}
       </>
     ) : null;
+  };
 
   /* The one button on a pick that needs a reason opens the form `MatchRow` owns and moves focus to it. */
   const revealPickForm = () => {
@@ -1175,7 +1202,7 @@ export function ReferralMatchView({
       {/* I3: never "right now" beside a structural gap, where no bed could ever change it. */}
       {hasCohort ? (
         <span className="sr-only" data-testid="ward-referral-match-accepting-count">
-          {accepting.length} of {candidates.length} units accept this referral right now.
+          {accepting.length} of {candidates.length} wards fit this referral and have a bed ready now.
         </span>
       ) : null}
       {lastRejection ? (
@@ -1242,12 +1269,12 @@ export function ReferralMatchView({
               {tier2Candidates.some((candidate) => acceptsWaitingForBed(candidate.verdict))
                 ? "No ward has a ready bed right now. A ward that fits can still accept and wait for a bed."
                 : phone !== undefined
-                  ? "No unit accepts this referral right now."
+                  ? "No ward that fits has a bed ready now."
                   : !aFreeBedCouldChangeThis(noBed)
                     ? `No unit in this network can take this patient. All ${noBed.total} are ruled out for clinical, legal or cohort reasons, not for want of a bed.`
                     : noBed.notSuitable === 0
-                      ? `No unit accepts this referral right now. ${noBed.noBedFree > 0 ? `${noBed.noBedFree} of ${noBed.total} have no free bed` : `${noBed.total} of ${noBed.total} ${staleCountClause(noBed.staleSinceMinutes)}`}${noBed.noBedFree > 0 && noBed.capacityUnknown > 0 ? ` and ${noBed.capacityUnknown} ${staleCountClause(noBed.staleSinceMinutes)}` : ""}, so this may change.`
-                      : `No unit accepts this referral right now. ${noBed.notSuitable} of ${noBed.total} are ruled out for reasons a free bed alone will not change. The remaining ${noBed.total - noBed.notSuitable} turn on a bed.`}
+                      ? `No ward that fits has a bed ready now. ${noBed.noBedFree > 0 ? `${noBed.noBedFree} of ${noBed.total} have no free bed` : `${noBed.total} of ${noBed.total} ${staleCountClause(noBed.staleSinceMinutes)}`}${noBed.noBedFree > 0 && noBed.capacityUnknown > 0 ? ` and ${noBed.capacityUnknown} ${staleCountClause(noBed.staleSinceMinutes)}` : ""}, so this may change.`
+                      : `No ward that fits has a bed ready now. ${noBed.notSuitable} of ${noBed.total} are ruled out for reasons a free bed alone will not change. The remaining ${noBed.total - noBed.notSuitable} turn on a bed.`}
             </p>
           ) : null}
           {phone === undefined && everyCandidateUnrecorded ? (
@@ -1310,7 +1337,7 @@ export function ReferralMatchView({
             {group("Fits, no bed now", tier2Candidates, "nobed")}
             {group("Fits, bed count old", staleCandidates, "stale")}
             {group("Does not fit: ask only with a reason", reasonCandidates, "review")}
-            {group("Not suitable", unsuitableCandidates, "review")}
+            {group("Not suitable", unsuitableCandidates, "review", UNSUITABLE_FIRST_ROWS)}
             <AskMoreWardsCard ask={askMore} />
             {pick && (pickGenderForm || overrideOpen) ? (
               <ul className={ph.pickForm}>
@@ -1398,7 +1425,7 @@ export function ReferralMatchView({
                   Cancel
                 </button>
                 <Button
-                  variant="sec"
+                  variant="pri"
                   size="md"
                   data-placement-action="decline"
                   disabledReason={declineReason === undefined ? DECLINE_REASON_UNCHOSEN : undefined}

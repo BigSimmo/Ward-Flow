@@ -125,6 +125,11 @@ function readHeld() {
   return heldRows;
 }
 
+/** REG-116: the alerts confirmed but still inside their Undo window, so their rows can say so. */
+export function useHeldAcknowledgements(): ReadonlySet<string> {
+  return useSyncExternalStore(subscribeHeld, readHeld, readHeld);
+}
+
 type Settled = { row: AcknowledgeVisibleRow; state: "done" | "refused" | "unconfirmed" | "unknown" };
 
 /** A person named in a result, or the alert itself when it names nobody. */
@@ -177,7 +182,7 @@ export function AcknowledgeVisibleButton({
   const [asking, setAsking] = useState<DeferredBatch | null>(null);
   // Subscribe to generation changes so an open drawer drops an old world's held rows.
   const capture = useOptionalWardFlowSelect("captureCommandLifetime", "worldGeneration")?.captureCommandLifetime;
-  const held = useSyncExternalStore(subscribeHeld, readHeld, readHeld);
+  const held = useHeldAcknowledgements();
 
   const triggerRef = useRef<HTMLButtonElement>(null);
   const scopeId = useId();
@@ -233,6 +238,7 @@ export function AcknowledgeVisibleButton({
         onUndo: () => {
           settle(false);
           release(batchId);
+          toast.push({ tone: "info", title: "Undone: nothing was acknowledged" });
         },
         onExpire: () => {
           settle(batch.isCurrent() ? record(batch) : false);

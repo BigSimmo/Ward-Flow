@@ -158,7 +158,7 @@ describe("StatusPill, rowDim and CheckingFoot unavailable", () => {
     expect(pill.querySelector("svg")).not.toBeNull();
     const css = read("src/components/wf/v10-pass2.module.css");
     const rule = css.slice(css.indexOf(".pill {"), css.indexOf("}", css.indexOf(".pill {")));
-    expect(rule).toContain("color: var(--wf-ink-1)");
+    expect(rule).toContain("color: var(--wf-ink-2)");
     expect(rule).not.toMatch(/--wf-(danger|warning)/u);
   });
 
@@ -281,23 +281,21 @@ describe("JourneyStrip", () => {
   });
 });
 
-describe("BarList axis, CardHead plain icon and the layout toast", () => {
-  it("gives tick numbers and the mean label their own lines", () => {
+describe("BarList mean, CardHead plain icon and the layout toast", () => {
+  it("labels the mean and draws its line on the bars' own scale", () => {
     const { container } = render(
       <BarList
         label="Beds"
-        axis
-        mean={4.2}
+        mean={4.5}
         rows={[
           { id: "a", label: "A", value: 3 },
           { id: "b", label: "B", value: 6 },
         ]}
       />,
     );
-    expect(container.querySelector('[data-two-lines="true"]')).not.toBeNull();
-    expect(read("src/components/wf/chart.module.css")).toMatch(
-      /\.axisRow\[data-two-lines="true"\] \{\s*height: calc\(2 \* var\(--wf-lh-12\) \+ 6px\);/u,
-    );
+    const lefts = [...container.querySelectorAll<HTMLElement>("[style*='left']")].map((node) => node.style.left);
+    expect(lefts).toEqual(["75%", "75%"]);
+    expect(container.textContent).toContain("Mean 4.5");
   });
 
   it("draws a plain line icon with no tile when asked", () => {

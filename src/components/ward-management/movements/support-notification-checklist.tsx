@@ -16,7 +16,6 @@ import {
   SUPPORT_NOTIFICATION_OCCASION_LABELS,
   SUPPORT_NOTIFICATION_PARTIES,
   SUPPORT_NOTIFICATION_PARTY_LABELS,
-  SUPPORT_NOTIFICATION_PARTY_SHORT,
   SUPPORT_NOTIFICATION_REASON_MAX_CHARACTERS,
   SUPPORT_NOTIFICATION_WHO_MAX_CHARACTERS,
   admissionSupportNotificationSubject,
@@ -207,7 +206,7 @@ export function SupportNotificationChecklist({
         return completion;
       },
       {
-        success: `${SUPPORT_NOTIFICATION_PARTY_SHORT[party]} record saved`,
+        success: `${SUPPORT_NOTIFICATION_PARTY_LABELS[party]} record saved`,
         who: (subject.occasion === "discharge"
           ? patientOf(admissions.find((candidate) => candidate.id === subject.subjectId))
           : patientOf({ movementId: subject.subjectId })
@@ -303,7 +302,7 @@ export function SupportNotificationChecklist({
                         <TextInput
                           value={time}
                           inputMode="text"
-                          placeholder="HH:MM"
+                          placeholder="HH:MM or am/pm"
                           onChange={(event) => {
                             editingRevisionRef.current += 1;
                             setTime(event.target.value);

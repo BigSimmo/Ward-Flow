@@ -28,7 +28,6 @@ import {
   examinationRevokedWhileBedHeld,
 } from "@/components/ward-management/ward-derivations";
 import { noFormWords as formNotHeldWords } from "@/components/ward-management/ward-legal-status";
-import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { examinationOutcomeShort } from "@/components/ward-management/ward-legal-forms";
 import { interimPlanOf } from "@/components/ward-management/ward-interim-plan";
 import { edWaitStep } from "@/components/ward-management/ward-ed-wait-steps";
@@ -37,7 +36,7 @@ import {
   EscalationStepCall,
   InterimPlanInPlace,
 } from "@/components/ward-management/escalation-step-call";
-import { buttonClass, StatusGlyph } from "@/components/wf";
+import { buttonClass, StatusGlyph, Units } from "@/components/wf";
 import { CardSafetyTagsLazy as CardSafetyTags } from "@/components/ward-management/patients/card-safety-tags-lazy";
 import { EdActionsMenu } from "./ed-board-controls";
 import { edJourneyState, edJourneyWords } from "./ed-bed-search-step";
@@ -50,7 +49,7 @@ import type { EdRowFacts } from "./ed-screen-row-facts";
 import { EdFormLine } from "./ed-form-line";
 import styles from "./ed.module.css";
 import handover from "./ed-handover.module.css";
-import { ChecksCell, FormCell, PresentationCell } from "./ed-handover-cells";
+import { ChecksCell, FormCell, PresentationCell, EdTier } from "./ed-handover-cells";
 
 /** One board row as a row of the board table. */
 export function renderEdBoardTableRow(
@@ -223,6 +222,8 @@ export function renderEdBoardTableRow(
             title={PULL_EXPIRED_SENDER_STEP}
           >
             <StatusGlyph tone="danger" size={8} /> Pull expired
+            {/* R2-23-5: the booking is still owed, so the row keeps saying so. */}
+            {movement.transportNeed?.needed === false ? null : <> · No transport is booked</>}
             <span className="sr-only">. {PULL_EXPIRED_SENDER_STEP}.</span>
           </span>
         ) : journey === "declined" && !movement.closure && movement.edOutcome === undefined ? null : ( // the Next cell keeps only the row menu, so the fact shows once per column, not three times. // L11-4: the wait step and the Referral column already say "Coordinator deciding";
@@ -255,12 +256,6 @@ export function renderEdBoardTableRow(
         )}
       </span>
     );
-  const tierBadge = (
-    <span className={styles.phoneTier} data-urgency={movement.urgency} data-testid={`ward-ed-tier-${movement.id}`}>
-      <span aria-hidden="true">T{movement.urgency}</span>
-      <span className="sr-only">{urgencyTierLabel(movement.urgency)}</span>
-    </span>
-  );
   return (
     <tr
       key={movement.id}
@@ -273,11 +268,15 @@ export function renderEdBoardTableRow(
       data-selected={sheetOpen ? "true" : undefined}
     >
       {/* Mock-up round 3 (Josh, 1 Nov 2026): no T column on the handover table. The tier is the
-          badge before the name; tablet portrait keeps its column. */}
-      {isTabletPortrait ? <td className={styles.a2Tier}>{tierBadge}</td> : null}
+          badge before the name (D-498); tablet portrait keeps its column. */}
+      {isTabletPortrait ? (
+        <td className={handover.tierCell}>
+          <EdTier urgency={movement.urgency} testId={`ward-ed-tier-${movement.id}`} />
+        </td>
+      ) : null}
       <td className={styles.a2Patient}>
         <span className={handover.nameLine}>
-          {isTabletPortrait ? null : tierBadge}
+          {isTabletPortrait ? null : <EdTier urgency={movement.urgency} testId={`ward-ed-tier-${movement.id}`} />}
           <button
             type="button"
             className={styles.a2Name}
@@ -336,7 +335,9 @@ export function renderEdBoardTableRow(
         <span className={styles.a2Value}>
           {waitTone ? <StatusGlyph tone={waitTone} size={8} /> : null}
           <b className={styles.a2Mono}>
-            {minutesInDepartment === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(minutesInDepartment)}
+            <Units>
+              {minutesInDepartment === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(minutesInDepartment)}
+            </Units>
           </b>
         </span>
         {waitStep ? (

@@ -73,6 +73,14 @@
   cursor: pointer;
   padding: 0;
 }
+/* A phone on its side keeps the round 24px mark with a taller tap cover. */
+@media (pointer: coarse) and (max-height: 500px) and (min-width: 46.5rem) {
+  button.mark::after {
+    content: "";
+    position: absolute;
+    inset: -8px 0;
+  }
+}
 .mark:hover,
 .mark[aria-pressed="true"] {
   border-color: var(--wf-hero-ink-2);

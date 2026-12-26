@@ -22,6 +22,11 @@
   border-top: 0;
 }
 
+.rolesSearch {
+  width: 17rem;
+  max-width: 100%;
+}
+
 .who {
   flex: 1 1 16rem;
   min-width: 0;

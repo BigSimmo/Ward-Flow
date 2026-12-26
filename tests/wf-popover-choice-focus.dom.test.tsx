@@ -73,33 +73,31 @@ describe("kit Popover", () => {
   });
 });
 
-describe("Appearance pop-up on the rail", () => {
-  it("is a radio group that takes focus on its current choice and hands it back on Escape", async () => {
+describe("Appearance choices in the rail's account menu", () => {
+  // Josh, 26 Dec 2026: the rail's own Appearance button is gone; the account menu holds the choices.
+  it("is a set of radio items: arrows move, Enter picks, and Escape hands focus back", async () => {
     const user = userEvent.setup();
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <WardRail />
       </WardFlowProvider>,
     );
-    const toggle = screen.getByTestId("ward-rail-appearance-toggle");
+    expect(screen.queryByTestId("ward-rail-appearance-toggle")).toBeNull();
+    const toggle = screen.getByTestId("ward-rail-persona-trigger");
     act(() => toggle.focus());
     await user.keyboard("{Enter}");
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    const group = screen.getByRole("radiogroup", { name: "Theme" });
-    const current = group.querySelector('[role="radio"][aria-checked="true"]');
-    expect(current).not.toBeNull();
-    expect(current).toHaveFocus();
 
     // Arrows move focus only; Enter picks.
-    const radios = Array.from(group.querySelectorAll<HTMLElement>('[role="radio"]'));
-    const dark = screen.getByRole("radio", { name: "Dark" });
-    while (document.activeElement !== dark) await user.keyboard("{ArrowRight}");
+    const dark = screen.getByRole("menuitemradio", { name: "Dark" });
+    for (let step = 0; step < 12 && document.activeElement !== dark; step += 1) await user.keyboard("{ArrowDown}");
+    expect(dark).toHaveFocus();
     expect(dark).toHaveAttribute("aria-checked", "false");
-    expect(radios.filter((radio) => radio.tabIndex === 0)).toEqual([dark]);
     await user.keyboard("{Enter}");
-    expect(dark).toHaveAttribute("aria-checked", "true");
     expect(document.documentElement).toHaveAttribute("data-theme", "dark");
 
+    if (toggle.getAttribute("aria-expanded") === "false") await user.keyboard("{Enter}");
+    expect(screen.getByRole("menuitemradio", { name: "Dark" })).toHaveAttribute("aria-checked", "true");
     await user.keyboard("{Escape}");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(toggle).toHaveFocus();

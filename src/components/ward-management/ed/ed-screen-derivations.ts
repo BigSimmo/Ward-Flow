@@ -654,7 +654,9 @@ export function deriveEdScreen({
     }
     if (subject.transport) {
       events.push({
-        min: subject.transport.acceptedAt ?? subject.openedAt,
+        // FE-09: the recorded booking time. Without one the row says so, and sorts after the acceptance.
+        min: subject.transport.bookedAt ?? subject.transport.acceptedAt ?? subject.acceptedAt ?? subject.openedAt,
+        ...(subject.transport.bookedAt === undefined ? { timeNotRecorded: true as const } : {}),
         tone: "good",
         what: "Transport booked",
         by: subject.transport.bookedBy?.role ? WARD_FLOW_ROLE_LABELS[subject.transport.bookedBy.role] : null,

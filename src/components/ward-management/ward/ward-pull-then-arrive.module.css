@@ -64,20 +64,20 @@
 .foot {
   display: flex;
   align-items: flex-start;
+  justify-content: space-between;
   gap: var(--wf-s-3);
-  flex-wrap: wrap;
+}
+
+/* Cancel keeps its whole word; the main button's label wraps instead. */
+.foot > :first-child {
+  flex: none;
 }
 
 .notYet {
   display: inline-flex;
   flex-direction: column;
+  align-items: flex-end;
   gap: 4px;
-}
-
-.notYet button {
-  border-style: dashed;
-  color: var(--wf-ink-3);
-  background: var(--wf-surface-2);
 }
 
 .lock {

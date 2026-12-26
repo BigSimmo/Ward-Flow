@@ -601,6 +601,9 @@ scoping, independent decisions, waitlisting and receipt deduplication.
   different promise and nothing else would fail.
 - **`search.module.css`** (3,630 lines) — the stylesheet for `patient-search.tsx`, also imported by
   `record-preview.tsx` for shared classes.
+- **`ward-search-views.ts`**: the pages the top search can find by name (`CORE_SEARCH_VIEWS`), and
+  which Find page a desk is sent to. **`officer-job-results.ts`**: the transport desk's own jobs as
+  top-search results, by name, with no UMRN.
 - **`ward-smart-search.ts`** (435 lines) — `searchWards`, `searchEmergencyDepartments`,
   `searchCommunityTeams`, `searchLegalForms`, `searchCoreViews`, `searchTasks`, and the combined
   `searchWardFlow`. The engine behind the top-bar "search everything" box

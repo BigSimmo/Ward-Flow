@@ -61,6 +61,8 @@ import {
   unitHealthService,
 } from "@/components/ward-management/ward-service-scope";
 import { allEmergencyDepartments, edById, edShortName, siteByCode } from "@/components/ward-management/ward-sites";
+import { originPlace } from "@/components/ward-management/origin-place";
+import { isAwaitingAnswer } from "@/components/ward-management/ward-referrals";
 import { waitlistStands } from "@/components/ward-management/ward-waitlist";
 import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
@@ -130,6 +132,31 @@ function waitingOnWard(movement: Movement, unitId: string): boolean {
 }
 
 /**
+ * PJ-17: a new referral asks this ward before any journey exists, so the ward TV counts those too, as
+ * the ward's Referrals page does. One whose journey already asks this ward is counted once, by that journey.
+ */
+function referralsAskingWard(
+  referrals: readonly Referral[] | undefined,
+  open: readonly Movement[],
+  unitId: string,
+): { referral: Referral; askedAt: Instant }[] {
+  const asJourney = new Set(
+    open.filter((movement) => waitingOnWard(movement, unitId)).flatMap((movement) => movement.referralId ?? []),
+  );
+  return (referrals ?? []).flatMap((referral) => {
+    if (asJourney.has(referral.id)) return [];
+    const arm = referral.destinations.find(
+      (entry) =>
+        entry.destination.kind === "psychiatric_ward" &&
+        entry.destination.unitId === unitId &&
+        entry.waitlistedAt === undefined &&
+        isAwaitingAnswer(entry),
+    );
+    return arm ? [{ referral, askedAt: arm.referredAt ?? referral.raisedAt }] : [];
+  });
+}
+
+/**
  * Overall review (20 Oct 2026): a collected patient's stage says how long they have been on the
  * road ("In transit 4m"), so the row's wait, which runs from when the journey opened, is not read
  * as hours in an ambulance. Any other row keeps its stage label.
@@ -159,6 +186,8 @@ export type TvBedCountAge = {
   wards: number;
   notConfirmed: number;
   oldestAt: Instant | undefined;
+  /** The ward with the oldest late count, named on the TV; absent when no count is late. */
+  oldestLateWard?: string;
   /** The one signed bed count time (minutes), so the TV can say which it used. */
   staleAfter: number | undefined;
 };
@@ -168,7 +197,8 @@ function bedCountAge(units: Unit[], now: Instant): TvBedCountAge {
   const counted = late.length > 0 ? late : units;
   const oldestAt = counted.length === 0 ? undefined : Math.min(...counted.map((unit) => unit.allocatable.confirmedAt));
   const staleAfter = units.length === 0 ? undefined : BED_COUNT_FRESH_MINUTES;
-  return { wards: units.length, notConfirmed: late.length, oldestAt, staleAfter };
+  const oldestLateWard = late.find((unit) => unit.allocatable.confirmedAt === oldestAt)?.name;
+  return { wards: units.length, notConfirmed: late.length, oldestAt, oldestLateWard, staleAfter };
 }
 
 /** A bed meeting discharge row, with the person it belongs to from the Shift brief's own rows. */
@@ -219,10 +249,23 @@ export function wardTvSheet(
     unit: Unit;
     /** C16: the name for a stay with no open journey; without it the row says "Patient for this ward". */
     nameOfStay?: (admissionId: string) => string;
+    /** PJ-17: the name on a referral that has no journey yet; the same fallback without it. */
+    nameOfReferral?: (referral: Referral) => string;
   },
 ): WardTvSheet {
-  const { unit, movements, bedReleases, admissions, leaveBeds, now, thresholds, nameOf, namedHolds, nameOfStay } =
-    input;
+  const {
+    unit,
+    movements,
+    bedReleases,
+    admissions,
+    leaveBeds,
+    now,
+    thresholds,
+    nameOf,
+    namedHolds,
+    nameOfStay,
+    nameOfReferral,
+  } = input;
   const sheet = bedMeetingSheet({
     units: [unit],
     movements,
@@ -291,10 +334,18 @@ export function wardTvSheet(
     nameOf,
     namedHolds: namedHolds ?? movements,
   });
-  const asked = open
-    .filter((movement) => waitingOnWard(movement, unit.id))
-    .map((movement) => row(movement, "Waiting on this ward's answer"))
-    .sort(byWaitThenId);
+  const asked = [
+    ...open
+      .filter((movement) => waitingOnWard(movement, unit.id))
+      .map((movement) => row(movement, "Waiting on this ward's answer")),
+    ...referralsAskingWard(input.referrals, open, unit.id).map(({ referral, askedAt }): TvJourneyRow => ({
+      id: referral.id,
+      name: nameOfReferral?.(referral) || "Patient for this ward",
+      where: originPlace(referral),
+      stage: "Waiting on this ward's answer",
+      waitMinutes: Math.max(0, now - askedAt),
+    })),
+  ].sort(byWaitThenId);
   const coming = [...asked, ...incoming];
   const people = dailySheetPeople(admissions, unit.id, now);
   // D-191 item 5 (F-105): the held-up list is the stays held up by tomorrow, as the Ward page counts.
@@ -532,7 +583,9 @@ function serviceWardRows(input: MeetingInputs, scopedUnits: Unit[]): TvWardRow[]
       name: row.unit.isClosed ? `${row.unit.name} (closed to admissions)` : row.unit.name,
       ready: row.ready,
       lockedReady: row.lockedReady,
-      asked: open.filter((movement) => waitingOnWard(movement, row.unit.id)).length,
+      asked:
+        open.filter((movement) => waitingOnWard(movement, row.unit.id)).length +
+        referralsAskingWard(input.referrals, open, row.unit.id).length,
       // D-115: the ward board's "Coming in", beds pulled or waitlisted for an admission.
       coming: comingIn(admissions, row.unit.id).length,
       going: due.filter((release) => release.unitId === row.unit.id).length,

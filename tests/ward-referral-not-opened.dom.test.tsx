@@ -3,7 +3,7 @@ import path from "node:path";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { ReferralNotOpenedTag } from "@/components/ward-management/referrals/referral-no-reply-flag";
+import { ReferralNotOpenedTag, ReferralRowNotes } from "@/components/ward-management/referrals/referral-no-reply-flag";
 import {
   NOT_OPENED_TAG,
   NOT_OPENED_TAG_MINUTES,
@@ -114,6 +114,41 @@ describe("Not opened yet", () => {
       </WardFlowProvider>,
     );
     expect(screen.queryByTestId("tag")).not.toBeInTheDocument();
+  });
+});
+
+describe("a referral row's notes", () => {
+  // Gender is recorded, so the coordinator-review note does not apply here.
+  const ward = (unitId: string): ReferralAddressing["destination"] => ({
+    kind: "psychiatric_ward",
+    unitId,
+    sex: "Female",
+    gender: "Female",
+    secureBedNeeded: false,
+    involuntaryBedNeeded: false,
+    highAcuityNursingNeeded: false,
+  });
+  const renderNotes = (referral: Referral) =>
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <ReferralRowNotes referral={referral} now={SENT + 31} testIdPrefix="row" />
+      </WardFlowProvider>,
+    );
+
+  it("shows one note on its own with no count", () => {
+    renderNotes(sent([{ destination: ward("rph-adult-secure") }]));
+    expect(screen.getByTestId("row-not-opened-RF-SYN-NO")).toHaveTextContent(NOT_OPENED_TAG);
+    expect(screen.queryByTestId("row-more-notes-RF-SYN-NO")).not.toBeInTheDocument();
+  });
+
+  it("shows the most important note and counts the others, which a screen reader still gets", () => {
+    // Two wards asked: one has not opened it, the other has.
+    renderNotes(
+      sent([{ destination: ward("rph-adult-secure") }, { destination: ward("bty-adult-secure"), openedAt: SENT + 5 }]),
+    );
+    expect(screen.getByTestId("row-not-opened-RF-SYN-NO").closest(".sr-only")).toBeNull();
+    expect(screen.getByTestId("row-more-notes-RF-SYN-NO")).toHaveTextContent("1 more");
+    expect(screen.getByTestId("row-opened-RF-SYN-NO").closest(".sr-only")).not.toBeNull();
   });
 });
 

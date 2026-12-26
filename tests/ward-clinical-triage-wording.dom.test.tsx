@@ -11,6 +11,7 @@ import type { FormApi } from "@/components/ward-management/triage/triage-risk-pa
 import { legalLine, recordLegalStatus, wardStayFacts } from "@/components/ward-management/triage/triage-risk-people";
 import { PlanBody } from "@/components/ward-management/triage/triage-risk-risk";
 import { SummaryDrawer } from "@/components/ward-management/triage/triage-risk-sheets";
+import { AssessmentBody } from "@/components/ward-management/triage/triage-risk-review";
 import { blankTriage, type TriageState } from "@/components/ward-management/triage/triage-risk-state";
 import { TriageScreen } from "@/components/ward-management/triage/triage-risk-form";
 import { useTriagePeople } from "@/components/ward-management/triage/use-triage-people";
@@ -199,4 +200,50 @@ describe("Review question 6: the follow-up and review windows carry the see-by w
     render(<PlanBody form={formFor(exampleTriage())} />);
     expect(screen.getByTestId("triage-review-unsigned")).toHaveTextContent(/^Window not signed\.$/u);
   });
+});
+
+describe("D-351: no part of the form suggests an answer from what was entered elsewhere", () => {
+  // R2-46-10: in any words. A suggestion worked out from the risks or mental state would make another
+  // part of the form read differently once they are answered, so each part is drawn both ways.
+  const answered = exampleTriage();
+  const withoutRiskOrMentalState: TriageState = {
+    ...answered,
+    f: {},
+    text: { ...answered.text, mseBox: "" },
+  };
+  const parts = {
+    "Problems and assessment": (state: TriageState) => <AssessmentBody form={formFor(state)} />,
+    "Urgency, outcome and follow-up": (state: TriageState) => (
+      <DecisionBody form={formFor({ ...state, outcome: "Referred on", followUp: null })} />
+    ),
+    "Plan and review date": (state: TriageState) => <PlanBody form={formFor(state)} />,
+  };
+  const drawn = (part: ReactNode) => {
+    const { container, unmount } = render(part);
+    const controls = [...container.querySelectorAll("button, input, select, [role='radio'], [role='checkbox']")].map(
+      (control) =>
+        [
+          control.textContent,
+          control.getAttribute("aria-label"),
+          control.getAttribute("aria-pressed") ?? control.getAttribute("aria-checked"),
+          (control as HTMLInputElement).checked,
+        ].join("|"),
+    );
+    const text = container.textContent ?? "";
+    unmount();
+    return { text, controls };
+  };
+
+  it("the example really does answer the risks and mental state (not vacuous)", () => {
+    expect(Object.values(answered.f)).toContain("y");
+    expect(answered.text.mseBox).not.toBe("");
+    for (const part of Object.values(parts)) expect(drawn(part(answered)).controls.length).toBeGreaterThan(3);
+  });
+
+  it.each(Object.entries(parts))(
+    "%s reads the same with the risks and mental state answered or blank",
+    (_name, part) => {
+      expect(drawn(part(answered))).toEqual(drawn(part(withoutRiskOrMentalState)));
+    },
+  );
 });

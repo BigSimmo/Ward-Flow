@@ -4,7 +4,8 @@
  * listed by recorded wait, longest first (D-71: wait order only); every other list keeps its order.
  */
 import type { AcceptedAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
-import { splitDuration, type Instant } from "@/components/ward-management/ward-clock";
+import { isBedCountStale } from "@/components/ward-management/ward-clinical-values";
+import { formatInstantWithDay, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
 import type { BedRelease, LeaveBed, Movement, Unit } from "@/components/ward-management/ward-model";
 import { ED_ARRIVAL_NOT_RECORDED, minutesInEdToDeparture } from "@/components/ward-management/ward-shared-figures";
 import { edById, siteByCode } from "@/components/ward-management/ward-sites";
@@ -81,6 +82,27 @@ export function wardReadyBreakdownRows(
         count: ready,
       };
     });
+}
+
+/** One row per ward with the time it last confirmed its bed count, opening the ward's bed board. */
+export function wardConfirmedBreakdownRows(
+  units: readonly Unit[],
+  now: Instant,
+  canOpen: (href: string) => boolean = () => true,
+): BreakdownRow[] {
+  return units.map((unit) => {
+    const href = wardBoardHref(unit.id);
+    return {
+      id: unit.id,
+      label: unit.name,
+      detail: siteByCode(unit.siteCode)?.name,
+      href: canOpen(href) ? href : undefined,
+      time: {
+        label: isBedCountStale(unit.allocatable.confirmedAt, now) ? "Out of date" : "Confirmed",
+        at: formatInstantWithDay(unit.allocatable.confirmedAt, now),
+      },
+    };
+  });
 }
 
 /**

@@ -619,3 +619,53 @@ html .waitScroll thead th {
     overflow-y: visible;
   }
 }
+
+/* Declines and Medical clearance: a label and its figure on one line, with nothing drawn for none. */
+.plainRows {
+  margin: 0;
+}
+
+.plainRows > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--wf-s-3);
+  padding: 9px 0;
+  border-top: 1px solid var(--wf-line);
+}
+
+.plainRows > div:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.plainRows > div:last-child {
+  padding-bottom: 0;
+}
+
+.plainRows dt {
+  color: var(--wf-ink-2);
+  font: 400 var(--wf-fs-13) / 20px var(--wf-font);
+}
+
+.plainRows dd {
+  margin: 0;
+  color: var(--wf-ink-1);
+  font: 600 var(--wf-fs-14) / 20px var(--wf-mono);
+  white-space: nowrap;
+}
+
+.plainRows dd[data-quiet] {
+  color: var(--wf-ink-3);
+  font: 400 var(--wf-fs-13) / 20px var(--wf-font);
+}
+
+.zeroBand {
+  color: var(--wf-ink-3);
+  font-weight: 400;
+}
+
+/* A band nobody is in keeps its quiet 0 and draws no bar. */
+span:has(> .zeroBand) + span {
+  visibility: hidden;
+}

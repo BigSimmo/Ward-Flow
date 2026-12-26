@@ -5,7 +5,7 @@
   gap: var(--wf-s-4);
   width: 100%;
   min-width: 0;
-  padding: var(--wf-s-4) var(--wf-s-6) var(--wf-s-6);
+  padding: var(--wf-s-4) var(--wf-s-4) var(--wf-s-6);
 }
 
 /* Two columns from desktop up: the short to-do card beside the longer list. */
@@ -304,6 +304,18 @@
 .events > .event > .eventTag {
   justify-self: start;
   max-width: 100%;
+}
+
+@media print {
+  .group .filterRow {
+    display: none;
+  }
+  .events {
+    display: block;
+  }
+  .events > .event {
+    grid-template-columns: 4.5rem 7rem minmax(0, 1fr) auto;
+  }
 }
 
 /* Sliding row edge fades (D-401), as the shared HeroQuickChips (F-61, B18): a start fade that

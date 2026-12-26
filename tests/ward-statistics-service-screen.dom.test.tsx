@@ -61,7 +61,9 @@ describe("Health-service statistics — a real service", () => {
   it("titles the page with the service's own name, taken from HEALTH_SERVICES", () => {
     renderInProvider(<StatisticsServiceScreen serviceId="North Metro" />);
     const main = mainOf("ward-statistics-service-screen");
-    expect(within(main).getByRole("heading", { level: 1 }).textContent).toBe("North Metro");
+    expect(within(main).getByRole("heading", { level: 1 }).textContent).toMatch(
+      /^North Metro health service · \d+ hospitals, \d+ EDs$/u,
+    );
   });
 
   it("names real hospitals, wards and emergency departments rather than a count with no records behind it", () => {
@@ -80,30 +82,14 @@ describe("Health-service statistics — a real service", () => {
     expect(identity).toHaveTextContent(`${emergencyDepartments.length} emergency departments`);
   });
 
-  it("shows one Ready-beds row per ward in the service, plus a total that is the sum of the rows", () => {
-    renderInProvider(<StatisticsServiceScreen serviceId="North Metro" />);
-    const table = screen.getByTestId("ward-statistics-service-ready-beds-table");
-    const rows = within(table).getAllByTestId(/^ward-statistics-service-ready-value-/);
-    expect(rows.length, "no ward rows rendered for a real service").toBeGreaterThan(0);
-
-    const values = rows.map((cell) => Number(cell.textContent));
-    expect(values.every((value) => Number.isFinite(value))).toBe(true);
-    const expectedTotal = values.reduce((sum, value) => sum + value, 0);
-    expect(Number(screen.getByTestId("ward-statistics-service-ready-total").textContent)).toBe(expectedTotal);
-  });
-
-  it("states how many of the service's own wards currently have no ready beds at all, consistent with the table rows", () => {
-    renderInProvider(<StatisticsServiceScreen serviceId="North Metro" />);
-    const table = screen.getByTestId("ward-statistics-service-ready-beds-table");
-    const rows = within(table).getAllByTestId(/^ward-statistics-service-ready-value-/);
-    const values = rows.map((cell) => Number(cell.textContent));
-    const expectedZeroWards = values.filter((value) => value === 0).length;
-
-    const stated = Number(screen.getByTestId("ward-statistics-service-zero-ready-wards-value").textContent);
-    expect(stated).toBe(expectedZeroWards);
-
-    const sentence = screen.getByTestId("ward-statistics-service-zero-ready-wards").textContent ?? "";
-    expect(sentence).toContain("without ready beds");
+  it("lists every ward once, in the capacity chart, with its age group under the name", () => {
+    renderInProvider(<StatisticsServiceScreen serviceId="East Metro" />);
+    const capacity = screen.getByTestId("ward-statistics-capacity-chart");
+    const sites = new Set(wardSites.filter((site) => site.service === "East Metro").map((site) => site.code));
+    const wards = allUnits().filter((unit) => sites.has(unit.siteCode));
+    for (const ward of wards) expect(within(capacity).getAllByText(ward.name)).toHaveLength(1);
+    expect(capacity).toHaveTextContent("Older adult · Bentley · 11 beds");
+    expect(screen.queryByTestId("ward-statistics-service-ready-beds")).toBeNull();
   });
 
   it("states a placement summary whose two headline counts never exceed the referrals raised", () => {

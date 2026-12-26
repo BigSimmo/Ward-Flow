@@ -1,7 +1,7 @@
 "use client";
 
 import { useContext, type RefObject } from "react";
-import { ChevronsUpDown, LogOut, Repeat, RotateCcw, Settings } from "lucide-react";
+import { ChevronsUpDown, Lock, LogOut, Repeat, RotateCcw, Settings } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { Menu, type MenuItem } from "@/components/wf";
@@ -9,6 +9,7 @@ import { useCanLeaveDemo, useLeaveDemo } from "@/components/ward-management/shel
 import { useResetDemo } from "@/components/ward-management/demo-reset/ward-reset-demo";
 import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
 import { personaRoleLine } from "@/components/ward-management/shell/ward-desk-personas";
+import { lockNow } from "@/components/ward-management/shell/ward-menu-events";
 import { settingsHref } from "@/components/ward-management/shell/ward-facade";
 import {
   APPEARANCE_CHOICES,
@@ -77,6 +78,7 @@ export function RailAccountMenu({
         </span>
       ),
     },
+    { id: "lock-now", label: "Lock now", icon: Lock, onSelect: act(lockNow) },
     { id: "settings", label: "Settings", icon: Settings, onSelect: act(() => router.push(settingsHref())) },
   ];
   if (session?.switchRole) {
@@ -94,6 +96,12 @@ export function RailAccountMenu({
       checked: appearance === choice.id,
       onSelect: () => chooseAppearance(choice.id),
     })),
+    // Row density, motion and contrast live in Settings, Display (SA-11: the rail's own button is gone).
+    {
+      id: "appearance-more",
+      label: "More display settings",
+      onSelect: act(() => router.push(`${settingsHref()}#display`)),
+    },
   );
   if (session || canLeaveDemo || resetDemo.offered) items.push({ kind: "separator", id: "sep" });
   if (resetDemo.offered) {

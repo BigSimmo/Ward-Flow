@@ -53,5 +53,5 @@ it("tells the next shift to record an escalation, not ask a ward, when no ward s
   );
   expect(
     nextStep({ ...waiting, noEligibleWard: true, escalated: true }, NOW_ANCHOR, NOW_ANCHOR + 30, () => 0).text,
-  ).toMatch(/No ward suits, escalated to state desk$/);
+  ).toMatch(/No ward suits, escalated to State bed desk$/);
 });

@@ -683,12 +683,12 @@ describe("Important 3 — the decline notice uses the repo's one spelling of a d
 
 describe("Important 4 — the ed_medical-only referrer scope is visible to a test, not only to a doc comment", () => {
   // `referralReferrer` (`ward-flow-reducer.ts`) resolves an addressee only for `source:
-  // "ed_medical"`; the other six `REFERRAL_SOURCES` members deliberately raise no notice at all —
+  // "ed_medical"`, and (REG-48) for a `community` referral that names its sending team; every other source raises none —
   // a scope decision recorded, until this fix, only in that function's own comment. Nothing went
   // red if a later change invented a `placeId` for `community`, and nothing went red if the
   // current silence were wrong. This test turns the decision into something a future change must
   // argue with: a `community`-sourced referral's decline must raise zero notices.
-  it("a community-sourced referral's decline raises zero notices", () => {
+  it("a community referral naming no sending team raises zero notices on decline", () => {
     const received = wardFlowReducer(seeded(), {
       type: "RECEIVE_REFERRAL",
       role: "community",
@@ -727,6 +727,50 @@ describe("Important 4 — the ed_medical-only referrer scope is visible to a tes
     expect(after.rejections).toEqual([]);
     expect(after.notices).toHaveLength(before);
     expect(after.notices).toEqual(received.notices);
+  });
+
+  it("REG-48: a community referral's accept and decline reach the team that sent it, and no other", () => {
+    const received = wardFlowReducer(seeded(), {
+      type: "RECEIVE_REFERRAL",
+      role: "community",
+      now: NOW,
+      ageBand: "Adult",
+      destinations: [
+        {
+          kind: "psychiatric_ward",
+          sex: "Female",
+          gender: "Female", // R7 (2026-09-25): record gender so the walk needs no coordinator review
+          secureBedNeeded: false,
+          involuntaryBedNeeded: false,
+          highAcuityNursingNeeded: false,
+        },
+      ],
+      homeRegion: "Perth Metropolitan",
+      suburb: { kind: "named", name: "Armadale" },
+      source: "community",
+      urgency: 2,
+      originSiteCode: "SCGH",
+      transportNeeded: false,
+      sendingTeamName: "Mead Centre (Armadale)",
+      ...FIXTURE_HISTORY,
+    });
+    const referral = received.referrals.at(-1)!;
+    const before = received.notices.length;
+    const after = wardFlowReducer(received, {
+      type: "DECLINE_REFERRAL",
+      destinationKind: "psychiatric_ward",
+      role: "coordinator",
+      now: NOW,
+      referralId: referral.id,
+      reason: "no_suitable_bed",
+    });
+    expect(after.rejections).toEqual([]);
+    expect(after.notices).toHaveLength(before + 1);
+    expect(after.notices.at(-1)).toMatchObject({
+      kind: "referral_declined",
+      to: { role: "community", placeId: "mead-centre-armadale" },
+      about: { referralId: referral.id },
+    });
   });
 
   /**

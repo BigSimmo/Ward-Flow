@@ -15,6 +15,9 @@
  * page shown in its place.
  */
 const WARD_FLOW_PATH = "/bedchart";
+// The sign-in page starts with the scope's own path, so this worker already answers for it. It gets the
+// same offline page and, like every page, is never stored.
+const SIGN_IN_PATH = "/bedchart-sign-in";
 const ALERTS_PATH = `${WARD_FLOW_PATH}/alerts`;
 const FALLBACK = { title: "BedChart: act now", body: "Open Alerts to review. Synthetic demo data." };
 // The only words a push may show: the templates pushPayload builds in backend/ward-flow/push.mjs.
@@ -104,7 +107,8 @@ function wardFlowCacheRule(request, origin) {
     return null;
   }
   if (url.origin !== origin) return null;
-  if (request.mode === "navigate") return insideWardFlow(url.pathname) ? "navigate" : null;
+  if (request.mode === "navigate")
+    return insideWardFlow(url.pathname) || url.pathname === SIGN_IN_PATH ? "navigate" : null;
   // React Server Components payloads carry page data: never cached, whatever the path.
   const header = (name) =>
     request.headers && typeof request.headers.get === "function" ? request.headers.get(name) : null;

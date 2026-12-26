@@ -195,7 +195,7 @@ export function TodayBand({
   const nearNow = Math.max(NEAR_NOW, trackWidth > 0 ? (NEAR_NOW_PX / trackWidth) * span : 0);
   const anyBroadcast = broadcasts.length > 0;
   return (
-    <section className={styles.band} aria-label="Today">
+    <section className={styles.band} aria-label="Today" data-wf-tight="">
       <div className={styles.head}>
         <span>Today</span>
         <span className={styles.headNote}>one mark per alert</span>

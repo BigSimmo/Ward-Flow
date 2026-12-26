@@ -86,7 +86,9 @@ describe("the Command screen's changes since the last review (Activity panel)", 
     expect(within(activityPanel()).getByRole("tab", { name: /Changes/u, selected: true })).toBeInTheDocument();
     expect(activityPanel()).toHaveTextContent("Since last night at 11:00 pm");
     expect(
-      within(activityPanel()).getByRole("button", { name: /^Mark these \d+ seen(, including \d+ escalations?)?$/u }),
+      within(activityPanel()).getByRole("button", {
+        name: /^Mark (this change|these \d+) seen(, an escalation|, including \d+ escalations?)?$/u,
+      }),
     ).toBeInTheDocument();
     expect(window.sessionStorage.getItem(LAST_LOOK_STORAGE_KEY)).toBeNull();
     fireEvent(window, new Event("pagehide"));
@@ -101,7 +103,9 @@ describe("the Command screen's changes since the last review (Activity panel)", 
     // A review made in the session is swept when the session ends, and nothing writes it back.
     await openActivity();
     fireEvent.click(
-      within(activityPanel()).getByRole("button", { name: /^Mark these \d+ seen(, including \d+ escalations?)?$/u }),
+      within(activityPanel()).getByRole("button", {
+        name: /^Mark (this change|these \d+) seen(, an escalation|, including \d+ escalations?)?$/u,
+      }),
     );
     expect(parseLastLookSnapshot(window.sessionStorage.getItem(LAST_LOOK_STORAGE_KEY))).toBeDefined();
     endWardFlowBrowserSession();
@@ -126,7 +130,9 @@ describe("the Command screen's changes since the last review (Activity panel)", 
     const view = render(<Command value={account} />);
     await openActivity();
     fireEvent.click(
-      within(activityPanel()).getByRole("button", { name: /^Mark these \d+ seen(, including \d+ escalations?)?$/u }),
+      within(activityPanel()).getByRole("button", {
+        name: /^Mark (this change|these \d+) seen(, an escalation|, including \d+ escalations?)?$/u,
+      }),
     );
     expect(parseLastLookSnapshot(window.sessionStorage.getItem(LAST_LOOK_STORAGE_KEY))?.viewer).toBe(
       hashAccountId("synthetic-account-one"),
@@ -148,7 +154,9 @@ describe("the Command screen's changes since the last review (Activity panel)", 
     render(<Command value={{ ...account }} />);
     await openActivity();
     fireEvent.click(
-      within(activityPanel()).getByRole("button", { name: /^Mark these \d+ seen(, including \d+ escalations?)?$/u }),
+      within(activityPanel()).getByRole("button", {
+        name: /^Mark (this change|these \d+) seen(, an escalation|, including \d+ escalations?)?$/u,
+      }),
     );
     expect(parseLastLookSnapshot(window.sessionStorage.getItem(LAST_LOOK_STORAGE_KEY))?.viewer).toBe(
       hashAccountId("synthetic-account-one"),

@@ -63,9 +63,6 @@ export function CommunityScreenDesktopHero({ view }: { view: CommunityScreenView
     team,
     openNewReferral,
     openTeamSection,
-    switchOpen,
-    setSwitchOpen,
-    switchTriggerRef,
     isDemoMode,
     teamConfig,
     lists,
@@ -100,20 +97,7 @@ export function CommunityScreenDesktopHero({ view }: { view: CommunityScreenView
           <>
             <span className={v6.heroSub}>{inHospital} in hospital</span>
             {/* A community team desk opens its own team only, so it has no way across. */}
-            {ownTeamOnly ? null : (
-              <button
-                ref={switchTriggerRef}
-                type="button"
-                className={v6.heroMenuButton}
-                aria-haspopup="dialog"
-                aria-expanded={switchOpen}
-                onClick={() => setSwitchOpen(true)}
-                data-testid="ward-community-switch-team"
-              >
-                <span>Switch team</span>
-                <Icon icon={ChevronDown} size={14} />
-              </button>
-            )}
+            {ownTeamOnly ? null : <SwitchTeamButton view={view} />}
           </>
         }
         aside={
@@ -188,12 +172,37 @@ export function CommunityScreenDesktopHero({ view }: { view: CommunityScreenView
         }
         footAside={hours ? <span>{hours}</span> : undefined}
       />
-      <SrOnly>
-        {ownTeamOnly
-          ? "Your team's referrals and bed flow."
-          : "The bed coordinator's view of this team's referrals and bed flow."}
-      </SrOnly>
+      <CommunityViewerLine ownTeamOnly={ownTeamOnly} />
     </div>
+  );
+}
+
+/** Says whose view of the team this is. */
+export function CommunityViewerLine({ ownTeamOnly }: { ownTeamOnly: boolean }) {
+  return (
+    <SrOnly>
+      {ownTeamOnly
+        ? "Your team's referrals and bed flow."
+        : "The bed coordinator's view of this team's referrals and bed flow."}
+    </SrOnly>
+  );
+}
+
+export function SwitchTeamButton({ view }: { view: CommunityScreenView }) {
+  const { switchTriggerRef, switchOpen, setSwitchOpen } = view;
+  return (
+    <button
+      ref={switchTriggerRef}
+      type="button"
+      className={v6.heroMenuButton}
+      aria-haspopup="dialog"
+      aria-expanded={switchOpen}
+      onClick={() => setSwitchOpen(true)}
+      data-testid="ward-community-switch-team"
+    >
+      <span>Switch team</span>
+      <Icon icon={ChevronDown} size={14} />
+    </button>
   );
 }
 
@@ -206,7 +215,14 @@ const SECTION_TABS: { id: CommunityTeamSection; label: string }[] = [
 ];
 
 /** The ward page's tab row, carrying the team's five sections, with Record contact and More on the right. */
-export function CommunityScreenTabRow({ view }: { view: CommunityScreenView }) {
+export function CommunityScreenTabRow({
+  view,
+  counted = true,
+}: {
+  view: CommunityScreenView;
+  /** False on a team with nothing on record, whose tabs would only repeat zeros. */
+  counted?: boolean;
+}) {
   const {
     teamSection,
     openTeamSection,
@@ -228,7 +244,7 @@ export function CommunityScreenTabRow({ view }: { view: CommunityScreenView }) {
       <ul className={ward.tabList} role="tablist" aria-label="Team sections" onKeyDown={moveBetweenWardTabs}>
         {SECTION_TABS.map((tab) => {
           const selected = teamSection === tab.id;
-          const count = counts[tab.id];
+          const count = counted ? counts[tab.id] : undefined;
           return (
             <li key={tab.id} role="presentation">
               <button
@@ -255,7 +271,7 @@ export function CommunityScreenTabRow({ view }: { view: CommunityScreenView }) {
         {/* #19 (audit two, 27 Nov 2026): "CTO register" and "How to reach the team" only jumped to tabs in
             this row, so the More menu goes and its one real action is a plain button in its slot. */}
         <Button variant="ghost" size="sm" icon={MapPin} onClick={() => setActiveModalType("handover")}>
-          Catchment counts
+          Print catchment counts
         </Button>
       </div>
     </nav>

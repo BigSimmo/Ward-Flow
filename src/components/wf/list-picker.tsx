@@ -38,6 +38,7 @@ import { cx } from "./cx";
 import { Icon } from "./icon";
 import { useOutsidePress, usePanelFit } from "./menu";
 import { SearchField } from "./search-field";
+import { SrOnly } from "./primitives";
 import { Sheet } from "./sheet";
 import { useIsPhone } from "./use-is-phone";
 
@@ -45,13 +46,24 @@ import formStyles from "./form.module.css";
 import overlayStyles from "./overlay.module.css";
 import styles from "./list-picker.module.css";
 
-export type ListPickerOption = { value: string; label: string; group?: string; hint?: string };
+export type ListPickerOption = {
+  value: string;
+  label: string;
+  group?: string;
+  hint?: string;
+  /** Shown on the closed field on a phone, where the full label has no room; the label is still read out. */
+  short?: string;
+};
 
 export type ListPickerProps = {
   label: ReactNode;
   value: string | null;
   onChange: (value: string | null) => void;
   options: ListPickerOption[];
+  /** The phone sheet's title, where the field's own label is hidden or is not plain text. */
+  sheetTitle?: string;
+  /** Hint in the search box. Defaults to "Type to filter". */
+  searchPlaceholder?: string;
   /** Shown on the field while nothing is chosen. Defaults to "Choose". */
   placeholder?: string;
   /** Marks the field required (`aria-required`) and leaves out the Clear row. */
@@ -121,6 +133,8 @@ export function ListPicker({
   onChange,
   options,
   placeholder = "Choose",
+  sheetTitle,
+  searchPlaceholder = "Type to filter",
   required = false,
   disabled = false,
   disabledReason,
@@ -151,6 +165,7 @@ export function ListPicker({
   const searchable = options.length > SEARCH_ABOVE;
   const canClear = !required && chosen !== null;
   const labelText = typeof label === "string" ? label : undefined;
+  const title = sheetTitle ?? labelText;
 
   const sections = useMemo(
     () =>
@@ -342,7 +357,7 @@ export function ListPicker({
     <SearchField
       inputRef={searchRef}
       label={labelText ? `Search ${labelText}` : "Search the list"}
-      placeholder="Type to filter"
+      placeholder={searchPlaceholder}
       value={query}
       onValueChange={(next) => {
         setQuery(next);
@@ -391,7 +406,18 @@ export function ListPicker({
           onClick={() => (open ? close(false) : openList())}
           onKeyDown={onButtonKeyDown}
         >
-          <span className={styles.triggerText}>{chosen ? chosen.label : placeholder}</span>
+          <span className={styles.triggerText}>
+            {isPhone && chosen?.short ? (
+              <>
+                <span aria-hidden="true">{chosen.short}</span>
+                <SrOnly>{chosen.label}</SrOnly>
+              </>
+            ) : chosen ? (
+              chosen.label
+            ) : (
+              placeholder
+            )}
+          </span>
         </button>
         <Icon icon={ChevronDown} size={16} className={formStyles.selectCaret} />
       </div>
@@ -408,13 +434,13 @@ export function ListPicker({
         <Sheet
           open={open}
           onClose={() => close(false)}
-          {...(labelText ? { title: labelText } : { labelledBy: labelId })}
+          {...(title ? { title } : { labelledBy: labelId })}
           mobileBreakpoint="phone"
           initialFocusRef={searchable ? searchRef : listRef}
           returnFocusRef={buttonRef}
-          headerBottom={labelText && search ? <div className={styles.sheetSearch}>{search}</div> : undefined}
+          headerBottom={title && search ? <div className={styles.sheetSearch}>{search}</div> : undefined}
         >
-          {!labelText ? search : null}
+          {!title ? search : null}
           {open ? listbox : null}
           {empty}
         </Sheet>

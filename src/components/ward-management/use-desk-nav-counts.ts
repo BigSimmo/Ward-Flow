@@ -13,8 +13,8 @@ import { teamReferralsToAnswer } from "@/components/ward-management/community/te
 
 /**
  * The rail's counts for the signed-in desk: `wardNavCounts` over the board, the chosen service and
- * the desk's access scope. A community team desk passes the team page's own referral figure
- * (`teamReferralsToAnswer`), so its Referrals badge reads what the page reads.
+ * the desk's access scope. The Midland demo desk passes its page's own referral figure, so its
+ * Referrals badge reads what that page reads; every other desk counts its own queue (FE-18).
  */
 export function useDeskNavCounts(): WardNavCounts {
   const { movements, units, referrals, bedReleases, leaveBeds, admissions } = useWardFlowSelect(

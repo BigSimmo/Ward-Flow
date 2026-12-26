@@ -74,6 +74,7 @@
 }
 
 .sheetSearch {
+  margin-right: calc(-2 * var(--wf-s-4));
   padding: 0 var(--wf-s-4);
 }
 

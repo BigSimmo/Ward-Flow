@@ -525,11 +525,11 @@ describe("Group A Defect Remediation — Clinical, Legal & Operational Fixes", (
 
       // Verify dueParts shows the form due time, not "In transit"
       const parts = dueParts(row, NOW);
-      expect(parts?.what).toBe("1A due");
+      expect(parts?.what).toBe("1A ends");
 
       // Verify dueShort shows the form due time, not "In transit"
       const short = dueShort(row, NOW);
-      expect(short).toContain("1A due");
+      expect(short).toMatch(/^1A end(s|ed) /);
     });
 
     it("prints legal form times on the 24-hour sheet face, and shows am/pm on screen (D-254)", () => {
@@ -544,7 +544,7 @@ describe("Group A Defect Remediation — Clinical, Legal & Operational Fixes", (
       expect(dueParts(row, NOW)?.when).toMatch(/am|pm/i);
       expect(dueParts(row, NOW, undefined, undefined, "sheet")?.when).toMatch(/^\d{2}:\d{2}$/);
       expect(dueShort(row, NOW, undefined, "sheet")).not.toMatch(/am|pm/i);
-      expect(dueShort(row, NOW, undefined, "sheet")).toMatch(/1A due \d{2}:\d{2}/);
+      expect(dueShort(row, NOW, undefined, "sheet")).toMatch(/1A end(s|ed) \d{2}:\d{2}/);
     });
 
     it("prints a bed pull's end on the 24-hour sheet face too, so one printed column has one clock style", () => {

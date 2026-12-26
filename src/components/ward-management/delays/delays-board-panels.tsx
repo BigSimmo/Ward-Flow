@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Ban, CircleCheck, Flag, Hospital, MoonStar, ChevronRight, Stethoscope, TriangleAlert } from "lucide-react";
-import { DrawerFootRow, PanelDrawer, ShowMoreRow, buttonClass, type DrawerPagerProps } from "@/components/wf";
+import { DrawerFootRow, PanelDrawer, ShowMoreRow, buttonClass, type DrawerPagerProps, Units } from "@/components/wf";
 import { formatInstantWithDay, type Instant, splitDuration } from "@/components/ward-management/ward-clock";
 import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
 import { stageCopy } from "@/components/ward-management/ward-derivations";
@@ -27,6 +27,7 @@ import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { TierTile, useIsPhone } from "@/components/wf";
 import { answerSilenceReminder, isCleared } from "./delays-derivations";
 import { Glyph } from "./delays-board-parts";
+import { rowReason } from "./delays-board-stores";
 import { useWaitingDeskWords } from "./waiting-desk-words";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import {
@@ -65,6 +66,7 @@ import {
   escalationRecords,
 } from "@/components/ward-management/movements/escalation-history";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** Round 7: candidate wards shown before Show more. */
 const CANDIDATE_LIMIT = 5;
@@ -304,7 +306,7 @@ export function PersonPanel({
         ) : null}
         <div className={`${styles.inset} ${styles.causeInset} ${polish.pCause}`}>
           <div className={styles.grow}>
-            <b className={redesign.wrapTitle}>{desk.causeTitle(cause)}</b>
+            <b className={redesign.wrapTitle}>{rowReason(row, now, desk.causeTitle)}</b>
             <span className={polish.ownerTag} data-owner={desk.tagOwner(row.owner)}>
               {desk.moveWord(row.owner)}
             </span>
@@ -320,7 +322,7 @@ export function PersonPanel({
             ) : (
               <>
                 <Glyph tone={waitTone(row.waited)} />
-                {`${splitDuration(row.waited)} in ED`}
+                <Units>{`${splitDuration(row.waited)} in ED`}</Units>
               </>
             )}
           </span>
@@ -542,7 +544,7 @@ export function WaitingCandidates({
   const findsBeds = seesNetworkBedFigures(useEffectiveWardAccess().role);
   const candidates = useMemo(() => candidateWards(movement, units, now), [movement, units, now]);
   const [unavailableOpen, setUnavailableOpen] = useState(false);
-  const [allCandidates, setAllCandidates] = useState(false);
+  const [allCandidates, setAllCandidates] = useShowAll();
   const revealRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (reveal) revealRef.current?.scrollIntoView({ block: "nearest" });
@@ -664,7 +666,7 @@ export function WaitingDrawerLead({ row, units, now }: { row: BoardRow; units: U
     <div className={`${styles.sideB} ${polish.pBody} ${polish.pLead}`} data-testid={`delays-detail-${movement.id}`}>
       <div className={`${styles.inset} ${styles.causeInset} ${polish.pCause}`}>
         <div className={styles.grow}>
-          <b className={redesign.wrapTitle}>{desk.causeTitle(cause)}</b>
+          <b className={redesign.wrapTitle}>{rowReason(row, now, desk.causeTitle)}</b>
           <span className={polish.ownerTag} data-owner={desk.tagOwner(row.owner)}>
             {desk.moveWord(row.owner)}
           </span>
@@ -971,7 +973,9 @@ export function Registers({
                     ) : null}
                   </small>
                 </span>
-                <span className={styles.num}>{inEdWaitText(movement, now, splitDuration)}</span>
+                <span className={styles.num}>
+                  <Units>{inEdWaitText(movement, now, splitDuration)}</Units>
+                </span>
               </RegisterItem>
             ))
           )}
@@ -1054,7 +1058,7 @@ export function Registers({
               >
                 <span className={styles.browText}>
                   <span className={styles.ell}>{patientOf(row.movement).formalName}</span>
-                  <small className={styles.ell}>{desk.causeTitle(row.cause)}</small>
+                  <small className={styles.ell}>{rowReason(row, now, desk.causeTitle)}</small>
                 </span>
                 <span className={`${styles.lg} ${styles.num} ${styles.qv}`}>
                   <Glyph tone="warning" />

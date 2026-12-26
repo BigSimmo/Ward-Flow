@@ -214,14 +214,14 @@
   }
 }
 
-/* Disabled: dashed edge, muted ink, and a visible reason beside it. */
+/* Disabled: a faint solid edge, muted ink, and a visible reason beside it (Josh, 26 Dec 2026). */
 .b:disabled,
 .b[aria-disabled="true"] {
   cursor: not-allowed;
   transform: none;
   color: var(--wf-ink-off);
   background: var(--wf-surface-2);
-  border: 1px dashed var(--wf-line-3);
+  border: 1px solid var(--wf-line-2);
   box-shadow: none;
 }
 
@@ -271,7 +271,7 @@
 
 /* Disabled with a visible reason. */
 /* Shared design parts item 6 (Josh, 13 Nov 2026): the lock line sits under the button, right-aligned
-   with it ("not yet" keeps the dashed button and says why underneath). The reason comes first in the
+   with it ("not yet" keeps the button and says why underneath). The reason comes first in the
    markup, so it is read before the button; the column is reversed to draw it below. Narrow panels
    (lane E's Transport job panel, Josh 31 Oct 2026): the button keeps its whole label and the reason
    wraps onto more lines instead of being cut. Nothing is hidden. */
@@ -369,6 +369,22 @@
   }
 }
 
+/* Touch tablets (26 Dec 2026, RR-15): the small row button is drawn 36px, so more rows fit, and an
+   invisible cover keeps the 44px tap area (it starts inside the 1px border). Only this button: D-251
+   never shrinks every tablet control. */
+@media (pointer: coarse) and (min-width: 46.5rem) and (min-height: 501px) {
+  .sm:not(.iconOnly, [data-placement-action]) {
+    min-height: 36px;
+    height: auto;
+    height: calc-size(auto, max(size, 36px));
+  }
+  .sm:not(.iconOnly, [data-placement-action])::after {
+    content: "";
+    position: absolute;
+    inset: -5px 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .b {
     transition: none;
@@ -388,7 +404,7 @@
   }
   .b:disabled,
   .b[aria-disabled="true"] {
-    border: 1px dashed GrayText;
+    border: 1px solid GrayText;
     color: GrayText;
   }
 }

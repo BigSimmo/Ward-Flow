@@ -1,3 +1,4 @@
+import { raisedCounts } from "@/components/ward-management/alerts/alerts-today-marks";
 import { render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -73,5 +74,13 @@ describe("Today band rows", () => {
       expect(lefts[3]).not.toBe(lefts[0]);
       expect(bottoms[3]).toBe(bottoms[0]);
     });
+  });
+});
+
+describe("Raised today counts only today (REG-305)", () => {
+  it("counts an alert open since an earlier day apart", () => {
+    const now = (2 * 1440 + 600) as Instant;
+    const entries = [{ raised: now - 30 }, { raised: now - 1440 }, { raised: now - 2000 }, { raised: undefined }];
+    expect(raisedCounts(entries, now)).toEqual({ raised: 1, raisedEarlier: 2 });
   });
 });

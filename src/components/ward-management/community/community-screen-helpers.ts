@@ -375,6 +375,9 @@ export function caseloadRowsForTeam(
   return rows;
 }
 
+/** The list of every community team, which a desk held to one team may not open (`screenDecision`). */
+export const ALL_TEAMS_HREF = "/bedchart/hub/catchments";
+
 /**
  * Referrals naming `team` whose addressing to it is still `"queued"` — the team's own unanswered
  * queue. `FD-24` means a referral can be queued here while another destination has already decided

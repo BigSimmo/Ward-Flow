@@ -34,6 +34,7 @@ import type { Movement } from "@/components/ward-management/ward-model";
 import { ESCALATION_CONTACTS } from "@/components/ward-management/ward-change-reasons";
 import { AlertReleaseSheet } from "./alert-release-sheet";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
+import { recordIdFromParam } from "@/components/ward-management/shell/ward-record-address";
 import { useOptionalSearchParams } from "@/components/ward-management/ward/ward-screen-helpers";
 import { usePageLive } from "@/components/ward-management/ward-page-live";
 import {
@@ -85,7 +86,7 @@ import { LinkedAlertItem } from "@/components/ward-management/ward-alert-linked-
 import { AlertDetail, type AlertDetailHandlers } from "./alert-detail";
 import { TodayChart } from "./alerts-visuals";
 import { TodayBand } from "./alerts-today-band";
-import { todayMarks } from "./alerts-today-marks";
+import { raisedCounts, todayMarks } from "./alerts-today-marks";
 import { arrangeMenuItems, type ArrangeBy } from "./alerts-view-switch";
 import homeStyles from "@/components/ward-management/coordinator/home-list.module.css";
 import { alertChecks } from "./alerts-checks";
@@ -239,8 +240,10 @@ function AlertsWorkspace() {
           dayZero: state.dayZero,
         },
         now,
-      ).filter(isQueueItem),
+        // D-210 item 8: a held bed row names where else the person is, so it stays with the coordinator.
+      ).filter((item) => isQueueItem(item) && (coordDesk || alertKindOf(item.id) !== "heldbed")),
     [
+      coordDesk,
       state.dayZero,
       movements,
       units,
@@ -666,6 +669,10 @@ function AlertsWorkspace() {
     const entry = allEntries.find((candidate) => candidate.item.id === query.get("alert"));
     setAddressUsed(address);
     if (entry) select(entry, { release: query.get("release") === "1" });
+    // REG-133: `?pull=<referral>` opens that person's Pull the bed form.
+    const pullId = recordIdFromParam(query.get("pull"));
+    const toPullNow = pullId === null ? undefined : toPull.find((row) => row.referral.id === pullId);
+    if (toPullNow) pull.setPulling(toPullNow);
   }
 
   const releaseEntry = releaseForId ? allEntries.find((entry) => entry.item.id === releaseForId) : undefined;
@@ -810,7 +817,15 @@ function AlertsWorkspace() {
     onSeen: actionDisabledReason ? undefined : (entry) => detailHandlers.onAcknowledge(entry.item),
   };
 
-  const checks = alertChecks({ allInbox, openMovements, referrals, movements, now });
+  const checks = alertChecks({
+    allInbox,
+    openMovements,
+    referrals,
+    movements,
+    now,
+    coordDesk,
+    awaitingPull: coordDesk || ownPullUnitIds ? toPull.length : undefined,
+  });
 
   // ---- History: what this session recorded, newest first ----
   const history = useAlertsHistory({
@@ -1129,7 +1144,7 @@ function AlertsWorkspace() {
               "act",
               "Act now",
               actListed,
-              <GroupHead tone="danger" label="Act now" count={actHead} aside={ACT_NOW_ORDER_LINE} />,
+              <GroupHead tone="danger" label="Act now" count={actHead} order={ACT_NOW_ORDER_LINE} />,
               "Nothing to act on now.",
               urgencyLink(0),
               pullRows,
@@ -1149,7 +1164,7 @@ function AlertsWorkspace() {
             "wait",
             "Waiting",
             waitShown,
-            <GroupHead tone="warning" label="Waiting" count={waitShown.length} aside="oldest first" />,
+            <GroupHead tone="warning" label="Waiting" count={waitShown.length} order="oldest first" />,
             "Nothing is waiting on a transport leg or a planned arrival.",
             urgencyLink(1),
           )}
@@ -1374,7 +1389,7 @@ function AlertsWorkspace() {
           onOpenBroadcast={openLiveBroadcast}
           broadcastAcks={broadcastAcks}
           nextQueue={nextQueue}
-          today={{ raised: today.raised.length, acted: today.acted.length }}
+          today={{ ...raisedCounts(allEntries, now), acted: today.acted.length }}
           checks={quietWard ? undefined : checks}
           onChecking={() => setPhoneChecks(true)}
           onToday={() => setPhoneToday(true)}
@@ -1482,7 +1497,7 @@ function AlertsWorkspace() {
               <>
                 {quietWard ? null : (
                   <TodayPhoneCard
-                    raised={allEntries.filter((entry) => entry.raised !== undefined).length}
+                    {...raisedCounts(allEntries, now)}
                     acted={history.filter((entry) => entry.action).length}
                     broadcast={(broadcastAlerts ?? []).length}
                     onOpen={() => setPhoneToday(true)}

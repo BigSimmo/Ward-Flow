@@ -441,12 +441,13 @@ describe("Suburb lookup card (the Tools sheet's Suburb lookup, D-91)", () => {
     expect(screen.getByText("Type a suburb or a 4-digit postcode.")).toBeDefined();
   });
 
-  it("points up to the page's own field when the page owns the query (V2-36)", () => {
-    render(<SuburbLookupCard query="" onQueryChange={() => {}} />);
+  it("says what to type, with examples that fill the page's own field, when the page owns the query", () => {
+    const onQueryChange = vi.fn();
+    render(<SuburbLookupCard query="" onQueryChange={onQueryChange} examples={["Midland", "6056"]} />);
     expect(screen.queryByRole("searchbox")).toBeNull();
     expect(screen.queryByText("Type a suburb or a 4-digit postcode.")).toBeNull();
-    expect(
-      screen.getByText("The team that covers a suburb shows here once you type in the search above."),
-    ).toBeDefined();
+    expect(screen.getByText("Type a suburb, its other name or a postcode in the search above.")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "6056" }));
+    expect(onQueryChange).toHaveBeenCalledWith("6056");
   });
 });

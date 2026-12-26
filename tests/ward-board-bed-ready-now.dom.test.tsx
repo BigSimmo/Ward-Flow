@@ -80,4 +80,12 @@ describe("Record discharge: Bed ready now (Q5)", () => {
     expect(probeRef.current!.rejections).toHaveLength(rejections);
     expect(readyReleases(unitId)).toBe(before + 1);
   });
+
+  it("names the checklist items still open, as the bed drawer does, and never blocks (REG-96)", () => {
+    const dialog = openLeaving(unitWithDueDischarge());
+    expect(within(dialog).getByTestId("ward-board-confirm-checklist")).toHaveTextContent(
+      /^Still outstanding: .+\. You can still record the discharge\.$/u,
+    );
+    expect(within(dialog).getByRole("button", { name: "Record discharge" })).toBeEnabled();
+  });
 });

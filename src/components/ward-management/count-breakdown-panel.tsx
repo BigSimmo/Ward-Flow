@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useLayoutEffect, useMemo, type RefObject } from "react";
 import { ChevronRight } from "lucide-react";
 
-import { Sheet } from "@/components/wf";
+import { Quiet, Sheet } from "@/components/wf";
 import type { Instant } from "@/components/ward-management/ward-clock";
 
 import {
@@ -27,9 +27,11 @@ type PanelProps = {
   rows: () => readonly BreakdownRow[];
   /** Fact lines above the list (audit two #91): parts of the figure, not rows of it. */
   facts?: () => readonly BreakdownFact[];
+  /** The panel's first line, when the figure is not "N things, counted at" (the confirmed counts). */
+  sentence?: string;
 };
 
-export function CountBreakdownPanel({ value, noun, kind, scope, countedAt, rows, facts }: PanelProps) {
+export function CountBreakdownPanel({ value, noun, kind, scope, countedAt, rows, facts, sentence }: PanelProps) {
   const view = useMemo(() => breakdownView({ value, kind, scope, rows: rows() }), [value, kind, scope, rows]);
   // The popover measured its short loading line when it opened; it refits on a window resize, so
   // ask it to refit now that the full list is in (a long list then gets its height cap and scroll).
@@ -39,7 +41,7 @@ export function CountBreakdownPanel({ value, noun, kind, scope, countedAt, rows,
   const factList = facts?.();
   return (
     <div className={styles.body} data-testid="count-breakdown-panel">
-      <p className={styles.sentence}>{breakdownSentence(value, noun, countedAt)}</p>
+      <p className={styles.sentence}>{sentence ?? breakdownSentence(value, noun, countedAt)}</p>
       {/* Audit two #91: the split the screen used to carry ("45 Waiting · 8 In transit") reads here,
           as fact lines between the sentence and the list. They are not list rows, so the list still
           adds up to the figure on its own. */}
@@ -73,8 +75,15 @@ export function CountBreakdownPanel({ value, noun, kind, scope, countedAt, rows,
                 </span>
                 {row.count !== undefined ? (
                   <span className={styles.count}>
-                    <b>{row.count}</b>
+                    <b>
+                      <Quiet>{row.count}</Quiet>
+                    </b>
                     {kind === "beds" ? " ready" : null}
+                  </span>
+                ) : null}
+                {row.time ? (
+                  <span className={styles.count}>
+                    {row.time.label} <b>{row.time.at}</b>
                   </span>
                 ) : null}
                 {row.href ? <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" /> : null}

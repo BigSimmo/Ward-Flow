@@ -23,6 +23,7 @@ vi.mock("next/navigation", async (importOriginal) => ({
 import { PatientNowScreen } from "@/components/ward-management/patients/patient-now-screen";
 import { WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
 import { setDeskRole } from "@/components/ward-management/ward-role-gate";
+import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 function ArrivalPlanProbe() {
@@ -53,5 +54,35 @@ describe("the patient page saves the arrival plan as the desk's own role", () =>
     fireEvent.click(within(dialog).getByRole("button", { name: /^\+1h/u }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(screen.getByTestId("arrival-plan-by")).toHaveTextContent("ed");
+  });
+});
+
+describe("F47: Mark en route on the patient page follows the Movements rule", () => {
+  const due = seedWardFlowState().movements.find(
+    (m) =>
+      m.stage === "handover_ready" &&
+      !m.closure &&
+      m.transport?.acceptedAt !== undefined &&
+      m.transport.enRouteAt === undefined,
+  )!;
+
+  it.each([
+    ["coordinator", 1],
+    ["officer", 1],
+    ["ed", 0],
+    ["ward", 0],
+    ["community", 0],
+    ["executive", 0],
+  ] as const)("%s sees %i", (desk, count) => {
+    act(() => setDeskRole(desk, PATH));
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <PatientNowScreen movementId={due.id} />
+      </WardFlowProvider>,
+    );
+    expect(screen.queryAllByRole("button", { name: "Mark en route" })).toHaveLength(count);
+    if (count === 0) return;
+    fireEvent.click(screen.getByRole("button", { name: "Mark en route" }));
+    expect(screen.queryByRole("button", { name: "Mark en route" })).not.toBeInTheDocument();
   });
 });

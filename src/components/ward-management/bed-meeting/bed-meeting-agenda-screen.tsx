@@ -2,7 +2,6 @@
 
 import { PRINT_MARK_NOT_FOR_CLINICAL_USE } from "@/components/ward-management/ward-print-marks";
 import { useCallback, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { ORIGIN_NOT_RECORDED } from "@/components/ward-management/ward-model";
 import Link from "next/link";
 import { Check, Ellipsis, Plus, Search } from "lucide-react";
 
@@ -29,7 +28,6 @@ import {
   Segmented,
   ShowMoreRow,
   StatusGlyph,
-  TierTile,
   durMinutes,
   foldLimit,
   cx,
@@ -52,8 +50,7 @@ import { healthServiceAcronym, movementBelongsToService, unitHealthService } fro
 import { siteByCode } from "../ward-sites";
 import { unitHref } from "../shell/ward-facade";
 import { useCanOpenHref, useDeskInScope } from "../shell/ward-access";
-import { referralBoardHref } from "../ed/ed-bed-search-step";
-import { askingForShort, waitWords } from "../referrals/referral-board-parts";
+import { waitWords } from "../referrals/referral-board-parts";
 import { WardPrototypeFooter } from "../shell/ward-prototype-footer";
 import { formatInstantWithDay, type Instant, isTimePassed } from "../ward-clock";
 import { usePrinting } from "../use-printing";
@@ -94,7 +91,9 @@ import {
   useMeetingRun,
 } from "./bed-meeting-run";
 import { sinceYesterday } from "./bed-meeting-since-yesterday";
+import { AgendaReferralRow } from "./agenda-referral-row";
 import styles from "./bed-meeting-agenda.module.css";
+import talk from "./agenda-talk-first.module.css";
 import { AgendaGroupFilterControl, toggleGroup } from "./bed-meeting-group-filter";
 import {
   AGENDA_GROUP_FACETS,
@@ -351,6 +350,11 @@ function BedMeetingAgenda() {
   const shownSections = sections
     .map((section) => (actionedOnly ? { ...section, items: section.items.filter(hasOpenAction) } : section))
     .filter((section) => !actionedOnly || section.items.length > 0);
+  const expiredPulls = (sections.find((section) => section.id === "holds")?.items ?? []).filter(
+    (item) => urgencyOf("holds", item, now) !== null,
+  );
+  const overdueReferrals = queue.filter((referral) => waitWords(referral, now).overdue);
+  const talkFirst = expiredPulls.length + overdueReferrals.length;
   const toggleChip = (id: ListChip) =>
     setChips((current) => {
       const next = new Set(current);
@@ -823,6 +827,41 @@ function BedMeetingAgenda() {
       </p>
 
       <div className={styles.sections}>
+        {/* The rows already marked in red, gathered first; each also stays in its own list below. */}
+        {chips.size === 0 && talkFirst > 0 ? (
+          <AgendaList
+            id="talk-first"
+            title="Talk about first"
+            count={talkFirst}
+            meta={`${talkFirst} already marked act now`}
+            className={talk.card}
+          >
+            {(limit) => (
+              <>
+                {expiredPulls.slice(0, limit).map((item) => (
+                  <AgendaRow
+                    key={`talk-first-${item.subject.id}`}
+                    sectionId="holds"
+                    item={item}
+                    now={now}
+                    name={patientOf(item.record).formalName}
+                    wardName={unitName(item.unitId)}
+                    chairs={chairs}
+                    onRecord={recordAction}
+                  />
+                ))}
+                {overdueReferrals.slice(0, Math.max(0, limit - expiredPulls.length)).map((referral) => (
+                  <AgendaReferralRow
+                    key={`talk-first-${referral.id}`}
+                    referral={referral}
+                    now={now}
+                    name={patientOf(referral).formalName}
+                  />
+                ))}
+              </>
+            )}
+          </AgendaList>
+        ) : null}
         {shownSections.map((section) =>
           shows(section.id as ListChip) ? (
             <AgendaList
@@ -884,7 +923,7 @@ function BedMeetingAgenda() {
         {shows("referrals") ? (
           <AgendaList
             id="referrals"
-            title="Referrals awaiting decision"
+            title="Referrals to decide"
             count={queue.length}
             action={
               queue.length > 0 ? (
@@ -895,7 +934,7 @@ function BedMeetingAgenda() {
                       queue,
                       (referral) => patientOf(referral).formalName,
                       now,
-                      `Referrals awaiting decision · ${service ?? wholeTitle} · as at ${formatInstantWithDay(now, now)}`,
+                      `Referrals to decide · ${service ?? wholeTitle} · as at ${formatInstantWithDay(now, now)}`,
                     )
                   }
                 />
@@ -903,34 +942,16 @@ function BedMeetingAgenda() {
             }
           >
             {(limit) =>
-              queue.slice(0, limit).map((referral) => {
-                const { waited, due, overdue } = waitWords(referral, now);
-                return (
-                  <li key={`referral-${referral.id}`} className={styles.agendaRow}>
-                    <div className={styles.row}>
-                      <div className={styles.rowText}>
-                        <span className={styles.name}>
-                          <TierTile tier={referral.urgency} />
-                          {overdue ? <StatusGlyph tone="danger" size={8} /> : null}
-                          {patientOf(referral).formalName}
-                          {overdue ? <span className={styles.urgency}>Overdue</span> : null}
-                        </span>
-                        <span className={styles.detail}>
-                          {waited} · {due} · {referral.originSiteCode ?? ORIGIN_NOT_RECORDED} ·{" "}
-                          {askingForShort(referral)}
-                        </span>
-                      </div>
-                      <Link
-                        href={referralBoardHref(referral.id)}
-                        className={`${buttonClass({ variant: "ghost", size: "sm" })} ${styles.addAction} ${styles.addActionLink}`}
-                        aria-label={`Decide the referral for ${patientOf(referral).formalName}`}
-                      >
-                        Decide
-                      </Link>
-                    </div>
-                  </li>
-                );
-              })
+              queue
+                .slice(0, limit)
+                .map((referral) => (
+                  <AgendaReferralRow
+                    key={`referral-${referral.id}`}
+                    referral={referral}
+                    now={now}
+                    name={patientOf(referral).formalName}
+                  />
+                ))
             }
           </AgendaList>
         ) : null}
@@ -949,6 +970,7 @@ function AgendaList({
   count,
   meta,
   action,
+  className,
   children,
 }: {
   id: string;
@@ -958,6 +980,7 @@ function AgendaList({
   meta?: string;
   /** A control at the card head's end (Copy list on Referrals). */
   action?: ReactNode;
+  className?: string;
   children: (limit: number) => ReactNode;
 }) {
   const [all, setAll] = useState(false);
@@ -966,7 +989,7 @@ function AgendaList({
   const limit = usePrinting() || all ? count : foldLimit(count, ROWS_SHOWN);
   return (
     // `agenda-<id>` is the list's address: the Referrals page links to #agenda-referrals.
-    <Card data-testid={`bed-meeting-agenda-${id}`} id={`agenda-${id}`} className={styles.anchored}>
+    <Card data-testid={`bed-meeting-agenda-${id}`} id={`agenda-${id}`} className={cx(styles.anchored, className)}>
       <CardHead title={title} meta={meta ?? `${count}`} level={2} action={action} />
       <CardBody>
         {count === 0 ? (

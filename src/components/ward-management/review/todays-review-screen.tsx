@@ -47,6 +47,7 @@ import {
   type ReviewTodo,
 } from "./todays-review-derivations";
 import styles from "./todays-review.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 const FILTERS: { id: ReviewFilter; label: string }[] = [
   { id: "all", label: "All" },
@@ -75,7 +76,9 @@ const unitName = (units: readonly Unit[], id: string) => units.find((unit) => un
 const declineReasonText = (reason: string | undefined) =>
   reason ? (DECLINE_REASON_LABELS[reason as keyof typeof DECLINE_REASON_LABELS] ?? reason) : DECLINE_REASON_NOT_SHARED;
 const overrideReason = (event: AuditEvent) =>
-  event.category === "override" && event.details.reason ? event.details.reason : "Reason not recorded";
+  event.category === "override" && event.details.reason
+    ? `Reason given: ${event.details.reason}`
+    : "Reason not recorded";
 
 /**
  * Today's review (Home notes 4, issue 4, 9 Nov 2026): replaces Home's four Registers tabs with one
@@ -232,7 +235,7 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
           <span className={styles.todoText}>
             <span className={styles.todoTitle}>Review an override for {subjectLabel(event, patientOf)}</span>
             <span className={styles.todoDetail}>
-              {at}. Reason given: {overrideReason(event)}.
+              {at}. {overrideReason(event)}.
             </span>
           </span>
           {todo.done ? (
@@ -314,7 +317,7 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
         const ward = unitName(units, event.unitId);
         const first = event.members[0]!;
         if (event.members.length === 1) {
-          text = `${ward} declined ${patientOf({ movementId: first.movement.id }).displayName}`;
+          text = `${ward} declined ${patientOf({ movementId: first.movement.id }).formalName}`;
           sub = `Reason: ${declineReasonText(first.decline.reason)}.`;
         } else {
           const reasons = new Set(event.members.map((entry) => entry.decline.reason));
@@ -325,7 +328,7 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
           members = event.members.map((entry, index) => ({
             id: `${event.id}-${index}`,
             time: formatInstantWithDay(entry.decline.at, now),
-            text: `${patientOf({ movementId: entry.movement.id }).displayName} · ${declineReasonText(entry.decline.reason)}`,
+            text: `${patientOf({ movementId: entry.movement.id }).formalName} · ${declineReasonText(entry.decline.reason)}`,
           }));
         }
         break;
@@ -409,7 +412,7 @@ const EVERYTHING_TODAY_LIMIT = 8;
 function EverythingTodayList({ model }: { model: TodaysReviewModel }) {
   const { review, filter, setFilter, shown, now, eventRow } = model;
   // Fable batch 3: eight rows, then the kit's Show more row.
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useShowAll();
   const limit = expanded ? shown.length : foldLimit(shown.length, EVERYTHING_TODAY_LIMIT);
   const hidden = foldHidden(shown.length, EVERYTHING_TODAY_LIMIT);
   const listId = `review-events-${filter}`;
@@ -478,8 +481,8 @@ const BEFORE_HANDOVER_LIMIT = 8;
 export function BeforeHandoverReview({ className }: { className?: string }) {
   const model = useTodaysReviewModel({ inHandover: true });
   // Folded to one line until asked for; the badge keeps the count in view.
-  const [open, setOpen] = useState(false);
-  const [expanded, setExpanded] = useState(false);
+  const [open, setOpen] = useShowAll();
+  const [expanded, setExpanded] = useShowAll();
   const { review, left, todoRow } = model;
   const total = review.todos.length;
   const limit = expanded ? total : foldLimit(total, BEFORE_HANDOVER_LIMIT);

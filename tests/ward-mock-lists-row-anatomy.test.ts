@@ -8,7 +8,7 @@ describe("FLOW-19: a discharge row's action says what it does", () => {
   const expected = { state: "expected" as const, blocker: null, expectedAt: 1_000 };
 
   it("names the chase after the blocker", () => {
-    expect(releaseActionLabel({ ...expected, blocker: "Awaiting transport" }, true, true, 500)).toBe("Chase blocker");
+    expect(releaseActionLabel({ ...expected, blocker: "Awaiting transport" }, true, true, 500)).toBe("Chase hold-up");
   });
 
   it("asks for a new date once the expected date has passed, and confirms only a date still ahead", () => {

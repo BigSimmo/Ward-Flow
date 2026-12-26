@@ -47,8 +47,9 @@ function digitWord(word: string): string | null {
  */
 function joinedWords(query: string): string[] {
   // "(08)" and "+61" are numbers too: a word of only digits and phone punctuation keeps its digits.
+  // R2-30-6: a short decimal ("4.2") is a ward's printed number, not the digits 42 of a phone number.
   const words = queryWords(query)
-    .map((word) => (/^[\d()+.-]+$/.test(word) ? digitsOf(word) : word))
+    .map((word) => (/^[\d()+.-]+$/.test(word) && !/^\d{1,2}\.\d{1,2}$/.test(word) ? digitsOf(word) : word))
     .filter(Boolean);
   const joined: string[] = [];
   for (const word of words) {

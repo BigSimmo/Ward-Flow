@@ -45,11 +45,11 @@ describe("BedSquares", () => {
   });
 
   it("puts a stale count first in warning words and leaves out zeros", () => {
-    const notes = bedSquaresNotes({ staleFor: "5h", closed: 0, onLeave: 1, staffRequested: true });
+    const notes = bedSquaresNotes({ staleFor: "5h", closed: 0, onLeave: 1, staffRequested: "high acuity" });
     expect(notes).toEqual([
       { text: "Count 5h old", tone: "warning" },
       { text: "1 on leave" },
-      { text: "Staff requested" },
+      { text: "Staff requested: high acuity" },
     ]);
   });
 

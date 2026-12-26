@@ -48,6 +48,7 @@ function Letter() {
     onClose: () => {},
     onViewChange: () => {},
     onRestart: () => {},
+    onOpenKeptDraft: () => {},
     view: "new",
     initialPatientId: "PT-023",
   });

@@ -872,7 +872,7 @@ test("@mockup drawer workspace keeps All figures focus and every alert reachable
   await figures.click();
   // Josh, 6 Nov 2026: on a phone the tool opens as its own page; Escape goes back to the list first.
   const toolPage = tools.getByTestId("ward-tools-page");
-  await expect(toolPage).toHaveAttribute("aria-label", "Key figures");
+  await expect(toolPage).toHaveAttribute("aria-label", "Statistics");
   await expect(toolPage).toBeFocused();
   await expect(tools.getByTestId("ward-stats-drawer-content")).toBeVisible();
   await page.keyboard.press("Escape");

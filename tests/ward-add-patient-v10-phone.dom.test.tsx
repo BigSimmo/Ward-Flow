@@ -60,7 +60,7 @@ describe("Add a patient v10", () => {
       expect(screen.getByRole("radiogroup", { name: "Gender" })).toBeInTheDocument();
       expect(screen.getByTestId("ward-add-patient-more-details")).toBeInTheDocument();
       expect(screen.getByTestId("ward-add-patient-phone-hero")).toContainElement(
-        screen.getByRole("link", { name: "Cancel and go back to patient search" }),
+        screen.getByRole("link", { name: "Cancel and go back" }),
       );
       expect(screen.getByTestId("ward-add-patient-form").closest("main")).toHaveAttribute("data-phone-form", "true");
       expect(screen.getByTestId("ward-add-patient-submit")).toBeInTheDocument();

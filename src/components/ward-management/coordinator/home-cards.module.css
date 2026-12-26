@@ -237,3 +237,8 @@
     padding-block: 12px;
   }
 }
+
+/* Folded, the head is the whole card, so it has no line under it. */
+[data-folded="true"] > [data-wf-card-head]:has(.foldToggle) {
+  border-bottom: 0;
+}

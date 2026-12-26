@@ -32,6 +32,7 @@ import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-l
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { BED_ALERT_THRESHOLD_PERCENT } from "@/components/ward-management/shell/ward-service-bed-alerts";
 
+import { EdName } from "./statistics-ed-name";
 import { StatisticsNav } from "./statistics-nav";
 import { downloadStatisticsFigures } from "./statistics-hero";
 import type { StatisticsExport } from "./statistics-csv";
@@ -53,7 +54,8 @@ import {
   type StatisticsCount,
 } from "./statistics-small-numbers";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
-import { occupancyShare } from "./statistics-occupancy";
+import { NO_BEDS_TEXT, occupancyShare } from "./statistics-occupancy";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** One ward on the phone Summary, from the same figures the desktop pressure table reads. */
 type PhoneWard = {
@@ -97,11 +99,12 @@ function overLine(percent: number): boolean {
   return percent >= BED_ALERT_THRESHOLD_PERCENT;
 }
 
-function InUse({ percent, where }: { percent: number; where: string }) {
+function InUse({ percent, beds, where }: { percent: number; beds: number; where: string }) {
   return (
     <span className={styles.inUse}>
       {overLine(percent) ? <StatusGlyph tone="warning" size={9} /> : null}
-      {percent}% in use{where ? ` · ${where}` : ""}
+      {beds > 0 ? `${percent}% in use` : NO_BEDS_TEXT}
+      {where ? ` · ${where}` : ""}
     </span>
   );
 }
@@ -275,7 +278,7 @@ function StatisticsSummaryPhoneView({
   const [selection, setSelection] = useState<(Exclude<Sheet, null> & { owner: string }) | null>(null);
   const sheet = selection?.owner === owner ? selection : null;
   const setSheet = (next: Sheet) => setSelection(next ? { ...next, owner } : null);
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useShowAll();
 
   const hospitals = [...new Set(wards.map((ward) => ward.hospital))]
     .map((name) => {
@@ -287,6 +290,7 @@ function StatisticsSummaryPhoneView({
         service: list[0]?.service ?? "Service not recorded",
         ready: list.reduce((sum, ward) => sum + ward.ready, 0),
         percent: beds > 0 ? Math.round(weighted / beds) : 0,
+        beds,
         wards: list,
       };
     })
@@ -323,7 +327,7 @@ function StatisticsSummaryPhoneView({
       key={ward.id}
       as="li"
       name={ward.name}
-      meta={<InUse percent={ward.percent} where={siteDesk ? "" : ward.hospital} />}
+      meta={<InUse percent={ward.percent} beds={ward.beds} where={siteDesk ? "" : ward.hospital} />}
       // The count and its noun on one line, not "4" over "ready".
       value={
         <>
@@ -369,7 +373,7 @@ function StatisticsSummaryPhoneView({
             <PhoneListRow
               key={ed.id}
               as="li"
-              name={ed.name}
+              name={<EdName ed={ed} />}
               meta={
                 ed.longest === null
                   ? exactStatisticsCount(ed.waiting) === 0
@@ -544,7 +548,9 @@ function StatisticsSummaryPhoneView({
                     key={hospital.name}
                     as="li"
                     name={hospital.name}
-                    meta={<InUse percent={hospital.percent} where={shortService(hospital.service)} />}
+                    meta={
+                      <InUse percent={hospital.percent} beds={hospital.beds} where={shortService(hospital.service)} />
+                    }
                     value={
                       <>
                         {hospital.ready} <small className={styles.rowUnit}>ready</small>
@@ -576,7 +582,7 @@ function StatisticsSummaryPhoneView({
           <GroupHead
             title="Referrals today"
             variant="letter"
-            aside={referralsHeld ? "not shown" : undefined}
+            aside={referralsHeld ? "not shown" : "since 12 am"}
             className={styles.groupHead}
           />
           {referralsHeld ? null : (

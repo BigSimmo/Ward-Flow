@@ -25,6 +25,7 @@ import {
 import { WardPrintAttribution } from "@/components/ward-management/shell/ward-access";
 import { LocalSettingsNote } from "@/components/ward-management/shell/local-settings-note";
 import {
+  formatClock24WithDay,
   formatInstant,
   formatInstantWithDay,
   formatSheetMoment,
@@ -42,6 +43,7 @@ import {
   type HandoverWard,
   type HeldDischarge,
   type RowGroup,
+  wardIsStale,
 } from "./handover-model";
 import {
   extraEntryKey,
@@ -252,7 +254,7 @@ export function HandoverPrintSheet({
     for (const group of groups) for (const row of group.rows) seen.set(row.id, row);
     return [...seen.values()];
   }, [groups]);
-  const dueTitle = handoverGroups(ctx.cutoff, ctx.now).find((group) => group.id === "due")!.title;
+  const dueTitle = handoverGroups(ctx.cutoff, ctx.now, "sheet").find((group) => group.id === "due")!.title;
   const summary: [string, number][] = [
     // NA3-07 (audit 26 Oct 2026): a stopped transport still waiting on its bed is listed, but it is
     // not an open journey, so "Open" leaves it out as the menu's Movements count and the screen do.
@@ -268,7 +270,7 @@ export function HandoverPrintSheet({
 
   const prepared = dayZero
     ? formatSheetMoment(preparedAt ?? now, dayZero, { includeYearAndZone: true, zone })
-    : `${formatInstantWithDay(preparedAt ?? now, now)} ${sheetDate} ${zone}`.trim();
+    : `${formatClock24WithDay(preparedAt ?? now, now)} ${sheetDate} ${zone}`.trim();
   const meta = `${scopeLabel} · ${shiftLabel} · ${densityLabel} columns${anyHighlight ? " · highlighted rows marked" : ""}`;
 
   const header = (pageNumber: number) => (
@@ -358,7 +360,7 @@ export function HandoverPrintSheet({
         <tr key={`g-${item.group.id}-${index}`} data-paper-item={paperItemKey(item)} className={styles.pg}>
           <td colSpan={columns.length}>
             {item.group.tone ? <StatusGlyph tone={GROUP_TONE[item.group.tone]} size={9} className={styles.gl} /> : null}
-            {item.group.title} · {item.group.rows.length}
+            {item.group.sheetTitle ?? item.group.title} · {item.group.rows.length}
             {item.continued ? " continued" : ""}
           </td>
         </tr>
@@ -368,7 +370,7 @@ export function HandoverPrintSheet({
       return (
         <tr key={`i-${item.row.id}`} data-paper-item={paperItemKey(item)} className={styles.ib2}>
           <td colSpan={columns.length}>
-            {isbarLines(item.row, ctx.now, ctx.readyBeds, ctx.dayZero)
+            {isbarLines(item.row, ctx.now, ctx.readyBeds, ctx.dayZero, "sheet")
               .slice(1)
               .map((line) => (
                 <span key={line.key}>
@@ -457,7 +459,7 @@ export function HandoverPrintSheet({
                   Ready
                 </th>
                 <th scope="col" className={styles.colUpdated}>
-                  Updated
+                  Counted
                 </th>
                 <th scope="col" className={styles.colHeld}>
                   Pulled
@@ -476,7 +478,10 @@ export function HandoverPrintSheet({
                       {entry.ward.occupied}/{entry.ward.beds}
                     </td>
                     <td className={styles.mn}>{entry.ward.ready}</td>
-                    <td className={styles.mn}>{formatInstantWithDay(entry.ward.confirmedAt, now)}</td>
+                    <td className={styles.mn}>
+                      {formatClock24WithDay(entry.ward.confirmedAt, now)}
+                      {wardIsStale(entry.ward, now) ? " (out of date)" : null}
+                    </td>
                     <td className={styles.mn}>{entry.ward.held}</td>
                     <td className={styles.mn}>{entry.ward.pastEdd}</td>
                   </tr>

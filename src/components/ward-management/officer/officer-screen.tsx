@@ -6,15 +6,17 @@ import { confirmLeavingShell } from "../shell/ward-leave-guard";
 
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
 import { areCharacterShortcutsEnabled } from "@/components/ward-management/shell/ward-character-shortcuts";
+import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
-import { useOfficerAwaitingBooking } from "@/components/ward-management/shell/ward-access";
+import { useLogJourneyOpening, useOfficerAwaitingBooking } from "@/components/ward-management/shell/ward-access";
 import { isOfficerJob, officerCancellationNotices } from "./officer-jobs";
 import { useOfficerDiversionSave } from "./use-officer-diversion-save";
 import { ReturnEarlyAlerts } from "@/components/ward-management/out-of-area/return-early-alerts";
 import { useTransportCommandFeedback } from "./use-transport-command-feedback";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Circle, ClipboardList, Lock, MapPin, Search, ShieldCheck, X } from "lucide-react";
 
+import { useSteadyJobOrder } from "./use-steady-job-order";
 import {
   Button,
   Card,
@@ -37,7 +39,6 @@ import {
   ShowMoreRow,
   SrOnly,
   StatusGlyph,
-  StatusLine,
   TabPanel,
   Tabs,
   TextInput,
@@ -353,6 +354,7 @@ export function OfficerScreen() {
     setPickedId(next);
   };
   const selectedJob = selectedId === undefined ? undefined : jobs.find((job) => job.id === selectedId);
+  useLogJourneyOpening(selectedJob?.id, jobs);
   // ROLE BRANCH (officer): the officer's own desk (as-officer-home, Josh 31 Oct 2026). A long list opens on
   // its first rows, then "Show all"; a highlight, search or chosen job past the cut shows every row.
   const access = useEffectiveWardAccess();
@@ -369,6 +371,7 @@ export function OfficerScreen() {
   const showProviders = !officerDesk || activeProviders.length >= 2;
   // 179: on a phone the Next job card is job 1, so the list below it starts at job 2 and the person is
   // listed once. A highlight or search lights rows, so it keeps the whole list (the card does not light).
+  const pagerJobs = useSteadyJobOrder(sortedJobs, selectedJob !== undefined);
   const nextCardShown = isPhone && sortedJobs[0]?.transport !== undefined && !anyHighlight;
   const tableJobs = nextCardShown ? sortedJobs.slice(1) : sortedJobs;
   const listedJobs =
@@ -381,10 +384,12 @@ export function OfficerScreen() {
       : tableJobs.slice(0, OFFICER_JOB_ROWS);
 
   const [formModalJob, setFormModalJob] = useState<Movement | null>(null);
-  const { toastMessage, setToastMessage, reportOutcome } = useTransportCommandFeedback();
+  const { showToast, reportOutcome } = useTransportCommandFeedback((movementId) =>
+    raise("UNDO_TRANSPORT_STEP", { movementId }),
+  );
   const [verifiedChecks, setVerifiedChecks] = useState<Record<string, boolean[]>>({});
   const diversion = useOfficerDiversionSave(selectedJob, raise, (movement) =>
-    setToastMessage({ message: `Diversion recorded for ${officerPatientName(movement)}.` }),
+    showToast(`Diversion recorded for ${officerPatientName(movement)}.`),
   );
   const toggleCheck = (movementId: string, index: number) => {
     setVerifiedChecks((prev) => {
@@ -515,21 +520,6 @@ export function OfficerScreen() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [formModalJob, selectedId]);
-
-  const showToast = (msg: string, warning = false) => {
-    setToastMessage({ message: msg, warning });
-  };
-
-  const undoTransportStep = (movementId: string) =>
-    reportOutcome(
-      movementId,
-      () => raise("UNDO_TRANSPORT_STEP", { movementId }),
-      "Undone: Back as it was",
-      "Undo",
-      false,
-    );
-  const toastText = toastMessage?.isCurrent?.() === false ? undefined : toastMessage?.message;
-  const toastUndoFor = toastText && toastMessage?.canUndo?.() !== false ? toastMessage?.undoMovementId : undefined;
 
   const runAccepted = (movement: Movement) =>
     reportOutcome(
@@ -810,6 +800,10 @@ export function OfficerScreen() {
   const officerAwaiting = useOfficerAwaitingBooking();
   const awaitingOnly = officerDesk && needing.length === 0;
   const needCount = awaitingOnly ? (officerAwaiting ?? booking.waitingCount) : needing.length;
+  // REG-285: signed in, the server sends this desk its own jobs only and never the count of beds with
+  // no transport, so a 0 recounted here is not an all-clear. It is left out rather than said wrongly.
+  const signedIn = useContext(SharedSessionContext) !== null || process.env.NEXT_PUBLIC_WARD_SHARED_ENABLED === "true";
+  const needUnknown = signedIn && awaitingOnly && needCount === 0;
   const escortCount = jobs.filter((job) => job.transport?.escortRequired).length;
   const involuntaryCount = jobs.filter(jobIsInvoluntary).length;
   // Audit two #108: the provider highlights join Escort and Involuntary in the tab row.
@@ -844,22 +838,26 @@ export function OfficerScreen() {
       figures={
         <HeroFigures
           items={[
-            {
-              id: "need",
-              value: needCount,
-              label: "need transport",
-              // A phone has no act line: the figure's quiet note says who books them.
-              sub: awaitingOnly && isPhone && needCount > 0 ? "sender books" : undefined,
-              onClick:
-                needing.length > 0
-                  ? () => {
-                      setNeedsHighlight((on) => !on);
-                      if (!needsHighlight) scrollToNeedsTransport();
-                    }
-                  : undefined,
-              pressed: needsHighlight,
-              testId: "ward-officer-figure-need",
-            },
+            ...(needUnknown
+              ? []
+              : [
+                  {
+                    id: "need",
+                    value: needCount,
+                    label: "need transport",
+                    // A phone has no act line: the figure's quiet note says who books them.
+                    sub: awaitingOnly && isPhone && needCount > 0 ? "sender books" : undefined,
+                    onClick:
+                      needing.length > 0
+                        ? () => {
+                            setNeedsHighlight((on) => !on);
+                            if (!needsHighlight) scrollToNeedsTransport();
+                          }
+                        : undefined,
+                    pressed: needsHighlight,
+                    testId: "ward-officer-figure-need",
+                  },
+                ]),
             {
               id: "forms",
               value: formsOutstanding,
@@ -899,7 +897,7 @@ export function OfficerScreen() {
             testId="ward-officer-act"
             title={`${needCount} pulled ${needCount === 1 ? "bed has" : "beds have"} no transport booked yet · the sending ED, ward or team books`}
           />
-        ) : (
+        ) : needUnknown ? undefined : (
           <HeroAct tone="calm" testId="ward-officer-act" title="Every pulled bed has transport logged" />
         )
       }
@@ -919,27 +917,29 @@ export function OfficerScreen() {
       }
       band={
         isPhone ? undefined : (
-          <HeroBand
-            title="Job stages"
-            variant="inline"
-            testId="ward-officer-stages"
-            cells={(
-              [
-                ["requested", "To accept", awaitingDeparture],
-                ...(waitingOnSender > 0 ? ([["waiting", "Waiting on sender", waitingOnSender]] as const) : []),
-                ["accepted", "Crew to send", crewToSend],
-                ["en_route", "En route", crewEnRoute],
-                ["collected", "Collected", inCustody],
-              ] as const
-            ).map(([which, label, value]) => ({
-              id: which,
-              label,
-              value,
-              pressed: pill === which,
-              onClick: () => togglePill(which),
-              ariaLabel: `${label} ${value}, highlight these jobs`,
-            }))}
-          />
+          <div className={styles.stageStrip}>
+            <HeroBand
+              title="Job stages"
+              variant="inline"
+              testId="ward-officer-stages"
+              cells={(
+                [
+                  ...(waitingOnSender > 0 ? ([["waiting", "Waiting on sender", waitingOnSender]] as const) : []),
+                  ["requested", "To accept", awaitingDeparture],
+                  ["accepted", "Crew to send", crewToSend],
+                  ["en_route", "En route", crewEnRoute],
+                  ["collected", "Collected", inCustody],
+                ] as const
+              ).map(([which, label, value]) => ({
+                id: which,
+                label,
+                value,
+                pressed: pill === which,
+                onClick: () => togglePill(which),
+                ariaLabel: `${label} ${value}, highlight these jobs`,
+              }))}
+            />
+          </div>
         )
       }
     />
@@ -1136,9 +1136,13 @@ export function OfficerScreen() {
                   />
                   {anyHighlight ? (
                     <span className={styles.highlightNote}>
-                      <span aria-hidden="true">{highlightedCount} highlighted</span>
+                      <span aria-hidden="true">
+                        {highlightedCount === 0 ? "No job matches, all rows stay" : `${highlightedCount} highlighted`}
+                      </span>
                       <span className="sr-only" role="status">
-                        {highlightedCount} synthetic rows highlighted
+                        {highlightedCount === 0
+                          ? "No job matches, all rows stay"
+                          : `${highlightedCount} synthetic rows highlighted`}
                       </span>
                       <Button variant="ghost" size="sm" onClick={clearHighlights}>
                         Clear
@@ -1293,6 +1297,9 @@ export function OfficerScreen() {
                                     bookedAt={transport.bookedAt}
                                     now={now}
                                     delay={transportDelay(movement, now)}
+                                    isPhone={isPhone}
+                                    blocked={step?.blocked !== undefined}
+                                    formsToUpload={packOutstanding(movement) ? PACK_SLOTS.length - forms : 0}
                                   >
                                     {/* With the job panel open, the Forms column folds in here. */}
                                     {panelOpen && !isPhone && packRequired(movement) ? formsMissingNote(forms) : null}
@@ -1451,8 +1458,10 @@ export function OfficerScreen() {
               destinationLabelFor,
               firstUpcoming,
               hourTicks,
+              isPhone,
               now,
               officerPatientName,
+              originShortFor,
               openJob,
               umrnFor,
               upcoming,
@@ -1483,14 +1492,14 @@ export function OfficerScreen() {
               context={detailContext}
               tools={<>{detailExtraActions(selectedJob)}</>}
               onClose={closeJob}
-              // Audit four #31: step through the jobs in the list's own order.
+              // Audit four #31: step through the jobs in the list's own order, held while the panel is open.
               pager={{
-                index: sortedJobs.findIndex((job) => job.id === selectedJob.id),
-                total: sortedJobs.length,
+                index: pagerJobs.findIndex((job) => job.id === selectedJob.id),
+                total: pagerJobs.length,
                 noun: "job",
                 onStep: (delta) => {
-                  const at = sortedJobs.findIndex((job) => job.id === selectedJob.id);
-                  const next = sortedJobs[(at + delta + sortedJobs.length) % sortedJobs.length];
+                  const at = pagerJobs.findIndex((job) => job.id === selectedJob.id);
+                  const next = pagerJobs[(at + delta + pagerJobs.length) % pagerJobs.length];
                   if (next) setSelectedId(next.id);
                 },
               }}
@@ -1531,31 +1540,6 @@ export function OfficerScreen() {
           }}
           testId="ward-officer-collect-check"
         />
-      ) : null}
-      {toastText ? (
-        <div className={styles.toast}>
-          <StatusLine tone={toastMessage?.warning ? "warning" : "success"} title={toastText} />
-          {toastUndoFor ? (
-            <button
-              type="button"
-              className={styles.toastUndo}
-              data-testid="ward-officer-toast-undo"
-              onClick={() => undoTransportStep(toastUndoFor)}
-            >
-              Undo
-            </button>
-          ) : null}
-          {toastMessage?.warning ? (
-            <button
-              type="button"
-              className={styles.toastUndo}
-              data-testid="ward-officer-toast-close"
-              onClick={() => setToastMessage(null)}
-            >
-              Close
-            </button>
-          ) : null}
-        </div>
       ) : null}
     </div>
   );

@@ -12,7 +12,13 @@ import type { PatientId } from "./ward-patients";
 
 /** The stay-level step kinds `UNDO_BED_STEP` files per stay (`STAY_STEP_KIND`, ward-undo.ts). */
 export type StayStepKind =
-  "leave-start" | "hold-up" | "discharge-date" | "seclusion-start" | "weekend-review" | "stay-escalation";
+  | "leave-start"
+  | "hold-up"
+  | "discharge-date"
+  | "seclusion-start"
+  | "weekend-review"
+  | "stay-escalation"
+  | "clinically-ready";
 
 /**
  * Takes back a bed closed or reopened, a leave started or ended, a hold-up, a discharge date, a

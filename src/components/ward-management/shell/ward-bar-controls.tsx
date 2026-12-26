@@ -2,6 +2,7 @@
 
 // The bar's own controls, moved out of `ward-bar.tsx` to keep it under the line cap: the phone
 // Menu entry, the Service selector with its sheet, the drawer buttons and the primary action.
+import { headerReferralRequest } from "@/components/ward-management/shell/header-referral-request";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Bell, Plus, Check, ChevronDown, Menu as MenuIcon, RotateCcwClock, Wrench, X } from "lucide-react";
 import type { RefObject } from "react";
@@ -139,7 +140,7 @@ export function PhoneMenuEntry({
         tasksCount={tasksCount}
         activityUnread={activityUnread}
         onOpenDrawer={onOpenDrawer}
-        onNewReferral={() => onOpenReferral({ category: roleCategory }, returnFocusRef.current)}
+        onNewReferral={() => onOpenReferral(headerReferralRequest(roleCategory), returnFocusRef.current)}
       />
     </>
   );
@@ -463,7 +464,7 @@ export function WardBarPrimaryAction({
             className={`${styles.primary} ${styles.referralPrimary} ${styles.primaryEven}`}
             data-testid="ward-bar-primary-action"
             onClick={() => {
-              openReferral({ category: roleCategory }, primaryTriggerRef.current);
+              openReferral(headerReferralRequest(roleCategory), primaryTriggerRef.current);
             }}
           >
             <Plus className={styles.primaryIcon} aria-hidden="true" strokeWidth={1.75} />

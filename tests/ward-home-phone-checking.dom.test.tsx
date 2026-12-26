@@ -8,7 +8,6 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { ToastProvider } from "@/components/wf";
 
 vi.mock("@/components/ward-management/coordinator/home-layout", () => ({ useHomeLayout: () => "phone" }));
-// Phone Home's "More for this list" menu opens Alerts history through the app router.
 vi.mock("next/navigation", () => ({
   usePathname: () => "/bedchart",
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),

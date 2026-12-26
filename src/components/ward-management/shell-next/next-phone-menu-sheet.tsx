@@ -14,6 +14,7 @@ import {
   ClipboardPen,
   Inbox,
   Clock3,
+  Lock,
   LogOut,
   Plus,
   Repeat,
@@ -36,6 +37,7 @@ import { useCanLeaveDemo, useLeaveDemo } from "@/components/ward-management/shel
 import { useResetDemo } from "@/components/ward-management/demo-reset/ward-reset-demo";
 import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
 import { settingsHref, unitHref } from "@/components/ward-management/shell/ward-facade";
+import { lockNow } from "@/components/ward-management/shell/ward-menu-events";
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
 import {
   isActiveRailEntry,
@@ -68,6 +70,7 @@ import {
 import { useShellPersonaRole } from "@/components/ward-management/settings/persona-sync";
 import type { CountMap, DrawerId, PhoneMenuModel } from "@/components/ward-management/shell/ward-phone-menu";
 import type { DockOption } from "@/components/ward-management/shell-next/next-phone-menu";
+import { updateBedHref } from "@/components/ward-management/shell-next/update-bed-href";
 import { NEW_CHOICES, NEW_SHEET_DESCRIPTION } from "@/components/ward-management/shell-next/next-new-choices";
 import styles from "@/components/ward-management/shell/ward-phone-menu.module.css";
 import { PhoneAppearanceRow } from "@/components/ward-management/shell-next/next-phone-appearance-row";
@@ -94,19 +97,19 @@ const CREATE_LINKS: readonly {
   href?: string;
 }[] = [
   {
-    id: "delays",
-    label: "Go to Waiting",
-    meta: "To record a delay: choose the patient, then the reason",
-    icon: Clock3,
-  },
-  { id: "wards", label: "Go to Wards", meta: "To update a bed: open or close it", icon: BedSingle },
-  {
     id: "add-patient",
     label: "Add patient",
     meta: "New record",
     icon: UserPlus,
     href: WARD_ADD_PERSON_HREF,
   },
+  {
+    id: "delays",
+    label: "Go to Waiting",
+    meta: "To record a delay: choose the patient, then the reason",
+    icon: Clock3,
+  },
+  { id: "wards", label: "Update a bed", meta: "Choose the ward, then open or close the bed", icon: BedSingle },
 ];
 
 function RowBody({ icon: Icon, label, meta }: { icon: typeof Plus; label: string; meta?: ReactNode }) {
@@ -255,6 +258,19 @@ function MoreSection({
             <Chevron />
           </Link>
         </li>
+        <li>
+          <button
+            type="button"
+            className={styles.row}
+            data-testid="ward-phone-menu-lock-now"
+            onClick={() => {
+              onClose();
+              lockNow();
+            }}
+          >
+            <RowBody icon={Lock} label="Lock now" />
+          </button>
+        </li>
         <PhoneAppearanceRow />
         <DeskRow onSwitch={onSwitch} onClose={onClose} />
         <ResetDemoRow onClose={onClose} />
@@ -401,8 +417,8 @@ type CreateItem = {
 };
 
 /**
- * The coordinator's + sheet (Josh, 8 Nov 2026, "+ sheet reordered"): New referral alone on top, then
- * the other starts as full rows, in the desktop New menu's order. R3 review fix (5 Dec 2026): the
+ * The coordinator's + sheet : the first start (Triage, else Referral) large on top, then the rest as
+ * full rows, in the desktop New menu's order (Josh, 26 Dec 2026: one order on phone and computer). R3 review fix (5 Dec 2026): the
  * layout is fixed; the Edit, Customise and Reset controls are gone, so a layout saved on this device
  * by an earlier build is ignored and its old storage key is cleared once.
  */
@@ -428,7 +444,7 @@ function CoordinatorCreateSheet({
       // Nothing to clear when storage is unreachable.
     }
   }, []);
-  const main = items.find((item) => item.key === "referral");
+  const main = items.find((item) => item.key === "triage") ?? items.find((item) => item.key === "referral");
   const pinned = items.filter((item) => item !== main);
   const runItem = (item: CreateItem) => {
     onClose();
@@ -477,7 +493,7 @@ function CoordinatorCreateSheet({
                     <MainIcon aria-hidden="true" strokeWidth={1.75} />
                   </span>
                   <span className={styles.createHeroText}>
-                    <span className={styles.createHeroTitle}>{main.label}</span>
+                    <span className={styles.createHeroTitle}>{main.label}</span>{" "}
                     <span className={styles.createHeroLine}>{main.meta}</span>
                   </span>
                   <Chevron />
@@ -530,7 +546,8 @@ function CreateSheet({
   const currentUnitId = /^\/bedchart\/(?:ward|board)\/([^/?#]+)/u.exec(usePathname() ?? "")?.[1];
   const rows = CREATE_LINKS.flatMap((item) => {
     if (!ids.includes(item.id)) return [];
-    const entry = item.href !== undefined ? { href: item.href } : byId.get(item.id);
+    const listed = item.href !== undefined ? { href: item.href } : byId.get(item.id);
+    const entry = listed && item.id === "wards" ? { href: updateBedHref(canOpen, listed.href) } : listed;
     return entry
       ? [
           <li key={item.id}>
@@ -550,18 +567,15 @@ function CreateSheet({
         ]
       : [];
   });
-  // Coordinator (Josh, 8 Nov 2026, "+ sheet reordered"): New referral alone on top as the big button,
-  // then the other starts as full rows in the desktop New menu's order (Triage, Record a delay, Update
-  // a bed, Add patient). Triage (Josh, 15 Nov 2026, D-247) shows how many referrals await it.
+  // Triage (Josh, 15 Nov 2026, D-247) shows how many referrals await it.
   const awaitingTriage = useAwaitingTriageCount();
   // R3 review fix (5 Dec 2026): the coordinator's sheet lists exactly what the desktop New menu lists
-  // (Triage, Referral, Record a delay, Update a bed, Add patient), from the one shared list, with the
+  // (Triage, Referral, Add patient, Record a delay, Update a bed), from the one shared list, with the
   // same gates. The extra Tools starts that used to sit here are reached from Tools.
   const hrefForCreateId = (id: PhoneCreateId): string | undefined => {
-    const link = CREATE_LINKS.find((item) => item.id === id);
-    return id === "wards" && currentUnitId !== undefined
-      ? unitHref(decodeURIComponent(currentUnitId))
-      : (link?.href ?? byId.get(id)?.href);
+    const href = CREATE_LINKS.find((item) => item.id === id)?.href ?? byId.get(id)?.href;
+    if (id !== "wards" || href === undefined) return href;
+    return currentUnitId === undefined ? updateBedHref(canOpen, href) : unitHref(decodeURIComponent(currentUnitId));
   };
   const coordItems: CreateItem[] = coordinator
     ? NEW_CHOICES.flatMap((choice): CreateItem[] => {
@@ -609,12 +623,24 @@ function CreateSheet({
       closeButtonClassName={styles.close}
       bodyClassName={`${styles.body} ${styles.createBody}`}
     >
-      {/* Triage and risk (built 7 Nov 2026): New triage beside New referral. */}
+      {/* New triage, then New referral: the same order as the computer's New menu. */}
       <div className={canRefer && canTriage ? styles.createPair : styles.createSingle}>
+        {canTriage ? (
+          <Link
+            href={WARD_TRIAGE_NEW_HREF}
+            className={styles.createPrimary}
+            data-testid="ward-phone-create-triage"
+            onClick={onClose}
+          >
+            <ClipboardList aria-hidden="true" strokeWidth={1.75} />
+            New triage
+          </Link>
+        ) : null}
         {canRefer ? (
           <button
             type="button"
-            className={styles.createPrimary}
+            // Josh (7 Nov 2026): one filled button per sheet: the first. The second is outlined.
+            className={canTriage ? `${styles.createPrimary} ${styles.createOutline}` : styles.createPrimary}
             data-testid="ward-phone-create-referral"
             onClick={() => {
               onClose();
@@ -624,18 +650,6 @@ function CreateSheet({
             <Inbox aria-hidden="true" strokeWidth={1.75} />
             New referral
           </button>
-        ) : null}
-        {canTriage ? (
-          <Link
-            href={WARD_TRIAGE_NEW_HREF}
-            // Josh (7 Nov 2026): one filled button per sheet. New triage is the outlined one.
-            className={canRefer ? `${styles.createPrimary} ${styles.createOutline}` : styles.createPrimary}
-            data-testid="ward-phone-create-triage"
-            onClick={onClose}
-          >
-            <ClipboardList aria-hidden="true" strokeWidth={1.75} />
-            New triage
-          </Link>
         ) : null}
       </div>
       {rows.length > 0 ? (

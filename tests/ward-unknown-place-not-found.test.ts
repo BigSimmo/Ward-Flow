@@ -38,7 +38,7 @@ describe("each place page calls notFound() for an unknown id", () => {
   const unknownUnit = { params: Promise.resolve({ unitId: "no-such-ward" }) };
   it.each([
     ["ward", () => WardUnitPage({ ...unknownUnit, searchParams: Promise.resolve({}) })],
-    ["ward answer", () => WardAnswerPage(unknownUnit)],
+    ["ward answer", () => WardAnswerPage({ ...unknownUnit, searchParams: Promise.resolve({}) })],
     ["board", () => BoardPage(unknownUnit)],
     ["ward statistics", () => WardStatisticsUnitPage(unknownUnit)],
     ["ED", () => EdDepartmentPage({ params: Promise.resolve({ edId: "no-such-ed" }) })],

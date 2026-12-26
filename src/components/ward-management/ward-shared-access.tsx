@@ -37,6 +37,7 @@ import {
 } from "./shell/ward-access-store";
 import { StepUpReauthContext } from "./shell/ward-step-up-context";
 import { SharedAccessContext, type SharedAccessApi } from "./shell/ward-shared-access-context";
+import { navigateWithDirtyGuard } from "./use-dirty-state-guard";
 import { SharedSessionContext, type RecordViewSurface, type SharedSession } from "./shell/ward-shared-session-context";
 import { sharedDeskLabel } from "./shell/ward-access-labels";
 import styles from "./ward-shared-access.module.css";
@@ -232,6 +233,7 @@ export function useWardShared(enabled: boolean): WardSharedConnection {
       requestAccess: async (role, scope) => connected().requestAccess(role, scope),
       breakGlass: async (patientId, reason) => connected().breakGlass(patientId, reason),
       readRecordAccess: async () => connected().readRecordAccess(),
+      readRoleChanges: async () => connected().readRoleChanges(),
       readActivityAudit: async () => connected().readActivityAudit(),
       readActivityAuditPage: async (before) => connected().readActivityAuditPage(before),
       readOwnCommand: async (commandId) => connected().readOwnCommand(commandId),
@@ -379,7 +381,8 @@ export function WardSharedAccess({ connection, children }: { connection: WardSha
             signOut: (reason) => latest.current.signOut(reason),
             logRecordView: (patientId, surface) => latest.current.logRecordView?.(patientId, surface),
             accountEmail,
-            switchRole: canSwitchRole ? () => latest.current.switchRole?.() : undefined,
+            // R2-24-6 (D-94 item 3): the desk change clears a half-typed form, so it asks as leaving a page does.
+            switchRole: canSwitchRole ? () => navigateWithDirtyGuard(() => latest.current.switchRole?.()) : undefined,
           }
         : null,
     [sessionOpen, accountEmail, canSwitchRole],

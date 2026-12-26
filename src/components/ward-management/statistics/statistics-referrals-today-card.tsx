@@ -6,13 +6,31 @@
 import {
   Foot,
   MoreLink,
-  Now,
   StatCardR,
   Strip,
   Tile,
 } from "@/components/ward-management/statistics/redesign/statistics-redesign-parts";
 import type { SummaryModel } from "./statistics-network-cards";
+import { HeldBackLine, everyCountHeld } from "./statistics-count-list";
 import { countInSentence, type StatisticsCount } from "./statistics-small-numbers";
+
+/** True when the small number rule holds back every count on the card, so nothing shown would be lost. */
+export function referralsTodayHeld(model: SummaryModel): boolean {
+  const { executive, refRaised, refAccepted, refDeclined, refOpen, refused, admissionsCount } = model;
+  return (
+    executive &&
+    everyCountHeld([
+      refRaised,
+      refAccepted,
+      refDeclined,
+      refOpen,
+      admissionsCount,
+      refused.count,
+      refused.openMovementCount,
+      refused.escalatedCount,
+    ])
+  );
+}
 
 export function StatisticsReferralsTodayCard({
   model,
@@ -25,6 +43,14 @@ export function StatisticsReferralsTodayCard({
 }) {
   const { executive, refRaised, refAccepted, refDeclined, refOpen, refused, admissionsCount, parallelReferralCap } =
     model;
+  if (referralsTodayHeld(model))
+    return (
+      <StatCardR id="referrals-today" title="Referrals today" data-testid="ward-statistics-referrals-for-bed">
+        <HeldBackLine testId="ward-statistics-referrals-held">
+          Counts are held back to protect small numbers.
+        </HeldBackLine>
+      </StatCardR>
+    );
   // Role view (executive): a count the small number rule withholds reads "not shown". When all four
   // are withheld, the card heading says it once.
   const refAllHeld =
@@ -41,31 +67,36 @@ export function StatisticsReferralsTodayCard({
       data-testid="ward-statistics-referrals-for-bed"
       foot={
         <Foot link={executive ? undefined : <MoreLink href="/bedchart/referrals">Open referrals</MoreLink>}>
-          <span data-testid="ward-statistics-admissions-today-count">{small(admissionsCount)}</span> admitted today ·{" "}
-          {/* R-FIGS-14: the day's window, visible, from its real start on the clock. */}
-          <span data-testid="ward-statistics-admissions-today-caption">{reportDayCaption}</span>
+          <b data-testid="ward-statistics-admissions-today-count">{small(admissionsCount)}</b> admitted today
+          {/* R-FIGS-14: the day's window from its real start on the clock; the card is titled "today". */}
+          <span className="sr-only">
+            , <span data-testid="ward-statistics-admissions-today-caption">{reportDayCaption}</span>
+          </span>
         </Foot>
       }
     >
       {/* The redesign's two by two (approved 1 Nov 2026, Q135). Each figure is the count the card
           has always shown, in the same order the tiles read. */}
-      <Strip id="refBand" label="Referrals for a bed today" cols={2}>
-        <Tile title="Accepted" fig={refAllHeld ? undefined : small(refAccepted)} />
+      <Strip id="refBand" label="Referrals for a bed today" cols={2} even>
+        <Tile
+          title="Accepted"
+          fig={refAllHeld ? undefined : small(refAccepted)}
+          sub={`of ${countInSentence(small(refRaised))} raised`}
+        />
         <Tile
           title="Still open"
-          now={
-            <Now>
-              parallel cap <span data-testid="ward-statistics-refused-so-far-cap">{parallelReferralCap}</span>
-            </Now>
-          }
           fig={refAllHeld ? undefined : small(refOpen)}
           sub={
-            <span data-testid="ward-statistics-refused-so-far-escalated">
-              <span aria-hidden="true">{countInSentence(small(refused.escalatedCount))} escalated</span>
-              <span className="sr-only">
-                {` ${countInSentence(small(refused.escalatedCount), "open movement carries", "open movements carry")} a recorded escalation.`}
+            <>
+              <span data-testid="ward-statistics-refused-so-far-escalated">
+                <span aria-hidden="true">{countInSentence(small(refused.escalatedCount))} escalated</span>
+                <span className="sr-only">
+                  {` ${countInSentence(small(refused.escalatedCount), "open movement carries", "open movements carry")} a recorded escalation.`}
+                </span>
               </span>
-            </span>
+              {" · cap "}
+              <span data-testid="ward-statistics-refused-so-far-cap">{parallelReferralCap}</span>
+            </>
           }
         />
         <Tile
@@ -83,7 +114,7 @@ export function StatisticsReferralsTodayCard({
                 <span data-testid="ward-statistics-refused-so-far-open-count">
                   {countInSentence(small(refused.openMovementCount))}
                 </span>{" "}
-                refused so far
+                refused<span className="sr-only"> so far</span>
               </span>
             </span>
           }

@@ -124,7 +124,7 @@ import * as desk from "./handover-desk";
 import { HandoverBeds } from "./handover-beds";
 import { LongStaySummary } from "./long-stay-summary";
 // Closing-the-loop package A (24 Oct 2026): open promises and callbacks carried over.
-import { HandoverOpenPromises, promisesHeroAct, promisesPhoneAct, useCarerDue } from "./handover-open-promises";
+import { HandoverOpenPromises, promisesHeroAct, promisesPhoneAct, usePromises } from "./handover-open-promises";
 import {
   HandoverMeetingChip,
   HandoverShiftMenu,
@@ -256,7 +256,6 @@ export function HandoverPage() {
   const now = useWardFlowClock();
   const router = useRouter();
   const zone = useClockZoneLabel();
-  const carerDue = useCarerDue(now).length; // batch 3 item 23: carer call backs join the promises count
   const partialDisplay = useWardPartialDisplay();
   const partialHost = useWardPartialDisplayHost();
   const access = useEffectiveWardAccess();
@@ -308,7 +307,7 @@ export function HandoverPage() {
   const [tab, setTab] = useState<HandoverTab>("pts");
   const [sheetOpen, setSheetOpen] = useState(false);
   const [phoneBedsAsk, setPhoneBedsAsk] = useState(0);
-  const [promisesOpen, setPromisesOpen] = useState(false); // Note 12: hero strip opens the promises card
+  const { carerDue, promisesOpen, setPromisesOpen } = usePromises(referrals, now); // Note 12, REG-107
   // Feature 15: the Shift digest; `?digest=1` (the rail's "Read digest" near handover) opens it.
   const [digestOpen, setDigestOpen] = useHandoverDigestOpen(searchParams?.get("digest") === "1");
   const [grouping, setGrouping] = useState<HandoverGrouping>("meet");
@@ -376,6 +375,7 @@ export function HandoverPage() {
             ),
             actNow: actNowMovementIds.has(movement.id),
             noEligibleWard: noEligibleMovementIds.has(movement.id),
+            acceptedAtWard: desk.acceptedAtSameWard(movement, movements, referrals),
           };
         }),
     [
@@ -1005,7 +1005,7 @@ export function HandoverPage() {
   );
   // Batch 3: the review block is the coordinator's, the one desk that opened Today's review.
   const showReview = canOpenHref("/bedchart/review");
-  const siteSignOff = <HandoverSiteSignOffSlot phone={isPhoneWidth} onScope={setScopeValue} />;
+  const siteSignOff = <HandoverSiteSignOffSlot phone={isPhoneWidth} scope={scope} onScope={setScopeValue} />;
   if (isPhoneWidth) {
     return (
       <main id="main-content" data-testid="ward-handover-page" data-ward-design="v6">
@@ -1121,7 +1121,7 @@ export function HandoverPage() {
             items={(
               [
                 ["act", counts.act, actNowLabel(counts.act, actNowItems, rows, scope.kind === "network")],
-                ["urg", counts.urg, "urgent"],
+                ["urg", counts.urg, "flagged urgent"],
                 ["due", counts.due, `due by ${formatInstantWithDay(cutoff, now)}`],
               ] as const
             ).map(([id, value, label]) => ({

@@ -44,6 +44,7 @@ import {
 import { raiseReferralHref } from "@/components/ward-management/shell/ward-facade";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { usePersonNextLine } from "./patient-next-line";
+import { finishedStaysNotListed } from "./patient-history-count";
 import { etaAndNext, getStageBedflowDetail } from "./patient-now-screen-helpers";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { CommunityTreatmentOrder } from "@/components/ward-management/ward-patients";
@@ -541,7 +542,11 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
                           },
                         ]),
                     { key: "orders", value: ctoInForce ? "1" : "0", label: "Orders" },
-                    { key: "presentations", value: String(record.presentations.length), label: "Presentations" },
+                    {
+                      key: "presentations",
+                      value: String(record.presentations.length + finishedStaysNotListed(resolved)),
+                      label: "Presentations",
+                    },
                   ]
                 : mode === "leave" && stayLeaveBed
                   ? [

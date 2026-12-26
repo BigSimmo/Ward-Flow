@@ -726,7 +726,6 @@
   .rail {
     display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    align-items: start;
   }
 }
 
@@ -1257,6 +1256,14 @@
   font-family: var(--wf-mono);
   font-weight: 600;
   color: var(--wf-hero-ink);
+}
+
+/* Phone: how old the oldest count is, beside how many wards are confirmed. */
+.pillAge {
+  margin-inline-start: 10px;
+  color: var(--wf-hero-ink-2);
+  font-size: var(--wf-fs-12);
+  white-space: nowrap;
 }
 
 /* Wave 4 (D-191, notes item 11): a count label's window word (the kit's WindowWord, "· today") in

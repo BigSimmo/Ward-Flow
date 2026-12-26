@@ -5,7 +5,7 @@
 // handover table's Checks column and Referred is in Review, so both tabs left. Each person is one
 // row, surname first with the UMRN, under quiet capital column heads.
 import { byRecordOrder } from "@/components/ward-management/ward-record-order";
-import { buttonClass, StatusGlyph } from "@/components/wf";
+import { buttonClass, StatusGlyph, Units } from "@/components/wf";
 import { formatElapsed, formatInstantWithDay, splitDuration } from "@/components/ward-management/ward-clock";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { referralClocks, referralPurposeLabel } from "@/components/ward-management/ward-referrals";
@@ -335,7 +335,7 @@ export function EdReviewTable({ ctx }: { ctx: EdScreenContext }) {
                 <td className={handover.alignEnd}>
                   <span className={handover.listTime}>
                     {tone ? <StatusGlyph tone={tone} size={8} /> : null}
-                    {minutes === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(minutes)}
+                    <Units>{minutes === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(minutes)}</Units>
                   </span>
                 </td>
               </tr>

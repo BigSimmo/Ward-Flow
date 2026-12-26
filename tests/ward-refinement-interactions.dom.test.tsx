@@ -18,8 +18,6 @@ import { PriorityQueue } from "@/components/ward-management/coordinator/priority
 import { queueOrder } from "@/components/ward-management/ward-priority";
 import { homeChipFigures } from "@/components/ward-management/ward-shared-figures";
 import { replaceSearchParams } from "@/components/ward-management/ward-url-state";
-import { journeyStages } from "@/components/ward-management/movements/movements-derivations";
-import { DEFAULT_DUE_SOON_THRESHOLDS } from "@/components/ward-management/ward-clock";
 
 // Home flow (Q340, Q341, Q345, 3 Nov 2026): the "My List | Open | Planned" switch became the
 // "Home list" switch, Needs you and Flow. Flow is the stage-grouped queue (was Open), and referrals
@@ -55,35 +53,10 @@ function renderCoordinator() {
   );
 }
 
-// Movements redesign (1 Nov 2026, Q102): the Tier 1 attention pills went; the jump links are now
-// the "Where they wait" rows in Shape of the day, each revealing its stage's first movement.
-function firstAttentionTarget(): { button: HTMLElement; movementId: string } {
-  const open = seedWardFlowState().movements.filter(isOpen);
-  const stage = journeyStages(open, NOW_ANCHOR, DEFAULT_DUE_SOON_THRESHOLDS).find(
-    (candidate) => candidate.id !== "arrived" && candidate.movements.length > 0,
-  );
-  expect(stage, "the real fixture must have an open stage with a journey").toBeDefined();
-  // Item 77 (19 Dec 2026): Shape of the day has the side card to itself, with no view toggle.
-  const heat = screen.getByRole("tabpanel", { name: "Where they wait" });
-  return { button: within(heat).getByRole("button", { name: stage!.label }), movementId: stage!.movements[0].id };
-}
-
-/** The worklist record for a movement, found by its hidden key (rows show the patient's name). */
-function recordFor(movementId: string): HTMLElement {
-  const row = document.querySelector<HTMLElement>(`li[data-record-key='${movementId}']`);
-  expect(row, `no worklist record for ${movementId}`).not.toBeNull();
-  return row!;
-}
-
 describe("Q004 refinement interaction regressions", () => {
-  it("consumes an attention reveal once, preserves grouping-control focus, and permits a fresh repeated reveal", () => {
+  // SA-02: the "Where they wait" row links that jumped to a worklist row went with the grid.
+  it("keeps focus on the sort control when a sort is chosen", () => {
     renderMovements();
-    const { button, movementId } = firstAttentionTarget();
-
-    fireEvent.click(button);
-    expect(recordFor(movementId)).toHaveFocus();
-    expect(screen.queryByRole("dialog")).toBeNull();
-
     // Simplification 26 Nov 2026: Sort is one kit menu on the list head, not an Arrange radio row.
     const sort = screen.getByTestId("ward-movements-sort");
     sort.focus();
@@ -93,28 +66,6 @@ describe("Q004 refinement interaction regressions", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     // Choosing a sort leaves focus on the sort control, not on a reset page or the worklist top.
     expect(screen.getByTestId("ward-movements-sort")).toHaveFocus();
-
-    fireEvent.click(button);
-    expect(recordFor(movementId)).toHaveFocus();
-    expect(screen.queryByRole("dialog")).toBeNull();
-  });
-
-  it("returns from Resolved today to Open and focuses the requested attention record", async () => {
-    renderMovements();
-    const { button, movementId } = firstAttentionTarget();
-    const resolvedTab = screen.getByRole("tab", { name: /Resolved today/u });
-
-    fireEvent.click(resolvedTab);
-    // The tab lives in the address (usability review, 24 Oct 2026), announced a microtask later.
-    await act(async () => {});
-    expect(resolvedTab).toHaveAttribute("aria-selected", "true");
-    expect(document.querySelector(`li[data-record-key='${movementId}']`)).toBeNull();
-
-    fireEvent.click(button);
-    await act(async () => {});
-    expect(screen.getByRole("tab", { name: /^Open\b/u })).toHaveAttribute("aria-selected", "true");
-    expect(recordFor(movementId)).toHaveFocus();
-    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("starts Command with the shortlist closed, opens it only on selection, and Close clears view state only", () => {
@@ -132,7 +83,7 @@ describe("Q004 refinement interaction regressions", () => {
     expect(screen.queryByTestId("home-placement-prompt")).toBeNull();
     const shortlist = screen.getByTestId("home-placement-drawer");
     expect(shortlist).toBeInTheDocument();
-    fireEvent.click(within(shortlist).getByRole("button", { name: "Close placement and clear selection" }));
+    fireEvent.click(within(shortlist).getByRole("button", { name: "Close placement" }));
 
     expect(screen.queryByTestId("home-placement-prompt")).toBeNull(); // notes 4: no at-rest prompt
     expect(screen.queryByTestId("home-placement-drawer")).toBeNull();

@@ -43,11 +43,26 @@
   font: 500 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
 }
 
-.subHead {
-  margin: 0;
-  color: var(--wf-ink-2);
-  font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  white-space: nowrap;
+.tilesHead {
+  margin: 0 0 6px;
+  color: var(--wf-ink-1);
+  font: 600 var(--wf-fs-13) / 18px var(--wf-font);
+}
+
+.requestTiles {
+  grid-template-columns: 1fr 1.75fr 1fr;
+}
+
+@media (min-width: 64rem) {
+  .requestsRow {
+    display: grid;
+    gap: var(--wf-s-4);
+    align-items: start;
+  }
+
+  .requestsRow:has(> :nth-child(2)) {
+    grid-template-columns: 3fr 4fr;
+  }
 }
 
 .headFigure {
@@ -202,14 +217,6 @@
 
 .tightHead [data-wf-card-head] > :last-child:not(:has(> h2)) {
   flex: none;
-}
-
-/* Below 1440 the two heads' icon tiles give their width to the title, so the title and caption keep
-   one line each beside the switch and both heads stay one height. */
-@media (min-width: 64rem) and (max-width: 89.99rem) {
-  .tightHead [data-wf-card-head] > :first-child:not(:has(> h2)) {
-    display: none;
-  }
 }
 
 /* The shorter Discharges views fill the card's height (set by By day): Planning's figures at the
