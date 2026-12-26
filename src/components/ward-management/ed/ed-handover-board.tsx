@@ -250,7 +250,7 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
         <span className={styles.boardResult} role="status">
           {filtered ? (
             <>
-              <b>{boardMatchCount}</b> of {patients.length} match
+              <b>{boardMatchCount}</b> of {patients.length} match<span className="sr-only"> · Synthetic data</span>
             </>
           ) : null}
         </span>

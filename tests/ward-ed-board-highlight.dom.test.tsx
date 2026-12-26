@@ -74,7 +74,7 @@ describe("ED page — hero chips and board filters highlight, never hide", () =>
     const lit = rows().filter((row) => row.getAttribute("data-dim") !== "true");
     expect(lit.map((row) => row.dataset.testid)).toEqual([last.dataset.testid]);
     expect(moved.mock.contexts).toEqual([lit[0]]);
-    expect(screen.getByText((_, node) => node?.textContent === `1 of ${total} match`)).toHaveAttribute(
+    expect(screen.getByText((_, node) => node?.textContent === `1 of ${total} match · Synthetic data`)).toHaveAttribute(
       "role",
       "status",
     );
