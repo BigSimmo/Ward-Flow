@@ -39,10 +39,32 @@ import {
   type BedMapFilters,
 } from "./capacity-bed-map-filters";
 import styles from "./capacity-page.module.css";
+import { replaceSearchParams, useAddressPick } from "@/components/ward-management/ward-url-state";
 
 // Area 3 item 17 (mock-up, 26 Nov 2026): Locked ready and Open ready are gone. The hero's bed-type
 // band says the same per bed type and each cell opens who is waiting; the bed map key stays at the
 // map's top, so a held bed never reads as ready.
+const ageId = (age: string) => age.toLowerCase().replace(/ /gu, "-");
+const AGE_IDS = BED_MAP_AGE_OPTIONS.map((option) => ageId(option.id));
+
+/** The map's filters, kept in the address (`useAddressPick`), so Back and a reload keep them. */
+function useBedMapFilters(): [BedMapFilters, (next: BedMapFilters) => void] {
+  const [age] = useAddressPick("age", AGE_IDS);
+  const [bed] = useAddressPick<BedMapFilters["bed"]>("beds", ["locked", "open"]);
+  const [gender] = useAddressPick<BedMapFilters["gender"]>("gender", ["Female", "Male"]);
+  const filters: BedMapFilters = {
+    age: BED_MAP_AGE_OPTIONS.find((option) => ageId(option.id) === age)?.id ?? "any",
+    bed: bed ?? "any",
+    gender: gender ?? "any",
+  };
+  return [filters, writeBedMapFilters];
+}
+
+function writeBedMapFilters(next: BedMapFilters): void {
+  const kept = (value: string) => (value === "any" ? null : value);
+  replaceSearchParams({ age: kept(ageId(next.age)), beds: kept(next.bed), gender: kept(next.gender) });
+}
+
 export type Highlight = "any" | "stale";
 
 const HIGHLIGHTS: readonly { id: Highlight; label: string; test: (row: NetworkWardRow, fresh: boolean) => boolean }[] =
@@ -207,7 +229,7 @@ export function BedMapCards({
 }) {
   const isPhone = useIsPhone();
   const { networkRows, now } = model;
-  const [filters, setFilters] = useState<BedMapFilters>(NO_BED_MAP_FILTERS);
+  const [filters, setFilters] = useBedMapFilters();
   // C-02 (5 Dec 2026, D-375): All wards' Table view is the bed map's second view, on a tablet or desktop.
   const [view, setView] = useState<"cards" | "table">("cards");
   const asTable = view === "table" && !isPhone;

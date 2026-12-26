@@ -1,5 +1,6 @@
 "use client";
 
+import { MOVEMENT_STAGES } from "@/components/ward-management/ward-model-vocabulary";
 import Link from "next/link";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { WARD_HOME_HREF } from "@/components/ward-management/ward-nav";
@@ -31,7 +32,12 @@ import {
   useState,
 } from "react";
 
-import { useAddressTab } from "@/components/ward-management/ward-url-state";
+import {
+  useAddressFilter,
+  useAddressPick,
+  useAddressSeed,
+  useAddressTab,
+} from "@/components/ward-management/ward-url-state";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { isUndonePullJourney } from "@/components/ward-management/ward-undone-pull";
 import {
@@ -121,6 +127,8 @@ import {
 export { causeOf, inServiceSuffix } from "./movements-screen-helpers";
 
 const MOVEMENT_BOARD_TABS = ["every", "resolved"] as const;
+const MOVEMENT_ORDERS = ["stands", "cause", "transport", "wait"] as const;
+const MOVEMENT_MARKS = ["tier1", "past", "over"] as const;
 /** Rows an open phone group shows before its "Show N more" row (the about-eight list rule). */
 const PHONE_GROUP_CAP = 8;
 /** The hero chips' icons (page tops, 9 Nov 2026). */
@@ -246,7 +254,12 @@ export function MovementsScreen() {
     document.getElementById(`movements-tab-${boardTab}`)?.focus();
     keyboardTabFocus.current = null;
   }, [boardTab]);
-  const [order, setOrder] = useState<MovementsPlace["order"]>(returned?.order ?? "stands");
+  useAddressSeed({
+    order: returned?.order === "stands" ? undefined : returned?.order,
+    mark: returned?.highlight,
+    status: returned?.stageFilter,
+  });
+  const [order, setOrder] = useAddressFilter<MovementsPlace["order"]>("order", MOVEMENT_ORDERS, "stands");
   const [shapeTab, setShapeTab] = useState<MovementsPlace["shapeTab"]>(returned?.shapeTab ?? "stage");
   // Phone (v10): the timeline, corridors and transport panels open as sheets from nav cards.
   const isPhone = useIsPhone();
@@ -267,10 +280,10 @@ export function MovementsScreen() {
   const [search, setSearch] = useState("");
   const [showAll, setShowAll] = useState(returned?.showAll ?? false);
   // Hero highlight: one of `heroHighlights` by id.
-  const [highlight, setHighlight] = useState<string | null>(returned?.highlight ?? null);
+  const [highlight, setHighlight] = useAddressPick<string>("mark", MOVEMENT_MARKS);
   // Simplification mock-up (26 Nov 2026): the stage rail filters the worklist to one stage. A filter
   // hides rows, so the list head always names it with a remove, and the cell is marked as pressed.
-  const [stageFilter, setStageFilter] = useState<Movement["stage"] | null>(returned?.stageFilter ?? null);
+  const [stageFilter, setStageFilter] = useAddressPick<Movement["stage"]>("status", MOVEMENT_STAGES);
   const toggleStage = (stageId: Movement["stage"]) =>
     startTransition(() => {
       setStageFilter((current) => (current === stageId ? null : stageId));

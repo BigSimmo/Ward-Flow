@@ -20,18 +20,30 @@ export const SAVED_VIEW_LIMIT = 12;
 
 /**
  * The only address parts a saved view keeps: the main screens' own filter, tab and order settings
- * (Waiting's `delays-url-state.ts`, `useAddressTab` keys, Handover's `scope`, Forms' `view`). Anything
+ * (Waiting's `delays-url-state.ts`, `useAddressTab` and `useAddressFilter` keys, Handover's `scope`,
+ * Forms' `view`). A tab kept as `pane` or `sub` stays on Back and reload only (card 30). Anything
  * else, such as `referral`, `movement`, `record`, `admission`, `patientId`, `bed`, `alert` or `job`,
  * points at one record and is dropped, so a saved view reopens a list, never a person's form.
  */
 const FILTER_PARAMS = new Set([
+  "age",
+  "back",
+  "beds",
   "blocker",
+  "caseload",
+  "chips",
+  "cohort",
   "due",
   "ed",
   "flow",
   "focus",
+  "followup",
+  "gender",
+  "group",
+  "inbed",
   "list",
   "locked",
+  "mark",
   "order",
   "origin",
   "owner",
@@ -44,6 +56,8 @@ const FILTER_PARAMS = new Set([
   "site",
   "status",
   "tab",
+  "to",
+  "triage",
   "view",
   "wait",
   "ward",
@@ -103,17 +117,21 @@ function subscribe(onChange: () => void) {
 
 export const useSavedViews = createBrowserStore(subscribe, readSavedViews, EMPTY);
 
+/** Only the filter parts of an address, in a fixed order; "" when none. */
+export function filterPartOf(search: string): string {
+  const kept = [...new URLSearchParams(search).entries()]
+    .filter(([key, value]) => FILTER_PARAMS.has(key) && FILTER_VALUE.test(value))
+    .sort(([a], [b]) => a.localeCompare(b));
+  return new URLSearchParams(kept).toString();
+}
+
 /** The address with only its filter parts, in a fixed order, or null for no screen. */
 export function savableView(pathname: string, search: string): { title: string; href: string } | null {
   const screen = CORE_SEARCH_VIEWS.find((view) => view.href.split("?")[0] === pathname);
   if (!screen) return null;
-  const params = new URLSearchParams(search);
-  const kept = [...params.entries()]
-    .filter(([key, value]) => FILTER_PARAMS.has(key) && FILTER_VALUE.test(value))
-    .sort(([a], [b]) => a.localeCompare(b));
-  const query = new URLSearchParams(kept).toString();
+  const query = filterPartOf(search);
   return {
-    title: kept.length > 0 ? `${screen.title}, filtered` : screen.title,
+    title: query ? `${screen.title}, filtered` : screen.title,
     href: query ? `${pathname}?${query}` : pathname,
   };
 }

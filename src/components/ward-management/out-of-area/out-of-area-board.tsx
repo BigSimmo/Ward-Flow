@@ -121,7 +121,7 @@ import {
 import { patientHref } from "@/components/ward-management/shell/ward-facade";
 import { instantFromEstimatedTimeInputs } from "@/components/ward-management/ward-transport-checks";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
-import { useAddressTab } from "@/components/ward-management/ward-url-state";
+import { useAddressFilter, useAddressPick, useAddressTab } from "@/components/ward-management/ward-url-state";
 import { plural } from "@/components/ward-management/ward-plural";
 import { compareFormalNames } from "@/components/ward-management/ward-name-collation";
 
@@ -162,6 +162,15 @@ function getPatientProfileHref(info: ResolvedPatientInfo): string | null {
 
 type SortOrder = "ledger" | "days" | "patient";
 type HighlightKey = "due" | "air" | "road" | "noplan" | "notagreed" | "bed" | `age:${DaysAwayGroupId}`;
+const HIGHLIGHT_KEYS: readonly HighlightKey[] = [
+  "due",
+  "air",
+  "road",
+  "noplan",
+  "notagreed",
+  "bed",
+  ...DAYS_AWAY_GROUPS.map((group) => `age:${group.id}` as const),
+];
 
 // Design audit 4 (B21): no plan yet is a gap (the ring), not declined or closed (the cross).
 const STATUS_TONE: Record<ReturnStatus, WfTone> = {
@@ -259,10 +268,10 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
     );
   }
   const [toolNote, setToolNote] = useState<string | null>(null);
-  const [highlight, setHighlight] = useState<HighlightKey | null>(null);
+  const [highlight, setHighlight] = useAddressPick("mark", HIGHLIGHT_KEYS);
   const [region, setRegion] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [sortOrder, setSortOrder] = useState<SortOrder>("ledger");
+  const [sortOrder, setSortOrder] = useAddressFilter<SortOrder>("order", ["ledger", "days", "patient"], "ledger");
   // Usability review, 24 Oct 2026: the tab lives in the address, so Back from a record returns to it.
   const [tab, setTab] = useAddressTab("tab", OUT_OF_AREA_TABS, "now");
 

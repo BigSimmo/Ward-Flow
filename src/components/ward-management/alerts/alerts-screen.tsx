@@ -1,5 +1,6 @@
 "use client";
 
+import { useAddressFilter } from "@/components/ward-management/ward-url-state";
 import { useFormModalFocus } from "@/components/ward-management/ward-modal-focus";
 import { useWardFormSave } from "../use-ward-form-save";
 import { useAlertCommandFeedback, type TrackAlertCommand } from "./use-alert-command-feedback";
@@ -116,7 +117,7 @@ import {
   OpenFilters,
   TodayPhoneCard,
   handoverText,
-  useAlertsHashTab,
+  useAlertsTab,
   useOpenFilter,
   type AlertsTab,
 } from "./alerts-log-filters";
@@ -265,9 +266,8 @@ function AlertsWorkspace() {
     );
   }
 
-  const [tab, setTab] = useState<AlertsTab>("now");
-  useAlertsHashTab(setTab);
-  const [arrangeBy, setArrangeBy] = useState<ArrangeBy>("urgency");
+  const [tab, setTab] = useAlertsTab();
+  const [arrangeBy, setArrangeBy] = useAddressFilter<ArrangeBy>("group", ["urgency", "owner"], "urgency");
   const [ownerHighlight, setOwnerHighlight] = useState<string | null>(null);
   const [watchHighlight, setWatchHighlight] = useState<AlertKind | null>(null);
   const [chosenId, setChosenId] = useState<string | undefined>(undefined);

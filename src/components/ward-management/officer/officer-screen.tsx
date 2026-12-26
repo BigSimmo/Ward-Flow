@@ -129,10 +129,26 @@ import {
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 import { hasOpenSheet } from "@/components/wf/sheet-focus";
 import { useWardShellPublic } from "@/components/ward-management/shell/ward-shell-public-context";
-import { replaceSearchParams, useLocationSearch } from "@/components/ward-management/ward-url-state";
+import {
+  replaceSearchParams,
+  useAddressFilter,
+  useAddressPick,
+  useAddressTab,
+  useLocationSearch,
+} from "@/components/ward-management/ward-url-state";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
 import { usePrinting } from "@/components/ward-management/use-printing";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
+const OFFICER_MARKS: readonly HighlightPill[] = [
+  "requested",
+  "waiting",
+  "accepted",
+  "en_route",
+  "collected",
+  "late",
+  "forms",
+];
+
 export {
   acceptedBlockedReason,
   enRouteBlockedReason,
@@ -256,15 +272,19 @@ export function OfficerScreen() {
   // Highlights (Josh, 9 Oct 2026, page A): a pill, chip, provider or search lights rows up. Nothing
   // here hides a job, so the officer never loses a job behind a filter they forgot was on.
   const [searchQuery, setSearchQuery] = useState("");
-  const [pill, setPill] = useState<HighlightPill | null>(null);
+  const [pill, setPill] = useAddressPick<HighlightPill>("mark", OFFICER_MARKS);
   // Audit two #72: the "need transport" figure lights the Needs transport card, as the others light job rows.
   const [needsHighlight, setNeedsHighlight] = useState(false);
   const [providerHighlight, setProviderHighlight] = useState<string | null>(null);
   const [escortHighlight, setEscortHighlight] = useState(false);
   const [involuntaryHighlight, setInvoluntaryHighlight] = useState(false);
-  const [sortKey, setSortKey] = useState<SortKey>("next");
-  const [jobsTab, setJobsTab] = useState<JobsTab>("jobs");
-  const [historyTab, setHistoryTab] = useState<HistoryTab>("delivered");
+  const [sortKey, setSortKey] = useAddressFilter<SortKey>("order", ["next", "wait", "eta"], "next");
+  const [jobsTab, setJobsTab] = useAddressTab<JobsTab>("pane", ["jobs", "history"], "jobs");
+  const [historyTab, setHistoryTab] = useAddressTab<HistoryTab>(
+    "sub",
+    ["delivered", "refused", "cancelled"],
+    "delivered",
+  );
   const late = (movement: Movement) => pastWardEta(movement, now);
   // Audit round 2, S-14: "To accept" holds only jobs the officer can accept now. A job whose bed is
   // not yet at handover is waiting on the sending team, not on the officer.
@@ -513,7 +533,7 @@ export function OfficerScreen() {
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [formModalJob, selectedId]);
+  }, [formModalJob, selectedId, setJobsTab]);
 
   const showToast = (msg: string, warning = false) => {
     setToastMessage({ message: msg, warning });

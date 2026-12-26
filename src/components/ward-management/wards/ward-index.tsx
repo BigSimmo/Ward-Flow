@@ -1,5 +1,7 @@
 "use client";
 
+import { HEALTH_SERVICES } from "@/components/ward-management/ward-model-vocabulary";
+import { useAddressFilter } from "@/components/ward-management/ward-url-state";
 import { oldestBedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
@@ -122,6 +124,7 @@ import pageTop from "@/components/ward-management/page-top-title.module.css";
  */
 
 export type ServiceFilter = "all" | HealthService;
+const SERVICE_FILTERS: readonly ServiceFilter[] = ["all", ...HEALTH_SERVICES];
 export type StatusFilter = "all" | "has-ready" | "full" | "stale";
 export type CohortFilter = "all" | "adult" | "older-adult" | "youth" | "perinatal";
 // D-126 (10 Nov 2026): neutral orders only; no "Most ready" or "Fullest" ranking of wards.
@@ -220,10 +223,10 @@ export function WardIndex({
   const isOwn = (unit: Unit) => siteCode === undefined || unit.siteCode === siteCode;
   const { now, paused, togglePause } = usePageLive();
 
-  const [pickedService, setPickedService] = useState<ServiceFilter>("all");
-  const [localStatus, setLocalStatus] = useState<StatusFilter>("all");
-  const [localCohort, setLocalCohort] = useState<CohortFilter>("all");
-  const [localOrder, setLocalOrder] = useState<OrderBy>("service");
+  const [pickedService, setPickedService] = useAddressFilter<ServiceFilter>("service", SERVICE_FILTERS, "all");
+  const [localStatus, setLocalStatus] = useAddressFilter("status", STATUS_FILTERS, "all");
+  const [localCohort, setLocalCohort] = useAddressFilter("cohort", COHORT_FILTERS, "all");
+  const [localOrder, setLocalOrder] = useAddressFilter("order", ORDERS, "service");
   const [localView, setLocalView] = useState<ViewMode>("cards");
   const [localQuery, setLocalQuery] = useState(initialQuery);
   // Find: the search sits behind Filters, so carried words open it and the box shows what narrowed the cards.

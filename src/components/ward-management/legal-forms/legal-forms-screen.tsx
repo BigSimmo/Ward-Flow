@@ -1,5 +1,6 @@
 "use client";
 
+import { useAddressPick } from "@/components/ward-management/ward-url-state";
 import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { settledWardCommand } from "../ward-command-completion";
 import { useWardRaise } from "../ward-flow-raise";
@@ -150,6 +151,7 @@ const CHART_WINDOW_MINUTES = 8 * 60;
 
 // FS3 (Josh, 3 Nov 2026): seclusion and restraint in use now is a view of Forms.
 type View = "clocks" | "checklist" | "history" | "seclusion" | "week";
+const LEGAL_VIEWS: readonly View[] = ["clocks", "checklist", "history", "seclusion", "week"];
 type Highlight =
   | { kind: "act" }
   | { kind: "soon" }
@@ -175,6 +177,22 @@ const UNCONFIRMED_SAVE = {
   status: "failed",
   message: SAVE_NOT_CONFIRMED,
 } as const;
+
+/** A highlight as a fixed id for the address: a kind, or a form code or record gap after "-". */
+const GAPS: readonly RecordGap[] = ["written", "received", "examination"];
+const isLegalMark = (value: string): value is string => highlightOf(value) !== null;
+function markOf(highlight: Highlight): string | null {
+  if (highlight === null) return null;
+  if (highlight.kind === "code") return `code-${highlight.code}`;
+  return highlight.kind === "gap" ? `gap-${highlight.gap}` : highlight.kind;
+}
+function highlightOf(mark: string | null): Highlight {
+  if (mark === "act" || mark === "soon" || mark === "none") return { kind: mark };
+  const gap = GAPS.find((entry) => mark === `gap-${entry}`);
+  if (gap) return { kind: "gap", gap };
+  const code = /^code-([0-9A-Za-z]{1,6})$/u.exec(mark ?? "")?.[1];
+  return code ? { kind: "code", code } : null;
+}
 
 function sameHighlight(a: Highlight, b: Highlight): boolean {
   if (a === null || b === null) return a === b;
@@ -226,8 +244,12 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
   // people here), and `&admission=` (a synthetic stay id, never a name) opens Start for that patient.
   const params = useSearchParams();
   const startFor = params?.get("admission") ?? undefined;
-  const [view, setView] = useState<View>(() => (params?.get("view") === "seclusion" ? "seclusion" : "clocks"));
-  const [highlight, setHighlight] = useState<Highlight>(null);
+  const [linkedView] = useState<View>(() => (params?.get("view") === "seclusion" ? "seclusion" : "clocks"));
+  const [pickedView, setView] = useAddressPick("pane", LEGAL_VIEWS);
+  const view = pickedView ?? linkedView;
+  const [mark, setMark] = useAddressPick("mark", isLegalMark);
+  const highlight = highlightOf(mark);
+  const setHighlight = (next: Highlight) => setMark(markOf(next));
   // Governance links a gap here with ?movement=, so that patient opens selected.
   const [selectedId, setSelectedId] = useState<string | null>(initialMovementId ?? null);
   const [focusGap, setFocusGap] = useState<{ gap: RecordGap; nonce: number } | null>(null);
@@ -322,7 +344,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
     if (highlight.kind === "code") return movement.legalForm?.code === highlight.code;
     return offersGap(movement, highlight.gap);
   };
-  const toggleHighlight = (next: Highlight) => setHighlight((current) => (sameHighlight(current, next) ? null : next));
+  const toggleHighlight = (next: Highlight) => setHighlight(sameHighlight(highlight, next) ? null : next);
 
   // Audit H6: a form recorded as ended leaves the rows, but its panel stays open (and reachable by
   // its link) so the person can still read or correct how it ended.
