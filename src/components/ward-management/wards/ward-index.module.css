@@ -1269,6 +1269,14 @@
   color: var(--wf-hero-ink);
 }
 
+/* Phone: how old the oldest count is, beside how many wards are confirmed. */
+.pillAge {
+  margin-inline-start: 10px;
+  color: var(--wf-hero-ink-2);
+  font-size: var(--wf-fs-12);
+  white-space: nowrap;
+}
+
 /* Wave 4 (D-191, notes item 11): a count label's window word (the kit's WindowWord, "· today") in
    the hero's quiet ink. (A5-15's wrapping confirmed pill is the kit HeroPill's own two-line wrap.) */
 .figWindow[data-wf-window] {
