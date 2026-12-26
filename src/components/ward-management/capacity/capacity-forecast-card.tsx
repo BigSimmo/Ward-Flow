@@ -7,17 +7,12 @@ import { Badge, Button, Card, CardHead } from "@/components/wf";
 import { forecastLead, runsShortToSpare } from "@/components/ward-management/forecast/forecast-range";
 import type { BedKindId } from "./capacity-derivations";
 
+import { gapShortWords } from "./capacity-gap-words";
 import { helpItems, tagText } from "./capacity-forecast-help";
 import { horizonsNotTimedNote } from "./beds-forecast";
 import { LeverPopup, type HelpItem } from "./capacity-lever-popup";
 import type { CapacityModel } from "./capacity-model";
 import styles from "./capacity-page.module.css";
-
-/** "17 short", "9 spare", "enough". */
-function gapShortWords(gap: number): string {
-  if (gap === 0) return "enough";
-  return gap < 0 ? `${-gap} short` : `${gap} spare`;
-}
 
 const KIND_SHORT: Record<BedKindId, string> = {
   locked_adult: "Locked",
@@ -83,7 +78,7 @@ export function ForecastCard({
       />
       <ul className={styles.railRows}>
         {tomorrow ? (
-          <li className={styles.railRow}>
+          <li className={`${styles.railRow} ${styles.railRowStack}`}>
             <span className={styles.railRowMain}>
               <span className={styles.railName}>Tomorrow</span>
               <span className={styles.railSub}>{byKind || "Every bed type has enough"}</span>

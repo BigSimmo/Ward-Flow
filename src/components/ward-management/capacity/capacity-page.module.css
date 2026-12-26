@@ -3262,6 +3262,21 @@ a.railRow:focus-visible,
   gap: 2px;
   min-width: 0;
 }
+/* FE-60: the figure sits beside "Tomorrow" and the line by bed type takes the full width under both. */
+.railRowStack {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.railRowStack > .railRowMain {
+  display: contents;
+}
+.railRowStack .railName {
+  flex: 1 1 auto;
+}
+.railRowStack .railSub {
+  flex: 1 0 100%;
+  order: 1;
+}
 .railName {
   display: inline-flex;
   align-items: center;
