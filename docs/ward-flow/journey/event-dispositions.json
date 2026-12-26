@@ -902,6 +902,53 @@
     }
   },
   {
+    "event": "SET_HOLD_UP_CHASE",
+    "status": "modelled",
+    "reason": "Source-reviewed command model: the admission carries who chases its hold-up and the day to chase it by.",
+    "source": "src/components/ward-management/ward-flow-bed-events.ts",
+    "model": {
+      "subject": "An occupied admission with a recorded hold-up",
+      "before": "A recorded hold-up, with or without an owner and chase-by day",
+      "after": "delayedDischargeOwner and delayedDischargeChaseBy hold the new choices, or null",
+      "payload": ["admissionId; actingUnitId; owner from DELAY_OWNERS or null; chaseBy day or null; role and now"],
+      "scope": "Ward, site bed manager or coordinator in EVENT_ROLE; actingUnitId must equal admission.unitId. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
+      "guards": [
+        "Admission must exist, be occupied and have a recorded hold-up",
+        "Owner must be a listed role, never a name",
+        "A changed chase-by day must be today or later"
+      ],
+      "effects": ["Sets or clears the owner and chase-by day (D-708)", "Never changes the hold-up, the bed or a count"],
+      "sources": [
+        {
+          "path": "src/components/ward-management/ward-flow-bed-events.ts",
+          "line": 990,
+          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+        },
+        {
+          "path": "src/components/ward-management/ward-flow-event-roles.ts",
+          "line": 579,
+          "sha256": "cf22dbdeeaa80714bf7049a26b902fe3bc5442ff0a5dea892698fe4752a5e210"
+        },
+        {
+          "path": "src/components/ward-management/ward-delayed-discharge.ts",
+          "line": 44,
+          "sha256": "7fc4c52ebdcb2115e70d5b2aee7ff919f0f2f46d29d6a9e278f14426c66485ae"
+        },
+        {
+          "path": "src/components/ward-management/ward/ward-screen-overlays.tsx",
+          "line": 313,
+          "sha256": "772c2dd29f92366b7043c5296cd9d52deaae34b19a640cc095e22265ef56c65b"
+        },
+        {
+          "path": "src/components/ward-management/board/ward-board-blocker-dialog.tsx",
+          "line": 108,
+          "sha256": "ac8f5c71b8b2cb9c2c9f5f78fbdf90bf55f7a2a7668d8c4be759e2aadc9d1d91"
+        }
+      ],
+      "tests": ["tests/ward-hold-up-chase.test.ts"]
+    }
+  },
+  {
     "event": "SET_BED_CLOSED",
     "status": "modelled",
     "reason": "Source-reviewed command model: closed=true appends a mark; closed=false stamps active mark reopenedAt.",
@@ -1504,7 +1551,9 @@
       "subject": "An accepted ward armâ€™s exact numbered bed hold",
       "before": "Current accepted, unwithdrawn ward arm without started bed journey; old numbered hold may exist",
       "after": "Same arm carries chosen heldBedNumber",
-      "payload": ["referralId; unitId; actingUnitId; bedNumber; role and now"],
+      "payload": [
+        "referralId; unitId; actingUnitId; bedNumber; role and now; overrideReason and numConsulted are optional and answer a refused transfer pull (PJ-02)"
+      ],
       "scope": "Ward for its own beds or coordinator; shared place/record boundary also applies. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
       "guards": [
         "Known referral and currently accepted arm for unit; no linked movement or pulled/occupied/departed referral stay",

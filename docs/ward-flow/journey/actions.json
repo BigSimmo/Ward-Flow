@@ -4566,9 +4566,9 @@
           "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
         },
         {
-          "path": "src/components/ward-management/hub/hub-screen.tsx",
-          "line": 726,
-          "sha256": "2d4ab36866eea7accdaf1d8e7718ae4bbaeedb093918ad1a94ac0941f018e42a"
+          "path": "src/components/ward-management/wards/ward-index.tsx",
+          "line": 381,
+          "sha256": "623378e724192e5366004cca08c40200e746d41a0c2e0c2fc65f47538b910cad"
         },
         {
           "path": "src/components/ward-management/capacity/capacity-ward-drawer.tsx",
@@ -4974,7 +4974,7 @@
         },
         {
           "path": "src/components/ward-management/shell/ward-bar-state.ts",
-          "line": "STALE 329",
+          "line": 149,
           "sha256": "35e5722134e25d1159343c5b32d3853e3b139cce7723e6a9b7a0ce14f32a6285"
         },
         {
@@ -5305,7 +5305,7 @@
     "refuses": [],
     "screen": {
       "screen": "ward-flow-provider.tsx; tools/ward-demo-panel.tsx",
-      "control": "Reset demo in Tools, Demo; its confirm says the demo clock keeps running (F-34). An accepted reset also clears this browser's demo-day leftovers (Midland decisions, TV lock, My list and pins, Home ED filter, last-look pictures, census bed opener) and the Tools reminders and call log, and on the local demo returns the tab to the bed coordinator's desk (F-65, D-197 item 2). K8 (Josh, 4 Dec 2026): in Tools, Demo, Reset on this device's own demo also runs the provider's clear-down (cancels a save still waiting and clears the saved demo day), as Settings' Clear session data does; a shared workspace does not."
+      "control": "Reset demo in the account menu; its confirm says the demo clock keeps running (F-34). An accepted reset also clears this browser's demo-day leftovers (Midland decisions, TV lock, My list and pins, Home ED filter, last-look pictures, census bed opener) and the Tools reminders and call log, and on the local demo returns the tab to the bed coordinator's desk (F-65, D-197 item 2). K8 (Josh, 4 Dec 2026): in Tools, Demo, Reset on this device's own demo also runs the provider's clear-down (cancels a save still waiting and clears the saved demo day), as Settings' Clear session data does; a shared workspace does not."
     },
     "review": {
       "reviewedOn": "2026-11-14",

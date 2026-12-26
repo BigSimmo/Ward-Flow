@@ -1298,7 +1298,7 @@
     {
       "id": "notice",
       "name": "A notice",
-      "subject": "Twenty-four kinds of message, addressed to one role at one place. Written once, never rewritten, never deleted and never expiring.",
+      "subject": "Thirty kinds of message, addressed to one role at one place. Written once, never rewritten, never deleted and never expiring.",
       "width": 1442,
       "height": 246,
       "states": [
@@ -1338,7 +1338,7 @@
           "to": "unread",
           "action": "ACCEPT_REFERRAL",
           "route": "straight",
-          "label": "one of twenty-four kinds",
+          "label": "one of thirty kinds",
           "guard": "raised as a side-effect of an action, never on its own"
         },
         {

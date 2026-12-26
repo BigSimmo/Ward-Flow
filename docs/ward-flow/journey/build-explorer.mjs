@@ -446,7 +446,8 @@ stages.edges.forEach((e, i) => {
     "nineteen",
     "twenty",
   ];
-  const word = (n) => (n <= 20 ? NUMBER_WORDS[n] : n < 30 ? "twenty-" + NUMBER_WORDS[n - 20] : String(n));
+  const word = (n) =>
+    n <= 20 ? NUMBER_WORDS[n] : n < 30 ? "twenty-" + NUMBER_WORDS[n - 20] : n === 30 ? "thirty" : String(n);
   const kinds = contracts.noticeKinds.length;
   if (kinds < 5) {
     problems.push(`only ${kinds} notice kinds were read out of NoticeKind in ward-model.ts, which cannot be right`);
