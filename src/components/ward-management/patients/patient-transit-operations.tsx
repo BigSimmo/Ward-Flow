@@ -363,6 +363,7 @@ export function PatientTransitOperations({
     activeJob &&
     job.collectedAt === undefined &&
     job.arrivedAt === undefined &&
+    movement.sendingWardLeftAt === undefined &&
     (routeRole === "coordinator" || routeRole === "ed");
   // Reasons a correction button is unavailable. The buttons stay focusable (aria-disabled, not native
   // disabled) and point at these reasons so keyboard and screen-reader users hear why.

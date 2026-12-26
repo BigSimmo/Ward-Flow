@@ -581,6 +581,7 @@ const movement = z
     admissionId: link,
     sourceAdmissionId: link,
     referralSourceAdmissionId: z.optional(id),
+    sendingWardLeftAt: z.optional(finite),
     acceptedUnitId: link,
     pullExpiresAt: z.optional(finite),
     // Feature 11: each Extend hold on the current pull, only as EXTEND_PULL writes it (role, listed amount).

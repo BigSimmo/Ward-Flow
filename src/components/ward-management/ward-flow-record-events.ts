@@ -32,6 +32,7 @@ import type {
   withdrawAllLiveRequestsForReferrer,
   endedBedSearch,
   releaseMovementBed,
+  heldUnitGenderRefusal,
 } from "./ward-flow-reducer";
 import { reduceRecordedLegalEvent } from "./ward-flow-record-legal-events";
 import { reduceRecordedStayEvent } from "./ward-flow-record-stay-events";
@@ -140,6 +141,8 @@ export type RecordedFactEventHelpers = {
   reject: typeof reject;
   releasePulledBedAndAdmission: typeof releasePulledBedAndAdmission;
   withoutReferralBedHold: typeof withoutReferralBedHold;
+  heldUnitGenderRefusal: typeof heldUnitGenderRefusal;
+  reduceNested: (state: WardFlowState, event: WardFlowEvent) => WardFlowState;
   replaceAdmission: typeof replaceAdmission;
   replaceMovement: typeof replaceMovement;
   replaceReferral: typeof replaceReferral;

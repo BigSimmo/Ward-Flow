@@ -24,7 +24,9 @@ export type BoardCheck = {
   undo?:
     | { kind: "stay"; admissionId: string; unitId: string }
     | { kind: "referral"; referralId: string; unitId: string }
-    | { kind: "movement"; movementId: string; unitId: string };
+    | { kind: "movement"; movementId: string; unitId: string }
+    /** PJ-02: a ward's transfer pulled here; `before` is the journeys that were already on the board. */
+    | { kind: "pull"; referralId: string; unitId: string; before: ReadonlySet<string> };
   /** A stay move sent without a reason: a refusal asking for one opens the reason form (audit CS3-12). */
   ask?: { admissionId: string; fromBed: number; bedNumber: number; name: string };
   /**
@@ -35,7 +37,10 @@ export type BoardCheck = {
 };
 
 /** The undo event for what the Bed board placed or moved (v10 pass 2 and 3). */
-export function boardUndoEvent(undo: NonNullable<BoardCheck["undo"]>, now: Instant): WardFlowEvent {
+export function boardUndoEvent(
+  undo: Exclude<NonNullable<BoardCheck["undo"]>, { kind: "pull" }>,
+  now: Instant,
+): WardFlowEvent {
   if (undo.kind === "stay")
     return {
       type: "UNDO_PLACE_IN_BED",

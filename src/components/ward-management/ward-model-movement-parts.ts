@@ -725,6 +725,11 @@ export type MovementOrigin = {
    * journey has no `originEdId`, so it is never shown or counted as an ED wait.
    */
   originUnitId?: string;
+  /**
+   * PJ-02 (26 Dec 2026): when the sending ward recorded that the patient left on an accepted ward to
+   * ward transfer. The journey is then on the way; `transport.collectedAt` stays the crew's own record.
+   */
+  sendingWardLeftAt?: Instant;
 };
 
 /**

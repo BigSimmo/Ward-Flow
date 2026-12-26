@@ -8,6 +8,8 @@ import { openRestrictivePracticeRefusal } from "./restrictive-practice/ward-rest
 import { type Admission, isLeavingDestination } from "./ward-admissions";
 import { stayBedKind } from "./ward-bed-numbers";
 import { leftWardRefusal } from "./ward-left-ward";
+import { isWardTransferJourney, leftOnTransfer } from "./ward-left-on-transfer";
+import { transferWhenLeaving } from "./ward-transfer-journey";
 import { reopenedWardArm } from "./referrals/referral-arm-reopen";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { appendNotices, makeNotice } from "@/components/ward-management/ward-flow-notice-steps";
@@ -76,19 +78,27 @@ export function openReturnMovementRefusal(
   movements: readonly Movement[],
   admissionId: string,
   sourceOf?: (movement: Movement) => { id: string } | undefined,
+  /** PJ-02: tells an accepted transfer's journey from a return home. */
+  isTransfer: (movement: Movement) => boolean = () => false,
 ): string | undefined {
-  if (movements.some((movement) => movement.sourceAdmissionId === admissionId && !movement.closure))
+  if (
+    movements.some(
+      (movement) => movement.sourceAdmissionId === admissionId && !movement.closure && !isTransfer(movement),
+    )
+  )
     return "A return to the home hospital is still open for this patient. Release or withdraw it before they leave the ward";
   // Older saved ordinary transfers have no pin. Resolve them while the source is still occupied,
   // and protect only a destination hold: a referral being considered does not prevent discharge.
   return movements.some(
     (movement) =>
       !movement.closure &&
+      // On the way already: the sending ward has recorded that the patient left on this transfer.
+      !leftOnTransfer(movement) &&
       (movement.admissionId !== undefined ||
         movement.stage === "pulled" ||
         movement.stage === "handover_ready" ||
         movement.stage === "moving") &&
-      (movement.referralSourceAdmissionId ?? sourceOf?.(movement)?.id) === admissionId,
+      (movement.sourceAdmissionId ?? movement.referralSourceAdmissionId ?? sourceOf?.(movement)?.id) === admissionId,
   )
     ? "A transfer still has a bed pulled for this patient. Release or withdraw it before they leave the ward"
     : undefined;
@@ -169,7 +179,15 @@ export function reduceRecordedStayEvent(
       // Discharge blocked while in transit: a patient cannot be discharged while their transfer
       // ambulance is actively on the road.
       const linkedMovement = dischargeMovement(state, admission);
-      const transit = dischargeBlockingTransit(state, admission);
+      // PJ-02: an accepted transfer goes on its way with the patient, or gives its bed back.
+      const transfer = transferWhenLeaving(
+        state,
+        admission,
+        { destination: event.leavingDestination, leftAt: event.now, now: event.now, role: event.role },
+        helpers,
+      );
+      if ("refusal" in transfer) return reject(state, event, transfer.refusal);
+      const transit = transfer.onTheWay ? undefined : dischargeBlockingTransit(state, admission);
       if (transit) {
         return reject(
           state,
@@ -208,8 +226,11 @@ export function reduceRecordedStayEvent(
       if (!unit) return reject(state, event, `no unit found for id ${admission.unitId}`);
       const restrictiveRefusal = openRestrictivePracticeRefusal(unit.restrictivePractice, admission.id);
       if (restrictiveRefusal) return reject(state, event, restrictiveRefusal);
-      const returnRefusal = openReturnMovementRefusal(state.movements, admission.id, (movement) =>
-        movementSourceAdmission(state, movement),
+      const returnRefusal = openReturnMovementRefusal(
+        transfer.state.movements,
+        admission.id,
+        (movement) => movementSourceAdmission(state, movement),
+        (movement) => isWardTransferJourney(movement, state.referrals),
       );
       if (returnRefusal) return reject(state, event, returnRefusal);
 
@@ -218,7 +239,7 @@ export function reduceRecordedStayEvent(
       // D-335: a transfer referral still open for this stay closes with it.
       return closeSendingStayReferrals(
         departAdmission(
-          state,
+          transfer.state,
           admission,
           unit,
           event.now,
@@ -231,6 +252,7 @@ export function reduceRecordedStayEvent(
         event.now,
         event.role,
         event.leavingDestination,
+        transfer.bedReleased,
       );
     }
 
@@ -598,11 +620,23 @@ export function reduceRecordedStayEvent(
         return reject(
           state,
           event,
-          `admission ${admission.id} already has ${retainedRecord ? "a repatriation record and " : ""}an open return journey`,
+          `admission ${admission.id} already has ${retainedRecord ? "a repatriation record and " : ""}an open ${
+            state.movements.some(
+              (row) =>
+                row.sourceAdmissionId === admission.id && !row.closure && isWardTransferJourney(row, state.referrals),
+            )
+              ? "transfer"
+              : "return"
+          } journey`,
         );
       }
       const previousReturn = retainedRecord
-        ? state.movements.findLast((row) => row.sourceAdmissionId === admission.id && row.openedAt >= retainedRecord.at)
+        ? state.movements.findLast(
+            (row) =>
+              row.sourceAdmissionId === admission.id &&
+              row.openedAt >= retainedRecord.at &&
+              !isWardTransferJourney(row, state.referrals),
+          )
         : undefined;
       // A withdrawn agreed journey is retained history, not an active plan for a new attempt.
       const existingRecord = previousReturn?.closure?.outcome === "did_not_proceed" ? undefined : retainedRecord;
@@ -918,7 +952,12 @@ function sendingStayReferrals(state: WardFlowState, admission: Admission): Refer
           arm.destination.kind === "psychiatric_ward" &&
           (arm.state === "queued" || arm.state === "accepted"),
       ) &&
-      !state.movements.some((movement) => movement.referralId === referral.id && movement.closure === undefined) &&
+      !state.movements.some(
+        (movement) =>
+          movement.referralId === referral.id &&
+          // Open, or already used: a transfer that arrived is not this stay's any more.
+          (movement.closure === undefined || movement.closure.outcome === "arrived"),
+      ) &&
       !state.admissions.some(
         (stay) =>
           stay.id !== admission.id &&
@@ -963,6 +1002,8 @@ export function closeSendingStayReferrals(
   now: Instant,
   role: WardFlowRole,
   leavingDestination: string,
+  /** PJ-02: the transfer's pulled bed was given back in the same act, before this runs. */
+  bedReleased = false,
 ): WardFlowState {
   const state = cancelOpenCareTransfer(stateBefore, admission, leavingDestination, now, role);
   const referrals = sendingStayReferrals(state, admission);
@@ -983,7 +1024,7 @@ export function closeSendingStayReferrals(
             "referral_revoked_ward",
             { role: "ward", placeId: unitId },
             { referralId: referral.id, unitId },
-            `This transfer is closed: ${SENDING_WARD_LEFT_REASON}. The patient is not coming${arm.heldBedNumber !== undefined ? ", and the bed held for them is released" : ""}.`,
+            `This transfer is closed: ${SENDING_WARD_LEFT_REASON}. The patient is not coming${arm.heldBedNumber !== undefined || bedReleased ? ", and the bed held for them is released" : ""}.`,
           ),
         );
         return { ...reopenedWardArm(arm, now), withdrawnAt: now, withdrawalRecordedBy: recordedBy };

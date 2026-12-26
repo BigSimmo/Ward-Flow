@@ -1,3 +1,5 @@
+import { isWardTransferJourney } from "./ward-left-on-transfer";
+import { transferWhenLeaving } from "./ward-transfer-journey";
 import { pulledBedAvailability } from "./ward-ready-beds";
 import { closeSendingStayReferrals } from "./ward-flow-record-stay-events";
 import { leftWardRefusal } from "./ward-left-ward";
@@ -353,8 +355,11 @@ export function reduceProtectedRecordEvent(
         return deny("transition", "denied", "The patient already has another occupied or pulled bed.");
       const restrictiveRefusal = openRestrictivePracticeRefusal(unit.restrictivePractice, admission.id);
       if (restrictiveRefusal) return deny("transition", "denied", restrictiveRefusal);
-      const returnRefusal = openReturnMovementRefusal(state.movements, admission.id, (movement) =>
-        movementSourceAdmission(state, movement),
+      const returnRefusal = openReturnMovementRefusal(
+        state.movements,
+        admission.id,
+        (movement) => movementSourceAdmission(state, movement),
+        (movement) => isWardTransferJourney(movement, state.referrals),
       );
       if (returnRefusal) return deny("transition", "denied", returnRefusal);
       if (
@@ -499,14 +504,25 @@ export function reduceProtectedRecordEvent(
   if (departureNeedsPaperAuthority(state, admission, event.leavingDestination))
     return deny("transition", "denied", INVOLUNTARY_DEPARTURE_REFUSAL);
 
+  // PJ-02: an accepted transfer goes on its way with the patient, or gives its bed back.
+  const transfer = transferWhenLeaving(
+    state,
+    admission,
+    { destination: event.leavingDestination, leftAt: happenedAtOr(event), now: event.now, role: event.role },
+    helpers,
+  );
+  if ("refusal" in transfer) return deny("transition", "denied", transfer.refusal);
   // Discharge blocked while in transit, inbound or outbound
-  if (dischargeBlockingTransit(state, admission)) {
+  if (!transfer.onTheWay && dischargeBlockingTransit(state, admission)) {
     return deny("transition", "denied", "Patient is currently in transit to another facility.");
   }
   const restrictiveRefusal = openRestrictivePracticeRefusal(unit.restrictivePractice, admission.id);
   if (restrictiveRefusal) return deny("transition", "denied", restrictiveRefusal);
-  const returnRefusal = openReturnMovementRefusal(state.movements, admission.id, (movement) =>
-    movementSourceAdmission(state, movement),
+  const returnRefusal = openReturnMovementRefusal(
+    transfer.state.movements,
+    admission.id,
+    (movement) => movementSourceAdmission(state, movement),
+    (movement) => isWardTransferJourney(movement, state.referrals),
   );
   if (returnRefusal) return deny("transition", "denied", returnRefusal);
   // Item 18: "Left the ward" only for a discharge still waiting on transport.
@@ -520,7 +536,7 @@ export function reduceProtectedRecordEvent(
     // D-335: a ward-to-ward transfer still open for this stay closes with the discharge.
     closeSendingStayReferrals(
       departAdmission(
-        state,
+        transfer.state,
         admission,
         unit,
         happenedAtOr(event),
@@ -533,6 +549,7 @@ export function reduceProtectedRecordEvent(
       event.now,
       event.role,
       event.leavingDestination,
+      transfer.bedReleased,
     ),
     event,
     {

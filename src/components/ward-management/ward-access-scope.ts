@@ -452,6 +452,7 @@ function collectionMovement(
     ...(movement.originUnitId === undefined
       ? { originEdId: movement.originEdId }
       : { originUnitId: movement.originUnitId }),
+    ...(movement.sendingWardLeftAt === undefined ? {} : { sendingWardLeftAt: movement.sendingWardLeftAt }),
     openedAt: movement.openedAt,
     flaggedUrgent: movement.flaggedUrgent,
     urgency: movement.urgency,
@@ -519,6 +520,7 @@ function countsOnlyMovement(movement: Movement): Movement {
       "patientId",
       "originEdId",
       "originUnitId",
+      "sendingWardLeftAt",
       "openedAt",
       // Item 2 (30 Nov 2026 rulings): without it a scoped count would read the raise time as arrival.
       "edArrivalNotRecorded",

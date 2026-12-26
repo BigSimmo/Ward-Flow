@@ -1,6 +1,7 @@
 // The transport officer screen's pure helpers: the refusal labels, the blocked-reason checks behind
 // each step button, the job's leg and ETA readings and the highlight and tab types. Split out of
 // `officer-screen.tsx`, which re-exports the helpers it exported.
+import { crewStepsOpen } from "@/components/ward-management/ward-left-on-transfer";
 import {
   EXAMINATION_REVOKED_WHILE_BED_HELD_NOTICE,
   examinationRevokedWhileBedHeld,
@@ -100,7 +101,7 @@ export function acceptedBlockedReason(movement: Movement, who?: string): string 
   }
   const revoked = revokedHoldingBedReason(movement, "accepted for transport", who);
   if (revoked) return revoked;
-  if (movement.stage !== "handover_ready" || !movement.transport) {
+  if (!crewStepsOpen(movement) || !movement.transport) {
     return `${who ?? "This patient"} is ${stageCopy[movement.stage].label.toLowerCase()}, not ready for a transport handover.`;
   }
   if (movement.transport.acceptedAt !== undefined) {
@@ -117,7 +118,7 @@ export function enRouteBlockedReason(movement: Movement, who?: string): string |
   }
   const revoked = revokedHoldingBedReason(movement, "sent en route", who);
   if (revoked) return revoked;
-  if (movement.stage !== "handover_ready" || movement.transport?.acceptedAt === undefined) {
+  if (!crewStepsOpen(movement) || movement.transport?.acceptedAt === undefined) {
     return (
       `Transport for ${who ?? "this patient"} cannot go en route: the movement must be at ` +
       `${stageCopy.handover_ready.label} with transport accepted (it is at ` +
@@ -153,7 +154,7 @@ export function collectedBlockedReason(
   if (examinationRevokedWhileBedHeld(movement)) {
     return `${who ?? "This patient"} cannot be collected: ${EXAMINATION_REVOKED_WHILE_BED_HELD_NOTICE.charAt(0).toLowerCase()}${EXAMINATION_REVOKED_WHILE_BED_HELD_NOTICE.slice(1)}`;
   }
-  if (movement.stage !== "handover_ready" || movement.transport?.enRouteAt === undefined) {
+  if (!crewStepsOpen(movement) || movement.transport?.enRouteAt === undefined) {
     return (
       `${who ?? "This patient"} cannot be marked collected: the movement must be at ` +
       `${stageCopy.handover_ready.label} with transport en route (it is at ` +

@@ -1,5 +1,6 @@
 "use client";
 
+import { leftOnTransfer } from "@/components/ward-management/ward-left-on-transfer";
 import { useId, useState } from "react";
 
 import { Button, buttonClass } from "@/components/wf";
@@ -48,7 +49,11 @@ export function ReleaseCancelControls({
   const releasable = movement.stage === "pulled" && !movement.closure;
   const canRelease = releasable && !activeTransport;
   const canCancel =
-    activeTransport && transport.collectedAt === undefined && transport.arrivedAt === undefined && !movement.closure;
+    activeTransport &&
+    transport.collectedAt === undefined &&
+    transport.arrivedAt === undefined &&
+    !leftOnTransfer(movement) &&
+    !movement.closure;
   const releaseGate = gate("RELEASE_PULL", movement.id);
   const cancelGate = gate("CANCEL_TRANSPORT", movement.id);
   if (!releasable && !canCancel) return null;

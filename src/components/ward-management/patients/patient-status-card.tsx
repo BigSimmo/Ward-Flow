@@ -757,14 +757,19 @@ function statusFor(
     return {
       tone: late ? "danger" : "info",
       verdict: ctx.acceptedUnitName ? `Moving to ${ctx.acceptedUnitName}` : "Moving",
-      meta: movement.stage === "moving" ? "Collected and on the way" : "Awaiting collection",
+      meta:
+        movement.stage !== "moving"
+          ? "Awaiting collection"
+          : movement.sendingWardLeftAt !== undefined && job?.collectedAt === undefined
+            ? "Left the sending ward and on the way"
+            : "Collected and on the way",
       cells: [
         {
           key: "collected",
           icon: Ambulance,
           href: ctx.transportHref,
           label: "Collected",
-          owner: "ED nurse in charge",
+          owner: movement.originUnitId === undefined ? "ED nurse in charge" : "Sending ward",
           tone: job?.collectedAt !== undefined ? "success" : "warning",
           // Device audit (11 Oct 2026): a ticked cell counts as clear, so the phone's "N of 3 Clear"
           // agrees with the ticks on this card.
