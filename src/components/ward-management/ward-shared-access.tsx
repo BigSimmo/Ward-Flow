@@ -232,6 +232,7 @@ export function useWardShared(enabled: boolean): WardSharedConnection {
       requestAccess: async (role, scope) => connected().requestAccess(role, scope),
       breakGlass: async (patientId, reason) => connected().breakGlass(patientId, reason),
       readRecordAccess: async () => connected().readRecordAccess(),
+      readRoleChanges: async () => connected().readRoleChanges(),
       readActivityAudit: async () => connected().readActivityAudit(),
       readActivityAuditPage: async (before) => connected().readActivityAuditPage(before),
       readOwnCommand: async (commandId) => connected().readOwnCommand(commandId),

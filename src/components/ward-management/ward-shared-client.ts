@@ -1465,6 +1465,7 @@ export class SharedWorkspaceClient {
     const page = await activityAudit.readActivityAuditPage(this.ask, before);
     return { ...page, events: await this.ownActivityEvents(page.events, generation, context) };
   };
+  readRoleChanges = () => activityAudit.readRoleChanges(this.ask);
   /** Compatibility for callers that only need the newest permitted audit page. */
   readActivityAudit = async () => {
     const generation = this.viewGeneration;
