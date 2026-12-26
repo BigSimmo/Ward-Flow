@@ -4,7 +4,6 @@
 // 2026) to keep that file under the line cap. The phone menu's search results draw the same icon.
 
 import {
-  TriangleAlert,
   ArrowRightLeft,
   BarChart2,
   BedSingle,
@@ -81,8 +80,6 @@ export function SearchResultIcon({
           return <ClipboardList className={className} aria-hidden="true" />;
         case "capacity":
           return <BedSingle className={className} aria-hidden="true" />;
-        case "escalation":
-          return <TriangleAlert className={className} aria-hidden="true" />;
         case "statistics":
           return <BarChart2 className={className} aria-hidden="true" />;
         case "on-call":

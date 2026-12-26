@@ -20,11 +20,13 @@ export default function NotFound() {
           <FileQuestion aria-hidden="true" className="h-6 w-6" />
         </div>
 
-        <h1 className="mt-4 text-lg font-semibold tracking-tight text-[color:var(--text-heading)]">Page not found</h1>
+        <h1 className="mt-4 text-lg font-semibold tracking-tight text-[color:var(--text-heading)]">
+          We could not find that page
+        </h1>
 
         <p className="mt-2 text-sm text-[color:var(--text-muted)] leading-relaxed [text-wrap:balance]">
           {/* Audit four #82: the same sentence as the in-app card. */}
-          This page is not in BedChart. The link may be wrong or out of date.
+          The link may be old or mistyped. Go back to carry on.
         </p>
 
         <div className="mt-6 flex flex-col gap-2">

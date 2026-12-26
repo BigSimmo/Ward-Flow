@@ -41,10 +41,15 @@ export function useEdDeskReferrals(movements: readonly Movement[], now: Instant)
   const oldestWait = oldest === undefined ? undefined : durMinutes(Math.max(now - queueWaitStartedAt(oldest), 0));
   const eyebrow = `Referrals · ${departmentName}`;
   // D-285: the title carries the department, as the eyebrow used to.
-  const heroTitle =
-    raised.length > 0
-      ? `${raised.length} raised from ${departmentName}`
-      : `Nothing raised from ${departmentName} is open`;
+  // The menu counts what this ED raised plus what is asked of it, so the title says both when they
+  // differ. `asked` is the ED reviews waiting in this desk's queue.
+  const heroTitle = (asked: number) => {
+    const raisedWords =
+      raised.length > 0
+        ? `${raised.length} raised from ${departmentName}`
+        : `Nothing raised from ${departmentName} is open`;
+    return raised.length > 0 && asked > 0 ? `${raisedWords} · ${raised.length + asked} open in all` : raisedWords;
+  };
   const phoneHero = (asked: number): EdDeskHero | undefined =>
     edDesk
       ? {

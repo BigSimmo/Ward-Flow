@@ -128,6 +128,17 @@ function usableCloseButton(button: HTMLButtonElement | null): HTMLButtonElement 
 }
 
 /**
+ * DA-022: the panel's marked first control, only when it is drawn. A drawer's own Close is hidden on
+ * a phone, and focusing a hidden button left focus on the page behind.
+ */
+function shownAutofocus(panel: HTMLElement | null): HTMLElement | null {
+  const marked = Array.from(panel?.querySelectorAll<HTMLElement>(SHEET_AUTOFOCUS_SELECTOR) ?? []);
+  // With no layout at all (tests, a panel not yet drawn) there is nothing to judge by.
+  if (!panel || panel.getClientRects().length === 0) return marked[0] ?? null;
+  return marked.find((element) => element.getClientRects().length > 0) ?? null;
+}
+
+/**
  * Responsive overlay: a bottom sheet on mobile (rises from the bottom, safe-area
  * aware, drag-grip) and a centred dialog from `sm:` up. CSS-only animation.
  * v6 material: thick glass over a scrim (`sheet.module.css`), hairline edges, e3 depth.
@@ -312,7 +323,7 @@ export function Sheet({
         openingFocusTarget(
           panelRef.current,
           initialFocusRef?.current ??
-            panelRef.current?.querySelector<HTMLElement>(SHEET_AUTOFOCUS_SELECTOR) ??
+            shownAutofocus(panelRef.current) ??
             emptyField() ??
             usableCloseButton(closeRef.current),
         ) ?? panelRef.current,
@@ -567,18 +578,6 @@ export function Sheet({
             ) : (
               <span className={styles.pageTitle} />
             )}
-            {/* The bar's X is for the eye and the thumb. Keyboard and screen reader users close with Back
-                (or the sheet's own Close), so this one is kept out of the tab order and the tree. */}
-            <button
-              type="button"
-              className={styles.pageClose}
-              onClick={closeByUser}
-              aria-hidden="true"
-              tabIndex={-1}
-              data-testid="wf-sheet-page-close"
-            >
-              <X aria-hidden="true" className="h-4 w-4" />
-            </button>
           </div>
         ) : null}
         {title ? (

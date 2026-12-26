@@ -109,7 +109,7 @@ describe("the daily sheet exists on the board and says what it is", () => {
       .getAllByRole("heading", { level: 3 })
       .map((heading) => heading.textContent);
     expect(headings).toEqual([
-      "Who came in",
+      "Coming in",
       "Who is going",
       "Who is held up",
       "Who is overdue",
@@ -150,7 +150,7 @@ describe("the daily sheet is folded away and last, not second", () => {
    * board prints.
    *
    * Folded because on screen it repeated the board almost entirely, and by design — it was built
-   * as a printout of these same panels, so its "Since yesterday", "Who came in", "Who is going"
+   * as a printout of these same panels, so its "Since yesterday", "Coming in", "Who is going"
    * and destinations were the board's own panels a second time.
    *
    * **These assertions cannot see the folding**, and that is stated rather than worked around:

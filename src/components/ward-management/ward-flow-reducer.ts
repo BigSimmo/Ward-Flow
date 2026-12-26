@@ -1,3 +1,4 @@
+import { referralReferrer } from "./ward-referral-addressee";
 import { holdPullBedNumber, journeyHalfOf } from "./ward-flow-pull-bed-number";
 import type { ClinicalFollowUp } from "./ward-clinical-follow-up";
 import { movementWithUrgentFlagCleared } from "@/components/ward-management/ward-urgent-flag-clear";
@@ -143,7 +144,6 @@ import {
 } from "@/components/ward-management/ward-model";
 import type {
   MovementId,
-  Addressee,
   BedRelease,
   LeaveBed,
   Movement,
@@ -173,7 +173,6 @@ import {
 } from "@/components/ward-management/ward-movements";
 import { applyRulingsDemoOverlay } from "@/components/ward-management/ward-rulings-demo";
 
-import { siteByCode } from "@/components/ward-management/ward-sites";
 import {
   WARD_SCENARIOS,
   scenarioNetwork,
@@ -1205,21 +1204,6 @@ function nextFrontDoorReferralId(sequence: number): string {
  */
 function unitName(state: WardFlowState, unitId: string): string {
   return findUnit(state, unitId)?.name ?? unitId;
-}
-
-/**
- * Who referred this front-door request, resolved to a role at a place, or `undefined`. Only
- * `ed_medical` resolves (to `ed` at the origin site's emergency department, which
- * `RECEIVE_REFERRAL` guarantees exists).
- *
- * The other sources are left unresolved on purpose: none names a specific team this application can
- * address, and FD-23 (addendum §1.3) requires a decline to reach the referrer's own team and no
- * other. Absent is safer than wrong.
- */
-export function referralReferrer(referral: Referral): Addressee | undefined {
-  if (referral.source !== "ed_medical") return undefined;
-  const edId = siteByCode(referral.originSiteCode)?.emergencyDepartment?.id;
-  return edId === undefined ? undefined : { role: "ed", placeId: edId };
 }
 
 /**

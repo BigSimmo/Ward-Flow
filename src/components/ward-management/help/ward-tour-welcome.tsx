@@ -42,7 +42,7 @@ export function welcomeCards(minutes: string): readonly WelcomeCard[] {
       id: "help",
       icon: CircleHelp,
       title: "Help is always close",
-      body: `Help is the ? beside the search box, on every screen. It explains the screen you are on, lists your jobs with Show me, and keeps this tour. The tour takes ${minutes}, and you can stop at any step.`,
+      body: `Help is the ? button at the top of every screen. It explains the screen you are on, lists your jobs with Show me, and keeps this tour. The tour takes ${minutes}, and you can stop at any step.`,
     },
   ];
 }

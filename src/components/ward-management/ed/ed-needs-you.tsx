@@ -21,6 +21,8 @@ export type EdNeedsItem = {
   /** The movement or referral the row is about, so a count of people can tell two rows are one person. */
   recordId: string;
   when: string;
+  /** The time left on a pulled bed, under the wait. */
+  left?: string;
   actionLabel?: string;
   actionAriaLabel?: string;
   onAction?: () => void;
@@ -30,7 +32,7 @@ export type EdNeedsItem = {
 export function EdNeedsYou({
   items,
   framed = true,
-  heading = "My list",
+  heading = "Needs you",
   className,
   ...data
 }: {
@@ -75,6 +77,7 @@ export function EdNeedsYouRows({ items }: { items: EdNeedsItem[] }) {
               <span className={styles.personLine}>
                 <span className={styles.person}>{item.person}</span>
                 <span className={styles.when}>{item.when}</span>
+                {item.left ? <span className={styles.when}>{item.left}</span> : null}
               </span>
             </span>
           </button>

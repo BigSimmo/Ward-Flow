@@ -4,14 +4,13 @@
 // the line cap. Confirm capacity figures is `ward-confirm-beds-dialog.tsx` (31 October 2026).
 
 import type { LeavingDestination } from "@/components/ward-management/ward-admissions";
-import type { BedReleaseBlocker } from "@/components/ward-management/ward-change-reasons";
 import { activeClosedBeds } from "@/components/ward-management/ward-ready-beds";
 import { bedReviewLine } from "../ward-bed-closure-review";
 import { reviewAtFrom } from "../ward-closure-choice";
 import { admissionCriteriaEligibility } from "@/components/ward-management/ward-flow-reducer";
 import { useWardCommandCompletion, wardCommandFailure } from "./use-ward-command-completion";
 import { useUndoableStep } from "../use-undoable-step";
-import { returnFromLeaveUndo } from "../use-stay-step-undo";
+import { clearedReadyStep, returnFromLeaveUndo } from "../use-stay-step-undo";
 import { bedLabel, wardClosureReasonLabel, type WardClosureReason } from "../ward-bed-closure-reason";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 import { WardBedDossierDrawer } from "./ward-screen-lazy";
@@ -38,7 +37,13 @@ type WardScreenBedDrawerProps = {
   setSelectedBed: Dispatch<SetStateAction<number | null>>;
   drawerLeavingDestination: LeavingDestination | "";
   setDrawerLeavingDestination: Dispatch<SetStateAction<LeavingDestination | "">>;
-  handleDrawerRecordLeft: (admissionId: string, who: string, awaitingTransport?: boolean, happenedAt?: number) => void;
+  handleDrawerRecordLeft: (
+    admissionId: string,
+    who: string,
+    awaitingTransport?: boolean,
+    happenedAt?: number,
+    bedReadyNow?: boolean,
+  ) => void;
   pathname: string;
   routeRole: WardChromeRole;
   pendingBedReleases: BedRelease[];
@@ -231,68 +236,70 @@ export function WardScreenBedDrawer({
             }}
             drawerLeavingDestination={drawerLeavingDestination}
             setDrawerLeavingDestination={setDrawerLeavingDestination}
-            onRecordLeft={(admissionId, who, _destination, awaitingTransport, happenedAt) => {
-              handleDrawerRecordLeft(admissionId, who, awaitingTransport, happenedAt);
+            onRecordLeft={(admissionId, who, _destination, awaitingTransport, happenedAt, bedReadyNow) => {
+              handleDrawerRecordLeft(admissionId, who, awaitingTransport, happenedAt, bedReadyNow);
             }}
             onUpdateBlocker={
               // The bed manager and coordinator record blockers from this drawer too (Josh, 26 Oct
               // 2026), each as their own role: every one of these events allows all three.
               !pathname || routeRole === "ward" || routeRole === "bed_manager" || routeRole === "coordinator"
-                ? (admissionId, blocker) => {
+                ? (admissionId, blocker, also) => {
                     const pendingRelease = pendingBedReleases.find((r) => r.admissionId === admissionId);
                     const stay = admissions.find((a) => a.id === admissionId);
                     // A ward route (or no route) keeps sending as the ward screen does.
                     const raiseBlocker = !pathname || routeRole === "ward" ? raise : raiseAsRouteRole;
+                    const own = { admissionId, actingUnitId: unitId };
                     // Audit 24-3 SV-1..4: the same answer keeps the blocker form open until accepted.
                     let completion: ReturnType<WardCommandDispatch> = undefined;
                     const record = () =>
                       (completion = (() => {
-                        if (blocker === null) {
-                          if (pendingRelease && pendingRelease.blocker !== null) {
-                            return raiseBlocker("CLEAR_BED_RELEASE_BLOCK", {
-                              releaseId: pendingRelease.id,
-                              actingUnitId: unitId,
-                            });
-                          }
-                          if (stay && stay.blockReason !== null) {
-                            return raiseBlocker("CLEAR_STAY_DISCHARGE_BLOCKER", {
-                              admissionId,
-                              actingUnitId: unitId,
-                            });
-                          }
-                          return {
-                            commandId: "",
-                            status: "refused",
-                            message: "Nothing is recorded holding this discharge up.",
-                          };
-                        }
-                        if (pendingRelease) {
-                          return raiseBlocker("BLOCK_BED_RELEASE", {
+                        if (also) return raiseBlocker("SET_DISCHARGE_BARRIER", { ...own, ...also, blocker });
+                        if (blocker !== null)
+                          // The stay's own event also marks its open discharge, and it can be undone.
+                          return stay
+                            ? raiseBlocker("RECORD_STAY_DISCHARGE_BLOCKER", { ...own, blocker })
+                            : raiseBlocker("BLOCK_BED_RELEASE", {
+                                releaseId: pendingRelease?.id ?? "",
+                                actingUnitId: unitId,
+                                blocker,
+                              });
+                        if (stay && stay.blockReason !== null && !releaseOnly)
+                          return raiseBlocker("CLEAR_STAY_DISCHARGE_BLOCKER", own);
+                        if (pendingRelease && pendingRelease.blocker !== null)
+                          return raiseBlocker("CLEAR_BED_RELEASE_BLOCK", {
                             releaseId: pendingRelease.id,
                             actingUnitId: unitId,
-                            blocker: blocker as BedReleaseBlocker,
                           });
-                        }
-                        return raiseBlocker("RECORD_STAY_DISCHARGE_BLOCKER", {
-                          admissionId,
-                          actingUnitId: unitId,
-                          blocker: blocker as BedReleaseBlocker,
-                        });
+                        return {
+                          commandId: "",
+                          status: "refused",
+                          message: "Nothing is recorded holding this discharge up.",
+                        };
                       })());
-                    // A hold-up on the stay comes back from its toast; one on a release keeps the plain message.
-                    if (!pendingRelease && stay)
+                    // An open discharge whose hold-up is not the stay's own is cleared on the discharge.
+                    const releaseOnly =
+                      Boolean(pendingRelease?.blocker) && pendingRelease?.blocker !== stay?.blockReason;
+                    if (stay && (also || blocker !== null || !releaseOnly))
                       runBedRecorded(
                         record,
                         holdUpStep(
                           admissionId,
-                          blocker === null ? "Hold-up cleared" : `Hold-up recorded: ${blocker}`,
+                          blocker !== null
+                            ? `Hold-up recorded: ${blocker}`
+                            : also?.barrier
+                              ? `Reason changed to ${also.barrier}`
+                              : "Hold-up cleared",
                           "Hold-up change undone",
                         ),
                       );
                     else
                       recordFeedback(
                         record,
-                        blocker === null ? "Today's hold-up cleared." : `Hold-up recorded: ${blocker}`,
+                        blocker === null
+                          ? also?.barrier
+                            ? `Reason changed to ${also.barrier}.`
+                            : "Today's hold-up cleared."
+                          : `Hold-up recorded: ${blocker}`,
                       );
                     return completion;
                   }
@@ -409,35 +416,32 @@ export function WardScreenBedDrawer({
             onRaiseReferral={raiseReferralGate.allowed ? () => handleRaiseWardReferral(selectedBedItem) : undefined}
             fullReferralHref={fullWardReferralHref(selectedBedItem?.patientInfo?.patient?.id)}
             roleLockNote={wardRoleLockNote}
-            boardTools={{ raise: raiseAsRouteRole, record: recordFeedback }}
+            boardTools={{
+              raise: raiseAsRouteRole,
+              record: recordFeedback,
+              clearReady: (record, admissionId, who) =>
+                runBedRecorded(record, clearedReadyStep(routeRole, admissionId, unitId, who)),
+            }}
             onSetBarrier={
               barrierGate.allowed
-                ? (admissionId, barrier, alsoHoldUp) => {
-                    const record = () =>
-                      dispatch({
-                        type: "SET_DISCHARGE_BARRIER",
-                        role: routeRole,
-                        now,
-                        actingUnitId: unitId,
-                        admissionId,
-                        barrier,
-                      });
-                    // One pick that also records a hold-up offers the one Undo, on the hold-up (the later step).
-                    if (alsoHoldUp)
-                      recordFeedback(
-                        record,
-                        barrier ? `Long-stay reason recorded: ${barrier}` : "Long-stay reason cleared.",
-                      );
-                    else
-                      runBedRecorded(
-                        record,
-                        holdUpStep(
+                ? (admissionId, barrier, readyReason) =>
+                    runBedRecorded(
+                      () =>
+                        dispatch({
+                          type: "SET_DISCHARGE_BARRIER",
+                          role: routeRole,
+                          now,
+                          actingUnitId: unitId,
                           admissionId,
-                          barrier ? `Long-stay reason recorded: ${barrier}` : "Long-stay reason cleared",
-                          "Long-stay reason change undone",
-                        ),
-                      );
-                  }
+                          barrier,
+                          ...(readyReason ? { readyReason } : {}),
+                        }),
+                      holdUpStep(
+                        admissionId,
+                        barrier ? `Long-stay reason recorded: ${barrier}` : "Long-stay reason cleared",
+                        "Long-stay reason change undone",
+                      ),
+                    )
                 : undefined
             }
             criteriaEligibility={

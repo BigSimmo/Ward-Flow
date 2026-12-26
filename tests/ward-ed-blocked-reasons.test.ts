@@ -44,6 +44,7 @@ const NOW = 10_000;
 /** The live wards the paperwork rule reads for the destination's site. */
 const UNITS = seedWardFlowState().units;
 const COLLECTED = "Collected — ask the bed coordinator to stop transport. The bed stays pulled until released.";
+const FURTHER_ORDERED = "Further examination ordered. Record its outcome first.";
 const NOT_UNTIL_EXAMINED = "Not offered until the examination outcome is recorded.";
 
 function movement(overrides: Partial<Movement> = {}): Movement {
@@ -215,6 +216,12 @@ describe("communityReferralBlockedReason", () => {
     expect(communityReferralBlockedReason(movement(closed))).toBe("Cannot refer a closed movement (Test closure).");
     expect(communityReferralBlockedReason(movement(collected))).toBe(COLLECTED);
     expect(communityReferralBlockedReason(movement(onFormUnexamined))).toBe(NOT_UNTIL_EXAMINED);
+    // REG-140: an outcome is on the record, so the reason names it instead of saying none is.
+    expect(
+      communityReferralBlockedReason(
+        movement({ ...onFormUnexamined, examination: { at: NOW, outcome: "further_examination_ordered" } }),
+      ),
+    ).toBe(FURTHER_ORDERED);
   });
   it("allows a voluntary patient and an examined patient on a form", () => {
     expect(communityReferralBlockedReason(movement())).toBeUndefined();
@@ -241,7 +248,7 @@ describe("dischargeChoiceBlockedReason", () => {
       dischargeChoiceBlockedReason(
         movement({ ...onFormUnexamined, examination: { at: NOW, outcome: "further_examination_ordered" } }),
       ),
-    ).toBe(NOT_UNTIL_EXAMINED);
+    ).toBe(FURTHER_ORDERED);
   });
   it("allows a voluntary patient and an examined patient on a form", () => {
     expect(dischargeChoiceBlockedReason(movement())).toBeUndefined();
@@ -323,7 +330,9 @@ describe("withdrawReferralBlockedReason", () => {
       "Alex Test has already closed (Test closure). A withdrawal cannot be added to a movement that has ended.",
     );
     expect(withdrawReferralBlockedReason(movement({ ...collected, referredUnitIds: ["u1"] }))).toBe(COLLECTED);
-    expect(withdrawReferralBlockedReason(movement())).toBe("This patient holds no live referral to withdraw.");
+    expect(withdrawReferralBlockedReason(movement())).toBe(
+      "No ward has been asked yet, so there is nothing to withdraw.",
+    );
   });
   it("allows a live referral, and an accepted one before collection", () => {
     expect(withdrawReferralBlockedReason(movement({ referredUnitIds: ["u1"] }))).toBeUndefined();

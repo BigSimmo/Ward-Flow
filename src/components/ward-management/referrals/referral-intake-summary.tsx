@@ -8,6 +8,7 @@ import {
   transportLabel,
   type ReferralIntakeDetails,
 } from "./referral-submission";
+import { riskFlagsWords } from "@/components/ward-management/referral-risk-flags";
 import { ReferralDocumentLinks } from "./referral-document-links";
 import styles from "./ward-referral-drawer.module.css";
 import { useOptionalWardFlowSelect } from "../ward-flow-provider";
@@ -65,7 +66,7 @@ export function ReferralIntakeSummary({ intake }: { intake?: ReferralIntakeDetai
         </span>
         <span>
           <strong>Recorded risk flags</strong>
-          {intake.riskFlags.join(", ") || (intake.noKnownRisks ? "No known risks" : "None ticked on the referral")}
+          {riskFlagsWords(intake.riskFlags, intake.noKnownRisks)}
         </span>
         {intake.clearanceChecklist && Object.keys(intake.clearanceChecklist).length > 0 && (
           <span>

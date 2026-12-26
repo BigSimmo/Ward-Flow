@@ -283,7 +283,7 @@ describe("the real layout's authenticated executive branch", () => {
     expect(guard.raw).not.toHaveBeenCalled();
     expect(guard.seed).not.toHaveBeenCalled();
   });
-  it("keeps service selection, exact bed alerts, appearance and the existing Help sheet usable", async () => {
+  it("keeps service selection, appearance and the existing Help sheet usable", async () => {
     // Help opens the desk's tour until it has been seen (as the shared rail's does), so mark it seen.
     window.localStorage.setItem(TOUR_SEEN_STORAGE_KEY, "coordinator,executive");
     await openLayout();
@@ -294,23 +294,25 @@ describe("the real layout's authenticated executive branch", () => {
       }),
     );
     expect(screen.getByTestId("ward-bar-service-trigger")).toHaveTextContent(report.services[0].service);
-    fireEvent.click(screen.getByTestId("ward-rail-capacity-alerts-trigger"));
-    expect(screen.getAllByTestId("ward-rail-bed-alert-row")).toHaveLength(report.services.length);
-    fireEvent.keyDown(document, { key: "Escape" });
-    fireEvent.click(screen.getByTestId("ward-rail-appearance-toggle"));
-    fireEvent.click(within(screen.getByTestId("ward-executive-appearance")).getByRole("radio", { name: "Dark" }));
+    // Josh, 26 Dec 2026: no bed card and no Appearance button in the rail; the account menu has the choices.
+    expect(screen.queryByTestId("ward-rail-capacity-alerts-trigger")).toBeNull();
+    expect(screen.queryByTestId("ward-rail-appearance-toggle")).toBeNull();
+    fireEvent.click(screen.getByTestId("ward-rail-persona-trigger"));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Dark" }));
     expect(document.documentElement).toHaveAttribute("data-theme", "dark");
     fireEvent.keyDown(document, { key: "Escape" });
     fireEvent.click(screen.getByTestId("ward-bar-help-trigger"));
     await waitFor(() => expect(screen.getByTestId("ward-help-sheet")).toBeInTheDocument());
     expect(guard.raw).not.toHaveBeenCalled();
   });
-  it("makes Appearance the rail's radio group: opens on the current choice, arrows move, Enter picks, Escape returns", async () => {
+  it("makes Appearance in the phone Menu a radio group: opens on the current choice, arrows move, Enter picks, Escape returns", async () => {
     // Review E-11 (F-140): the same kit part and focus rule as the live rail's Appearance pop-up.
     const user = userEvent.setup();
+    guard.phone = true;
     await openLayout();
-    const toggle = screen.getByTestId("ward-rail-appearance-toggle");
-    await user.click(toggle);
+    const menuButton = screen.getByTestId("ward-bar-phone-menu");
+    await user.click(menuButton);
+    await user.click(screen.getByTestId("ward-rail-appearance-toggle"));
     const sheet = screen.getByTestId("ward-executive-appearance");
     const group = within(sheet).getByRole("radiogroup", { name: "Theme" });
     expect(within(sheet).queryAllByRole("button", { pressed: true })).toHaveLength(0);
@@ -332,7 +334,7 @@ describe("the real layout's authenticated executive branch", () => {
 
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("radiogroup", { name: "Theme" })).toBeNull());
-    await waitFor(() => expect(toggle).toHaveFocus());
+    await waitFor(() => expect(menuButton).toHaveFocus());
   });
   it("retains the real phone entry, protected Activity, Settings and server role switch", async () => {
     guard.phone = true;

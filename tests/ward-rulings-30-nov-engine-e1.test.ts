@@ -94,7 +94,7 @@ describe("item 5: identity check required at transport collection", () => {
     expect(moved.transport?.identityChecked).toEqual({ at: NOW, by: "officer" });
   });
 
-  it("the officer screen holds Collected until the tick, so it never offers a refused step", () => {
+  it("the reason the officer screen gives for holding Collected clears only with the tick", () => {
     const { state, movementId } = enRoute();
     const movement = state.movements.find((candidate) => candidate.id === movementId)!;
     expect(collectedBlockedReason(movement, undefined, false)).toBe(COLLECTION_IDENTITY_NEEDED);

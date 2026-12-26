@@ -430,9 +430,9 @@ export function reducePlacementEvent(
         patientId: patientId ?? null,
         sex: movement.sex,
         gender: movement.gender,
-        // R4: a home region is a fact about the person, from the resolved referral; never invented
-        // from the emergency department's location.
-        homeRegion: resolvedReferral?.homeRegion ?? null,
+        // R4: a home region is a fact about the person, from the resolved referral or, with none
+        // (a planned return), the movement (R2-3-17); never invented from the ED's location.
+        homeRegion: resolvedReferral?.homeRegion ?? movement.homeRegion ?? null,
         // T15 (item 12): copied from the movement (the referral's value, or the ED's own choice).
         // Never read from the referral directly, so a diagnosis added to the referral later does
         // not reach this admission.

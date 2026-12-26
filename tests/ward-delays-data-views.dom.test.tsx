@@ -234,11 +234,11 @@ describe("the Delays board's data views", () => {
       within(table)
         .getAllByRole("columnheader")
         .map((th) => th.textContent),
-    ).toEqual(["Tier", "Person", "Waited", "Why waiting", "Legal", "Last update"]);
+    ).toEqual(["Tier", "Person", "Waited", "Why waiting", "Legal", "Last update", "Action"]);
     const people = within(table).getAllByTestId(/^delays-select-/u);
     expect(people.length).toBeGreaterThan(0);
     for (const person of people) {
-      expect(within(person.closest("tr")!).getAllByRole("cell"), "a person's row lost its cells").toHaveLength(6);
+      expect(within(person.closest("tr")!).getAllByRole("cell"), "a person's row lost its cells").toHaveLength(7);
     }
   });
 

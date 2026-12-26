@@ -4,6 +4,8 @@ import {
   drawerRailHeading,
 } from "@/components/ward-management/referrals/referral-drawer-foot-status";
 import { referralContactError } from "@/components/ward-management/referrals/referral-submission";
+import { EMPTY_DOCUMENTATION } from "@/components/ward-management/referrals/referral-flow-panels";
+import { referralSendWarnings } from "@/components/ward-management/referrals/referral-send-warnings";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 const EMPTY_CONTACT = { name: "", email: "", phone: "", role: "", location: "" };
@@ -102,5 +104,18 @@ describe("referral rail heading (P051)", () => {
     expect(drawerRailHeading(19)).toBe("Before you send");
     expect(drawerRailHeading(1)).toBe("Before you send");
     expect(drawerRailHeading(0)).toBe("Ready to send");
+  });
+});
+
+describe("send warnings (S11)", () => {
+  const gaps = { catchmentAnswered: false, catchmentNotKnown: false, homeRegion: "", reasonMissing: false };
+  const rest = {
+    documentation: { ...EMPTY_DOCUMENTATION, medical: "yes" as const },
+    contact: { name: "A", phone: "08 9000 0000", role: "Nurse", location: "ED", email: "" },
+  };
+  it("drops the home region once Catchment not known is ticked, and only then", () => {
+    expect(referralSendWarnings({ ...gaps, ...rest })).toEqual(["catchment", "home region"]);
+    expect(referralSendWarnings({ ...gaps, ...rest, catchmentAnswered: true })).toEqual(["home region"]);
+    expect(referralSendWarnings({ ...gaps, ...rest, catchmentAnswered: true, catchmentNotKnown: true })).toEqual([]);
   });
 });

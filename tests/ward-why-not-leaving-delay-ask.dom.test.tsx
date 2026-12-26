@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { WhyNotLeavingPicker } from "@/components/ward-management/ward/ward-why-not-leaving-picker";
-import type { WardBedBoardTools } from "@/components/ward-management/ward/ward-bed-board-tools";
 
 /*
  * Josh, 6 Dec 2026: a clinically ready stay is never saved without a delay reason. A word that is not
@@ -22,8 +21,6 @@ function setup(
 ) {
   const onSetBarrier = vi.fn();
   const setOpen = vi.fn();
-  const raise = vi.fn();
-  const boardTools = { record: (run: () => unknown) => run(), raise } as unknown as WardBedBoardTools;
   render(
     <WhyNotLeavingPicker
       open
@@ -34,19 +31,17 @@ function setup(
       blockerSave={{ submit, pending: false, status: null } as never}
       onAsking={onAsking}
       onSetBarrier={onSetBarrier}
-      boardTools={boardTools}
-      unitId="unit-syn"
       groupRef={createRef<HTMLDivElement>()}
     />,
   );
-  return { onSetBarrier, setOpen, raise };
+  return { onSetBarrier, setOpen };
 }
 
 const ready = { clinicallyReadySince: 100_000, delayedDischargeReason: "NDIS" as const };
 
 describe("Why are they not leaving: a clinically ready stay asks for a delay reason", () => {
   it("a non-delay word asks once with only the delay chips, holds the word, and a delay chip saves", () => {
-    const { onSetBarrier, raise } = setup(ready);
+    const { onSetBarrier } = setup(ready);
     expect(screen.queryByTestId("ward-why-not-leaving-ask")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Clinical / Treatment" }));
     expect(screen.getByTestId("ward-why-not-leaving-ask")).toHaveTextContent(
@@ -59,10 +54,9 @@ describe("Why are they not leaving: a clinically ready stay asks for a delay rea
     expect(screen.getByRole("status")).toHaveTextContent("What is holding them up?");
     expect(screen.getByTestId("ward-why-not-leaving-delay-choice").querySelector("button")).toHaveFocus();
     expect(onSetBarrier).not.toHaveBeenCalled();
-    expect(raise).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Accommodation / Housing" }));
-    expect(onSetBarrier).toHaveBeenCalledWith("ADM-SYN-1", "Accommodation / Housing");
-    expect(raise).toHaveBeenCalledWith("SET_CLINICALLY_READY", expect.anything());
+    expect(onSetBarrier).toHaveBeenCalledWith("ADM-SYN-1", "Accommodation / Housing", "Accommodation / Housing");
+    expect(onSetBarrier).toHaveBeenCalledTimes(1);
   });
 
   it("a hold-up word with its own field is held and saved with the delay reason", () => {
@@ -74,12 +68,16 @@ describe("Why are they not leaving: a clinically ready stay asks for a delay rea
     );
     expect(submit).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "SAT / Public Guardian" }));
-    expect(onSetBarrier).toHaveBeenCalledWith("ADM-SYN-1", "SAT / Public Guardian", true);
-    expect(submit).toHaveBeenCalledWith("Awaiting pharmacy");
+    // PJ-10, REG-52: one save carries both, so neither can be lost and one Undo brings both back.
+    expect(submit).toHaveBeenCalledExactlyOnceWith("Awaiting pharmacy", {
+      barrier: "SAT / Public Guardian",
+      readyReason: "SAT / Public Guardian",
+    });
+    expect(onSetBarrier).not.toHaveBeenCalled();
   });
 
   it("Clear asks once, saves nothing, and Back returns to the full list", () => {
-    const { onSetBarrier, raise } = setup(ready);
+    const { onSetBarrier } = setup(ready);
     fireEvent.click(screen.getByRole("button", { name: "Clear the reason" }));
     expect(screen.getByTestId("ward-why-not-leaving-ask")).toBeInTheDocument();
     expect(onSetBarrier).not.toHaveBeenCalled();
@@ -87,7 +85,6 @@ describe("Why are they not leaving: a clinically ready stay asks for a delay rea
     expect(screen.queryByTestId("ward-why-not-leaving-ask")).toBeNull();
     expect(screen.getByTestId("ward-why-not-leaving-choice")).toBeInTheDocument();
     expect(onSetBarrier).not.toHaveBeenCalled();
-    expect(raise).not.toHaveBeenCalled();
   });
 
   it("a ready stay with no delay reason asks at once, Back leaves it; a stay not ready never asks", () => {
@@ -103,5 +100,23 @@ describe("Why are they not leaving: a clinically ready stay asks for a delay rea
     fireEvent.click(screen.getByRole("button", { name: "Clinical / Treatment" }));
     expect(screen.queryByTestId("ward-why-not-leaving-ask")).toBeNull();
     expect(onSetBarrier).toHaveBeenCalledTimes(1);
+  });
+
+  it("hides Clear from a desk that records only hold-ups when only a long-stay reason is stored (R2-6-2)", () => {
+    const picker = (blockReason: string | null) => (
+      <WhyNotLeavingPicker
+        open
+        setOpen={vi.fn()}
+        admissionId="ADM-SYN-1"
+        admission={{ id: "ADM-SYN-1" } as Admission}
+        stored={{ dischargeBarrier: "NDIS", blockReason }}
+        blockerSave={{ submit: vi.fn(), pending: false, status: null } as never}
+        groupRef={createRef<HTMLDivElement>()}
+      />
+    );
+    const { rerender } = render(picker(null));
+    expect(screen.queryByRole("button", { name: "Clear the reason" })).toBeNull();
+    rerender(picker("Awaiting pharmacy"));
+    expect(screen.getByRole("button", { name: "Clear the reason" })).toBeInTheDocument();
   });
 });

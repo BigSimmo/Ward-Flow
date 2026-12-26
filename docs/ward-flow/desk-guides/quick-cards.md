@@ -65,5 +65,5 @@ Each card fits half a page. The full guide is linked under it.
 ## On every card
 
 - **/** jumps to search on a computer. **Help** is in the top bar.
-- A half-typed form shows **Not saved yet**. Nothing is shared until you send or save it.
+- A half-typed form shows **Not sent yet**. Nothing is shared until you send or save it.
 - Report a problem from Help. No patient details in it.

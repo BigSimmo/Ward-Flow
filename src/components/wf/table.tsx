@@ -91,7 +91,7 @@ export function DataRow({
   );
 }
 
-/** Tier digit tile (`.sq`). Tier 1 has danger ink and a stronger edge; the digit carries it. */
+/** Tier badge (`.sq`): one plain outlined pill for every tier; the digit carries it (D-498). */
 export function TierTile({
   tier,
   label = "Tier",
@@ -110,7 +110,7 @@ export function TierTile({
   return (
     <span
       {...rest}
-      className={cx(styles.sq, tier === 1 && styles.t1, size === "sm" && styles.sqSmall, className)}
+      className={cx(styles.sq, size === "sm" && styles.sqSmall, className)}
       data-size={size === "sm" ? "sm" : undefined}
     >
       <SrOnly>

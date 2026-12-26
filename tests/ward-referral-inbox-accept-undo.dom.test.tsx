@@ -86,7 +86,7 @@ describe("ward referral inbox Accept (review 20 Dec 2026)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     await settle();
 
-    expect(screen.getByText(/^Undone: Decision/u)).toBeInTheDocument();
+    expect(screen.getByText(/^Decision undone/u)).toBeInTheDocument();
     expect(inbox().getByRole("button", { name: "Accept" })).toBeInTheDocument();
     expect(inbox().getByText("Awaiting review")).toBeInTheDocument();
   });

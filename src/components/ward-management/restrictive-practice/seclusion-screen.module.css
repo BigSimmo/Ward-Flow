@@ -9,7 +9,7 @@
   width: 100%;
   min-width: 0;
   /* Redesign (31 Oct 2026): the full work column, so the table and the chosen ward's record sit side by side. */
-  padding: var(--wf-s-4) var(--wf-s-6) var(--wf-s-6);
+  padding: var(--wf-s-4) var(--wf-s-4) var(--wf-s-6);
 }
 
 /* The hero figures: above 900px they keep their full labels and wrap onto a second line when the

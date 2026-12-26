@@ -1,7 +1,7 @@
 "use client";
 
 import { createBrowserStore } from "@/lib/client-store-factory";
-import { CORE_SEARCH_VIEWS } from "@/components/ward-management/search/ward-smart-search";
+import { CORE_SEARCH_VIEWS } from "@/components/ward-management/search/ward-search-views";
 
 /**
  * MY VIEWS (feature 45, Josh 9 Nov 2026): each person saves a screen with its filters and returns to
@@ -105,7 +105,7 @@ export const useSavedViews = createBrowserStore(subscribe, readSavedViews, EMPTY
 
 /** The address with only its filter parts, in a fixed order, or null for no screen. */
 export function savableView(pathname: string, search: string): { title: string; href: string } | null {
-  const screen = CORE_SEARCH_VIEWS.find((view) => view.href.split("?")[0] === pathname);
+  const screen = CORE_SEARCH_VIEWS.find((view) => !view.nameOnly && view.href.split("?")[0] === pathname);
   if (!screen) return null;
   const params = new URLSearchParams(search);
   const kept = [...params.entries()]

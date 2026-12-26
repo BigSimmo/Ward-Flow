@@ -582,6 +582,41 @@ describe("the inactive full reporting bundle", () => {
     ).toBe(false);
   });
 
+  it("still reports when a person waiting in ED has no recorded arrival time (N-01, R2-23-1)", () => {
+    const state = validMovementSource(12, 0, 0);
+    const ed = allEmergencyDepartments()[0]!;
+    state.movements = state.movements.map((movement, index) => ({
+      ...movement,
+      originEdId: ed.id,
+      openedAt: NOW_ANCHOR - 60,
+      ...(index < 6 ? { edArrivalNotRecorded: true as const } : {}),
+    }));
+    const dto = reporting(state);
+    const shown = dto.emergencyDepartments.find((entry) => entry.id === ed.id)!;
+    expect(shown.arrivalNotRecorded).toEqual({ kind: "exact", value: 6 });
+    expect(shown.bands[0]!.count).toEqual({ kind: "exact", value: 6 });
+    expect(shown.physicalWaiting).toEqual({ kind: "exact", value: 12 });
+    expect(dto.edIndex.arrivalNotRecorded).toEqual({ kind: "exact", value: 6 });
+
+    // One person: the count stays under the small number rule, and every other figure still reports.
+    state.movements = state.movements.map((movement, index) =>
+      index === 0 ? movement : { ...movement, edArrivalNotRecorded: undefined },
+    );
+    const single = reporting(state).emergencyDepartments.find((entry) => entry.id === ed.id)!;
+    expect(single.arrivalNotRecorded.kind).not.toBe("exact");
+  });
+
+  it("never lets recorded minus open give away a small ended count (REG-300)", () => {
+    const state = validMovementSource(12, 0, 0);
+    state.movements = state.movements.map((movement, index) =>
+      index < 2 ? { ...movement, stage: "arrived" as const } : movement,
+    );
+    const dto = reporting(state);
+    expect(
+      dto.networkDetails.declines.movementsExamined.kind === "exact" && dto.network.people.stillOpen.kind === "exact",
+    ).toBe(false);
+  });
+
   it("retains authorised incoming origins without granting their foreign ED detail routes", () => {
     const state = seedWardFlowState();
     const places = wardPlaceLookup(state.units);

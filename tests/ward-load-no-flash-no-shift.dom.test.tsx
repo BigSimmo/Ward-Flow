@@ -120,7 +120,7 @@ describe("Governance: the server band sits where the measure will put it", () =>
     const modes = strip(readFileSync("src/components/ward-management/ward-management-modes.module.css", "utf8"));
     const content = /\n\.thirdEditionModeShell \.modeContent \{([^}]*)\}/u.exec(modes)?.[1];
     expect(content).toMatch(/--wf-band-page-top:\s*0\.5rem/u);
-    expect(content).toMatch(/--wf-band-page-x:\s*1\.5rem/u);
+    expect(content).toMatch(/--wf-band-page-x:\s*var\(--wf-s-4\)/u);
     // The published insets are the padding itself, so they cannot drift apart.
     expect(content).toMatch(/padding:\s*var\(--wf-band-page-top\)\s+var\(--wf-band-page-x\)\s+1\.5rem/u);
   });

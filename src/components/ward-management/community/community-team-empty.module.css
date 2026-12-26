@@ -1,0 +1,41 @@
+.heroKind {
+  color: var(--wf-hero-ink-2);
+  font-weight: 400;
+}
+
+.card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wf-s-4);
+  padding: 28px 24px;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--wf-line-2);
+  border-radius: 50%;
+  color: var(--wf-ink-3);
+}
+
+.text {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  color: var(--wf-ink-1);
+  font: 600 var(--wf-fs-16) / 24px var(--wf-font);
+}
+
+.line {
+  max-width: 60ch;
+  margin: 2px 0 0;
+  color: var(--wf-ink-2);
+  font: 400 var(--wf-fs-14) / 20px var(--wf-font);
+}

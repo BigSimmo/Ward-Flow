@@ -38,15 +38,14 @@ describe("Quick actions for every desk", () => {
   // My jobs, Alerts, Broadcast) went with it; each desk keeps its own rows, which are checked here.
   it("gives the nurse in charge Due back and the ward's own rows", () => {
     const tiles = tilesAt({ role: "ward", scope: { kind: "ward", unitIds: ["rph-adult-secure"] } });
-    expect(tiles).toEqual(
-      expect.arrayContaining(["Due back", "Update a bed", "Record a delay", "Remind me", "Record transport booking"]),
-    );
+    expect(tiles).toEqual(expect.arrayContaining(["Due back", "Update a bed", "Record a delay", "Remind me"]));
     expect(tiles).not.toContain("Broadcast");
+    expect(tiles).not.toContain("Record transport booking");
   });
 
-  it("gives the ED Find a bed, transport booking and form times", () => {
+  it("gives the ED Find a bed and form times", () => {
     const tiles = tilesAt({ role: "ed", scope: { kind: "ed", edId: "rph-ed" } });
-    expect(tiles).toEqual(expect.arrayContaining(["Find a bed", "Record transport booking", "Legal forms", "On-call"]));
+    expect(tiles).toEqual(expect.arrayContaining(["Find a bed", "Legal forms", "On-call"]));
   });
 
   it("gives the community team Suburb lookup and legal forms", () => {
@@ -58,7 +57,7 @@ describe("Quick actions for every desk", () => {
     const tiles = tilesAt({ role: "officer", scope: { kind: "jobs" } });
     expect(tiles).toEqual(expect.arrayContaining(["On-call", "Remind me"]));
     expect(tiles).not.toContain("Find a bed");
-    expect(tiles).not.toContain("Key figures");
+    expect(tiles).not.toContain("Statistics");
   });
 
   it("gives the site bed manager its wards' rows, without Record a delay", () => {

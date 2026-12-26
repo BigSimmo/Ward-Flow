@@ -26,7 +26,7 @@ import {
 } from "@/components/wf";
 import { edStatisticsHref } from "@/components/ward-management/shell/ward-facade";
 import { LONG_WAIT_MINUTES, VERY_LONG_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
-import { allEmergencyDepartments, siteByCode } from "@/components/ward-management/ward-sites";
+import { allEmergencyDepartments, edShortName, siteByCode } from "@/components/ward-management/ward-sites";
 
 import { ED_WAIT_BANDS, edWaitBands, edStatisticsFigures } from "./statistics-ed-waits";
 import { StatisticsEdSwarm } from "./statistics-ed-swarm";
@@ -50,18 +50,15 @@ import {
   ExecutiveStatisticsUnavailable,
   PeopleNotListed,
   statisticsCountText,
+  countInSentence,
   exactStatisticsCount,
   withheldBar,
   type StatisticsCount,
 } from "./statistics-small-numbers";
+import { EdName } from "./statistics-ed-name";
 import { SMALL_NUMBER_NOT_SHOWN } from "../ward-access-scope";
 import type { HealthService } from "../ward-model";
-
-/** "Royal Perth Hospital Emergency Department" reads "Royal Perth"; the site code leads the row. */
-const shortName = (name: string) =>
-  name
-    .replace(/ Emergency Department$/u, "")
-    .replace(/ (Memorial |General )?(Hospital|Health Campus|Health Service)$/u, "");
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 const median = (values: readonly number[]): number | null => {
   if (values.length === 0) return null;
@@ -145,7 +142,7 @@ function ExecutiveEdsIndex() {
   if (!data) return <ExecutiveStatisticsUnavailable />;
   const departments: EdIndexRow[] = data.emergencyDepartments.map((ed) => ({
     id: ed.id,
-    name: shortName(ed.name),
+    name: edShortName(ed),
     code: ed.siteCode,
     service: ed.service,
     waiting: ed.onTheList,
@@ -176,6 +173,7 @@ function ExecutiveEdsIndex() {
           value: band.count,
         };
       })}
+      arrivalNotRecorded={data.edIndex.arrivalNotRecorded}
       swarmRows={[...departments]
         .sort((a, b) => {
           const left = exactStatisticsCount(a.waiting),
@@ -206,10 +204,11 @@ function OperationalEdsIndex() {
         const waits = figures.waitingMovements.map((entry) => entry.waitMinutes);
         return {
           id: department.id,
-          name: shortName(department.name),
+          name: edShortName(department),
           code: department.siteCode,
           service: siteByCode(department.siteCode)?.service,
           entries: figures.waitingMovements,
+          arrivalNotRecorded: figures.arrivalNotRecorded.length,
           waiting: figures.onTheList + accepted,
           unplaced: figures.unplaced,
           over24: figures.over24h,
@@ -225,7 +224,7 @@ function OperationalEdsIndex() {
   type Row = (typeof departments)[number];
   const swarmRows = [...departments]
     .sort((a, b) => b.waiting - a.waiting || (b.longest ?? 0) - (a.longest ?? 0) || a.name.localeCompare(b.name))
-    .map((row) => ({ id: row.id, name: row.name, href: edStatisticsHref(row.id), entries: row.entries }));
+    .map((row) => ({ id: row.id, href: edStatisticsHref(row.id), entries: row.entries }));
 
   const total = (pick: (row: Row) => number) => departments.reduce((sum, row) => sum + pick(row), 0);
   const waiting = total((row) => row.waiting);
@@ -279,6 +278,7 @@ function OperationalEdsIndex() {
       }}
       networkMedian={networkMedian}
       bands={bands}
+      arrivalNotRecorded={total((row) => row.arrivalNotRecorded)}
       swarmRows={swarmRows.map(({ id }) => ({ id }))}
       renderSwarm={(width, show = "all") => (
         <StatisticsEdSwarm
@@ -311,6 +311,7 @@ function EdsIndexView({
   totals,
   networkMedian,
   bands,
+  arrivalNotRecorded,
   swarmRows,
   renderSwarm,
   executive = false,
@@ -323,6 +324,8 @@ function EdsIndexView({
   totals: EdIndexTotals;
   networkMedian: number | null;
   bands: { id: string; label: string; value: StatisticsCount }[];
+  /** Waiting in ED with no ED arrival time recorded, so in no band (D-296). */
+  arrivalNotRecorded: StatisticsCount;
   swarmRows: { id: string }[];
   renderSwarm: (width: number, show?: SwarmShow) => ReactNode;
   executive?: boolean;
@@ -348,7 +351,7 @@ function EdsIndexView({
   const isPhone = useIsPhone();
   // Network's Browse card, EDs segment: the swarm card leads, the table stops at eight rows.
   const embedded = useBrowseEmbedded();
-  const [allRows, setAllRows] = useState(false);
+  const [allRows, setAllRows] = useShowAll();
 
   const sorted = useMemo(() => {
     const value = (row: Row): number | string | null =>
@@ -464,7 +467,7 @@ function EdsIndexView({
                 <PhoneListRow
                   key={row.id}
                   as="li"
-                  name={row.name}
+                  name={<EdName ed={row} />}
                   meta={
                     <span className={phone.dotName}>
                       {exactStatisticsCount(row.waiting) === 0
@@ -601,10 +604,10 @@ function EdsIndexView({
                             <span className={redesign.name}>
                               {row.openable ? (
                                 <Link href={edStatisticsHref(row.id)} className={redesign.nameLink}>
-                                  {row.name}
+                                  <EdName ed={row} />
                                 </Link>
                               ) : (
-                                row.name
+                                <EdName ed={row} />
                               )}
                               <small>
                                 {row.code}
@@ -671,7 +674,6 @@ function EdsIndexView({
               <div className={redesign.bars}>
                 <BarList
                   label="Waiting in ED, by time since opening"
-                  track
                   rows={bands.map((band, position) => ({
                     id: band.id,
                     label: bandName(position),
@@ -680,7 +682,11 @@ function EdsIndexView({
                   }))}
                 />
               </div>
-              <Foot>The bands add up to every open movement</Foot>
+              <Foot>
+                {positive(arrivalNotRecorded)
+                  ? `The bands leave out ${countInSentence(shown(arrivalNotRecorded), "person", "people")} with no ED arrival time recorded`
+                  : "The bands add up to everyone waiting in ED"}
+              </Foot>
             </StatCard>
           </BrowseRow>
         </>

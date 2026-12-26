@@ -240,7 +240,7 @@
   min-width: 44px;
 }
 .deck button:is(:disabled, [aria-disabled="true"]) {
-  border: 1px dashed var(--wf-line-3);
+  border: 1px solid var(--wf-line-2);
   background: var(--wf-surface-2);
   color: var(--wf-ink-3);
   cursor: not-allowed;
@@ -879,7 +879,7 @@
 }
 
 [data-ward-design="v6"] .primary:is(:disabled, [aria-disabled="true"]) {
-  border: 1px dashed var(--wf-line-3);
+  border: 1px solid var(--wf-line-2);
   background: var(--wf-surface-2);
   color: var(--wf-ink-3);
   opacity: 1;

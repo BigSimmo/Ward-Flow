@@ -236,12 +236,10 @@ export function wardBarRouteTitle(pathname: string, place: WardPlace | undefined
               ]
             : /^\/bedchart\/statistics\/weekly\/?$/u.test(pathname)
               ? "Weekly"
-              : place?.kind === "ward" && /\/answer\/?$/u.test(pathname)
-                ? "Ward answer"
-                : place?.kind === "ed"
-                  ? // The short name ("RPH ED") fits the lean bar; the full name is in the hero.
-                    edShortName(edById(wardPlaceIdFor(pathname) ?? "")) || place.name
-                  : undefined;
+              : place?.kind === "ed"
+                ? // The short name ("RPH ED") fits the lean bar; the full name is in the hero.
+                  edShortName(edById(wardPlaceIdFor(pathname) ?? "")) || place.name
+                : undefined;
   const routeTitle =
     phoneRouteTitle ??
     (/^\/bedchart\/statistics\/ward\//u.test(pathname) ? "Ward statistics" : undefined) ??
@@ -267,7 +265,6 @@ export function wardBarRouteTitle(pathname: string, place: WardPlace | undefined
     // Triage and risk (built 7 Nov 2026): the form and Start a triage name the page on every width.
     (/^\/bedchart\/people\/[^/]+\/triage\/?$/u.test(pathname) ? "Triage and risk" : undefined) ??
     (/^\/bedchart\/triage\/new\/?$/u.test(pathname) ? "Start a triage" : undefined) ??
-    (place?.kind === "ward" && /\/answer\/?$/u.test(pathname) ? "Ward answer" : undefined) ??
     (/^\/bedchart\/board\//u.test(pathname) ? (place?.name ?? "Bed board") : undefined) ??
     place?.name ??
     [...WARD_VIEWS, ...WARD_NAV].find((entry) => entry.href === pathname)?.label ??
@@ -295,6 +292,12 @@ export function fixedServiceFor(
   units: readonly Unit[],
   deskScope?: WardAccessScope,
 ): HealthService | undefined {
+  // REG-66: a desk held to a place keeps its own service on any page, so a refused address (another
+  // service's ward) never puts that ward's service beside this desk's place.
+  const own = deskScope ? deskScopeService(deskScope, units) : undefined;
+  if (own) return own;
+  // R2-24-19: a ward desk holding wards in two services names no service, whichever ward is open.
+  if (deskScope?.kind === "ward" && deskScope.unitIds.length > 1) return undefined;
   if (place) {
     if (place.kind === "ward") {
       const unitMatch = /^\/bedchart\/ward\/([^/]+)/.exec(pathname) ?? /^\/bedchart\/board\/([^/]+)/.exec(pathname);
@@ -307,7 +310,7 @@ export function fixedServiceFor(
       if (edMatch) return edHealthService(decodeURIComponent(edMatch[1]));
     }
   }
-  return deskScope ? deskScopeService(deskScope, units) : undefined;
+  return undefined;
 }
 
 /** The one service a desk's scope sits in, or `undefined` for a statewide or unplaced desk. */

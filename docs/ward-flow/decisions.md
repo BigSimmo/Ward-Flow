@@ -439,6 +439,10 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-496](#d-496-first-set-of-audit-fixes-and-what-a-wards-ready-number-means-26-december-2026)                                                                                  | First set of audit fixes, and what a ward's Ready number means                                                             | Active                                           |
 | [D-497](#d-497-answers-from-the-26-december-audit-cards-26-december-2026)                                                                                                      | Answers from the 26 December audit cards                                                                                   | Active                                           |
 | [D-498](#d-498-ten-visual-rulings-on-the-combined-issue-list-26-december-2026)                                                                                                 | Ten visual rulings on the combined issue list                                                                              | Active                                           |
+| [D-499](#d-499-fix-every-issue-that-needs-no-mock-up-and-the-choices-made-in-doing-it-26-december-2026)                                                                        | Fix every issue that needs no mock-up, and the choices made in doing it                                                    | Active                                           |
+| [D-520](#d-520-build-the-approved-pictures-and-the-earlier-rulings-they-change-26-december-2026)                                                                               | Build the approved pictures, and the earlier rulings they change                                                           | Active                                           |
+| [D-521](#d-521-fourteen-answers-to-the-questions-the-pictures-raised-26-december-2026)                                                                                         | Fourteen answers to the questions the pictures raised                                                                      | Active                                           |
+| [D-640](#d-640-quick-unlock-after-the-idle-lock-passkey-chosen-then-left-as-it-is-26-december-2026)                                                                            | Quick unlock: passkey chosen, then left as it is                                                                           | Active                                           |
 
 ---
 
@@ -4393,3 +4397,65 @@ The next free number is D-493.
   9. "Beds nearly full" in the menu: do not restyle it yet. Whether it stays in the menu is still Josh's choice.
   10. Leave the bed squares as they are. Centre the phone search words as a minor fix.
 - **Boundary:** approach only. Nothing here is approved to build.
+
+## D-499. Fix every issue that needs no mock-up, and the choices made in doing it (26 December 2026)
+
+- **Date:** 26 December 2026, 4:47 pm to 7:15 pm AWST (08:47 to 11:15 UTC), messages in the thread "Build master list of all issues" and the project chat. **Decided by:** Josh.
+- **Decision:** "then i want you to also fix all the issues that do not need visual mockups", "Fix everything", and to have them live once every check passes. This covers the 238 listed issues that need no answer, no picture and no clinical ruling. 12 of them turned out to need an answer and were not built.
+- **Choices made while building, for Josh to change if they are wrong:**
+  1. One pick for why a person is not leaving saves the delay reason and the hold-up together, with one Undo.
+  2. A bed held for a move reads "Held" or "Not yet pulled" on the board. GP, crisis and inter-hospital holds still read "Pulled" (D-181 item 12).
+  3. The overdue list opens by itself while something is overdue. This changes Josh's 8 November note that it stays shut until opened.
+  4. All EDs counts people ready to move, and people accepted with no bed pulled, as Accepted.
+  5. The sending team sees the ward's answer to its own referral, and the reason if it was declined.
+  6. Search matches printed ward names and codes, so the nickname "Freo" finds no ward.
+  7. "Form 1A received" asks for a date as well as a time. No clock is started from it (D-70).
+  8. Where the older sample data holds no referral time, the reply timer does not run rather than guess one (D-210 item 4).
+  9. A person with no recorded ED arrival reads "ED arrival time not recorded" on Waiting, never a wait of zero. Their place in the list has not changed.
+- **Boundary:** no clinical rule, threshold, order or legal wording changes here; those wait for Josh's sign-off in their own held update. Nothing from the 26 December cards 12 to 31 is built here.
+
+## D-520. Build the approved pictures, and the earlier rulings they change (26 December 2026)
+
+- **Date:** 26 December 2026, 6:46 pm AWST (10:46 UTC), "Confirmed" on the before and after pictures page, then "complete and build all of these live for me", in the project chat. **Decided by:** Josh.
+- **Decision:** 202 non-clinical picture sets were answered: 197 yes, two "change it", three no. All are built except the three no answers (asking the referrer for the ED arrival time, Movements' Shape of the day layout, and a second check at sign-in) and the parts D-521 says to hold. The 54 clinical sets are not in this entry; they are one held update.
+- **The two changes Josh asked for:** Movements keeps the shorter rows and adds "late" once the arrival time has passed; "late" waits for the signed 60 minutes (D-221), so every screen agrees. On the bed map only the dashed outline for a closed bed is taken; dark mode shades stay.
+- **Earlier rulings these pictures change:**
+  1. Ward page tiles show bed numbers, and the strip of bed squares returns on computers (7 September; 26 November simplification item 6).
+  2. The ward Answer page is retired. Its old address opens Referrals on the same request, and Accept on a computer asks first (D-214 item 5, D-498 item 2).
+  3. Decisions shows each person once with one count. The jobs strip and Progress card go; Notices and Shift brief sit under More.
+  4. Movements' waiting-time grid and "Start with these" go; plain counts sit on the Stages cards (3 November M3).
+  5. Referrals shows one Beds ready figure; the split by age group is on Capacity.
+  6. "Last update" on Waiting is left aligned (5 December). On a phone whose bottom bar has Menu, the top Menu button goes.
+  7. "Beds nearly full" shows on Capacity only (D-498 item 9). "Key figures" is now "Statistics".
+  8. A discharge, arrival or transfer can be typed up to 24 hours late, not only inside a recorded outage (D-339 item 3).
+  9. Capital-letter headings go everywhere, and the figure gaps close with a digits-only font (D-498 item 1; D-48 digits stay).
+  10. Every list has one Share button in place of separate Print and Export.
+- **Choices the builders made, for Josh to change if wrong:** a referral row shows its most important note first, in this order: gender review, no reply, not opened, last call, opened. "Already open" treats a referral as finished when it was declined, withdrawn by every ward, or the person arrived. A single missed question on the referral form shows no summary box. The home-region warning does not show once "Catchment not known" is ticked. "Short" for opening every wait group means ten people or fewer.
+- **Boundary:** no clinical rule, threshold or order changes. The colour of long waits is unchanged here and belongs to the clinical update.
+
+## D-521. Fourteen answers to the questions the pictures raised (26 December 2026)
+
+- **Date:** 26 December 2026, 6:50 pm AWST (10:50 UTC), "All as recommended", in the project chat. **Decided by:** Josh.
+- **Decision:**
+  1. "Beds nearly full" stays on Capacity only.
+  2. A shared surname on one ward shows a "Same name" mark. The surname rule itself is unchanged.
+  3. Ask the referrer: not now.
+  4. Discharge and check in accept the real time when entered late.
+  5. No "Confidential" stamp.
+  6. Executive totals: the privacy officer is asked first. Nothing changes until then.
+  7. The fourth emergency opening alert waits for the privacy officer.
+  8. The health service's own sign-in comes before any pilot.
+  9. The wall TV gets its own read-only sign-in before any pilot.
+  10. The empty community demo team gets clearly made-up patients, on the test site only.
+  11. Phone and tablet menus are not made the same.
+  12. The earlier triage badge ruling is dropped; no screen changes.
+  13. Four differences stay: transport officers see no bed counts, ready beds keep a green edge, job alerts buzz, and pop-ups stay solid.
+  14. The welcome box does not open over a page already in use.
+- **Boundary:** items 6 to 9 are approach only and are not built.
+
+## D-640. Quick unlock after the idle lock: passkey chosen, then left as it is (26 December 2026)
+
+- **Date:** 26 December 2026, decision cards for FR-06 in the project chat. **Decided by:** Josh.
+- **Decision:** Josh chose a passkey for quick unlock after the idle lock, then chose to leave the lock as it is until the sign-in service's passkeys are safer.
+- **Why:** Supabase does not enforce the PIN or fingerprint check (supabase/auth issue 2907), and a passkey sign-in would restart the 12-hour limit in our code.
+- **Boundary:** do not switch passkeys on in the sign-in settings before both are fixed. Not built.

@@ -803,7 +803,7 @@
  */
 @media print {
   .screen,
-  .screen * {
+  .screen *:not(:empty) {
     color-scheme: light;
     /* `!important`, not a specificity chase: a compound descendant selector such as `.table td`
        (0,1,1) outranks this rule's `.screen *` (0,1,0) on specificity alone, so without
@@ -848,7 +848,7 @@
 .main {
   grid-column: auto;
   gap: 1rem;
-  padding: 1rem 1.5rem 1.5rem;
+  padding: 1rem var(--wf-s-4) 1.5rem;
 }
 
 .standing {
@@ -1096,7 +1096,7 @@
 
 @media print {
   .screen,
-  .screen * {
+  .screen *:not(:empty) {
     color-scheme: light;
     color: CanvasText !important;
     background-color: Canvas !important;

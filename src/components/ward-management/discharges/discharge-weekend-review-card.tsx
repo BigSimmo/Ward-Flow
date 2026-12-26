@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Check } from "lucide-react";
 import { perthDateLabel, perthDayLabel, type Instant } from "@/components/ward-management/ward-clock";
 import { usePrintClock } from "@/components/ward-management/use-print-clock";
@@ -14,6 +13,7 @@ import { recordName } from "./discharge-board-model";
 import { upcomingWeekendWindow, weekendReviewRows } from "./discharge-weekend-review";
 import { useWeekendReviewMarks, type WeekendReviewMark } from "./use-weekend-review-marks";
 import styles from "./discharge-weekend-review.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** Audit three #25: the sub line names only an exception; nothing open says nothing. */
 function arrangementsText(outstanding: number | null): string | null {
@@ -76,7 +76,7 @@ export function DischargeWeekendReview({
   /** Inside the combined Weekend discharges card: no card or head of its own, and nothing when empty. */
   embedded?: boolean;
 }) {
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useShowAll();
   const { clock, clockWithDay } = usePrintClock();
   const window = upcomingWeekendWindow(now, dayZero);
   const rows = weekendReviewRows(records, releases, window);

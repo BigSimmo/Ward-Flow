@@ -83,6 +83,7 @@ function hostHarness(patientStep = true) {
     const value = useWardReferralDrawerState({
       onClose: vi.fn(),
       onRestart: vi.fn(),
+      onOpenKeptDraft: vi.fn(),
       view: "new",
       onViewChange: vi.fn(),
       initialPatientId: "PT-023",

@@ -1,7 +1,7 @@
 "use client";
 
-import { useId } from "react";
-import { Badge, Button, Card, CardHead } from "@/components/wf";
+import { useId, useState } from "react";
+import { Badge, Button, Card, CardHead, ShowMoreRow } from "@/components/wf";
 import {
   STAY_ESCALATION_TARGETS,
   STAY_ESCALATION_TARGET_LABELS,
@@ -13,6 +13,9 @@ import type { BedRelease } from "@/components/ward-management/ward-model";
 import { longStaySummaries, strandedPromptText } from "@/components/ward-management/ward-stranded";
 
 import styles from "./long-stay-summary.module.css";
+
+/** How many show below those past the escalation point before "Show all" (REG-248). */
+const LONG_STAYS_SHOWN = 5;
 
 /**
  * Long stay and delayed discharge summary (Top 25 item 20), on the
@@ -39,7 +42,14 @@ export function LongStaySummary({
 }) {
   const baseId = useId();
   const summaries = longStaySummaries(admissions, now, bedReleases);
+  const [showAll, setShowAll] = useState(false);
   if (summaries.length === 0) return null;
+  // REG-248: everyone past the escalation point leads and always shows; five more follow, then the fold.
+  const reached = summaries.filter((summary) => summary.escalationReached);
+  const ordered = [...reached, ...summaries.filter((summary) => !summary.escalationReached)];
+  const foldAt = reached.length + LONG_STAYS_SHOWN;
+  const folds = ordered.length > foldAt + 1;
+  const shown = folds && !showAll ? ordered.slice(0, foldAt) : ordered;
   const byId = new Map(admissions.map((admission) => [admission.id, admission]));
 
   return (
@@ -58,8 +68,8 @@ export function LongStaySummary({
           </Badge>
         }
       />
-      <ul className={`${styles.list} ${styles.cardList}`}>
-        {summaries.map((summary) => {
+      <ul id={`${baseId}-list`} className={`${styles.list} ${styles.cardList}`}>
+        {shown.map((summary) => {
           const admission = byId.get(summary.flag.admissionId);
           if (!admission) return null;
           const { flag } = summary;
@@ -79,13 +89,21 @@ export function LongStaySummary({
               </div>
               <p className={styles.detail}>{strandedPromptText(flag) || "Past the expected discharge date"}</p>
               <p className={styles.detail}>
-                Barrier: {flag.barrier ?? "Not recorded"}. Hold: {summary.blockReason ?? "Not recorded"}.
+                {/* R2-3-19 (D-391 item 2): the ward's recorded reason a ready person has not left, read only. */}
+                {flag.barrier === null && summary.delayReason !== null
+                  ? ""
+                  : `Barrier: ${flag.barrier ?? "Not recorded"}. `}
+                {summary.delayReason === null ? "" : `Why not leaving: ${summary.delayReason}. `}Hold:{" "}
+                {summary.blockReason ?? "Not recorded"}.
               </p>
               <p className={styles.detail}>
                 {summary.escalationAt === undefined
                   ? `Escalation point: ${summary.escalateAfterHours} hours after an expected discharge date, once one is recorded.`
-                  : `Escalation point: ${formatInstantWithDay(summary.escalationAt, now)}, ${summary.escalateAfterHours} hours after the expected discharge date${summary.hoursPastExpected !== undefined ? `. ${summary.hoursPastExpected} hours past that date now.` : "."}`}
+                  : `Escalation point: ${formatInstantWithDay(summary.escalationAt, now)}, ${summary.escalateAfterHours} hours after the expected discharge date.`}
               </p>
+              {summary.hoursPastExpected === undefined ? null : (
+                <p className={styles.detail}>Now {summary.hoursPastExpected} hours past the expected discharge date.</p>
+              )}
               {summary.escalationReached ? (
                 <EscalationLine admission={admission} name={nameFor(admission)} onEscalate={onEscalate} now={now} />
               ) : null}
@@ -93,6 +111,14 @@ export function LongStaySummary({
           );
         })}
       </ul>
+      {folds ? (
+        <ShowMoreRow
+          onClick={() => setShowAll((all) => !all)}
+          expanded={showAll}
+          controls={`${baseId}-list`}
+          total={ordered.length}
+        />
+      ) : null}
     </Card>
   );
 }

@@ -420,7 +420,7 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     await expectNoReloadSince(page, "referring to a ward");
     // Placement is the patient drawer over the page on every screen size (H7, Josh 3 Nov 2026);
     // close it, as a coordinator would, before opening the tools.
-    await page.getByRole("button", { name: "Close placement and clear selection" }).click();
+    await page.getByRole("button", { name: "Close placement" }).click();
     await expect(shortlist).toHaveCount(0);
 
     // --- Step 4: the ward accepts. Reached via the role switcher's own real <Link>, which now
@@ -592,7 +592,7 @@ test.describe("@mockup BedChart full journey — referral to discharge planning,
     await expect(page.getByRole("alertdialog", { name: "Check in at the ward?" })).toHaveCount(0);
     // The arrival itself is the proof: its notice (with the Undo that replaces the confirm) appears.
     await expect(page.getByText(/Arrival at ward recorded for/)).toBeVisible();
-    await expect(page.getByTestId("ward-officer-toast-undo")).toBeVisible();
+    await expect(page.getByTestId("toast").getByRole("button", { name: "Undo" })).toBeVisible();
     await expectNoReloadSince(page, "the officer's transport steps");
 
     // --- Step 7: the patient is admitted on the ward. `PATIENT_ARRIVED` closes the movement's

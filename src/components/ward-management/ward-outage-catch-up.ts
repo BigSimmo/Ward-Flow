@@ -74,6 +74,16 @@ export function reduceOutageWindow<S extends OutageState>(
 }
 
 /**
+ * The recorded outages that still stand (R2-50-10). "Change times" adds a second record for the same
+ * outage, so a record is replaced when one recorded after it covers any of the same time. Two separate
+ * outages both stand.
+ */
+export function standingOutages(records: readonly OutageWindowRecord[] | undefined): OutageWindowRecord[] {
+  const all = records ?? [];
+  return all.filter((row, index) => !all.slice(index + 1).some((later) => later.from < row.to && later.to > row.from));
+}
+
+/**
  * The outage a ward catches up from: the one recorded last (ended at or before now), so a coordinator's
  * "Change times" correction replaces the earlier entry even when it moves the end earlier. `null`
  * when none is recorded, so no ward is ever asked to catch up from a guessed outage.

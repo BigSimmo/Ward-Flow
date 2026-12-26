@@ -89,7 +89,7 @@ describe("the expiry field is asked for whichever form is selected", () => {
       expect(dateField.placeholder, "the box says which order the day is typed in").toBe("DD/MM/YYYY");
       // L31: the kit's typed 24-hour box, not the browser's time picker (AM and PM on many phones).
       expect(timeField.type, "the kit's typed HH:MM box, not the browser's time picker").toBe("text");
-      expect(timeField.placeholder, "the box says the time is typed as 24-hour HH:MM").toBe("HH:MM");
+      expect(timeField.placeholder, "the box says the time is typed as 24-hour HH:MM").toBe("HH:MM or am/pm");
       expect(
         dateField.value,
         "it must open EMPTY — a prefilled deadline is a claim nobody made wearing the clothes of one somebody did",

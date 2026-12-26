@@ -94,12 +94,10 @@ export function SiteFeaturesCard() {
           testId="site-features-site"
         />
       </div>
-      {SITE_SWITCHABLE_FEATURES.map((feature) => {
+      {/* REG-72: no switches until a site is chosen; every one read Off though its setting was not known. */}
+      {(siteCode === undefined ? [] : SITE_SWITCHABLE_FEATURES).map((feature) => {
         const label = WARD_FEATURE_FLAGS[feature].label;
-        const record =
-          siteCode === undefined
-            ? undefined
-            : (siteFeatureSwitches ?? []).find((row) => row.siteCode === siteCode && row.feature === feature);
+        const record = (siteFeatureSwitches ?? []).find((row) => row.siteCode === siteCode && row.feature === feature);
         const canUndo = undo !== null && undo.siteCode === siteCode && undo.feature === feature;
         return (
           <SettingRow
@@ -108,11 +106,9 @@ export function SiteFeaturesCard() {
             testId={`site-feature-${feature}`}
             title={label}
             sub={
-              siteCode === undefined
-                ? "Choose a site first"
-                : record
-                  ? `Off for everyone here since ${formatInstantWithDay(record.at, now)} · ${byLabel(record.by)}`
-                  : "On for everyone here"
+              record
+                ? `Off for everyone here since ${formatInstantWithDay(record.at, now)} · ${byLabel(record.by)}`
+                : "On for everyone here"
             }
           >
             <span className={cardStyles.control}>
@@ -131,8 +127,7 @@ export function SiteFeaturesCard() {
               ) : null}
               <Switch
                 className={cardStyles.switch}
-                checked={siteCode !== undefined && !record}
-                unavailable={siteCode === undefined}
+                checked={!record}
                 onCheckedChange={(on) => {
                   if (siteCode === undefined) return;
                   send(feature, !on);

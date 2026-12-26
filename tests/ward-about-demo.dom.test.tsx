@@ -39,10 +39,9 @@ describe("About this demo (F-77)", () => {
   it("says the demo is invented, not for clinical use, and unendorsed", () => {
     render(<AboutDemoScreen />);
     const page = screen.getByTestId("ward-about-demo");
-    // Audit four #51: the page title is the answer, "Synthetic data only".
-    expect(screen.getByRole("heading", { level: 1, name: "Synthetic data only" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Never type a real person's details" })).toBeInTheDocument();
     expect(screen.getByTestId("about-figure-pass")).toHaveTextContent("demo pass");
-    expect(screen.getByTestId("about-hero-act")).toHaveTextContent("Never type a real person's details");
+    expect(screen.getByTestId("about-hero-act")).toHaveTextContent("Synthetic data only");
     const isNot = within(screen.getByTestId("about-is-not"));
     expect(isNot.getByText("Connected to any hospital record")).toBeInTheDocument();
     expect(isNot.getByText("Clinical decision support")).toBeInTheDocument();
@@ -59,6 +58,7 @@ describe("About this demo (F-77)", () => {
     // The demo pass row left the kept list (its 8 hours stay in the hero figure).
     expect(kept.queryByText("Demo pass")).not.toBeInTheDocument();
     expect(kept.getByText("30 days")).toBeInTheDocument();
+    expect(kept.getByText("Demo code cookie")).toBeInTheDocument();
     const sent = within(screen.getByTestId("about-sent-facts"));
     expect(sent.getByText("Nothing you do is saved on a server.")).toBeInTheDocument();
     expect(sent.getByText(/Never a name or anything you typed/)).toBeInTheDocument();
@@ -71,7 +71,7 @@ describe("About this demo (F-77)", () => {
         <AboutDemoScreen />
       </SharedSessionContext.Provider>,
     );
-    expect(screen.getByRole("heading", { level: 1, name: "Synthetic data only" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Never type a real person's details" })).toBeInTheDocument();
     expect(screen.getByTestId("about-figure-pass")).toHaveTextContent("sign-in limit");
     const page = screen.getByTestId("ward-about-demo");
     expect(page).not.toHaveTextContent("Nothing you do is saved on a server.");

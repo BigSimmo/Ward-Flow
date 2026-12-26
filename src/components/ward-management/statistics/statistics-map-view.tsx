@@ -1,9 +1,9 @@
 "use client";
 
-import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CalendarClock, ChevronRight, Clock, List, Lock, Map as MapIcon, Stethoscope, X } from "lucide-react";
+import { ChevronRight, X } from "lucide-react";
 
 import {
   BarList,
@@ -51,6 +51,7 @@ import { wardStatistics } from "@/components/ward-management/ward-statistics";
 
 import { blockedDischargesByReason } from "./statistics-derivations";
 import { LONG_WAIT_HOURS, VERY_LONG_WAIT_HOURS, edStatisticsFigures, type EdWaitingEntry } from "./statistics-ed-waits";
+import { EdName } from "./statistics-ed-name";
 import { StatisticsEdSwarm } from "./statistics-ed-swarm";
 import { StatCard, useStatisticsLive } from "./statistics-hero";
 import { FlushRow, Follow } from "./statistics-layout";
@@ -442,7 +443,7 @@ function OperationalMapView({
       pct: occupancyPercent({ beds, inUse: occupied }),
       pctText: occupancyText({ beds, inUse: occupied }),
       ready: sites.reduce((sum, site) => sum + site.ready, 0),
-      preparing: units.reduce((sum, unit) => sum + bedsPendingPreparation(unit.id, bedReleases), 0),
+      preparing: units.reduce((sum, unit) => sum + bedsPendingPreparationToOffer(unit, bedReleases), 0),
       wardsOverLine: sites.reduce((sum, site) => sum + site.wardsOverLine, 0),
       edWaiting: sites.reduce((sum, site) => sum + site.edWaiting, 0),
       edOver24: sites.reduce((sum, site) => sum + site.edOver24, 0),
@@ -654,7 +655,6 @@ function MapPresentation({
       <FlushRow layout="lead3">
         <StatCard
           id="map-canvas"
-          icon={MapIcon}
           title="Network map"
           meta="Choose a site for its wards and ED"
           action={viewSwitch}
@@ -711,7 +711,6 @@ function MapPresentation({
           {chosen ? <SiteCard site={chosen} lens={lens} onClose={closeSite} /> : null}
           <StatCard
             id="map-rank"
-            icon={List}
             title={lensInfo.listTitle}
             meta={`${listed.length} ${lens === "ed" ? "EDs" : "sites"}`}
             data-testid="ward-statistics-map-rank"
@@ -809,7 +808,6 @@ function SiteCard({ site, lens, onClose }: { site: PresentedSiteFigures; lens: M
   );
   return (
     <StatCard
-      icon={Stethoscope}
       title={site.name}
       meta={`${site.service}${site.beds ? ` · ${site.beds} beds` : ""}`}
       data-testid="ward-statistics-map-site"
@@ -891,7 +889,6 @@ function BelowMap({
       return (
         <StatCard
           id="map-below"
-          icon={Clock}
           title="Waiting in ED, by ED"
           aside={`${aggregate.emergencyDepartments.length} EDs`}
           data-testid="ward-statistics-map-below"
@@ -903,11 +900,11 @@ function BelowMap({
                 <li key={ed.id}>
                   {aggregate.openableEmergencyDepartmentIds.includes(ed.id) && canOpen(edStatisticsHref(ed.id)) ? (
                     <Link href={edStatisticsHref(ed.id)}>
-                      {ed.name}: {statisticsCountText(ed.physicalWaiting)}
+                      <EdName ed={ed} />: {statisticsCountText(ed.physicalWaiting)}
                     </Link>
                   ) : (
                     <span>
-                      {ed.name}: {statisticsCountText(ed.physicalWaiting)}
+                      <EdName ed={ed} />: {statisticsCountText(ed.physicalWaiting)}
                     </span>
                   )}
                 </li>
@@ -921,14 +918,12 @@ function BelowMap({
       .sort((a, b) => compareSites(a, b, "ed"))
       .map((site) => ({
         id: site.ed!.id,
-        name: site.name,
         href: canOpen(edStatisticsHref(site.ed!.id)) ? edStatisticsHref(site.ed!.id) : undefined,
         entries: site.edEntries,
       }));
     return (
       <StatCard
         id="map-below"
-        icon={Clock}
         title="Waiting in ED, by ED"
         aside={`${rows.length} EDs`}
         data-testid="ward-statistics-map-below"
@@ -958,16 +953,12 @@ function BelowMap({
       const blocked = aggregate.networkDetails.blocked;
       return (
         <FlushRow layout="halves" id="map-below" data-testid="ward-statistics-map-below">
-          <StatCard icon={CalendarClock} title="Expected discharges" aside="Next 7 days">
+          <StatCard title="Expected discharges" aside="Next 7 days">
             <CardBody>
               <ColumnChart columns={columns} gridlines label="Expected discharges across the network, next 7 days" />
             </CardBody>
           </StatCard>
-          <StatCard
-            icon={Lock}
-            title="Discharges held up"
-            aside={`${statisticsCountText(blocked.total)} not yet discharged`}
-          >
+          <StatCard title="Discharges held up" aside={`${statisticsCountText(blocked.total)} not yet discharged`}>
             <CardBody>
               <BarList
                 label="Discharges held up, by reason"
@@ -1002,12 +993,12 @@ function BelowMap({
     const blocked = blockedDischargesByReason([...admissions]);
     return (
       <FlushRow layout="halves" id="map-below" data-testid="ward-statistics-map-below">
-        <StatCard icon={CalendarClock} title="Expected discharges" aside="Next 7 days">
+        <StatCard title="Expected discharges" aside="Next 7 days">
           <CardBody>
             <ColumnChart columns={columns} gridlines label="Expected discharges across the network, next 7 days" />
           </CardBody>
         </StatCard>
-        <StatCard icon={Lock} title="Discharges held up" aside={`${blocked.totalCount} not yet discharged`}>
+        <StatCard title="Discharges held up" aside={`${blocked.totalCount} not yet discharged`}>
           <CardBody>
             <BarList
               label="Discharges held up, by reason"
@@ -1029,7 +1020,6 @@ function BelowMap({
     return (
       <StatCard
         id="map-below"
-        icon={Clock}
         title="Average completed stay by ward"
         aside="Top 10, days"
         data-testid="ward-statistics-map-below"
@@ -1038,7 +1028,6 @@ function BelowMap({
           <BarList
             label="Average completed stay by ward, top 10"
             labelWidth="min(14rem, 42%)"
-            axis
             rows={wards.map(({ ward, site }) => ({
               id: ward.unit.id,
               label: canOpen(wardStatisticsHref(ward.unit.id)) ? (
@@ -1075,7 +1064,6 @@ function BelowMap({
   return (
     <StatCard
       id="map-below"
-      icon={MapIcon}
       title="Ready beds by health service"
       aside={`as at ${formatInstant(now)}`}
       data-testid="ward-statistics-map-below"

@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import type { FormEvent, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider } from "@/components/wf";
 import { useEdExpirySave } from "@/components/ward-management/ed/use-ed-expiry-save";
 import { useEdRowPanels } from "@/components/ward-management/ed/use-ed-screen-state";
 import { EdScreen } from "@/components/ward-management/ed/ed-screen";
@@ -107,7 +108,9 @@ describe("ED expiry save confirmation", () => {
   it("keeps the real form wired to the local reducer and closes after acceptance", () => {
     render(
       <Wrapper>
-        <EdScreen edId="arm-ed" />
+        <ToastProvider>
+          <EdScreen edId="arm-ed" />
+        </ToastProvider>
       </Wrapper>,
     );
     fireEvent.click(screen.getByTestId(`ward-ed-row-name-${ID}`));
@@ -121,6 +124,8 @@ describe("ED expiry save confirmation", () => {
     fireEvent.change(time, { target: { value: DRAFT.time } });
     fireEvent.submit(sheet.getByTestId(`ward-ed-legal-form-expiry-${ID}`));
     expect(sheet.queryByTestId(`ward-ed-legal-form-expiry-${ID}`)).toBeNull();
+    // FE-33: the save says so, naming the person.
+    expect(screen.getByText(/^End time recorded for \S.*, \S/u)).toBeInTheDocument();
   });
 
   it("the real form preserves entered fields and exposes guarded failure feedback", async () => {

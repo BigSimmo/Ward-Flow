@@ -1,7 +1,11 @@
 import { splitDuration, type Instant } from "@/components/ward-management/ward-clock";
 import type { WardConfiguration } from "@/components/ward-management/ward-configuration";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
-import { isAwaitingAnswer, referralDestinationLabel } from "@/components/ward-management/ward-referrals";
+import {
+  COORDINATOR_TO_PLACE,
+  isAwaitingAnswer,
+  referralDestinationLabel,
+} from "@/components/ward-management/ward-referrals";
 import {
   SILENT_WARD_ANOTHER_WARD_SUGGESTION,
   SILENT_WARD_SECOND_REMINDER_MINUTES,
@@ -61,7 +65,11 @@ export function referralNoReplyWaits(
     const unitId = arm.destination.kind === "psychiatric_ward" ? arm.destination.unitId : undefined;
     waits.push({
       referralId: referral.id,
-      place: units.find((unit) => unit.id === unitId)?.name ?? referralDestinationLabel(arm.destination),
+      // REG-243: a request that names no ward is the coordinator's to place, so no ward owes a reply.
+      place:
+        arm.destination.kind === "psychiatric_ward" && unitId === undefined
+          ? COORDINATOR_TO_PLACE
+          : (units.find((unit) => unit.id === unitId)?.name ?? referralDestinationLabel(arm.destination)),
       ...(unitId ? { unitId } : {}),
       askedAt,
       waitedMinutes,
@@ -77,8 +85,8 @@ export function referralNoReplyWaits(
  * movement (`REFER_TO_UNITS`), which writes no `Referral` arm. One entry per ward still to answer:
  * asked, not declined and not on its wait list. The same time limit as above; no second limit.
  *
- * The clock starts when the current decision wait opened, else the first referral, else when the
- * journey opened: the same "sent" time the offers table already shows, so the two never disagree.
+ * The clock starts when the current decision wait opened, else the first referral. With neither
+ * recorded there is no timer: ED arrival is never a time the ward was asked (REG-136, D-210 item 4).
  */
 export function movementOfferNoReplyWaits(
   movement: Movement,
@@ -87,8 +95,8 @@ export function movementOfferNoReplyWaits(
   units: readonly Pick<Unit, "id" | "name">[],
 ): NoReplyWait[] {
   if (movement.closure || movement.acceptedUnitId !== undefined) return [];
-  const askedAt = movement.referralDecisionOpenedAt ?? movement.referredAt ?? movement.openedAt;
-  if (!Number.isFinite(askedAt)) return [];
+  const askedAt = movement.referralDecisionOpenedAt ?? movement.referredAt;
+  if (askedAt === undefined || !Number.isFinite(askedAt)) return [];
   const declined = new Set(movement.declines.map((decline) => decline.unitId));
   const limitMinutes = configuration.referralDecisionTargetMinutes;
   const waitedMinutes = Math.max(0, now - askedAt);
@@ -116,8 +124,14 @@ export function noReplyTimeLabel(wait: Pick<NoReplyWait, "waitedMinutes" | "limi
 
 /** "No reply from Ward 4B for 2h 10m (limit 2h)", or `undefined` while every wait is inside it. */
 export function noReplyLine(waits: readonly NoReplyWait[]): string | undefined {
-  const stuck = waits.filter((wait) => wait.pastLimit);
-  if (stuck.length === 0) return undefined;
+  const past = waits.filter((wait) => wait.pastLimit);
+  const stuck = past.filter((wait) => wait.place !== COORDINATOR_TO_PLACE);
+  if (stuck.length === 0) {
+    const toPlace = past[0];
+    return toPlace
+      ? `${COORDINATOR_TO_PLACE}: waiting ${splitDuration(toPlace.waitedMinutes)} (limit ${splitDuration(toPlace.limitMinutes)})`
+      : undefined;
+  }
   const longest = stuck.reduce((a, b) => (b.waitedMinutes > a.waitedMinutes ? b : a));
   const places = stuck.map((wait) => wait.place);
   const named = places.length === 1 ? places[0]! : `${places.slice(0, -1).join(", ")} and ${places.at(-1)!}`;

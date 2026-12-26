@@ -359,7 +359,8 @@ export function silentWardReminderInboxItems(
       kind: INBOX_CATEGORIES.silent_ward_reminder.kind,
       tone: "warning",
       icon: BellRing,
-      title: `No reply from ${wait.place} for ${splitDuration(wait.waitedMinutes)}`,
+      // REG-133: the row's own age says how long since asked, so the title carries no second clock.
+      title: `No reply from ${wait.place}`,
       detail: `Asked ${formatInstantWithDay(wait.askedAt, now)}. ${SILENT_WARD_ANOTHER_WARD_SUGGESTION} Clears when they reply.`,
       owner: DUPLICATE_OWNER,
       movementId: "",

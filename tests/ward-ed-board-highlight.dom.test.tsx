@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { EdScreen } from "@/components/ward-management/ed/ed-screen";
 import type { ReactNode } from "react";
@@ -61,11 +61,30 @@ describe("ED page — hero chips and board filters highlight, never hide", () =>
     for (const row of rows()) expect(row).toHaveAttribute("data-dim", "true");
   });
 
+  it("counts a search's matches and moves to the first one, opening its fold (REG-237)", () => {
+    renderEd();
+    const last = rows().at(-1)!;
+    const name = within(last).getByTestId(/^ward-ed-row-name-/u).textContent!;
+    const total = rows().length;
+    for (const fold of screen.getAllByRole("button", { expanded: true }).filter((button) => button.closest("tr")))
+      fireEvent.click(fold);
+    const moved = vi.mocked(Element.prototype.scrollIntoView);
+    moved.mockClear();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Find a patient or UMRN" }), { target: { value: name } });
+    const lit = rows().filter((row) => row.getAttribute("data-dim") !== "true");
+    expect(lit.map((row) => row.dataset.testid)).toEqual([last.dataset.testid]);
+    expect(moved.mock.contexts).toEqual([lit[0]]);
+    expect(screen.getByText((_, node) => node?.textContent === `1 of ${total} match · Synthetic data`)).toHaveAttribute(
+      "role",
+      "status",
+    );
+  });
+
   it("dims rows a board chip does not match and clears from Everyone", () => {
     renderEd();
     const total = rows().length;
     const filter = within(screen.getByRole("group", { name: "Filter the board" }));
-    const chip = filter.getByRole("button", { name: /under a form/iu });
+    const chip = filter.getByRole("button", { name: /on a form/iu });
     fireEvent.click(chip);
     expect(chip).toHaveAttribute("aria-pressed", "true");
     expect(rows()).toHaveLength(total);

@@ -23,13 +23,16 @@ import {
  * step or closes, the Undo toasts for its earlier steps close too, because the engine would refuse
  * them (`ward-undo-journey-toasts.ts`).
  *
+ * REG-267: a leave's own Undo closes too once the return is recorded.
+ *
  * Re-walk 20 Nov 2026 (fault 1): an Undo toast also closes once the board clock (a demo clock jump
  * included) passes the time it names, and a reset closes the warnings of refused Undos as well.
  */
 export function WardUndoWorldClear() {
-  const world = useOptionalWardFlowSelect("worldGeneration", "movements", "now");
+  const world = useOptionalWardFlowSelect("worldGeneration", "movements", "leaveBeds", "now");
   const generation = world?.worldGeneration;
   const movements = world?.movements;
+  const leaveBeds = world?.leaveBeds;
   const now = world?.now;
   const toast = useOptionalToast();
   const seen = useRef(generation);
@@ -53,8 +56,8 @@ export function WardUndoWorldClear() {
   }, [role, toast]);
   useEffect(() => {
     if (!movements || !toast) return;
-    for (const toastId of journeyUndoToastsMovedOn(movements, toast.isShown)) toast.dismiss(toastId);
-  }, [movements, toast]);
+    for (const toastId of journeyUndoToastsMovedOn(movements, toast.isShown, leaveBeds)) toast.dismiss(toastId);
+  }, [movements, leaveBeds, toast]);
   useEffect(() => {
     if (now === undefined || !toast) return;
     for (const toastId of undoToastsPastWindow(now, toast.isShown)) toast.dismiss(toastId);

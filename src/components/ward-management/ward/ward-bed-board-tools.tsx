@@ -5,7 +5,7 @@
 // the Board's controls and send the same events (SET_CLINICALLY_READY, RECORD_WARD_DIAGNOSIS), so
 // the two pages record one fact the same way until /board folds into Ward home.
 
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { Button } from "@/components/wf";
 import type { WardRaise } from "@/components/ward-management/ward-flow-raise";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
@@ -24,6 +24,8 @@ export type WardBedBoardTools = {
   raise: WardRaise;
   /** Sends the command and says the outcome on the ward page's toast. */
   record: (record: () => ReturnType<WardCommandDispatch>, success: string) => void;
+  /** Clears the clinically ready record and offers its Undo on the ward page's toast (REG-95). */
+  clearReady: ComponentProps<typeof ClinicallyReadyControl>["onClear"];
 };
 
 type Which = "ready" | "diagnosis";
@@ -110,6 +112,7 @@ export function WardBedBoardTool({
         dayZero={dayZero}
         raise={tools.raise}
         dispatchAndReport={report}
+        onClear={tools.clearReady}
         nameFor={nameFor}
         linkedReason={linkedReason}
         askingWhy={askingWhy}

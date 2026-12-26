@@ -15,9 +15,9 @@ import {
   type Ref,
 } from "react";
 import {
+  BedDouble,
   ChevronDown,
   ChevronLeft,
-  Clock,
   Copy,
   Download,
   Printer,
@@ -25,12 +25,15 @@ import {
   SearchCheck,
   SearchX,
   Share2,
+  SlidersHorizontal,
   UserPlus,
+  Users,
   X,
 } from "lucide-react";
 
 import { type ListPrintChoice } from "@/components/ward-management/ward-list-print-menu";
 import { DownloadRefusedError } from "@/components/ward-management/ward-download";
+import { LegalMismatchChip } from "@/components/ward-management/legal-mismatch-badge";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
 import { printPage, usePrinting } from "@/components/ward-management/use-printing";
 import {
@@ -43,6 +46,7 @@ import {
   Menu,
   PanelDrawer,
   PhoneSheet,
+  Popover,
   Segmented,
   ShowMoreRow,
   StatusGlyph,
@@ -53,18 +57,12 @@ import {
   cx,
   SrOnly,
   heroChipClassName,
+  useMediaQuery,
   type DrawerPagerProps,
   type MenuItem,
   type WfTone,
 } from "@/components/wf";
-import {
-  dayOf,
-  formatInstant,
-  formatInstantWithDay,
-  MINUTES_PER_DAY,
-  type Instant,
-} from "@/components/ward-management/ward-clock";
-import { typedClock } from "@/components/ward-management/ward-legal-time-as-typed";
+import { dayOf, formatInstantWithDay, MINUTES_PER_DAY, type Instant } from "@/components/ward-management/ward-clock";
 import { NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
 import type { AccessEntry } from "./access-record";
 import {
@@ -106,7 +104,7 @@ const TONE: Record<Exclude<CensusGlyph, "off">, WfTone> = {
 };
 
 /** The status shape for a row. `off` is a short bar: a record with nothing open. */
-function CensusGlyphMark({ glyph, size = 10 }: { glyph: CensusGlyph; size?: number }) {
+export function CensusGlyphMark({ glyph, size = 10 }: { glyph: CensusGlyph; size?: number }) {
   if (glyph === "off") return <span className={styles.offGlyph} aria-hidden="true" />;
   return <StatusGlyph tone={TONE[glyph]} size={size} />;
 }
@@ -290,6 +288,13 @@ export function CensusShareMenu({
   );
 }
 
+/** How each sort reads: the stages keep their order, and people are sorted inside each. */
+const SORT_WORDS: Record<CensusSort, string> = {
+  wait: "By stage, longest first in each",
+  tier: "By stage, tier 1 first in each",
+  name: "By stage, A to Z in each",
+};
+
 /** #86: the hover text of the Highlight chips whose rows left the This shift card. */
 const HIGHLIGHT_HINT: Partial<Record<CensusHighlight, string>> = {
   long: "Your default",
@@ -325,7 +330,9 @@ export function CensusTable(props: CensusTableProps) {
   const [shownAll, setShownAll] = useState<ReadonlySet<CensusGroup>>(() => new Set());
   // Table polish (Josh, 9 Nov 2026): Where and Heading to are one column, "ARM ED → Maali", so no
   // group repeats "No ward yet" down a column of its own and tablets see where a person is heading.
-  const cols = CENSUS_COLS;
+  // Tablet portrait (C-40): Legal reads under Next step, so Where has room; paper keeps all six.
+  const stacked = useMediaQuery("(min-width: 46.5rem) and (max-width: 62.5rem)") && !printing;
+  const cols = stacked ? CENSUS_COLS - 1 : CENSUS_COLS;
   const scrollRef = useRef<HTMLDivElement>(null);
   const { readScrollPosition, recordScrollPosition } = props;
   useLayoutEffect(() => {
@@ -378,6 +385,8 @@ export function CensusTable(props: CensusTableProps) {
         {tab === "now" ? (
           <p className={styles.registerCount}>
             <b>{countPeople(rows)}</b> {countPeople(rows) === 1 ? "person" : "people"}
+            {/* FE-61: how the list is ordered, beside how many it holds. */}
+            <span className={styles.order}>{SORT_WORDS[props.sort]}</span>
           </p>
         ) : (
           <Button variant="ghost" size="sm" icon={ChevronLeft} onClick={() => props.onTab("now")}>
@@ -385,19 +394,67 @@ export function CensusTable(props: CensusTableProps) {
           </Button>
         )}
         <span className={styles.spacer} />
+        {tab === "now" && props.copyNote ? (
+          <span className={styles.copyNote} role="status" aria-live="polite">
+            {props.copyNote}
+          </span>
+        ) : null}
         {tab === "now" ? (
           <>
-            <Segmented
-              label="Sort patients"
-              size="sm"
-              items={[
-                { id: "wait", label: "Longest wait" },
-                { id: "tier", label: "Tier" },
-                { id: "name", label: "Name" },
-              ]}
-              value={props.sort}
-              onChange={props.onSort}
-            />
+            <Popover
+              label="Filter and sort"
+              align="end"
+              panelClassName={styles.sortPanel}
+              trigger={(triggerProps) => (
+                <button
+                  {...triggerProps}
+                  type="button"
+                  className={buttonClass({ variant: "sec", size: "md" })}
+                  data-active={highlight !== null ? "true" : undefined}
+                >
+                  <Icon icon={SlidersHorizontal} size={16} />
+                  Filter and sort
+                  {highlight !== null ? (
+                    <b className={styles.phoneChipCount}>
+                      {CENSUS_HIGHLIGHTS.find((chip) => chip.id === highlight)?.label}
+                    </b>
+                  ) : null}
+                </button>
+              )}
+            >
+              {() => (
+                <>
+                  <span className={styles.chipLead}>Sort</span>
+                  <Segmented
+                    label="Sort patients"
+                    size="sm"
+                    items={[
+                      { id: "wait", label: "Longest wait" },
+                      { id: "tier", label: "Tier" },
+                      { id: "name", label: "Name" },
+                    ]}
+                    value={props.sort}
+                    onChange={props.onSort}
+                  />
+                  <span className={styles.chipLead}>Highlight</span>
+                  <div className={styles.chipBar} role="group" aria-label="Highlight">
+                    {CENSUS_HIGHLIGHTS.map((chip) => (
+                      // #86 (audit two): the words the This shift rows carried for these chips are their hover text.
+                      <span key={chip.id} className={styles.chipHint} title={HIGHLIGHT_HINT[chip.id]}>
+                        <FilterChip
+                          pressed={highlight === chip.id}
+                          onPressedChange={(pressed) => props.onHighlight(pressed ? chip.id : null)}
+                          count={props.highlightCounts[chip.id]}
+                          tone={chip.glyph ? TONE[chip.glyph] : undefined}
+                        >
+                          {chip.label}
+                        </FilterChip>
+                      </span>
+                    ))}
+                  </div>
+                </>
+              )}
+            </Popover>
             {/* #28 (audit two, 27 Nov 2026): Copy list, Export and Print are one Share menu at the
                 right end of the list head, as on Chronology and Statistics. */}
             <CensusShareMenu
@@ -410,29 +467,6 @@ export function CensusTable(props: CensusTableProps) {
           </>
         ) : null}
       </div>
-      {tab === "now" ? (
-        <div className={styles.chipBar} role="group" aria-label="Highlight">
-          <span className={styles.chipLead}>Highlight</span>
-          {CENSUS_HIGHLIGHTS.map((chip) => (
-            // #86 (audit two): the words the This shift rows carried for these chips are their hover text.
-            <span key={chip.id} className={styles.chipHint} title={HIGHLIGHT_HINT[chip.id]}>
-              <FilterChip
-                pressed={highlight === chip.id}
-                onPressedChange={(pressed) => props.onHighlight(pressed ? chip.id : null)}
-                count={props.highlightCounts[chip.id]}
-                tone={chip.glyph ? TONE[chip.glyph] : undefined}
-              >
-                {chip.label}
-              </FilterChip>
-            </span>
-          ))}
-          {props.copyNote ? (
-            <span className={styles.copyNote} role="status" aria-live="polite">
-              {props.copyNote}
-            </span>
-          ) : null}
-        </div>
-      ) : null}
       {props.notice}
 
       {tab === "history" ? (
@@ -472,9 +506,9 @@ export function CensusTable(props: CensusTableProps) {
           ) : null}
           {printing ? null : (
             <table className={cx(tableClasses.table, styles.censusTable)} aria-label="Patients by where they are now">
-              <CensusColumns />
+              <CensusColumns stacked={stacked} />
               <thead>
-                <CensusHeadRow />
+                <CensusHeadRow stacked={stacked} />
               </thead>
               {groups.map(({ key: sectionKey, group, label: sectionLabel, rows: groupRows }) => {
                 if ((searching || props.narrowed) && groupRows.length === 0) return null;
@@ -527,6 +561,7 @@ export function CensusTable(props: CensusTableProps) {
                               selected={row.key === props.selectedKey}
                               lifted={lifting && lifted(row)}
                               flash={row.key === props.flashKey}
+                              stacked={stacked}
                               onSelect={props.onSelect}
                             />
                           ))
@@ -574,6 +609,7 @@ const CensusTableRow = memo(function CensusTableRow({
   selected,
   lifted,
   flash,
+  stacked = false,
   onSelect,
 }: {
   row: CensusRow;
@@ -581,8 +617,11 @@ const CensusTableRow = memo(function CensusTableRow({
   selected: boolean;
   lifted: boolean;
   flash: boolean;
+  /** Tablet portrait (C-40): Legal reads under Next step instead of in its own column. */
+  stacked?: boolean;
   onSelect: (row: CensusRow, trigger: HTMLElement) => void;
 }) {
+  const nextWho = row.nextWho || (row.group === "ward" ? "Nothing open" : "No open record");
   return (
     <tr
       className={cx(
@@ -657,19 +696,40 @@ const CensusTableRow = memo(function CensusTableRow({
       </td>
       <td>
         <span className={styles.next}>
-          <CensusGlyphMark glyph={row.glyph} />
           <span className={styles.two}>
-            <b>{row.next}</b>
-            <span>{row.nextWho || (row.group === "ward" ? "Nothing open" : "No open record")}</span>
+            <b>
+              {row.next}
+              {stacked ? <span className={styles.nextWho}> · {nextWho}</span> : null}
+            </b>
+            {stacked ? (
+              <span>
+                {row.legal === "Not recorded" ? "Legal status not recorded" : row.legal}
+                {row.formEndMissing ? (
+                  <>
+                    {" "}
+                    <NoEndTimeRecorded />
+                  </>
+                ) : row.legal !== "Not recorded" && row.legalSub ? (
+                  ` · ${row.legalSub[0]!.toLowerCase()}${row.legalSub.slice(1)}`
+                ) : null}
+              </span>
+            ) : (
+              <span>{nextWho}</span>
+            )}
           </span>
+          {/* C-37: a mark only where something is unusual; the words say the rest. */}
+          {row.glyph === "act" || row.glyph === "risk" ? <CensusGlyphMark glyph={row.glyph} /> : null}
         </span>
       </td>
-      <td>
-        <span className={styles.two}>
-          <b>{row.legal}</b>
-          <span>{row.formEndMissing ? <NoEndTimeRecorded /> : row.legalSub}</span>
-        </span>
-      </td>
+      {stacked ? null : (
+        <td>
+          <span className={styles.two}>
+            <b>{row.legal}</b>
+            <span>{row.formEndMissing ? <NoEndTimeRecorded /> : row.legalSub}</span>
+          </span>
+          {row.legalMismatch ? <LegalMismatchChip id={row.key} /> : null}
+        </td>
+      )}
       <td className={styles.num}>
         <TimeCell row={row} />
       </td>
@@ -691,109 +751,6 @@ function TimeCell({ row }: { row: CensusRow }) {
 }
 
 /* ───────────────────────── side panel ───────────────────────── */
-
-export type ShiftSummaryProps = {
-  rows: readonly CensusRow[];
-  closedToday: readonly ClosedTodayRow[];
-  now: Instant;
-  /** The board's day 0, so the next typed form time on another day prints its date (D1, D-93). */
-  dayZero: Date;
-  highlight: CensusHighlight | null;
-  highlightCounts: Record<CensusHighlight, number>;
-  onSelect: (row: CensusRow) => void;
-  onHighlight: (chip: CensusHighlight) => void;
-  onHistory: () => void;
-};
-
-/** What the panel shows while nobody is selected: the few things worth a look this shift. */
-export function ShiftSummary(props: ShiftSummaryProps) {
-  const { rows, now } = props;
-  const reserved = rows.filter((row) => row.reservedTimePassed);
-  const longest = rows
-    .filter((row) => row.waitMinutes !== null)
-    .reduce<CensusRow | null>(
-      (best, row) => (best && (best.waitMinutes ?? 0) >= (row.waitMinutes ?? 0) ? best : row),
-      null,
-    );
-  const dues = rows.filter((row) => row.formDueAt !== null).sort((a, b) => (a.formDueAt ?? 0) - (b.formDueAt ?? 0));
-  const noEnd = rows.filter((row) => row.formEndMissing).length;
-  // #86 (audit two, 27 Nov 2026): three tiles on equal thirds. Over 24h, Past expected date and
-  // Away at an ED repeat the Highlight chips (their words are the chips' hover text); Arrived today is
-  // the hero's Today band, which opens History; the foot line goes.
-  type Item = {
-    id: string;
-    glyph: CensusGlyph;
-    title: string;
-    sub: string;
-    note?: string;
-    value: ReactNode;
-    onPress?: () => void;
-    chip?: CensusHighlight;
-  };
-  const items: Item[] = [
-    {
-      id: "reserved",
-      glyph: "act",
-      title: "Pull expired",
-      sub: reserved[0] ? `${reserved[0].name} · ${reserved[0].acceptedUnitName ?? reserved[0].to}` : "None",
-      value: reserved.length,
-      onPress: reserved[0] ? () => props.onSelect(reserved[0]!) : undefined,
-    },
-    {
-      id: "longest",
-      glyph: "risk",
-      title: "Longest wait",
-      sub: longest ? `${longest.name} · ${longest.where}` : "Nobody waiting",
-      value: longest ? longest.timeText : "None",
-      onPress: longest ? () => props.onSelect(longest) : undefined,
-    },
-    {
-      id: "form",
-      // P-251: amber, and counted in words, while any current form has no end time typed.
-      glyph: noEnd > 0 ? "risk" : "wait",
-      title: "Forms with an end time",
-      sub: dues[0] ? `Next ${typedClock(dues[0].formDueAt ?? now, now, props.dayZero)} · ${dues[0].name}` : "None",
-      note: noEnd > 0 ? `${noEnd} with no end time recorded` : undefined,
-      value: dues.length,
-      chip: "form",
-    },
-  ];
-  return (
-    <div className={styles.summary}>
-      <div className={styles.panelHead}>
-        <Icon icon={Clock} size={16} />
-        <h2 className={styles.panelTitle}>This shift</h2>
-        <span className={styles.spacer} />
-        <span className={styles.mono}>{formatInstant(now)}</span>
-      </div>
-      <ul className={styles.summaryList}>
-        {items.map((item) => {
-          const chip = item.chip;
-          const press = chip ? () => props.onHighlight(chip) : item.onPress;
-          return (
-            <li key={item.id}>
-              <button
-                type="button"
-                className={styles.summaryItem}
-                onClick={press}
-                disabled={!press}
-                aria-pressed={chip ? props.highlight === chip : undefined}
-              >
-                <CensusGlyphMark glyph={item.glyph} />
-                <span className={styles.two}>
-                  <b>{item.title}</b>
-                  <span>{item.sub}</span>
-                  {item.note ? <span>{item.note}</span> : null}
-                </span>
-                <span className={styles.summaryValue}>{item.value}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
 
 function when(at: Instant, now: Instant): string {
   const startOfToday = dayOf(now) * MINUTES_PER_DAY;
@@ -1414,7 +1371,14 @@ export function PhoneCensus(props: PhoneCensusProps) {
                           onClick={() => props.onExpand(row)}
                         >
                           <span className={styles.phoneTier}>
-                            {row.tier !== null ? <TierPill tier={row.tier} /> : null}
+                            {/* C-41: no tier to show, so the space says where they are. */}
+                            {row.tier !== null ? (
+                              <TierPill tier={row.tier} />
+                            ) : row.group === "ward" ? (
+                              <BedDouble size={18} strokeWidth={1.75} aria-hidden="true" />
+                            ) : row.group === "off" && row.communityTeam !== null ? (
+                              <Users size={18} strokeWidth={1.75} aria-hidden="true" />
+                            ) : null}
                           </span>
                           <span className={styles.phoneText}>
                             <b className={styles.phoneName}>
@@ -1436,7 +1400,8 @@ export function PhoneCensus(props: PhoneCensusProps) {
                             <span className={cx(styles.phoneMeta, styles.phoneMetaWrap)}>
                               {row.next}
                               {row.formCode ? ` · Form ${row.formCode}` : ""}{" "}
-                              {row.formEndMissing ? <NoEndTimeRecorded /> : null}
+                              {row.formEndMissing ? <NoEndTimeRecorded /> : null}{" "}
+                              {row.legalMismatch ? <LegalMismatchChip id={row.key} /> : null}
                             </span>
                           </span>
                           <span className={styles.phoneEnd}>

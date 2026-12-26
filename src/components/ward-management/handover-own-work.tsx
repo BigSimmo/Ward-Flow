@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId } from "react";
 import Link from "next/link";
 import { ArrowRightLeft } from "lucide-react";
 
@@ -38,6 +38,7 @@ import {
   ownWorkListOpen,
 } from "@/components/ward-management/handover-work-model";
 import styles from "./handover-own-work.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** The desks that can own handed work (`EVENT_ROLE.HAND_OVER_ITEM`). */
 const WORK_DESKS: readonly WardFlowRole[] = ["coordinator", "ward", "ed", "community"];
@@ -56,7 +57,7 @@ const OWN_WORK_ROWS = 8;
  */
 export function HandoverOwnWork({ now, layout = "page" }: { now: Instant; layout?: "page" | "phone" }) {
   const baseId = useId();
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useShowAll();
   const flow = useOptionalWardFlowSelect(
     "referrals",
     "movements",
@@ -189,7 +190,8 @@ export function HandoverOwnWork({ now, layout = "page" }: { now: Instant; layout
     >
       <h2 id={`${baseId}-heading`} className={styles.heading}>
         <Icon icon={ArrowRightLeft} size={16} className={styles.headIcon} />
-        Your open work
+        {/* REG-107: until near shift end this lists hand-overs only, so it never reads as all open work. */}
+        {listOpen ? "Your open work" : "Hand-overs not yet accepted"}
         <span className={styles.count}>{mine.length + incoming.length}</span>
         {listOpen ? <span className={styles.note}>Shift ends within {HANDOVER_OWN_WORK_LEAD_MINUTES} min</span> : null}
       </h2>

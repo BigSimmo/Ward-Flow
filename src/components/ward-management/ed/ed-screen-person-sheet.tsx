@@ -12,7 +12,7 @@ import { splitDuration } from "@/components/ward-management/ward-clock";
 import { LegalFormNextStep, LegalFormSummary } from "@/components/ward-management/legal-forms/legal-form-card";
 import { legalStatusShort } from "@/components/ward-management/ward-legal-forms";
 import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
-import { Button, JourneyStrip, PhoneSheet } from "@/components/wf";
+import { Button, JourneyStrip, PhoneSheet, TierTile, Units } from "@/components/wf";
 import { CardSafetyTagsLazy as CardSafetyTags } from "@/components/ward-management/patients/card-safety-tags-lazy";
 import { EscalationStepCall, InterimPlanInPlace } from "@/components/ward-management/escalation-step-call";
 import { isLongWait } from "@/components/ward-management/ward-operational-defaults";
@@ -119,9 +119,7 @@ export function renderEdPersonSheet(
         <div>
           <dt>Tier</dt>
           <dd>
-            <span className={styles.phoneTier} data-urgency={movement.urgency}>
-              T{movement.urgency}
-            </span>
+            <TierTile tier={movement.urgency} />
           </dd>
         </div>
         <div>
@@ -197,7 +195,9 @@ export function renderEdPersonSheet(
         <h3 className={styles.phoneSheetHeading}>
           Time in the department ·{" "}
           <span className={styles.phoneSheetMono}>
-            {minutesInDepartment === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(minutesInDepartment)}
+            <Units>
+              {minutesInDepartment === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(minutesInDepartment)}
+            </Units>
           </span>
         </h3>
         <JourneyStrip

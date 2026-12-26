@@ -157,32 +157,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.tier {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 7px;
-  border-radius: var(--r2);
-  font-size: var(--t-0);
-  font-weight: 600;
-  background: var(--sunk);
-  color: var(--ink-soft);
-}
-
-.tier[data-t="1"] {
-  background: var(--danger-soft);
-  color: var(--danger-ink);
-}
-
-.tier[data-t="2"] {
-  background: var(--warn-soft);
-  color: var(--warn);
-}
-
-.tier[data-t="3"] {
-  background: var(--sunk);
-  color: var(--muted);
-}
-
 .statusPillBadge {
   display: inline-flex;
   align-items: center;

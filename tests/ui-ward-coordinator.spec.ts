@@ -44,7 +44,7 @@ async function waitingRowId(row: Locator): Promise<string> {
  * drawer covers the queue and the list menu. Close it, as a coordinator would, before reaching them.
  */
 async function closePlacement(page: Page) {
-  const close = page.getByRole("button", { name: "Close placement and clear selection" });
+  const close = page.getByRole("button", { name: "Close placement" });
   if ((await close.count()) === 0) return;
   await close.click();
   await expect(page.getByRole("complementary", { name: "Placement", exact: true })).toHaveCount(0);
@@ -281,7 +281,7 @@ test.describe("@mockup BedChart coordinator screen", () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(2);
-    await expect(page.getByRole("button", { name: "More for this list" })).toBeVisible();
+    await expect(page.getByTestId("ward-home-review")).toBeVisible();
   });
 
   test("orders by longest wait only and shows no score", async ({ page }) => {
@@ -1109,7 +1109,7 @@ test.describe("@mockup BedChart coordinator screen", () => {
     // that stays visible without opening anything at this test's 1600px width. The marker reads
     // the same `rejections.length`, so it cannot disagree with whichever badge is actually shown.
     const refusalMarker = page.getByTestId("ward-coordinator-refusal-marker");
-    await expect(refusalMarker).toHaveText("0 refused");
+    await expect(refusalMarker).toHaveCount(0);
 
     await pickQueueRow(queue, "WF-004");
     await openShortlistSections(shortlist);
@@ -1130,11 +1130,11 @@ test.describe("@mockup BedChart coordinator screen", () => {
     // banner marker, without scrolling to the registers panel and without opening anything — the
     // exact gap the review's own Proof 2 found (a refused PULL_PATIENT was invisible until the
     // bar was explicitly opened), preserved across the move per the task brief's own 🔴 ruling.
-    await expect(refusalMarker).toHaveText("1 refused");
+    await expect(refusalMarker).toContainText("1 refused");
 
     // The refusal is visible, with its own real content — not merely the word "refus" surviving
     // from an empty-state placeholder. Home notes 4, issue 4 (Josh, 9 Nov 2026): the Registers'
-    // Refused tab became "Stopped by the app" on Today's review, opened from Home's More menu once
+    // Refused tab became "Stopped by the app" on Today's review, opened from Home's link once
     // the placement drawer over the page is closed (H7).
     await closePlacement(page);
     await openTodaysReview(page);

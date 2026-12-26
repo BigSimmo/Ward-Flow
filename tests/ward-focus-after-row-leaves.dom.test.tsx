@@ -21,7 +21,7 @@ import { useBedMeetingDone } from "@/components/ward-management/bed-meeting/use-
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { movementById } from "@/components/ward-management/ward-movements";
 import { NOW_ANCHOR, unitById } from "@/components/ward-management/ward-sites";
-import { WardScreen } from "@/components/ward-management/ward/ward-screen";
+import { WardAnswerView } from "@/components/ward-management/ward/ward-answer-view";
 
 /** RB-N01, NB-02 and A1K-04: a button that closes its own row hands focus on, never to the page. */
 function press(button: HTMLElement, detail = 1) {
@@ -124,16 +124,17 @@ describe("focus after a row's own button closes it", () => {
     const unit = unitById("fsh-older-adult")!;
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <WardScreen unitId={unit.id} presentation="answer" />
+        <WardAnswerView unitId={unit.id} />
       </WardFlowProvider>,
     );
-    // Nothing pre-selected (Josh, 31 Oct 2026): the ward picks a pull time limit before it accepts.
-    fireEvent.change(screen.getByRole("combobox", { name: "Pull time limit" }), { target: { value: "standard" } });
     press(screen.getByTestId(`ward-accept-${movement.id}`));
+    // DA-070: nothing is recorded until the Accept in the Accept referral box.
+    expect(screen.getByTestId(`ward-accept-${movement.id}`)).toBeInTheDocument();
+    press(within(screen.getByTestId("ward-accept-dialog")).getByRole("button", { name: "Accept" }));
     expect(screen.queryByTestId(`ward-accept-${movement.id}`)).toBeNull();
     expect(document.activeElement).not.toBe(document.body);
     // With nothing left to answer the panel is not drawn (audit four 106), so focus is on the
     // page's own main area, which still holds the ward's screen.
-    expect(screen.getByTestId("ward-unit-screen").contains(document.activeElement)).toBe(true);
+    expect(screen.getByTestId("ward-referrals-answer").contains(document.activeElement)).toBe(true);
   });
 });

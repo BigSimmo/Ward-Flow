@@ -96,7 +96,7 @@ export function StatisticsUnitFinder({ lists }: { lists: Record<FinderKind, Find
   }, [entries, query]);
 
   return (
-    <StatCard icon={Search} title="Open a unit" data-testid="ward-statistics-unit-finder">
+    <StatCard title="Open a unit" data-testid="ward-statistics-unit-finder">
       <span id={STATISTICS_SERVICE_CHOOSER_ID} className={styles.anchor} />
       <span id={STATISTICS_COMMUNITY_CHOOSER_ID} className={styles.anchor} />
       {/* The service and team choosers' own markers: present while their tab is open. */}

@@ -8,7 +8,7 @@ import Link from "next/link";
 
 import alertStyles from "@/components/ward-management/alerts/alerts.module.css";
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
-import { Badge, StatusGlyph } from "@/components/wf";
+import { Badge, StatusGlyph, Units } from "@/components/wf";
 
 import styles from "./home-list.module.css";
 
@@ -171,7 +171,11 @@ export function HomeRow({
       </span>
       <span className={styles.hrowEnd}>
         <span className={styles.hrowAge}>
-          {age === undefined ? null : <span className={styles.mono}>{age}</span>}
+          {age === undefined ? null : (
+            <span className={styles.mono}>
+              <Units>{age}</Units>
+            </span>
+          )}
           <span>{ageNote}</span>
         </span>
         <span className={styles.hrowAction}>{action}</span>
@@ -278,6 +282,8 @@ function PhoneRow({
       <span className={`${alertStyles.phoneRowEnd} ${styles.compactEnd}`}>
         <span className={alertStyles.phoneRowAge}>
           {age ?? ""}
+          {/* REG-191: a space so a screen reader hears "30 min since". */}
+          {age && ageNote ? " " : null}
           {ageNote ? <span className={styles.phoneAgeNote}>{ageNote}</span> : null}
         </span>
         {action ? <span className={styles.phoneRowAction}>{action}</span> : null}

@@ -1174,3 +1174,31 @@
     content: none !important;
   }
 }
+
+/* ----- Every page (print-1, print-2, 26 Dec 2026) -----
+   A person or row is never split over two pages. Bars and bed squares are empty boxes whose colour is
+   the figure, so they keep it on paper. */
+@media print {
+  main :is(tr, li, article) {
+    break-inside: avoid;
+  }
+
+  main :empty {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  /* A sortable column's heading is a button. */
+  th button {
+    display: inline !important;
+    padding: 0;
+    border: 0;
+  }
+
+  /* A ward page prints its bed list alone, unless an open sheet is being printed. */
+  body:not(:has([data-wf-print-doc], [data-print-output]))
+    main:has(> [data-testid="ward-bed-list-print"])
+    > :not([data-testid="ward-bed-list-print"]) {
+    display: none !important;
+  }
+}

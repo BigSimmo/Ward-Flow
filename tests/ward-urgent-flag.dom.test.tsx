@@ -181,8 +181,8 @@ describe("the urgent-flag reason picker in the movement drawer", () => {
         onClose={() => {}}
       />,
     );
-    // Movements redesign (1 Nov 2026): the reason picker opens from "Flag urgent" in the foot band.
-    fireEvent.click(screen.getByRole("button", { name: "Flag urgent" }));
+    // DA-021: the reasons sit in the foot band's one More menu.
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
   }
 
   // Audit four item 5: the flag is a reason menu, so the reason is still mandatory (the menu IS the

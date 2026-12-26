@@ -14,7 +14,7 @@
   {
     "file": "discharges/discharge-board.tsx",
     "rule": "hour window",
-    "text": "discharged 24h+ ago",
+    "text": "discharged 24 h+ ago",
     "owner": "Remove invented data"
   },
   {

@@ -12,7 +12,7 @@ import { clockState, type DueSoonThresholds, type Instant } from "@/components/w
 import { elapsedLabel, isOpen } from "@/components/ward-management/ward-derivations";
 import { edWaitStart } from "@/components/ward-management/ward-shared-figures";
 import { remainingSpeciallingCapacity } from "@/components/ward-management/ward-admissions";
-import { bedsPendingPreparation, capacityBreakdown } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparationToOffer, capacityBreakdown } from "@/components/ward-management/ward-bed-availability";
 import { serviceRollup } from "@/components/ward-management/ward-morning-rollup";
 import { edPressure } from "@/components/ward-management/ward-pressure";
 import {
@@ -24,7 +24,7 @@ import {
 } from "@/components/ward-management/ward-flow-provider";
 import type { WardNetwork } from "@/components/ward-management/ward-sites";
 import { wardChromeRole, type WardChromeRole } from "@/components/ward-management/ward-chrome-role";
-import type { Movement } from "@/components/ward-management/ward-model";
+import type { Movement, Unit } from "@/components/ward-management/ward-model";
 
 import styles from "./ward-standing-strip.module.css";
 
@@ -150,13 +150,13 @@ export function standingFigures(
    * caveat printed on every screen every day stops being read — the failure this strip's flagging
    * rules are written against.
    */
-  const pendingAt = (unitId: string) => bedsPendingPreparation(unitId, [...bedReleases]);
+  const pendingAt = (unit: Unit) => bedsPendingPreparationToOffer(unit, [...bedReleases]);
   const countAgeEverywhere = oldestBedCountMarker(
     units.flatMap((unit) => (unit.allocatable ? [unit.allocatable.confirmedAt] : [])),
     now,
     units.filter((unit) => !unit.allocatable).length,
   );
-  const pendingEverywhere = units.reduce((total, unit) => total + pendingAt(unit.id), 0);
+  const pendingEverywhere = units.reduce((total, unit) => total + pendingAt(unit), 0);
   /*
    * D-179 item 8 and D-181 item 5 (Josh, 13 Nov 2026): Ready now leaves out a pending bed, and a
    * pending bed may still be pulled, so the old "N can be pulled into" clause no longer holds. The
@@ -238,7 +238,7 @@ export function standingFigures(
           label: "Ready here",
           value: String(breakdown.availableNow),
           sub: withSub(
-            withSub(unit.name, preparationNote(pendingAt(unit.id))),
+            withSub(unit.name, preparationNote(pendingAt(unit))),
             unit.allocatable ? bedCountMarker(unit.allocatable.confirmedAt, now) : undefined,
           ),
         },

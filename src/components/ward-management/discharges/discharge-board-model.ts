@@ -25,7 +25,7 @@ export const GROUP_LABELS = {
   blocked: "Held up",
   confirmed: "Confirmed",
   expected: "Expected",
-  "discharged-today": "Discharged today",
+  "discharged-today": "Discharged in the last 24 hours",
 } as const;
 
 export type GroupKey = keyof typeof GROUP_LABELS;
@@ -60,11 +60,16 @@ export const GROUP_ORDER: readonly GroupKey[] = ["blocked", "confirmed", "expect
 export const BAND_LABELS: Record<ReleaseBand | "beyond-today", string> = {
   now: "Now",
   "by-midday": "By midday",
-  "by-1600": "By 16:00",
+  "by-1600": "By 4:00 pm",
   tonight: "Tonight",
   tomorrow: "Tomorrow",
   "beyond-today": "Later",
 };
+
+/** A band's words on the reader's clock face: am/pm on screen, 24-hour on paper (D-254). */
+export function bandLabel(band: ReleaseBand | "beyond-today", amPm: boolean): string {
+  return band === "by-1600" && !amPm ? "By 16:00" : BAND_LABELS[band];
+}
 
 /** The timing word for a release: how far past its date when late, never "Now" for a late one. */
 export function releaseTimingWords(release: BedRelease, now: Instant): string {
@@ -76,7 +81,7 @@ export const EMPTY_REASON: Record<GroupKey, string> = {
   blocked: "Nobody held up.",
   confirmed: "No confirmed discharges.",
   expected: "No expected discharges.",
-  "discharged-today": "Nobody discharged today.",
+  "discharged-today": "Nobody discharged in the last 24 hours.",
 };
 
 export const GROUP_DESCRIPTIONS: Record<GroupKey, string> = {
@@ -288,9 +293,9 @@ export function dischargeOrderLine({
  * naming a different population. "Blocked" and "Discharged" now match `population`; "Confirmed" and
  * "Expected" are true of both without inventing a day boundary or a workflow this model does not
  * carry ("on round"), so they reuse the same words the status filter and record badges already use.
- * "Discharged · 24h" for the releases view is the exact phrase the status-filter button below
+ * "Discharged · 24 h" for the releases view is the exact phrase the status-filter button below
  * already renders for this same population/status pair (`{population === "releases" && key ===
- * "departed" ? "Discharged · 24h" : …}`) — reused rather than re-invented.
+ * "departed" ? "Discharged · 24 h" : …}`) — reused rather than re-invented.
  */
 export function kpiCardLabel(status: WorkStatus, population: Population): string {
   // DA-16 (overall review, 20 Oct 2026): "Blocked releases" read as beds being blocked. The owner's
@@ -300,7 +305,7 @@ export function kpiCardLabel(status: WorkStatus, population: Population): string
   // "today and tomorrow": this board counts a held-up release whatever its date (WT-17). N-07: it also
   // counts held-up stays with no release, so it says "Held up · any date", as Statistics does (D-220).
   if (status === "blocked") return population === "releases" ? HELD_UP_ANY_DATE_LABEL : "Records held up";
-  if (status === "departed") return population === "releases" ? "Discharged · 24h" : "Discharged";
+  if (status === "departed") return population === "releases" ? "Discharged · 24 h" : "Discharged";
   return WORK_STATUS_LABELS[status];
 }
 

@@ -213,14 +213,18 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
     id: "urgent-flag",
     topic: "Beds and referrals",
     title: "Flag a patient as urgent, or remove the flag",
-    keywords: "urgent flag ahead of tier 1 lead the queue priority remove flag",
+    keywords: "urgent flag tier 1 queue priority remove flag",
     answer:
-      "Open the movement, choose why it is urgent and press Flag this patient as urgent. It then leads the queue ahead of every tier. Remove the urgent flag puts it back in order by tier, then wait.",
+      "Open the movement, press More in its panel and choose why it is urgent. The flag shows on the row. The list stays in order of longest wait. Remove the urgent flag takes it off.",
     desks: ["coordinator", "ed"],
     acts: ["FLAG_MOVEMENT_URGENT", "CLEAR_MOVEMENT_URGENT_FLAG"],
     go: "movements",
     showMe: [
-      { target: MOVEMENT_ROW, title: "Open the movement", body: "The flag is in its drawer and on its page." },
+      {
+        target: MOVEMENT_ROW,
+        title: "Open the movement",
+        body: "The flag is under More in its panel, and on its page.",
+      },
       {
         target: MOVEMENT_DRAWER_OPEN,
         title: "The movement's panel",
@@ -228,28 +232,24 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
       },
       {
         target: [
-          { sel: '[data-testid="ward-movement-drawer-urgent-toggle"]' },
+          { sel: '[data-testid="ward-movement-drawer-more"]' },
           { sel: '[data-testid="ward-console-urgent-flag-toggle"]' },
         ],
         title: "Urgent flag",
-        body: "Needs a reason. The same control removes it.",
+        body: "In the panel, press More. Needs a reason. The same menu removes it.",
       },
       {
-        target: [
-          { sel: '[data-testid="ward-console-urgent-flag-reason"]' },
-          { sel: '[role="menuitem"]' },
-          { sel: '[data-testid="ward-movement-drawer-urgent-toggle"]' },
-        ],
+        target: [{ sel: '[data-testid="ward-console-urgent-flag-reason"]' }, { sel: '[role="menuitem"]' }],
         title: "Why it is urgent",
-        body: "Choose the reason. Flag this patient as urgent stays greyed until you do.",
+        body: "In More, choosing the reason flags the patient. On the page, choose it, then press Flag this patient as urgent.",
       },
       {
         target: [
-          { sel: '[data-testid="ward-movement-drawer-urgent-toggle"]' },
+          { sel: '[data-testid="ward-movement-drawer-more"]' },
           { sel: '[data-testid="ward-console-urgent-flag-toggle"]' },
         ],
         title: "Flag this patient as urgent",
-        body: "It then says Flagged urgent and leads the queue. Remove the urgent flag takes it off.",
+        body: "It then says Flagged urgent. The list stays in order of longest wait. Remove the urgent flag takes it off.",
       },
     ],
   },
@@ -465,7 +465,7 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
     title: "Mark a legal form received, or correct it",
     keywords: "form received paperwork arrived 1A mark received correct receipt wrong",
     answer:
-      "On Legal forms, choose the form, type the time received as on the form if known, and press Mark Form received; it names the form, such as Form 1A. The ED board has the same in a row's actions. To fix a receipt, press Correct receipt on the ED row, choose a reason and Save correction. Undo shows straight after marking.",
+      "On Legal forms, choose the form, type the time received if known and press Mark Form received; the button names the form. The ED board has it in a row's actions and asks for the date and time, filled with now. To fix a receipt, press Correct receipt on the ED row, choose a reason and Save correction. Undo shows after marking.",
     desks: ["ed", "ward", "community", "coordinator"],
     acts: ["RECORD_LEGAL_FORM_RECEIVED", "CORRECT_LEGAL_FORM_RECEIPT"],
     go: ["legal-forms", "ed"],

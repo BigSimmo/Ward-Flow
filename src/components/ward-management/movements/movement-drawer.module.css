@@ -73,25 +73,6 @@
   color: var(--wf-ink-2);
 }
 
-.tier {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  height: 1.375rem;
-  margin-top: 2px;
-  padding: 0 var(--wf-s-2);
-  border-radius: var(--wf-r-pill);
-  border: 1px solid var(--wf-line-2);
-  background: var(--wf-surface-2);
-  font: 600 var(--wf-fs-12) / 1 var(--wf-mono);
-  color: var(--wf-ink-2);
-}
-
-.tier[data-tier="1"] {
-  border-color: var(--wf-line-3);
-  color: var(--wf-ink-1);
-}
-
 /* Phone only: the shared TierTile draws the tile; this only aligns it with the title. */
 .tierTile {
   margin-top: 2px;
@@ -819,6 +800,11 @@
   justify-content: center;
 }
 
+/* DA-021: a tight row never squeezes an icon. */
+.footRow svg {
+  flex: none;
+}
+
 /* Gate r10 F2: a menu trigger in the foot fills its cell, so the row keeps even columns. */
 .footMenu > button {
   flex: 1 1 auto;
@@ -835,10 +821,6 @@
 
 .footBand .footRow :is(a, button):not([role^="menuitem"]):hover {
   background: color-mix(in srgb, var(--wf-hero-ink) 16%, transparent);
-}
-
-.footBand .footRow [data-flagged="true"] {
-  background: color-mix(in srgb, var(--wf-hero-danger) 28%, transparent);
 }
 
 .flagPanel {

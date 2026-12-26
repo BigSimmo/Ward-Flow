@@ -1,18 +1,10 @@
-import { SrOnly, StatusGlyph, durMinutes } from "@/components/wf";
-import { ED_SEVERE_PRESSURE_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
+import { durMinutes } from "@/components/wf";
 import type { JourneyStage } from "./movements-derivations";
-import { STAGE_SHORT } from "./movements-screen-helpers";
+import { stageGroupLabel } from "@/components/ward-management/ward-stage-copy";
 import type { Instant } from "@/components/ward-management/ward-clock";
-import {
-  ED_ARRIVAL_NOT_RECORDED,
-  edWaitPast,
-  longestInEd,
-  minutesInEd,
-} from "@/components/ward-management/ward-shared-figures";
-
-import { BandBar } from "@/components/ward-management/delays/delays-board-parts";
-import { WAIT_BANDS, waitBand, type BandCounts } from "@/components/ward-management/delays/delays-board-model";
-import board from "@/components/ward-management/delays/delays-board.module.css";
+import { ED_ARRIVAL_NOT_RECORDED, longestInEd } from "@/components/ward-management/ward-shared-figures";
+import type { MovementPeopleList } from "./movement-people-sheet";
+import { StageWaitCounts, StageWaitKey, stageWaitCells, untimedText } from "./stage-wait-counts";
 import styles from "./stage-pipeline.module.css";
 
 /**
@@ -22,16 +14,16 @@ import styles from "./stage-pipeline.module.css";
  * Choosing a stage highlights its rows in the worklist; nothing is hidden. Tablet and laptop only:
  * the phone keeps its sliding stage chips under the band (Movements redesign, 31 Oct 2026).
  *
- * The wait colours use the same lines as the hero's pills: amber from the severe-pressure default
- * ("Over 8h"), red past the configured ED access target ("Past 24h").
+ * SA-02: each card counts its people by waiting time, and each count opens those people, in place of
+ * the "Where they wait" grid. Waits are plain here, never amber or red, and the count over 24 hours is
+ * in its own column, so no card repeats it in a chip.
  *
  * Josh's Note 7 (approved mock-up, 8 Nov 2026; polished 9 Nov): a header sums the day in one line
  * (open, and which stage holds the longest wait; the hero already counts those past target) beside
- * the wait key; the stages are numbered columns split by hairlines, each with its share of open
- * movements, and only a stage with waits past target gets a red chip.
+ * the wait key; the stages are numbered columns split by hairlines.
  *
- * Compact pass (Josh, 18 Nov 2026, D-265): each stage is one line (number, name, count, share), the
- * wait bar, then the longest wait with any past-target chip beside it. On a tablet the six stages
+ * Compact pass (Josh, 18 Nov 2026, D-265): each stage is one line (number, name, count), the
+ * waits, then the longest wait. On a tablet the six stages
  * stay in one row that scrolls sideways instead of wrapping to two rows.
  *
  * Simplification mock-up (26 Nov 2026): the rail is the worklist's filter. Pressing a stage shows
@@ -41,23 +33,21 @@ import styles from "./stage-pipeline.module.css";
 export function StagePipeline({
   stages,
   now,
-  accessTarget,
   selected,
   onToggle,
+  onShowPeople,
+  note,
 }: {
   stages: readonly JourneyStage[];
   now: Instant;
-  /** The configured ED access target, in minutes. */
-  accessTarget: number;
   /** The stage the worklist is filtered to, or null for every stage. */
   selected: JourneyStage["id"] | null;
   onToggle: (stageId: JourneyStage["id"]) => void;
+  /** A count opens its people in the list pop-up. */
+  onShowPeople: (list: MovementPeopleList) => void;
+  /** A quiet line beside the heading, such as who is open but in no stage yet. */
+  note?: string;
 }) {
-  const pastOf = (stage: JourneyStage) =>
-    // Item 2 (30 Nov 2026 rulings): no recorded ED arrival is never past the target.
-    stage.movements.filter((movement) => edWaitPast(movement, now, accessTarget)).length;
-  // Item 47 (30 Nov 2026 rulings): one duration format, "24 h".
-  const targetLabel = accessTarget % 60 === 0 ? `${accessTarget / 60} h` : durMinutes(accessTarget);
   return (
     <nav className={styles.pipeline} aria-label="Stages">
       <div className={styles.head}>
@@ -65,38 +55,19 @@ export function StagePipeline({
             tabs above and the traffic bar below, and names the longest wait itself. */}
         <h2 className={styles.title}>
           Stages
+          {note ? <span className={styles.note}>{note}</span> : null}
           {/* Item 78: the cards below carry each stage's count and longest wait, so the heading does not say it twice. */}
         </h2>
-        {/* Each stage's tooltip still gives its count in each wait band (Note 7, 9 Nov 2026). */}
         <span className={styles.aside}>
           {selected === null ? null : <span className={styles.hint}>Choose it again to show every stage</span>}
-          <span className={styles.keyBands} aria-label="Wait bands">
-            <span className={styles.keyLabel}>Wait</span>
-            {WAIT_BANDS.map((band, index) => (
-              <span key={band}>
-                <i className={board[`band${index}`]} aria-hidden="true" />
-                {band}
-              </span>
-            ))}
-          </span>
+          <StageWaitKey label="Wait" />
         </span>
       </div>
       <ol className={styles.flow}>
-        {/* Stress test (3 Nov 2026): at most one act-now mark a stage, so the stage holding the
-            longest wait is named in the header, not given a second red chip. */}
         {stages.map((stage, index) => {
-          const oldest = stage.movements[0];
           // Item 2c: no ED arrival recorded goes in no wait band and is left out of the longest.
-          const waits = stage.movements
-            .map((movement) => minutesInEd(movement, now))
-            .filter((waited) => waited !== undefined);
           const wait = longestInEd(stage.movements, now);
-          const warn = wait !== undefined && wait < accessTarget && wait >= ED_SEVERE_PRESSURE_WAIT_MINUTES;
-          // Movements redesign (1 Nov 2026): a bar of the stage's waits by length, so the eye finds
-          // where the long waits pile up.
-          const bands: BandCounts = [0, 0, 0, 0];
-          for (const waited of waits) bands[waitBand(waited)] += 1;
-          const pastTarget = pastOf(stage);
+          const waits = stageWaitCells(stage.movements, now);
           return (
             <li key={stage.id} className={styles.item}>
               <button
@@ -105,36 +76,35 @@ export function StagePipeline({
                 aria-pressed={selected === stage.id}
                 data-highlighted={selected === stage.id ? "true" : undefined}
                 onClick={() => onToggle(stage.id)}
-                title={`${stage.blurb} ${WAIT_BANDS.map((band, bandIndex) => `${band}: ${bands[bandIndex]}`).join(", ")}.`}
+                title={stage.blurb}
               >
                 <span className={styles.stageName}>
                   <span className={styles.step} aria-hidden="true">
                     {index + 1}
                   </span>
-                  <span className={styles.nameText}>{STAGE_SHORT[stage.id]}</span>
+                  <span className={styles.nameText}>{stageGroupLabel(stage.id)}</span>
                   <span className={styles.stageCount}>{stage.movements.length}</span>
                 </span>
-                <BandBar bands={bands} className={styles.stageBar} />
+                {/* Holds the counts' place; they sit over it, because a button cannot hold buttons. */}
+                <span className={styles.countsSpace} aria-hidden="true" />
                 <span className={styles.foot}>
                   <span className={styles.stageWait}>
-                    {oldest === undefined ? (
+                    {stage.movements.length === 0 ? (
                       "None waiting"
                     ) : wait === undefined ? (
                       ED_ARRIVAL_NOT_RECORDED
                     ) : (
                       <>
-                        {warn ? <StatusGlyph tone="warning" size={9} /> : null}
-                        <SrOnly>longest </SrOnly>
-                        <b>{durMinutes(wait)}</b>
+                        <span className={styles.longestWord}>longest</span> <b>{durMinutes(wait)}</b>
                       </>
                     )}
                   </span>
-                  {/* D-265: only a stage with waits past target says so; "On target" is gone. */}
-                  {pastTarget > 0 ? (
-                    <span className={styles.stagePast}>{`${pastTarget} over ${targetLabel}`}</span>
+                  {wait !== undefined && waits.untimed.length > 0 ? (
+                    <span className={styles.stageWait}>{untimedText(waits.untimed.length)}</span>
                   ) : null}
                 </span>
               </button>
+              <StageWaitCounts stageId={stage.id} waits={waits} onShowPeople={onShowPeople} className={styles.counts} />
             </li>
           );
         })}

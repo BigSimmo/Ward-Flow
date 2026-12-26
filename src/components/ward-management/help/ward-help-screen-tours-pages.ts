@@ -298,14 +298,14 @@ export const MORE_PAGES: readonly Around[] = [
     keywords: "ward answer accept decline bed request gates referral",
     page: {
       purpose: "One bed request at a time, for this ward to accept or decline.",
-      path: /^\/bedchart\/ward\/[^/]+\/answer$/u,
+      path: /^\/bedchart\/ward\/[^/]+$/u,
       needs: "ward",
     },
     steps: [
       {
-        target: [id("wf-occupancy-ring"), labelled("Figures", '[role="group"]')],
-        title: "How full the ward is",
-        body: "The share of beds in use against the alert line, with the ward's occupied, ready, pulled and closed beds.",
+        target: { sel: "#tabBtn-referrals" },
+        title: "Referrals",
+        body: "Bed requests and ward referrals waiting for this ward are answered on this tab.",
       },
       {
         target: [labelled("Bed request position", '[role="group"]'), named("Awaiting your answer", "section")],
@@ -349,20 +349,9 @@ export const MORE_PAGES: readonly Around[] = [
         body: "Opens Accept referral to check and confirm. With a ready bed, Accept and pull bed pulls one too.",
       },
       {
-        acts: ["CONFIRM_CAPACITY"],
-        target: [named("Confirm your beds", "section"), id("ward-answer-fold-capacity")],
-        title: "Confirm your beds",
-        body: "Set Free beds and press Confirm, so the network sees this ward's figure. It changes this ward only.",
-      },
-      {
-        target: [{ sel: '#main-content section[aria-label$=" Census"]' }, id("ward-answer-fold-census")],
-        title: "Census",
-        body: "One square per bed: ready, pulled, closed or occupied.",
-      },
-      {
-        target: [named("Recent answers", "section"), id("ward-answer-fold-history")],
-        title: "Recent answers",
-        body: "What this ward answered lately, and when.",
+        target: id("ward-referrals-answers"),
+        title: "This ward's answers",
+        body: "Who is on this ward's wait list, and what it answered lately.",
       },
     ],
   },
@@ -506,7 +495,7 @@ export const MORE_PAGES: readonly Around[] = [
           { sel: '#main-content [role="toolbar"][aria-label="Team actions"] button', text: "More" },
         ],
         title: "More team actions",
-        body: "CTO register, Catchment counts, How to reach the team and the demo samples.",
+        body: "CTO register, Print catchment counts, How to reach the team and the demo samples.",
       },
       {
         device: "desk",
@@ -660,7 +649,7 @@ export const MORE_PAGES: readonly Around[] = [
       {
         target: [id("ward-downtime-frozen"), HERO],
         title: "When it was taken",
-        body: "The pack is a copy from this time. It does not update by itself.",
+        body: "The pack is a copy from this time. It is remade every hour and at each shift change while BedChart is open.",
       },
       {
         target: [named("Pack totals", '[role="group"]'), HERO],
@@ -764,7 +753,7 @@ export const MORE_PAGES: readonly Around[] = [
       },
       {
         target: id("bed-meeting-agenda-referrals"),
-        title: "Referrals awaiting decision",
+        title: "Referrals to decide",
         body: "Referrals still waiting for a decision. Copy puts the list on the clipboard.",
       },
     ],

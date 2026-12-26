@@ -11,6 +11,7 @@ import { WardReferralDetailDrawer } from "@/components/ward-management/ward/ward
 import { WardFlowOverride, WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
 import { OVERRIDE_REASON_REQUIRED, seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { WardAnswerView } from "@/components/ward-management/ward/ward-answer-view";
+import { afterRowTapGuard } from "./helpers/ward-row-tap-clock";
 import type { Rejection } from "@/components/ward-management/ward-model";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -93,6 +94,7 @@ it("does not carry a prior request's override answer to the next refused request
   const view = render(tree());
   fireEvent.change(screen.getByRole("combobox", { name: "Pull time limit" }), { target: { value: "standard" } });
   fireEvent.click(screen.getByTestId(`ward-accept-${first.id}`));
+  fireEvent.click(within(screen.getByTestId("ward-accept-dialog")).getByRole("button", { name: "Accept" }));
   refused = [
     {
       id: "audit-first",
@@ -104,9 +106,11 @@ it("does not carry a prior request's override answer to the next refused request
   ];
   await act(async () => view.rerender(tree()));
   fireEvent.click(within(screen.getByTestId(`ward-override-form-${first.id}`)).getAllByRole("radio")[0]);
-  fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  fireEvent.click(screen.getByRole("button", { name: "Next request" }));
   fireEvent.change(screen.getByRole("combobox", { name: "Pull time limit" }), { target: { value: "standard" } });
+  afterRowTapGuard();
   fireEvent.click(screen.getByTestId(`ward-accept-${second.id}`));
+  fireEvent.click(within(screen.getByTestId("ward-accept-dialog")).getByRole("button", { name: "Accept" }));
   refused = [
     ...refused,
     {

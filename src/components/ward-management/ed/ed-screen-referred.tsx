@@ -5,7 +5,6 @@
 import { currentExpectedBedTime, expectedBedTimeLine } from "@/components/ward-management/ward-expected-bed-time";
 import { useState } from "react";
 
-import { StatusGlyph } from "@/components/wf";
 import { ReleasePulledBedSheet } from "@/components/ward-management/release-pulled-bed-sheet-lazy";
 import { formatInstantWithDay, splitDuration } from "@/components/ward-management/ward-clock";
 import { arrivalTimingPhrase } from "@/components/ward-management/ward-arrival-timing";
@@ -19,7 +18,7 @@ import {
   isArrivalLate,
 } from "@/components/ward-management/referrals/arrival-plan-read";
 import type { EdScreenContext } from "./ed-screen-context";
-import { ANSWERED_VISIBLE_CAP, answeredAddressingLabel, urgencyTone } from "./ed-screen-model";
+import { ANSWERED_VISIBLE_CAP, answeredAddressingLabel } from "./ed-screen-model";
 import { EdRecordGender } from "./ed-record-gender";
 import { edStageLabel } from "./ed-referral-status";
 import styles from "./ed.module.css";
@@ -135,9 +134,6 @@ export function EdReferredPanel({ ctx, inline = false }: { ctx: EdScreenContext;
                       data-testid={`ward-ed-outbox-tier-${movement.id}`}
                       data-urgency={movement.urgency}
                     >
-                      <span className={styles.urgencyGlyph} aria-hidden="true">
-                        <StatusGlyph tone={urgencyTone(movement.urgency)} size={10} />
-                      </span>{" "}
                       {urgencyTierLabel(movement.urgency)}
                     </span>
                   </header>

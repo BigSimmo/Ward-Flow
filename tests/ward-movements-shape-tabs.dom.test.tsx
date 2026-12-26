@@ -29,7 +29,8 @@ describe("Shape of the day tabs", () => {
     const region = openShapeOfTheDay();
     const tablist = within(region).getByRole("tablist", { name: "Shape of the day" });
     const tabs = within(tablist).getAllByRole("tab");
-    expect(tabs).toHaveLength(3);
+    // SA-02: the waits are counted on the Stages cards, so "Where they wait" is no longer a tab here.
+    expect(tabs).toHaveLength(2);
     const selected = () => tabs.filter((tab) => tab.getAttribute("aria-selected") === "true");
 
     const expectSelected = (index: number, panelName: string) => {
@@ -43,20 +44,18 @@ describe("Shape of the day tabs", () => {
 
     expect(selected()).toEqual([tabs[0]]);
     tabs[0].focus();
-    expectSelected(0, "Where they wait");
+    expectSelected(0, "Flow today");
 
     fireEvent.keyDown(tabs[0], { key: "ArrowRight" });
-    expectSelected(1, "Flow today");
+    expectSelected(1, "Outcomes today");
     fireEvent.keyDown(tabs[1], { key: "ArrowRight" });
-    expectSelected(2, "Outcomes today");
-    fireEvent.keyDown(tabs[2], { key: "ArrowRight" });
-    expectSelected(0, "Where they wait");
+    expectSelected(0, "Flow today");
     fireEvent.keyDown(tabs[0], { key: "ArrowLeft" });
-    expectSelected(2, "Outcomes today");
-    fireEvent.keyDown(tabs[2], { key: "Home" });
-    expectSelected(0, "Where they wait");
+    expectSelected(1, "Outcomes today");
+    fireEvent.keyDown(tabs[1], { key: "Home" });
+    expectSelected(0, "Flow today");
     fireEvent.keyDown(tabs[0], { key: "End" });
-    expectSelected(2, "Outcomes today");
+    expectSelected(1, "Outcomes today");
   });
 });
 
@@ -93,14 +92,11 @@ describe("Flow today", () => {
         closedMovements={[closedEarly as unknown as Movement]}
         closedToday={[]}
         didNotProceedMovements={[]}
-        isInServiceScope={null}
-        jumpToMovement={vi.fn()}
         legs={[]}
         noTransportRecord={[]}
         now={now}
         openDetail={vi.fn()}
         openMovements={[]}
-        openStages={[]}
         patients={[]}
         referrals={[]}
         setShapeTab={vi.fn()}

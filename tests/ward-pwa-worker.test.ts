@@ -135,6 +135,9 @@ describe("the worker's caching rule (D-18)", () => {
   it("takes BedChart page loads network first, and ignores a sibling such as ward-flow-digest", () => {
     expect(rule(request("/bedchart", { mode: "navigate" }), ORIGIN)).toBe("navigate");
     expect(rule(request("/bedchart/alerts", { mode: "navigate" }), ORIGIN)).toBe("navigate");
+    expect(rule(request("/bedchart-sign-in?next=%2Fbedchart", { mode: "navigate" }), ORIGIN)).toBe("navigate");
+    expect(rule(request("/bedchart-sign-in", {}), ORIGIN)).toBeNull();
+    expect(rule(request("/bedchart-sign-in-other", { mode: "navigate" }), ORIGIN)).toBeNull();
     expect(rule(request("/mockups/ward-flow-digest", { mode: "navigate" }), ORIGIN)).toBeNull();
     expect(rule(request("/", { mode: "navigate" }), ORIGIN)).toBeNull();
   });

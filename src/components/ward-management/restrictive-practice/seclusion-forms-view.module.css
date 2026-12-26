@@ -47,12 +47,12 @@
   border-top: 0;
 }
 
-/* Rooms (page tops, 9 Nov 2026): name, state tag and Change on one line, who marked it under. */
+/* Rooms: every row the same height. Name and state share the first line; who marked it and the
+   action share the second. A phone gives the name its own full line. */
 [data-testid="seclusion-rooms"] .row {
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: baseline;
-  row-gap: 1px;
-  column-gap: var(--wf-s-3);
+  grid-template: "name tag" 22px "detail action" 24px / minmax(0, 1fr) auto;
+  align-content: center;
+  row-gap: 4px;
 }
 
 [data-testid="seclusion-rooms"] .row > .rowMain {
@@ -60,24 +60,53 @@
 }
 
 [data-testid="seclusion-rooms"] .row .name {
-  grid-column: 1;
-  grid-row: 1;
+  grid-area: name;
 }
 
 [data-testid="seclusion-rooms"] .row .detail {
-  grid-column: 1 / -1;
-  grid-row: 2;
+  grid-area: detail;
 }
 
 [data-testid="seclusion-rooms"] .row > .tag {
-  grid-column: 2;
-  grid-row: 1;
+  grid-area: tag;
+  justify-self: end;
 }
 
 [data-testid="seclusion-rooms"] .row > button {
-  grid-column: 3;
-  grid-row: 1;
-  min-height: 28px;
+  grid-area: action;
+  justify-self: end;
+  min-height: 24px;
+  padding-inline-end: 0;
+}
+
+@media (max-width: 46.4375rem) {
+  [data-testid="seclusion-rooms"] .row {
+    grid-template: "name name" auto "tag action" 40px "detail detail" auto / minmax(0, 1fr) auto;
+    row-gap: 0;
+    padding-block: 10px;
+  }
+
+  [data-testid="seclusion-rooms"] .row > .tag {
+    justify-self: start;
+  }
+
+  [data-testid="seclusion-rooms"] .row > button {
+    min-height: 40px;
+  }
+
+  .wide {
+    display: none;
+  }
+}
+
+/* The incidents card is one row until there is an incident to list under it. */
+.view [data-testid="seclusion-incidents-card"] > [data-wf-card-head]:last-child {
+  border-bottom: 0;
+}
+
+.view [data-testid="seclusion-incidents-card"] > [data-wf-card-head] a {
+  gap: 4px;
+  padding-inline-end: 0;
 }
 
 /* Incidents: the typed time at the right edge, in mono; the ward and recorder on one line. */
@@ -160,10 +189,6 @@
   margin: 0;
   font-size: var(--wf-fs-13);
   color: var(--wf-danger-ink, var(--wf-ink-1));
-}
-
-.link {
-  margin-top: var(--wf-s-2);
 }
 
 .form {

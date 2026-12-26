@@ -272,7 +272,10 @@ describe("a count of nought is an answer, and never looks like a missing one", (
     renderScreen({
       admissions: [],
       referrals: [],
-      bedReleases: [bedRelease({ id: "BR-A", preparing: true }), bedRelease({ id: "BR-B", preparing: true })],
+      // N-14: counted per open ward, so the beds sit on a real one.
+      bedReleases: ["BR-A", "BR-B"].map((id) =>
+        bedRelease({ id, unitId: "rph-adult-secure", admissionId: `AD-${id}`, state: "discharged", preparing: true }),
+      ),
     });
 
     // Same testid, same wording shape, different numeral: a nought is not routed anywhere else.

@@ -4,6 +4,7 @@
 // record tab keys. Split out of `patient-now-screen.tsx` so
 // the screen and its section files share them without importing one another.
 import type { Movement } from "@/components/ward-management/ward-model";
+import type { Patient } from "@/components/ward-management/ward-patients";
 import { recordedByWords } from "@/components/ward-management/ward-flow-roles";
 import type { PatientMode } from "./patient-mode";
 import { type PatientStatusContext, buildPatientStatus } from "./patient-status-card";
@@ -114,4 +115,16 @@ export function legalStatusFigure(status: string | undefined): string {
   const words = status?.trim();
   if (!words || /^(?:legal status )?not recorded$/i.test(words)) return "Not recorded";
   return words.split(" ")[0] ?? "Not recorded";
+}
+
+const NO_CARER_ANSWERS = ["No carer or support person", "Not asked yet"];
+
+/**
+ * R2-13-11: a carer or support person recorded on the patient's own record. "No carer or support
+ * person" and "Not asked yet" are answers to the same question and name nobody.
+ */
+export function carerRecorded(patient: Pick<Patient, "supportPersonName" | "supportPersonRole"> | undefined): boolean {
+  const role = patient?.supportPersonRole?.trim() ?? "";
+  if (NO_CARER_ANSWERS.includes(role)) return false;
+  return role !== "" || Boolean(patient?.supportPersonName?.trim());
 }

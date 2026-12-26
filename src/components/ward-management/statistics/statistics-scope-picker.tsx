@@ -8,7 +8,7 @@ import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/com
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import { useExecutiveStatistics, useExecutiveStatisticsControl } from "./executive-statistics-context";
-import { allEmergencyDepartments } from "@/components/ward-management/ward-sites";
+import { allEmergencyDepartments, edShortName } from "@/components/ward-management/ward-sites";
 import { HEALTH_SERVICES } from "@/components/ward-management/ward-model-vocabulary";
 import { parseStatisticsScope, statisticsScopeHref, statisticsScopeValue } from "./statistics-scope";
 import { statisticsPlacesFromWards, statisticsScopeAllowed, type StatisticsOpenable } from "./statistics-scope-access";
@@ -103,6 +103,7 @@ function ScopePicker({
       ...allEmergencyDepartments().map((ed) => ({
         value: `ed:${ed.id}`,
         label: ed.name,
+        short: edShortName(ed),
         group: "Emergency departments",
       })),
       ...COMMUNITY_TEAM_PAGES.map((team) => ({ value: `team:${team.id}`, label: team.name, group: "Community teams" })),
@@ -114,6 +115,8 @@ function ScopePicker({
     <div className={styles.scopePicker} data-testid="ward-statistics-scope">
       <ListPicker
         label={<span className="sr-only">Scope</span>}
+        sheetTitle="Choose a place"
+        searchPlaceholder={`Type to filter ${options.length} places`}
         value={current}
         required
         options={options}

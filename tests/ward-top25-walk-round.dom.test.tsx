@@ -310,6 +310,7 @@ describe("the bed state word (C3)", () => {
     ["Closed", { status: "closed" }, none],
     ["Absent", { status: "leave", statusText: "Absent without leave" }, none],
     ["Leave", { status: "leave", statusText: "On leave" }, none],
+    ["Not back", { status: "leave", statusText: "On leave", leaveBack: { returnPassed: true } }, none],
     ["Held up", { ...occupied, blockReason: "Awaiting a bed elsewhere" }, none],
     ["At ED", occupied, { ...none, awayAtEd: true }],
     ["Past date", { ...occupied, pastDate: true }, none],

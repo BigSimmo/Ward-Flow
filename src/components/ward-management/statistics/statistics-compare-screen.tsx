@@ -1,7 +1,8 @@
 "use client";
 
+import { EdName } from "./statistics-ed-name";
 import { useShareOutput } from "./statistics-share";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Download, Pin, Search, X } from "lucide-react";
 
 import {
@@ -27,7 +28,7 @@ import {
 import { statisticsSectionById } from "./statistics-sections";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { isOpen } from "@/components/ward-management/ward-derivations";
-import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
 import { readyBedsNow, totalReadyBedsNow } from "@/components/ward-management/ward-bed-states";
 import { wardBedsInUse } from "@/components/ward-management/ward-occupancy";
 import type { EmergencyDepartment, Unit } from "@/components/ward-management/ward-model";
@@ -70,6 +71,7 @@ import {
 import { SMALL_NUMBER_NOT_SHOWN } from "../ward-access-scope";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import { HELD_UP_ANY_DATE_LABEL } from "@/components/ward-management/ward-held-up";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /**
  * WARD AND ED COMPARISONS. The way into one unit's detail page is the one unit finder (D-91).
@@ -141,7 +143,7 @@ function OperationalCompareScreen({
   const totalBeds = units.reduce((sum, u) => sum + u.beds, 0);
   // Audit 6 (Josh, 20 Oct 2026): the one ready figure, leaving out beds pulled for an incoming patient.
   const readyBeds = totalReadyBedsNow(units, admissions, bedReleases, namedHolds);
-  const pendingPreparationBeds = units.reduce((sum, u) => sum + bedsPendingPreparation(u.id, bedReleases), 0);
+  const pendingPreparationBeds = units.reduce((sum, u) => sum + bedsPendingPreparationToOffer(u, bedReleases), 0);
 
   const wardStats = allWardStatistics(units, admissions, now);
   const unitIds = new Set(units.map((unit) => unit.id));
@@ -437,7 +439,7 @@ function ComparePhone({ wardRows, edRows }: { wardRows: WardRow[]; edRows: EdCom
   );
   const [wardMetric, setWardMetric] = useState<WardMetric>("occupancy");
   const [edMetric, setEdMetric] = useState<EdMetric>("open");
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useShowAll();
 
   const wardMeasurements = wardRows.map((row) => wardMetricValue(row, wardMetric));
   const wardValues = knownValues(wardMeasurements);
@@ -518,7 +520,6 @@ function ComparePhone({ wardRows, edRows }: { wardRows: WardRow[]; edRows: EdCom
                 }))}
                 mean={wardMean ?? undefined}
                 meanLabel="Mean"
-                track
                 max={axisMax(wardValues)}
                 label={WARD_METRICS[wardMetric].chart}
                 labelWidth="9rem"
@@ -546,7 +547,7 @@ function ComparePhone({ wardRows, edRows }: { wardRows: WardRow[]; edRows: EdCom
             <BarList
               rows={(showAll ? edSorted : edSorted.slice(0, FIRST_ROWS)).map(({ entry, value }) => ({
                 id: entry.department.id,
-                label: shortDepartmentName(entry.department.name),
+                label: <EdName ed={entry.department} />,
                 labelText: entry.department.name,
                 ...comparisonBar(
                   value,
@@ -557,7 +558,6 @@ function ComparePhone({ wardRows, edRows }: { wardRows: WardRow[]; edRows: EdCom
               }))}
               mean={exactValue(edReference) ?? undefined}
               meanLabel="Mean of EDs"
-              track
               max={axisMax(edValues)}
               label={ED_METRICS[edMetric].chart}
               labelWidth="8.5rem"
@@ -643,7 +643,7 @@ function standardDeviation(values: readonly number[]): number {
 }
 
 /** A row label: the unit's name, then its site code in the muted mono style. */
-function unitLabel(name: string, code: string | undefined) {
+function unitLabel(name: ReactNode, code: string | undefined) {
   return (
     <span className={compare.rowName}>
       <span className={compare.rowNameText}>{name}</span>
@@ -698,7 +698,7 @@ function WardComparison({ rows, asAt }: { rows: WardRow[]; asAt: string }) {
   // highest first, as the redesign draws it (Josh, 1 Nov 2026): the sort switch went, A to Z is the Data table's.
   const order: SortOrder = "high";
   const [group, setGroup] = useState<WardGroup | "all">("all");
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useShowAll();
 
   // Audit two (#14): no name field here; the header search and Browse find a ward, and the two
   // card heads sit level, each with one measure row.
@@ -808,7 +808,6 @@ function WardComparison({ rows, asAt }: { rows: WardRow[]; asAt: string }) {
               rows={showAll ? barRows : barRows.slice(0, FIRST_ROWS)}
               mean={networkMean ?? undefined}
               meanLabel="Mean"
-              axis={!referenceProtected}
               max={axisMax(networkValues)}
               label={WARD_METRICS[metric].chart}
               labelWidth="14rem"
@@ -870,12 +869,6 @@ const ED_METRICS: Record<EdMetric, { label: string; chart: string }> = {
 
 type EdCompareRow = { department: ComparisonDepartment; row: EdRow; longestMinutes: number | null };
 
-/** "Armadale Hospital Emergency Department" reads "Armadale ED" on the chart; the full name stays in the accessible list. */
-const shortDepartmentName = (name: string) =>
-  name
-    .replace(/ Emergency Department$/, " ED")
-    .replace(/ (Memorial |General |Public )?(Hospital|Health Campus|Health Service) ED$/, " ED");
-
 function edMetricValue(entry: EdCompareRow, metric: EdMetric): ComparisonValue {
   if (metric === "open") return entry.row.onTheList;
   if (metric === "urgent") return entry.row.urgent;
@@ -889,7 +882,7 @@ function EdComparison({ rows, asAt }: { rows: EdCompareRow[]; asAt: string }) {
   const [metric, setMetric] = useState<EdMetric>("open");
   // highest first (redesign, Josh 1 Nov 2026), as the ward chart.
   const order: SortOrder = "high";
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useShowAll();
 
   const sorted = sortRows(
     rows.map((entry) => ({ entry, name: entry.department.name, value: edMetricValue(entry, metric) })),
@@ -904,10 +897,7 @@ function EdComparison({ rows, asAt }: { rows: EdCompareRow[]; asAt: string }) {
   const flagAbove = edMean === null ? null : edMean + standardDeviation(values);
   const barRows: BarListRow[] = sorted.map(({ entry, value }) => ({
     id: entry.department.id,
-    // the card title says ED, so the chart drops it and long names keep to one line; the
-    // spoken label keeps the full name.
-    label: shortDepartmentName(entry.department.name).replace(/ ED$/, ""),
-    sub: entry.department.siteCode,
+    label: <EdName ed={entry.department} />,
     labelText: entry.department.name,
     ...comparisonBar(
       value,
@@ -976,7 +966,6 @@ function EdComparison({ rows, asAt }: { rows: EdCompareRow[]; asAt: string }) {
               rows={showAll ? barRows : barRows.slice(0, FIRST_ROWS)}
               mean={exactValue(reference) ?? undefined}
               meanLabel="Mean"
-              axis={!referenceProtected}
               max={axisMax(values)}
               label={ED_METRICS[metric].chart}
               labelWidth="12rem"
@@ -993,8 +982,7 @@ function EdComparison({ rows, asAt }: { rows: EdCompareRow[]; asAt: string }) {
               words={words}
               rows={(showAll ? rows : rows.slice(0, FIRST_ROWS)).map((entry) => ({
                 id: entry.department.id,
-                name: shortDepartmentName(entry.department.name),
-                code: entry.department.siteCode,
+                name: <EdName ed={entry.department} />,
                 row: entry.row,
               }))}
             />
@@ -1338,7 +1326,7 @@ type CompareColumn<Row> = {
   readonly cell: (row: Row, words: CountWords) => CompareCell;
 };
 
-type CompareRow<Row> = { readonly id: string; readonly name: string; readonly code: string; readonly row: Row };
+type CompareRow<Row> = { readonly id: string; readonly name: ReactNode; readonly code?: string; readonly row: Row };
 
 /** A measured count. Nought is a true and correct answer and renders as one — see `ward-statistics.ts`. */
 function count(value: StatisticsCount, words: CountWords): CompareCell {

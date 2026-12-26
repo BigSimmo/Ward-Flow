@@ -14,8 +14,9 @@ import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/com
 import { HEALTH_SERVICES } from "@/components/ward-management/ward-model";
 import { allEmergencyDepartments } from "@/components/ward-management/ward-sites";
 import { useCanOpenHref } from "../shell/ward-access";
-import { BrowseEmbed, LeadsBrowse, SHOW_WARDS_EVENT } from "./statistics-browse-slot";
+import { BrowseAsideProvider, BrowseEmbed, LeadsBrowse, SHOW_WARDS_EVENT } from "./statistics-browse-slot";
 import { STATISTICS_EDS_HREF, STATISTICS_SERVICES_HREF, STATISTICS_TEAMS_HREF } from "./statistics-sections";
+import { Grid } from "./redesign/statistics-redesign-parts";
 import browseStyles from "./statistics-browse.module.css";
 import styles from "./statistics-v6.module.css";
 
@@ -58,9 +59,18 @@ const TeamsBody = dynamic(
 
 /**
  * The Browse card and the cards of its chosen segment. `wardsLead` is Network's own pressure table,
- * which leads the Wards segment; `wardCount` is its row count.
+ * which leads the Wards segment; `wardCount` is its row count. `aside` is a stack of short cards that
+ * sits beside the Wards charts, and on a row of its own under the other segments.
  */
-export function StatisticsBrowse({ wardsLead, wardCount }: { wardsLead: ReactNode; wardCount: number }) {
+export function StatisticsBrowse({
+  wardsLead,
+  wardCount,
+  aside = null,
+}: {
+  wardsLead: ReactNode;
+  wardCount: number;
+  aside?: ReactNode;
+}) {
   const named = useContext(BrowseInitial);
   const initial = named ?? "wards";
   useEffect(() => {
@@ -111,7 +121,9 @@ export function StatisticsBrowse({ wardsLead, wardCount }: { wardsLead: ReactNod
         {segment === "wards" ? (
           <>
             <LeadsBrowse>{wardsLead}</LeadsBrowse>
-            <WardsCharts />
+            <BrowseAsideProvider aside={aside}>
+              <WardsCharts />
+            </BrowseAsideProvider>
           </>
         ) : segment === "eds" ? (
           <EdsBody />
@@ -121,6 +133,7 @@ export function StatisticsBrowse({ wardsLead, wardCount }: { wardsLead: ReactNod
           <TeamsBody />
         )}
       </BrowseEmbed>
+      {aside && segment !== "wards" ? <Grid>{aside}</Grid> : null}
     </div>
   );
 }

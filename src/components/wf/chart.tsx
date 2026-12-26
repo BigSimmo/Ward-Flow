@@ -70,10 +70,6 @@ export type BarListProps = {
   /** Dashed mean line with a "Mean 1.4" label. */
   mean?: number;
   meanLabel?: string;
-  /** Show the tick scale on top with faint gridlines (at most four). */
-  axis?: boolean;
-  /** Grey track behind each bar. */
-  track?: boolean;
   /** Accessible name ("Blocked discharges by reason"). */
   label: string;
   /** Width of the label column, a CSS grid track size. */
@@ -93,14 +89,15 @@ export type BarListProps = {
   foldEmpty?: string;
 };
 
-/** Horizontal labelled bars with direct values, rounded ends and an optional dashed mean. */
+/**
+ * Horizontal labelled bars, each on a pale track with its figure beside it, and an optional dashed
+ * mean. No scale or grid lines: every bar already carries its figure (B-53).
+ */
 export function BarList({
   rows,
   max: maxProp,
   mean,
   meanLabel = "Mean",
-  axis = false,
-  track = false,
   label,
   labelWidth,
   className,
@@ -116,11 +113,8 @@ export function BarList({
   const folding = emptyCount >= 2 && emptyCount < rows.length && !unfolded;
   const allRows = rows;
   rows = folding ? rows.filter((row) => !empty(row)) : rows;
-  const whole = rows.every((r) => Number.isInteger(r.value));
-  const ticks = axis ? niceTicks(maxProp ?? Math.max(1, ...rows.map((r) => r.value)), 4, maxProp, whole) : [];
-  const max = maxProp ?? (axis ? ticks[ticks.length - 1]! : Math.max(1, ...rows.map((r) => r.value)));
-  const showTop = axis || mean != null;
-  const firstRow = showTop ? 2 : 1;
+  const max = maxProp ?? Math.max(1, ...rows.map((r) => r.value));
+  const firstRow = mean != null ? 2 : 1;
   const style = labelWidth ? ({ "--wf-bar-label": labelWidth } as CSSProperties) : undefined;
 
   return (
@@ -130,37 +124,22 @@ export function BarList({
         style={style}
         {...(onPick ? { role: "group", "aria-label": label } : { "aria-hidden": true })}
       >
-        {showTop ? (
-          <div
-            aria-hidden="true"
-            className={cx(styles.axisRow, styles.axisRowTop)}
-            data-two-lines={ticks.length > 0 && mean != null ? "true" : undefined}
-          >
-            {ticks.map((t) => (
-              <span key={t} className={styles.tickLabel} style={{ left: `${pct(t, max)}%` }}>
-                {t}
-              </span>
-            ))}
-            {mean != null ? (
+        {mean != null ? (
+          <>
+            <div aria-hidden="true" className={cx(styles.axisRow, styles.axisRowTop)}>
               <span className={styles.meanLabel} style={{ left: `${pct(mean, max)}%` }}>
                 {meanLabel} <b>{Number(mean.toFixed(1))}</b>
               </span>
-            ) : null}
-          </div>
+            </div>
+            <div
+              aria-hidden="true"
+              className={styles.overlay}
+              style={{ gridRow: `${firstRow} / ${firstRow + rows.length}` }}
+            >
+              <span className={styles.meanLine} style={{ left: `${pct(mean, max)}%` }} />
+            </div>
+          </>
         ) : null}
-        <div
-          aria-hidden="true"
-          className={styles.overlay}
-          style={{ gridRow: `${firstRow} / ${firstRow + rows.length}` }}
-        >
-          {/* Zero is the bars' own baseline, so at most four faint gridlines are drawn. */}
-          {ticks
-            .filter((t) => t > 0)
-            .map((t) => (
-              <span key={t} className={styles.grid} style={{ left: `${pct(t, max)}%` }} />
-            ))}
-          {mean != null ? <span className={styles.meanLine} style={{ left: `${pct(mean, max)}%` }} /> : null}
-        </div>
         {rows.map((row, index) => {
           const gridRow = firstRow + index;
           // A pick highlights one row and dims the rest by colour (v10 dim rule); nothing is hidden.
@@ -195,7 +174,7 @@ export function BarList({
                 data-dim={dim}
                 aria-hidden={onPick ? true : undefined}
               >
-                {track ? <span className={styles.barTrack} /> : null}
+                <span className={styles.barTrack} />
                 {row.value > 0 ? (
                   <span
                     className={styles.bar}

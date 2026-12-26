@@ -20,7 +20,12 @@ import {
 } from "@/components/ward-management/bed-meeting/tv-clinical-derivations";
 import { WardClinicalTvView } from "@/components/ward-management/bed-meeting/tv-clinical-views";
 import { WardTodayTvView } from "@/components/ward-management/bed-meeting/tv-function-views";
-import { DEFAULT_DUE_SOON_THRESHOLDS, splitDuration } from "@/components/ward-management/ward-clock";
+import {
+  DEFAULT_DUE_SOON_THRESHOLDS,
+  MINUTES_PER_DAY,
+  dayOf,
+  splitDuration,
+} from "@/components/ward-management/ward-clock";
 import { useWardFlow, WardFlowOverride, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
@@ -105,6 +110,28 @@ describe("ward clinical rows", () => {
     const onLeave = rows.filter((row) => row.where === "leave");
     expect(onLeave.length).toBeGreaterThan(0);
     for (const row of onLeave) expect(row.whereabouts?.text).toMatch(/due back \d{1,2}:\d{2} [ap]m$/u);
+  });
+
+  // N-19 (D-338 item 3): the wall turned over at midnight, in the middle of a night shift.
+  it("keeps the ward's day until 7:00 am", () => {
+    const { state, records } = seed();
+    const unit = wardWithLeave();
+    const stay = state.admissions.find((a) => a.unitId === unit.id && a.state === "occupied")!;
+    const midnight = (dayOf(NOW_ANCHOR) + 1) * MINUTES_PER_DAY;
+    const row = (expectedDischargeAt: number) =>
+      wardClinicalRows({
+        ...records,
+        unit,
+        admissions: [{ ...stay, expectedDischargeAt, blockReason: null, arrivedAt: midnight - 6 * 60 }],
+        leaveBeds: [],
+        bedReleases: [],
+        now: midnight + 2 * 60,
+        nameOf: (subject) => subject.id,
+      })[0]!;
+    expect(row(midnight + 6 * 60)).toMatchObject({ goingToday: true, arrivedToday: true });
+    const later = row(midnight + 10 * 60);
+    expect(later.goingToday).toBe(false);
+    expect(later.plan?.text).toBe("Expected at 10:00 am");
   });
 
   it("puts a person absent without leave first in the handover and never calls it leave", () => {

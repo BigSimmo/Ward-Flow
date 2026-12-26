@@ -32,7 +32,7 @@ describe("Escalate holds its place", () => {
     renderEscalate(true);
     const button = screen.getByTestId(`ward-offer-escalate-later-${movement.id}`);
     expect(button).toHaveAttribute("aria-disabled", "true");
-    expect(button).toHaveAccessibleDescription(/Opens once a ward's answer for Test, Person is late/u);
+    expect(button).toHaveAccessibleDescription("Escalate opens when late");
     fireEvent.click(button);
     expect(screen.queryByTestId(`ward-offer-escalated-${movement.id}`)).toBeNull();
   });

@@ -63,7 +63,7 @@ const RAIL_HELP = id("ward-bar-help-trigger");
 const RAIL_MORE = id("ward-rail-more");
 // DK1 (3 Nov 2026): Settings is in the account menu, which the person at the foot of the menu opens.
 const RAIL_SETTINGS = id("ward-rail-persona-trigger");
-const PHONE_MENU = id("ward-bar-phone-menu");
+const PHONE_MENU = { sel: '[data-testid="ward-bar-phone-menu"], [data-testid="ward-phone-dock-menu"]' };
 
 function more(
   chapter: Chapter,

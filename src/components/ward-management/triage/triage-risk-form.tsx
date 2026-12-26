@@ -669,6 +669,7 @@ function TriageForm({ initial, onStartNew }: { initial: TriageState; onStartNew:
       key={s.id}
       href={`#triage-${s.id}`}
       className={styles.indexLink}
+      data-done={status[s.id].done ? "" : undefined}
       aria-current={active === s.id ? "location" : undefined}
       onClick={(event) => {
         event.preventDefault();
@@ -680,6 +681,9 @@ function TriageForm({ initial, onStartNew }: { initial: TriageState; onStartNew:
       <span className={styles.indexNum}>{s.n}</span>
       <span className={styles.grow}>{s.label}</span>
       <StatusMark status={status[s.id]} withText={false} />
+      <span className={styles.indexNeed} aria-hidden="true">
+        {status[s.id].text}
+      </span>
     </a>
   ));
 

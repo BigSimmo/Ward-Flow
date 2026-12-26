@@ -35,7 +35,6 @@ import { formTitleForCode } from "@/lib/form-register";
 import { SupportNotificationChecklist } from "@/components/ward-management/movements/support-notification-checklist";
 import {
   SUPPORT_NOTIFICATION_OCCASION_LABELS,
-  SUPPORT_NOTIFICATION_PARTY_SHORT,
   type SupportNotificationParty,
 } from "@/components/ward-management/ward-support-notifications";
 
@@ -527,7 +526,7 @@ export function RecordFormSheet({
           <Field label="Time on form" hint="HH:MM or am/pm" id={timeId} error={problemFor(timeId)}>
             {/* The HH:MM placeholder says it is a typed time (24-hour or am/pm, D-254), so no clock icon. */}
             <TextInput
-              placeholder="HH:MM"
+              placeholder="HH:MM or am/pm"
               inputMode="text"
               autoComplete="off"
               aria-required="true"
@@ -759,7 +758,7 @@ function ExtendSheetContent({
               <TextInput
                 data-testid="ward-legal-forms-renew-expiry"
                 icon={Clock}
-                placeholder="HH:MM"
+                placeholder="HH:MM or am/pm"
                 inputMode="text"
                 autoComplete="off"
                 aria-required="true"
@@ -787,6 +786,14 @@ function ExtendSheetContent({
   );
 }
 
+/** Who to tell, spelt out (REG-212): the sheet's title is where a reader meets the short forms. */
+const tellName = (party: SupportNotificationParty) =>
+  party === "carer"
+    ? "the carer"
+    : party === "mhas"
+      ? "the Mental Health Advocacy Service"
+      : "the personal support person";
+
 /**
  * TELL PEOPLE. Either the queue for one party (the header's Tell PSP), or one move's carer, PSP
  * and MHAS checklist from PR #159. The checklist is the existing component; this sheet only
@@ -812,7 +819,7 @@ export function TellSheet({
 }) {
   const subject = subjects.find((entry) => entry.key === subjectKey) ?? null;
   const queue = party ? subjects.filter((entry) => entry.missing.includes(party)) : [];
-  const title = party && !subject ? `Tell ${SUPPORT_NOTIFICATION_PARTY_SHORT[party]}` : "Tell people";
+  const title = party && !subject ? `Tell ${tellName(party)}` : "Tell people";
   return (
     <Sheet
       open={open}
@@ -868,7 +875,7 @@ export function TellSheet({
         </ul>
       ) : (
         <p className={styles.absent}>
-          {party ? `Every recent move has a ${SUPPORT_NOTIFICATION_PARTY_SHORT[party]} record.` : "Nothing to record."}
+          {party ? `Every recent move has a record for ${tellName(party)}.` : "Nothing to record."}
         </p>
       )}
     </Sheet>

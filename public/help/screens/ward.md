@@ -15,7 +15,7 @@ One ward's beds, who is coming and going, and the decisions due this shift.
 7. Tonight's intake. The hours this ward takes admissions tonight. Edit sets them. It is in Checks and ward details.
 8. Ward tabs. Ward home, Referrals for this ward to answer, and Decisions.
 9. Find on this ward. Find a bed or a person on this ward.
-10. More ward actions. More, on the ward's top card, holds Open on TV (a read only screen for the ward's TV), Staff needed and Switch ward.
+10. More ward actions. More, on the ward's top card, holds Open on TV (a read only screen for the ward's TV), Staff needed, Notices, Shift brief, Ward handover and, where you cover more than one, Switch ward.
 11. Place or move. Opens the bed board to place a patient in a bed or move one. The count says how many wait to be placed.
 12. Bed figures. Ready, pulled, closed and occupied beds, with when the ward last confirmed them.
 13. Coming and going. Arrivals today and the patients due to leave, past their date first.

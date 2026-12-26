@@ -114,6 +114,8 @@
     order: 1;
     flex: 0 0 auto;
     margin-left: auto;
+    /* Clear of the sheet's 20px corner, so a tool never hangs past it. */
+    margin-right: var(--wf-s-3);
   }
 
   .nav.nav > .filters.filters {
@@ -669,6 +671,23 @@
   .nav.nav [role="tablist"]:not(.switch) [role="tab"][aria-selected="true"]:focus-visible {
     outline: 2px solid var(--wf-focus-ring);
     outline-offset: 2px;
+  }
+}
+
+/* Tablet: filters that lead the row (no switch before them, as on EDs) sit on the slate, so they take
+   its light ink; the chosen one keeps its light pill. */
+@media (min-width: 46.5rem) and (max-width: 63.99rem) {
+  .nav.nav:not(:has(> .switch)) > .filters [role="tablist"]:not(.switch) [role="tab"][aria-selected="false"],
+  .nav.nav:not(:has(> .switch))
+    > .filters
+    [role="tablist"]:not(.switch)
+    [role="tab"][aria-selected="false"]
+    > :last-child {
+    color: var(--wf-hero-ink);
+  }
+
+  .nav.nav:not(:has(> .switch)) > .filters [role="tablist"]:not(.switch) [role="tab"][aria-selected="false"]:hover {
+    background: var(--wf-on-hero-fill);
   }
 }
 
