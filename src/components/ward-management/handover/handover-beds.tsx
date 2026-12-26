@@ -10,7 +10,7 @@ import { useId, useMemo } from "react";
 import { ChevronRight } from "lucide-react";
 import { Card, CardBody, CardHead, CheckingFoot, Icon, buttonClass, cx } from "@/components/wf";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import { lastCountedLabel } from "@/components/ward-management/capacity/bed-count-words";
+import { lastCountedLabel } from "@/components/ward-management/ward-bed-count-words";
 import {
   isWaitingForBed,
   wardIsStale,

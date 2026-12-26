@@ -3,7 +3,7 @@ import type { Instant } from "@/components/ward-management/ward-clock";
 import { WAIT_BANDS, waitBand } from "@/components/ward-management/delays/delays-board-model";
 import { minutesInEd } from "@/components/ward-management/ward-shared-figures";
 import { stageGroupLabel } from "@/components/ward-management/ward-stage-copy";
-import { cx } from "@/components/wf/cx";
+import { cx } from "@/components/wf";
 import type { MovementPeopleList } from "./movement-people-sheet";
 import styles from "./stage-wait-counts.module.css";
 

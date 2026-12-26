@@ -41,7 +41,7 @@ import { requestToolsTool } from "@/components/ward-management/shell/ward-tools-
 
 import type { BedKindGap } from "./capacity-derivations";
 import { lastConfirmedText } from "./shift-confirmations";
-import { bedCountWindowWords, freshBedCounts } from "./bed-count-words";
+import { bedCountWindowWords, freshBedCounts } from "@/components/ward-management/ward-bed-count-words";
 import { bedsFitWords } from "./capacity-gap-words";
 import { shortNeed } from "./capacity-mismatch-band";
 import { shortagePreset } from "./capacity-gap-words";

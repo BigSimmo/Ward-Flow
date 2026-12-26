@@ -218,11 +218,14 @@ const nextConfig: NextConfig = {
         // stylesheet moves and the cascade is unchanged.
         // Phone size trim 5 (18 Dec 2026): the staff refusal words, the undo toasts and the downtime
         // pack's print list load on every desk page and had a second copy in one page chunk each.
-        // Phone size trim 6 (19 Dec 2026): the clipboard helpers, the settings rule catalogue and
-        // model, the local settings note and the Back rules also had a second copy in the Bed meeting
-        // page chunk (about 4 KB). The bell icon rode in two Ward chunks. One copy each. Scripts only.
+        // Phone size trim 6 (19 Dec 2026): the clipboard helpers and the Back rules also had a second
+        // copy in the Bed meeting page chunk. The bell icon rode in two Ward chunks. One copy each.
+        // Phone size trim 7 (26 Dec 2026): the settings catalogue, its model and the local settings
+        // note left this chunk, because the shell now loads them only once a rule is changed. The
+        // patient name, desk list, saved-state context and Hero foot slot had two copies on most
+        // pages, and join it. Scripts only.
         wfDeskShared: {
-          test: /[\\/]src[\\/]components[\\/](ward-management[\\/](ward-refusal-words|ward-undo-journey-toasts|ward-downtime-pack-prints|ward-clipboard|settings[\\/](settings-rule-catalogue|settings-screen-model)|shell[\\/](local-settings-note|ward-back)|use-dirty-state-guard|ward-role-gate|ward-role-permissions|shell[\\/](ward-bar-page-tools|ward-service-store|ward-prototype-footer))|contextual-back-link)\.tsx?$/,
+          test: /[\\/]src[\\/]components[\\/](ward-management[\\/](ward-refusal-words|ward-undo-journey-toasts|ward-downtime-pack-prints|ward-clipboard|ward-patient-name|settings[\\/]workstation-desks|shell[\\/](page-settings-configuration|ward-back|ward-character-shortcuts|ward-shared-save-context|ward-skip-to-act-now)|use-dirty-state-guard|ward-role-gate|ward-role-permissions|shell[\\/](ward-bar-page-tools|ward-service-store|ward-prototype-footer))|contextual-back-link|wf[\\/]hero-foot-slot)\.tsx?$/,
           name: "wf-desk-shared",
           chunks: "all",
           enforce: true,

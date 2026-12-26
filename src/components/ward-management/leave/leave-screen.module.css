@@ -305,6 +305,11 @@
   }
 }
 
+/* "1:42 pm" stays on one line. */
+.clock {
+  white-space: nowrap;
+}
+
 .day {
   /* V2-40: one face for a time, so "10:17 am" is not half mono and half sans. */
   font-family: inherit;

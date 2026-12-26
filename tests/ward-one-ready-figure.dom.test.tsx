@@ -178,7 +178,9 @@ describe.each<[string, (world: World) => World]>([
     const id = screen.getByTestId(/^ward-incoming-/).dataset.testid!.replace("ward-incoming-", "");
     fireEvent.click(screen.getByTestId(`ward-accept-${id}`));
     const sheet = screen.getByTestId(`ward-accept-sheet-${id}`);
-    expect(within(sheet).getByText("Bed").nextElementSibling).toHaveTextContent("Not ready yet");
+    expect(within(sheet).getByText("Bed").nextElementSibling).toHaveTextContent(
+      what === "being made ready" ? "Being made ready" : "Not ready yet",
+    );
   });
 
   it("in the step-down list's figure, without changing which wards it lists", () => {

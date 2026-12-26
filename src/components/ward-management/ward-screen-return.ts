@@ -1,8 +1,7 @@
+import { heldScreenReturn, SCREEN_RETURN_KEY as KEY } from "./ward-screen-return-pending";
 import { homeHrefFor, screenDecision, screenForPath, type PlaceLookup, type WardAccess } from "./ward-role-access";
 
-const KEY = "ward-flow:return-screen-v1";
 const HOME = "/bedchart";
-let memory: string | undefined;
 
 /** A known screen pathname only: no origin, encoded record, query, fragment or patient address. */
 export function safeScreenReturn(raw: string): string | undefined {
@@ -25,34 +24,25 @@ export function authorisedScreenReturn(raw: string, access: WardAccess, places: 
  * account alone (REG-298); it must still pass its own access check.
  */
 export function rememberScreenReturn(raw: string, accountId?: string | null): void {
-  memory = undefined;
+  heldScreenReturn.path = undefined;
   const path = `${safeScreenReturn(raw) ?? HOME}|${accountId ?? ""}`;
   try {
     sessionStorage.setItem(KEY, path);
   } catch {
-    memory = path; // A memory-only screen is safe too, used only when storage could not hold it.
-  }
-}
-
-/** Whether a sign-out left a page to come back to, not yet taken: this sign-in opened no link of its own. */
-export function screenReturnPending(): boolean {
-  try {
-    return (sessionStorage.getItem(KEY) ?? memory) !== undefined;
-  } catch {
-    return memory !== undefined;
+    heldScreenReturn.path = path; // A memory-only screen is safe too, used only when storage could not hold it.
   }
 }
 
 /** The remembered page for the same account, or the home address for anyone else. */
 export function takeScreenReturn(accountId?: string | null): string | undefined {
-  let path = memory;
+  let path = heldScreenReturn.path;
   try {
-    path = sessionStorage.getItem(KEY) ?? memory;
+    path = sessionStorage.getItem(KEY) ?? heldScreenReturn.path;
     sessionStorage.removeItem(KEY);
   } catch {
     /* Memory fallback. */
   }
-  memory = undefined;
+  heldScreenReturn.path = undefined;
   if (!path) return undefined;
   const [screen, owner = ""] = path.split("|");
   return owner === (accountId ?? "") ? safeScreenReturn(screen) : HOME;

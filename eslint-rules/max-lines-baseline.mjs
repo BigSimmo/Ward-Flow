@@ -50,5 +50,4 @@ export const MAX_LINES_BASELINE = {
   "src/components/ward-management/coordinator/shortlist-panel.tsx": 2256,
   "src/components/ward-management/movements/movement-workspace-cockpit.tsx": 2059,
   "src/components/ward-management/ward/ward-home-tab.tsx": 1720,
-  "src/components/ward-management/ward/ward-answer-view.tsx": 1630,
 };

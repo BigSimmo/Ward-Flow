@@ -35,6 +35,8 @@ describe("Alerts redesign safety rules", () => {
       openChecks()
         .getAllByRole("button")
         .find((button) => button.textContent === name)!;
+    // A chosen check lists each alert of its kind (DA-023), so every group is opened before counting.
+    openAlertKindGroups();
     const actCount = document.querySelectorAll('[data-alert-id][data-act="true"]').length;
     expect(actCount).toBeGreaterThan(0);
     expect(names.length).toBeGreaterThan(1);
@@ -42,6 +44,8 @@ describe("Alerts redesign safety rules", () => {
     for (const name of names) {
       fireEvent.click(check(name));
       expect(screen.queryByRole("list", { name: "Conditions checked" })).not.toBeInTheDocument();
+      // Letting go of a check folds its group again, so every group is opened before counting.
+      openAlertKindGroups();
       expect(document.querySelectorAll('[data-alert-id][data-act="true"]')).toHaveLength(actCount);
       expect(document.querySelectorAll('[data-alert-id][data-act="true"][data-dim="true"]')).toHaveLength(0);
       dimmedRowsObserved += document.querySelectorAll('[data-alert-id][data-dim="true"]').length;

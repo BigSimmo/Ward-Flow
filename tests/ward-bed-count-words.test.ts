@@ -6,7 +6,7 @@ import {
   dueOutWords,
   freshBedCounts,
   lastCountedWords,
-} from "@/components/ward-management/capacity/bed-count-words";
+} from "@/components/ward-management/ward-bed-count-words";
 import { bedCountText } from "@/components/ward-management/bed-meeting/tv-bed-count-text";
 import { BED_COUNT_FRESH_MINUTES } from "@/components/ward-management/ward-clinical-values";
 import { MINUTES_PER_DAY, formatInstantWithDay } from "@/components/ward-management/ward-clock";

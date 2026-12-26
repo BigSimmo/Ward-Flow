@@ -10,7 +10,7 @@ import {
   readStoredGlarePreference,
   readStoredThemePreference,
 } from "@/lib/theme-client";
-import { useAppearanceStore, useGlareStore } from "./ward-bar";
+import { useAppearanceStore, useGlareStore } from "./ward-appearance-store";
 import { openWardDrawer } from "./ward-drawer-bus";
 import { RAIL_OPEN_STORAGE_KEY } from "./ward-rail-early";
 

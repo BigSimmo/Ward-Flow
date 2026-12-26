@@ -56,10 +56,10 @@ function LeaveTime({ instant, now }: { instant: Instant; now: Instant }) {
   const space = text.indexOf(" ");
   if (space < 0) return <>{text}</>;
   return (
-    <>
+    <span className={styles.clock}>
       {text.slice(0, space)}
       <span className={styles.day}>{text.slice(space)}</span>
-    </>
+    </span>
   );
 }
 

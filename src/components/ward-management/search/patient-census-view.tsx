@@ -15,7 +15,7 @@ import {
   type Ref,
 } from "react";
 import {
-  BedDouble,
+  BedSingle,
   ChevronDown,
   ChevronLeft,
   Copy,
@@ -1381,7 +1381,7 @@ export function PhoneCensus(props: PhoneCensusProps) {
                             {row.tier !== null ? (
                               <TierPill tier={row.tier} />
                             ) : row.group === "ward" ? (
-                              <BedDouble size={18} strokeWidth={1.75} aria-hidden="true" />
+                              <BedSingle size={18} strokeWidth={1.75} aria-hidden="true" />
                             ) : row.group === "off" && row.communityTeam !== null ? (
                               <Users size={18} strokeWidth={1.75} aria-hidden="true" />
                             ) : null}

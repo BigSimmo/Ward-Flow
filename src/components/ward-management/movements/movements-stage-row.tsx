@@ -22,7 +22,6 @@ import {
   LegalStatusChangedBadge,
   StatusesDifferBadge,
 } from "@/components/ward-management/legal-mismatch-badge";
-import { useIsPhone } from "@/components/wf/use-is-phone";
 import { useDueSoonThresholds, useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { WardChipLevel } from "@/components/ward-management/ward-chip";
 import { useEffect, useId, useRef } from "react";
@@ -48,6 +47,7 @@ import {
   cx,
   durMinutes,
   type WfTone,
+  useIsPhone,
 } from "@/components/wf";
 import { expectReviewDue, expectReviewTag } from "@/components/ward-management/ward-expect-review";
 import { movementNextStep, nextStepAction, nextStepTarget, type MovementNextStep } from "./movement-next-step";

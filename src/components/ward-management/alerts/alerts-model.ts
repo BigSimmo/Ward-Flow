@@ -56,6 +56,7 @@ export type AlertKind =
 export type { AlertGroup };
 // Q260: the Alerts screen reads its Act now and Now figures from the shared module, as the bell does.
 export { alertsNowFigures };
+export { admissionIdOfInboxId } from "./inbox-row-admission";
 
 const KIND_PREFIXES: [AlertKind, string][] = [
   // Audit A3-1 (13 Oct 2026): a person on an order absent without leave. Its remainder is a stay.
@@ -180,17 +181,6 @@ export function alertGroupOf(item: InboxItem): AlertGroup {
 }
 
 /** The movement an inbox id names, for the categories whose remainder is a movement id. */
-/** The stay a discharge notification or absence row names, read from its id. */
-export function admissionIdOfInboxId(id: string): string | undefined {
-  for (const prefix of [
-    INBOX_CATEGORIES.support_notification_discharge.idPrefix,
-    INBOX_CATEGORIES.absent_without_leave.idPrefix,
-    INBOX_CATEGORIES.leave_return_passed.idPrefix,
-  ])
-    if (id.startsWith(prefix)) return id.slice(prefix.length) || undefined;
-  return undefined;
-}
-
 /** The person a duplicate bed request row names, read from its id (audit F-19). */
 export function personIdOfInboxId(id: string): string | undefined {
   const prefix = INBOX_CATEGORIES.duplicate_bed_request.idPrefix;
@@ -473,11 +463,15 @@ export function deskActionFor(
   return { kind: "link", label: "Patient page", href: subject.patientHref ?? "/bedchart/movements" };
 }
 
-/** F46: one line for a notice sent to several desks: the same words about the same move at the same minute. */
+/**
+ * F46: one line for a notice sent to several desks: the same words about the same move or referral
+ * at the same minute.
+ */
 export function groupNotices(notices: readonly Notice[]): Notice[][] {
   const groups = new Map<string, Notice[]>();
   for (const notice of notices) {
-    const key = JSON.stringify([notice.raisedAt, notice.about.movementId, notice.sentence]);
+    const { movementId, referralId } = notice.about;
+    const key = JSON.stringify([notice.raisedAt, movementId, referralId, notice.sentence]);
     groups.set(key, [...(groups.get(key) ?? []), notice]);
   }
   return [...groups.values()];

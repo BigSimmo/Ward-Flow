@@ -45,7 +45,7 @@
   flex-wrap: nowrap;
   justify-content: space-between;
   padding-block: var(--wf-s-1);
-  border-radius: var(--wf-r-card);
+  border-radius: var(--wf-r-lg);
 }
 
 .phoneRow .tagAction {

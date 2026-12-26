@@ -16,7 +16,12 @@ import { currentShiftStartInstant } from "@/components/ward-management/ward-boar
 import { SinceYouLooked, StatusGlyph, type WfTone } from "@/components/wf";
 import { ratifiedSameServiceNames } from "@/components/ward-management/community/community-ratified-aliases";
 import { referralWaitLine } from "@/components/ward-management/referrals/referral-wait";
-import { daysBetween, formatInstant, formatInstantWithDay } from "@/components/ward-management/ward-clock";
+import {
+  daysBetween,
+  formatInstant,
+  formatInstantWithDay,
+  perthDayLabel,
+} from "@/components/ward-management/ward-clock";
 import { withoutRecordNumbers, withUmrnInPlaceOfMovementIds } from "@/components/ward-management/ward-patient-resolver";
 import { WARD_REFERRAL_INTAKE_HREF } from "@/components/ward-management/ward-nav";
 import {
@@ -192,13 +197,27 @@ export function communityPhoneAttentionItems(view: CommunityScreenView) {
 
 /** This team's notices, newest first, or null when there are none. */
 export function communityNoticesSection(view: CommunityScreenView) {
-  const { now, umrnLookup, teamNotices, unreadTeamNoticeCount, markTeamNoticeRead, sentReferrals, identityOf } = view;
+  const {
+    now,
+    dayZero,
+    umrnLookup,
+    teamNotices,
+    unreadTeamNoticeCount,
+    markTeamNoticeRead,
+    sentReferrals,
+    identityOf,
+  } = view;
   // An answer to a referral this team sent names the person, never the referral's number (D-39).
   const sentence = (notice: (typeof teamNotices)[number]) => {
     const said = withoutRecordNumbers(withUmrnInPlaceOfMovementIds(notice.sentence, umrnLookup));
     const patientId = sentReferrals.sent.find((referral) => referral.id === notice.about.referralId)?.patientId;
     return patientId ? `${identityOf({ patientId })}: ${said}` : said;
   };
+  // Question 26 (Josh, 26 Dec 2026): an answer to a referral this team sent carries its date only.
+  const when = (notice: (typeof teamNotices)[number]) =>
+    dayZero && sentReferrals.sent.some((referral) => referral.id === notice.about.referralId)
+      ? perthDayLabel(notice.raisedAt, dayZero)
+      : formatInstantWithDay(notice.raisedAt, now);
   const noticesSection =
     teamNotices.length > 0 ? (
       <section aria-label="Notices for this team" data-testid="ward-community-notices">
@@ -210,7 +229,7 @@ export function communityNoticesSection(view: CommunityScreenView) {
             const isRead = notice.readAt !== undefined;
             return (
               <li key={notice.id} data-notice-read={isRead}>
-                <time>{formatInstantWithDay(notice.raisedAt, now)}</time>
+                <time>{when(notice)}</time>
                 <div className={styles.teamNoticeContent}>
                   <span>{sentence(notice)}</span>
                   {isRead ? (

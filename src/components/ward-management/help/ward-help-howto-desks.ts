@@ -91,7 +91,7 @@ export const DESK_JOBS: readonly HowTo[] = [
         body: "BedChart names the patient and asks you to confirm. Not yet goes back without recording.",
       },
       {
-        target: { sel: '[data-testid="ward-officer-toast-undo"]' },
+        target: { sel: '[data-testid="toast"]' },
         title: "Undo",
         body: "In the message at the foot, until the time shown, if you pressed it by mistake.",
       },
@@ -114,7 +114,7 @@ export const DESK_JOBS: readonly HowTo[] = [
     go: "home",
     showMe: [
       {
-        target: { sel: '[data-testid="ward-officer-toast-undo"]' },
+        target: { sel: '[data-testid="toast"]' },
         title: "Undo",
         body: "Shows in the message just after you record a step, until the time shown.",
       },

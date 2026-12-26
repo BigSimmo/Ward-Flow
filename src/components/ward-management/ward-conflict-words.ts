@@ -10,7 +10,10 @@ import type { WardFlowEvent } from "./ward-flow-events";
 import type { WardFlowState } from "./ward-flow-reducer";
 import { historyActorLabel, historyLineWording, type HistoryLineDetails } from "./ward-history-lines";
 
-type ClashBoard = Pick<WardFlowState, "auditEvents" | "units" | "worldGeneration">;
+type ClashBoard = Pick<
+  WardFlowState,
+  "auditEvents" | "units" | "worldGeneration" | "leaveBeds" | "bedReleases" | "admissions"
+>;
 
 const SUBJECT_FIELD = {
   admission: "admissionId",
@@ -53,7 +56,7 @@ function changeSince(
 
 /** The action that was not saved, in History's words. */
 export const notSavedText = (event: WardFlowEvent): string =>
-  `Your action was not saved: ${historyLineWording(event.type)}.`;
+  `Your action was not saved: ${historyLineWording(event.type)}. Check the latest details, then try again.`;
 
 /** "Moodjar nurse in charge changed this bed at 10:41 am: Bed numbers updated.", or null when the board does not say. */
 export function whoChangedText(
@@ -74,4 +77,39 @@ export function whoChangedText(
     places,
   );
   return `${historyActorLabel(line.actor, places)} changed this ${recordType} at ${formatInstantWithDay(line.at!, now)}: ${what}.`;
+}
+
+/** What an action's own record holds that a person can act on: its words, and the value to compare. */
+function valuesOf(board: ClashBoard, event: WardFlowEvent, now: Instant): Map<string, string> {
+  const ids = event as unknown as Record<string, unknown>;
+  const at = (instant: Instant | null | undefined) =>
+    instant === null || instant === undefined ? "not recorded" : formatInstantWithDay(instant, now);
+  const found = new Map<string, string>();
+  const leave = board.leaveBeds.find((bed) => bed.id === ids.leaveBedId || bed.admissionId === ids.admissionId);
+  if (leave) found.set("return time", at(leave.expectedReturn));
+  const release = board.bedReleases.find((item) => item.id === ids.releaseId);
+  if (release) found.set("leaving time", at(release.expectedAt));
+  const stay = board.admissions.find((item) => item.id === ids.admissionId);
+  if (stay) found.set("expected discharge", at(stay.expectedDischargeAt));
+  const unit = board.units.find((item) => item.id === ids.unitId);
+  if (unit) found.set("bed count", `${unit.allocatable.value} ready`);
+  return found;
+}
+
+/**
+ * "The return time was 1:42 pm and is now 2:30 pm.", from the board this desk was already looking at
+ * and the refreshed one, so it shows nothing the desk could not see. Null when no such value moved.
+ */
+export function movedValuesText(
+  seen: ClashBoard | undefined,
+  board: ClashBoard | undefined,
+  event: WardFlowEvent,
+  now: Instant | undefined,
+): string | null {
+  if (!seen || !board || now === undefined || seen.worldGeneration !== board.worldGeneration) return null;
+  const before = valuesOf(seen, event, now);
+  const lines = [...valuesOf(board, event, now)]
+    .filter(([label, value]) => before.has(label) && before.get(label) !== value)
+    .map(([label, value]) => `The ${label} was ${before.get(label)} and is now ${value}.`);
+  return lines.length > 0 ? lines.join(" ") : null;
 }

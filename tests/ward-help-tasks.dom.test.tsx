@@ -350,7 +350,7 @@ describe("How do I… in the Help sheet", () => {
     expect(sheetEl.textContent).toContain("Bed coordinator");
     expect(sheetEl.textContent).toMatch(/Helpon Handover/);
     expect(screen.getByTestId("ward-help-jump-checklists").textContent).toMatch(/Checklists.*5$/);
-    expect(screen.getByTestId("ward-help-jump-jobs").textContent).toMatch(/Your jobs.*\d+$/);
+    expect(screen.getByTestId("ward-help-jump-jobs").textContent).toMatch(/^Your jobs\D*$/);
   });
 
   it("puts the jumps, Show me around and the tabs aside while searching", () => {

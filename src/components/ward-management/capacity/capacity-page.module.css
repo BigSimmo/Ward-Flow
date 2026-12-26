@@ -3171,7 +3171,8 @@ button.helpLink {
   row-gap: var(--wf-s-1);
   border-radius: var(--wf-r-md);
 }
-.pillWrap [data-testid="capacity-hero-confirmed"] > span:not([aria-hidden]) {
+.pillWrap [data-testid="capacity-hero-confirmed"] > span:not([aria-hidden]),
+.pillWrap .pillOpen > span {
   display: block;
   flex: 1 1 12rem;
   overflow: visible;
@@ -3179,6 +3180,14 @@ button.helpLink {
   white-space: normal;
   -webkit-line-clamp: unset;
   line-clamp: none;
+}
+.pillWrap .pillOpen {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.pillWrap .pillOpen > span {
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 /* The counts label opens the list of wards with their confirm times. */

@@ -296,6 +296,7 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
       href={entry.href}
       className={inMenu ? phone.row : rail.railLink}
       aria-current={isActiveRailEntry(pathname, entry) ? "page" : undefined}
+      data-active={isActiveRailEntry(pathname, entry) ? "true" : undefined}
       onClick={close}
     >
       <entry.icon aria-hidden="true" className={inMenu ? phone.rowIcon : rail.railGlyph} strokeWidth={1.75} />

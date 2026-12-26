@@ -770,6 +770,8 @@ describe("Important 4 — the ed_medical-only referrer scope is visible to a tes
       kind: "referral_declined",
       to: { role: "community", placeId: "mead-centre-armadale" },
       about: { referralId: referral.id },
+      // Question 26 (Josh, 26 Dec 2026): the answer alone, no decline reason and no ward name.
+      sentence: "This referral was declined.",
     });
   });
 

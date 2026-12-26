@@ -81,12 +81,12 @@ describe("the app bar's New menu", () => {
     await user.keyboard("{ArrowUp}");
     await user.keyboard("{ArrowUp}");
     expect(lastRow).toHaveFocus();
-    expect(lastRow).toHaveTextContent("Go to Wards");
+    expect(lastRow).toHaveTextContent("Update a bed");
     await user.keyboard("{ArrowDown}");
     expect(triage).toHaveFocus();
     await user.keyboard("{End}");
     expect(lastRow).toHaveFocus();
-    expect(lastRow).toHaveTextContent("Go to Wards");
+    expect(lastRow).toHaveTextContent("Update a bed");
     await user.keyboard("{Home}");
     expect(triage).toHaveFocus();
     await user.keyboard("r");
