@@ -848,6 +848,8 @@ function ToolsSheetView({
   // Phone and tablet show every row (Josh, 6 Nov 2026): tools open as pages, so the list stays calm.
   const groupShowsAll = (group: (typeof groups)[number]) =>
     !twoPane ||
+    // REG-244: "Show all" means all of them.
+    showAllTools ||
     Boolean(words) ||
     expanded.has(group.id) ||
     group.entries.length <= GROUP_SHOWN + 1 ||

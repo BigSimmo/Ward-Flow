@@ -279,19 +279,17 @@ describe("Tools sheet mockup (Tools review, 15 Oct 2026)", () => {
     expect(screen.getByRole("link", { name: /Downtime pack/u })).toBeTruthy();
   });
 
-  it("shows five rows of a long group in two panes, then Show more", async () => {
+  it("shows every row of a long group in two panes once Show all is pressed (REG-244)", async () => {
     renderSheet(false, true);
     const doNow = screen.getByRole("region", { name: "Do now" });
-    const more = within(doNow).getByRole("button", { name: /^Show \d+ more$/u });
-    expect(within(doNow).queryByTestId("ward-tools-toggle-feed")).toBeNull();
-    fireEvent.click(more);
+    // This read "five rows, then Show more", so "Show all 16 tools" still hid some.
+    expect(within(doNow).queryByRole("button", { name: /^Show \d+ more$/u })).toBeNull();
+    expect(within(doNow).getByTestId("ward-tools-toggle-feed")).toBeTruthy();
     await act(async () => {
       await new Promise((resolve) => window.requestAnimationFrame(() => resolve(null)));
     });
-    // Focus moves to the first revealed row, not lost with the button.
+    // Focus moves to the first tool, not lost with the button.
     expect(doNow.contains(document.activeElement)).toBe(true);
-    expect(within(doNow).getByTestId("ward-tools-toggle-feed")).toBeTruthy();
-    expect(within(doNow).queryByRole("button", { name: /^Show \d+ more$/u })).toBeNull();
   });
 
   it("opens a Recent tool even when its row sits under Show more", () => {

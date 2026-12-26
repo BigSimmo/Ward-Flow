@@ -7,7 +7,7 @@ import { usePatientNameDisplay } from "@/components/ward-management/settings/dis
 import { areCharacterShortcutsEnabled } from "@/components/ward-management/shell/ward-character-shortcuts";
 import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
-import { useOfficerAwaitingBooking } from "@/components/ward-management/shell/ward-access";
+import { useLogJourneyOpening, useOfficerAwaitingBooking } from "@/components/ward-management/shell/ward-access";
 import { isOfficerJob, officerCancellationNotices } from "./officer-jobs";
 import { useOfficerDiversionSave } from "./use-officer-diversion-save";
 import { ReturnEarlyAlerts } from "@/components/ward-management/out-of-area/return-early-alerts";
@@ -353,6 +353,7 @@ export function OfficerScreen() {
     setPickedId(next);
   };
   const selectedJob = selectedId === undefined ? undefined : jobs.find((job) => job.id === selectedId);
+  useLogJourneyOpening(selectedJob?.id, jobs);
   // ROLE BRANCH (officer): the officer's own desk (as-officer-home, Josh 31 Oct 2026). A long list opens on
   // its first rows, then "Show all"; a highlight, search or chosen job past the cut shows every row.
   const access = useEffectiveWardAccess();

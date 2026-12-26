@@ -16,7 +16,7 @@ import { History } from "lucide-react";
 
 import { Card, CardBody, CardHead, Field, FilterChip, TextInput } from "@/components/wf";
 import { ACCESS_ROLE_LABELS, BREAK_GLASS_REASONS } from "@/components/ward-management/ward-role-access";
-import { type Instant } from "@/components/ward-management/ward-clock";
+import { formatDatedMoment, type Instant } from "@/components/ward-management/ward-clock";
 import { agoText } from "@/components/ward-management/ward-ago-text";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { useUnscopedWardFlow } from "@/components/ward-management/shell/ward-access";
@@ -62,9 +62,10 @@ function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
 
-/** "3 h 05 min ago" on the demo clock: the one shared ago helper (audit two #23). */
-function openedAgo(at: Instant | null, now: Instant): string {
-  return at === null ? "time not sent" : agoText(Math.max(0, now - at));
+/** The exact day and time (REG-303), then how long ago: the one shared ago helper (audit two #23). */
+function openedWhen(at: Instant | null, now: Instant, dayZero: Date): string {
+  if (at === null) return "Time not sent";
+  return `${formatDatedMoment(at, dayZero)}, ${agoText(Math.max(0, now - at))}`;
 }
 
 /** Made-up openings for the local demo, placed around `now`, by the demo staff in the roles list. */
@@ -101,7 +102,7 @@ function demoOpenings(now: Instant): RecordOpening[] {
 
 /** The Access log card. */
 export function AccessLog() {
-  const { units, now } = useUnscopedWardFlow();
+  const { units, now, dayZero } = useUnscopedWardFlow();
   const shared = useSharedRecordViews(useContext(SharedAccessContext), now, true);
   const demo = useMemo(() => (shared ? [] : demoOpenings(now)), [shared, now]);
   const openings = shared ? shared.openings : demo;
@@ -166,7 +167,8 @@ export function AccessLog() {
                   </span>
                   <span className={styles.meta}>
                     {label(opening.actorId)}
-                    {opening.access ? `, ${deskText(opening.access, units)}` : ""}. {openedAgo(opening.at, now)}.
+                    {opening.access ? `, ${deskText(opening.access, units)}` : ""}.{" "}
+                    {openedWhen(opening.at, now, dayZero)}.
                   </span>
                   <span className={styles.meta} data-testid="ward-access-log-reason">
                     Reason: {openingReason(opening)}

@@ -517,7 +517,7 @@ export function buildOnCallDirectory(sites: readonly Site[] = wardSites): Direct
           sendWith: SEND_WITH.placement,
           note: coordinatorWindow
             ? NOTE.bedFlow
-            : "No after-hours coordinator is recorded. Use the State bed desk after 17:00.",
+            : "No after-hours coordinator is recorded. Use the State bed desk after 5:00 pm.",
           rostered: coordinatorWindow !== null,
         },
       );

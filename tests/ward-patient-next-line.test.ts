@@ -40,7 +40,7 @@ describe("item 51 and REG-60: the person's one next-step line", () => {
     expect(nextStepLine([agreed], "m1", PULL, undefined)).toBe("Next step: Pull the bed · Waiting on: Receiving ward");
   });
   it("falls back to the journey's step and names no one when there is no shared step", () => {
-    expect(nextStepLine([], "m1", null, "Collection")).toBe("Next step: Collection · Waiting on: no one named");
+    expect(nextStepLine([], "m1", null, "Collection")).toBe("Next step: Collection · Waiting on: not recorded");
     expect(nextStepLine([], "m1", null, undefined)).toBeNull();
   });
 });

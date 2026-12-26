@@ -22,6 +22,7 @@ import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { accessIsWholeNetwork, unitInScope } from "@/components/ward-management/ward-role-access";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
+import { plural } from "@/components/ward-management/ward-plural";
 import styles from "./handover-beds.module.css";
 
 export type HandoverBedsProps = {
@@ -115,7 +116,7 @@ export function HandoverBeds({ rows, wards: allWards, now, waitingForBed }: Hand
         <CardHead
           id={`${baseId}-handover-beds-now`}
           title="Beds now"
-          meta={<span className={styles.sub}>{wards.length} wards</span>}
+          meta={<span className={styles.sub}>{plural(wards.length, "ward", "wards")}</span>}
           aside={
             canOpen(CAPACITY_HREF) ? (
               <Link

@@ -151,7 +151,7 @@ export function PatientTransitOperations({
   // Audit 1 (CS-09, Josh 20 Oct): the gap dialogs name the person and UMRN, never "this patient".
   const subjectPatient = resolveSubjectPatient(movement, { patients, referrals, movements });
   const identity = patientIdentityLine(subjectPatient);
-  const patientName = subjectPatient.displayName;
+  const patientName = subjectPatient.formalName;
   const now = useWardFlowClock();
   const legalPosition = currentLegalPosition(movement);
   const baseId = useId();

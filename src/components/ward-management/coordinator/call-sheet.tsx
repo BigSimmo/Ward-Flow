@@ -16,7 +16,8 @@ import {
   referralContactOutcomeLabel,
   type ReferralContactOutcome,
 } from "../ward-referral-contact";
-import { formatInstantWithDay, type Instant } from "../ward-clock";
+import type { Instant } from "../ward-clock";
+import { usePrintClock } from "../use-print-clock";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
 import { useWardRaise } from "../ward-flow-raise";
 import type { Unit } from "../ward-model";
@@ -74,6 +75,7 @@ export function callOrder(groups: readonly CallSheetGroup[], now: Instant): Call
  */
 export function CallSheet() {
   const { referrals, units } = useWardFlowSelect("referrals", "units");
+  const { clockWithDay } = usePrintClock();
   const now = useWardFlowClock();
   const groups = callOrder(callSheetGroups(referrals, units), now);
   const waiting = new Set(groups.flatMap((group) => group.items.map(referralKey))).size;
@@ -102,7 +104,7 @@ export function CallSheet() {
           ) : null}
           <p className={styles.note}>
             In call order: late callbacks, then the next callback, then the longest wait. Prepared{" "}
-            {formatInstantWithDay(now, now)}. Synthetic data.
+            {clockWithDay(now, now)}. Synthetic data.
           </p>
         </div>
         <Button size="sm" variant="sec" icon={Printer} onClick={() => window.print()} data-print-hide>
@@ -145,6 +147,7 @@ function WardGroup({
   firstAt: ReadonlyMap<string, number>;
 }) {
   const baseId = useId();
+  const { clockWithDay } = usePrintClock();
   const patientOf = usePatientOf();
   const raise = useWardRaise("coordinator");
   const gate = useRoleGate();
@@ -303,7 +306,7 @@ function WardGroup({
           {sheetPatientLabel(who)}
         </Link>{" "}
         <span className={styles.note}>
-          Tier {item.referral.urgency}, raised {formatInstantWithDay(item.referral.raisedAt, now)}
+          Tier {item.referral.urgency}, raised {clockWithDay(item.referral.raisedAt, now)}
         </span>
         <CommitmentStatusLine
           status={item.status}
@@ -331,7 +334,7 @@ function WardGroup({
           <dt>Last contact</dt>
           <dd>
             {group.lastCall
-              ? `${formatInstantWithDay(group.lastCall.at, now)}, ${referralContactOutcomeLabel(group.lastCall.outcome)} (${minutesAgoLabel(group.lastCall.at, now)})`
+              ? `${clockWithDay(group.lastCall.at, now)}, ${referralContactOutcomeLabel(group.lastCall.outcome)} (${minutesAgoLabel(group.lastCall.at, now)})`
               : "No call logged"}
           </dd>
         </div>
@@ -348,7 +351,7 @@ function WardGroup({
           <dt>Next callback</dt>
           <dd>
             {group.nextCallbackAt !== undefined ? (
-              formatInstantWithDay(group.nextCallbackAt, now)
+              clockWithDay(group.nextCallbackAt, now)
             ) : (
               <MissingValue reason="not_recorded" />
             )}
@@ -389,7 +392,7 @@ function WardGroup({
         <details className={styles.times} open={promise !== "" || callback !== "" ? true : undefined}>
           <summary>
             {promise !== "" || callback !== ""
-              ? `Promised time or callback set${promise !== "" ? `: answer by ${formatInstantWithDay(now + Number(promise), now)}` : ""}${callback !== "" ? `${promise !== "" ? "," : ":"} callback ${formatInstantWithDay(now + Number(callback), now)}` : ""}`
+              ? `Promised time or callback set${promise !== "" ? `: answer by ${clockWithDay(now + Number(promise), now)}` : ""}${callback !== "" ? `${promise !== "" ? "," : ":"} callback ${clockWithDay(now + Number(callback), now)}` : ""}`
               : "Add a promised time or callback"}
           </summary>
           <div className={styles.row}>
@@ -458,12 +461,13 @@ function WardGroup({
 
 /** Why this ward sits where it does in the call order, as one small tag. */
 function WardState({ group, now }: { group: CallSheetGroup; now: Instant }) {
+  const { clockWithDay } = usePrintClock();
   const callback = group.nextCallbackAt;
   const [tone, text] =
     callback !== undefined && callback <= now
-      ? (["warning", `Callback late, due ${formatInstantWithDay(callback, now)}`] as const)
+      ? (["warning", `Callback late, due ${clockWithDay(callback, now)}`] as const)
       : callback !== undefined
-        ? (["info", `Callback ${formatInstantWithDay(callback, now)}`] as const)
+        ? (["info", `Callback ${clockWithDay(callback, now)}`] as const)
         : group.lastCall
           ? (["neutral", "No callback set"] as const)
           : (["neutral", "Not called yet"] as const);

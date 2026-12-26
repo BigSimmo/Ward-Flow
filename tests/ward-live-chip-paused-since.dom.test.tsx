@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { LiveChip } from "@/components/wf";
+import { LiveChip, publishLiveClock } from "@/components/wf";
 
 /** R24 (1 Dec audit): a paused Live chip says when it was paused. */
 beforeEach(() => {
@@ -20,5 +20,15 @@ describe("Live chip paused since", () => {
     expect(screen.getByRole("button").getAttribute("aria-label")).toMatch(/^Paused since 10:26 am/);
     rerender(<LiveChip state="live" onTogglePause={() => {}} />);
     expect(screen.queryByText(/since/)).toBeNull();
+  });
+
+  it("uses the board's own clock when it has one, held at the pause (REG-127)", () => {
+    act(() => publishLiveClock("4:12 pm"));
+    const { rerender } = render(<LiveChip state="live" onTogglePause={() => {}} />);
+    rerender(<LiveChip state="paused" onTogglePause={() => {}} />);
+    expect(screen.getByText(/since 4:12 pm/)).toBeTruthy();
+    act(() => publishLiveClock("4:13 pm"));
+    expect(screen.getByText(/since 4:12 pm/)).toBeTruthy();
+    act(() => publishLiveClock(undefined));
   });
 });

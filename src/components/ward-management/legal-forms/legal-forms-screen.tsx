@@ -81,6 +81,7 @@ import {
   type SupportNotificationParty,
 } from "@/components/ward-management/ward-support-notifications";
 import { usePrintableDisclosures } from "@/components/ward-management/use-printable-disclosures";
+import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { useWardBarPageTitle } from "@/components/ward-management/shell/ward-bar-page-tools";
@@ -919,7 +920,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
                 <li key={party} className={styles.taskRow}>
                   <span className={styles.taskLabel}>
                     <StatusGlyph tone={count > 0 ? "neutral" : "success"} size={9} />
-                    {SUPPORT_NOTIFICATION_PARTY_SHORT[party]}
+                    <SpelledCodes text={SUPPORT_NOTIFICATION_PARTY_SHORT[party]} />
                   </span>
                   <span className={styles.taskCount}>
                     <strong>{count}</strong> to do

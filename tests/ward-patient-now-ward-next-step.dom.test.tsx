@@ -68,7 +68,9 @@ describe("next step, stay progress and readiness from the recorded stay", () => 
       voluntary: false,
       confirmHref: "/bedchart/ward/U-1?tab=out",
     });
-    expect(unconfirmed?.title).toBe("Confirm discharge date");
+    // REG-119: it opens a list, so it is named for that.
+    expect(unconfirmed?.title).toBe("Open discharges to confirm");
+    expect(unconfirmed?.action?.label).toBe("Open discharges to confirm");
     expect(unconfirmed?.action?.href).toBe("/bedchart/ward/U-1?tab=out");
 
     const confirmed = patientNextStep(

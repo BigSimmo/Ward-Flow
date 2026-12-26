@@ -74,6 +74,7 @@ import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-
 import { shiftConfirmations } from "@/components/ward-management/capacity/shift-confirmations";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 
+import { plural } from "@/components/ward-management/ward-plural";
 import styles from "./ward-index.module.css";
 import { CapacityWardPanel } from "@/components/ward-management/capacity/capacity-ward-drawer";
 import { useCapacityModel } from "@/components/ward-management/capacity/capacity-model";
@@ -902,7 +903,7 @@ export function WardIndex({
             </Card>
           ) : isPhone && deskSite ? (
             <>
-              <SiteHead title={deskSite.name} meta={`${ownOrdered.length} wards`} />
+              <SiteHead title={deskSite.name} meta={plural(ownOrdered.length, "ward", "wards")} />
               <WardPhoneList
                 rows={ownOrdered}
                 now={now}

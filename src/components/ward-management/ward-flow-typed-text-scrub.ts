@@ -2,6 +2,7 @@ import { referralIntakeError, type ReferralIntakeDetails } from "./referrals/ref
 import { LEGAL_STATUS_NOT_YET_RECORDED } from "./referrals/referral-send-warnings";
 import { isDischargeCriterion } from "./ward-discharge-criteria";
 import { SELECTABLE_LEGAL_FORMS } from "./ward-legal-forms";
+import { isOwnCode, isOwnFieldName } from "./ward-flow-own-words";
 import { isSyntheticReferralTimelineBase } from "./ward-referral-seed-time";
 import type { WardFlowEvent } from "./ward-flow-events";
 import type { WardFlowState } from "./ward-flow-reducer";
@@ -531,15 +532,18 @@ function redactWithMatcher(
   // failed the restore fence and every later save on the device stopped. Likewise a key the seeded
   // worlds use is code ("syntheticTimelineBase" holds a typed "Synthetic"), not a typed key.
   const { strings: fixture, keys: fixtureKeys } = fixtureEntries(worlds);
-  const replaceValues = (value: unknown): unknown => {
+  // REG-37: nor are the field names and codes a record gains only once somebody acts (`isOwnCode`).
+  const replaceValues = (value: unknown, field?: string): unknown => {
     if (typeof value === "string")
-      return matchesLedger(value) && !fixture.has(normaliseTypedText(value)) ? TYPED_TEXT_NOT_KEPT : value;
-    if (Array.isArray(value)) return value.map(replaceValues);
+      return matchesLedger(value) && !fixture.has(normaliseTypedText(value)) && !isOwnCode(field, value)
+        ? TYPED_TEXT_NOT_KEPT
+        : value;
+    if (Array.isArray(value)) return value.map((entry) => replaceValues(entry, field));
     if (value && typeof value === "object")
       return Object.fromEntries(
         Object.entries(value).map(([key, entry]) => {
-          if (matchesLedger(key) && !fixtureKeys.has(key)) keyLeak = true;
-          return [key, replaceValues(entry)];
+          if (matchesLedger(key) && !fixtureKeys.has(key) && !isOwnFieldName(key)) keyLeak = true;
+          return [key, replaceValues(entry, key)];
         }),
       );
     return value;

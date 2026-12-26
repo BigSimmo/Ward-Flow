@@ -411,7 +411,7 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
         now: at,
         referralId,
       }),
-      undone: "Undone: Decision · The referral is back in the queue",
+      undone: "Decision undone · The referral is back in the queue",
     }),
     [umrnLookup],
   );

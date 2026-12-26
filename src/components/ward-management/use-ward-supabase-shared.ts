@@ -411,7 +411,7 @@ export function useWardSupabaseShared(
                 if (!access || !next.snapshot) return;
                 // Only a remembered sign-out return moves the page. The page the person actually loaded,
                 // including a record address, query or fragment, is never rewritten here.
-                const wanted = screen.takeScreenReturn();
+                const wanted = screen.takeScreenReturn(actorId);
                 if (!wanted) return;
                 const target = screen.authorisedScreenReturn(
                   wanted,
@@ -629,6 +629,7 @@ export function useWardSupabaseShared(
               disconnect(false);
               // Another tab is in use: only this tab signs out, and the shared session stays.
               if (await otherTabInUse()) {
+                const lockedOwner = auth!.userId;
                 let failure: string | null = null;
                 try {
                   await auth!.signOut(true);
@@ -640,6 +641,11 @@ export function useWardSupabaseShared(
                 }
                 // This tab's saved data goes too, so a reload here reopens nothing (audit 24-3 SM-1).
                 endWardFlowTabSession();
+                // REG-298: as below, so a different account signing in here starts at its own home.
+                void import("./ward-screen-return").then(
+                  ({ rememberScreenReturn }) => rememberScreenReturn(returnPath, lockedOwner),
+                  () => {},
+                );
                 if (!closed) {
                   setView({ ...emptyView, status: "ready", error: reason ?? null });
                   if (failure)
@@ -687,7 +693,7 @@ export function useWardSupabaseShared(
             });
             // TE-05: offline this code may not load; the sign-out itself is already done.
             await import("./ward-screen-return").then(
-              ({ rememberScreenReturn }) => rememberScreenReturn(returnPath),
+              ({ rememberScreenReturn }) => rememberScreenReturn(returnPath, ownerId),
               () => {},
             );
           },

@@ -396,7 +396,7 @@ export function useEdRaiseAnnouncement({
         : [];
     const raised = candidates.length === 1 ? candidates[0] : undefined;
     if (raised && movements && registryPatients && referrals && setSelectedPatientId) {
-      const name = resolveSubjectPatient(raised, { patients: registryPatients, referrals, movements }).displayName;
+      const name = resolveSubjectPatient(raised, { patients: registryPatients, referrals, movements }).formalName;
       toast?.push({
         tone: "success",
         title: "Referral raised",

@@ -39,7 +39,7 @@ import { currentLegalDueAt } from "@/components/ward-management/legal-forms/lega
 import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { standingSuffix, typedTimeStanding } from "@/components/ward-management/legal-forms/legal-forms-view";
 import { useDueSoonThresholds, useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
-import { patientDisplayName, type Patient } from "@/components/ward-management/ward-patients";
+import { patientListName, type Patient } from "@/components/ward-management/ward-patients";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { edById, siteByCode } from "@/components/ward-management/ward-sites";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
@@ -175,7 +175,7 @@ export function personLine(movement: Movement, referrals: Referral[], patients: 
   if (patient === undefined) {
     return "Person not held in this system.";
   }
-  return patient.umrn ? `${patientDisplayName(patient)} · UMRN: ${patient.umrn}` : patientDisplayName(patient);
+  return patient.umrn ? `${patientListName(patient)} · UMRN: ${patient.umrn}` : patientListName(patient);
 }
 
 /** The six steps a coordinator reads, in order. Arrival is the end of the track, not a step. */

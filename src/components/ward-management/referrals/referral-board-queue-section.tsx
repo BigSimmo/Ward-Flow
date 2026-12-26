@@ -358,6 +358,9 @@ export function QueuedSection({
                             : referralAllWardsDeclined(referral)
                               ? NEEDS_ANOTHER_WARD
                               : "No bed needed"}
+                          {summary !== undefined ? (
+                            <span className={a.sub}> · destination details not shown</span>
+                          ) : null}
                         </span>
                       ) : (
                         <span className={a.fit} data-zero={ready === 0 ? "true" : undefined}>

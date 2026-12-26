@@ -1,10 +1,14 @@
+import { useContext } from "react";
+
 import { SEED_UNITS, accessPlaceLabel } from "@/components/ward-management/shell/ward-access-labels";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import {
   ACCESS_ADMIN_PERSONA,
   DEMO_DESK_ROLE,
   DESK_PERSONAS,
+  deskPersonaFor,
 } from "@/components/ward-management/shell/ward-desk-personas";
+import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
 import { ACCESS_ROLE_LABELS, accessIsWholeNetwork } from "@/components/ward-management/ward-role-access";
 import { useWardShellPublic } from "@/components/ward-management/shell/ward-shell-public-context";
 
@@ -20,8 +24,15 @@ export type DeskProfile = Pick<WorkspaceProfile, "name" | "initials" | "role" | 
 export function useSettingsDeskProfile(): DeskProfile {
   const access = useEffectiveWardAccess();
   const publicModel = useWardShellPublic();
-  if (accessIsWholeNetwork(access)) return SETTINGS_DEMO_PROFILE;
+  const session = useContext(SharedSessionContext);
   const persona = access.role === "admin" ? ACCESS_ADMIN_PERSONA : DESK_PERSONAS[access.role];
+  if (session) {
+    // REG-208: a signed-in desk is its account and role, never a demo person or the demo's desk name.
+    const { name, initials, role } = deskPersonaFor(persona, true, session.accountEmail);
+    const location = publicModel?.placeLabel ?? accessPlaceLabel(access, SEED_UNITS);
+    return { name, initials, role, location: accessIsWholeNetwork(access) ? "Whole network" : location };
+  }
+  if (accessIsWholeNetwork(access)) return SETTINGS_DEMO_PROFILE;
   const role = ACCESS_ROLE_LABELS[access.role];
   const named = persona.name !== role && persona.role !== DEMO_DESK_ROLE;
   return {

@@ -26,6 +26,7 @@ import { allEmergencyDepartments } from "../src/components/ward-management/ward-
 import { breakGlassRefusal, scopeWorld, seedWorld } from "../backend/ward-flow/engine";
 import { DowntimePackScreen } from "../src/components/ward-management/reports/downtime-pack-screen";
 import { forgetDowntimePack, lastDowntimePack } from "../src/components/ward-management/reports/downtime-pack";
+import { useDirtyStateGuard } from "@/components/ward-management/use-dirty-state-guard";
 import { ToastProvider } from "../src/components/wf";
 import {
   DocumentationPanel,
@@ -454,6 +455,19 @@ describe("shared provider boundary", () => {
     rerender(tree());
     fireEvent.click(screen.getByRole("button", { name: "Switch role" }));
     expect(switchRole).toHaveBeenCalledOnce();
+    // R2-24-6: with a form half typed, it asks first and keeps the desk until the person says leave.
+    const Draft = () => {
+      useDirtyStateGuard({ isDirty: true });
+      return null;
+    };
+    render(<Draft />);
+    const ask = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    fireEvent.click(screen.getByRole("button", { name: "Switch role" }));
+    expect(ask).toHaveBeenCalledOnce();
+    expect(switchRole).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "Switch role" }));
+    expect(switchRole).toHaveBeenCalledTimes(2);
+    ask.mockRestore();
     resetWardAccessStoreForTests();
   });
   it("drops the local demo's covers once the server's role is taken, so they never widen it", () => {

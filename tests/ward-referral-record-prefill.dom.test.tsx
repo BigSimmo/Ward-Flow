@@ -29,9 +29,10 @@ import {
   recordedHomeRegion,
 } from "@/components/ward-management/referrals/referral-record-prefill";
 import { WardReferralDrawer } from "@/components/ward-management/referrals/ward-referral-drawer";
-import { profileForChromeRole } from "@/components/ward-management/settings/settings-profile";
+import { profileForChromeRole, signedInProfile } from "@/components/ward-management/settings/settings-profile";
 import { useWardFlow, WardFlowOverride, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
+import { CHROME_ROLE_LABELS } from "@/components/ward-management/ward-chrome-role";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { allEmergencyDepartments, edById, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -99,6 +100,14 @@ describe("the record's facts, read without guessing", () => {
     expect(initialReferrerContact(undefined, sent, ed).name).toBe("Sent");
     expect(initialReferrerContact(undefined, null, ed).name).toBe(ed.status === "available" ? ed.profile.name : "");
     expect(initialReferrerContact(undefined, null, profileForChromeRole("officer")).name).toBe("");
+  });
+
+  // REG-208: a live letter read "Referred by" an invented person with an invented phone number.
+  it("gives a signed-in desk its role only, never a demo person's name or phone", () => {
+    for (const role of ["coordinator", "ed", "ward", "community"] as const) {
+      const contact = initialReferrerContact(undefined, null, signedInProfile(role));
+      expect(contact).toEqual({ name: "", email: "", phone: "", location: "", role: CHROME_ROLE_LABELS[role] });
+    }
   });
 
   it("finds the person's open ED movement and their recorded home region (H-0973, H-0976)", () => {

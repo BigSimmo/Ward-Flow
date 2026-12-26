@@ -427,7 +427,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
   const setOpen = useCallback((next: boolean) => {
     setRailOpenPreference(next);
     document.documentElement.setAttribute("data-rail", next ? "open" : "closed");
-    announceToWardShell(next ? "The rail, open." : "The rail, closed.");
+    announceToWardShell(next ? "Menu open." : "Menu closed.");
     // Standard §7.7: "moves focus to the new control". The toggle stays the same element in both
     // shapes, so this keeps it focused rather than handing off to a different node.
     toggleRef.current?.focus();

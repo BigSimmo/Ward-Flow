@@ -39,7 +39,7 @@ export function nextStepLine(
     )
     // The one that has waited longest, as Open next takes them.
     .sort((a, b) => (a.since ?? Number.POSITIVE_INFINITY) - (b.since ?? Number.POSITIVE_INFINITY))[0];
-  return [`Next step: ${label}`, `Waiting on: ${step?.owner ?? "no one named"}`, urgent?.title]
+  return [`Next step: ${label}`, `Waiting on: ${step?.owner ?? "not recorded"}`, urgent?.title]
     .filter(Boolean)
     .join(" · ");
 }

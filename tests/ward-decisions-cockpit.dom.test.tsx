@@ -118,12 +118,12 @@ describe("ward decisions cockpit", () => {
   it("puts the morning rollup confirm on the staffing row", () => {
     const onConfirmRollup = vi.fn();
     render(
-      <WardDecisionsCockpit unit={mockUnit} rollupOverdue rollupTimeLabel="09:30" onConfirmRollup={onConfirmRollup}>
+      <WardDecisionsCockpit unit={mockUnit} rollupOverdue rollupTimeLabel="9:30 am" onConfirmRollup={onConfirmRollup}>
         <span>Counts</span>
       </WardDecisionsCockpit>,
     );
     const banner = screen.getByTestId("ward-morning-rollup-overdue-banner");
-    expect(banner).toHaveTextContent("Morning bed numbers not confirmed, due 09:30");
+    expect(banner).toHaveTextContent("Morning bed numbers not confirmed, due 9:30 am");
     fireEvent.click(screen.getByTestId("ward-confirm-morning-rollup-btn"));
     expect(onConfirmRollup).toHaveBeenCalledOnce();
   });
