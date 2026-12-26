@@ -221,7 +221,7 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
               aria-current={stateAttr === "now" ? "step" : undefined}
               className={styles.v6StepBtn}
               aria-expanded={isExpanded}
-              aria-controls={`stage-panel-${s.id}`}
+              aria-controls={isExpanded ? `stage-panel-${s.id}` : undefined}
               data-testid={`ward-patient-stage-btn-${s.id}`}
               onClick={() => {
                 setFocusedStageIndex(i);

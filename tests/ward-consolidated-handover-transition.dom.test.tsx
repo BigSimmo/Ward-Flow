@@ -60,7 +60,9 @@ it.each(["desktop", "phone", "portrait"])(
     );
     if (layout === "phone")
       document
-        .querySelectorAll<HTMLButtonElement>('[aria-controls^="ward-handover-phone-group-"][aria-expanded="false"]')
+        .querySelectorAll<HTMLButtonElement>(
+          '[data-testid="ward-handover-phone"] section > button[aria-expanded="false"]',
+        )
         .forEach((button) => fireEvent.click(button));
     const row =
       layout === "portrait"

@@ -127,7 +127,7 @@ export function BedsGapCard({ now }: { now: Instant; bedsReady?: number; condens
               type="button"
               className={styles.foldToggle}
               aria-expanded={!folded}
-              aria-controls="home-beds-fit-table"
+              aria-controls={folded ? undefined : "home-beds-fit-table"}
               aria-label={folded ? "Show the beds that fit table" : "Fold the beds that fit table"}
               onClick={() => setOpen((value) => !value)}
             >
@@ -162,7 +162,7 @@ export function BedsGapCard({ now }: { now: Instant; bedsReady?: number; condens
                             type="button"
                             className={styles.leverToggle}
                             aria-expanded={expanded}
-                            aria-controls={`home-beds-ways-${row.id}`}
+                            aria-controls={expanded ? `home-beds-ways-${row.id}` : undefined}
                             onClick={() => setLever(expanded ? undefined : row.id)}
                           >
                             {shortNeed(row.need)}

@@ -38,6 +38,8 @@ describe("Shape of the day tabs", () => {
       const panel = within(region).getByRole("tabpanel", { name: panelName });
       expect(tabs[index].getAttribute("aria-controls")).toBe(panel.id);
       expect(document.getElementById(tabs[index].getAttribute("aria-controls")!)).toBe(panel);
+      // F24: the other tab's panel is not on the page, so it names none.
+      expect(tabs[1 - index]).not.toHaveAttribute("aria-controls");
     };
 
     expect(selected()).toEqual([tabs[0]]);

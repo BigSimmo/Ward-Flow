@@ -1505,7 +1505,7 @@ export function PatientNowScreen({
               className={styles.v6TabPane}
               role="tabpanel"
               id="pnpane-community"
-              aria-labelledby="pntab-community"
+              aria-labelledby={showCommunity ? "pntab-community" : undefined}
               hidden={activeTab !== "community"}
             >
               {openedTabs.has("community") ? (
