@@ -518,6 +518,8 @@ input.planInput {
   align-items: center;
   justify-content: space-between;
   gap: var(--wf-s-2);
+  /* Room for "Choose an outcome first", so choosing one does not move the buttons (REG-231). */
+  min-height: 56px;
   margin-top: var(--wf-s-4);
 }
 .examActions > :last-child {
