@@ -156,8 +156,8 @@ test("a TV role while TVs are switched off reads nothing and cannot ask for a ro
     (await call("/v1/workspace/access/request", { method: "POST", body: { role: "ward", scope: WARD.scope } })).status,
     403,
   );
-  // D-688: the one question asked is whether an account with no role once held one. No board is read.
-  assert.deepEqual([...new Set(reached)], ["roleEnded"]);
+  // D-772: a TV's role has not ended while TVs are switched off, so not even that is looked up.
+  assert.deepEqual([...new Set(reached)], []);
 });
 
 test("a TV stays on past 12 hours; a person does not, switched on or off", async () => {
