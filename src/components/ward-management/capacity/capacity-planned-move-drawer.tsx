@@ -251,7 +251,7 @@ export function PlannedMoveDrawer({
                 </span>
               </span>
               {ready !== undefined ? (
-                <span className={styles.pmPill} data-tone={ready > 0 ? "success" : "neutral"}>
+                <span className={cx(styles.pmPill, styles.pmPillWrap)} data-tone={ready > 0 ? "success" : "neutral"}>
                   {ready} ready now
                   {unit?.allocatable
                     ? ` · ${bedCountMarker(unit.allocatable.confirmedAt, now).toLowerCase()}${confirmedByText(unit)}`
@@ -416,13 +416,12 @@ function Steps({ steps, current }: { steps: readonly string[]; current: number }
   );
 }
 
-/** "Today", "Tomorrow" or the clock's own day words, under the big expected time. */
+/** "Today", "Tomorrow" or "In 3 days", under the big expected time. */
 function dayLabel(at: Instant, now: Instant): string {
   const days = dayOf(at) - dayOf(now);
   if (days === 0) return "Today";
   if (days === 1) return "Tomorrow";
   if (days < 0) return "Overdue";
-  return formatInstantWithDay(at, now)
-    .replace(/^\d{1,2}:\d{2},?\s*/u, "")
-    .replace(/^in /u, "In ");
+  // The day alone: a booking may have a day and no time (D-701), so no part of a clock time shows here.
+  return `In ${days} days`;
 }

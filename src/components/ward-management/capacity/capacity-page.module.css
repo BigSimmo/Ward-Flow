@@ -2251,6 +2251,11 @@ button.helpLink {
   color: var(--wf-ink-2);
   white-space: nowrap;
 }
+/* FR-17: the count, its age and who confirmed it may take two lines on a phone. */
+.pmPillWrap {
+  border-radius: var(--wf-r-lg);
+  white-space: normal;
+}
 .pmPill::before {
   content: "";
   flex: none;
