@@ -24,7 +24,7 @@ import { useIsPhone } from "@/components/wf";
 import { useCallback, useState, type KeyboardEvent, type RefObject } from "react";
 
 import { ContextualBackLink, navigateContextuallyBack } from "@/components/contextual-back-link";
-import { waitingText, type waitingInEds } from "@/components/ward-management/ward-shared-figures";
+import { waitingText, type WaitingFigure } from "@/components/ward-management/ward-shared-figures";
 import { HEALTH_SERVICES, type HealthService } from "@/components/ward-management/ward-model";
 import { healthServiceAcronym } from "@/components/ward-management/ward-service-scope";
 import type {
@@ -243,7 +243,7 @@ export function WardBarServiceSelector({
   service: HealthService | null;
   selectService: (next: HealthService | null) => void;
   allWaitingCount: number;
-  waiting: ReturnType<typeof waitingInEds>;
+  waiting: WaitingFigure;
   /**
    * ROLE BRANCH (every desk but the coordinator): the desk's own place in words ("Dabakarn",
    * "Peel ED", "Midland team", "Royal Perth Hospital"). The chip then names the place, locked, and

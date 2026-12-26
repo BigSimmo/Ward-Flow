@@ -291,7 +291,7 @@ export function stayStatus(bedItem: BedItem | undefined): { tone: WfTone; word: 
           {
             tone: bedItem.leaveBack.onOrder ? "danger" : "warning",
             word: NOT_BACK_FROM_LEAVE,
-            text: `Return time has passed. Due back ${bedItem.leaveBack.dueBack}, as typed by the ward. No return recorded.`,
+            text: `Return time has passed. Due back ${bedItem.leaveBack.dueBack}. No return recorded.`,
           }
         : { tone: "neutral", word: "On leave", text: `On leave, due back ${bedItem.leaveBack.dueBack}.` };
   if (bedItem.blockReason)

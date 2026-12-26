@@ -111,10 +111,12 @@ export function DischargeWeekendReview({
     };
   };
   /* Audit three #72 (Josh, 28 Nov 2026: offer it for weekend discharges with nothing open only).
-     One tick for the rows with no open arrangement this desk can mark; any row with something open
-     keeps its own check. Item 93 (18 Dec 2026, the D-421 pattern): no question first; the toast
+     One tick for the rows with no open arrangement and no hold-up (N-32) this desk can mark; any row
+     with something open keeps its own check. Item 93 (18 Dec 2026, the D-421 pattern): no question first; the toast
      offers Undo for every tick it recorded. */
-  const clearRows = rows.filter((row) => row.reviewed === null && row.outstanding === 0 && canTickFor(row.stay.unitId));
+  const clearRows = rows.filter(
+    (row) => row.reviewed === null && row.outstanding === 0 && !row.heldUp && canTickFor(row.stay.unitId),
+  );
   const list = (
     <>
       {clearRows.length >= 2 ? (

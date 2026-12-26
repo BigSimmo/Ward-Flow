@@ -64,7 +64,7 @@ describe("W4: the daily check by reason", () => {
   it("says what the check is and heads each reason with what to do", () => {
     inProvider(<Laptop />);
     fireEvent.click(screen.getByRole("button", { name: "Show list" }));
-    const list = screen.getByRole("region", { name: /^(Missed requests|No ward asked yet)$/ });
+    const list = screen.getByRole("region", { name: /^(Missed requests|No ward asked, over 2 h)$/ });
     expect(list).toHaveTextContent("may have been missed or sent twice");
     const reasons = within(list).getAllByRole("heading", { level: 3 });
     expect(reasons.length).toBeGreaterThan(0);

@@ -42,6 +42,7 @@ import {
   type WeeklyReport,
   type ReportWeek,
 } from "./weekly-report";
+import { useStatisticsSamples } from "@/components/ward-management/statistics/statistics-samples";
 import { WeeklyOnePage, occupancyTrend, onePageFigures, type OnePageFact, type TrendWeek } from "./weekly-one-page";
 import { useOwnUnits } from "./use-own-units";
 import { WeeklyDelayHeatmap, preloadWeeklyDelayHeatmap } from "./weekly-delay-heatmap-lazy";
@@ -88,6 +89,16 @@ function withLast(sub: ReactNode, last: number | string | undefined, unit = ""):
 }
 function peopleSub(people: number | string): string | undefined {
   return typeof people === "number" ? `${people} ${people === 1 ? "person" : "people"}` : undefined;
+}
+/** R2-40-04: "3 people" with no travel time recorded; nothing when there are none or the count is held back. */
+function notRecordedPeople(outOfArea: WeeklyViewReport["outOfArea"]): string | undefined {
+  return outOfArea.notRecorded === 0 ? undefined : peopleSub(outOfArea.notRecorded);
+}
+/** The out of area figure's sub line: who it counts, and how many people it could not place. */
+function outOfAreaSub(outOfArea: WeeklyViewReport["outOfArea"]): string | undefined {
+  const missing = notRecordedPeople(outOfArea);
+  if (outOfArea.bedDays === null) return missing;
+  return [peopleSub(outOfArea.people), missing && `${missing} not recorded`].filter(Boolean).join(", ") || undefined;
 }
 const OCCUPIED_TIME_DEFINITION =
   "Recorded occupied stay time divided by the current total bed count and counted time. Closed beds stay in the denominator; time pulled for arrival is excluded. Historical bed capacity and pull times are not reconstructed.";
@@ -141,7 +152,10 @@ type WeeklyViewReport = {
     rows?: WeeklyReport["edWaits"]["rows"];
     longestMinutes: number | null;
   };
-  outOfArea: Omit<WeeklyReport["outOfArea"], "people"> & { people: number | string };
+  outOfArea: Omit<WeeklyReport["outOfArea"], "people" | "notRecorded"> & {
+    people: number | string;
+    notRecorded: number | string;
+  };
   delayedDischarge: Omit<WeeklyReport["delayedDischarge"], "people" | "unmeasuredStays"> & {
     people: number | string;
     unmeasuredStays: number | string;
@@ -171,7 +185,11 @@ function executiveReport(report: ExecutiveReportingWeek["report"]): WeeklyViewRe
   return {
     ...report,
     edWaits: { ...report.edWaits, count: reportCount(report.edWaits.count) },
-    outOfArea: { ...report.outOfArea, people: reportCount(report.outOfArea.people) },
+    outOfArea: {
+      ...report.outOfArea,
+      people: reportCount(report.outOfArea.people),
+      notRecorded: reportCount(report.outOfArea.notRecorded),
+    },
     delayedDischarge: {
       ...report.delayedDischarge,
       people: reportCount(report.delayedDischarge.people),
@@ -185,6 +203,7 @@ function executiveReport(report: ExecutiveReportingWeek["report"]): WeeklyViewRe
 function ExecutiveWeeklyReport({ offset, setOffset }: WeekPicker) {
   const data = useExecutiveStatistics();
   const controls = useExecutiveStatisticsControl();
+  const samples = useStatisticsSamples();
   const selected = data?.weeks.find((entry) => entry.week.offset === offset);
   // D-331: the week before, from the same foundation; the oldest offered week has none.
   const before = data?.weeks.find((entry) => entry.week.offset === offset + 1);
@@ -208,6 +227,7 @@ function ExecutiveWeeklyReport({ offset, setOffset }: WeekPicker) {
       togglePause={controls.togglePause}
       scopeLabel={data.network.scope.kind === "statewide" ? "Statewide" : data.network.scope.service}
       pilot={selected.pilot}
+      exampleJourneysLeftOut={samples}
       configuration={data.publicConfiguration ?? null}
       trend={TREND_STEPS.map((step) => {
         const entry = data.weeks.find((candidate) => candidate.week.offset === offset + step);
@@ -428,6 +448,7 @@ function WeeklyReportView({
   report,
   lastWeek,
   pilot,
+  exampleJourneysLeftOut = false,
   dayZero,
   now,
   paused,
@@ -449,6 +470,8 @@ function WeeklyReportView({
   /** D-331: the week before this one, same derivation; absent when none can be shown. */
   lastWeek?: LastWeek;
   pilot: WeeklyPilot;
+  /** R2-40-07: other desks' step times include the replayed example journeys; these do not. */
+  exampleJourneysLeftOut?: boolean;
   dayZero: Date;
   now: Instant;
   paused: boolean;
@@ -619,6 +642,7 @@ function WeeklyReportView({
             hoursText,
             edWaits: report.edWaits.count,
             outOfAreaDays: report.outOfArea.bedDays,
+            outOfAreaNotRecorded: notRecordedPeople(report.outOfArea),
             delayedDays: report.delayedDischarge.bedDays,
             delayedUnknown,
             occupancy: occupancyText,
@@ -705,9 +729,13 @@ function WeeklyReportView({
                     // Phone review F-26 and F-33: each figure names its unit and what it averages.
                     {
                       id: "out-of-area",
-                      value: report.outOfArea.bedDays,
+                      value: report.outOfArea.bedDays ?? "Not recorded",
                       label: <ShortLabel short="Out-of-area days" full="Out of area bed days" />,
-                      sub: withLast(undefined, lastWeek?.outOfAreaDays, daysUnit(lastWeek?.outOfAreaDays)),
+                      sub: withLast(
+                        report.outOfArea.notRecorded === 0 ? undefined : outOfAreaSub(report.outOfArea),
+                        lastWeek?.outOfAreaDays,
+                        daysUnit(lastWeek?.outOfAreaDays),
+                      ),
                     },
                     {
                       id: "occupancy",
@@ -734,11 +762,11 @@ function WeeklyReportView({
                   },
                   {
                     id: "out-of-area",
-                    value: <span data-testid="ward-weekly-ooa-days">{report.outOfArea.bedDays}</span>,
-                    unit: <>&thinsp;days</>,
+                    value: <span data-testid="ward-weekly-ooa-days">{report.outOfArea.bedDays ?? "Not recorded"}</span>,
+                    unit: report.outOfArea.bedDays === null ? undefined : <>&thinsp;days</>,
                     label: "out of area",
                     sub: withLast(
-                      peopleSub(report.outOfArea.people),
+                      outOfAreaSub(report.outOfArea),
                       lastWeek?.outOfAreaDays,
                       daysUnit(lastWeek?.outOfAreaDays),
                     ),
@@ -780,6 +808,7 @@ function WeeklyReportView({
           <WeeklyBody
             isPhone={isPhone}
             pilot={figures}
+            exampleJourneysLeftOut={exampleJourneysLeftOut}
             targetText={hoursText}
             edWaits={{
               count: report.edWaits.count,
@@ -798,7 +827,12 @@ function WeeklyReportView({
                 stillWaiting: row.stillWaiting,
               })),
             }}
-            outOfArea={{ bedDays: report.outOfArea.bedDays, people: report.outOfArea.people, meta: OUT_OF_AREA_META }}
+            outOfArea={{
+              bedDays: report.outOfArea.bedDays,
+              people: report.outOfArea.people,
+              notRecorded: notRecordedPeople(report.outOfArea),
+              meta: OUT_OF_AREA_META,
+            }}
             delayed={{
               bedDays: report.delayedDischarge.bedDays,
               people: report.delayedDischarge.people,

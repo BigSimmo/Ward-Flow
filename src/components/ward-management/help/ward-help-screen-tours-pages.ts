@@ -670,7 +670,7 @@ export const MORE_PAGES: readonly Around[] = [
         acts: ["RECORD_OUTAGE_WINDOW"],
         target: id("ward-downtime-record-outage-chip"),
         title: "Record an outage",
-        body: "Type when the system was down, from and to, then Save. Each ward then sees a catch-up card, marks each row Entered or None and confirms its beds. Other desks see the outage times for 24 hours. No bed figure changes.",
+        body: "Type when the system was down, from and to, then Save. Each ward then sees a catch-up card, marks each row Entered or None and confirms its beds. Other desks see the outage times for a day. No bed figure changes.",
       },
       {
         target: [id("ward-downtime-old-packs"), id("ward-downtime-frozen")],

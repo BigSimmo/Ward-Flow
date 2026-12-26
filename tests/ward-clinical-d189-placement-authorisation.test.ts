@@ -112,9 +112,9 @@ const REGISTER_ON = new Set([
 const REGISTER_OFF = new Set(["sjgs-adult-open", "sjgs-adult-secure"]);
 const expectedLabel = (id: string) =>
   REGISTER_ON.has(id)
-    ? "Involuntary admissions: authorised for the hospital (Chief Psychiatrist register, 7 Sep 2026), ward not checked"
+    ? "Involuntary admissions: authorised for the hospital (Chief Psychiatrist register, 7 Sept 2026), ward not checked"
     : REGISTER_OFF.has(id)
-      ? "Involuntary admissions: not on the authorised register (7 Sep 2026)"
+      ? "Involuntary admissions: not on the authorised register (7 Sept 2026)"
       : "Involuntary admissions: not stated";
 
 describe("D-189 item 8(a), D-209 item 9: every unit reads the register, and the switch never steers", () => {

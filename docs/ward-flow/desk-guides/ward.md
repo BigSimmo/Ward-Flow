@@ -11,7 +11,7 @@ manager** and are kept as they are.
 ## What you see first
 
 **My ward**: your bed board, what needs doing this shift, and **Awaiting your answer** for
-referrals. Your main menu: **My ward, Movements, Referrals to answer, Find, Handover**. On
+referrals. Your main menu: **My ward, Movements, Referrals, Find, Handover**. On
 **My ward**, the card for who is arriving and leaving is still called **Coming and going**.
 
 On a phone, the bar at the bottom has **My ward, Referrals, Create, Alerts, Movements**.
@@ -19,8 +19,8 @@ On a phone, the bar at the bottom has **My ward, Referrals, Create, Alerts, Move
 
 ## Jobs you do most
 
-1. **Confirm your beds.** Each morning, fill in **Confirm your beds** and press **Confirm** by the
-   roll-up time. The time is your service's default, not a legal limit.
+1. **Confirm numbers.** Each morning, press **Confirm numbers**, check the figures and press
+   **Confirm beds** by the roll-up time. The time is your service's default, not a legal limit.
 2. **Read the referral.** Tap the patient's name on the incoming card, or **Open referral**. You
    see the full referral, with name, UMRN and attached documents, before you answer.
 3. **Answer it.** Press **Accept**. The dialog shows the standard pull time limit already chosen;

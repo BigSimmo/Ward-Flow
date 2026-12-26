@@ -760,7 +760,7 @@ export const RULED_PATIENT_ORDERS: readonly { file: string; list: string; match:
   {
     file: "discharges/use-discharge-workspace-state.tsx",
     list: "Discharges start by date",
-    match: 'useState<DueSortMode>(returned?.sortMode ?? "due-first")',
+    match: 'useAddressFilter<DueSortMode>("order", ["default", "due-first"], "due-first")',
   },
   {
     file: "bed-meeting/bed-meeting-agenda.ts",

@@ -51,6 +51,7 @@ type WeeklyWaitRow = {
 export type WeeklyBodyProps = {
   isPhone: boolean;
   pilot: PilotFigures;
+  exampleJourneysLeftOut?: boolean;
   /** "24h": the ED access target in whole hours, from Settings. */
   targetText: string;
   edWaits: {
@@ -62,7 +63,8 @@ export type WeeklyBodyProps = {
     rows?: WeeklyWaitRow[];
     waitedTo: string;
   };
-  outOfArea: { bedDays: number; people: Count; meta: string };
+  /** `bedDays` null: nobody's travel time is recorded. `notRecorded`: "3 people", when some are not. */
+  outOfArea: { bedDays: number | null; people: Count; notRecorded?: string; meta: string };
   delayed: { bedDays: Count; people: Count; unknown: boolean; note?: string | null };
   occupancy: {
     percent: string;
@@ -394,9 +396,10 @@ export function WeeklyBody(props: WeeklyBodyProps) {
                 ) : null}
                 <span>
                   {longestStep ? "steps finished in the week" : "Steps finished in the week"}
-                  {pilot.replayedSampleJourneys ? " ·" : null}
+                  {pilot.replayedSampleJourneys || props.exampleJourneysLeftOut ? " ·" : null}
                 </span>
                 {pilot.replayedSampleJourneys ? <span>includes example journeys replayed through the app</span> : null}
+                {props.exampleJourneysLeftOut ? <span>example journeys not included</span> : null}
               </Foot>
             }
           >
@@ -490,10 +493,18 @@ export function WeeklyBody(props: WeeklyBodyProps) {
               />
               <Tile
                 title="Out of area"
-                now={<Now>{plural(outOfArea.people, "person", "people")}</Now>}
-                fig={<span data-testid="ward-weekly-ooa-days">{outOfArea.bedDays}</span>}
-                unit="bed days"
-                sub={outOfArea.meta}
+                now={
+                  <Now>
+                    {outOfArea.bedDays === null ? outOfArea.notRecorded : plural(outOfArea.people, "person", "people")}
+                  </Now>
+                }
+                fig={<span data-testid="ward-weekly-ooa-days">{outOfArea.bedDays ?? "Not recorded"}</span>}
+                unit={outOfArea.bedDays === null ? undefined : "bed days"}
+                sub={
+                  outOfArea.bedDays !== null && outOfArea.notRecorded
+                    ? `${outOfArea.meta}, ${outOfArea.notRecorded} not recorded`
+                    : outOfArea.meta
+                }
               />
               {delayed.unknown ? (
                 <Tile title="Delayed discharge">

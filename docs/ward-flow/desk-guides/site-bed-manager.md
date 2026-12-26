@@ -16,7 +16,7 @@ are under **Menu**.
 
 1. **Check counts.** Check each ward's bed figures. The page shows who confirmed each figure, and a ready-bed count
    says how old it is, for example "Confirmed 12 min ago". A total shows its oldest count. If
-   one looks out of date, ask the coordinator to use **Request ward update**; only the
+   one looks out of date, ask the coordinator to use **Ask the ward**; only the
    coordinator can send it.
 2. **Bed releases.** Open the ward from **Find**, then flag, confirm or block a bed that is due to
    come free.

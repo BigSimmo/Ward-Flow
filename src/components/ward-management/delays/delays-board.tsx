@@ -10,6 +10,7 @@ import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { CoordinatorFootMenu } from "./delays-board-foot";
 import { edById } from "@/components/ward-management/ward-sites";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
+import { askedByDeskWards } from "@/components/ward-management/referrals/home-ward-offers";
 import { holdInPlace, returnFocusInPlace, wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -434,8 +435,14 @@ export function DelaysBoard({
   // Referrals in the Referrals decision queue are not movements yet, so the list only counts them.
   // REG-77: a ward or site desk also counts the beds offered to its wards, by the menu's own rule.
   const ownPlace = wardDesk || effectiveAccess.role === "bed_manager";
+  // PJ-21: on a ward desk, a request the ward sent is not its own to decide, as Referrals counts it.
+  const deskScope = effectiveAccess.scope;
   const queuedReferrals = useMemo(() => {
-    const queued = queuedReferralCount(allReferrals, scope, units, ownPlace);
+    const toDecide =
+      deskScope.kind === "ward"
+        ? allReferrals.filter((referral) => !askedByDeskWards(referral, deskScope.unitIds))
+        : allReferrals;
+    const queued = queuedReferralCount(toDecide, scope, units, ownPlace);
     return ownPlace
       ? referralDeskCount(
           wardDesk
@@ -449,7 +456,7 @@ export function DelaysBoard({
           allReferrals,
         )
       : queued;
-  }, [allReferrals, allMovements, scope, units, wardDesk, ownPlace, effectiveAccess]);
+  }, [allReferrals, allMovements, scope, units, wardDesk, ownPlace, effectiveAccess, deskScope]);
   const answerWords =
     effectiveAccess.role === "bed_manager"
       ? "waiting for your wards to answer"
@@ -462,7 +469,7 @@ export function DelaysBoard({
         : `${queuedReferrals} ${queuedReferrals === 1 ? "referral" : "referrals"} ${answerWords}${wardDesk || effectiveAccess.role === "bed_manager" ? "" : ", not yet on this list"}.`}{" "}
       {acceptedWaiting > 0 ? `${acceptedNotPulledNote(acceptedWaiting)} ` : null}
       <Link href="/bedchart/referrals" className={styles.lnk}>
-        {wardDesk ? "Open Referrals to answer" : "Open Referrals"}
+        Open Referrals
       </Link>
     </p>
   );

@@ -28,14 +28,15 @@ it("describes held beds accurately while preserving the Move by instruction and 
     formDueAt: undefined,
     pullExpiresAt: NOW_ANCHOR + 180,
   };
-  const groups = groupRows([held], "meet", "wait", NOW_ANCHOR, NOW_ANCHOR + 30);
+  const groups = groupRows([held], "meet", "wait", { now: NOW_ANCHOR, cutoff: NOW_ANCHOR + 30 });
   const group = groups.find((group) => group.rows.length)!;
   expect(group.id).toBe("acc");
   expect(group.title + group.why).not.toMatch(/not ready|not yet free/i);
   expect(nextStep(held, NOW_ANCHOR, NOW_ANCHOR + 30, () => 1).text).toMatch(/Move by/);
-  expect(groupRows([held], "meet", "wait", NOW_ANCHOR, NOW_ANCHOR + 200).find((group) => group.rows.length)?.id).toBe(
-    "due",
-  );
+  expect(
+    groupRows([held], "meet", "wait", { now: NOW_ANCHOR, cutoff: NOW_ANCHOR + 200 }).find((group) => group.rows.length)
+      ?.id,
+  ).toBe("due");
 });
 it("tells the next shift to record an escalation, not ask a ward, when no ward suits the person (L11-6)", () => {
   const waiting = {

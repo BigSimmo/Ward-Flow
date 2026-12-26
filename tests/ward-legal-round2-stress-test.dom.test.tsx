@@ -91,9 +91,9 @@ describe("R-LEGAL-4: one legal-mismatch chip on lists", () => {
 describe("R-LEGAL-7: the register answer names the hospital, not the ward", () => {
   it("keeps D-209's word, source and date, and says the ward is not checked", () => {
     expect(authorisationValue({ id: "gry-adult-secure" })).toBe(
-      "Authorised for the hospital (Chief Psychiatrist register, 7 Sep 2026), ward not checked",
+      "Authorised for the hospital (Chief Psychiatrist register, 7 Sept 2026), ward not checked",
     );
-    expect(authorisationValue({ id: "sjgs-adult-secure" })).toBe("Not on the authorised register (7 Sep 2026)");
+    expect(authorisationValue({ id: "sjgs-adult-secure" })).toBe("Not on the authorised register (7 Sept 2026)");
     expect(authorisationValue({ id: "not-a-ward" })).toBe("Not stated");
   });
 

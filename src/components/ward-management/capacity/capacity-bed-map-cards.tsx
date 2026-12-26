@@ -126,7 +126,7 @@ function BedMapHighlights({
   );
 }
 
-/** R2b: Age, Bed and Gender narrow the map. One row of three small switches; Clear shows only while one is on. */
+/** R2b: Age, Bed and Ward for narrow the map. One row of three small switches; Clear shows only while one is on. */
 function BedMapFilterRow({
   filters,
   onChange,
@@ -162,9 +162,9 @@ function BedMapFilterRow({
         />
       </div>
       <div className={styles.mapFilter}>
-        <span className={styles.mapFilterLabel}>Gender</span>
+        <span className={styles.mapFilterLabel}>Ward for</span>
         <Segmented
-          label="Gender"
+          label="Ward for"
           items={BED_MAP_GENDER_OPTIONS}
           value={filters.gender}
           onChange={(gender) => onChange({ ...filters, gender })}
@@ -314,12 +314,12 @@ export function BedMapCards({
           )
         }
       />
-      {/* The quick filters and the view switch sit in the head; Age, Bed and Gender take one row under it.
+      {/* The quick filters and the view switch sit in the head; Age, Bed and Ward for take one row under it.
           A phone keeps the quick filters beside its Filter button. */}
       <div className={styles.mapControls}>
         {isPhone ? quickFilters : null}
         {isPhone ? (
-          // Item 104 (Josh, 19 Dec 2026, built from mock-up 104): on a phone Age, Bed and Gender fold into
+          // Item 104 (Josh, 19 Dec 2026, built from mock-up 104): on a phone Age, Bed and Ward for fold into
           // one Filter sheet, as on Movements, so the map starts one row down; Has ready stays a chip on
           // the row. D-359 and D-360 keep the desktop line, which this leaves alone.
           <CapacityMapFilterFold

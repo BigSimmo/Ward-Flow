@@ -549,7 +549,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "history",
           { sel: "#ward-officer-jobs-tab-history" },
           "Today's closed jobs",
-          "History, beside Jobs, lists today's closed records: Arrived today, Refused and Cancelled.",
+          "History, beside Jobs, lists this session's Refused and Cancelled jobs. A job leaves this desk once it arrives.",
           "Open History, then go back to Jobs.",
         ),
         step(
@@ -774,7 +774,7 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
         ),
         phoneCreate("New referral, New triage, Go to Waiting, Update a bed and Add patient"),
         phoneDock(
-          `Home, Capacity, Alerts and Tools. Referrals${f.referralsWaiting === undefined ? "" : `, with ${f.referralsWaiting} awaiting a decision,`} is in the menu.`,
+          `Home, Waiting, Alerts and Menu. Referrals${f.referralsWaiting === undefined ? "" : `, with ${f.referralsWaiting} awaiting a decision,`} is in the menu.`,
         ),
         step(
           "Finding your way",
@@ -1033,7 +1033,7 @@ const TABLET_WORDS: Readonly<
     body: `${TABLET_MENU}. Handover there opens the sheet you pass to the next shift.`,
     tryIt: "Open Menu, then Handover.",
   },
-  you: { title: "Your side menu", body: `${TABLET_MENU}: your screens, Help, and your name and role at its foot.` },
+  you: { title: "Your side menu", body: `${TABLET_MENU}: your screens, and your name and role at its foot.` },
   search: { body: TABLET_SEARCH_BODY, tryIt: "Tap the magnifier and type the name of a ward." },
   "more-search": { body: `${TABLET_SEARCH_BODY} Type a question and Help's answers show too.` },
 };

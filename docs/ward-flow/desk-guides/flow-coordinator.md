@@ -21,7 +21,7 @@ Your main menu: **Home, Capacity, Movements, Waiting, Find, Referrals, Handover*
 the EDs and Wards tabs. Other pages are under
 **More** (desktop) or **Menu** (phone).
 
-On a phone, the bar at the bottom has **Home, Capacity, Create, Alerts, Tools**. **Create**
+On a phone, the bar at the bottom has **Home, Waiting, Create, Alerts, Menu**. **Create**
 holds **New referral**. **Referrals** and **Activity** are under **Menu**.
 
 ## How lists and recorded times work
@@ -31,7 +31,7 @@ stable order. Waiting keeps longest waits first within the selected groups. The 
 an urgent flag and a recorded form time do not move a person ahead of a longer wait. Filtering a
 list changes which rows you see, so check the selected view when comparing lists.
 
-A form time is the time somebody typed from the paper form, shown as "Ends 15:42" or "Ended 15:42"
+A form time is the time somebody typed from the paper form, shown as "Ends 3:42 pm" or "Ended 3:42 pm"
 (D-218). A due-soon highlight uses the configured warning window; it does not calculate or
 validate a Mental Health Act deadline. The long-wait reminder is an operational reminder, not a
 legal deadline or a finding that a standard was breached.
@@ -54,9 +54,9 @@ Source: [Home queue order](../../../src/components/ward-management/ward-priority
    until arrival or release, within the pull time limit set in Settings.
 4. **Book transport.** Press **Record transport booking**, or record that none is needed. Use
    **Cancel transport** before **Release bed** if plans change.
-5. **Log a call.** On a referral, use **Log a call** so the next person can see who was rung.
+5. **Record a call.** On a referral, use **Record a call** so the next person can see who was rung.
 6. **Hand over.** Open **Handover** to see what the next shift needs, then **Sign off**.
-7. **Record departure.** On **Discharges**, use **Record departure** for a confirmed discharge.
+7. **Record discharge.** On **Discharges**, use **Record discharge** for a confirmed discharge.
 
 ## What you cannot do
 
@@ -64,7 +64,7 @@ Source: [Home queue order](../../../src/components/ward-management/ward-priority
 - The app does not work out Mental Health Act times. It shows only times someone typed from the
   paper form.
 - Ward acceptance and admission remain with the ward unless an authorised override is recorded.
-- On **Discharges**, you can record departure for a confirmed discharge with **Record departure**.
+- On **Discharges**, you can record departure for a confirmed discharge with **Record discharge**.
   This records that the patient has left; it does not choose or approve their clinical discharge.
 
 ## Saved, or not
