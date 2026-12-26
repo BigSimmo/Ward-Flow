@@ -1,4 +1,10 @@
-import { RELEASE_BANDS, releaseBand, type ReleaseBand } from "@/components/ward-management/ward-bed-availability";
+import {
+  heldUpAnyDate,
+  RELEASE_BANDS,
+  releaseBand,
+  stayIsHeldUp,
+  type ReleaseBand,
+} from "@/components/ward-management/ward-bed-availability";
 import { workingDayOf, formatSheetMoment, perthDateLabel, type Instant } from "@/components/ward-management/ward-clock";
 import type { DischargeRecord } from "@/components/ward-management/ward-discharge-records";
 import { LEAVING_DESTINATIONS } from "@/components/ward-management/ward-admissions";
@@ -194,14 +200,10 @@ export function heldUpStaysWithoutRelease(
   records: readonly DischargeRecord[],
   releases: readonly BedRelease[],
 ): HeldUpStay[] {
-  const listed = new Set(
-    releases
-      .filter((release) => release.state !== "discharged" && release.blocker !== null)
-      .map((release) => release.admissionId),
-  );
+  const listed = new Set(heldUpAnyDate(releases).map((release) => release.admissionId));
   return records.filter(
     (record): record is HeldUpStay =>
-      record.admissionState !== "departed" && record.blockReason !== null && !listed.has(record.admissionId),
+      record.admissionState !== "departed" && stayIsHeldUp(record) && !listed.has(record.admissionId),
   );
 }
 

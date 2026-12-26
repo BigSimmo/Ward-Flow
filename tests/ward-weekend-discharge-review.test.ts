@@ -91,8 +91,20 @@ describe("weekendReviewRows", () => {
 
   it("marks a person held up from the stay or its release, so the bulk tick leaves them out (N-32)", () => {
     const saturday = 2 * MINUTES_PER_DAY + 10 * 60;
-    const release = (admissionId: string, blocker: string | null) =>
-      ({ id: `r-${admissionId}`, admissionId, state: "expected", blocker, dependencies: [] }) as unknown as BedRelease;
+    const release = (admissionId: string, blocker: BedRelease["blocker"]): BedRelease => ({
+      id: `r-${admissionId}`,
+      unitId: "u",
+      admissionId,
+      state: "expected",
+      expectedAt: saturday,
+      waitingOn: null,
+      blocker,
+      blockedBy: null,
+      preparing: false,
+      preparationNote: null,
+      confirmedAt: 0,
+      confirmedBy: "Ward manager",
+    });
     const rows = weekendReviewRows(
       [
         stay("a-clear", saturday),

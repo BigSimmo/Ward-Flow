@@ -220,14 +220,12 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
   );
   // WT-17: held up counts every blocked release on this board, as on the ward.
   const groupedReleases = groupDischarges(scopedReleases, now, { heldUpAnyDate: true });
+  const inBlockerCategory = (record: (typeof records)[number]) =>
+    blockerCategory === "all" ||
+    (record.blockReason !== null && record.blockReason.toLowerCase().includes(blockerCategory.toLowerCase()));
   // N-07: held-up stays with no release (no expected discharge date) are listed and counted too.
   const heldStays = heldUpStaysWithoutRelease(
-    records.filter(
-      (record) =>
-        inScope(record.unitId) &&
-        (blockerCategory === "all" ||
-          (record.blockReason !== null && record.blockReason.toLowerCase().includes(blockerCategory.toLowerCase()))),
-    ),
+    records.filter((record) => inScope(record.unitId) && inBlockerCategory(record)),
     bedReleases,
   );
   // Stream A, 9 Oct 2026: "Due first" orders each release group by its expected time, earliest
@@ -248,8 +246,7 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
       (identity === "all" ||
         (identity === "linked" ? record.identity.kind === "linked" : record.identity.kind !== "linked")) &&
       (destination === "all" || record.leavingDestination === destination) &&
-      (blockerCategory === "all" ||
-        (record.blockReason !== null && record.blockReason.toLowerCase().includes(blockerCategory.toLowerCase()))),
+      inBlockerCategory(record),
   );
   const counts: Record<WorkStatus, number> =
     population === "releases"

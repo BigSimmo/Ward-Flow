@@ -1,6 +1,7 @@
 import type { AuditEvent } from "./ward-audit";
 import { admissionBelongsToTeam, communityTeamById } from "./community/community-derivations";
 import type { Admission } from "./ward-admissions";
+import { stayIsHeldUp } from "./ward-bed-availability";
 import { recordedCommunityTransition } from "./ward-care-journey";
 import { criteriaEligibility, communityDischargeCriteria, type CriteriaEligibility } from "./ward-discharge-criteria";
 import { legalStatusIsDetained } from "./ward-legal-status";
@@ -269,7 +270,7 @@ export function selectDischargeRecords(
     if (scopedUnit !== undefined && admission.unitId !== scopedUnit) continue;
     // N-07: a held-up current stay is a discharge record even with no date yet, for the desks that chase
     // it. A community team's list is unchanged.
-    const heldUpNow = actor.role !== "community" && admission.state !== "departed" && admission.blockReason !== null;
+    const heldUpNow = actor.role !== "community" && admission.state !== "departed" && stayIsHeldUp(admission);
     if (
       !heldUpNow &&
       admission.expectedDischargeAt === null &&
