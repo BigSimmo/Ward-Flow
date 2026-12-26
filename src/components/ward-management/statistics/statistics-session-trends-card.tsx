@@ -78,7 +78,13 @@ function SessionTrendsView({
         testId="ward-statistics-session-trends"
         title="This session"
         now={<Now>Last {trends?.hours.length ?? hours ?? 4} hours</Now>}
-        sub={empty ? <span data-testid="ward-statistics-session-trends-empty">Nothing recorded yet</span> : undefined}
+        sub={
+          empty ? (
+            <span data-testid="ward-statistics-session-trends-empty">
+              No referral, answer, arrival or departure recorded yet
+            </span>
+          ) : undefined
+        }
       >
         {trends === null ? <ExecutiveStatisticsUnavailable /> : empty ? null : trendsTable(trends, now, showTotal)}
       </Tile>
@@ -98,7 +104,7 @@ function SessionTrendsView({
           <ExecutiveStatisticsUnavailable />
         ) : exactStatisticsCount(trends.counted) === 0 ? (
           <p className={styles.muted} data-testid="ward-statistics-session-trends-empty">
-            Nothing recorded yet
+            No referral, answer, arrival or departure recorded yet
           </p>
         ) : (
           <>

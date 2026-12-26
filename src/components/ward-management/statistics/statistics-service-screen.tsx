@@ -34,7 +34,7 @@ import {
   serviceStatisticsHref,
   wardStatisticsHref,
 } from "@/components/ward-management/shell/ward-facade";
-import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
 import { readyBedsNow } from "@/components/ward-management/ward-bed-states";
 import { unitCapacity, wardServiceOrder } from "@/components/ward-management/ward-derivations";
 import { OUT_OF_AREA_BANDS, TRAVEL_BAND_LABELS } from "@/components/ward-management/ward-distance";
@@ -314,7 +314,7 @@ function OperationalServiceScreen({ serviceId }: { serviceId: string }) {
   const zeroReadyWards = useMemo(() => readyRows.filter((row) => row.capacity.available === 0).length, [readyRows]);
   // Owner's ruling of 2026-09-07: only beds the patient has already left count as being made ready.
   const pendingPreparation = useMemo(
-    () => serviceUnits.reduce((sum, unit) => sum + bedsPendingPreparation(unit.id, bedReleases), 0),
+    () => serviceUnits.reduce((sum, unit) => sum + bedsPendingPreparationToOffer(unit, bedReleases), 0),
     [serviceUnits, bedReleases],
   );
 

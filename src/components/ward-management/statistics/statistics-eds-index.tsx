@@ -50,6 +50,7 @@ import {
   ExecutiveStatisticsUnavailable,
   PeopleNotListed,
   statisticsCountText,
+  countInSentence,
   exactStatisticsCount,
   withheldBar,
   type StatisticsCount,
@@ -176,6 +177,7 @@ function ExecutiveEdsIndex() {
           value: band.count,
         };
       })}
+      arrivalNotRecorded={data.edIndex.arrivalNotRecorded}
       swarmRows={[...departments]
         .sort((a, b) => {
           const left = exactStatisticsCount(a.waiting),
@@ -210,6 +212,7 @@ function OperationalEdsIndex() {
           code: department.siteCode,
           service: siteByCode(department.siteCode)?.service,
           entries: figures.waitingMovements,
+          arrivalNotRecorded: figures.arrivalNotRecorded.length,
           waiting: figures.onTheList + accepted,
           unplaced: figures.unplaced,
           over24: figures.over24h,
@@ -279,6 +282,7 @@ function OperationalEdsIndex() {
       }}
       networkMedian={networkMedian}
       bands={bands}
+      arrivalNotRecorded={total((row) => row.arrivalNotRecorded)}
       swarmRows={swarmRows.map(({ id }) => ({ id }))}
       renderSwarm={(width, show = "all") => (
         <StatisticsEdSwarm
@@ -311,6 +315,7 @@ function EdsIndexView({
   totals,
   networkMedian,
   bands,
+  arrivalNotRecorded,
   swarmRows,
   renderSwarm,
   executive = false,
@@ -323,6 +328,8 @@ function EdsIndexView({
   totals: EdIndexTotals;
   networkMedian: number | null;
   bands: { id: string; label: string; value: StatisticsCount }[];
+  /** Waiting in ED with no ED arrival time recorded, so in no band (D-296). */
+  arrivalNotRecorded: StatisticsCount;
   swarmRows: { id: string }[];
   renderSwarm: (width: number, show?: SwarmShow) => ReactNode;
   executive?: boolean;
@@ -673,7 +680,11 @@ function EdsIndexView({
                   }))}
                 />
               </div>
-              <Foot>The bands add up to every open movement</Foot>
+              <Foot>
+                {positive(arrivalNotRecorded)
+                  ? `The bands leave out ${countInSentence(shown(arrivalNotRecorded), "person", "people")} with no ED arrival time recorded`
+                  : "The bands add up to everyone waiting in ED"}
+              </Foot>
             </StatCard>
           </BrowseRow>
         </>

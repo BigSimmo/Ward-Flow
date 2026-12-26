@@ -60,6 +60,17 @@ function bend(changes: Partial<Movement>): Movement {
 }
 
 describe("referrals into one ward", () => {
+  it("N-28: a waitlisted or closed ask is not waiting for this ward's answer", () => {
+    const asked = bend({ id: "WF-asked", referredUnitIds: [UNIT] });
+    const waitlisted = bend({ id: "WF-listed", referredUnitIds: [UNIT], waitlistedUnitIds: [UNIT] });
+    const closed = bend({
+      id: "WF-closed",
+      referredUnitIds: [UNIT],
+      closure: { at: 0, outcome: "discharged_from_ed", by: "ed" } as unknown as Movement["closure"],
+    });
+    expect(wardReferralTally([asked, waitlisted, closed], UNIT).askedAndWaiting).toBe(1);
+  });
+
   it("counts a ward that is being asked right now", () => {
     const tally = wardReferralTally([bend({ id: "WF-m1", referredUnitIds: [UNIT, "other-ward"] })], UNIT);
     expect(tally.askedAndWaiting).toBe(1);
