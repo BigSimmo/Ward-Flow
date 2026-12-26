@@ -137,7 +137,8 @@ const LIT: Record<"desk" | "phone", Record<string, readonly string[]>> = {
     // ce1975388 (31 Oct 2026): the ED hero's Raise referral is gone, so the phone tour leaves a new
     // referral to its Create step and has no raise step of its own.
     ed: ["card", "row", "create", "dock", "find-bed", "help", "more-referrals", "more-search", "more-learn"],
-    community: ["hero", "chips", "tabs", "create", "dock", "help", "more-referrals", "more-search", "more-learn"],
+    // Albany has no patients, so its phone page shows one empty card in place of the lists' tabs (F57).
+    community: ["hero", "chips", "create", "dock", "help", "more-referrals", "more-search", "more-learn"],
     officer: ["hero", "next", "jobs", "dock", "help", "more-on-call", "more-learn"],
     bed_manager: ["hero", "tabs", "mismatch", "dock", "help", "more-waiting", "more-search", "more-learn"],
     executive: ["hero", "tabs", "trends", "dock", "help", "more-capacity", "more-learn"],
