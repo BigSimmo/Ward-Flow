@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { SrOnly, ShowMoreRow, foldHidden, foldLimit } from "@/components/wf";
 
@@ -12,6 +12,7 @@ import { WeeklyCard } from "@/components/ward-management/statistics/redesign/sta
 import { delayedDischargeHeatmap, heatStep } from "./delay-heatmap";
 import type { ReportWeek } from "./weekly-report";
 import styles from "./weekly-delay-heatmap.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** One decimal throughout, so a column of part and whole days lines up ("2.0" beside "0.9"). */
 function bedDays(value: number): string {
@@ -54,7 +55,7 @@ export function WeeklyDelayHeatmap({
   /** The week's "Delayed discharge" figure in Pressure this week, so a difference is said, not left. */
   pressureBedDays?: number;
 }) {
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useShowAll();
   const map = useMemo(
     () => delayedDischargeHeatmap(units, admissions, bedReleases, week.start, week.countedEnd),
     [units, admissions, bedReleases, week.start, week.countedEnd],

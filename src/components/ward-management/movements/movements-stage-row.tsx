@@ -46,7 +46,6 @@ import {
   buttonClass,
   cx,
   durMinutes,
-  useIsPhone,
   type WfTone,
 } from "@/components/wf";
 import { expectReviewDue, expectReviewTag } from "@/components/ward-management/ward-expect-review";
@@ -161,19 +160,6 @@ export function PhoneGroupHeading({
         </button>
       </h3>
     </div>
-  );
-}
-
-/** Urgency tier as a T1 to T3 pill: neutral, never red, with the word "Tier" for screen readers. */
-function TierPill({ tier }: { tier: number }) {
-  const isPhone = useIsPhone();
-  if (isPhone) return <TierTile tier={tier} data-tier={tier} />;
-  return (
-    <span className={flow.tier} data-tier={tier}>
-      <span className="sr-only">Tier </span>
-      <span aria-hidden="true">T</span>
-      {tier}
-    </span>
   );
 }
 
@@ -304,7 +290,7 @@ export function StageRow({
             : "Bed allocated";
   } else if (refusalDeclines(movement).length > 0) {
     routeSub = `${refusalDeclines(movement).length} decline${refusalDeclines(movement).length === 1 ? "" : "s"} recorded${
-      movement.escalation ? " · state desk escalated" : ""
+      movement.escalation ? " · escalated to State bed desk" : ""
     }`;
   } else {
     routeSub =
@@ -411,7 +397,7 @@ export function StageRow({
       }}
     >
       <span>
-        <TierPill tier={movement.urgency} />
+        <TierTile tier={movement.urgency} data-tier={movement.urgency} />
         <span className="sr-only">{urgencyTierLabel(movement.urgency)}</span>
       </span>
       <span className={flow.cell} title={detailTitle}>

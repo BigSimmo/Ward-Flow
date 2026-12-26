@@ -41,6 +41,7 @@ import { StrandedPrompts, WardForecastShare } from "./stranded-prompts";
 import { strandedFlags } from "@/components/ward-management/ward-stranded";
 import { useOnlineStatus } from "@/components/ward-management/use-online-status";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
+import footerStyles from "@/components/ward-management/shell/ward-prototype-footer.module.css";
 
 import styles from "./board.module.css";
 import { useActionToast, useTaggedToast } from "@/components/ward-management/use-action-toast";
@@ -1589,7 +1590,7 @@ export function WardBoard({
           />
         );
       })()}
-      {embedded ? null : <WardPrototypeFooter />}
+      {embedded ? null : <WardPrototypeFooter className={footerStyles.inset} />}
     </div>
   );
 }

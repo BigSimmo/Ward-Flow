@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({
@@ -68,7 +68,7 @@ describe("Activity review boundaries", () => {
     act(() => result.current.showArrived());
     expect(result.current.shiftStart).not.toBe(shift);
   });
-  it("names a scoped Activity desk and omits other ED populations", async () => {
+  it("names a scoped Activity desk and lists no ED populations", async () => {
     setWardFeatureFlagOnDevice("role-access", true);
     setWardAccess({ role: "coordinator", scope: { kind: "service", service: "North Metro" } });
     render(
@@ -78,10 +78,9 @@ describe("Activity review boundaries", () => {
     );
     expect(await screen.findByRole("dialog", { name: "Activity · Your desk" })).toBeInTheDocument();
     expect(screen.queryByRole("dialog", { name: "Activity · Statewide" })).toBeNull();
-    fireEvent.click(screen.getByText("Live tally"));
-    const table = await screen.findByRole("table", { name: "Emergency departments" });
-    expect(within(table).queryByText("FSH")).toBeNull();
-    expect(within(table).getByText("SCGH")).toBeInTheDocument();
+    // cuts-small-1: the live tally is gone, so no other ED's figures can show here.
+    expect(screen.queryByText("Live tally")).toBeNull();
+    expect(screen.queryByRole("table", { name: "Emergency departments" })).toBeNull();
   });
 });
 

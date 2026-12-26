@@ -175,7 +175,7 @@ export function WardComingAndGoing(props: ComingAndGoingProps) {
             )}
             {/* Ruling 12 (D-191): the legal tag as recorded, in the kit's neutral Badge `tag`. */}
             {row.tag ? (
-              <Badge variant="tag" size="sm" className={styles.rowTag}>
+              <Badge size="sm" className={styles.rowTag}>
                 {row.tag}
               </Badge>
             ) : null}

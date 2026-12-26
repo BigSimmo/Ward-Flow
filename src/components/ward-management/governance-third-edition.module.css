@@ -840,6 +840,11 @@ html .gapTable td:not(:first-child) {
     max-height: none;
     overflow: visible;
   }
+
+  /* A site's name is a button on screen. */
+  .gapTable .rowButton {
+    display: block !important;
+  }
 }
 
 @media (forced-colors: active) {

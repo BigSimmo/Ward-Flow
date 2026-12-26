@@ -57,6 +57,7 @@ import {
 import { EdName } from "./statistics-ed-name";
 import { SMALL_NUMBER_NOT_SHOWN } from "../ward-access-scope";
 import type { HealthService } from "../ward-model";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 const median = (values: readonly number[]): number | null => {
   if (values.length === 0) return null;
@@ -90,8 +91,8 @@ function BrowseRow({ embedded, children }: { embedded: boolean; children: ReactN
 function bandName(position: number): string {
   const from = ED_WAIT_BANDS[position]!.fromMinutes / 60;
   const next = ED_WAIT_BANDS[position + 1]?.fromMinutes;
-  if (next === undefined) return `${from}h and over`;
-  return position === 0 ? `Under ${next / 60}h` : `${from} to ${next / 60}h`;
+  if (next === undefined) return `${from} h and over`;
+  return position === 0 ? `Under ${next / 60} h` : `${from} to ${next / 60} h`;
 }
 
 /**
@@ -343,7 +344,7 @@ function EdsIndexView({
   const isPhone = useIsPhone();
   // Network's Browse card, EDs segment: the swarm card leads, the table stops at eight rows.
   const embedded = useBrowseEmbedded();
-  const [allRows, setAllRows] = useState(false);
+  const [allRows, setAllRows] = useShowAll();
 
   const sorted = useMemo(() => {
     const value = (row: Row): number | string | null =>
@@ -405,7 +406,7 @@ function EdsIndexView({
               {
                 id: "over-24",
                 value: shown(over24),
-                label: `over ${LONG_HOURS}h`,
+                label: `over ${LONG_HOURS} h`,
                 tone: positive(over24) ? "warning" : undefined,
               },
               { id: "unplaced", value: shown(unplaced), label: "no ward yet" },
@@ -436,7 +437,7 @@ function EdsIndexView({
             {
               id: "over-24",
               value: shown(over24),
-              label: `over ${LONG_HOURS}h`,
+              label: `over ${LONG_HOURS} h`,
               tone: positive(over24) ? "warning" : undefined,
             },
             { id: "unplaced", value: shown(unplaced), label: "no ward yet" },
@@ -493,7 +494,7 @@ function EdsIndexView({
             <PhoneSheetRow
               icon={Users}
               title="Waiting in ED, one mark each"
-              sub={`Axis to ${VERY_LONG_HOURS * 1.5}h, longer waits on its last line`}
+              sub={`Axis to ${VERY_LONG_HOURS * 1.5} h, longer waits on its last line`}
               testId="ward-statistics-eds-phone-swarm"
             >
               {renderSwarm(96)}
@@ -518,7 +519,7 @@ function EdsIndexView({
                     items={[
                       { id: "all", label: "All" },
                       { id: "unplaced", label: "No ward yet", count: shown(unplaced) },
-                      { id: "over24", label: `Over ${LONG_HOURS}h`, count: shown(over24) },
+                      { id: "over24", label: `Over ${LONG_HOURS} h`, count: shown(over24) },
                     ]}
                   />
                 )
@@ -567,10 +568,17 @@ function EdsIndexView({
                       <SortTh id="name" label="ED" sort={sort} asc={asc} onSort={onSort} />
                       <SortTh id="waiting" label="Open movements" sort={sort} asc={asc} onSort={onSort} numeric />
                       <SortTh id="unplaced" label="No ward yet" sort={sort} asc={asc} onSort={onSort} numeric />
-                      <SortTh id="over24" label={`Over ${LONG_HOURS}h`} sort={sort} asc={asc} onSort={onSort} numeric />
+                      <SortTh
+                        id="over24"
+                        label={`Over ${LONG_HOURS} h`}
+                        sort={sort}
+                        asc={asc}
+                        onSort={onSort}
+                        numeric
+                      />
                       <SortTh
                         id="over48"
-                        label={`Over ${VERY_LONG_HOURS}h`}
+                        label={`Over ${VERY_LONG_HOURS} h`}
                         sort={sort}
                         asc={asc}
                         onSort={onSort}
@@ -646,7 +654,7 @@ function EdsIndexView({
                   {allRows ? "Show fewer" : `Show all ${sorted.length}`}
                 </ShowMoreRow>
               ) : null}
-              <Foot>{`Over ${VERY_LONG_HOURS}h is part of over ${LONG_HOURS}h, so the two are never added`}</Foot>
+              <Foot>{`Over ${VERY_LONG_HOURS} h is part of over ${LONG_HOURS} h, so the two are never added`}</Foot>
             </StatCard>
 
             <StatCard

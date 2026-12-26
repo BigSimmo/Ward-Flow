@@ -97,7 +97,7 @@ function TimeBox({
           onChange={(event) => time.setText(event.target.value)}
           inputMode="text"
           autoComplete="off"
-          placeholder="HH:MM"
+          placeholder="HH:MM or am/pm"
           className={styles.timeInput}
           data-testid={testId}
         />
@@ -193,7 +193,7 @@ export function SeclusionFormsView({
   const [roomFor, setRoomFor] = useState<Unit | null>(null);
   const [incidentOpen, setIncidentOpen] = useState(false);
   const roomsRef = useRef<HTMLElement>(null);
-  // Page tops (Josh, 9 Nov 2026): Start, Record incident and Change a room sit in the page's top. A
+  // Page tops (Josh, 9 Nov 2026): Start, Record incident and Room status sit in the page's top. A
   // new ask opens its dialog here (adjusted while rendering, React's pattern for state that follows a prop).
   // An ask made while this view was still loading counts, so start below any ask; the page drops an ask
   // once it is seen, so remounting this view never reopens an old one.
@@ -204,7 +204,7 @@ export function SeclusionFormsView({
     if (ask.kind === "incident" && mayRecordIncident) setIncidentOpen(true);
     if (ask.kind === "room" && rooms.length === 1) setRoomFor(rooms[0]!.unit);
   }
-  // Change a room with several rooms: take the reader to the rooms list and its first Change.
+  // Room status with several rooms: take the reader to the rooms list and its first Change.
   useEffect(() => {
     if (ask) onAskSeen?.();
     if (ask?.kind !== "room" || rooms.length === 1) return;

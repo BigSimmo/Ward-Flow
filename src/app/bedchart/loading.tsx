@@ -4,7 +4,8 @@ import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-pro
 
 import styles from "./loading.module.css";
 import { WardLoadingStatus } from "./loading-status";
-import { HERO_PAGES, SHAPED_PAGES } from "./loading-routes";
+import { HERO_PAGES, SHAPED_PAGES, TV_PAGE } from "./loading-routes";
+import { WardLoadingTvHead } from "./loading-tv-head";
 
 /**
  * shell-10 (13 Oct 2026): on slow signal a Menu or dock tap used to leave the old page up, with no
@@ -21,10 +22,13 @@ import { HERO_PAGES, SHAPED_PAGES } from "./loading-routes";
  */
 export default function WardFlowLoading() {
   return (
-    <main id="main-content" className={styles.main} aria-busy="true" data-testid="ward-flow-loading">
-      <WardLoadingStatus />
-      <WardLoadingShape paths={SHAPED_PAGES} heroPaths={HERO_PAGES} rows={wardLoadingShapeRows()} />
-      <WardPrototypeFooter />
-    </main>
+    <>
+      <WardLoadingTvHead path={TV_PAGE} />
+      <main id="main-content" className={styles.main} aria-busy="true" data-testid="ward-flow-loading">
+        <WardLoadingStatus />
+        <WardLoadingShape paths={SHAPED_PAGES} heroPaths={HERO_PAGES} rows={wardLoadingShapeRows()} />
+        <WardPrototypeFooter />
+      </main>
+    </>
   );
 }

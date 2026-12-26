@@ -85,3 +85,11 @@ html .stagesTable th:last-child,
 html .stagesTable td:last-child {
   padding-right: var(--wf-s-4);
 }
+
+@media print {
+  .countButton {
+    display: inline !important;
+    border: 0;
+    text-decoration: none;
+  }
+}

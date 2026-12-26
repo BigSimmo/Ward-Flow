@@ -47,7 +47,7 @@
 }
 
 .notYet button {
-  border-style: dashed;
+  border-color: var(--wf-line-2);
   color: var(--wf-ink-3);
   background: var(--wf-surface-2);
 }

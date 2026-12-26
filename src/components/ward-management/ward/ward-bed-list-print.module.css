@@ -21,7 +21,6 @@
 
   .sheet {
     display: block;
-    break-after: page;
     color: CanvasText;
     color-scheme: light;
     background: Canvas;

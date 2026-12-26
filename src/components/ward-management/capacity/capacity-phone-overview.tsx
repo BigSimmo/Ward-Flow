@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId } from "react";
 import { ChevronRight } from "lucide-react";
 
 import { Card, CardHead, ShowMoreRow, WindowWord } from "@/components/wf";
@@ -16,6 +16,7 @@ import { HeldUpCard } from "./capacity-held-up-rail";
 import { ReadyByRoadTime } from "./capacity-road-time";
 import type { CapacityModel } from "./capacity-model";
 import styles from "./capacity-page.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /**
  * The phone's Overview (wave 4, notes item 6, D-191): three cards. Held up · by tomorrow first, then
@@ -57,7 +58,7 @@ export function PhoneOverview({
   const extras = wardExtras(units, model.bedReleases ?? [], now);
   const detailIdBase = useId();
   // D-251: the first 8 wards, then a Show more row, so the list matches its count.
-  const [showAllToCheck, setShowAllToCheck] = useState(false);
+  const [showAllToCheck, setShowAllToCheck] = useShowAll();
   const toCheckHidden = Math.max(0, toCheck.length - 8);
   return (
     <div className={styles.phoneOverview}>

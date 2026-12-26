@@ -84,4 +84,20 @@ describe("P188: the tour is offered, not forced", () => {
     expect(screen.queryByTestId("ward-tour-offer")).toBeNull();
     expect(onStart).not.toHaveBeenCalled();
   });
+
+  // Josh, 26 Dec 2026: the welcome never opens over a page someone is already using.
+  it.each([
+    ["a tap", () => fireEvent.pointerDown(document.body)],
+    ["typing", () => fireEvent.keyDown(document.body, { key: "a" })],
+    ["a scroll", () => fireEvent.wheel(document.body)],
+  ])("stays away after %s, and is offered at the next fresh visit", async (_use, use) => {
+    const first = render(<WardTourAutoStart onStart={vi.fn()} />);
+    use();
+    await settle();
+    expect(screen.queryByTestId("ward-tour-offer")).toBeNull();
+    expect(window.localStorage.getItem(TOUR_AUTO_DONE_STORAGE_KEY)).toBeNull();
+    first.unmount();
+    render(<WardTourAutoStart onStart={vi.fn()} />);
+    expect(await screen.findByTestId("ward-tour-offer")).toBeInTheDocument();
+  });
 });

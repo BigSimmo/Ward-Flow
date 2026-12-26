@@ -47,14 +47,20 @@
 .lead {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.5rem;
   min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
 }
 
 .lead > * {
   flex-shrink: 0;
+  max-width: 100%;
+}
+
+/* Who the notice is for sits on its own line, so a long list never squeezes the title out. */
+.lead > .target {
+  flex-basis: 100%;
+  white-space: normal;
 }
 
 .kind {
@@ -67,10 +73,7 @@
   font-size: var(--wf-fs-13);
   font-weight: 650;
   color: var(--wf-ink-1);
-  flex-shrink: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .meta {
@@ -150,8 +153,6 @@
   }
 
   .lead {
-    flex-wrap: wrap;
-    white-space: normal;
     row-gap: 0.25rem;
   }
 

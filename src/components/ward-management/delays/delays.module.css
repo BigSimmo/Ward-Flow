@@ -794,7 +794,7 @@
 
 @media print {
   .screen,
-  .screen * {
+  .screen *:not(:empty) {
     color: CanvasText !important;
     background-color: Canvas !important;
   }

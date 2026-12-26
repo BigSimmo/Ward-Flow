@@ -1415,6 +1415,28 @@ html .downtimeTable td {
   height: 44px;
 }
 
+html .downtimeTable td:first-child {
+  white-space: normal;
+}
+
+.downtimeTable td:first-child > * {
+  display: block;
+  font-size: var(--wf-fs-12);
+  line-height: var(--wf-lh-12);
+  color: var(--wf-ink-3);
+}
+
+.downtimeTable td:first-child > b {
+  font-size: var(--wf-fs-13);
+  line-height: var(--wf-lh-13);
+  font-weight: 600;
+  color: var(--wf-ink-1);
+}
+
+.downtimeTable .number {
+  white-space: nowrap;
+}
+
 .sheetNotice {
   margin: 0;
   min-height: 1lh;
@@ -1672,7 +1694,7 @@ html .downtimeTable td {
   min-height: 36px;
   padding: 0 12px;
   background: var(--wf-surface-2);
-  font: 600 var(--wf-fs-12) / 1 var(--wf-font);
+  font: 600 var(--wf-fs-14) / 1 var(--wf-font);
   color: var(--wf-ink-1);
 }
 
@@ -1746,7 +1768,8 @@ html .downtimeTable td {
 
 .phoneRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px;
+  grid-template-columns: minmax(0, 1fr) 52px;
+  justify-items: stretch;
   gap: 6px;
   align-items: center;
   min-height: 60px;
@@ -1775,6 +1798,12 @@ html .downtimeTable td {
 
 .phoneRowOpen:active {
   background: var(--wf-hover);
+}
+
+.phoneCopy {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
 }
 
 .phoneRowName {
@@ -2016,8 +2045,48 @@ html .downtimeTable td {
 
 @media print {
   .rowActions,
-  .favouriteButton {
-    display: none;
+  .favouriteButton,
+  .groupButton > .chevron,
+  .phoneGroupHead > .chevron,
+  .phoneCopy,
+  .phoneCall,
+  .phoneTools,
+  .search,
+  .jump {
+    display: none !important;
+  }
+  /* The names are buttons on screen; the global print rule would drop them and leave bare numbers. */
+  .groupButton,
+  .phoneGroupHead {
+    display: flex !important;
+    height: auto;
+    min-height: 0;
+    padding: 4pt 0;
+  }
+  .roleButton {
+    display: block !important;
+  }
+  .phoneRowOpen,
+  .ladderRow,
+  .sibling {
+    display: grid !important;
+    min-height: 0;
+  }
+  .phoneRow {
+    display: block;
+    min-height: 0;
+  }
+  .groupRow,
+  .serviceRow {
+    break-after: avoid;
+  }
+  .roleCell b,
+  .roleCell > span,
+  .cellSub,
+  .groupTitle,
+  .groupLine {
+    white-space: normal;
+    overflow: visible;
   }
   .tableScroll {
     max-height: none;

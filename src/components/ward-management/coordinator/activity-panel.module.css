@@ -1,0 +1,17 @@
+/* Changes, easier to scan: shaded section headings that stay in view, and the repeated words in grey. */
+.group.group h3 {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding-block: var(--wf-s-2);
+  border-bottom: 1px solid var(--wf-line);
+  background: var(--wf-surface-2);
+}
+
+.lead {
+  color: var(--wf-ink-3);
+}
+
+.rest {
+  color: var(--wf-ink-1);
+}

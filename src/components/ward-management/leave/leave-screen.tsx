@@ -39,6 +39,7 @@ import { LEAVE_STATUS_LABEL, leaveTrackerRows, type LeaveStatus } from "./leave-
 import styles from "./leave-screen.module.css";
 import { usePrintClock } from "@/components/ward-management/use-print-clock";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** Red for act now, as the Tools sheet's Due back already marks it: a person missing or overdue back. */
 const STATUS_TONE: Record<LeaveStatus, WfTone> = {
@@ -134,7 +135,7 @@ export function LeaveScreen() {
   const [filter, setFilter] = useState<"all" | "on_leave" | "due_today" | "needs_action" | "over_24h">("all");
   const needsActionOnly = filter === "needs_action";
   const isPhone = useIsPhone();
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useShowAll();
   // Paper prints every row, whatever the screen folds (the browser's own print command too).
   useEffect(() => {
     let wasOpen: boolean | null = null;
@@ -155,7 +156,7 @@ export function LeaveScreen() {
       window.removeEventListener("beforeprint", openAll);
       window.removeEventListener("afterprint", putBack);
     };
-  }, []);
+  }, [setShowAll]);
   const rows = useMemo(() => {
     const places = wardPlaceLookup(units);
     const names = wardNames(units);

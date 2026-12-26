@@ -533,7 +533,7 @@
    * including the one that will actually print the page, so the result should carry over.
    */
   .screen,
-  .screen * {
+  .screen *:not(:empty) {
     color-scheme: light;
     color: CanvasText !important;
     /*
@@ -720,7 +720,7 @@
 .main {
   display: flex;
   gap: 1rem;
-  padding: 1rem clamp(0.75rem, 2vw, 1.5rem) 2rem;
+  padding: 1rem var(--wf-s-4) 2rem;
 }
 
 .main > * {
@@ -2039,16 +2039,15 @@
 .badgePill {
   font-family: var(--mono, monospace);
   font-size: var(--t-0, 12px);
-  font-weight: 600;
   padding: 2px 8px;
   border-radius: var(--wf-r-tag);
-  background: var(--sunk);
-  color: var(--muted);
-  border: 1px solid var(--line);
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
   display: inline-flex;
   align-items: center;
+  border: 1px solid var(--wf-line-3);
+  color: var(--wf-ink-2);
+  font-weight: 500;
 }
 
 .panelBody {

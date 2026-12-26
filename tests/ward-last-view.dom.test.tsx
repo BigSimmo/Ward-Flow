@@ -71,6 +71,20 @@ describe("restore each page's last view", () => {
     expect(screen.queryByTestId("ward-last-view-chip")).toBeNull();
   });
 
+  it("never reopens Find's last tab: Find always opens on patient search (DA-004)", () => {
+    nav.path = "/bedchart/hub";
+    nav.search = "tab=eds";
+    const view = render(<WardLastViewBody />);
+    nav.path = "/bedchart/movements";
+    nav.search = "";
+    view.rerender(<WardLastViewBody />);
+    nav.replace.mockReset();
+    nav.path = "/bedchart/hub";
+    view.rerender(<WardLastViewBody />);
+    expect(nav.replace).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("ward-last-view-chip")).toBeNull();
+  });
+
   it("never restores across shifts", () => {
     const view = render(<WardLastViewBody />);
     nav.search = "blocker=transport";

@@ -10,7 +10,7 @@ import { formatInstantWithDay, type Instant } from "@/components/ward-management
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { InboxSnoozeEntry } from "@/components/ward-management/ward-inbox-snooze";
 import { snoozedLine } from "@/components/ward-management/inbox-snooze-control";
-import { Badge, Button, Count, RowEnd, StatusGlyph, buttonClass, type WfTone } from "@/components/wf";
+import { InfoTip, Badge, Button, Count, RowEnd, StatusGlyph, buttonClass, type WfTone } from "@/components/wf";
 
 import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import {
@@ -289,12 +289,15 @@ export function GroupHead({
   label,
   count,
   aside,
+  order,
 }: {
   tone?: WfTone;
   icon?: ReactNode;
   label: string;
   count: number;
   aside?: ReactNode;
+  /** How the group is sorted, kept behind the ⓘ (Josh, 26 Dec 2026). */
+  order?: string;
 }) {
   return (
     <h2 className={styles.groupHead}>
@@ -304,6 +307,11 @@ export function GroupHead({
       <span>{label}</span>
       <Count n={count} />
       {aside ? <span className={styles.groupAside}>{aside}</span> : null}
+      {order ? (
+        <span className={styles.groupAside}>
+          <InfoTip about="this order">Order: {order}.</InfoTip>
+        </span>
+      ) : null}
     </h2>
   );
 }

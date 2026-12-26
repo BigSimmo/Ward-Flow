@@ -449,7 +449,7 @@
  */
 @media print {
   .wardTokens,
-  .wardTokens * {
+  .wardTokens *:not(:empty) {
     color-scheme: light;
     color: CanvasText !important;
     background-color: Canvas !important;

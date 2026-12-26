@@ -23,7 +23,7 @@
  *     <FindAWard query={q} onQueryChange={setQ} rows={rows} chosen={ids} onToggle={toggle}
  *       note="Usually up to 3 wards at once." testIdPrefix="ward-ask-ward" />
  */
-import { useId, useState, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 import { cx, SearchField, ShowMoreRow, StatusGlyph, EmptyState } from "@/components/wf";
 import type { Unit } from "@/components/ward-management/ward-model";
@@ -34,6 +34,7 @@ import { fieldsMatchEveryWord, queryWords } from "@/components/ward-management/s
 import ph from "./referral-match-phone.module.css";
 
 import styles from "./find-a-ward.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** Needs review opens on this many rows, then Show more. */
 const REVIEW_FIRST_ROWS = 3;
@@ -178,7 +179,7 @@ export function FindAWard({
   // R-BEDS-1: the clock, so a ready count says how old the ward's count is. None outside the provider.
   const now = useOptionalWardFlowSelect("now")?.now;
   const baseId = useId();
-  const [showAllReview, setShowAllReview] = useState(false);
+  const [showAllReview, setShowAllReview] = useShowAll();
   const searching = query.trim().length > 0;
   const shown = rows.filter((row) => wardMatchesQuery(query, row.unit));
   const fits = shown.filter((row) => row.fit && row.stale === undefined && !row.locked).sort(byName);

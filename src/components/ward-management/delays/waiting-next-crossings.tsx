@@ -10,7 +10,6 @@
  * Positions are the clock compared with the recorded times. Nothing here is a countdown, and the
  * legal times are as typed, not legally checked.
  */
-import { useState } from "react";
 import { Clock8, FileClock, FileQuestion, Hourglass } from "lucide-react";
 
 import { formatInstantWithDay, type Instant, splitDuration } from "@/components/ward-management/ward-clock";
@@ -24,6 +23,7 @@ import { useWaitingDeskWords } from "./waiting-desk-words";
 import { typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import { legalEndMissing, NO_END_TIME_RECORDED } from "@/components/ward-management/legal-forms/legal-form-progression";
 import styles from "./waiting-polish.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 type Crossing = {
   key: string;
@@ -69,7 +69,7 @@ export function NextCrossings({
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   // Role views (`waiting-desk-words.ts`): "on you" is said from the desk's side.
   const desk = useWaitingDeskWords();
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useShowAll();
   const list = nextCrossings(rows);
   const pass8 = list.filter((item) => item.kind === "8h").length;
   const pass24 = list.filter((item) => item.kind === "24h").length;

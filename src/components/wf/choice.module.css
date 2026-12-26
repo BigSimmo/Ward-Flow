@@ -240,6 +240,13 @@
     inset 0 0 0 4px var(--wf-focus-ring);
 }
 
+/* On the chosen white pill the ring is the slate, two pixels in, so it shows (DA-009). */
+.trk .segOn:focus-visible {
+  box-shadow:
+    inset 0 0 0 2px var(--wf-hero-ink),
+    inset 0 0 0 4px var(--wf-hero-2);
+}
+
 .trk .k {
   background: color-mix(in srgb, var(--wf-hero-ink) 12%, transparent);
   color: var(--wf-hero-ink);

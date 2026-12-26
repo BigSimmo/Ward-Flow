@@ -403,11 +403,6 @@ export function RecordPreview({
     const referralHref = raiseReferralHref({ patientId: patient.id });
     const legalClass = legalClassFor(legalStatus);
 
-    let tierClass = styles.tier3;
-    if (urgency === "Tier 1") tierClass = styles.tier1;
-    else if (urgency === "Tier 2") tierClass = styles.tier2;
-    else if (urgency === "Discharged") tierClass = styles.discharged;
-
     return (
       <WardPanel title="Selected person" testId="ward-patient-search-preview" headingLevel={2}>
         <div className={styles.body}>
@@ -450,7 +445,7 @@ export function RecordPreview({
               <span className={styles.metaService}>{patient.catchmentCommunityTeam ?? NOT_RECORDED}</span>
             </div>
             <div className={styles.dossierStatusStrip}>
-              <span className={`${styles.tierBadge} ${tierClass}`}>{urgency}</span>
+              <span className={styles.tierBadge}>{urgency}</span>
               <span className={`${styles.statusPill} ${legalClass}`}>{legalStatus}</span>
               <span className={styles.dispositionBadge}>{disposition}</span>
             </div>
@@ -486,7 +481,7 @@ export function RecordPreview({
               <div className={styles.statItem}>
                 <span className={styles.statItemLabel}>Hospital wait time</span>
                 <span className={`${styles.statItemValue} ${styles.statItemValueStrong}`}>
-                  {waitTimeHours > 0 ? `${waitTimeHours.toFixed(1)}h` : "None (Not admitted)"}{" "}
+                  {waitTimeHours > 0 ? `${waitTimeHours.toFixed(1)} h` : "None (Not admitted)"}{" "}
                   {isBreaching ? `(waiting ${LONG_WAIT_TEXT})` : ""}
                 </span>
               </div>
@@ -502,7 +497,7 @@ export function RecordPreview({
                 <span className={styles.trajValue}>{originSite}</span>
               </div>
               <div className={styles.trajBox}>
-                <span className={styles.trajLabel}>Target Ward / Unit</span>
+                <span className={styles.trajLabel}>Target ward / unit</span>
                 <span className={`${styles.trajValue} ${styles.strong}`}>{targetWard}</span>
               </div>
               <div className={styles.trajBox}>
@@ -600,7 +595,7 @@ export function RecordPreview({
                   <span className={styles.historyVal}>{history.communityKeyWorker}</span>
                 </div>
                 <div className={styles.historyItem}>
-                  <span className={styles.historyLabel}>Known Risk / Protocol</span>
+                  <span className={styles.historyLabel}>Known risk / protocol</span>
                   <span className={styles.historyVal}>{history.knownRiskProfile}</span>
                 </div>
               </div>
@@ -852,7 +847,7 @@ export function RecordPreview({
                   <span className={styles.historyVal}>{deriveClinicalHistory(linkedPatient).communityKeyWorker}</span>
                 </div>
                 <div className={styles.historyItem}>
-                  <span className={styles.historyLabel}>Known Risk / Protocol</span>
+                  <span className={styles.historyLabel}>Known risk / protocol</span>
                   <span className={styles.historyVal}>{deriveClinicalHistory(linkedPatient).knownRiskProfile}</span>
                 </div>
               </div>
@@ -963,7 +958,7 @@ export function RecordPreview({
             <span className={styles.metaService}>{summary.departmentText}</span>
           </div>
           <div className={styles.dossierStatusStrip}>
-            <span className={`${styles.tierBadge} ${styles.tier1}`}>{urgency}</span>
+            <span className={styles.tierBadge}>{urgency}</span>
             <span className={`${styles.statusPill} ${legalClass}`}>{legalStatus}</span>
             <span className={styles.dispositionBadge}>{disposition}</span>
           </div>
@@ -990,7 +985,7 @@ export function RecordPreview({
             <div className={styles.statItem}>
               <span className={styles.statItemLabel}>Hospital wait time</span>
               <span className={`${styles.statItemValue} ${styles.statItemValueStrong}`}>
-                {waitTimeHours > 0 ? `${waitTimeHours.toFixed(1)}h` : "None (Not admitted)"}{" "}
+                {waitTimeHours > 0 ? `${waitTimeHours.toFixed(1)} h` : "None (Not admitted)"}{" "}
                 {isBreaching ? `(waiting ${LONG_WAIT_TEXT})` : ""}
               </span>
             </div>
@@ -1006,7 +1001,7 @@ export function RecordPreview({
               <span className={styles.trajValue}>{originSite}</span>
             </div>
             <div className={styles.trajBox}>
-              <span className={styles.trajLabel}>Target Ward / Unit</span>
+              <span className={styles.trajLabel}>Target ward / unit</span>
               <span className={`${styles.trajValue} ${styles.strong}`}>{targetWard}</span>
             </div>
             <div className={styles.trajBox}>
@@ -1071,7 +1066,7 @@ export function RecordPreview({
                 <span className={styles.historyVal}>{history.communityKeyWorker}</span>
               </div>
               <div className={styles.historyItem}>
-                <span className={styles.historyLabel}>Known Risk / Protocol</span>
+                <span className={styles.historyLabel}>Known risk / protocol</span>
                 <span className={styles.historyVal}>{history.knownRiskProfile}</span>
               </div>
             </div>

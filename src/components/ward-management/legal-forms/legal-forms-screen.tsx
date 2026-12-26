@@ -50,8 +50,7 @@ import {
   perthIsoDay,
   type Instant,
 } from "@/components/ward-management/ward-clock";
-import { ListExportButton } from "@/components/ward-management/ward-list-export-button";
-import { ListPrintButton } from "@/components/ward-management/ward-list-print-button";
+import { ListShareMenu } from "@/components/ward-management/ward-list-share-menu";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import {
   useDueSoonThresholds,
@@ -83,6 +82,7 @@ import {
 import { usePrintableDisclosures } from "@/components/ward-management/use-printable-disclosures";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
+import footerStyles from "@/components/ward-management/shell/ward-prototype-footer.module.css";
 import { useWardBarPageTitle } from "@/components/ward-management/shell/ward-bar-page-tools";
 
 import {
@@ -249,7 +249,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
   const [tell, setTell] = useState<{ party: SupportNotificationParty | null; key: string | null } | null>(null);
   const { copied, copyNotice, copyText } = useLegalFormsCopy();
   const [tasksOpen, setTasksOpen] = useState(false);
-  // Page tops: Start, Record incident and Change a room in the top open the seclusion view's dialogs.
+  // Page tops: Start, Record incident and Room status in the top open the seclusion view's dialogs.
   // `seen` drops the ask once the view has acted on it, so a remounted view does not reopen it.
   const [seclusionAsk, setSeclusionAsk] = useState<(SeclusionAsk & { seen?: boolean }) | undefined>(undefined);
   const seclusionView = (
@@ -1184,21 +1184,18 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
               aria-label={shownView === "checklist" ? undefined : listTitle}
               hidden={shownView === "seclusion" || shownView === "week"}
             >
-              {/* One phone rule with Movements and Leave: Print and Export stay, icon-only, named. */}
+              {/* One phone rule with Movements: Share stays, icon-only, named. */}
               {shownView === "history" ? null : (
                 <CardHead
                   title={listTitle}
                   level={2}
                   action={
-                    <>
-                      <ListPrintButton iconOnly disabled={listPopulation.length === 0} testId="ward-legal-print" />
-                      <ListExportButton
-                        iconOnly
-                        load={exportList}
-                        disabled={listPopulation.length === 0}
-                        testId="ward-legal-export"
-                      />
-                    </>
+                    <ListShareMenu
+                      iconOnly
+                      load={exportList}
+                      disabled={listPopulation.length === 0}
+                      testId="ward-legal-share"
+                    />
                   }
                 />
               )}
@@ -1282,7 +1279,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
                   }
                   action={
                     // Page tops (Josh, 9 Nov 2026): Record a form, Record and tell and Copy for handover are
-                    // the top's chips; the list keeps its own Clear highlight, Print and Export.
+                    // the top's chips; the list keeps its own Clear highlight and Share.
                     <>
                       {highlight ? (
                         <Button variant="ghost" size="sm" onClick={() => setHighlight(null)}>
@@ -1290,14 +1287,11 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
                         </Button>
                       ) : null}
                       {shownView === "history" ? null : (
-                        <>
-                          <ListPrintButton disabled={listPopulation.length === 0} testId="ward-legal-print" />
-                          <ListExportButton
-                            load={exportList}
-                            disabled={listPopulation.length === 0}
-                            testId="ward-legal-export"
-                          />
-                        </>
+                        <ListShareMenu
+                          load={exportList}
+                          disabled={listPopulation.length === 0}
+                          testId="ward-legal-share"
+                        />
                       )}
                     </>
                   }
@@ -1515,7 +1509,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
           now={now}
         />
       </main>
-      <WardPrototypeFooter testId="ward-legal-forms-governance" />
+      <WardPrototypeFooter testId="ward-legal-forms-governance" className={footerStyles.inset} />
     </div>
   );
 }

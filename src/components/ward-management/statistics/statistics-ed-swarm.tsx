@@ -274,11 +274,11 @@ export function StatisticsEdSwarm({
         </span>
         <span>
           <StatusGlyph tone="warning" size={10} />
-          Past {LONG_WAIT_HOURS}h
+          Past {LONG_WAIT_HOURS} h
         </span>
         <span>
           <StatusGlyph tone="danger" size={10} />
-          Past {VERY_LONG_WAIT_HOURS}h
+          Past {VERY_LONG_WAIT_HOURS} h
         </span>
         <span className={styles.medianKey}>Median line</span>
       </p>

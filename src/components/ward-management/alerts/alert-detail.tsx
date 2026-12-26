@@ -34,7 +34,7 @@ import {
 } from "@/components/wf";
 
 import {
-  alertActionFor,
+  deskActionFor,
   alertDetail,
   alertGroupOf,
   alertKindOf,
@@ -54,7 +54,6 @@ import { AlertArrivedAtWard } from "./alert-arrived-at-ward";
 import { AlertPlannedArrival, usePlannedArrivalOffered } from "./alert-planned-arrival";
 import { AlertMoreMenu, PullNowSentLine } from "./alert-more-menu";
 import { ReleaseOwnershipButton } from "./alert-release-ownership";
-import { officerHref } from "@/components/ward-management/shell/ward-facade";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import styles from "./alerts.module.css";
 import rd from "./alert-detail-redesign.module.css";
@@ -136,10 +135,9 @@ export function AlertDetail({
   // Transport officer: the desk opens only its own jobs, Alerts, On-call and Settings (ROLE_SCREENS).
   // The coordinator's forward link (a movement, a patient, the bed search) is a page this desk cannot
   // open, so every alert's one action opens the officer's job list instead, and Patient is left out.
-  const officerDesk = useEffectiveWardAccess().role === "officer";
-  const action: ReturnType<typeof alertActionFor> = officerDesk
-    ? { kind: "link", label: "Open my jobs", href: officerHref() }
-    : alertActionFor(item, subject);
+  const access = useEffectiveWardAccess();
+  const officerDesk = access.role === "officer";
+  const action = deskActionFor(item, subject, access, movement);
   // P085 (27 Oct 2026): when the action already opens the patient, one link to them is enough. A
   // snoozed alert shows no action, so it keeps the Patient link.
   const patientLink = officerDesk
@@ -179,7 +177,7 @@ export function AlertDetail({
     : kind === "hold"
       ? "Release needs a reason. Pull again keeps the bed for another pull limit."
       : kind === "nobed"
-        ? "Escalate when the bed search is exhausted. It records that the state desk was rung."
+        ? "Escalate when the bed search is exhausted. It records that the State bed desk was rung."
         : kind === "planned"
           ? "Record the arrival, or open the booking to change the time or cancel it."
           : kind === "transport"
@@ -505,8 +503,6 @@ export function AlertDetail({
         <Button
           variant="pri"
           className={`${styles.wide} ${rd.primary}`}
-          disabledReason={actionDisabledReason}
-          reasonDisplay="inline"
           data-testid="alerts-release-pulled-bed"
           onClick={() => handlers.onRelease(item)}
         >

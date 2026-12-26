@@ -69,7 +69,7 @@ export const GROUP_TITLES: Record<GroupKey, string> = {
 /** Phone group headings: as above, with the 24 hours said short. */
 export const PHONE_GROUP_TITLES: Record<GroupKey, string> = {
   ...GROUP_TITLES,
-  "discharged-today": "Discharged · 24h",
+  "discharged-today": "Discharged · 24 h",
 };
 
 /** Josh, 30 Oct: the held-up and discharged groups lose their sentence; the other two keep theirs. */

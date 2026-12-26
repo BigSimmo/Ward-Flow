@@ -923,7 +923,7 @@ function BedMeetingAgenda() {
         {shows("referrals") ? (
           <AgendaList
             id="referrals"
-            title="Referrals awaiting decision"
+            title="Referrals to decide"
             count={queue.length}
             action={
               queue.length > 0 ? (
@@ -934,7 +934,7 @@ function BedMeetingAgenda() {
                       queue,
                       (referral) => patientOf(referral).formalName,
                       now,
-                      `Referrals awaiting decision · ${service ?? wholeTitle} · as at ${formatInstantWithDay(now, now)}`,
+                      `Referrals to decide · ${service ?? wholeTitle} · as at ${formatInstantWithDay(now, now)}`,
                     )
                   }
                 />

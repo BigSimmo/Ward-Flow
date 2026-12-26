@@ -1,9 +1,9 @@
 // B3 P170 (27 Oct 2026): an activity row that names a patient links to that patient's record.
-// Q99 (Josh, 1 Nov 2026): the bar's Activity button opens Home's Activity panel, which keeps both
-// gates: a row, and an emergency department in the live tally, is a link only where the desk may go.
-import { cleanup, render, screen, within } from "@testing-library/react";
+// Q99 (Josh, 1 Nov 2026): the bar's Activity button opens Home's Activity panel, which keeps the
+// gate: a row is a link only where the desk may go.
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/bedchart/ward/rph-adult-secure",
@@ -38,13 +38,6 @@ vi.mock("@/components/ward-management/shell/ward-command-activity", async (impor
 });
 
 import { NextBar as WardBar } from "@/components/ward-management/shell-next/next-bar";
-import {
-  readWardAccessSnapshot,
-  resetWardAccessStoreForTests,
-  setWardAccess,
-} from "@/components/ward-management/shell/ward-access-store";
-import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
-import type { WardAccess } from "@/components/ward-management/ward-role-access";
 import { deriveCommandActivity } from "@/components/ward-management/shell/ward-command-activity";
 import type { WardActivityContent } from "@/components/ward-management/shell/ward-shell-types";
 import { patientChronologyHref } from "@/components/ward-management/reports/report-routes";
@@ -110,43 +103,5 @@ describe("activity rows link to the record (P170)", () => {
     } finally {
       pinnedChanges = undefined;
     }
-  });
-});
-
-describe("the live tally's emergency department rows link only where the desk may go (audit 0c5yr2)", () => {
-  afterEach(() => {
-    cleanup();
-    setWardFeatureFlagOnDevice("role-access", null);
-    resetWardAccessStoreForTests();
-  });
-
-  async function openTally(access: WardAccess) {
-    setWardFeatureFlagOnDevice("role-access", true);
-    setWardAccess(access);
-    expect(readWardAccessSnapshot().access).toEqual(access);
-    if (typeof window.requestAnimationFrame !== "function") {
-      window.requestAnimationFrame = ((cb: FrameRequestCallback) =>
-        setTimeout(() => cb(Date.now()), 0) as unknown as number) as typeof window.requestAnimationFrame;
-    }
-    const user = userEvent.setup();
-    render(<WardBar />);
-    await user.click(screen.getByTestId("ward-bar-activity-trigger"));
-    const sheet = await screen.findByTestId("ward-bar-activity-sheet");
-    await user.click(within(sheet).getByText("Live tally"));
-    return within(sheet).getByRole("table", { name: /Emergency departments/u });
-  }
-
-  it("shows a site bed manager, who may not open an ED page, each department as plain text", async () => {
-    const table = await openTally({ role: "bed_manager", scope: { kind: "site", siteCode: "FSH" } });
-    const rows = within(table).getAllByRole("rowheader");
-    expect(rows.length).toBeGreaterThan(0);
-    expect(within(table).queryAllByRole("link")).toHaveLength(0);
-  });
-
-  it("still links each department for the coordinator", async () => {
-    const table = await openTally({ role: "coordinator", scope: { kind: "statewide" } });
-    const links = within(table).getAllByRole("link");
-    expect(links.length).toBe(within(table).getAllByRole("rowheader").length);
-    expect(links[0]).toHaveAttribute("href", expect.stringMatching(/^\/bedchart\/ed\//u));
   });
 });

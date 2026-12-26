@@ -64,6 +64,7 @@ import { useExecutiveStatistics, useExecutiveStatisticsControl } from "./executi
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import type { ExecutiveReportingFoundation } from "./executive-statistics-contract";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 type CountFigure = { kind: "measured"; value: StatisticsCount } | Exclude<StatisticsFigure, { kind: "measured" }>;
 type CountFigures = Record<keyof CommunityFigures, CountFigure>;
@@ -1054,7 +1055,7 @@ function TeamComparison({
   const [measure, setMeasure] = useState<Measure>("admitted");
   const [sort, setSort] = useState<"highest" | "name">("highest");
   const [query, setQuery] = useState("");
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useShowAll();
   const needle = query.trim();
   const matching = rows.filter((row) => !needle || fieldsMatchEveryWord(needle, [row.team.name]));
   const measured = matching.filter((row) => row.figures[measure].kind === "measured");

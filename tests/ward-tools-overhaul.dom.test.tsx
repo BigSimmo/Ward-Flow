@@ -242,7 +242,7 @@ describe("Find a bed (Q317)", () => {
     fireEvent.click(within(legal).getByRole("radio", { name: "Voluntary" }));
     expect(summary).toHaveTextContent("Adult · Any bed · Any ward · Voluntary");
     expect(within(tool).queryByTestId("ward-bed-finder-legal-unset")).toBeNull();
-    expect(within(tool).getByRole("status")).toHaveTextContent(/\d+ ready synthetic beds in \d+ wards?/u);
+    expect(within(tool).getByRole("status")).toHaveTextContent(/\d+ ready synthetic beds in \d+ adult wards?/u);
     const links = within(within(tool).getByRole("list", { name: "Ready beds by ward" })).getAllByRole("link");
     expect(links.length).toBeGreaterThan(0);
     for (const link of links) expect(wardHrefs).toContain(link.getAttribute("href"));
@@ -354,7 +354,7 @@ describe("Each desk's own Tools order (2 Nov 2026)", () => {
     for (const id of ["bed-finder", "figures", "messages"]) {
       expect(screen.queryByTestId(`ward-tools-toggle-${id}`)).toBeNull();
     }
-    for (const name of [/Find a bed/u, /Key figures/u, /^Messages/u]) expect(screen.queryByText(name)).toBeNull();
+    for (const name of [/Find a bed/u, /^Statistics/u, /^Messages/u]) expect(screen.queryByText(name)).toBeNull();
   });
 
   it("leads a ward desk's Look up with Due back", () => {

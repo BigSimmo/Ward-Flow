@@ -6,7 +6,7 @@
   width: 100%;
   min-width: 0;
   /* Core pages redesign (31 Oct 2026): the full work column, so the four lists sit two by two. */
-  padding: var(--wf-s-4) var(--wf-s-6) var(--wf-s-6);
+  padding: var(--wf-s-4) var(--wf-s-4) var(--wf-s-6);
 }
 
 @media (max-width: 46.4375rem) {
@@ -49,7 +49,6 @@
 .sections {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
   gap: var(--wf-s-4);
 }
 

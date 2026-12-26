@@ -152,9 +152,17 @@ describe("the ward overview — 23-ward directory cards and interactive filters"
     // v6 (approved Wards mockup, 7 Oct 2026): service, status, cohort and order are segmented
     // radio groups rather than tabs and dropdowns. Page tops (Josh, 9 Nov 2026): the services are the
     // page's tabs, and the card or table view is one switch at the tab row's right end.
-    // Audit three review: with one service the tab row is a plain count, not a "Health service" switch;
-    // the order choice is named Sort.
-    expect(screen.getByTestId("ward-index-tab-count")).toHaveTextContent(/wards$/u);
+    // DA-003 (26 Dec 2026): the tab row is Find's shared service filter: All, North, East, South, the rest.
+    // The order choice is named Sort.
+    const services = within(screen.getByRole("radiogroup", { name: "Health service" })).getAllByRole("radio");
+    expect(services.map((radio) => (radio.textContent ?? "").replace(/\d+$/u, ""))).toEqual([
+      "All",
+      "North",
+      "East",
+      "South",
+      "WACHS",
+      "Private",
+    ]);
     for (const group of ["Status", "Cohort", "Sort"]) {
       expect(screen.getByRole("radiogroup", { name: group })).toBeInTheDocument();
     }

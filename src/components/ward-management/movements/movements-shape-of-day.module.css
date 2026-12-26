@@ -655,3 +655,21 @@
   flex: none;
   color: var(--wf-ink-3);
 }
+
+/* The counts are buttons on screen; on paper they are the table's figures. */
+@media print {
+  .heat th[scope="row"] {
+    white-space: normal;
+  }
+  .rowLink {
+    display: inline-flex !important;
+  }
+  .rowLink svg {
+    display: none;
+  }
+  .cell {
+    display: grid !important;
+    min-height: 0;
+    padding: 4pt 0;
+  }
+}

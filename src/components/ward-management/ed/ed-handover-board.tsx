@@ -7,19 +7,21 @@
 // by time in the department; and an Enlarge button that gives the table the whole screen.
 import { ChevronDown, ChevronUp, Minimize2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { Button, InfoTip, SearchField, StatusGlyph, FullScreenFrame, FullScreenMarkSlot } from "@/components/wf";
+import { Button, SearchField, StatusGlyph, FullScreenFrame, FullScreenMarkSlot, Units } from "@/components/wf";
 import { hasOpenSheet } from "@/components/wf/sheet-focus";
 import { EdBoardChips } from "./ed-board-chips";
+import { EdTier } from "./ed-handover-cells";
 import type { EdScreenContext } from "./ed-screen-context";
 import styles from "./ed.module.css";
 import { recordedEdDeparture } from "@/components/ward-management/ward-ed-presence";
-import { formatSheetMoment, splitDuration } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, formatSheetMoment, splitDuration } from "@/components/ward-management/ward-clock";
 import { ED_SEVERE_PRESSURE_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { movementUmrn } from "@/components/ward-management/ward-patient-resolver";
 import { edStageLabel } from "./ed-referral-status";
-import { ListExportButton } from "../ward-list-export-button";
+import { ListShareMenu } from "../ward-list-share-menu";
 import { renderEdBoardRow } from "./ed-screen-board-row";
-import { TierBarsKey } from "./ed-handover-cells";
+import { TierKeyTip } from "../tier-key";
+import { patientAgeText } from "@/components/ward-management/ward-patients";
 import handover from "./ed-handover.module.css";
 import { EdCrewsWaitingLine } from "@/components/ward-management/ed-crews-waiting-line";
 import { usePrinting } from "@/components/ward-management/use-printing";
@@ -137,6 +139,37 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
       sheet = next;
     });
 
+  const isOpen = (id: string) => printing || !folded[id];
+  const bandHead = ({ id, title, note, tone }: Omit<Band, "test">, count: number, longest?: number) => {
+    const open = isOpen(id);
+    return (
+      <tr key={`band-${id}`} className={handover.bandRow} data-open={open || undefined}>
+        <td colSpan={COLUMNS.length}>
+          <button
+            type="button"
+            className={handover.bandButton}
+            aria-expanded={open}
+            onClick={() => setFolded((current) => ({ ...current, [id]: open }))}
+          >
+            <ChevronDown size={14} aria-hidden="true" className={open ? undefined : handover.bandFolded} />
+            {tone ? <StatusGlyph tone={tone} size={9} /> : null}
+            <span className={handover.bandTitle}>{title}</span>
+            <span className={handover.bandCount}>{count}</span>
+            {note ? <span className={handover.bandNote}>{note}</span> : null}
+            {longest === undefined ? null : (
+              <span className={handover.bandLongest}>
+                Longest{" "}
+                <b>
+                  <Units>{splitDuration(longest)}</Units>
+                </b>
+              </span>
+            )}
+          </button>
+        </td>
+      </tr>
+    );
+  };
+
   const body: ReactNode[] = [];
   if (patientSort === "longest") {
     for (const band of bands) {
@@ -144,34 +177,47 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
       if (list.length === 0) continue;
       // The first recorded wait in the band's order, as before; an unknown arrival is skipped.
       const bandLongest = list.map(minutesOf).find((minutes) => minutes !== undefined);
-      const open = printing || !folded[band.id];
-      body.push(
-        <tr key={`band-${band.id}`} className={handover.bandRow} data-open={open || undefined}>
-          <td colSpan={COLUMNS.length}>
-            <button
-              type="button"
-              className={handover.bandButton}
-              aria-expanded={open}
-              onClick={() => setFolded((current) => ({ ...current, [band.id]: open }))}
-            >
-              <ChevronDown size={14} aria-hidden="true" className={open ? undefined : handover.bandFolded} />
-              {band.tone ? <StatusGlyph tone={band.tone} size={9} /> : null}
-              <span className={handover.bandTitle}>{band.title}</span>
-              <span className={handover.bandCount}>{list.length}</span>
-              {band.note ? <span className={handover.bandNote}>{band.note}</span> : null}
-              {bandLongest === undefined ? null : (
-                <span className={handover.bandLongest}>
-                  Longest <b>{splitDuration(bandLongest)}</b>
-                </span>
-              )}
-            </button>
-          </td>
-        </tr>,
-      );
-      if (open) body.push(...list.map(renderRow));
+      body.push(bandHead(band, list.length, bandLongest));
+      if (isOpen(band.id)) body.push(...list.map(renderRow));
     }
   } else {
     body.push(...visiblePatients.map(renderRow));
+  }
+  // DA-064: a ward has accepted them and no bed is pulled, so no movement (and no row above) exists
+  // yet. The hero counts them, so the board lists them too.
+  const accepted = ctx.sentForBed.filter((sent) => sent.acceptedBy !== undefined);
+  if (accepted.length > 0) {
+    body.push(bandHead({ id: "accepted", title: "Accepted, bed not pulled yet" }, accepted.length));
+    if (isOpen("accepted"))
+      body.push(
+        ...accepted.map(({ id, person, urgency, acceptedBy, sentAt, waitedMinutes }) => (
+          <tr key={id} className={styles.a2Row} data-testid={`ward-ed-accepted-${id}`}>
+            <td className={styles.a2Patient}>
+              <span className={handover.nameLine}>
+                <EdTier urgency={urgency} />
+                <b className={handover.acceptedName}>{person.formalName}</b>
+              </span>
+              <span className={styles.a2Sub}>
+                {person.umrn}
+                {person.patient ? patientAgeText(person.patient, ctx.dayZero, now) : null}
+                {person.genderOrSex ? ` · ${person.genderOrSex}` : null}
+              </span>
+            </td>
+            <td className={styles.a2Wait}>
+              <span className={styles.a2Sub}>Sent {formatInstantWithDay(sentAt, now)}</span>
+              <span className={styles.a2Sub}>{splitDuration(waitedMinutes)} since sent</span>
+            </td>
+            <td colSpan={3} />
+            <td>
+              <span className={styles.a2Referral}>
+                <span className={styles.a2ReferralTitle}>{acceptedBy}</span>
+                <span className={styles.a2ReferralLine}>Accepted, bed not pulled yet</span>
+              </span>
+            </td>
+            <td className={handover.acceptedNext}>Pull the bed from Home</td>
+          </tr>
+        )),
+      );
   }
 
   const filtered = boardMatchCount !== patients.length;
@@ -211,7 +257,7 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
             value={patientQuery}
             onValueChange={setPatientQuery}
           />
-          <ListExportButton load={exportList} disabled={patients.length === 0} testId="ed-handover-export" />
+          <ListShareMenu load={exportList} disabled={patients.length === 0} testId="ed-handover-share" />
           {/* Enlarge sits on the tab row; enlarged, the tab row is covered, so the way back sits here. */}
           {fullscreenBoard ? (
             <Button
@@ -225,10 +271,8 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
               Exit full screen
             </Button>
           ) : null}
-          {/* Audit two #77: the bars key is the kit's one InfoTip at the list head. */}
-          <InfoTip about="the urgency bars" placement="bottom">
-            <TierBarsKey />
-          </InfoTip>
+          {/* Audit two #77: the tier key is the kit's one InfoTip at the list head. */}
+          <TierKeyTip />
         </div>
       </div>
       <div className={handover.handoverFilters}>
@@ -236,11 +280,11 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
         {filtered ? <span className={handover.filterNote}>Filters highlight; everyone stays on the table</span> : null}
         <FullScreenMarkSlot />
       </div>
-      {patients.length === 0 ? (
+      {body.length === 0 ? (
         <p className={styles.placeholder}>Nobody recorded on this department&apos;s psychiatry list.</p>
       ) : (
         <>
-          {boardMatchCount === 0 ? (
+          {boardMatchCount === 0 && patients.length > 0 ? (
             <p className={styles.noPatientMatches}>Nobody matches. Everyone stays below, dimmed.</p>
           ) : null}
           <div className={handover.handoverScroll}>

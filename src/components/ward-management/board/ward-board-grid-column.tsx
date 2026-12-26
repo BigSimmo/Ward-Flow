@@ -27,12 +27,13 @@ import {
   type Tile,
 } from "./ward-board-model";
 
-import { useState, type Dispatch, type SetStateAction } from "react";
+import { type Dispatch, type SetStateAction } from "react";
 import { createPortal } from "react-dom";
 import { Menu, Segmented, ShowMoreRow, StatusGlyph } from "@/components/wf";
 import { BedSquares, bedSquaresNotes, bedSquaresTag } from "@/components/ward-management/bed-squares";
 import redesign from "./ward-board-panels.module.css";
 import { ReadmissionFlag } from "@/components/ward-management/ward-readmission-flag";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** Redesign (Josh, 30 Oct): a phone opens on this many beds, then Show more (owner rule: long lists fold). */
 const PHONE_TILE_CAP = 8;
@@ -85,7 +86,7 @@ export function WardBoardGridColumn({
   tiles: Tile[];
   unit: Unit;
 }) {
-  const [showAllBeds, setShowAllBeds] = useState(false);
+  const [showAllBeds, setShowAllBeds] = useShowAll();
   // Redesign: on a phone only the first beds the filter keeps are drawn until Show more; a chosen bed
   // past the fold stays drawn so its sheet and the focus return still have a tile.
   const capped = isPhone && !showAllBeds;

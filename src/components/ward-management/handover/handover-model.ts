@@ -650,9 +650,9 @@ export function nextStep(
   } else if (row.declines.length) {
     text = `Ask another ward, ${row.declines.length} declined${row.escalated ? ", escalated" : ""}`;
   } else if (row.noEligibleWard) {
-    text = row.escalated ? "No ward suits, escalated to state desk" : "Record escalation";
+    text = row.escalated ? "No ward suits, escalated to State bed desk" : "Record escalation";
   } else {
-    text = row.escalated ? "Ask a ward, escalated to state desk" : "Ask a ward";
+    text = row.escalated ? "Ask a ward, escalated to State bed desk" : "Ask a ward";
   }
   // Master stress test D1a-E-2 (14 Nov 2026): a recorded legal mismatch leads the step, so "Pull the
   // bed" is never read without it. Words only; the step itself is unchanged (D-16).
@@ -670,7 +670,7 @@ function backgroundLine(row: HandoverRow, now: Instant): string {
   if (row.destinationStatus && row.destinationStatus !== "not_requested") return destinationText(row);
   if (row.asked.length)
     return `Asked ${row.asked.map((ward) => ward.name).join(", ")}${row.escalated ? ", escalated" : ""}`;
-  return row.escalated ? "Escalated to state desk" : "No ward yet";
+  return row.escalated ? "Escalated to State bed desk" : "No ward yet";
 }
 
 /**

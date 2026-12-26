@@ -9,6 +9,7 @@ import { SrOnly } from "./primitives";
 import { StatusGlyph } from "./status-glyph";
 import { useIsPhone } from "./use-is-phone";
 import { useMinuteNow } from "./use-minute-now";
+import { Units } from "./units";
 import styles from "./live.module.css";
 
 type LiveState = "live" | "paused" | "syncing" | "stale" | "offline";
@@ -303,9 +304,12 @@ export function LiveChip({ state: requested, age, asAt, onHero = false, onToggle
   // R24 (1 Dec audit): a paused view says when it was paused, so a held screen is not read as current.
   // The minute clock freezes while paused, so its value is the minute the pause began.
   const pausedAt = useMinuteNow({ paused });
-  const pausedWords = paused ? `since ${clk(pausedAt)}` : null;
   const isPhone = useIsPhone();
   const clock = useLiveClock();
+  // The board's own time where there is one, never the device's: a demo board runs on its own clock.
+  const [held, setHeld] = useState({ paused, clock });
+  if (held.paused !== paused || (held.clock === undefined && clock !== undefined)) setHeld({ paused, clock });
+  const pausedWords = paused ? `since ${typeof age === "string" ? age : (held.clock ?? clk(pausedAt))}` : null;
   // M8: one clock, in the top bar. A phone has no bar clock, so its chip keeps the freshness line:
   // "Demo 10:42" from the shared clock (v10 phone hero), or its own age when none is published.
   // Tablet and desktop chips never show an age or a clock.
@@ -498,7 +502,9 @@ export function Timer({
             {wordFirst ? word : null}
             {/* Overdue is the size of the gap past the deadline: `dur` keeps a sign, so pass the size. */}
             <span className={styles.digits}>
-              {wholeMinutes && Math.abs(ms) < HOUR ? `${Math.floor(Math.abs(ms) / MINUTE)} min` : dur(Math.abs(ms))}
+              <Units>
+                {wholeMinutes && Math.abs(ms) < HOUR ? `${Math.floor(Math.abs(ms) / MINUTE)} min` : dur(Math.abs(ms))}
+              </Units>
             </span>
             {wordFirst ? null : word}
           </>

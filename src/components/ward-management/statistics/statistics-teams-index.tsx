@@ -56,6 +56,7 @@ import {
   Tile,
   redesignStyles as redesign,
 } from "@/components/ward-management/statistics/redesign/statistics-redesign-parts";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** The community index's service codes, as the health services whose colour each one wears. */
 const CODE_SERVICE: Record<string, HealthService> = {
@@ -194,11 +195,11 @@ function TeamsIndexView({
   const isPhone = useIsPhone();
   // Network's Browse card, Teams segment: Teams by service leads, the list stops at eight rows.
   const embedded = useBrowseEmbedded();
-  const [allRows, setAllRows] = useState(false);
+  const [allRows, setAllRows] = useShowAll();
   const [phoneView, setPhoneView] = useState<"active" | "all">("active");
   const [phoneQuery, setPhoneQuery] = useState("");
   const [phoneShowAll, setPhoneShowAll] = useState(false);
-  const [listAll, setListAll] = useState(false);
+  const [listAll, setListAll] = useShowAll();
   const active = teams
     .filter((entry) => positive(entry.inBed))
     .sort((a, b) => {

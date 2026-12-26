@@ -6,7 +6,7 @@ import { createContext, useContext, type ComponentProps } from "react";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Movement } from "@/components/ward-management/ward-model";
 import type { ResolvedPatientInfo } from "@/components/ward-management/ward-patient-resolver";
-import { Drawer, durMinutes } from "@/components/wf";
+import { Drawer, TierTile, durMinutes } from "@/components/wf";
 import { patientFitLine, type ReferralFit } from "./ward-referral-fit";
 import styles from "./ward-home-tab.module.css";
 import { ED_ARRIVAL_NOT_RECORDED, inEdWaitText, minutesInEd } from "@/components/ward-management/ward-shared-figures";
@@ -74,9 +74,12 @@ export function AwaitingIdentity({
   return (
     <div className={styles.awaitingIdentity}>
       {/* Audit V1-38 (13 Dec 2026): the tier reads "T2", the pill Movements and the Agenda use. */}
-      <span className={styles.awaitingTier} title={`Tier ${movement.urgency}`} aria-hidden="true">
-        T{movement.urgency}
-      </span>
+      <TierTile
+        tier={movement.urgency}
+        className={styles.awaitingTier}
+        title={`Tier ${movement.urgency}`}
+        aria-hidden="true"
+      />
       <button
         type="button"
         className={styles.awaitingNameButton}

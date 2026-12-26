@@ -1,6 +1,5 @@
 "use client";
 
-import { Ellipsis } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   admissionIdOfInboxId,
@@ -46,11 +45,13 @@ import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-
 import { unitInScope } from "@/components/ward-management/ward-role-access";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
+import { acceptedNotPulledInEd } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { CountBreakdown } from "@/components/ward-management/count-breakdown";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import {
   movementBreakdownRows,
   acceptedNotPulledFacts,
+  acceptedNotPulledRows,
   waitingTransitFacts,
   wardReadyBreakdownRows,
 } from "@/components/ward-management/count-breakdown-rows";
@@ -73,7 +74,6 @@ import {
   HeroFigures,
   HeroTop,
   LiveChip,
-  Menu,
   Segmented,
   SrOnly,
   StatusGlyph,
@@ -127,7 +127,7 @@ function focusQueue(root: HTMLElement | null): void {
   target?.focus();
 }
 
-/** P124: what the footer's "N refused" count means, for a hover and for a screen reader. */
+/** P124: what the footer's "N refused" count means. */
 const REFUSED_MARKER_EXPLANATION =
   "Actions the app refused to record this session. Details are in Today's review, under Stopped by the app.";
 
@@ -161,47 +161,26 @@ const REFUSED_MARKER_EXPLANATION =
  * - Beds that fit is a small table that folds to one line while someone is chosen;
  * - Placement still opens only for the person the coordinator chooses (Josh, Home v7, 22 Oct 2026),
  *   but its card names the oldest alert to place;
- * - Today's review and Alerts history sit under one "More" menu at the end of the list tabs.
+ * - Today's review is one link at the end of the list tabs.
  */
-/** Today's review under the "More" menu at the end of Home's list tabs (Night view went at C-03, D-375). */
-function HomeListMoreMenu({ plain = false, refused = 0 }: { plain?: boolean; refused?: number }) {
-  // Optional, so Home still renders where no app router is mounted (the preview and the screen tests).
-  const router = useOptionalRouter();
+/** Today's review at the end of Home's list tabs: one plain link, since it was the old More menu's only choice. */
+function HomeReviewLink({ plain = false, refused = 0 }: { plain?: boolean; refused?: number }) {
   return (
-    <Menu
-      label="More for this list"
-      align="end"
-      items={[
-        // Home notes 4, issue 4 (Josh, 9 Nov 2026): Today's review replaces the four Registers tabs
-        // (Exceptions, Declines, Overrides, Refused) as the one page for what went off-plan today.
-        // Batch 3 (one Handover): /review redirects to Governance's Review tab, so go there directly.
-        // Plan 1: the refused count rides on the item, so the page that explains it is one tap from the number.
-        {
-          id: "review",
-          label: "Today's review",
-          meta: refused > 0 ? `${refused} refused` : undefined,
-          onSelect: () => router?.push("/bedchart/governance?tab=review"),
-        },
-        // C-03 (5 Dec 2026, D-375): Night view removed; its figures are Home's, Waiting's, Capacity's and On-call's own.
-        // Simplification mock-up (area 2 item 6): "Alerts history" cut; Alerts is one tap from the bell.
-      ]}
-      trigger={(props) => (
-        <button
-          type="button"
-          {...props}
-          className={`${buttonClass({ variant: "ghost", size: "sm" })} ${plain ? "" : folderTabClasses.more} ${flowStyles.moreCover}`}
-          data-testid="ward-home-more"
-        >
-          <Ellipsis size={16} strokeWidth={1.75} aria-hidden="true" />
-          <span className={flowStyles.moreText} aria-hidden="true">
-            {refused > 0 ? `More · ${refused}` : "More"}
-          </span>
-          <span className="sr-only">
-            {refused > 0 ? `More for this list, ${refused} refused today` : "More for this list"}
-          </span>
-        </button>
-      )}
-    />
+    // Batch 3 (one Handover): /review redirects to Governance's Review tab, so go there directly.
+    // Plan 1: the refused count rides on the link, so the page that explains it is one tap from the number.
+    <Link
+      href="/bedchart/governance?tab=review"
+      className={`${buttonClass({ variant: "ghost", size: "sm" })} ${plain ? "" : folderTabClasses.more} ${flowStyles.review}`}
+      data-testid="ward-home-review"
+    >
+      Today&apos;s review
+      {refused > 0 ? (
+        <>
+          <span aria-hidden="true">{` · ${refused}`}</span>
+          <SrOnly>{`, ${refused} refused today`}</SrOnly>
+        </>
+      ) : null}
+    </Link>
   );
 }
 
@@ -382,10 +361,10 @@ export function CoordinatorScreen() {
   const patientOf = usePatientOf();
   const canOpenHref = useCanOpenHref();
   /** Item 5: a breakdown row names the person in full (D-83), or says the name is not recorded. */
-  const breakdownPerson = (movement: Movement) => {
+  const breakdownPerson = (movement: Parameters<typeof patientOf>[0]) => {
     const resolved = patientOf(movement);
     return resolved.patient
-      ? { name: resolved.formalName, href: patientHref(resolved.patient.id) }
+      ? { name: resolved.formalName, umrn: resolved.umrn, href: patientHref(resolved.patient.id) }
       : { name: "Name not recorded" };
   };
 
@@ -720,7 +699,14 @@ export function CoordinatorScreen() {
   };
   const firstPullStep = firstPull ? (firstPullBoard ? "Open bed board" : "Pull the bed") : undefined;
   const firstActStep = firstAct ? firstAct.action.label : firstPullStep;
-  const openNextLabel = firstActStep ? `Open next: ${firstActStep}` : "Open next";
+  // Under tabs the box's title names the step, so its button is just "Open next". A step that already
+  // says "Open" ("Open bed board") is said once.
+  const openNextLabel =
+    !firstActStep || sheetPlacement
+      ? "Open next"
+      : firstActStep.startsWith("Open ")
+        ? firstActStep
+        : `Open next: ${firstActStep}`;
   const decidePressed = shownView === "needs" && needsFocus === "decide";
   // Simplification mock-up (area 2 item 1): past-target waits open Waiting, longest wait first.
   const showOverdue = () => router?.push("/bedchart/waiting?order=longest");
@@ -748,7 +734,8 @@ export function CoordinatorScreen() {
   const heroNext: HeroNextStep =
     nextActCount > 0
       ? {
-          answer: needsYouAnswer,
+          // Under tabs the Needs you tab carries the count, so the box names the next job instead.
+          answer: (sheetPlacement && firstActStep) || needsYouAnswer,
           // Audit two #115 (P1), for Josh (reverses his 4 Nov button words): the act button opens the
           // first Act now row, as Movements, Alerts and Referrals open their next item. A filter left
           // on from before is cleared, so the row it opens is in view.
@@ -767,7 +754,7 @@ export function CoordinatorScreen() {
         }
       : referralQueue.length > 0
         ? {
-            answer: needsYouAnswer,
+            answer: sheetPlacement ? "Referrals to decide" : needsYouAnswer,
             action: {
               label: decidePressed ? "Show all" : "Show to decide",
               pressed: decidePressed,
@@ -804,7 +791,7 @@ export function CoordinatorScreen() {
       onClick={() => selectReferral(oldestOverdue.id)}
     >
       <span className={heroStyles.longText}>
-        {`Oldest overdue: Tier ${oldestOverdue.urgency} from ${originPlace(oldestOverdue)}, ${splitDuration(
+        {`Oldest referral to decide: Tier ${oldestOverdue.urgency} from ${originPlace(oldestOverdue)}, ${splitDuration(
           Math.max(0, now - oldestOverdue.raisedAt),
         )}, target ${targetHoursText(OVERDUE_AFTER_MINUTES_BY_TIER[oldestOverdue.urgency])}${
           overdueCount > 1 ? ` (${overdueCount} overdue)` : ""
@@ -813,7 +800,7 @@ export function CoordinatorScreen() {
       {/* Fix round 2 (5 Dec 2026): a phone gets the same fact in words that fit, never cut mid-word. */}
       {/* H-0187: the short site code carries its full name, as every code on Home does. */}
       <span className={heroStyles.shortText}>
-        {`Oldest: Tier ${oldestOverdue.urgency}, `}
+        {`Oldest to decide: Tier ${oldestOverdue.urgency}, `}
         {oldestOverdue.originSiteCode ? (
           <abbr title={originPlace(oldestOverdue)}>{oldestOverdue.originSiteCode}</abbr>
         ) : (
@@ -928,7 +915,15 @@ export function CoordinatorScreen() {
                           value={edJourneys.total}
                           noun={`open ED ${edJourneys.total === 1 ? "movement" : "movements"}${service === null ? "" : ` in ${service}`}`}
                           countedAt={now}
-                          rows={() => movementBreakdownRows(edJourneys.people, breakdownPerson, now, canOpenHref)}
+                          rows={() => [
+                            ...movementBreakdownRows(edJourneys.people, breakdownPerson, now, canOpenHref),
+                            // DA-064: the accepted people are rows too, so the list adds up to the figure.
+                            ...acceptedNotPulledRows(
+                              acceptedNotPulledInEd(toPull),
+                              (item) => breakdownPerson(item.referral),
+                              canOpenHref,
+                            ),
+                          ]}
                           // Audit two #91 (T11): the Waiting and In transit split reads here, not on the ED band.
                           facts={() => [
                             ...waitingTransitFacts({ waiting: edJourneys.stillInEd, inTransit: edJourneys.inTransit }),
@@ -1023,8 +1018,10 @@ export function CoordinatorScreen() {
                           // #18: never a bare "Open"; it says what opens.
                           phoneLabel: heroNext.action.pressed
                             ? undefined
-                            : heroNext.action.label.startsWith("Open next")
-                              ? "Open next"
+                            : heroNext.action.onClick === openFirstActNow
+                              ? openNextLabel === firstActStep
+                                ? undefined
+                                : "Open next"
                               : "Show",
                           pressed: heroNext.action.pressed,
                           onClick: heroNext.action.onClick,
@@ -1067,7 +1064,7 @@ export function CoordinatorScreen() {
               value={shownView}
               testId="home-lists"
               act={actNowCount > 0 ? 1 : undefined}
-              more={<HomeListMoreMenu refused={rejections.length} />}
+              more={<HomeReviewLink refused={rejections.length} />}
             >
               <Segmented
                 className={`${list.viewSwitch} ${folderTabClasses.switch}`}
@@ -1093,7 +1090,7 @@ export function CoordinatorScreen() {
             </FolderTabs>
           ) : (
             // Desktop and tablet landscape hold one list, so there is no tab bar: "Needs you" is the
-            // section heading, with More at its right.
+            // section heading, with Today's review at its right.
             <div className={flowStyles.needsHead} data-testid="home-lists">
               {/* Audit two #50 (P10): no count here on desktop, where the hero's title already says it. */}
               <h2 className={flowStyles.needsTitle}>
@@ -1104,7 +1101,7 @@ export function CoordinatorScreen() {
                   </span>
                 ) : null}
               </h2>
-              <HomeListMoreMenu plain refused={rejections.length} />
+              <HomeReviewLink plain refused={rejections.length} />
             </div>
           )}
 
@@ -1177,18 +1174,22 @@ export function CoordinatorScreen() {
           note={
             <>
               Demo coordinator view · Not approved for clinical use · CAHS wards not modelled
-              <span
-                className={styles.refusalMarker}
-                data-alert={rejections.length > 0 ? "true" : undefined}
-                data-testid="ward-coordinator-refusal-marker"
-                title={REFUSED_MARKER_EXPLANATION}
-                aria-describedby="ward-coordinator-refusal-explained"
-              >
-                {rejections.length === 1 ? "1 refused" : `${rejections.length} refused`}
-              </span>
-              <span id="ward-coordinator-refusal-explained" className="sr-only">
-                {REFUSED_MARKER_EXPLANATION}
-              </span>
+              {/* Only when the app has refused something: "0 refused" said nothing. */}
+              {rejections.length > 0 ? (
+                <span
+                  className={styles.refusalMarker}
+                  data-testid="ward-coordinator-refusal-marker"
+                  title={REFUSED_MARKER_EXPLANATION}
+                  aria-describedby="ward-coordinator-refusal-explained"
+                >
+                  {rejections.length} refused
+                </span>
+              ) : null}
+              {rejections.length > 0 ? (
+                <span id="ward-coordinator-refusal-explained" className="sr-only">
+                  {REFUSED_MARKER_EXPLANATION}
+                </span>
+              ) : null}
             </>
           }
         />

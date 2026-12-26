@@ -27,22 +27,15 @@ import {
 import { deriveCommandActivity } from "@/components/ward-management/shell/ward-command-activity";
 import { useActivityFromAudit } from "@/components/ward-management/shell/ward-desk-audit";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
-import { accessIsWholeNetwork, edInScope } from "@/components/ward-management/ward-role-access";
-import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
+import { accessIsWholeNetwork } from "@/components/ward-management/ward-role-access";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
-import { edHref } from "@/components/ward-management/shell/ward-facade";
 import type {
   ActivityPanelRequest,
   ActivityPanelTab,
 } from "@/components/ward-management/shell/ward-activity-panel-store";
 import type { WardReconciliationCheck } from "@/components/ward-management/shell/ward-shell-types";
 import { noticeIsForWardChrome } from "@/components/ward-management/ward-chrome-role";
-import {
-  formatInstant,
-  formatInstantWithDay,
-  splitDuration,
-  type Instant,
-} from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import {
   useDueSoonThresholds,
   useWardFlowClock,
@@ -56,6 +49,7 @@ import { useWardNavCounts } from "@/components/ward-management/use-ward-nav-coun
 import { CHANGE_GROUPS, type ChangeLine, changesHandoverText, useExplicitReview } from "./activity-changes";
 import { shiftLookLabel } from "@/components/ward-management/shift-first-look";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
+import scan from "./activity-panel.module.css";
 import styles from "./home-activity.module.css";
 
 export type ActivityTab = ActivityPanelTab;
@@ -82,8 +76,7 @@ function noticeKindWords(kind: string): string {
  * Activity (Home and Activity design, approved by Josh 31 Oct 2026): Changes since your last review,
  * Recent activity from the bar's feed (`deriveCommandActivity`) and this desk's Notices, in the kit's
  * `Drawer` (right on desktop, a bottom sheet on a phone). One title row, compact tabs, and a sticky
- * foot that holds only the review button. The live tally folds into a disclosure at the end of each
- * tab. Self-contained: it reads the store itself, so it works on every page.
+ * foot that holds only the review button. Self-contained: it reads the store itself, so it works on every page.
  *
  * One panel everywhere (Josh, Q99, 1 Nov 2026): the app bar draws the one instance
  * (`ward-bar.tsx`, loaded on demand), and Home's changes button asks the bar to open it
@@ -201,15 +194,7 @@ function OpenActivityPanel({
     ],
   );
   // P056: the bar's feed, with its events from the server audit once read (`ward-desk-audit.ts`).
-  const auditedActivity = useActivityFromAudit(derivedActivity, now);
-  const activity = useMemo(() => {
-    if (accessIsWholeNetwork(access)) return auditedActivity;
-    const places = wardPlaceLookup(units);
-    return {
-      ...auditedActivity,
-      departments: auditedActivity.departments.filter((row) => edInScope(access.scope, row.ed.id, places)),
-    };
-  }, [auditedActivity, access, units]);
+  const activity = useActivityFromAudit(derivedActivity, now);
   const deskNotices = useMemo(
     () =>
       notices
@@ -317,77 +302,8 @@ function OpenActivityPanel({
       <TabPanel idPrefix="home-activity" id="notices" hidden={tab !== "notices"}>
         <NoticesBody notices={noticeViews} now={now} onMarkRead={markRead} />
       </TabPanel>
-      {/* The live tally closes every tab; drawn once, under whichever tab shows. */}
-      <LiveTally activity={activity} now={now} links={links} />
       <FigureChecks checks={figureChecks} />
     </Drawer>
-  );
-}
-
-function LiveTally({ activity, now, links }: { activity: Activity; now: Instant; links: Links }) {
-  // Drawn only while open, so its links are never focus stops while it is shut.
-  const [open, setOpen] = useState(false);
-  return (
-    <details className={styles.tally} onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary>
-        <span>Live tally</span>
-        <span className={styles.muted}>Synthetic state · Board time {formatInstant(now)}</span>
-      </summary>
-      {open ? <TallyBody activity={activity} links={links} /> : null}
-    </details>
-  );
-}
-
-function TallyBody({ activity, links }: { activity: Activity; links: Links }) {
-  return (
-    <>
-      <div className={styles.tallyGrid}>
-        {activity.content.tiles.map((tile) => (
-          <div key={tile.label} className={styles.tallyTile}>
-            <b>{tile.value}</b>
-            <span>{tile.label}</span>
-          </div>
-        ))}
-      </div>
-      {activity.departments.length > 0 ? (
-        <table className={styles.tallyDepartments}>
-          <caption>Emergency departments</caption>
-          <thead>
-            <tr>
-              <th scope="col">Department</th>
-              <th scope="col">Waiting</th>
-              <th scope="col">Longest</th>
-              <th scope="col">Due times passed</th>
-            </tr>
-          </thead>
-          <tbody>
-            {activity.departments.map((row) => {
-              const href = edHref(row.ed.id);
-              return (
-                <tr key={row.ed.id}>
-                  <th scope="row">
-                    {/* Audit 0c5yr2: a link only where this desk may open the ED page. */}
-                    {links.canOpen(href) ? (
-                      <Link href={href} onClick={links.onNavigate} title={row.ed.name}>
-                        {row.ed.siteCode}
-                      </Link>
-                    ) : (
-                      <span title={row.ed.name}>{row.ed.siteCode}</span>
-                    )}
-                  </th>
-                  <td>{row.waiting}</td>
-                  <td>{row.waiting ? splitDuration(row.longestWaitMinutes) : "—"}</td>
-                  <td>
-                    {row.breaching > 0 ? <StatusGlyph tone="danger" size={8} /> : null}
-                    {row.breaching}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      ) : null}
-    </>
   );
 }
 
@@ -484,7 +400,7 @@ function ChangeGroupSection({
   const listId = `home-change-list-${id}`;
   const shown = open ? lines : lines.slice(0, foldLimit(lines.length, CHANGE_GROUP_FIRST));
   return (
-    <section className={styles.changeGroup} aria-labelledby={`home-change-${id}`}>
+    <section className={`${styles.changeGroup} ${scan.group}`} aria-labelledby={`home-change-${id}`}>
       <h3 id={`home-change-${id}`}>
         {label} <span className={styles.groupCount}>{lines.length}</span>
       </h3>
@@ -497,6 +413,21 @@ function ChangeGroupSection({
         <ShowMoreRow expanded={open} controls={listId} total={lines.length} onClick={() => setOpen((was) => !was)} />
       ) : null}
     </section>
+  );
+}
+
+/** The words that repeat down a section, greyed so what differs (the hospital, the ward) stands out. */
+const REPEATED =
+  /^(new referral from|journey opened at|expected discharge date moved ·|escalated to|transferred to another psychiatric ward, from) /u;
+
+function changeText(text: string) {
+  const lead = REPEATED.exec(text)?.[0];
+  if (!lead) return text;
+  return (
+    <>
+      <span className={scan.lead}>{lead}</span>
+      <span className={scan.rest}>{text.slice(lead.length)}</span>
+    </>
   );
 }
 
@@ -516,7 +447,7 @@ function ChangeRow({ line, now, links }: { line: ChangeLine; now: Instant; links
       </span>
       {line.at !== undefined ? <time className={styles.rowTime}>{formatInstantWithDay(line.at, now)}</time> : null}
       <span className={styles.rowWhat}>
-        {line.text}
+        {changeText(line.text)}
         {line.alsoInAlerts ? (
           <span className={styles.alertTag} title="Marking it seen here does not acknowledge the alert">
             Also in Alerts
@@ -555,7 +486,7 @@ function ReviewFoot({ review, now }: { review: Review; now: Instant }) {
         <>
           {/* Psychology audit P27 (group C, 30 Nov 2026 mock-up): the button names the serious items it
               clears, at the moment of dismissal. The one press is kept. */}
-          <Button variant="pri" onClick={review.markReviewed}>
+          <Button variant="sec" onClick={review.markReviewed}>
             {escalations > 0
               ? `Mark these ${count} seen, including ${plural(escalations, "escalation", "escalations")}`
               : `Mark these ${count} seen`}

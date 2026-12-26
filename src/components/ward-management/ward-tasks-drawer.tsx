@@ -28,7 +28,7 @@ import { WARD_ALERTS_HREF } from "@/components/ward-management/ward-nav";
 import { acceptedPullReferralId, isAcceptedPullRow } from "@/components/ward-management/ward-alerts-figures";
 
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import { StatusGlyph, buttonClass, durMinutes, useOptionalToast, type WfTone } from "@/components/wf";
+import { StatusGlyph, buttonClass, durMinutes, useOptionalToast, type WfTone, Units } from "@/components/wf";
 import { typedClock } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import { currentLegalPosition } from "@/components/ward-management/legal-forms/legal-form-progression";
 import { callRows, type CallRow, type CallTarget } from "./patients/patient-call-list";
@@ -54,7 +54,7 @@ import { WARD_FLOW_ROLE_LABELS } from "./ward-flow-roles";
 import { useDeskRoleLabel, useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import type { WardChromeRole } from "@/components/ward-management/ward-chrome-role";
 import { decisionTargetReading } from "./ward-decision-targets";
-import { alertActionFor, alertGroupOf, resolveAlertSubject } from "./alerts/alerts-model";
+import { deskActionFor, alertGroupOf, resolveAlertSubject } from "./alerts/alerts-model";
 import { DUE_SORT_OPTIONS, sortDueFirst, type DueSortMode } from "./ward-due-sort";
 import { inboxItemIsActNow, inboxItemSnoozeCapsAtShiftEnd } from "./ward-inbox-reducer";
 import {
@@ -573,7 +573,7 @@ export function WardTasksDrawer({
             {timing.value ? (
               <span className={styles.rowValue}>
                 {timing.tone !== "neutral" ? <StatusGlyph tone={timing.tone} size={9} /> : null}
-                {timing.value}
+                <Units>{timing.value}</Units>
                 {timing.word ? <span className={styles.rowWord}>{timing.word}</span> : null}
               </span>
             ) : null}
@@ -778,7 +778,7 @@ export function WardTasksDrawer({
   /**
    * Change 7 (D-77, 21 Oct 2026): on the bed coordinator's desktop the Alerts drawer is a short
    * preview. Each row offers the one action that clears it, the same one the Alerts screen's row
-   * offers (`alertActionFor`), beside Open. Acknowledge, Take, Snooze, calls and Escalate stay on
+   * offers (`deskActionFor`), beside Open. Acknowledge, Take, Snooze, calls and Escalate stay on
    * the Alerts screen. A bed release needs its reason, so Release bed opens that alert there.
    */
   function renderOneAction(item: InboxItem, movement: Movement | undefined) {
@@ -792,7 +792,7 @@ export function WardTasksDrawer({
       admission,
       item.personId,
     );
-    const action = alertActionFor(item, subject);
+    const action = deskActionFor(item, subject, access, movement);
     return (
       <Link
         href={
@@ -900,7 +900,7 @@ export function WardTasksDrawer({
             {timing.value ? (
               <span className={styles.rowValue}>
                 {timing.tone !== "neutral" ? <StatusGlyph tone={timing.tone} size={9} /> : null}
-                {timing.value}
+                <Units>{timing.value}</Units>
                 {timing.word ? <span className={styles.rowWord}>{timing.word}</span> : null}
               </span>
             ) : null}
@@ -1084,9 +1084,6 @@ export function WardTasksDrawer({
           <span className={styles.headingCount} data-testid="ward-tasks-drawer-count">
             <span className={styles.mono}>{openCount}</span> open alerts
           </span>
-          <kbd className={styles.kbd} aria-hidden="true">
-            Esc
-          </kbd>
           <button
             type="button"
             className={styles.closeButton}

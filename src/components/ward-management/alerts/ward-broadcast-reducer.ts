@@ -168,7 +168,7 @@ export function reduceBroadcastAlertEvent(
         dispatchedAt: event.now,
         expiresAt: (event.now + duration) as Instant,
         dispatchedByRole: event.role,
-        dispatchedByName: event.dispatchedByName?.trim() || "State Bed Desk",
+        dispatchedByName: event.dispatchedByName?.trim() || "State bed desk",
         status: "active",
         acknowledgedUnits: [],
       };

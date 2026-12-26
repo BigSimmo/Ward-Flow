@@ -1,5 +1,5 @@
 // D-260 (Josh, 16 Nov 2026): the Privacy and data page. It must say nothing is enforced, show each
-// check's current status with its evidence, switch to the all-met example, and open only for the
+// check's current status with its evidence and no example view, and open only for the
 // desks that open Governance. Reference content only; all data in the app is synthetic.
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -53,17 +53,14 @@ describe("Privacy and data (D-260)", () => {
     expect(new Set(ALL.map((c) => c.name)).size).toBe(ALL.length);
   });
 
-  it("shows each check's evidence today, and every check as met in the example", () => {
+  it("shows each check's evidence today, with no example switch", () => {
     render(<PrivacyTrackerScreen />);
     const hosting = screen.getByTestId("privacy-checks-hosting");
     expect(hosting).toHaveTextContent("Error reports go to the United States");
     expect(within(hosting).getAllByText("Not yet").length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByRole("radio", { name: "Example: all met" }));
-    expect(screen.getByTestId("ward-privacy")).toHaveAttribute("data-view", "example");
-    expect(hosting).not.toHaveTextContent("Error reports go to the United States");
-    expect(within(hosting).queryAllByText("Not yet")).toHaveLength(0);
-    expect(screen.getByTestId("privacy-figure-ticked")).toHaveTextContent(String(ALL.length));
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Example/)).not.toBeInTheDocument();
   });
 
   // Screen audit 19 Nov 2026 (item 5): the page keeps every honest status, in plain words.

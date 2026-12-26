@@ -571,7 +571,7 @@ export function TransportBookingForm({
               data-testid={tid("time")}
               className={styles.mono}
               inputMode="text"
-              placeholder="HH:MM"
+              placeholder="HH:MM or am/pm"
               autoComplete="off"
               aria-invalid={timeProblem ? true : undefined}
               disabled={pending}

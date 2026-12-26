@@ -73,6 +73,7 @@ import {
   withheldBar,
   type StatisticsCount,
 } from "./statistics-small-numbers";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** A sortable column head: the button inside carries the sort, the cell carries `aria-sort`. */
 
@@ -256,8 +257,8 @@ function WardsIndexView({
   const [group, setGroup] = useState<"service" | "none">("service");
   const [chips, setChips] = useState<ReadonlySet<WardChip>>(new Set());
   const [showMore, setShowMore] = useState(false);
-  const [blockedAll, setBlockedAll] = useState(false);
-  const [stayAll, setStayAll] = useState(false);
+  const [blockedAll, setBlockedAll] = useShowAll();
+  const [stayAll, setStayAll] = useShowAll();
   const isPhone = useIsPhone();
   // Network's Browse card, Wards segment: Network's pressure table leads; only the two charts follow.
   const embedded = useBrowseEmbedded();

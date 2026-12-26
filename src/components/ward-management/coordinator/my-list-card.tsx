@@ -443,7 +443,7 @@ export function MyListCard({
     // WS-18: the target of the shell's "Skip to Act now" link (shell/ward-skip-to-act-now.tsx).
     <section className={alertStyles.group} aria-label="Act now" id={ACT_NOW_TARGET_ID} tabIndex={-1}>
       {/* V1-3 (D-436): Act now prints its order, the one Alerts uses and states (`act-now-order.ts`). */}
-      <GroupHead tone="danger" label="Act now" count={actCount} aside={ACT_NOW_ORDER_LINE} />
+      <GroupHead tone="danger" label="Act now" count={actCount} order={ACT_NOW_ORDER_LINE} />
       {/* V1-3: the alerts first, in that order, then the accepted beds to pull, as Alerts lists them. */}
       {act.length > 0 ? alertRows(act) : null}
       {/* V1-1 (D-436 item 2): the accepted rows under one header, oldest first, five then Show all.
@@ -466,7 +466,7 @@ export function MyListCard({
   );
   const decideGroup = (
     <section className={alertStyles.group} aria-label="Referrals to decide">
-      <GroupHead tone="info" label="Referrals to decide" count={referrals.length} aside="longest wait first" />
+      <GroupHead tone="info" label="Referrals to decide" count={referrals.length} order="longest wait first" />
       {referrals.length > 0 ? referralRows : <CalmEmpty>No referral is waiting on a decision.</CalmEmpty>}
       {referralCap !== undefined && referrals.length > referralCap ? (
         <button

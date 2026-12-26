@@ -55,6 +55,7 @@ import {
 } from "./statistics-small-numbers";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import { occupancyShare } from "./statistics-occupancy";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** One ward on the phone Summary, from the same figures the desktop pressure table reads. */
 type PhoneWard = {
@@ -276,7 +277,7 @@ function StatisticsSummaryPhoneView({
   const [selection, setSelection] = useState<(Exclude<Sheet, null> & { owner: string }) | null>(null);
   const sheet = selection?.owner === owner ? selection : null;
   const setSheet = (next: Sheet) => setSelection(next ? { ...next, owner } : null);
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useShowAll();
 
   const hospitals = [...new Set(wards.map((ward) => ward.hospital))]
     .map((name) => {

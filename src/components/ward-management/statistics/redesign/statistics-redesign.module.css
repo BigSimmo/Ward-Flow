@@ -482,11 +482,10 @@ html .wardsFit td:nth-child(3) {
   align-items: center;
   gap: 4px;
 }
+
 .zero {
+  font-weight: 400;
   color: var(--wf-ink-3);
-}
-.zeroWord {
-  font: 400 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
 }
 .total > * {
   font-weight: 600 !important;

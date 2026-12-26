@@ -34,9 +34,14 @@ function renderAtDesk(access: WardAccess) {
 
 // Role branches of the one Handover page (approved redesign, Josh, 31 Oct 2026).
 describe("Handover role branches", () => {
-  it("the nurse in charge's one-ward desk counts people and drops the coordinator's bed search", () => {
+  it("the nurse in charge's one-ward desk counts moves and drops the coordinator's bed search", () => {
     renderAtDesk({ role: "ward", scope: { kind: "ward", unitIds: ["brm-adult-secure"] } });
-    expect(screen.getByRole("heading", { level: 1, name: /\d+ (person|people) to hand over/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: /^Handover, .*: \d+ moves? to hand over$/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("ward-handover-ward-figures")).toHaveTextContent(
+      /^On the ward: \d+ past date · \d+ on leave$/,
+    );
     // Page tops (9 Nov 2026): the top's figures are act now, urgent and due by; no bed search count.
     const counts = within(screen.getByTestId("ward-handover-hero"));
     expect(counts.queryByText("Finding a ward")).toBeNull();
@@ -62,6 +67,12 @@ describe("Handover role branches", () => {
   it("the coordinator keeps the scope picker, the bed meter and the sign-off", () => {
     renderAtDesk({ role: "coordinator", scope: { kind: "statewide" } });
     expect(screen.getByRole("button", { name: /^Show:/ })).toBeInTheDocument();
+    expect(screen.queryByTestId("ward-handover-ward-figures")).toBeNull();
+    // "To review before handover" is folded to its head until Show is pressed.
+    const review = within(screen.getByTestId("handover-review-before"));
+    expect(review.queryByRole("link", { name: "Review history" })).toBeNull();
+    fireEvent.click(review.getByRole("button", { name: /^Show \d+$/ }));
+    expect(review.getByRole("link", { name: "Review history" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /Beds/ })).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("ward-handover-hero-sign-off"));
     expect(screen.getByTestId("ward-handover-sign-off")).toBeInTheDocument();

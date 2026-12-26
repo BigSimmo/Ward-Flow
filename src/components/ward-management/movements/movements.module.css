@@ -640,9 +640,9 @@
  */
 @media print {
   .drawerSection,
-  .drawerSection *,
+  .drawerSection *:not(:empty),
   .drawerFoot,
-  .drawerFoot * {
+  .drawerFoot *:not(:empty) {
     color: CanvasText !important;
     background-color: Canvas !important;
   }
@@ -663,7 +663,7 @@
 .main {
   display: flex;
   gap: 1rem;
-  padding: 1rem clamp(0.75rem, 2vw, 1.5rem) 2rem;
+  padding: 1rem var(--wf-s-4) 2rem;
 }
 
 .pageHeader {
@@ -1268,7 +1268,7 @@
 
 @media print {
   .screen,
-  .screen * {
+  .screen *:not(:empty) {
     color: CanvasText !important;
     background-color: Canvas !important;
   }

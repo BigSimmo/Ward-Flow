@@ -24,6 +24,7 @@ import { exactStatisticsCount, type StatisticsCount } from "./statistics-small-n
 import { PRESSURE_ROWS, SortTh, type WardSortKey } from "./statistics-screen-parts";
 import { useViewSwitchAction } from "./statistics-view-switch-slot";
 import styles from "./statistics-v6.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /**
  * The ward table's sort, highlight and Show all state. The summary view holds it, so the table keeps
@@ -31,7 +32,7 @@ import styles from "./statistics-v6.module.css";
  */
 export function useWardTable(allPressureWards: readonly SummaryWard[], isPhone: boolean) {
   const [wardOverLine, setWardOverLine] = useState(false);
-  const [wardShowAll, setWardShowAll] = useState(false);
+  const [wardShowAll, setWardShowAll] = useShowAll();
   const [wardSortCol, setWardSortCol] = useState<WardSortKey>("occ");
   const [wardSortAsc, setWardSortAsc] = useState(false);
 

@@ -3,6 +3,7 @@
 // A board row's facts, its on-the-board controls and its expanded cards. Split out of
 // `ed-screen.tsx` unchanged (fix list 2.5 and 9.6, 15 Oct 2026).
 import { Button, StatusGlyph } from "@/components/wf";
+import { Clock } from "lucide-react";
 import Link from "next/link";
 import {
   examinationBedHeldNotice,
@@ -134,14 +135,15 @@ export function renderEdRowFacts(row: EdBoardRowModel, ctx: EdScreenContext) {
             className={arrivalWords?.tag ? styles.transitBadgeOverdue : styles.transitBadge}
             data-testid={`ward-ed-transit-badge-${movement.id}`}
           >
-            {arrivalWords?.tag ? <StatusGlyph tone="warning" size={10} /> : "⏱"}{" "}
+            {arrivalWords?.tag ? <StatusGlyph tone="warning" size={10} /> : <Clock size={14} aria-hidden="true" />}{" "}
             {arrivalWords?.line ?? `ETA ${formatClockAmPmWithDay(movement.arrivalDetails.estimatedArrivalAt, now)}`} ·{" "}
             {movement.arrivalDetails.modeOfArrival ??
               (movement.arrivalDetails.mode ? arrivalModeLabel(movement.arrivalDetails.mode) : "Transit")}
           </span>
         ) : (
           <span className={styles.transitBadge} data-testid={`ward-ed-transit-badge-${movement.id}`}>
-            {/* D-187 (F-46): this pull's own recorded limit, or that none is recorded; never the default. */}⏱ Transit:{" "}
+            {/* D-187 (F-46): this pull's own recorded limit, or that none is recorded; never the default. */}
+            <Clock size={14} aria-hidden="true" /> Transit:{" "}
             {movement.pullExpiresAt !== undefined
               ? `pull time limit ${formatInstantWithDay(movement.pullExpiresAt, now)}`
               : `pull ${PULL_NO_LIMIT_RECORDED.toLowerCase()}`}{" "}
@@ -159,17 +161,17 @@ export function renderEdRowFacts(row: EdBoardRowModel, ctx: EdScreenContext) {
   const formExpiryFacts = (
     <>
       {formExpiryText !== undefined && (
-        <span className={legalDueAt === undefined ? "sr-only" : styles.compactExpiry} title={formExpiryText}>
-          {legalDueAt === undefined ? (
-            <span data-testid={`ward-ed-form-expiry-${movement.id}`}>{formExpiryText}</span>
-          ) : (
-            <>
-              <span aria-hidden="true">{typedClock(legalDueAt, now, ctx.dayZero)}</span>
-              <span className="sr-only" data-testid={`ward-ed-form-expiry-${movement.id}`}>
-                {formExpiryText}
-              </span>
-            </>
+        <span
+          className={legalDueAt === undefined || ctx.boardTable ? "sr-only" : styles.compactExpiry}
+          title={formExpiryText}
+        >
+          {/* A board row shows the time on its form line (`EdFormLine`), so only the full words sit here. */}
+          {legalDueAt === undefined || ctx.boardTable ? null : (
+            <span aria-hidden="true">{typedClock(legalDueAt, now, ctx.dayZero)}</span>
           )}
+          <span className="sr-only" data-testid={`ward-ed-form-expiry-${movement.id}`}>
+            {formExpiryText}
+          </span>
         </span>
       )}
       {formExpiryWarningText !== undefined && (
@@ -335,29 +337,20 @@ export type EdRowFacts = ReturnType<typeof renderEdRowFacts>;
 
 /** The row's on-the-board facts, presentation draft and destination, as the person sheet lays them out. */
 export function renderEdRowControls(row: EdBoardRowModel, ctx: EdScreenContext, facts: EdRowFacts) {
-  const {
-    movement,
-    medicalClearance,
-    item,
-    patientInfo,
-    acceptedUnit,
-    openWardReferral,
-    referredTo,
-    destinationLabel,
-  } = row;
+  const { movement, medicalClearance, patientInfo, acceptedUnit, openWardReferral, referredTo, destinationLabel } = row;
   const { boardTable, now, recordEdStep } = ctx;
   const { readmissionFact, patientFactsTail, formExpiryFacts, clearanceFact, reviewFacts, referredFact } = facts;
   const patientExtras = (
     <>
       {boardTable ? null : readmissionFact}
       {/* Q103 (Josh, 1 Nov 2026): the presentation is the saved fixed list, never typed text. */}
-      <span
-        id={`ward-ed-outstanding-${movement.id}`}
-        data-testid={`ward-ed-outstanding-${movement.id}`}
-        data-kind={item.kind}
-      >
-        {item.detail}
-      </span>
+      {movement.edPresentations?.length ? (
+        boardTable ? (
+          <span>{movement.edPresentations.join(", ")}</span>
+        ) : null
+      ) : (
+        <span className={styles.notRecorded}>Not recorded</span>
+      )}
       {boardTable ? null : (
         <PresentationCell
           movementId={movement.id}
@@ -436,46 +429,53 @@ export function renderEdRowExpandedCards(row: EdBoardRowModel, ctx: EdScreenCont
   const { now, referrals, thisEdId, journeyEventsFor, planDrafts, setPlanDrafts } = ctx;
   // 1.1 (K1): the one current legal position for this row's Legal line.
   const rowLegal = currentLegalPosition(movement);
+  const events = journeyEventsFor(movement);
   return (
     <>
       <EdMedicalPlacementControls movementId={movement.id} actingPlaceId={thisEdId} />
       {movement.acceptedUnitId !== undefined ? (
         <EdAdmissionChecklist movement={movement} referrals={referrals} />
       ) : null}
-      <section className={styles.expandedCard} aria-label={`Where ${patientInfo.formalName} is up to`}>
-        <h3 className={styles.expandedHeading}>Where they are up to</h3>
-        <ol className={styles.upTo}>
-          {journeyEventsFor(movement)
-            .slice()
-            .reverse()
-            .map((event, index) => (
-              <li key={index} className={styles.upToRow}>
-                <span className={styles.upToAt}>{formatInstantWithDay(event.min, now)}</span>
-                <span className={styles.upToMark} data-tone={event.tone ?? "quiet"} aria-hidden="true">
-                  <StatusGlyph
-                    tone={
-                      event.tone === "danger"
-                        ? "danger"
-                        : event.tone === "warn"
-                          ? "warning"
-                          : event.tone === "good"
-                            ? "success"
-                            : "neutral"
-                    }
-                    size={10}
-                  />
-                </span>
-                <span className={styles.upToWhat}>{event.what}</span>
-              </li>
-            ))}
-        </ol>
-      </section>
+      {/* REG-241: one line would only repeat what the sheet already says. */}
+      {events.length > 1 ? (
+        <section className={styles.expandedCard} aria-label={`Where ${patientInfo.formalName} is up to`}>
+          <h3 className={styles.expandedHeading}>Where they are up to</h3>
+          <ol className={styles.upTo}>
+            {events
+              .slice()
+              .reverse()
+              .map((event, index) => (
+                <li key={index} className={styles.upToRow}>
+                  <span className={styles.upToAt}>{formatInstantWithDay(event.min, now)}</span>
+                  <span className={styles.upToMark} data-tone={event.tone ?? "quiet"} aria-hidden="true">
+                    <StatusGlyph
+                      tone={
+                        event.tone === "danger"
+                          ? "danger"
+                          : event.tone === "warn"
+                            ? "warning"
+                            : event.tone === "good"
+                              ? "success"
+                              : "neutral"
+                      }
+                      size={10}
+                    />
+                  </span>
+                  <span className={styles.upToWhat}>{event.what}</span>
+                </li>
+              ))}
+          </ol>
+        </section>
+      ) : null}
       <section className={styles.expandedCard} aria-label={`Facts for ${patientInfo.formalName}`}>
         <h3 className={styles.expandedHeading}>Facts</h3>
         <dl className={styles.factList}>
           <div>
             <dt>Outstanding</dt>
-            <dd>{item.label}</dd>
+            <dd data-testid={`ward-ed-outstanding-${movement.id}`} data-kind={item.kind}>
+              {item.label}
+              <span className={styles.factDetail}>{item.detail}</span>
+            </dd>
           </div>
           <div>
             <dt>Stage</dt>

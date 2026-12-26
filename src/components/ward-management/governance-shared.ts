@@ -74,7 +74,7 @@ export const outcomeLabels = {
   accepted: "Accepted",
   partial: "Partly accepted",
   denied: "Refused",
-  stale: "Record changed before the request was saved",
+  stale: "Not saved, record changed first",
 } as const;
 export const reasonLabels: Record<AuditEvent["reasonCode"], string> = {
   none: "None",

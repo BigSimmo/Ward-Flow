@@ -158,3 +158,10 @@
     text-align: start;
   }
 }
+
+/* The people are buttons on screen; on paper they are plain rows. */
+@media print {
+  .row {
+    display: grid !important;
+  }
+}

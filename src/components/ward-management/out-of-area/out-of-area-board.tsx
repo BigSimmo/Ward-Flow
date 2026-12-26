@@ -16,6 +16,7 @@ import {
   Download,
   Map as MapIcon,
   Search,
+  Printer,
   Share2,
 } from "lucide-react";
 
@@ -59,6 +60,7 @@ import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-l
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { useSharedReadyLookup } from "@/components/ward-management/use-shared-ready";
+import { printPage } from "@/components/ward-management/use-printing";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import { useUndoableStep, type UndoableStep } from "@/components/ward-management/use-undoable-step";
@@ -746,6 +748,12 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
           label: <span data-testid="ward-out-of-area-export">Export list</span>,
           icon: Download,
           onSelect: exportList,
+        },
+        {
+          id: "print",
+          label: <span data-testid="ward-out-of-area-print">Print list</span>,
+          icon: Printer,
+          onSelect: () => printPage(),
         },
       ]}
       trigger={(props) => (

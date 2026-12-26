@@ -25,6 +25,7 @@ import phonePanel from "./daily-check-list.module.css";
 
 import styles from "./waiting.module.css";
 import polish from "./waiting-polish.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /**
  * THE DAILY "NOBODY MISSED" CHECK on Waiting, coordinator only (F-19 ruling: duplicate warnings
@@ -171,7 +172,7 @@ export function DailyCheckList({
   const { items, checked, now, referrals } = useDailyCheck();
   const raise = useWardRaise("coordinator");
   const patientOf = usePatientOf();
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useShowAll();
   if (access.role !== "coordinator" || !open || items.length === 0) return null;
   const kinds = KIND_ORDER.filter((kind) => items.some((item) => item.kind === kind));
   const hidden = kinds.reduce(
@@ -329,7 +330,7 @@ export function DailyCheckLine({ initiallyOpen = false }: { initiallyOpen?: bool
   const listId = useId();
   const [open, setOpen] = useState(initiallyOpen);
   // Josh, 30 Oct 2026: the opened list shows its first 8, then the shared Show more row.
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useShowAll();
   // Josh, 30 Oct 2026: on a phone the check is one line, "Daily check: 17 to check", with the full
   // sentence kept for a screen reader.
   const isPhone = useIsPhone();

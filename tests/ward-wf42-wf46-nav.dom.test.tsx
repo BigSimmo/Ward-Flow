@@ -77,7 +77,7 @@ describe("WF-42 bare /statistics stays closed and the closed screen redirects", 
   it("sends a ward desk from bare /statistics to its own ward's Statistics, never drawing the hub", () => {
     renderGated("/bedchart/statistics", wardDesk, <p>Statistics hub</p>);
     expect(screen.queryByText("Statistics hub")).toBeNull();
-    expect(screen.queryByText("Not part of your role")).toBeNull();
+    expect(screen.queryByText("This page belongs to another desk")).toBeNull();
     expect(screen.getByText("Opening your statistics")).toBeInTheDocument();
     expect(screen.queryByTestId("ward-access-own-home-notice")).toBeNull();
     expect(nav.replace).toHaveBeenCalledWith(`/bedchart/statistics/ward/${WARD_UNIT}`);
@@ -85,7 +85,7 @@ describe("WF-42 bare /statistics stays closed and the closed screen redirects", 
 
   it("still shows the closed screen for a statistics section the ward desk may not open", () => {
     renderGated("/bedchart/statistics/compare", wardDesk, <p>Compare</p>);
-    expect(screen.getByText("Not part of your role")).toBeInTheDocument();
+    expect(screen.getByText("This page belongs to another desk")).toBeInTheDocument();
     expect(screen.queryByText("Compare")).toBeNull();
     expect(nav.replace).not.toHaveBeenCalled();
   });
@@ -109,7 +109,7 @@ describe("#1470 review: the role notice is only for a refused deep link", () => 
 
   it("says the page is not part of the role when a sign-in lands on a page the desk cannot open", () => {
     renderGated("/bedchart/governance", wardDesk, undefined, true);
-    expect(screen.getByTestId("ward-access-own-home-notice")).toHaveTextContent("That page is not part of your role.");
+    expect(screen.getByTestId("ward-access-own-home-notice")).toHaveTextContent("That page belongs to another desk.");
     expect(nav.replace).toHaveBeenCalledWith(`/bedchart/ward/${WARD_UNIT}`);
   });
 });
@@ -129,7 +129,7 @@ describe("WF-42 /activity and /help open their panel on each desk's own home", (
     vi.useFakeTimers();
     const open = vi.fn();
     renderGated("/bedchart/activity", wardDesk, <WardPanelAddress label="Activity" open={open} />);
-    expect(screen.queryByText("Not part of your role")).toBeNull();
+    expect(screen.queryByText("This page belongs to another desk")).toBeNull();
     expect(screen.getByText("Opening Activity")).toBeInTheDocument();
     expect(nav.replace).toHaveBeenCalledWith(`/bedchart/ward/${WARD_UNIT}`);
     expect(window.location.pathname).toBe(`/bedchart/ward/${WARD_UNIT}`);
@@ -145,7 +145,7 @@ describe("WF-42 /activity and /help open their panel on each desk's own home", (
     const open = vi.fn();
     const edDesk: WardAccess = { role: "ed", scope: { kind: "ed", edId: "rph-ed" } };
     renderGated("/bedchart/help", edDesk, <WardPanelAddress label="Help" open={open} />);
-    expect(screen.queryByText("Not part of your role")).toBeNull();
+    expect(screen.queryByText("This page belongs to another desk")).toBeNull();
     expect(nav.replace).toHaveBeenCalledWith(homeHrefFor(edDesk, (name) => name));
     act(() => {
       vi.runOnlyPendingTimers();

@@ -2250,12 +2250,12 @@ button.helpLink {
   max-width: 100%;
   padding: 3px 10px;
   border-radius: 999px;
-  background: var(--wf-surface-2);
   font-size: var(--wf-fs-12);
   line-height: var(--wf-lh-12);
-  font-weight: 600;
-  color: var(--wf-ink-2);
   white-space: nowrap;
+  border: 1px solid var(--wf-line-3);
+  color: var(--wf-ink-2);
+  font-weight: 500;
 }
 .pmPill::before {
   content: "";
@@ -3241,7 +3241,7 @@ button.helpLink {
 }
 .rail {
   position: sticky;
-  top: var(--wf-s-4);
+  top: var(--ward-sticky-top, 4.5rem);
 }
 .phoneOverview {
   display: flex;
@@ -3563,7 +3563,6 @@ button.railFoot {
 .needsMe {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  align-items: start;
   gap: var(--wf-s-4);
 }
 @media (max-width: 900px) {
@@ -3611,8 +3610,12 @@ button.railFoot {
   align-items: center;
   justify-content: space-between;
   gap: var(--wf-s-2) var(--wf-s-3);
-  padding-inline-end: var(--wf-s-4);
+  padding: var(--wf-s-3) var(--wf-s-4) var(--wf-s-3) 0;
   border-bottom: 1px solid var(--wf-line);
+}
+/* The key pads itself; the Cards and Table switch lines up under it when the row wraps. */
+.mapKeyRow > :not(.mapKey) {
+  margin-inline-start: var(--wf-s-4);
 }
 .mapKeyRow .mapKey {
   flex: 1 1 auto;
@@ -3686,4 +3689,33 @@ button.railFoot {
   flex-direction: column;
   align-items: flex-start;
   gap: var(--wf-s-2);
+}
+
+/* The bed map prints: its service heads and ward cards are buttons, which the global print rule drops. */
+@media print {
+  .mapControls {
+    display: none;
+  }
+  .mapGroupToggle {
+    display: flex !important;
+    min-height: 0;
+  }
+  .mapGroupToggle > svg {
+    display: none;
+  }
+  .mapGroupHead {
+    break-after: avoid;
+  }
+  .mapGrid,
+  .mapGrid[hidden] {
+    display: grid;
+  }
+  .mapBody[hidden] .mapGrid {
+    display: none;
+  }
+  .wardCard {
+    display: flex !important;
+    break-inside: avoid;
+    opacity: 1;
+  }
 }

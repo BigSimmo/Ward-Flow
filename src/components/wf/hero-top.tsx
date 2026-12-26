@@ -8,6 +8,7 @@ import { buttonClass } from "./button";
 import { cx } from "./cx";
 import { useHeroFootSlot } from "./hero-foot-slot";
 import { StatusGlyph } from "./status-glyph";
+import { Quiet } from "./units";
 import styles from "./hero-top.module.css";
 
 /**
@@ -74,7 +75,7 @@ export function HeroFigures({
 }) {
   "use no memo";
   return (
-    <div className={styles.figs} role="group" aria-label={label} data-testid={testId}>
+    <div className={styles.figs} role="group" data-wf-tight="" aria-label={label} data-testid={testId}>
       {items.map((item) => (
         <HeroFigure key={item.id} item={item} />
       ))}
@@ -95,7 +96,7 @@ function HeroFigure({ item }: { item: HeroFigureItem }) {
   return (
     <div className={styles.fig} data-tone={item.tone} data-testid={item.testId} data-wf-hero-figure="">
       <b className={styles.figValue} id={valueId} data-word={item.word ? "" : undefined}>
-        {item.value}
+        <Quiet>{item.value}</Quiet>
         {item.unit ? <small className={styles.figUnit}>{item.unit}</small> : null}
       </b>{" "}
       {item.renderPress ? (

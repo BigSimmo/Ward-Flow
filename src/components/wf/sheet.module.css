@@ -20,6 +20,12 @@
   font-family: var(--wf-font);
 }
 
+/* Dark mode: a side panel is one solid dark ground, so the cards inside sit a step lighter (B-1).
+   `--wf-side-panel` is set in the dark themes only; light keeps the glass above. */
+.panel:is([data-sheet-placement="left"], [data-sheet-placement="right"], [data-sheet-placement="responsive-right"]) {
+  background: var(--wf-side-panel, var(--wf-sheen), var(--wf-glass-thick));
+}
+
 @media screen and (forced-colors: none) {
   :global(:root[data-mode="glare"]) :where(.panel) {
     background: var(--wf-overlay);
@@ -108,6 +114,65 @@
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :where(.panel) {
     background-color: var(--wf-overlay);
+  }
+}
+
+/* The dark top every bar panel shares (Help, Activity, Alerts, Tools; 26 Dec 2026, DA-005). Callers
+   compose these two, so the panels read as one family. The shadow carries the slate up behind a
+   phone's status bar. */
+.slateHead.slateHead {
+  border-bottom: 0;
+  background:
+    radial-gradient(520px 200px at 88% -30%, var(--wf-hero-glow), transparent 70%),
+    linear-gradient(180deg, var(--wf-hero-1), var(--wf-hero-2));
+  box-shadow: 0 calc(-1 * env(safe-area-inset-top, 0px)) 0 var(--wf-hero-1);
+  color: var(--wf-hero-ink-2);
+}
+
+.slateHead.slateHead :is(h2, strong) {
+  color: var(--wf-hero-ink);
+}
+
+.slateHead.slateHead p {
+  color: var(--wf-hero-ink-2);
+}
+
+.slateClose {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--wf-on-hero-line);
+  border-radius: 50%;
+  background: var(--wf-on-hero-fill);
+  color: var(--wf-hero-ink);
+  cursor: pointer;
+}
+
+/* A 48px tap area round the 36px face. */
+.slateClose::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.slateClose:hover {
+  background: var(--wf-on-hero-hl);
+}
+
+.slateClose:focus-visible {
+  outline: 2px solid var(--wf-hero-ink-2);
+  outline-offset: 1px;
+}
+
+@media (max-width: 39.9375rem) {
+  .slateClose {
+    width: 48px;
+    height: 48px;
   }
 }
 
@@ -238,7 +303,7 @@
     padding-top: env(safe-area-inset-top);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    background-color: var(--wf-overlay);
+    background-color: var(--wf-side-panel, var(--wf-overlay));
   }
 
   .pageBar {

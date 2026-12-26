@@ -35,6 +35,7 @@ import { useExecutiveStatistics, useExecutiveStatisticsControl } from "./executi
 import { useCanOpenHref } from "../shell/ward-access";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import { ExecutiveStatisticsUnavailable } from "./statistics-small-numbers";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 type CapacityWard = {
   id: string;
@@ -227,7 +228,7 @@ function CapacityChartView({
   // quiet label; the stepper that moved it for one visit is gone.
   const alertLine = BED_ALERT_THRESHOLD_PERCENT;
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useShowAll();
 
   const services = [
     ...new Set(units.map((unit) => unit.service).filter((name): name is NonNullable<typeof name> => !!name)),

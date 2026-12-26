@@ -1070,13 +1070,15 @@ body {
  * select in Ward Flow (the pages that carry the phone dock) is at least the 40px phone control.
  * Tablets (768px tall and up), desktops and phones in portrait keep their own sizes. `!important`
  * because this input-mode floor must win over each control's own compact height, as the keyboard
- * hint rule below does.
+ * hint rule below does. A part marked `data-wf-tight` (header figures, the Alerts chart marks) keeps
+ * its drawn size and carries its own 40px tap cover instead.
  */
 @media (pointer: coarse) and (max-height: 500px) and (min-width: 46.5rem) {
   body:has([data-wf-page-dock])
     :is(button, [role="button"], [role="tab"], [role="menuitem"], [role="menuitemradio"], select, summary):not(
       [hidden],
-      [aria-hidden="true"]
+      [aria-hidden="true"],
+      [data-wf-tight] *
     ) {
     min-height: 40px !important;
   }
@@ -1119,6 +1121,11 @@ select {
 :where(:is(h1, h2, h3, h4, h5, h6, [role="heading"])[tabindex="-1"]):focus-visible {
   outline: 2px solid var(--wf-focus-ring, var(--focus));
   outline-offset: 2px;
+}
+/* A page's own title takes focus after a move between pages so a screen reader reads it first. It is
+   not a control, so it draws no box (DA-161). A box or sheet's heading keeps its ring. */
+:where(main h1[tabindex="-1"]):focus-visible {
+  outline: none;
 }
 :where([role="region"][tabindex="0"]):focus-visible {
   outline: 2px solid var(--wf-focus-ring, var(--focus));

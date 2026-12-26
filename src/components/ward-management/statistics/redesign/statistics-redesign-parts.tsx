@@ -13,6 +13,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
 import {
+  Quiet,
   BarList,
   Card,
   CardHead,
@@ -194,7 +195,10 @@ export function Facts({ items }: { items: { value: ReactNode; label: string; ton
       {items.map((item) => (
         <span key={item.label} className={item.warn ? s.warnInk : undefined}>
           {item.tone ? <Glyph tone={item.tone} /> : null}
-          <b>{item.value}</b> {item.label}
+          <b>
+            <Quiet>{item.value}</Quiet>
+          </b>{" "}
+          {item.label}
         </span>
       ))}
     </span>
@@ -262,13 +266,7 @@ export function Bars({
 
 /** A nought, a dash or "none" reads quieter than a figure. */
 export function Z({ v }: { v: ReactNode }) {
-  // Table polish (Nov 2026): an empty cell's word ("None", "Too few") reads in quiet body type, not mono figures.
-  if (v === "None" || v === "Too few") return <span className={`${s.zero} ${s.zeroWord}`}>{v}</span>;
-  return v === 0 || v === "0" || v === "none" || v === "–" || v === "—" ? (
-    <span className={s.zero}>{v}</span>
-  ) : (
-    <>{v}</>
-  );
+  return <Quiet>{v}</Quiet>;
 }
 
 export function Name({ name, sub }: { name: ReactNode; sub?: string }) {

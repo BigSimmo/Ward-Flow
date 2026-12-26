@@ -534,7 +534,7 @@ export function waitingSplit(movements: Movement[], now: Instant): WardBarSegmen
     // Josh to rule, not this bucket — it only describes recorded waits, so it carries no
     // danger/warning colour of its own.
     {
-      label: `Over ${LONG_WAIT_MINUTES / 60}h`,
+      label: `Over ${LONG_WAIT_MINUTES / 60} h`,
       value: open.filter((movement) => edWaitPast(movement, now, LONG_WAIT_MINUTES)).length,
       tone: "rest",
     },

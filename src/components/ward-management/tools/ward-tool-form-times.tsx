@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import { ChevronDown, ListPlus } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
 import { formTitleForCode } from "@/lib/form-register";
 import {
@@ -23,7 +23,7 @@ import {
   useExecutiveStatistics,
   useExecutiveStatisticsControl,
 } from "@/components/ward-management/statistics/executive-statistics-context";
-import { Badge, Button, DateField, Field, Menu, StatusGlyph, TimeField, type WfTone } from "@/components/wf";
+import { Badge, DateField, Field, Menu, StatusGlyph, TimeField, type WfTone } from "@/components/wf";
 import styles from "./ward-tool-form-times.module.css";
 
 /**
@@ -159,11 +159,6 @@ function FormTimesView({ dayZero, now, onNavigate }: { dayZero: Date; now: Insta
           <span className={styles.empty}>Not recorded</span>
         )}
       </div>
-      {typed ? (
-        <Button variant="ghost" size="sm" icon={ListPlus} disabledReason="Not wired in this prototype.">
-          Add to My list
-        </Button>
-      ) : null}
     </div>
   );
 }

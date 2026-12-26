@@ -4,8 +4,6 @@
 // keep that file under its line cap. The redesign (approved 31 Oct 2026) shows the first beds in
 // bed order, then Show more.
 
-import { useState } from "react";
-
 import type { CriteriaLedChip } from "@/components/ward-management/ward-discharge-criteria";
 import { ShowMoreRow, StatusGlyph, type WfTone } from "@/components/wf";
 
@@ -15,6 +13,7 @@ import styles from "./ward-home-tab.module.css";
 import outageTag from "./ward-outage-bed-tag.module.css";
 import { NOT_CONFIRMED_SINCE_OUTAGE } from "@/components/ward-management/use-outage-catch-up";
 import { WalkRoundRowMarks, WalkRoundTick, type WalkRoundMark } from "./ward-walk-round";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** Beds the phone round list shows before Show more. */
 const ROUND_FIRST = 8;
@@ -68,7 +67,7 @@ export function WardPhoneRoundList<Row extends PhoneRoundRow>({
   /** Batch 4 item 25 (D-142): every bed reads "Not confirmed since the outage" until the ward confirms. */
   outage?: boolean;
 }) {
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useShowAll();
   const ordered = [...rows].sort((left, right) => Number(left.bed.bedNumber) - Number(right.bed.bedNumber));
   const hidden = showAll ? 0 : Math.max(0, ordered.length - ROUND_FIRST);
   return (

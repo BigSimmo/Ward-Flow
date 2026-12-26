@@ -1643,7 +1643,7 @@
    * prints unreadable on white paper unless it is reset here too.
    */
   .screen,
-  .screen * {
+  .screen *:not(:empty) {
     color-scheme: light;
     /* `!important`, not a specificity chase: a compound descendant selector such as `.table td`
        (0,1,1) outranks this rule's `.screen *` (0,1,0) on specificity alone, so without
@@ -1826,11 +1826,10 @@
     display: inline-block;
     padding: 2px 8px;
     font-size: var(--t-0, 0.75rem);
-    font-weight: 600;
     border-radius: var(--r2, 4px);
-    background: var(--accent-soft);
-    color: var(--accent-ink);
-    border: 1px solid var(--accent);
+    border: 1px solid var(--wf-line-3);
+    color: var(--wf-ink-2);
+    font-weight: 500;
   }
 
   .barrierTagWarning {
@@ -2314,7 +2313,7 @@
   flex-direction: column;
   gap: 0;
   overflow: visible;
-  padding: 0.875rem 1.5rem 1.5rem;
+  padding: 0.875rem var(--wf-s-4) 1.5rem;
 }
 
 .screenName {

@@ -301,7 +301,7 @@ function OperationalResults({ filters, onNavigate }: { filters: Filters; onNavig
       designation: designationSummary(row.unit),
       href: unitHref(row.unit.id),
     }));
-  return <ResultList rows={rows} onNavigate={onNavigate} bedFilter={filters.bed} />;
+  return <ResultList rows={rows} onNavigate={onNavigate} bedFilter={filters.bed} cohort={filters.cohort} />;
 }
 
 function ExecutiveResults({ filters, onNavigate }: { filters: Filters; onNavigate: () => void }) {
@@ -336,17 +336,19 @@ function ExecutiveResults({ filters, onNavigate }: { filters: Filters; onNavigat
         ward.lockedReady > 0 && ward.openReady > 0 ? "Locked and open" : ward.lockedReady > 0 ? "Locked" : "Open",
       href: `/bedchart/statistics/ward/${encodeURIComponent(ward.id)}`,
     }));
-  return <ResultList rows={rows} onNavigate={onNavigate} bedFilter={filters.bed} />;
+  return <ResultList rows={rows} onNavigate={onNavigate} bedFilter={filters.bed} cohort={filters.cohort} />;
 }
 
 function ResultList({
   rows,
   onNavigate,
   bedFilter,
+  cohort,
 }: {
   rows: FoundRow[];
   onNavigate: () => void;
   bedFilter: Filters["bed"];
+  cohort: Cohort;
 }) {
   // Access audit (31 Oct 2026): a ward links only for a desk that may open its page; others read it as text.
   const canOpen = useCanOpenHref();
@@ -378,7 +380,7 @@ function ResultList({
       <p className={styles.total} role="status">
         {/* The noun carries the provenance, so the announced count says what it counts. */}
         <span className={styles.mono}>{total}</span> ready synthetic beds in{" "}
-        <span className={styles.mono}>{rows.length}</span> {rows.length === 1 ? "ward" : "wards"}
+        <span className={styles.mono}>{rows.length}</span> {cohort.toLowerCase()} {rows.length === 1 ? "ward" : "wards"}
         {/* WORDS-21 (D-436): the reason this total is below the sidebar's, beside the figure. */}
         {" · forensic wards left out"}
       </p>

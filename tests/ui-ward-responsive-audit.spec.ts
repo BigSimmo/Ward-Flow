@@ -2,6 +2,7 @@ import { expect, test, type Page } from "playwright/test";
 
 import { encodeRecordAddress } from "@/components/ward-management/shell/ward-record-address";
 import { movementPath } from "./helpers/ward-record-url";
+import { phoneMenuButton } from "./helpers/phone-menu-button";
 
 const routes = [
   ["ED overview", "/ed"],
@@ -80,7 +81,7 @@ test.describe("@mockup Ward phone scrolling", () => {
     await page.evaluate(() => localStorage.setItem("ward-flow-reduced-motion", "true"));
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect(page.locator("html")).toHaveAttribute("data-reduced-motion", "");
-    const trigger = page.getByTestId("ward-bar-phone-menu");
+    const trigger = phoneMenuButton(page);
     await trigger.click();
     const menu = page.getByTestId("ward-phone-menu");
     await expect(menu).toBeVisible();
@@ -109,7 +110,7 @@ test.describe("@mockup Ward phone scrolling", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/bedchart", { waitUntil: "domcontentloaded" });
     const bar = page.getByTestId("ward-bar");
-    await expect(page.getByTestId("ward-bar-phone-menu")).toBeVisible();
+    await expect(phoneMenuButton(page)).toBeVisible();
     await page.waitForLoadState("networkidle");
     await scrollColumn(page, 0);
     await expect(bar).not.toHaveAttribute("data-scrolled", "true");
@@ -151,7 +152,7 @@ test.describe("@mockup Ward phone scrolling", () => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/bedchart", { waitUntil: "domcontentloaded" });
-    await expect(page.getByTestId("ward-bar-phone-menu")).toBeVisible();
+    await expect(phoneMenuButton(page)).toBeVisible();
     await page.waitForLoadState("networkidle");
     const bar = page.getByTestId("ward-bar");
     await scrollColumn(page, 200);
@@ -160,7 +161,7 @@ test.describe("@mockup Ward phone scrolling", () => {
     const before = await columnScrollTop(page);
     // A real touch at the visible button centre avoids Playwright scrolling the sticky bar's
     // ancestors before clicking, which changes the scroll position this assertion measures.
-    const trigger = await page.getByTestId("ward-bar-phone-menu").boundingBox();
+    const trigger = await phoneMenuButton(page).boundingBox();
     expect(trigger).not.toBeNull();
     await page.touchscreen.tap(trigger!.x + trigger!.width / 2, trigger!.y + trigger!.height / 2);
     const menu = page.getByTestId("ward-phone-menu");
@@ -196,13 +197,13 @@ test.describe("@mockup Ward phone scrolling", () => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/bedchart", { waitUntil: "domcontentloaded" });
-    await expect(page.getByTestId("ward-bar-phone-menu")).toBeVisible();
+    await expect(phoneMenuButton(page)).toBeVisible();
     await page.waitForLoadState("networkidle");
     await scrollColumn(page, 200);
     await expect
       .poll(() => page.getByTestId("ward-bar").evaluate((element) => element.getBoundingClientRect().top))
       .toBe(0);
-    const trigger = await page.getByTestId("ward-bar-phone-menu").boundingBox();
+    const trigger = await phoneMenuButton(page).boundingBox();
     expect(trigger).not.toBeNull();
     await page.touchscreen.tap(trigger!.x + trigger!.width / 2, trigger!.y + trigger!.height / 2);
     await expect.poll(() => columnScrollTop(page)).toBeGreaterThan(0);

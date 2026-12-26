@@ -11,10 +11,11 @@ import { usePatientNameDisplay } from "@/components/ward-management/settings/dis
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { unitHref } from "@/components/ward-management/shell/ward-facade";
-import { Badge, Button, Count, StatusGlyph, buttonClass } from "@/components/wf";
+import { InfoTip, Badge, Button, Count, ShowMoreRow, StatusGlyph, buttonClass } from "@/components/wf";
 import Link from "next/link";
-import { useId } from "react";
+import { useId, useState } from "react";
 
+import { acceptedPullShown } from "@/components/ward-management/accepted-pull-group";
 import { ACCEPTED_PULL_TONE } from "@/components/ward-management/accepted-pull-tone";
 import homeStyles from "@/components/ward-management/coordinator/home-list.module.css";
 
@@ -48,6 +49,9 @@ export function AlertPullPhoneRows({
   const patientOf = usePatientOf();
   const nameFor = usePatientNameDisplay();
   const headId = useId();
+  // DA-050: five rows then "Show all N", as on Home and the desk.
+  const [all, setAll] = useState(false);
+  const folds = acceptedPullShown(toPull, false).length < toPull.length;
   // Second visual review (13 Dec 2026): one "Accepted, bed not pulled" header carries the tag and the
   // count once, as on the desk and on Home; the rows below leave the tag out.
   return (
@@ -58,10 +62,12 @@ export function AlertPullPhoneRows({
         </span>
         <Badge size="sm">Accepted, bed not pulled</Badge>
         <Count n={toPull.length} />
-        <span className={homeStyles.pullHeadAside}>oldest first</span>
+        <span className={homeStyles.pullHeadAside}>
+          <InfoTip about="this order">Order: oldest first.</InfoTip>
+        </span>
       </h3>
-      <ul className={styles.phoneRows} data-testid={testId}>
-        {toPull.map((entry) => {
+      <ul className={styles.phoneRows} data-testid={testId} id={`${headId}-rows`}>
+        {acceptedPullShown(toPull, all).map((entry) => {
           const { referral } = entry;
           const who = patientOf(referral);
           const name = nameFor(who.formalName, who.umrn);
@@ -136,6 +142,14 @@ export function AlertPullPhoneRows({
           );
         })}
       </ul>
+      {folds ? (
+        <ShowMoreRow
+          expanded={all}
+          controls={`${headId}-rows`}
+          total={toPull.length}
+          onClick={() => setAll((open) => !open)}
+        />
+      ) : null}
     </div>
   );
 }

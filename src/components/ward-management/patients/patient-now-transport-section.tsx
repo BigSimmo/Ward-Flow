@@ -333,7 +333,7 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
             </span>
           </div>
           <div className={styles.transportFact}>
-            <span className={styles.transportFactLabel}>Transport Provider</span>
+            <span className={styles.transportFactLabel}>Transport provider</span>
             <span className={styles.transportFactValue} data-testid="ward-patient-transport-provider">
               {displayProvider}
             </span>

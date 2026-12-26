@@ -19,6 +19,7 @@ import {
   RotateCcwClock,
   Wrench,
 } from "lucide-react";
+import { useIsPhone } from "@/components/wf";
 import { useCallback, useState, type KeyboardEvent, type RefObject } from "react";
 
 import { ContextualBackLink, navigateContextuallyBack } from "@/components/contextual-back-link";
@@ -160,15 +161,20 @@ export function NextPhoneMenuEntry({
 }) {
   // Q161 (Josh, 1 Nov 2026): on a page no dock tab owns, Menu lights as the way to where you are.
   const [dockOwnsPage, setDockOwnsPage] = useState(true);
+  // REG-197 (Josh, 26 Dec 2026): where the bar at the bottom holds Menu, that button is the phone's one
+  // Menu and takes the header's place as the focus return. The header's own is hidden by
+  // `next-bar.module.css`, only while the bar's is on screen; a bar saved without Menu keeps it.
+  const [dockHasMenu, setDockHasMenu] = useState(false);
+  const menuInDock = useIsPhone() && dockHasMenu;
   return (
     <>
       {backHref ? <WardBarBack parentHref={backHref} phone liveOverSheet={liveOverSheet} buttonRef={backRef} /> : null}
       <button
         type="button"
-        ref={menuRef}
+        ref={menuInDock ? undefined : menuRef}
         // D3 (design audit, 5 Nov 2026): where a closed pop-up hands focus when its opener has gone.
         data-wf-focus-fallback=""
-        className={styles.phoneOnly}
+        className={`${styles.phoneOnly} ${polish.topMenu}`}
         aria-label="Menu"
         aria-haspopup="dialog"
         data-testid="ward-bar-phone-menu"
@@ -188,6 +194,8 @@ export function NextPhoneMenuEntry({
           onOpenReferral({ category: roleCategory }, returnFocus?.isConnected ? returnFocus : returnFocusRef.current)
         }
         onDockOwnsPageChange={setDockOwnsPage}
+        onDockHasMenuChange={setDockHasMenu}
+        dockMenuRef={menuInDock ? menuRef : undefined}
       />
     </>
   );

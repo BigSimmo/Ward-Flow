@@ -62,7 +62,9 @@ describe("Home's Accepted, bed not pulled group", () => {
     const head = within(group).getByRole("heading", { name: /Accepted, bed not pulled/u });
     const total = Number(head.textContent?.match(/(\d+)/u)?.[1]);
     expect(total).toBeGreaterThan(0);
-    expect(head).toHaveTextContent("oldest first");
+    // The order sits behind the ⓘ (Josh, 26 Dec 2026).
+    fireEvent.click(within(head).getByRole("button", { name: "About this order" }));
+    expect(screen.getByText("Order: oldest first.")).toBeInTheDocument();
     const folds = total - 5 >= 2;
     expect(listed).toHaveLength(folds ? 5 : total);
     // The rows no longer repeat the tag; the header says it once.
@@ -74,9 +76,10 @@ describe("Home's Accepted, bed not pulled group", () => {
       fireEvent.click(within(group).getByRole("button", { name: `Show all ${total}` }));
       expect(rows.querySelectorAll("[data-pull-unit-id]")).toHaveLength(total);
     }
-    // V1-3: Act now prints its order, as Alerts does.
-    expect(screen.getByRole("heading", { name: /^Act now/u })).toHaveTextContent(
-      "yours first, not yet seen first, then oldest first",
+    // V1-3: Act now says its order, as Alerts does.
+    fireEvent.click(
+      within(screen.getByRole("heading", { name: /^Act now/u })).getByRole("button", { name: "About this order" }),
     );
+    expect(screen.getByText("Order: yours first, not yet seen first, then oldest first.")).toBeInTheDocument();
   });
 });

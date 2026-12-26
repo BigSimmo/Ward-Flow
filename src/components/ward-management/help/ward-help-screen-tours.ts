@@ -73,9 +73,9 @@ const MORE_SCREENS: readonly Around[] = [
       // On a computer Home holds one list, Needs you, with no switch; a phone or tablet keeps the switch.
       step([{ sel: '#main-content [role="radiogroup"][aria-label="Home list"]' }, id("home-lists")], {
         title: "Needs you",
-        body: "Needs you is what needs a person, with More at its right. On a phone, Later today is the second list.",
+        body: "Needs you is what needs a person, with Today's review at its right. On a phone, Later today is the second list.",
       }),
-      step(id("ward-home-more"), { title: "More", body: "Today's review." }),
+      step(id("ward-home-review"), { title: "Today's review", body: "Bed counts and overrides to look over today." }),
       step(id("home-since-banner"), {
         title: "Since the time shown",
         body: "What changed since the time shown, such as Since 07:00. Review opens the changes to go through.",
@@ -454,10 +454,10 @@ const AROUND: readonly Around[] = [
       }),
       step(id("ward-referral-tabs"), {
         title: "Queue and History",
-        body: "Queue holds the referrals still to decide, History the decided ones. Export saves the list as a spreadsheet.",
+        body: "Queue holds the referrals still to decide, History the decided ones. Share holds Export list and Print list.",
       }),
       step(id("ward-referral-board-queued"), {
-        title: "Awaiting decision",
+        title: "To decide",
         body: "Longest wait first, never ranked by the app. Choose a name to open the referral.",
       }),
       step(id("ward-referral-board-ward-offers"), {
@@ -564,13 +564,17 @@ const AROUND: readonly Around[] = [
       step(id("delays-filters"), {
         device: "desk",
         title: "Filters",
-        body: `Due soon or on you, Form due, For handover, Locked bed and No update ${SILENT_WARD_FIRST_REMINDER_MINUTES / 60}h+ each narrow the list. Show everyone clears them.`,
+        body: `Due soon or on you, Form due, For handover, Locked bed and No update ${SILENT_WARD_FIRST_REMINDER_MINUTES / 60} h+ each narrow the list. Show everyone clears them.`,
       }),
       step([id("delays-waiting-list"), id("delays-phone-cards")], {
         title: "The waiting list",
         body: "Longest wait first. Open a row to deal with what is holding it up.",
       }),
-      step(id("delays-export"), { device: "desk", title: "Export", body: "Saves the list as a spreadsheet." }),
+      step(id("delays-share"), {
+        device: "desk",
+        title: "Share",
+        body: "Export list saves the list as a spreadsheet. Print list makes a paper copy.",
+      }),
       // U27 (30 Nov 2026): the follow-up opens beside the list from the Filters menu's first item.
       step([named("Escalations and resolved", "section"), id("delays-filters")], {
         device: "desk",
@@ -662,10 +666,10 @@ const AROUND: readonly Around[] = [
           body: "On a form lists everyone with a form now. Checklist shows what each form still needs. History holds closed moves. Seclusion and restraint, for the desks that see it, shows the seclusion and restraint forms.",
         },
       ),
-      step(id("ward-legal-print"), {
+      step(id("ward-legal-share"), {
         device: "desk",
-        title: "Print and Export",
-        body: "Print the list, or Export it as a spreadsheet.",
+        title: "Share",
+        body: "Export list saves the list as a spreadsheet. Print list makes a paper copy.",
       }),
       step(id("ward-legal-forms-groups"), {
         title: "Choose a patient",
@@ -680,7 +684,7 @@ const AROUND: readonly Around[] = [
     steps: [
       step(id("ward-on-call-top"), {
         title: "Who to call now",
-        body: "How many lines are answering, closed or due a check, then the state bed desk's number. Copy number copies it.",
+        body: "How many lines are answering, closed or due a check, then the State bed desk's number. Copy number copies it.",
       }),
       step(id("ward-on-call-cover"), {
         title: "Cover at",
@@ -789,7 +793,7 @@ const AROUND: readonly Around[] = [
       }),
       step(id("seclusion-room-open"), {
         acts: ["SET_SECLUSION_ROOM_STATUS"],
-        title: "Change a room",
+        title: "Room status",
         body: "Marks a ward's seclusion room available or out of service, for everyone to see.",
       }),
       step(
@@ -922,7 +926,7 @@ const AROUND: readonly Around[] = [
       }),
       step(named("Common jobs", "ul"), {
         title: "Common jobs",
-        body: "Find a bed, On-call, and Under a form or Accepted to highlight those people.",
+        body: "Find a bed, On-call, and On a form or Accepted to highlight those people.",
       }),
       step(id("ed-index-tabs"), {
         title: "Views and services",
@@ -1147,7 +1151,7 @@ const AROUND: readonly Around[] = [
       step(starts("ward-ed-card-"), { title: "This ED", body: "Who is waiting here and who is in transit." }),
       step(named("Highlight people on the board", '[role="group"]'), {
         title: "Highlight people",
-        body: "On the board, the longest wait, no bed yet and under a form. Each figure highlights those rows.",
+        body: "On the board, the longest wait, no bed yet and on a form. Each figure highlights those rows.",
       }),
       step([named("Board jobs", "ul"), id("ward-phone-create")], {
         title: "Board jobs",
@@ -1254,7 +1258,7 @@ export const MORE_JOBS: readonly HowTo[] = [
         },
       ),
       step(
-        { sel: '[data-testid="ward-legal-record"] input[placeholder="HH:MM"]' },
+        { sel: '[data-testid="ward-legal-record"] input[placeholder="HH:MM or am/pm"]' },
         {
           title: "Time on form",
           body: "Type the time written on the form, like 2:40 pm or 14:40. Leave Date on form blank when it was written today.",
