@@ -100,6 +100,7 @@ export function subjectId(event: WardFlowEvent): string {
     // Admission-scoped: an admission id is not a unit or release id, so these keep their own group.
     case "RECORD_LEAVING":
     case "MARK_TRANSPORT_COLLECTED":
+    case "CORRECT_DEPARTURE":
     case "RECORD_AWAY_AT_EMERGENCY_DEPARTMENT":
     case "RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT":
     case "RECORD_STAY_DISCHARGE_BLOCKER":
@@ -115,6 +116,7 @@ export function subjectId(event: WardFlowEvent): string {
     case "RECORD_COMMUNITY_TREATMENT_ORDER":
     case "END_COMMUNITY_TREATMENT_ORDER":
     case "ARCHIVE_PATIENT":
+    case "CORRECT_PATIENT_IDENTITY":
     case "RECORD_CARE_PLAN":
     case "RECORD_TRIBUNAL_HEARING":
     case "RECORD_TRIBUNAL_OUTCOME":

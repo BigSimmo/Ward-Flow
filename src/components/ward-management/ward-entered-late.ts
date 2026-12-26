@@ -1,4 +1,9 @@
-import { formatInstantWithDay, pastInstantFromClockText, type Instant } from "@/components/ward-management/ward-clock";
+import {
+  dayOf,
+  formatInstantWithDay,
+  pastInstantFromClockText,
+  type Instant,
+} from "@/components/ward-management/ward-clock";
 import type { WardFlowEvent, WardFlowRole } from "@/components/ward-management/ward-flow-events";
 import type { OutageWindowRecord } from "@/components/ward-management/ward-outage-catch-up";
 
@@ -65,6 +70,11 @@ export function enteredLateNote(happenedAt: Instant, now: Instant): string {
   return `Entered late, happened at ${formatInstantWithDay(happenedAt, now)}`;
 }
 
+/** The typed time with its day always said: "2:10 am today", "11:50 pm yesterday" (R2-50-01). */
+export function lateTimeWithDay(at: Instant, now: Instant): string {
+  return `${formatInstantWithDay(at, now)}${dayOf(at) === dayOf(now) ? " today" : ""}`;
+}
+
 /** `happenedAt` from an event, log entry or audit detail, when it holds a whole time. */
 export function readHappenedAt(source: unknown): Instant | null {
   if (!source || typeof source !== "object") return null;
@@ -75,9 +85,9 @@ export function readHappenedAt(source: unknown): Instant | null {
 export type EnteredLateReading =
   { kind: "blank" } | { kind: "ok"; at: Instant } | { kind: "unreadable" } | { kind: "outside" };
 
-/** The outage as one span: "1:10 am to 3:40 am". */
+/** The outage as one span: "1:10 am today to 3:40 am today". */
 export function outageSpan(outage: Pick<OutageWindowRecord, "from" | "to">, now: Instant): string {
-  return `${formatInstantWithDay(outage.from, now)} to ${formatInstantWithDay(outage.to, now)}`;
+  return `${lateTimeWithDay(outage.from, now)} to ${lateTimeWithDay(outage.to, now)}`;
 }
 
 /**

@@ -52,6 +52,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   REVIEW_AUDIT_EVENT: { category: "neither", plainWording: "Governance audit review completed" },
   RECORD_LEAVING: { category: "both", plainWording: "Patient departed ward" },
   MARK_TRANSPORT_COLLECTED: { category: "patient", plainWording: "Collected by transport" },
+  CORRECT_DEPARTURE: { category: "both", plainWording: "Departure corrected, still here" },
   RECORD_AWAY_AT_EMERGENCY_DEPARTMENT: {
     category: "patient",
     plainWording: "Patient temporarily away at Emergency Department",
@@ -95,6 +96,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   // 2.2 Front-door referrals
   ADD_PATIENT: { category: "patient", plainWording: "Patient registered in system" },
   RECORD_PATIENT_UMRN: { category: "patient", plainWording: "UMRN added to the record" },
+  CORRECT_PATIENT_IDENTITY: { category: "patient", plainWording: "Identity details corrected" },
   ARCHIVE_PATIENT: { category: "patient", plainWording: "Patient record archived, added in error" },
   RECEIVE_REFERRAL: { category: "patient", plainWording: "New referral received" },
   ACCEPT_REFERRAL: { category: "patient", plainWording: "Referral accepted by destination service" },

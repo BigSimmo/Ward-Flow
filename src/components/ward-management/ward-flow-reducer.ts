@@ -1728,6 +1728,7 @@ export function reduceClinicalEvent(
     case "UNDO_BED_STEP":
     case "UNDO_RELEASE_STEP":
     case "UNDO_PATIENT_RECORD":
+    case "CORRECT_DEPARTURE":
       return reducerSlices().reduceUndoEvent(state, event, decision, UNDO_EVENT_HELPERS);
     case "PLACE_IN_BED":
     case "UPDATE_EXPECTED_DISCHARGE":
@@ -1756,6 +1757,8 @@ export function reduceClinicalEvent(
     // FLOW-17 (D-441 item 5): a UMRN "to allocate later" filled in from the person's record.
     case "RECORD_PATIENT_UMRN":
       return reducerSlices().reducePatientUmrn(state, event, reject, decision);
+    case "CORRECT_PATIENT_IDENTITY":
+      return reducerSlices().reducePatientIdentityCorrection(state, event, reject, decision);
     case "ARCHIVE_PATIENT":
       return reducerSlices().reducePatientArchive(state, event, reject, decision);
     // A reset re-anchors onto the demo's current now rather than handing back a fixture authored at

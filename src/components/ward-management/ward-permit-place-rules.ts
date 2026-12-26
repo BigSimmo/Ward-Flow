@@ -432,6 +432,20 @@ export const PLACE_RULES: readonly PlaceRule[] = [
     fixed: false,
   },
   {
+    // R2-14-6 (Josh, 26 Dec 2026): away from the coordinator, only the desk that recorded the person
+    // corrects their identity details. The command names that desk, which must be this one, and the
+    // reducer holds it to the desk on the record.
+    id: "correct-identity-recording-desk",
+    types: ["CORRECT_PATIENT_IDENTITY"],
+    check: ({ access, command, places, state }) =>
+      access.role === "coordinator" ||
+      (isPatientRegistrationScope(command.registrationScope, state.units) &&
+        registrationIsInScope(command.registrationScope, access, places))
+        ? null
+        : OUTSIDE_PLACE,
+    fixed: false,
+  },
+  {
     id: "support-notification-accepting-ward",
     types: ["RECORD_SUPPORT_NOTIFICATION", "UNDO_SUPPORT_NOTIFICATION"],
     check: ({ access, command, places, state }) => {

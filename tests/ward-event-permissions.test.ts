@@ -60,6 +60,8 @@ describe("who may raise which event", () => {
     RELEASE_REFERRAL_BED: ["ward", "coordinator"],
     ADD_PATIENT: ["ed", "community", "ward", "coordinator"],
     // FLOW-17 (D-441 item 5): the same desks fill a UMRN that was to allocate later.
+    // R2-14-6 (Josh, 26 Dec 2026): the recording desk or the coordinator.
+    CORRECT_PATIENT_IDENTITY: ["ed", "community", "ward", "coordinator"],
     RECORD_PATIENT_UMRN: ["ed", "community", "ward", "coordinator"],
     ARCHIVE_PATIENT: ["coordinator"],
     // RB7, build plan item 27 (2026-09-17): the referrer's own team and the coordinator, never a
@@ -235,6 +237,8 @@ describe("who may raise which event", () => {
     RECORD_LEAVING: ["ward", "coordinator"],
     // Item 18: Collected ends a wait for transport; whoever may record the departure may record it.
     MARK_TRANSPORT_COLLECTED: ["ward", "coordinator"],
+    // R2-14-7 (Josh, 26 Dec 2026).
+    CORRECT_DEPARTURE: ["ward", "coordinator"],
     /* ADDED 2026-09-01. Two new events, one fact: a ward records that one of its own occupants has
      * gone out to an emergency department, and that they are back. Ward-only for the reason
      * `RECORD_LEAVING` directly above is — it is a statement about that ward's own bed, and the

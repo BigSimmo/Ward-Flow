@@ -1,5 +1,6 @@
 "use client";
 
+import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import { usePermit } from "@/components/ward-management/shell/use-permit";
 import type { Change } from "@/components/ward-management/ward-permit";
 import { journeySentByKind } from "@/components/ward-management/ward-journey-sender";
@@ -352,6 +353,12 @@ export function PatientTransitOperations({
     ["placement_requested", "destination_review"].includes(movement.stage) &&
     !movement.acceptedUnitId;
   const job = movement.transport;
+  // R2-50-01: the crew and collection steps' real time, after a recorded outage. A new step clears it.
+  const crewLate = useEnteredLateField(
+    "ward-patient-crew-happened-at",
+    `${movement.id}:${job?.acceptedAt ?? ""}:${job?.enRouteAt ?? ""}`,
+  );
+  const lateTime = crewLate.happenedAt === undefined ? {} : { happenedAt: crewLate.happenedAt };
   const activeJob = job && job.cancelledAt === undefined;
   const canAttemptBooking =
     open && (movement.stage === "pulled" || movement.stage === "handover_ready") && !activeJob && bookOffered;
@@ -1105,15 +1112,17 @@ export function PatientTransitOperations({
               <button
                 type="button"
                 className={styles.secondary}
-                aria-disabled={job.acceptedAt !== undefined || !acceptedGate.allowed ? "true" : undefined}
+                aria-disabled={
+                  job.acceptedAt !== undefined || !acceptedGate.allowed || crewLate.block ? "true" : undefined
+                }
                 aria-describedby={acceptedGate.buttonProps["aria-describedby"]}
                 onClick={(e) => {
-                  if (job.acceptedAt !== undefined || !acceptedGate.allowed) {
+                  if (job.acceptedAt !== undefined || !acceptedGate.allowed || crewLate.block) {
                     ignoreUnavailableActivation(e);
                     return;
                   }
                   noteAttempt();
-                  dispatch({ type: "TRANSPORT_ACCEPTED", role: routeRole, now, movementId: movement.id });
+                  dispatch({ type: "TRANSPORT_ACCEPTED", role: routeRole, now, movementId: movement.id, ...lateTime });
                 }}
               >
                 Provider accepted job
@@ -1122,18 +1131,23 @@ export function PatientTransitOperations({
                 type="button"
                 className={styles.secondary}
                 aria-disabled={
-                  job.acceptedAt === undefined || job.enRouteAt !== undefined || !enRouteGate.allowed
+                  job.acceptedAt === undefined || job.enRouteAt !== undefined || !enRouteGate.allowed || crewLate.block
                     ? "true"
                     : undefined
                 }
                 aria-describedby={enRouteGate.buttonProps["aria-describedby"]}
                 onClick={(e) => {
-                  if (job.acceptedAt === undefined || job.enRouteAt !== undefined || !enRouteGate.allowed) {
+                  if (
+                    job.acceptedAt === undefined ||
+                    job.enRouteAt !== undefined ||
+                    !enRouteGate.allowed ||
+                    crewLate.block
+                  ) {
                     ignoreUnavailableActivation(e);
                     return;
                   }
                   noteAttempt();
-                  dispatch({ type: "TRANSPORT_EN_ROUTE", role: routeRole, now, movementId: movement.id });
+                  dispatch({ type: "TRANSPORT_EN_ROUTE", role: routeRole, now, movementId: movement.id, ...lateTime });
                 }}
               >
                 Vehicle en route
@@ -1141,10 +1155,12 @@ export function PatientTransitOperations({
               <button
                 type="button"
                 className={styles.primary}
-                aria-disabled={job.enRouteAt === undefined || !collectedGate.allowed ? "true" : undefined}
+                aria-disabled={
+                  job.enRouteAt === undefined || !collectedGate.allowed || crewLate.block ? "true" : undefined
+                }
                 aria-describedby={collectedGate.buttonProps["aria-describedby"]}
                 onClick={(e) => {
-                  if (job.enRouteAt === undefined || !collectedGate.allowed) {
+                  if (job.enRouteAt === undefined || !collectedGate.allowed || crewLate.block) {
                     ignoreUnavailableActivation(e);
                     return;
                   }
@@ -1175,6 +1191,7 @@ export function PatientTransitOperations({
                     now,
                     movementId: movement.id,
                     identityChecked: true,
+                    ...lateTime,
                   });
                 }}
                 testId="ward-patient-collect-identity"
@@ -1196,10 +1213,12 @@ export function PatientTransitOperations({
                     exception: { gaps: collectionGaps(movement, units), reason },
                     // Reached only after the identity check above (item 5, 30 Nov 2026 rulings).
                     identityChecked: true,
+                    ...lateTime,
                   });
                 }}
                 testId="ward-patient-collect-check"
               />
+              {crewLate.field}
               {acceptedGate.note}
               {enRouteGate.note}
               {collectedGate.note}

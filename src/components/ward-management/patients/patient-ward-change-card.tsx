@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  ColleagueEntryLine,
+  REPLACE_LABEL,
+  useColleagueEntry,
+  type RecordedEntry,
+} from "@/components/ward-management/ward-colleague-entry";
 import { useId, useState } from "react";
 import { CalendarDays, DoorOpen, Stethoscope, UserRoundX } from "lucide-react";
 import { Button, Card, CardHead, cx, Segmented, Sheet, StatusGlyph, useIsPhone } from "@/components/wf";
@@ -89,6 +95,7 @@ export function PatientWardChangeCard({
   embedded = false,
   onMarkAbsent,
   onChangeReturn,
+  recordedDischarge = null,
 }: {
   now: Instant;
   dayZero: Date;
@@ -125,7 +132,10 @@ export function PatientWardChangeCard({
    * "Change return time", a typed day and time like Start leave's; the earlier time is kept.
    */
   onChangeReturn?: (expectedReturn: Instant) => void;
+  /** R2-11-2: the discharge date now on the stay, shown when a colleague saved it while the form was open. */
+  recordedDischarge?: RecordedEntry | null;
 }) {
+  const colleague = useColleagueEntry(form === "discharge" ? form : null, recordedDischarge);
   const [time, setTime] = useState("");
   const [day, setDay] = useState(0);
   // A9-15 (Audit 9, Josh 13 Nov 2026: no clinical choice starts selected): no kind of leave and no
@@ -164,7 +174,14 @@ export function PatientWardChangeCard({
   const canSave = parsed !== undefined && (future || form === "discharge") && (form !== "leave" || kind !== "");
   const leaveTime = form === "leave" || form === "return";
   const formTitle = form === "leave" ? "Start leave" : form === "return" ? "Change return time" : "Set discharge date";
-  const saveLabel = form === "leave" ? "Record leave" : form === "return" ? "Save return time" : "Save date";
+  const saveLabel =
+    form === "leave"
+      ? "Record leave"
+      : form === "return"
+        ? "Save return time"
+        : colleague
+          ? REPLACE_LABEL
+          : "Save date";
   // F-54 (A9-35): `null` is a change this desk can never record, so its button is left out.
   const leaveLimit = roleLimit("RECORD_LEAVE_BED");
   const edLimit = roleLimit("RECORD_AWAY_AT_EMERGENCY_DEPARTMENT");
@@ -441,6 +458,7 @@ export function PatientWardChangeCard({
           Carer or nominated person told
         </label>
       ) : null}
+      <ColleagueEntryLine entry={colleague} now={now} />
       {isPhone ? null : (
         <Button className={styles.tap} type="submit" size="sm" variant="pri" disabled={pending || !canSave}>
           {saveLabel}

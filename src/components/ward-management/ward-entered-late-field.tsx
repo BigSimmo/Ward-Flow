@@ -7,6 +7,7 @@ import {
   ENTERED_LATE_FIELD_LABEL,
   enteredLateBlock,
   enteredLateOutage,
+  lateTimeWithDay,
   outageSpan,
   readEnteredLate,
 } from "@/components/ward-management/ward-entered-late";
@@ -48,7 +49,11 @@ export function useEnteredLateField(
   const field = (
     <Field
       label={ENTERED_LATE_FIELD_LABEL}
-      help={`Optional. Outage ${outageSpan(outage, now)}. Leave blank if it happened just now.`}
+      help={
+        reading.kind === "ok"
+          ? `Happened at ${lateTimeWithDay(reading.at, now)}.`
+          : `Optional. Outage ${outageSpan(outage, now)}. Leave blank if it happened just now.`
+      }
       error={reading.kind === "outside" ? block : undefined}
     >
       <TimeField value={value} onValueChange={setValue} onTextChange={setText} data-testid={testId} />

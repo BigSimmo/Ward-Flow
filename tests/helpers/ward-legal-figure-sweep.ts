@@ -1540,6 +1540,7 @@ function candidatesForMovements(
     case "RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT":
     // Item 18: Collected names the stay and its ward, nothing else.
     case "MARK_TRANSPORT_COLLECTED":
+    case "CORRECT_DEPARTURE":
       // One candidate per admission already in `state.admissions`, `actingUnitId` mirroring the
       // admission's own unit — the same discipline `RECORD_LEAVING` above uses, and for the same
       // reason: a mismatched acting unit is refused before the reducer body runs, and a refused

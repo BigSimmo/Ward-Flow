@@ -232,6 +232,8 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
   RECORD_LEAVING: ["ward", "coordinator"],
   // Item 18: whoever may record the departure may record the collection that ends the wait.
   MARK_TRANSPORT_COLLECTED: ["ward", "coordinator"],
+  // R2-14-7 (Josh, 26 Dec 2026): whoever may record the departure may correct one recorded in error.
+  CORRECT_DEPARTURE: ["ward", "coordinator"],
   // The ward that holds the bed, and nobody else. A ward is the only party that observes one of
   // its own occupants leaving the building for an emergency department and coming back, and it is
   // the party still holding the bed while they are gone. The coordinator is excluded on exactly
@@ -413,6 +415,9 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
   ADD_PATIENT: ["ed", "community", "ward", "coordinator"],
   // FLOW-17 (D-441 item 5): whoever may add a person fills a UMRN that was to allocate later.
   RECORD_PATIENT_UMRN: ["ed", "community", "ward", "coordinator"],
+  // R2-14-6 (Josh, 26 Dec 2026): the desk that recorded the person, or the coordinator. The reducer
+  // and `PLACE_RULES` hold the other desks to people they registered.
+  CORRECT_PATIENT_IDENTITY: ["ed", "community", "ward", "coordinator"],
   // #816 (Josh, 26 Oct 2026): archive only, and only the coordinator.
   ARCHIVE_PATIENT: ["coordinator"],
   /**

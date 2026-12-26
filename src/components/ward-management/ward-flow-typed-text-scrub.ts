@@ -68,6 +68,11 @@ export const HUMAN_ONLY_TEXT_FIELDS: readonly string[] = [
   "^patients[].givenName",
   "^patients[].familyName",
   "^patients[].dateOfBirth",
+  // R2-14-6: the identity details a correction replaced.
+  "^patients[].identityCorrections[].umrn",
+  "^patients[].identityCorrections[].givenName",
+  "^patients[].identityCorrections[].familyName",
+  "^patients[].identityCorrections[].dateOfBirth",
   "^patients[].suburb",
   "^patients[].preferredName",
   "^patients[].address",

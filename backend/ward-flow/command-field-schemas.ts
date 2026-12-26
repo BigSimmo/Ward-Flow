@@ -301,6 +301,11 @@ export const commandFieldSchemas = {
     unitId: text,
     actingUnitId: text,
   }),
+  // R2-14-7 (Josh, 26 Dec 2026): a departure recorded in error.
+  CORRECT_DEPARTURE: z.looseObject({
+    admissionId: text,
+    actingUnitId: text,
+  }),
   MARK_TRANSPORT_COLLECTED: z.looseObject({
     admissionId: text,
     actingUnitId: text,
@@ -596,6 +601,15 @@ export const commandFieldSchemas = {
     patientId: text,
     umrn: text,
   }),
+  // R2-14-6 (Josh, 26 Dec 2026): a saved identity detail corrected.
+  CORRECT_PATIENT_IDENTITY: z.looseObject({
+    patientId: text,
+    umrn: text,
+    givenName: text,
+    familyName: text,
+    dateOfBirth: text,
+    demoToday: text.optional(),
+  }),
   RECORD_PSYCH_REVIEW_SEEN: z.looseObject({
     movementId: text,
     grade: text,
@@ -858,7 +872,7 @@ export const commandFieldSchemas = {
     whereabouts: text,
   }),
   TAKE_INBOX_ITEM_OWNERSHIP: z.looseObject({ inboxItemId: text }),
-  TRANSPORT_ACCEPTED: z.looseObject({ movementId: text }),
+  TRANSPORT_ACCEPTED: z.looseObject({ movementId: text, happenedAt: number.optional() }),
   UNDO_ABSENT_WITHOUT_LEAVE: z.looseObject({
     recordSeq: number.optional(),
     admissionId: text,

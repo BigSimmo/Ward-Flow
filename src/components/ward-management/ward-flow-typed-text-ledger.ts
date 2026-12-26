@@ -27,6 +27,7 @@ type TypedTextEventType =
   | "RECORD_TRANSPORT_CAD"
   | "AMEND_TRANSPORT_BOOKING"
   | "RECORD_PATIENT_UMRN"
+  | "CORRECT_PATIENT_IDENTITY"
   | "SET_ARRIVAL_DETAILS"
   | "UPLOAD_PATIENT_FORM"
   | "RECORD_ORDER_SIGHTED"
@@ -48,6 +49,7 @@ const NOT_TYPED_KEYS: { readonly [T in TypedTextEventType]: readonly string[] } 
   ADD_PATIENT: ["registrationScope", "gender", "sex", "umrnToAllocate"],
   // FLOW-17: `umrn` is typed; the id names the record.
   RECORD_PATIENT_UMRN: ["patientId"],
+  CORRECT_PATIENT_IDENTITY: ["patientId", "registrationScope"],
   RECEIVE_REFERRAL: [
     "submissionId",
     "patientId",

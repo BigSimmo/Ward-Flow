@@ -83,11 +83,14 @@ export function MovementCheckInDrawer({
     movementId: movementId ?? "",
   } as Change);
   const arrivalHidden = access.role === "coordinator" && arrivalPermit.kind === "never";
-  // D-339 item 3: after a recorded outage, the arrival step offers "It happened earlier (during the
-  // outage)" for an arrival done on paper. Nothing shows otherwise. A new leg clears the box.
-  const late = useEnteredLateField("movement-check-in-happened-at", movementId);
-
   const movement = movementId ? movements.find((candidate) => candidate.id === movementId) : undefined;
+  // D-339 item 3, completed by R2-50-01: after a recorded outage, every step offers "It happened
+  // earlier (during the outage)" for one done on paper. Nothing shows otherwise. A new leg clears the box.
+  const late = useEnteredLateField(
+    "movement-check-in-happened-at",
+    `${movementId}:${movement?.transport ? officerLeg(movement.transport) : ""}`,
+  );
+  const lateTime = late.happenedAt === undefined ? {} : { happenedAt: late.happenedAt };
   if (!movement) return null;
 
   const info = resolveSubjectPatient(movement, { patients, referrals, movements });
@@ -113,6 +116,7 @@ export function MovementCheckInDrawer({
         movementId: movement.id,
         ...(exception ? { exception } : {}),
         ...(identityTicked ? { identityChecked: true as const } : {}),
+        ...lateTime,
       } as WardFlowEvent,
       { success: `Patient collected for ${name}. In transit`, who: name, undo: undoStep(movement.id) },
     );
@@ -123,10 +127,10 @@ export function MovementCheckInDrawer({
       ? {
           verb: "Mark en route",
           heading: "Send the crew en route",
-          blocked: enRouteBlockedReason(movement, who),
+          blocked: enRouteBlockedReason(movement, who) ?? late.block,
           run: () =>
             runStep(
-              { type: "TRANSPORT_EN_ROUTE", role: actingRole, now, movementId: movement.id },
+              { type: "TRANSPORT_EN_ROUTE", role: actingRole, now, movementId: movement.id, ...lateTime },
               { success: `Transport en route for ${name}`, who: name, undo: undoStep(movement.id) },
             ),
         }
@@ -134,7 +138,7 @@ export function MovementCheckInDrawer({
         ? {
             verb: "Record collected",
             heading: "Record the patient collected",
-            blocked: collectedBlockedReason(movement, who, identityTicked),
+            blocked: collectedBlockedReason(movement, who, identityTicked) ?? late.block,
             run: () => {
               if (collectionGaps(movement, units).length > 0) {
                 setCollectCheck(true);
@@ -151,14 +155,13 @@ export function MovementCheckInDrawer({
               // FLOW-5 (Josh, 13 Dec 2026): arrival is routine, so no second "Check in at the ward?"
               // confirm; the app's Undo toast is the safety net.
               run: async () => {
-                const happenedAt = late.happenedAt;
                 await runStep(
                   {
                     type: "PATIENT_ARRIVED",
                     role: actingRole,
                     now,
                     movementId: movement.id,
-                    ...(happenedAt === undefined ? {} : { happenedAt }),
+                    ...lateTime,
                   } as WardFlowEvent,
                   {
                     success: `Arrival recorded for ${name}`,
@@ -249,11 +252,9 @@ export function MovementCheckInDrawer({
               {leg === "En route" ? <span className={s.label}>Next step</span> : null}
               <h3 className={s.heading}>{next.heading}</h3>
               {next.verb === "Record check-in" ? (
-                <>
-                  <p className={s.note}>Check the wristband matches before you record it.</p>
-                  {late.field}
-                </>
+                <p className={s.note}>Check the wristband matches before you record it.</p>
               ) : null}
+              {late.field}
               {leg === "En route" ? (
                 <label className={s.check}>
                   <input

@@ -2866,6 +2866,35 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
       };
     },
   ],
+  // R2-14-6 and R2-14-7: a corrected identity, and a departure recorded in error.
+  [
+    0,
+    (state, random) => {
+      const person = pick(random, state.patients);
+      return {
+        type: "CORRECT_PATIENT_IDENTITY",
+        patientId: person?.id ?? MISSING_ID,
+        umrn: person?.umrn ?? "",
+        givenName: person?.givenName ?? "",
+        familyName: `Corrected${int(random, 1, 9_999)}`,
+        dateOfBirth: person?.dateOfBirth ?? "",
+      };
+    },
+  ],
+  [
+    0,
+    (state, random) => {
+      const left = pick(
+        random,
+        state.admissions.filter((candidate) => candidate.state === "departed"),
+      );
+      return {
+        type: "CORRECT_DEPARTURE",
+        admissionId: left?.id ?? MISSING_ID,
+        actingUnitId: left?.unitId ?? MISSING_ID,
+      };
+    },
+  ],
   // FLOW-17: the follow-up draw needs a blank UMRN, which some windows never create.
   // The sweep must still send the event, even when there is no eligible patient.
   [

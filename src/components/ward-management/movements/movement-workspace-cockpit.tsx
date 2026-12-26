@@ -8,6 +8,12 @@
  */
 
 "use client";
+import {
+  ColleagueEntryLine,
+  movementHoldUpEntry,
+  REPLACE_LABEL,
+  useColleagueEntry,
+} from "@/components/ward-management/ward-colleague-entry";
 import { ReleasePulledBedSheet } from "@/components/ward-management/release-pulled-bed-sheet-lazy";
 import { securityWord } from "@/components/ward-management/ward-model-vocabulary";
 import { MovementWorkflowActions } from "./movement-workflow-actions";
@@ -173,6 +179,15 @@ export function MovementWorkspaceCockpit({
 
   const [blockerDraft, setBlockerDraft] = useState("");
   const blockerSave = useWardFormSave(`movement-blocker:${movementId}`);
+  // R2-11-2: the note a colleague saved while this one was being typed.
+  const { eventLog = [] } = useWardFlowSelect("eventLog");
+  const blockerColleague = useColleagueEntry(
+    blockerDraft === "" ? null : movementId,
+    movementHoldUpEntry(
+      movements.find((candidate) => candidate.id === movementId),
+      eventLog,
+    ),
+  );
   const [showClosedEligibility, setShowClosedEligibility] = useState(false);
   const [withdrawReason, setWithdrawReason] = useState<StepBackReason | undefined>(undefined);
   const [stepBackTo, setStepBackTo] = useState<MovementStage | undefined>(undefined);
@@ -1367,8 +1382,9 @@ export function MovementWorkspaceCockpit({
                     }
                     {...lock("RECORD_MOVEMENT_BLOCKER").buttonProps}
                   >
-                    Record it
+                    {blockerColleague ? REPLACE_LABEL : "Record it"}
                   </button>
+                  <ColleagueEntryLine entry={blockerColleague} now={now} />
                   {blockerSave.error ? (
                     <p className={styles.actionSay} role="alert">
                       {blockerSave.error}

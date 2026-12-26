@@ -28,3 +28,28 @@ export type IdentityCorrection = Correction & {
 export function correctedLine(correction: Correction, now: Instant): string {
   return `Corrected by ${WARD_FLOW_ROLE_LABELS[correction.by]}, ${formatInstantWithDay(correction.at, now)}`;
 }
+
+/** R2-14-6: correct a saved UMRN, name or date of birth. The four details are typed text. */
+export type CorrectPatientIdentityEvent = {
+  type: "CORRECT_PATIENT_IDENTITY";
+  role: WardFlowRole;
+  now: Instant;
+  patientId: string;
+  umrn: string;
+  givenName: string;
+  familyName: string;
+  dateOfBirth: string;
+  /** Away from the coordinator: the desk that recorded the person, which must be the one correcting. */
+  registrationScope?: import("./ward-patient-registration").PatientRegistrationScope;
+  /** The demo's calendar day, which can only tighten the latest date of birth (as `ADD_PATIENT`). */
+  demoToday?: string;
+};
+
+/** R2-14-7: a departure "Recorded in error, still here". */
+export type CorrectDepartureEvent = {
+  type: "CORRECT_DEPARTURE";
+  role: WardFlowRole;
+  now: Instant;
+  admissionId: string;
+  actingUnitId: string;
+};

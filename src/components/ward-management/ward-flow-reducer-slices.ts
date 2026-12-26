@@ -35,7 +35,11 @@ import { type ChiefPsychiatristNotifiedEvent, reduceChiefPsychiatristNotified } 
 import { reduceOrderSighted } from "./ward-order-sighted-reducer";
 import { reducePatientArchive } from "./ward-patient-archive-reducer";
 import { reducePatientCarePlanEvent } from "./ward-patient-care-plan-reducer";
-import { reducePatientRegistration, reducePatientUmrn } from "./ward-patient-registration-reducer";
+import {
+  reducePatientIdentityCorrection,
+  reducePatientRegistration,
+  reducePatientUmrn,
+} from "./ward-patient-registration-reducer";
 import { reduceSiteHandoverSignOff } from "./site-sign-off/site-handover-sign-off-reducer";
 import { reduceTriageSigned } from "./triage/triage-signed-reducer";
 import { reduceHandoverWork } from "@/components/ward-management/handover-work-reducer";
@@ -76,6 +80,7 @@ const slices = {
   reducePatientCarePlanEvent,
   reducePatientRegistration,
   reducePatientUmrn,
+  reducePatientIdentityCorrection,
   reducePilotControlEvent,
   reducePlacementEvent,
   reduceProtectedRecordEvent,

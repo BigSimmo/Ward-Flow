@@ -36,6 +36,7 @@ import type {
   RecordTransportCadEvent,
 } from "./ward-transport-collection-events";
 import type { MarkTransportCollectedEvent } from "./ward-left-ward";
+import type { CorrectDepartureEvent, CorrectPatientIdentityEvent } from "./ward-corrections";
 import type { RecordPatientUmrnEvent } from "./ward-patient-umrn-events";
 import type { ReferralInformationNeed } from "@/components/ward-management/referrals/referral-information-needs";
 import type {
@@ -539,13 +540,16 @@ export type WardFlowEvent =
       /** D-187 item 10: ready to move with fit to travel not recorded, and why. Never required. */
       exception?: TransportExceptionInput;
     }
-  | { type: "TRANSPORT_ACCEPTED"; role: WardFlowRole; now: Instant; movementId: string }
-  | { type: "TRANSPORT_EN_ROUTE"; role: WardFlowRole; now: Instant; movementId: string }
+  // R2-50-01 (completes D-339 item 3): `happenedAt`, when the crew really accepted or set off, typed
+  // after a recorded outage. `now` stays the entry time.
+  | { type: "TRANSPORT_ACCEPTED"; role: WardFlowRole; now: Instant; movementId: string; happenedAt?: Instant }
+  | { type: "TRANSPORT_EN_ROUTE"; role: WardFlowRole; now: Instant; movementId: string; happenedAt?: Instant }
   | PatientCollectedEvent
   | RecordTransportCadEvent
   | AmendTransportBookingEvent
   | RecordOrderSightedEvent
   | RecordPatientUmrnEvent
+  | CorrectPatientIdentityEvent
   | {
       type: "PATIENT_ARRIVED";
       role: WardFlowRole;
@@ -1931,6 +1935,7 @@ export type WardFlowEvent =
       bedReadyNow?: true; // Q5 (D-330): "Bed ready now" ticked; the bed skips "Being made ready".
     }
   | MarkTransportCollectedEvent
+  | CorrectDepartureEvent
   | {
       /**
        * A WARD SENDS ONE OF ITS OWN OCCUPANTS OUT TO AN EMERGENCY DEPARTMENT, AND KEEPS THE BED.

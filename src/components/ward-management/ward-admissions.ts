@@ -847,6 +847,8 @@ export type Admission = {
    * a name or typed text. Absent on every other stay and on older saves.
    */
   waitingForTransport?: { readonly since: Instant; readonly by: WardFlowRole };
+  /** R2-14-7: departures recorded in error and put back, kept and marked Corrected. */
+  departureCorrections?: import("./ward-corrections").DepartureCorrection[];
   /**
    * WHETHER ANYBODY ARRANGED FOLLOW-UP, AND WHETHER ANYBODY SAID.
    *
@@ -952,6 +954,7 @@ const ADMISSION_FIELD_PRESENCE: Record<keyof Admission, true> = {
   leavingDestination: true,
   leftAt: true,
   waitingForTransport: true,
+  departureCorrections: true,
   followUp: true,
   careJourney: true,
   dischargeChecks: true,

@@ -1,3 +1,4 @@
+import { reduceDepartureCorrection } from "./ward-departure-correction-reducer";
 import { liveMovementForAdmission } from "./ward-admissions";
 import { stepUndoSubjectId } from "./ward-flow-subject-id";
 import type { AuditDecision } from "./ward-audit";
@@ -58,7 +59,8 @@ export type UndoEvent = Extract<
       | "UNDO_BED_MEETING_ACTION"
       | "UNDO_BED_STEP"
       | "UNDO_RELEASE_STEP"
-      | "UNDO_PATIENT_RECORD";
+      | "UNDO_PATIENT_RECORD"
+      | "CORRECT_DEPARTURE";
   }
 >;
 
@@ -437,6 +439,17 @@ export function reduceUndoEvent(
       );
       return { ...undone, undoRecords: remaining };
     }
+
+    // Not an Undo, but it restores a stay to its bed under the same ownership checks.
+    case "CORRECT_DEPARTURE":
+      return reduceDepartureCorrection(state, event, decision, {
+        reject,
+        bedTakenRefusal: (unit, admission) =>
+          admission.bedNumber === undefined
+            ? null
+            : (bedNumberRefusal(state, unit, admission.bedNumber, admission.id) ??
+              restoredStayHoldRefusal(state, unit, admission, admission.bedNumber)),
+      });
 
     default: {
       // Sub-reducer slice narrowed via `Extract<WardFlowEvent, ...>`; ensure every UndoEvent case is handled.

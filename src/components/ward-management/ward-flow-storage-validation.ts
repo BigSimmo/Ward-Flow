@@ -56,7 +56,11 @@ import { BROADCAST_ANSWER_LABELS } from "./alerts/ward-broadcast-model";
 import { validateConfiguration } from "./ward-configuration";
 import { WARD_CLOSURE_REASONS, type WardClosureReason } from "./capacity/ward-closure";
 import { unitBedFields } from "./ward-flow-storage-bed-fields";
-import { confirmationCorrectionFields } from "./ward-flow-storage-correction-fields";
+import {
+  confirmationCorrectionFields,
+  departureCorrectionFields,
+  identityCorrectionFields,
+} from "./ward-flow-storage-correction-fields";
 import { storedTriageRecords } from "./triage/triage-record-schema";
 import {
   ACCEPTANCE_CONDITION_AGREED_WITH,
@@ -307,6 +311,7 @@ const patient = z.catchall(
       z.strictObject({ kind: z.enum(["ed", "ward", "team", "site", "service"]), placeId: text }),
     ),
     ...STORED_PATIENT_CARE_PLAN_FIELDS,
+    ...identityCorrectionFields,
   }),
   // Every other patient field stays plain text.
   text,
@@ -695,6 +700,7 @@ const admission = z
     blockReason: z.nullable(z.enum(BED_RELEASE_BLOCKERS)),
     stayBlockRecords: z.optional(z.custom(isStayBlockRecords)), // absent in older saves.
     endedLeaves: z.optional(z.array(endedLeave).check(z.refine(distinctIds))), // P-296; absent in older saves.
+    ...departureCorrectionFields,
     ...dischargeFollowThroughFields, // Features 6, 37, 13 and 14 (9 Nov 2026), item 18; absent in older saves.
     leavingDestination: z.nullable(z.custom(isLeavingDestination)),
     // A stored barrier is a list value or absent; free text would be typed text restored (finding A2-2).
