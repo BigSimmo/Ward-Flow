@@ -439,7 +439,15 @@ export function EdIndex({
                   tone={
                     longest >= accessTarget ? "danger" : longest >= ED_SEVERE_PRESSURE_WAIT_MINUTES ? "warning" : "calm"
                   }
-                  title={`${longestRow.short} · ${splitDuration(longest)}${isPhone ? "" : ` · ${longestRow.summary.waiting} waiting`}`}
+                  title={
+                    <>
+                      {`${longestRow.short} · `}
+                      <span className={styles.whole}>
+                        <Units>{splitDuration(longest)}</Units>
+                      </span>
+                      {isPhone ? null : ` · ${longestRow.summary.waiting} waiting`}
+                    </>
+                  }
                   action={{
                     label: "Open next: longest wait",
                     phoneLabel: "Open next",

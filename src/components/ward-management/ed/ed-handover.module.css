@@ -58,6 +58,9 @@
   flex: 0 1 15rem;
   min-width: 10rem;
 }
+.handoverFilters > :first-child {
+  flex: 1 1 auto;
+}
 .handoverFilters > * {
   border-bottom: 0;
   padding-bottom: 6px;
