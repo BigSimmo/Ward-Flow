@@ -333,10 +333,7 @@ export function WardHomeTab({
   }, [flowAsked, onPhonePanelChange]);
 
   function runAlert(alert: (typeof liveFormAlerts)[number]) {
-    if (alert.actionTarget === "answer") {
-      focusAwaiting();
-      return;
-    }
+    if (alert.actionTarget === "answer") return focusAwaiting();
     if (alert.actionTarget === "arrival" && alert.movementId) onOpenArrival?.(alert.movementId);
     if (alert.actionTarget === "discharges") onOpenDischarges?.();
   }

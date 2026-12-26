@@ -18,6 +18,7 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
+
 import { hasCommunityEngagement, recordExtrasFor } from "./patient-record-extras";
 import { PatientRecordTabsRow } from "./patient-flight-header";
 import {
@@ -928,12 +929,10 @@ export function PatientNowScreen({
       : undefined,
     // A9-20(a): only read when nothing else is open, so a ward answer or a stay still leads.
     referralWaitingForTriage: waitingForTriage,
-    plannedAdmission: plannedBooking
-      ? {
-          unitName: units.find((unit) => unit.id === plannedBooking.unitId)?.name ?? "a ward not recorded",
-          expectedText: plannedArrivalText(plannedBooking, now),
-        }
-      : undefined,
+    plannedAdmission: plannedBooking && {
+      unitName: units.find((unit) => unit.id === plannedBooking.unitId)?.name ?? "a ward not recorded",
+      expectedText: plannedArrivalText(plannedBooking, now),
+    },
     transportHref: openable(
       liveMovement && !pathname.includes(movementHref(liveMovement.id)) ? movementHref(liveMovement.id) : undefined,
     ),
