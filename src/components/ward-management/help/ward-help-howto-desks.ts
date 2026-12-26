@@ -269,7 +269,7 @@ export const DESK_JOBS: readonly HowTo[] = [
     title: "See jobs finished today",
     keywords: "history done finished completed delivered refused cancelled jobs today officer",
     answer:
-      "On My jobs, choose History. It lists Arrived today, Refused and Cancelled, each with its count. Refused and Cancelled hold this session only. Jobs takes you back to the open jobs.",
+      "On My jobs, choose History. It lists Arrived today (since 7:00 am), Refused and Cancelled, each with its count. Refused and Cancelled hold this session only. Jobs takes you back to the open jobs.",
     desks: ["officer"],
     go: "home",
     showMe: [
@@ -286,7 +286,7 @@ export const DESK_JOBS: readonly HowTo[] = [
       {
         target: [{ sel: '[data-testid="ward-officer-delivered"]' }, { sel: "#ward-officer-history-tab-delivered" }],
         title: "Arrived today",
-        body: "Each job that arrived today, with the time it arrived.",
+        body: "Each job that arrived since 7:00 am, with the time it arrived.",
       },
       {
         target: { sel: "#ward-officer-history-tab-refused" },

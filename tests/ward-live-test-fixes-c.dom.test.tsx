@@ -42,6 +42,13 @@ describe("WF-08 History counts an arrival by the time of the write", () => {
     expect(arrivedSinceStartOfDay(now + 8 * 1440, now)).toBe(true);
     expect(arrivedSinceStartOfDay(now - 1440, now)).toBe(false);
   });
+  it("starts the day at 7:00 am, so the list does not empty at midnight (N-19)", () => {
+    const twoAm = 3 * 1440 + 120;
+    expect(arrivedSinceStartOfDay(twoAm - 240, twoAm)).toBe(true);
+    const sevenAm = 3 * 1440 + 420;
+    expect(arrivedSinceStartOfDay(sevenAm - 1, sevenAm)).toBe(false);
+    expect(arrivedSinceStartOfDay(sevenAm, sevenAm)).toBe(true);
+  });
 });
 
 describe("WF-49 created-by on the patient record", () => {

@@ -7,7 +7,7 @@ import {
   stageCopy,
   transportLeg,
 } from "@/components/ward-management/ward-derivations";
-import { type Instant, dayOf, formatInstantWithDay } from "@/components/ward-management/ward-clock";
+import { type Instant, workingDayOf, formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { CAD_TO_FOLLOW, cadNumberToFollow } from "@/components/ward-management/ward-cad-number";
 import { arrivalTimingIsLate } from "@/components/ward-management/ward-arrival-timing";
 import type { Movement, TransportJob, Unit } from "@/components/ward-management/ward-model";
@@ -259,9 +259,11 @@ export type JobsTab = "jobs" | "history";
  * an arrival counts in History from the moment it is written. A write stamped on a later
  * day than the screen's clock (a clock that has not caught up, or a stored world behind real time)
  * used to drop out of both Jobs and History; anything from the start of today onward now counts.
+ * N-19 (Josh, 26 Dec 2026): today starts at 7:00 am, the shared working day (D-338 item 3), so the
+ * list does not empty at midnight for a night shift.
  */
 export function arrivedSinceStartOfDay(arrivedAt: Instant, now: Instant): boolean {
-  return dayOf(arrivedAt) >= dayOf(now);
+  return workingDayOf(arrivedAt) >= workingDayOf(now);
 }
 
 /** Delivered today: closed jobs leave the live list and land in History, newest first. */

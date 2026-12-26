@@ -119,7 +119,7 @@ import { NEXT_ACTION_ORDER_TIP, useOfficerDelayedFilter } from "./officer-order-
 import { diversionDestinationWords, newDestinationLine } from "@/components/ward-management/ward-diversion-destination";
 import { divertedEndLine, type OfficerDetailTab, type OfficerJobDetailContext } from "./officer-job-detail";
 import { OfficerJobPanel, formsMissingNote } from "./officer-job-panel";
-import { OfficerDeliveredRow, deliveredEmptyWords } from "./officer-history-row";
+import { ARRIVED_TODAY_NOTE, OfficerDeliveredRow, deliveredEmptyWords } from "./officer-history-row";
 import {
   NeedsTransportCard,
   OfficerBookingPanel,
@@ -1398,6 +1398,7 @@ export function OfficerScreen() {
                   />
                 </div>
                 <TabPanel idPrefix="ward-officer-history" id="delivered" hidden={historyTab !== "delivered"}>
+                  {deliveredToday.length > 0 ? <p className={styles.muted}>{ARRIVED_TODAY_NOTE}</p> : null}
                   {deliveredToday.length > 0 ? (
                     <ul className={styles.plainList} data-testid="ward-officer-delivered">
                       {deliveredToday.map((movement) => (
