@@ -51,6 +51,7 @@ import {
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { pullBlockedReason } from "./ward-pull-blocked";
+import { waitingWithNoJourney } from "./ward-waiting-no-journey";
 import { arrivalRecordedWords } from "./ward-coming-and-going-rows";
 import type { BedItem } from "./ward-bed-tone";
 import { ExtendHoldControl } from "@/components/ward-management/ward-extend-hold";
@@ -79,8 +80,9 @@ function tapNow(): number {
 interface WardArrivalsCorridorProps {
   unit: Unit;
   accepted: Movement[];
-  /** D-704: waiting for a bed here with no journey, so with no start time. No bed is pulled for them. */
-  waitingNoJourney?: readonly Admission[];
+  /** D-704: every stay and journey, to name people waiting for a bed here with no journey. */
+  admissions?: readonly Admission[];
+  movements?: readonly Movement[];
   heldAfterStop?: Movement[];
   now: Instant;
   resolvePatientIdentity: (movementOrAdmission: Parameters<typeof resolveSubjectPatient>[0]) => ResolvedPatientInfo;
@@ -105,7 +107,8 @@ interface WardArrivalsCorridorProps {
 export function WardArrivalsCorridor({
   unit,
   accepted,
-  waitingNoJourney = [],
+  admissions = [],
+  movements = [],
   heldAfterStop = [],
   now,
   resolvePatientIdentity,
@@ -123,6 +126,7 @@ export function WardArrivalsCorridor({
   onPullPatient,
   beds = [],
 }: WardArrivalsCorridorProps) {
+  const waitingNoJourney = waitingWithNoJourney(unit.id, admissions, movements, resolvePatientIdentity);
   // Audit r1 item 4: the journey whose arrival is waiting on the fit to travel warning.
   const [arriveCheckId, setArriveCheckId] = React.useState<string | null>(null);
   // Walk-through WT-11: an arrival with nothing open still checks the name and UMRN first.

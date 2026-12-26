@@ -47,8 +47,9 @@ type WardScreenTabSectionsProps = {
   setActiveTab: Dispatch<SetStateAction<"attn" | "board" | "coming" | "out" | "beds" | "referrals" | "return">>;
   handlePullPatient: (movementId: string, unitId: string) => void;
   accepted: Movement[];
-  /** D-704: waiting for a bed here with no journey, so listed with no start time. */
-  waitingNoJourney: Admission[];
+  /** D-704: every stay and journey, so Coming in can name people waiting with no journey. */
+  admissions: Admission[];
+  movements: Movement[];
   heldAfterStop: Movement[];
   resolvePatientIdentity: (subject: PatientResolutionSubject) => ResolvedPatientInfo;
   releaseOpenFor: string | undefined;
@@ -108,7 +109,8 @@ export function WardScreenTabSections({
   setActiveTab,
   handlePullPatient,
   accepted,
-  waitingNoJourney,
+  admissions,
+  movements,
   heldAfterStop,
   resolvePatientIdentity,
   releaseOpenFor,
@@ -235,7 +237,8 @@ export function WardScreenTabSections({
           unit={unit}
           onPullPatient={handlePullPatient}
           accepted={accepted}
-          waitingNoJourney={waitingNoJourney}
+          admissions={admissions}
+          movements={movements}
           heldAfterStop={heldAfterStop}
           now={now}
           resolvePatientIdentity={resolvePatientIdentity}
