@@ -140,6 +140,7 @@ export const actionLabels: Record<AuditEvent["action"], string> = {
   PLACE_IN_BED: "Move to bed",
   UNDO_PLACE_IN_BED: "Undo bed move",
   UNDO_REFER_TO_UNITS: "Undo referral to wards",
+  UNDO_ASK_MORE_WARDS: "Undo ask more wards",
   UNDO_ACCEPT_IN_PRINCIPLE: "Undo acceptance",
   UNDO_WARD_DECLINE: "Undo decline",
   UNDO_LEGAL_FORM_RECORD: "Undo legal form record",
@@ -161,6 +162,7 @@ export const actionLabels: Record<AuditEvent["action"], string> = {
 /** v10 pass 3: the step an undo took back, in words. */
 export const UNDONE_STEP_LABELS: Partial<Record<string, string>> = {
   REFER_TO_UNITS: "Refer to wards",
+  ASK_MORE_WARDS: "Ask more wards",
   ACCEPT_IN_PRINCIPLE: "Accept in principle",
   RECORD_LEGAL_FORM_WRITTEN: "Record form written",
   RECORD_LEGAL_FORM_CODE: "Record form, time not entered",

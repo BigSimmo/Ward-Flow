@@ -11,7 +11,6 @@ import type {
   reject,
   replaceAdmission,
   replaceReferral,
-  UNDO_STEP_NOTHING,
   WardFlowState,
 } from "./ward-flow-reducer";
 import {
@@ -24,6 +23,7 @@ import {
   stepUndoFor,
   undoRoleRefusal,
   undoWindowRefusal,
+  UNDO_STEP_NOTHING,
   withdrawnNotice,
   withoutUndoRecord,
 } from "./ward-undo";
@@ -43,6 +43,7 @@ export type UndoEvent = Extract<
       | "UNDO_REFERRAL_DECISION"
       | "UNDO_PLACE_IN_BED"
       | "UNDO_REFER_TO_UNITS"
+      | "UNDO_ASK_MORE_WARDS"
       | "UNDO_ACCEPT_IN_PRINCIPLE"
       | "UNDO_WARD_DECLINE"
       | "UNDO_LEGAL_FORM_RECORD"
@@ -67,7 +68,6 @@ export type UndoEvent = Extract<
  * import each other at run time (tests/architecture-boundaries.test.ts forbids runtime import cycles).
  */
 export type UndoEventHelpers = {
-  UNDO_STEP_NOTHING: typeof UNDO_STEP_NOTHING;
   bedNumberRefusal: typeof bedNumberRefusal;
   findAdmission: typeof findAdmission;
   findReferral: typeof findReferral;
@@ -86,7 +86,6 @@ export function reduceUndoEvent(
   helpers: UndoEventHelpers,
 ): WardFlowState {
   const {
-    UNDO_STEP_NOTHING,
     bedNumberRefusal,
     findAdmission,
     findReferral,
@@ -286,6 +285,7 @@ export function reduceUndoEvent(
     }
 
     case "UNDO_REFER_TO_UNITS":
+    case "UNDO_ASK_MORE_WARDS":
     case "UNDO_ACCEPT_IN_PRINCIPLE":
     case "UNDO_WARD_DECLINE":
     case "UNDO_LEGAL_FORM_RECORD":

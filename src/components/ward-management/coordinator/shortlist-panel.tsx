@@ -852,9 +852,11 @@ export function ShortlistPanel({
           genderPlacementReason: reason as GenderPlacementReason,
           genderPlacementChecked: true,
         }),
-      () => {
+      (outcome) => {
         setGenderPlacementReason("");
         setGenderPlacementChecked(false);
+        // BL-33 (Josh, 26 Dec 2026): the reason routes offer the same Undo as Refer.
+        offerUndo(referToUnitsUndoStep(movementId, patientIdentity.formalName), { completion: outcome });
       },
     );
   }
@@ -895,7 +897,8 @@ export function ShortlistPanel({
           unitIds: [...referTargets],
           overrideReason: reason as OverrideReason,
         }),
-      () => {
+      (outcome) => {
+        offerUndo(referToUnitsUndoStep(movementId, patientIdentity.formalName), { completion: outcome });
         setOverrideRecord({ unitIds: [...referTargets], at: now, reason });
         setOverrideOpen(false);
         setOverrideReason("");

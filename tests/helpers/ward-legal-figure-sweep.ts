@@ -3769,7 +3769,7 @@ export function runDueAtSweep(supplyDueAt: boolean, codes: readonly string[]): v
     // NAMED ward, to copy its bed questions from. The seed has none open, and this sweep's only new
     // referral is the broad RECEIVE_REFERRAL_CANDIDATE, which asks no named ward. Named, not "at most
     // N"; its acceptance is pinned in tests/ward-referral-ask-more-wards.test.ts.
-    const NO_NAMED_WARD_REFERRAL_TO_ASK_FROM = new Set(["ASK_MORE_WARDS"]);
+    const NO_NAMED_WARD_REFERRAL_TO_ASK_FROM = new Set(["ASK_MORE_WARDS", "UNDO_ASK_MORE_WARDS"]);
     const unscoped = ALL_EVENT_TYPES.filter(
       (type) =>
         !MOVEMENT_TARGETED_EVENTS.has(type) &&

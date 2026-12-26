@@ -2921,6 +2921,20 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
       };
     },
   ],
+  // REG-114 and BL-33: take back an ask to more wards. Weight 0 and last, the same convention; aimed
+  // at the newest ask still holding its undo record, else at any referral (refused).
+  [
+    0,
+    (state, random) => {
+      const record = [...(state.undoRecords ?? [])]
+        .reverse()
+        .find((entry) => entry.kind === "step" && entry.undoType === "UNDO_ASK_MORE_WARDS");
+      return {
+        type: "UNDO_ASK_MORE_WARDS",
+        referralId: record?.kind === "step" ? record.subjectId : id(referralFor(state, random)),
+      };
+    },
+  ],
 ];
 
 /**

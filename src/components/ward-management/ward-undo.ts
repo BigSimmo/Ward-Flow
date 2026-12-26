@@ -73,6 +73,8 @@ export type BedPlacementUndo = {
  */
 export const UNDO_STEP_ACTIONS = {
   UNDO_REFER_TO_UNITS: ["REFER_TO_UNITS"],
+  // REG-114, BL-33 (Josh, 26 Dec 2026): the wards just asked about a community referral come back off it.
+  UNDO_ASK_MORE_WARDS: ["ASK_MORE_WARDS"],
   UNDO_ACCEPT_IN_PRINCIPLE: ["ACCEPT_IN_PRINCIPLE"],
   // D-271 (2), D-326: a ward's Decline (or the waiting list place it records instead) has an Undo.
   UNDO_WARD_DECLINE: ["DECLINE"],
@@ -164,6 +166,29 @@ export const UNDO_STEP_TYPES = Object.keys(UNDO_STEP_ACTIONS) as UndoStepType[];
 /** The undo event that takes back `action`, or undefined when the action has no undo. */
 export function undoStepTypeFor(action: string): UndoStepType | undefined {
   return UNDO_STEP_TYPES.find((type) => (UNDO_STEP_ACTIONS[type] as readonly string[]).includes(action));
+/** What each step undo says when there is nothing of its kind on the subject to take back. */
+export const UNDO_STEP_NOTHING: Record<UndoStepType, string> = {
+  UNDO_REFER_TO_UNITS: "There is no referral to wards on this patient to undo",
+  UNDO_ASK_MORE_WARDS: "There is no ask to more wards on this referral to undo",
+  UNDO_ACCEPT_IN_PRINCIPLE: "There is no acceptance on this patient to undo",
+  UNDO_WARD_DECLINE: "There is no decline on this patient to undo",
+  UNDO_LEGAL_FORM_RECORD: "There is no legal form record on this patient to undo",
+  UNDO_SUPPORT_NOTIFICATION: "There is no Tell record on this move to undo",
+  UNDO_REPATRIATION: "There is no repatriation on this stay to undo",
+  UNDO_FLAG_RETURN_EARLY: "There is no early return flag on this stay to undo",
+  UNDO_HANDOVER_SIGN_OFF: "There is no handover sign-off to undo",
+  UNDO_SITE_HANDOVER_SIGN_OFF: "There is no site handover sign-off to undo",
+  UNDO_ED_STEP: "There is no ED step on this patient to undo",
+  UNDO_TRANSPORT_STEP: "There is no transport step on this journey to undo",
+  UNDO_DEPARTURE: "There is no recorded departure on this stay to undo",
+  UNDO_ABSENT_WITHOUT_LEAVE: "There is no absence on this stay to undo",
+  UNDO_BED_MEETING_ACTION: "There is no bed meeting action recorded or marked done here to undo",
+  UNDO_BED_STEP:
+    "There is no bed, leave, hold-up, discharge date, seclusion, weekend review or escalation step here to undo",
+  UNDO_RELEASE_STEP: "There is no release, cancellation or planned arrival here to undo",
+  UNDO_PATIENT_RECORD: "There is no order or archive on this record to undo",
+};
+
 }
 
 const BED_STEP_TYPES: ReadonlySet<string> = new Set(["SET_BED_CLOSED", "END_LEAVE_BED", "UNDO_BED_STEP"]);
