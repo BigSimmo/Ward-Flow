@@ -1548,7 +1548,7 @@ export function ReferralBoard({
                                   : `Show timeline, ${referralTimeline(selectedReferral, units).length} ${referralTimeline(selectedReferral, units).length === 1 ? "event" : "events"}`}
                               </button>
                               {phoneTimelineOpen ? (
-                                <TimelineTab referral={selectedReferral} units={units} now={now}>
+                                <TimelineTab referral={selectedReferral} units={units} now={now} readOnly={readOnly}>
                                   <ReferralHistoryAndCorrections
                                     referral={selectedReferral}
                                     now={now}
@@ -1624,7 +1624,7 @@ export function ReferralBoard({
                           />
                         ) : null}
                         {inspectorTab === "timeline" ? (
-                          <TimelineTab referral={selectedReferral} units={units} now={now}>
+                          <TimelineTab referral={selectedReferral} units={units} now={now} readOnly={readOnly}>
                             <ReferralHistoryAndCorrections
                               referral={selectedReferral}
                               now={now}

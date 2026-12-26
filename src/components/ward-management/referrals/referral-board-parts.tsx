@@ -551,6 +551,8 @@ export function referralTimeline(
   referral: Referral,
   units: Unit[],
   summary?: SenderReferralPresentation,
+  /** Dates a promised or callback time on another day; left out, it reads against its own entry. */
+  now?: Instant,
 ): TimelineEntry[] {
   const presentation = referralPresentation(referral, summary);
   if (presentation.kind === "unavailable") return [];
@@ -595,8 +597,14 @@ export function referralTimeline(
     for (const entry of arm.commitments ?? []) {
       const ward = units.find((unit) => unit.id === entry.unitId)?.name ?? "Ward not recorded";
       const what = entry.step ? referralCommitmentStepLabel(entry.step) : "Next callback booked";
-      const callback = entry.step && entry.nextCallbackAt !== undefined ? ", next callback booked" : "";
-      entries.push({ at: entry.at, tone: "neutral", text: `${ward}: ${what}${callback} (${entry.by})` });
+      // FE-15: the next shift sees the time itself, not only that one was promised.
+      const time = (at: Instant) => formatInstantWithDay(at, now ?? entry.at);
+      const promised = entry.promisedFor === undefined ? "" : ` by ${time(entry.promisedFor)}`;
+      const callback =
+        entry.nextCallbackAt === undefined
+          ? ""
+          : `${entry.step ? ", next callback booked" : ""} for ${time(entry.nextCallbackAt)}`;
+      entries.push({ at: entry.at, tone: "neutral", text: `${ward}: ${what}${promised}${callback} (${entry.by})` });
     }
     if (arm.decidedAt === undefined) continue;
     if (arm.state === "accepted") {
@@ -660,7 +668,7 @@ export function ReferralTimeline({
       ? openArms(referral).length > 0
       : presentation.kind !== "unavailable" && presentation.state === "queued" && !presentation.withdrawn;
   const showDue = open && clocks?.sinceReferralRunning;
-  const all = referralTimeline(referral, units, summary);
+  const all = referralTimeline(referral, units, summary, now);
   // Overdue: recorded events up to the due time, then the due marker, then later events.
   const entries = showDue && overdue ? all.filter((entry) => entry.at <= dueAt) : all;
   const after = showDue && overdue ? all.filter((entry) => entry.at > dueAt) : [];
