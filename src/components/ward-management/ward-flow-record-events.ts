@@ -60,7 +60,7 @@ import {
   type Referral,
   type Unit,
 } from "@/components/ward-management/ward-model";
-import { referralSenderRole, referralState } from "@/components/ward-management/ward-referrals";
+import { closeEdReview, referralSenderRole, referralState } from "@/components/ward-management/ward-referrals";
 
 /**
  * RECORD_* events: facts a clinician or coordinator records against a referral, movement, stay or legal form.
@@ -232,7 +232,8 @@ export function reduceRecordedFactEvent(
        * past, unlike medical clearance.
        */
       if (referral.inDepartmentAt !== undefined) return state;
-      const updated: Referral = { ...referral, inDepartmentAt: event.now };
+      // R2-15-07 (Q26, Josh, 26 Dec 2026): the arrival closes this ED's review request.
+      const updated = closeEdReview({ ...referral, inDepartmentAt: event.now }, "arrived", event.now);
       return replaceReferral(state, referral.id, updated);
     }
 
@@ -1042,6 +1043,38 @@ export function reduceRecordedFactEvent(
               { role: "ward", placeId: unitId },
               { movementId: m.id, unitId },
               `The referral for ${m.id} was withdrawn by its referrer.`,
+            ),
+          );
+        }
+      }
+      // PJ-22 (Q25): each ward or ED asked directly and still to answer is told too, once each. A ward
+      // already told through a linked journey is not told twice. The words hold for a referral the
+      // coordinator closes early as well, and name no one.
+      const wardsTold = new Set(
+        linkedOpenMovements.flatMap((m) => [...m.referredUnitIds, ...(m.acceptedUnitId ? [m.acceptedUnitId] : [])]),
+      );
+      for (const { destination } of waiting) {
+        if (destination.kind === "psychiatric_ward" && destination.unitId && !wardsTold.has(destination.unitId)) {
+          wardsTold.add(destination.unitId);
+          cascadeNotices.push(
+            makeNotice(
+              event.now,
+              cascadeNoticeCount++,
+              "ward_request_withdrawn",
+              { role: "ward", placeId: destination.unitId },
+              { referralId: referral.id, unitId: destination.unitId },
+              "A referral to your ward was withdrawn before you answered.",
+            ),
+          );
+        } else if (destination.kind === "emergency_department") {
+          cascadeNotices.push(
+            makeNotice(
+              event.now,
+              cascadeNoticeCount++,
+              "ward_request_withdrawn",
+              { role: "ed", placeId: destination.edId },
+              { referralId: referral.id },
+              "A referral to your department was withdrawn before you answered.",
             ),
           );
         }

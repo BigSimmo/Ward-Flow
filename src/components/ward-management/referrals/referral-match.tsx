@@ -279,23 +279,34 @@ export function ReferralMatchView({
   if (!ward && edAddressing?.state === "queued" && communityAddressing?.state !== "queued") {
     /* v10 phone, ED review: one scrolling sheet with Decline and Accept presentation pinned in the
        foot, as the ward sheet does. Decline opens the reasons as radio rows; Accept asks once. */
-    return (
-      <DecidedBy allowed={answers("ed")} who="the emergency department">
+    const allowed = answers("ed");
+    const review = (
+      <DecidedBy allowed={allowed} who="the emergency department">
         {renderNotABedPhoneReview({
-          s,
+          s: allowed ? s : { ...s, wholeWithdrawControl: null },
           referral,
           patientInfo,
           phone,
           handleDecline,
           handleEdAccept,
-          footSlot: answers("ed") ? footSlot : undefined,
+          footSlot: allowed ? footSlot : undefined,
         })}
       </DecidedBy>
     );
+    // PJ-22 (Q25): the desk that sent it cannot answer it, but can always take it back.
+    return allowed ? (
+      review
+    ) : (
+      <>
+        {review}
+        {wholeWithdrawControl}
+      </>
+    );
   }
   if (!ward) {
+    const allowed = answers("ed") || answers("community");
     const panel = renderNotABedPanel({
-      s,
+      s: allowed ? s : { ...s, wholeWithdrawControl: null },
       referral,
       now,
       dispatch,
@@ -308,9 +319,12 @@ export function ReferralMatchView({
       hideCommunityDecision: communityDeskView,
     });
     return (
-      <DecidedBy allowed={answers("ed") || answers("community")} who="the receiving team">
-        {panel}
-      </DecidedBy>
+      <>
+        <DecidedBy allowed={allowed} who="the receiving team">
+          {panel}
+        </DecidedBy>
+        {allowed ? null : wholeWithdrawControl}
+      </>
     );
   }
   // H7 (D-210 (Josh, 14 Nov 2026)): the fit checks read the shared Ready Capacity prints.

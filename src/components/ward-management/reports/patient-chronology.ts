@@ -652,9 +652,14 @@ function referralRows(referral: Referral, units: readonly Unit[]): RowDraft[] {
         record,
         recordedAt: finite(addressing.decidedAt),
         who: "Nobody (automatic)",
-        action: "Referral cancelled",
+        action: addressing.closedByEd === undefined ? "Referral cancelled" : "ED review closed",
         after: place,
-        reason: "Accepted somewhere else",
+        reason:
+          addressing.closedByEd === "arrived"
+            ? "Patient arrived in the department"
+            : addressing.closedByEd === "bed_request"
+              ? "Department asked for a ward bed"
+              : "Accepted somewhere else",
       });
     }
     if (finite(addressing.withdrawnAt) !== null) {

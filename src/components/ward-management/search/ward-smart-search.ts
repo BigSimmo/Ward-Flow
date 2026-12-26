@@ -51,7 +51,7 @@ import {
   patientDisplayName,
   type Patient,
 } from "@/components/ward-management/ward-patients";
-import { isAwaitingAnswer, referralState } from "@/components/ward-management/ward-referrals";
+import { edStillHoldsPerson, isAwaitingAnswer, referralState } from "@/components/ward-management/ward-referrals";
 import { allEmergencyDepartments, siteByCode, siteDirectory } from "@/components/ward-management/ward-sites";
 import { COMMUNITY_TEAM_PAGES, type CommunityTeam } from "@/components/ward-management/community/community-derivations";
 import {
@@ -749,7 +749,9 @@ function searchReferrals(
   const needle = foldPatientSearchText(query);
   if (needle.length < 2) return [];
   return referrals.flatMap((referral) => {
-    const waiting = referralState(referral) === "queued" && referral.destinations.some(isAwaitingAnswer);
+    const waiting =
+      referralState(referral) === "queued" &&
+      (referral.destinations.some(isAwaitingAnswer) || edStillHoldsPerson(referral, lookup.movements));
     // Without admissions a referral already admitted cannot be told apart, so only queued ones show.
     const awaitingMovement =
       admissions !== undefined && acceptedReferralAwaitingMovement(referral, lookup.movements, admissions);

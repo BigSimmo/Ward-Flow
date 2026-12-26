@@ -2,8 +2,8 @@
  * The community team screen's Sent list: the referrals this team made and each place's answer.
  *
  * Fix plan item 17 (D-74) built the list. D-77 group A (Josh approved the mock-up, 21 Oct 2026)
- * moved it from the bottom of Expected back into its own first tab, as a table. Times stay
- * elapsed, because the team page never prints a date or a clock face.
+ * moved it from the bottom of Expected back into its own first tab, as a table. The time it was
+ * sent stays elapsed; the outcome carries its date (PJ-06, D-497 item 2).
  */
 
 import { Inbox } from "lucide-react";
@@ -22,6 +22,7 @@ import {
   unattributedSentLine,
 } from "./community-sent-referrals";
 import type { CommunityScreenView } from "./community-screen";
+import { useOptionalWardFlowSelect } from "../ward-flow-provider";
 import { SentReferralJourneyChanges } from "../movements/sent-referral-journey-changes";
 
 const FILTERS: { id: SentFilter; label: string }[] = [
@@ -39,6 +40,7 @@ const TONE_CLASS: Record<SentAnswerTone, string> = {
 
 export function CommunityScreenSentTab({ view }: { view: CommunityScreenView }) {
   const { activeTab, sentReferrals, team, units, now, identityOf } = view;
+  const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   const baseId = useId();
   const [filter, setFilter] = useState<SentFilter>("all");
   const visible = sentReferrals.sent.filter((referral) => sentMatches(referral, filter));
@@ -101,7 +103,7 @@ export function CommunityScreenSentTab({ view }: { view: CommunityScreenView }) 
                   </tr>
                 ) : (
                   visible.map((referral) => {
-                    const answer = sentAnswer(referral, units);
+                    const answer = sentAnswer(referral, dayZero);
                     return (
                       <Fragment key={referral.id}>
                         <tr data-testid={`ward-community-sent-${referral.id}`}>

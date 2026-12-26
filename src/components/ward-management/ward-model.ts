@@ -1396,6 +1396,9 @@ export type ReferralAddressing = {
   state: ReferralAddressingState;
   /** When this destination answered, or when acceptance elsewhere cancelled it. */
   decidedAt?: Instant;
+  /** R2-15-07: only on a `cancelled` ED review, closed by that ED's own act (the arrival, or its bed
+   *  request) rather than by an acceptance elsewhere. Absent on records saved before it. */
+  closedByEd?: "arrived" | "bed_request";
   /** A ROLE, never a person — see `WARD_FLOW_ROLE_LABELS`. Absent on a `cancelled` addressing,
    *  because nobody decided it: it is a consequence of an acceptance, not an act. */
   decidedBy?: string;
