@@ -89,6 +89,26 @@ describe("weekendReviewRows", () => {
     expect(rows.every((row) => row.reviewed === null)).toBe(true);
   });
 
+  it("marks a person held up from the stay or its release, so the bulk tick leaves them out (N-32)", () => {
+    const saturday = 2 * MINUTES_PER_DAY + 10 * 60;
+    const release = (admissionId: string, blocker: string | null) =>
+      ({ id: `r-${admissionId}`, admissionId, state: "expected", blocker, dependencies: [] }) as unknown as BedRelease;
+    const rows = weekendReviewRows(
+      [
+        stay("a-clear", saturday),
+        stay("b-stay", saturday, { blockReason: "Awaiting transport" as never }),
+        stay("c-release", saturday),
+      ],
+      [release("a-clear", null), release("b-stay", null), release("c-release", "Awaiting transport")],
+      window,
+    );
+    expect(rows.map((row) => [row.stay.admissionId, row.outstanding, row.heldUp])).toEqual([
+      ["a-clear", 0, false],
+      ["b-stay", 0, true],
+      ["c-release", 0, true],
+    ]);
+  });
+
   it("counts a tick for this weekend only", () => {
     const saturday = 2 * MINUTES_PER_DAY + 10 * 60;
     const lastWeek = {
