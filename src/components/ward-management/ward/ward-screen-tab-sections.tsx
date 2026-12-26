@@ -160,7 +160,7 @@ export function WardScreenTabSections({
           }
           plannedDischarges={rollupConfirmation?.expectedDischarges ?? releasesCountedToday.length}
           onConfirmRollup={handleConfirmMorningRollup}
-          staffingFact={`Last bed count: ${unit.allocatable.value} free to offer at ${formatInstantWithDay(
+          staffingFact={`Last bed count: ${unit.allocatable.value} ready to offer at ${formatInstantWithDay(
             unit.allocatable.confirmedAt,
             now,
           )}${isBedCountStale(unit.allocatable.confirmedAt, now) ? " · count is stale" : ""}`}

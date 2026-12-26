@@ -550,7 +550,6 @@ export function WaitingSnapshot({
           testId: `ed-index-ed-bar-${row.summary.ed.id}`,
         }))}
         mean={mean}
-        track
         labelWidth="112px"
         onPick={(id) => onPreview(id)}
       />

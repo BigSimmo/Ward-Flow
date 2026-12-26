@@ -1229,7 +1229,7 @@ export function PatientTransitOperations({
                   wardName={destination.name}
                   comingFrom={sourceWardName(movement, admissions, units) ?? originName(movement)}
                   onClose={() => setArrivalDialog(null)}
-                  enteredLate
+                  enteredLate={movement}
                   onConfirm={(late) => recordArrival(destination.id, late)}
                   testId="ward-patient-arrival-identity"
                 />
@@ -1239,7 +1239,7 @@ export function PatientTransitOperations({
                   action="Record check-in"
                   gaps={arrivalGaps(movement)}
                   onClose={() => setArrivalDialog(null)}
-                  enteredLate
+                  enteredLate={movement}
                   onConfirm={(reason, happenedAt) => {
                     recordArrival(destination.id, {
                       exception: { gaps: arrivalGaps(movement), reason },

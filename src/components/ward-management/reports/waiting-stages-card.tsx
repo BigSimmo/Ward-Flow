@@ -91,7 +91,7 @@ export function WaitingStagesCard({
         role="region"
         aria-label="Time spent in each placement stage, scrollable table"
       >
-        <table className={cx(tableClasses.table, redesign.table)}>
+        <table className={cx(tableClasses.table, redesign.table, styles.stagesTable)}>
           <caption className="sr-only">Time spent in each placement stage, synthetic</caption>
           <thead>
             <tr>
@@ -100,7 +100,7 @@ export function WaitingStagesCard({
                 Typical
               </th>
               <th scope="col" className={redesign.r}>
-                Slowest 1 in 10
+                Slowest 10%
               </th>
               <th scope="col" className={redesign.r}>
                 Timed
@@ -109,7 +109,7 @@ export function WaitingStagesCard({
                 Not timed
               </th>
               <th scope="col" className={redesign.r}>
-                In stage now
+                Now
               </th>
             </tr>
           </thead>

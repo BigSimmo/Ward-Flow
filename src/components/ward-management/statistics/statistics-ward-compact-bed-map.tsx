@@ -38,6 +38,12 @@ export function bedColumns(count: number): number {
   return 10;
 }
 
+/** Fewer rows take taller tiles, so the map fills its card beside Discharges. */
+function bedTileHeight(count: number): string {
+  const rows = Math.ceil(count / bedColumns(count));
+  return rows <= 1 ? "6rem" : rows === 2 ? "4.5rem" : rows === 3 ? "3.25rem" : "2.75rem";
+}
+
 /**
  * One ward's beds as small tiles in an even grid (final round, 31 Oct 2026: 20 beds read
  * 10 by 2, not 9, 9 and 2). Each state has its own fill, the phone grid's (`statistics-ward-phone-beds.module.css`),
@@ -72,7 +78,7 @@ export function CompactBedMap({ map, wardName }: { map: BedMap; wardName: string
       </SrOnly>
       <ol
         className={styles.bedGrid}
-        style={{ "--bed-cols": bedColumns(cells.length) } as CSSProperties}
+        style={{ "--bed-cols": bedColumns(cells.length), "--bed-height": bedTileHeight(cells.length) } as CSSProperties}
         aria-label={`${wardName} beds, one item per bed`}
       >
         {cells.map((entry, index) => (
@@ -117,7 +123,7 @@ export function CompactBedMap({ map, wardName }: { map: BedMap; wardName: string
           {countsOnly ? null : (
             <li>
               <StatusGlyph tone="warning" size={9} />
-              Discharge blocked
+              Blocked
               <b>{blocked}</b>
             </li>
           )}

@@ -97,6 +97,7 @@ import {
   DEPART_TIME_NOT_RECORDED,
   outOfAreaEmptyLine,
 } from "./out-of-area-model";
+import { OutOfAreaEmpty } from "./out-of-area-empty";
 import { OutOfAreaPhone, type PhonePerson } from "./out-of-area-phone";
 import { returnEarlyFlagOf } from "./return-early";
 import {
@@ -115,7 +116,7 @@ import {
   isOnOrder,
   stayLegalShort,
   stayLegalStatus,
-  stayLegalStatusesDifferBothRecorded,
+  stayDifferingLegalStatuses,
 } from "@/components/ward-management/ward-stay-legal";
 import { patientHref } from "@/components/ward-management/shell/ward-facade";
 import { instantFromEstimatedTimeInputs } from "@/components/ward-management/ward-transport-checks";
@@ -874,6 +875,7 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
             people={phonePeople}
             emptyLine={outOfAreaEmptyLine(notBanded)}
             notBanded={notBanded}
+            returnTimes={repatriations.map((record) => record.at)}
             query={searchQuery}
             onQuery={setSearchQuery}
             anyHighlight={anyHighlight}
@@ -1051,22 +1053,17 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
           // how many have no travel time recorded (D-174).
           // It is the Away now tab's panel, so the tab's aria-controls names a real element.
           <Card
-            className={styles.emptyCard}
             data-testid="ward-out-of-area-empty-state"
             role="tabpanel"
             id="ward-out-of-area-view-panel-now"
             aria-labelledby="ward-out-of-area-view-tab-now"
           >
-            <EmptyState
-              icon={MapIcon}
-              title={notBanded > 0 ? "Nobody is shown as far from home" : "Nobody is in a bed far from home"}
-              meta={
-                <span data-testid="ward-out-of-area-empty">
-                  {notBanded > 0
-                    ? `${notBanded} ${notBanded === 1 ? "person has" : "people have"} no travel time recorded. Checked at ${formatInstant(now)}.`
-                    : `Every record has a travel time. Checked at ${formatInstant(now)}.`}
-                </span>
-              }
+            <OutOfAreaEmpty
+              notBanded={notBanded}
+              returnTimes={repatriations.map((record) => record.at)}
+              now={now}
+              checkedAt
+              countTestId="ward-out-of-area-empty"
               action={
                 repatriations.length > 0 ? (
                   <Button variant="sec" size="sm" onClick={() => setTab("history")}>
@@ -1238,7 +1235,7 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
                                         {/* H-32 (5 Dec 2026): the stay and the patient record disagree. */}
                                         <StatusesDifferChip
                                           id={entry.admission.id}
-                                          differs={stayLegalStatusesDifferBothRecorded(entry.admission, {
+                                          statuses={stayDifferingLegalStatuses(entry.admission, {
                                             movements,
                                             patients,
                                             referrals,

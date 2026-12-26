@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import {
   calendarDateOf,
+  dayOf,
   formatInstant,
   MINUTES_PER_DAY,
   perthDayLabel,
@@ -137,17 +138,25 @@ export function DischargeWeekendPrep({
     ),
   ).size;
   const holidays = [...new Set(groups.flatMap((group) => group.closure.closedFor))].filter((day) => day !== "Weekend");
-  const title = holidays.length > 0 ? `Closed for ${holidays.join(" and ")}` : "Closed this weekend";
+  // "Boxing Day (additional day)" beside Boxing Day says nothing more, so the title names each holiday once.
+  const named = [...new Set(holidays.map((day) => day.replace(/ \(.*\)$/u, "")))];
+  const title = named.length > 0 ? `Closed for ${named.join(" and ")}` : "Closed this weekend";
+  const many = groups.length !== 1;
+  const firstReopens = groups[0]!.closure.reopensAt;
+  const sameDay = groups.every((group) => dayOf(group.closure.reopensAt) === dayOf(firstReopens));
+  const servicesWords = `${groups.length} ${many ? "services" : "service"}`;
   // Page tops (Josh approved, 9 Nov 2026): the two facts on their own lines, so no word is left alone
   // on the second line. The " · " stays in the text for copying and screen readers.
   const summary = (
     <>
-      <span
-        className={styles.summaryPart}
-      >{`${groups.length} ${groups.length === 1 ? "service" : "services"} closed`}</span>
+      <span className={styles.summaryPart}>
+        {sameDay
+          ? `${servicesWords} ${many ? "reopen" : "reopens"} ${perthDayLabel(firstReopens, dayZero)}`
+          : `${servicesWords} closed`}
+      </span>
       <span className={styles.summarySep}> · </span>
       <span className={styles.summaryPart}>
-        {`${beforeReopen} ${beforeReopen === 1 ? "discharge" : "discharges"} before ${groups.length === 1 ? "it reopens" : "they reopen"}`}
+        {`${beforeReopen} ${beforeReopen === 1 ? "discharge" : "discharges"} before ${sameDay ? "then" : "they reopen"}`}
       </span>
     </>
   );

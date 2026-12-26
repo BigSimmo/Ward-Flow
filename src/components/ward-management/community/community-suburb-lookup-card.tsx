@@ -23,7 +23,7 @@
  *     <SuburbLookupCard teamActions={(clinic) => <Button size="sm">Refer to {clinic}</Button>} />
  */
 import { useId, useMemo, useState, type ReactNode } from "react";
-import { ArrowUp, Search } from "lucide-react";
+import { MapPin, Search } from "lucide-react";
 
 import {
   Badge,
@@ -60,6 +60,8 @@ export type SuburbLookupCardProps = {
   note?: ReactNode;
   /** Suburbs offered as one tap (Community: the suburbs whose row names more than one team). */
   picks?: readonly string[];
+  /** Searches the empty card offers to try, when the page owns the field. */
+  examples?: readonly string[];
   /** The quick picks' spoken name. */
   picksLabel?: string;
   /** A visible word that leads the picks row ("Recent"), so a history row reads as one (audit three review). */
@@ -86,6 +88,7 @@ export function SuburbLookupCard({
   title = "Suburb lookup",
   note,
   picks = [],
+  examples = [],
   picksLabel = "Suburbs to try",
   picksHeading,
   teamMeta,
@@ -128,7 +131,7 @@ export function SuburbLookupCard({
         aside={note ? <span className={styles.headNote}>{note}</span> : undefined}
       />
       <CardBody className={cx(styles.body, layout === "bar" && styles.bar)}>
-        <div className={styles.ask}>
+        <div className={styles.ask} data-empty={owned && picks.length === 0 ? "" : undefined}>
           {owned ? null : (
             <SearchField
               id={`${id}-field`}
@@ -171,19 +174,36 @@ export function SuburbLookupCard({
         {/* #25 (audit two): with quick picks, an empty card shows the picks only, no "Type a suburb" hint. */}
         {trimmed === "" && picks.length > 0 ? null : (
           <div className={styles.answer} id={`${id}-answer`} data-empty={trimmed === "" ? "" : undefined}>
-            {trimmed === "" ? (
+            {trimmed === "" && owned ? (
+              <div className={styles.start}>
+                <span className={styles.startIcon}>
+                  <MapPin size={18} strokeWidth={1.75} aria-hidden="true" />
+                </span>
+                <div className={styles.startText}>
+                  <p className={styles.startTitle}>Find the team that covers a suburb</p>
+                  <p className={styles.startLine}>Type a suburb, its other name or a postcode in the search above.</p>
+                </div>
+                {examples.length > 0 ? (
+                  <div className={styles.examples} role="group" aria-label="Example searches">
+                    <span aria-hidden="true">For example</span>
+                    {examples.map((example) => (
+                      <button
+                        key={example}
+                        type="button"
+                        className={cx(buttonClass({ variant: "sec", size: "sm" }), styles.pick)}
+                        onClick={() => setQuery(example)}
+                      >
+                        {example}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : trimmed === "" ? (
               // Gate r10 FIX 2: the empty card's one quiet line spans the card, glyph then sentence.
-              // V2-36 (13 Dec 2026 audit): when the page owns the field, the empty card points up to it
-              // rather than drawing a search glyph that reads as a second box.
               <p className={cx(styles.hint, styles.hintEmpty)}>
-                {owned ? (
-                  <ArrowUp size={14} strokeWidth={1.75} aria-hidden="true" />
-                ) : (
-                  <Search size={14} strokeWidth={1.75} aria-hidden="true" />
-                )}
-                {owned
-                  ? "The team that covers a suburb shows here once you type in the search above."
-                  : "Type a suburb or a 4-digit postcode."}
+                <Search size={14} strokeWidth={1.75} aria-hidden="true" />
+                Type a suburb or a 4-digit postcode.
               </p>
             ) : lookups.length === 0 ? (
               <p className={styles.hint}>No suburb is filed under postcode {trimmed} in the catchment documents.</p>

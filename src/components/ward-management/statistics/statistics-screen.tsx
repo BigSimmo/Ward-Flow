@@ -32,7 +32,6 @@ import {
 } from "@/components/ward-management/statistics/statistics-derivations";
 import { serviceStatisticsHref } from "@/components/ward-management/shell/ward-facade";
 import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
-import { axisMax } from "@/components/ward-management/statistics/statistics-axis";
 import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
 import { allEmergencyDepartments, siteByCode } from "@/components/ward-management/ward-sites";
 import type { Admission } from "@/components/ward-management/ward-admissions";
@@ -67,13 +66,17 @@ import { useStatisticsView } from "./statistics-view-bar";
 import { StatisticsViewSwitch } from "./statistics-view-switch";
 import { LeadsViewSwitch, useViewSwitchAction } from "./statistics-view-switch-slot";
 import { StatisticsEdJourneysCard } from "./statistics-ed-journeys-card";
-import { StatisticsReferralsTodayCard } from "./statistics-referrals-today-card";
+import { StatisticsReferralsTodayCard, referralsTodayHeld } from "./statistics-referrals-today-card";
 import { StatisticsWardsCard, useWardTable } from "./statistics-wards-card";
 import { SHOW_WARDS_EVENT } from "./statistics-browse-slot";
 import { BrowseInitial, StatisticsBrowse, type BrowseSegment } from "./statistics-browse";
 import { arrivalBandsFor } from "./statistics-bands";
 import { median, shortSiteName, type EdSortKey } from "./statistics-screen-parts";
-import { ReasonCounts, SmallNumberNote, noCountReleased } from "./statistics-count-list";
+import { HeldBackLine, ReasonCounts, SmallNumberNote, everyCountHeld, noCountReleased } from "./statistics-count-list";
+import { StatisticsUnavailablePage } from "./statistics-unavailable-page";
+import { StatisticsMoreFigures } from "./statistics-more-figures";
+import { StatisticsSampleFigures } from "./statistics-sample-figures";
+import { useStatisticsSamples } from "./statistics-samples";
 import { windowLine } from "@/components/ward-management/figures/figure-windows";
 import {
   EXPECTED_TO_LEAVE_TODAY_LABEL,
@@ -188,7 +191,7 @@ function ExecutiveStatisticsScreen() {
   const data = useExecutiveStatistics();
   const control = useExecutiveStatisticsControl();
   const zone = useClockZoneLabel();
-  if (!data) return <ExecutiveStatisticsUnavailable />;
+  if (!data) return control.loading ? <ExecutiveStatisticsUnavailable /> : <StatisticsUnavailablePage section="hub" />;
   const { network, networkDetails: details } = data;
   const scopeLabel = network.scope.kind === "statewide" ? "whole network" : network.scope.service;
   const dayZero = new Date(network.asAt.dayZero);
@@ -206,6 +209,18 @@ function ExecutiveStatisticsScreen() {
     occupancyRate: ward.beds.total ? ward.beds.inUse / ward.beds.total : 0,
     referred: ward.awaitingAnswer,
   }));
+  // The board stacks short cards beside the stay chart when the small number rule holds back every
+  // discharge held up, by ward, and every admission stage.
+  const heldCards =
+    everyCountHeld(data.wards.map((ward) => ward.blocked)) &&
+    Object.values(network.admissionStages).every((count) => exactStatisticsCount(count) === null)
+      ? {
+          ready: <ExecutiveNetworkOverviewCards part="ready" data={data} />,
+          stages: <ExecutiveNetworkOverviewCards part="stages" data={data} />,
+        }
+      : undefined;
+  // The columns are narrow, so the bands take the screen's short names where they are the same bands.
+  const bandNames = new Map(arrivalBandsFor(data.settings.pullHoldMinutes).map((band) => [band.id, band.label]));
   const edRows = data.emergencyDepartments.map((ed) => ({
     id: ed.id,
     name: shortSiteName(ed.name),
@@ -278,7 +293,11 @@ function ExecutiveStatisticsScreen() {
           refAccepted: details.todayBedReferrals.accepted,
           refDeclined: details.todayBedReferrals.declined,
           refOpen: details.todayBedReferrals.open,
-          arrivalBands: details.arrivalBands.map((band) => ({ id: band.id, label: band.label, value: band.count })),
+          arrivalBands: details.arrivalBands.map((band) => ({
+            id: band.id,
+            label: bandNames.get(band.id) ?? band.label,
+            value: band.count,
+          })),
           parallelReferralCap: data.settings.parallelReferralCap,
         }}
         slots={{
@@ -291,6 +310,7 @@ function ExecutiveStatisticsScreen() {
           ),
           occupancy: <ExecutiveNetworkOverviewCards part="occupancy" data={data} />,
           flow: <ExecutiveNetworkOverviewCards part="flow" data={data} />,
+          held: heldCards,
           journey: (onShowBoard) => <StatisticsJourneyView onShowBoard={onShowBoard} />,
           map: <StatisticsMapView />,
           waitingStages: null,
@@ -705,6 +725,7 @@ function StatisticsSummaryView({
   }, [isPhone, emergencyDepts, edSortCol, edSortAsc]);
 
   usePrintableDisclosures();
+  const examplesOn = useStatisticsSamples();
   const { view, choose: chooseView } = useStatisticsView();
   // Role view (executive): a count the small number rule withholds reads "not shown". At a glance it
   // says nothing, so the hero and card headings leave it out; the card body still lists it.
@@ -736,15 +757,29 @@ function StatisticsSummaryView({
   );
 
   const arrivalSame = arrivals.shortestMinutes !== null && arrivals.shortestMinutes === arrivals.longestMinutes;
+  const arrivalHeld = executive && everyCountHeld(arrivalBands.map((band) => band.value));
+  const arrivalRange = (
+    <>
+      <span data-testid="ward-statistics-arrival-shortest">
+        {arrivals.shortestMinutes === null ? "Not recorded" : splitDuration(arrivals.shortestMinutes)}
+      </span>
+      , longest{" "}
+      <span data-testid="ward-statistics-arrival-longest">
+        {arrivals.longestMinutes === null ? "Not recorded" : splitDuration(arrivals.longestMinutes)}
+      </span>
+    </>
+  );
   const pullToArrivalTile = (
     <Tile
       testId="ward-statistics-pull-to-arrival"
       title="Pull to arrival"
       now={
-        <Now>
-          <span data-testid="ward-statistics-arrival-awaiting-count">{small(arrivals.awaitingArrivalCount)}</span>{" "}
-          awaiting
-        </Now>
+        arrivalHeld && notShown(arrivals.awaitingArrivalCount) ? undefined : (
+          <Now>
+            <span data-testid="ward-statistics-arrival-awaiting-count">{small(arrivals.awaitingArrivalCount)}</span>{" "}
+            awaiting
+          </Now>
+        )
       }
       fig={
         <span data-testid="ward-statistics-arrival-average">
@@ -753,28 +788,25 @@ function StatisticsSummaryView({
       }
       unit={arrivals.averageMinutes === null ? undefined : "average"}
       sub={
-        <>
-          {/* F-55 (A9-36): a withheld count reads "an unstated number", not "not shown measured". */}
-          <span data-testid="ward-statistics-arrival-measured-count">
-            {countInSentence(small(arrivals.measuredCount))}
-          </span>{" "}
-          measured ·{" "}
-          <span data-testid="ward-statistics-arrival-ended-count">{countInSentence(small(arrivals.endedCount))}</span>{" "}
-          ended · shortest{" "}
-          <span data-testid="ward-statistics-arrival-shortest">
-            {arrivals.shortestMinutes === null ? "Not recorded" : splitDuration(arrivals.shortestMinutes)}
-          </span>
-          , longest{" "}
-          <span data-testid="ward-statistics-arrival-longest">
-            {arrivals.longestMinutes === null ? "Not recorded" : splitDuration(arrivals.longestMinutes)}
-          </span>
-          {" · "}
-          <span data-testid="ward-statistics-arrival-incoherent">{small(arrivals.incoherentCount)}</span> excluded ·{" "}
-          <span data-testid="ward-statistics-preparing-count">{preparingCount}</span> pending
-        </>
+        arrivalHeld ? (
+          <>Shortest {arrivalRange}. Counts in each time band are held back to protect small numbers.</>
+        ) : (
+          <>
+            {/* F-55 (A9-36): a withheld count reads "an unstated number", not "not shown measured". */}
+            <span data-testid="ward-statistics-arrival-measured-count">
+              {countInSentence(small(arrivals.measuredCount))}
+            </span>{" "}
+            measured ·{" "}
+            <span data-testid="ward-statistics-arrival-ended-count">{countInSentence(small(arrivals.endedCount))}</span>{" "}
+            ended · shortest {arrivalRange}
+            {" · "}
+            <span data-testid="ward-statistics-arrival-incoherent">{small(arrivals.incoherentCount)}</span> excluded ·{" "}
+            <span data-testid="ward-statistics-preparing-count">{preparingCount}</span> pending
+          </>
+        )
       }
     >
-      {arrivalSame ? null : (
+      {arrivalSame || arrivalHeld ? null : (
         <ColumnChart
           label="Pull to arrival, admissions by band"
           height={64}
@@ -783,6 +815,9 @@ function StatisticsSummaryView({
       )}
     </Tile>
   );
+  const reasonsHeld = executive && everyCountHeld(blocked.tallies.map((tally) => tally.count));
+  const reasonsWith = blocked.tallies.filter((tally) => exactStatisticsCount(tally.count) !== 0).length;
+  const reasonsWithout = blocked.tallies.length - reasonsWith;
   const heldUpCard = (
     <StatCardR
       id="held-up"
@@ -801,50 +836,56 @@ function StatisticsSummaryView({
         )
       }
     >
-      <div className={redesign.bars} data-testid="ward-statistics-blocked-discharges-by-reason-list">
-        {/* Role view (executive): every reason held back is an empty chart on a 0 to 1 axis, so
+      {reasonsHeld ? (
+        <HeldBackLine testId="ward-statistics-blocked-discharges-by-reason-held">
+          {`${reasonsWith} of the ${blocked.tallies.length} reasons ${reasonsWith === 1 ? "has a count" : "have a count"}, held back to protect small numbers.`}
+          {reasonsWithout === 0 ? null : ` The other ${reasonsWithout} ${reasonsWithout === 1 ? "has" : "have"} none.`}
+        </HeldBackLine>
+      ) : (
+        <div className={redesign.bars} data-testid="ward-statistics-blocked-discharges-by-reason-list">
+          {/* Role view (executive): every reason held back is an empty chart on a 0 to 1 axis, so
                       the reasons are listed as words instead. */}
-        {executive && noCountReleased(blocked.tallies.map((tally) => tally.count)) ? (
-          <ReasonCounts
-            label="Discharges held up, by reason"
-            rows={blocked.tallies.map((tally) => ({
-              id: tally.reason,
-              label: tally.reason,
-              count: tally.count,
-              testId: `ward-statistics-blocked-discharge-${tally.reason}-count`,
-            }))}
-            small={small}
-          />
-        ) : (
-          <BarList
-            label="Discharges held up, by reason"
-            track
-            axis
-            foldEmpty="reasons"
-            max={axisMax(blocked.tallies.map((tally) => barValue(tally.count).value))}
-            rows={blocked.tallies.map((tally) => ({
-              id: tally.reason,
-              label: <span data-testid={`ward-statistics-blocked-discharge-${tally.reason}`}>{tally.reason}</span>,
-              labelText: tally.reason,
-              ...barValue(tally.count),
-              display: (
-                <span data-testid={`ward-statistics-blocked-discharge-${tally.reason}-count`}>
-                  {exactStatisticsCount(tally.count) === 0 ? "none" : small(tally.count)}
-                </span>
-              ),
-            }))}
-          />
-        )}
-        <span className={styles.srOnly} data-testid="ward-statistics-blocked-discharges-by-reason-generated">
-          All{" "}
-          <span data-testid="ward-statistics-blocked-discharges-by-reason-vocabulary-size">
-            {blocked.vocabularySize}
-          </span>{" "}
-          blocker categories.
-        </span>
-      </div>
+          {executive && noCountReleased(blocked.tallies.map((tally) => tally.count)) ? (
+            <ReasonCounts
+              label="Discharges held up, by reason"
+              rows={blocked.tallies.map((tally) => ({
+                id: tally.reason,
+                label: tally.reason,
+                count: tally.count,
+                testId: `ward-statistics-blocked-discharge-${tally.reason}-count`,
+              }))}
+              small={small}
+            />
+          ) : (
+            <BarList
+              label="Discharges held up, by reason"
+              foldEmpty="reasons"
+              rows={blocked.tallies.map((tally) => ({
+                id: tally.reason,
+                label: <span data-testid={`ward-statistics-blocked-discharge-${tally.reason}`}>{tally.reason}</span>,
+                labelText: tally.reason,
+                ...barValue(tally.count),
+                display: (
+                  <span data-testid={`ward-statistics-blocked-discharge-${tally.reason}-count`}>
+                    {exactStatisticsCount(tally.count) === 0 ? "none" : small(tally.count)}
+                  </span>
+                ),
+              }))}
+            />
+          )}
+          <span className={styles.srOnly} data-testid="ward-statistics-blocked-discharges-by-reason-generated">
+            All{" "}
+            <span data-testid="ward-statistics-blocked-discharges-by-reason-vocabulary-size">
+              {blocked.vocabularySize}
+            </span>{" "}
+            blocker categories.
+          </span>
+        </div>
+      )}
     </StatCardR>
   );
+  // Executive: with most counts held back, the short cards stack beside the two tall ones.
+  const stacked = slots.held !== undefined && reasonsHeld && referralsTodayHeld(model);
   const declinesCard = (
     <StatCardR
       id="declines"
@@ -874,7 +915,7 @@ function StatisticsSummaryView({
         ) : undefined
       }
     >
-      <div className={redesign.bars}>
+      <div className={cx(redesign.bars, stacked && redesign.fillRows)}>
         {!declinesReadout.ok ? (
           <p className={styles.notice} data-testid="ward-statistics-declines-by-reason-unavailable">
             {declinesReadout.statement}
@@ -895,10 +936,7 @@ function StatisticsSummaryView({
           <div data-testid="ward-statistics-declines-by-reason-list">
             <BarList
               label="Declines by reason"
-              track
-              axis
               foldEmpty="reasons"
-              max={axisMax(declinesReadout.value.tallies.map((tally) => barValue(tally.count).value))}
               rows={declinesReadout.value.tallies.map((tally) => ({
                 id: tally.reason,
                 label: (
@@ -924,6 +962,22 @@ function StatisticsSummaryView({
           </div>
         )}
       </div>
+    </StatCardR>
+  );
+
+  const alsoRecorded = (
+    <StatCardR id="also-recorded" title="Also recorded">
+      <Strip label="Also recorded" cols={stacked ? 1 : slots.forecastTiles ? 4 : 2}>
+        {pullToArrivalTile}
+        {slots.forecastTiles}
+        <StatisticsSessionTrendsCard
+          now={now}
+          eventLog={eventLog}
+          hours={4}
+          showTotal={false}
+          tile={stacked ? "row" : true}
+        />
+      </Strip>
     </StatCardR>
   );
 
@@ -1168,36 +1222,46 @@ function StatisticsSummaryView({
                   wardsLead={
                     <StatisticsWardsCard wards={allPressureWards} table={wardTable} siteName={siteName} small={small} />
                   }
+                  aside={
+                    stacked ? (
+                      <>
+                        {referralsToday}
+                        {slots.held?.stages}
+                      </>
+                    ) : undefined
+                  }
                 />
               )}
 
-              {/* Empty to ready and Admission stages stack beside Referrals today (simplification
-                  mock-up, 26 Nov 2026), so neither short card is stretched to the tallest's height. */}
-              <Grid layout="thirds">
-                {referralsToday}
-                <div className={cx(redesign.col, styles.flowCol)}>{slots.flow}</div>
-              </Grid>
-
-              {slots.waitingStages ? (
-                <Grid layout="wide">
-                  {slots.waitingStages}
+              {stacked ? (
+                <Grid>
                   {declinesCard}
+                  <div className={cx(redesign.col, redesign.fill)}>
+                    {heldUpCard}
+                    {slots.held?.ready}
+                    {alsoRecorded}
+                  </div>
                 </Grid>
+              ) : (
+                // Empty to ready and Admission stages stack beside Referrals today (simplification
+                // mock-up, 26 Nov 2026), so neither short card is stretched to the tallest's height.
+                <Grid layout="thirds">
+                  {referralsToday}
+                  <div className={cx(redesign.col, styles.flowCol)}>{slots.flow}</div>
+                </Grid>
+              )}
+
+              {slots.waitingStages}
+
+              {executive && !stacked ? (
+                <>
+                  <Grid>
+                    {declinesCard}
+                    {heldUpCard}
+                  </Grid>
+                  {alsoRecorded}
+                </>
               ) : null}
-
-              <Grid>
-                {slots.waitingStages ? null : declinesCard}
-                {heldUpCard}
-                {slots.questions}
-              </Grid>
-
-              <StatCardR id="also-recorded" title="Also recorded">
-                <Strip label="Also recorded" cols={slots.forecastTiles ? 4 : 2}>
-                  {pullToArrivalTile}
-                  {slots.forecastTiles}
-                  <StatisticsSessionTrendsCard now={now} eventLog={eventLog} hours={4} showTotal={false} tile />
-                </Strip>
-              </StatCardR>
 
               {/* Bed manager: no Where beds are available (hospital-by-hospital beds are for placing). */}
               {siteName ? null : (
@@ -1205,9 +1269,35 @@ function StatisticsSummaryView({
                   {slots.capacity}
                 </div>
               )}
+
+              {executive ? null : (
+                <StatisticsMoreFigures
+                  parts={[
+                    "declines and discharges held up by reason",
+                    ...(slots.questions ? ["questions"] : []),
+                    "pull to arrival",
+                    ...(examplesOn ? ["example trend"] : []),
+                  ]}
+                >
+                  <Grid layout={slots.questions ? "thirds" : "halves"}>
+                    {declinesCard}
+                    {heldUpCard}
+                    {slots.questions}
+                  </Grid>
+                  {alsoRecorded}
+                  <StatisticsSampleFigures inFold />
+                </StatisticsMoreFigures>
+              )}
             </div>
           )}
         </StatisticsViewSwitch>
+
+        {/* Where the fold above has not carried the example trend, it has its own. */}
+        {examplesOn && (executive || view !== "board") ? (
+          <StatisticsMoreFigures parts={["example trend"]}>
+            <StatisticsSampleFigures inFold />
+          </StatisticsMoreFigures>
+        ) : null}
 
         <WardPrototypeFooter testId="ward-statistics-footer" />
       </main>

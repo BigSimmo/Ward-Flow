@@ -866,6 +866,10 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                     if (exportCount > 0) exportFromMenu();
                                   },
                                 },
+                                ...heldUp.heldUpExportItems(
+                                  { releases: networkCardShown && s.bedReleases, units, records, now, dayZero, zone },
+                                  base.setCopyNote,
+                                ),
                                 {
                                   id: "print",
                                   // A privacy cue: the paper copy may carry identifiers.
@@ -979,7 +983,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
         {weekendReviewFirst ? weekendCard : weekendShown ? weekendPrepFor(false) : null}
         {networkCardShown ? (
           <heldUp.DischargeHeldUpNetworkOnBoard
-            {...{ releases: s.bedReleases, units, records, now, dayZero, onExportFailed: base.setCopyNote }}
+            {...{ releases: s.bedReleases, units, records, dayZero, foldable: isPhone }}
             onOpen={(id, opener) => openReleaseOn(id, opener, "barriers")}
           />
         ) : null}
@@ -1249,7 +1253,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                           (!phoneGroupsOpen[key]
                             ? litFirst(shownGroups[key], releaseLit).slice(0, groupCap(key))
                             : litFirst(shownGroups[key], releaseLit)
-                          ).map((release, index) => {
+                          ).map((release) => {
                             const unit = units.find((candidate) => candidate.id === release.unitId);
                             const linked = records.find((candidate) => candidate.admissionId === release.admissionId);
                             const overdue = release.state !== "discharged" && release.expectedAt < now;
@@ -1292,9 +1296,6 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                 data-selected={releaseId === release.id}
                                 data-highlighted={releaseLit(release) || undefined}
                                 data-dim={dimmed(releaseLit(release))}
-                                // The first held-up row only takes the page's one tint, amber since the 4 Nov 2026
-                                // audit (device audit, 11 Oct 2026; no side edge since the 31 Oct 2026 owner ruling).
-                                data-act={(key === "blocked" && index === 0) || undefined}
                                 onClick={(e) => openReleaseOn(release.id, e.currentTarget, "milestones")}
                                 onKeyDown={(e) => {
                                   // Only the row's own key press: Enter on Chase or Confirm date must reach that button.

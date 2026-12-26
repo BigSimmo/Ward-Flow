@@ -64,11 +64,9 @@ it("keeps recorded ward stays and their printed values inside the chart without 
     expect(items.some((item) => item.startsWith(`${unit.name}: `))).toBe(true);
   }
   const recorded = items.map((item) => Number(item.match(/: ([\d.]+)$/)?.[1] ?? 0));
-  const ticks = [...chart.querySelectorAll('[aria-hidden="true"] span')]
-    .map((span) => span.textContent ?? "")
-    .filter((text) => /^\d+$/.test(text))
-    .map(Number);
-  expect(Math.max(...ticks)).toBeGreaterThanOrEqual(Math.max(...recorded));
+  const drawn = recorded.filter((value) => value > 0);
+  const widths = bars.map((bar) => Number.parseFloat(bar.style.width));
+  expect(Math.max(...widths) / Math.min(...widths)).toBeCloseTo(Math.max(...drawn) / Math.min(...drawn), 0);
 });
 
 it("keeps an unavailable average distinct from zero in the ward chart", () => {

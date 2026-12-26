@@ -1444,3 +1444,9 @@ html .phoneBody > .cardInner {
   outline: 2px solid var(--wf-focus-ring);
   outline-offset: -2px;
 }
+
+/* The line under "Bed ready now", in line with its label. */
+.confirmReadyHint {
+  margin: 0;
+  padding-inline-start: 26px;
+}

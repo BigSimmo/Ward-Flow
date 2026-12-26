@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { BedSingle, Check, ChevronDown, ChevronUp } from "lucide-react";
+import { Check, ChevronDown, ChevronUp } from "lucide-react";
 
 import { Icon, Segmented, StatusGlyph, rowDim, tableClasses } from "@/components/wf";
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
@@ -186,7 +186,6 @@ export function HospitalCapacityMatrix({
 
   return (
     <StatCard
-      icon={BedSingle}
       title="Beds by ward"
       aside={
         <span className={styles.muted}>

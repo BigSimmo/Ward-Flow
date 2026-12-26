@@ -1,0 +1,22 @@
+/* Takes no room until there is something to say. */
+.live:empty {
+  display: contents;
+}
+
+.live {
+  display: block;
+}
+
+.warning {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--wf-s-2);
+  margin-top: 6px;
+  color: var(--wf-ink-1);
+  font: 400 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+}
+
+.glyph {
+  flex: none;
+  margin-top: 5px;
+}

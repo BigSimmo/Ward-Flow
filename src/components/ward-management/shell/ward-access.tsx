@@ -106,6 +106,7 @@ import {
 
 import { UnscopedWardFlowContext, useUnscopedWardFlow } from "./ward-access-context";
 import { announceToWardShell } from "./ward-live-region";
+import { LOCK_NOW_EVENT } from "./ward-menu-events";
 import { forgetStepUp, useStepUp } from "./ward-step-up";
 import { accessPlaceLabel } from "./ward-access-labels";
 import { LocalSettingsNote } from "./local-settings-note";
@@ -1110,6 +1111,7 @@ export function WardIdleLock() {
   const onTv = useWardFeatureFlag("bed-meeting-tv") && pathname === WARD_BED_MEETING_TV_HREF;
   const session = useContext(SharedSessionContext);
   const [locked, setLocked] = useState<false | "screen" | "signed-out">(false);
+  const [byHand, setByHand] = useState(false);
   // Seconds left on the "Still there?" countdown before an idle sign-out, or null (Josh, 21 Oct 2026).
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const lockRef = useRef<HTMLDivElement | null>(null);
@@ -1125,8 +1127,6 @@ export function WardIdleLock() {
     keyPhase: "capture",
   });
   useEffect(() => {
-    // Every desk locks, the statewide coordinator's too: its view is the widest (review on PR #330).
-    if (onTv) return;
     let countdown: number | undefined;
     // Idle time is measured on two clocks and the larger reading wins (TC2-09, audit 26 Oct 2026,
     // H-0768). The wall clock (`Date.now`) keeps running while a laptop sleeps, so one woken after
@@ -1137,13 +1137,19 @@ export function WardIdleLock() {
     let idleFromMonotonic = 0;
     const idleMs = () => Math.max(Date.now() - idleFromWall, performance.now() - idleFromMonotonic);
     const msToLock = () => minutes * 60_000 - idleMs();
-    const lock = () => {
+    const lock = (pressed = false) => {
       window.clearInterval(countdown);
       setSecondsLeft(null);
       lockWardDesk();
       forgetStepUp();
       // Only this tab: another tab in use keeps its own idle lock (Audit 4 A4-04, A4-06).
-      if (session) session.signOut(`Signed out after ${minutes} minutes without use. Sign in again to carry on.`);
+      if (session)
+        session.signOut(
+          pressed
+            ? "Signed out. Sign in again to carry on."
+            : `Signed out after ${minutes} minutes without use. Sign in again to carry on.`,
+        );
+      setByHand(pressed);
       setLocked((current) => current || (session ? "signed-out" : "screen"));
       // Past this lock, the next use (after "Carry on") starts a new clock rather than locking again.
       idleFromWall = Number.POSITIVE_INFINITY;
@@ -1169,9 +1175,17 @@ export function WardIdleLock() {
       idleFromMonotonic = performance.now();
       return session
         ? window.setTimeout(warn, minutes * 60_000 - IDLE_WARNING_SECONDS * 1000)
-        : window.setTimeout(lock, minutes * 60_000);
+        : window.setTimeout(() => lock(), minutes * 60_000);
     };
-    let timer = arm();
+    let timer: number | undefined;
+    const onLockNow = () => {
+      window.clearTimeout(timer);
+      flushSync(() => lock(true));
+    };
+    window.addEventListener(LOCK_NOW_EVENT, onLockNow);
+    // Every desk locks when idle, the statewide coordinator's too: its view is the widest (review on PR #330).
+    if (onTv) return () => window.removeEventListener(LOCK_NOW_EVENT, onLockNow);
+    timer = arm();
     const reset = () => {
       if (msToLock() <= 0) {
         window.clearTimeout(timer);
@@ -1190,7 +1204,7 @@ export function WardIdleLock() {
     const onWake = () => {
       if (document.visibilityState !== "visible" || msToLock() > 0) return;
       window.clearTimeout(timer);
-      flushSync(lock);
+      flushSync(() => lock());
     };
     for (const name of ACTIVITY_EVENTS) window.addEventListener(name, reset, { passive: true });
     document.addEventListener("visibilitychange", onWake);
@@ -1201,6 +1215,7 @@ export function WardIdleLock() {
       for (const name of ACTIVITY_EVENTS) window.removeEventListener(name, reset);
       document.removeEventListener("visibilitychange", onWake);
       window.removeEventListener("pageshow", onWake);
+      window.removeEventListener(LOCK_NOW_EVENT, onLockNow);
     };
   }, [access, minutes, onTv, session]);
   if (!locked && secondsLeft !== null)
@@ -1220,9 +1235,13 @@ export function WardIdleLock() {
       panelRef={lockRef}
       // #808: say what the minutes were, the same words as the sign-in page that follows.
       title={
-        locked === "signed-out"
-          ? `Signed out after ${minutes} minutes without use`
-          : `Locked after ${minutes} minutes without use`
+        byHand
+          ? locked === "signed-out"
+            ? "Signed out"
+            : "Locked"
+          : locked === "signed-out"
+            ? `Signed out after ${minutes} minutes without use`
+            : `Locked after ${minutes} minutes without use`
       }
       action={locked === "signed-out" ? "Sign in again" : "Carry on"}
       onAction={() => setLocked(false)}

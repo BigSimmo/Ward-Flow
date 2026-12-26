@@ -210,8 +210,10 @@ describe("the Capacity screen", () => {
       expect(tile, `tile ${row.id}`).toHaveTextContent(`${row.waiting} waiting`);
       const name = tile.getAttribute("aria-label") ?? "";
       expect(name, `tile ${row.id}`).toContain(`${row.waiting} waiting`);
-      expect(tile, `tile ${row.id}`).toHaveTextContent(`${row.waiting} waiting · ${row.bedsThatFit} fit`);
-      expect(name, `tile ${row.id}`).toContain(`${row.bedsThatFit} fit`);
+      expect(tile, `tile ${row.id}`).toHaveTextContent(
+        `${row.waiting} waiting · ${row.bedsThatFit === 1 ? "1 bed fits" : `${row.bedsThatFit} beds fit`}`,
+      );
+      expect(name, `tile ${row.id}`).toContain(row.bedsThatFit === 1 ? "1 bed fits" : `${row.bedsThatFit} beds fit`);
       // Label in name (WCAG 2.5.3): the spoken name starts with the cell's visible bed type.
       expect(name.startsWith(`${shortNeed(row.need)}: `), `tile ${row.id}`).toBe(true);
     }

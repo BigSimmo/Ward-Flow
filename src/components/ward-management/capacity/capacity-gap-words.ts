@@ -45,6 +45,11 @@ export function bedKindsServed(unit: Unit): string {
   return kinds.length > 0 ? kinds.join(" & ") : "Adult (no beds)";
 }
 
+/** "1 bed fits", "0 beds fit". */
+export function bedsFitWords(beds: number): string {
+  return beds === 1 ? "1 bed fits" : `${beds} beds fit`;
+}
+
 /** "6 short", "1 spare that fit" or "Enough": a gap in words, never a bare minus sign (WF-16). */
 function formatGap(gap: number): string {
   return gap === 0 ? "Enough" : `${Math.abs(gap)} ${gapWord(gap).text}`;
@@ -57,7 +62,7 @@ export function gapRangeWord(gap: number): string {
 
 export function gapWord(gap: number): { tone: WfTone; text: string } {
   if (gap < 0) return { tone: "warning", text: "short" };
-  if (gap === 0) return { tone: "success", text: "Enough" };
+  if (gap === 0) return { tone: "neutral", text: "Enough" };
   return { tone: "success", text: "spare that fit" };
 }
 

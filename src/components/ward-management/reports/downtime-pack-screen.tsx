@@ -1,6 +1,6 @@
 "use client";
 
-import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
+import { CLINICAL_VALUES, isBedCountStale } from "@/components/ward-management/ward-clinical-values";
 import { holdWardPrintRevision } from "@/components/ward-management/ward-export-log";
 import {
   Fragment,
@@ -651,6 +651,9 @@ export function DowntimePackScreen() {
                   <th scope="col" className={styles.num} title={BED_STATE_DETAILS.closed}>
                     {BED_STATE_LABELS.closed}
                   </th>
+                  <th scope="col" className={cx(styles.num, tabsStyles.countedCell)}>
+                    Counted
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -672,6 +675,7 @@ export function DowntimePackScreen() {
                       <td className={styles.num}>{group.total.onLeave}</td>
                       <td className={styles.num}>{group.total.pulled}</td>
                       <td className={styles.num}>{group.total.closed}</td>
+                      <td />
                     </tr>
                     {group.wards.map((ward) => (
                       <tr key={ward.unitId}>
@@ -691,6 +695,15 @@ export function DowntimePackScreen() {
                         <td className={styles.num}>{ward.counts.onLeave}</td>
                         <td className={styles.num}>{ward.counts.pulled}</td>
                         <td className={styles.num}>{ward.counts.closed}</td>
+                        <td
+                          className={cx(
+                            styles.num,
+                            tabsStyles.countedCell,
+                            isBedCountStale(ward.countedAt, pack.generatedAt) && tabsStyles.countedLate,
+                          )}
+                        >
+                          {formatInstantWithDay(ward.countedAt, pack.generatedAt)}
+                        </td>
                       </tr>
                     ))}
                   </Fragment>
@@ -708,6 +721,7 @@ export function DowntimePackScreen() {
                   <td className={styles.num}>{pack.totals.onLeave}</td>
                   <td className={styles.num}>{pack.totals.pulled}</td>
                   <td className={styles.num}>{pack.totals.closed}</td>
+                  <td />
                 </tr>
               </tfoot>
             </table>
@@ -1020,6 +1034,11 @@ export function DowntimePackScreen() {
                               // Separate, as the row states them (UX audit 21 Oct 2026).
                               { id: "pulled", label: BED_STATE_LABELS.pulled, value: String(ward.counts.pulled) },
                               { id: "closed", label: BED_STATE_LABELS.closed, value: String(ward.counts.closed) },
+                              {
+                                id: "counted",
+                                label: "Counted",
+                                value: formatInstantWithDay(ward.countedAt, pack.generatedAt),
+                              },
                               ...(ward.pendingPreparation > 0
                                 ? [
                                     {

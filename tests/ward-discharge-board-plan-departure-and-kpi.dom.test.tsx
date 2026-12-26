@@ -35,9 +35,9 @@ describe("departure readiness lives in the release panel", () => {
     // S-29 moved (Josh, 27 Nov 2026): the Ready to leave checklist and its Undo toast are gone.
     renderBoard();
     expect(screen.queryByTestId("ward-discharge-plan-departure")).toBeNull();
-    const blockedRow = document.querySelector<HTMLElement>('tr[data-act="true"]');
-    expect(blockedRow).not.toBeNull();
-    fireEvent.click(blockedRow!);
+    const row = document.querySelector<HTMLElement>("tr[data-selected]");
+    expect(row).not.toBeNull();
+    fireEvent.click(row!);
     expect(screen.queryByTestId("ward-discharge-ready-to-leave")).toBeNull();
     expect(screen.queryByTestId("ward-discharge-ready-toast")).toBeNull();
   });
@@ -48,7 +48,7 @@ describe("departure readiness lives in the release panel", () => {
     vi.stubEnv("NEXT_PUBLIC_WARD_SHARED_ENABLED", "true");
     try {
       renderBoard();
-      fireEvent.click(document.querySelector<HTMLElement>('tr[data-act="true"]')!);
+      fireEvent.click(document.querySelector<HTMLElement>("tr[data-selected]")!);
       expect(screen.queryByTestId("ward-discharge-ready-to-leave")).toBeNull();
       expect(document.body.textContent).not.toContain("invented for the demo");
     } finally {

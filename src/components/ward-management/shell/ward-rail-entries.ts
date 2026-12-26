@@ -212,6 +212,7 @@ const ROLE_MENU_DEFINITIONS: Record<WardChromeRole, RoleMenuDefinition> = {
     main: [
       ["community", "My team"],
       ["referrals", "Referrals"],
+      ["alerts", "Alerts"],
       ["search", "Find"],
     ],
     moreFirst: [],

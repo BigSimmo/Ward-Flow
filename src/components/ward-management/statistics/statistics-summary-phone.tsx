@@ -32,6 +32,7 @@ import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-l
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { BED_ALERT_THRESHOLD_PERCENT } from "@/components/ward-management/shell/ward-service-bed-alerts";
 
+import { EdName } from "./statistics-ed-name";
 import { StatisticsNav } from "./statistics-nav";
 import { downloadStatisticsFigures } from "./statistics-hero";
 import type { StatisticsExport } from "./statistics-csv";
@@ -369,7 +370,7 @@ function StatisticsSummaryPhoneView({
             <PhoneListRow
               key={ed.id}
               as="li"
-              name={ed.name}
+              name={<EdName ed={ed} />}
               meta={
                 ed.longest === null
                   ? exactStatisticsCount(ed.waiting) === 0
@@ -576,7 +577,7 @@ function StatisticsSummaryPhoneView({
           <GroupHead
             title="Referrals today"
             variant="letter"
-            aside={referralsHeld ? "not shown" : undefined}
+            aside={referralsHeld ? "not shown" : "since 12 am"}
             className={styles.groupHead}
           />
           {referralsHeld ? null : (

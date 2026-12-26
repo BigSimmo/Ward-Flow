@@ -152,12 +152,15 @@ export function stayLegalStatusesDiffer(admission: Admission, source: StayLegalS
   return legalStatusesDiffer(stayMovement(admission, source), resolveSubjectPatient(admission, source).patient);
 }
 
-/** The list-row reading of the same (both recorded and different), for the Out of area table. */
-export function stayLegalStatusesDifferBothRecorded(admission: Admission, source: StayLegalSource): boolean {
-  return legalStatusesDifferBothRecorded(
-    stayMovement(admission, source),
-    resolveSubjectPatient(admission, source).patient,
-  );
+/** The list-row reading of the same, for the Out of area table: both statuses when both are recorded and differ. */
+export function stayDifferingLegalStatuses(
+  admission: Admission,
+  source: StayLegalSource,
+): { stay: string; record: string } | undefined {
+  const movement = stayMovement(admission, source);
+  const patient = resolveSubjectPatient(admission, source).patient;
+  if (!movement || !patient?.legalStatus || !legalStatusesDifferBothRecorded(movement, patient)) return undefined;
+  return { stay: movement.legalStatus, record: patient.legalStatus };
 }
 
 /** On an order: a recorded status that is not voluntary (`legalStatusIsOnOrder`). Not recorded is not assumed either way. */

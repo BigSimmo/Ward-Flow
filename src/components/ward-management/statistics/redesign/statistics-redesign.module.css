@@ -39,6 +39,35 @@
 .col > .card {
   height: auto;
 }
+/* A plain list beside a stack of cards: its rows spread to fill the card, so the row ends level. */
+.fillRows {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.fillRows > dl {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 0;
+}
+.fillRows > dl > div {
+  flex: 1;
+  align-items: center;
+}
+/* A tile with one short fact: its name at the left, the fact at the right. */
+.rowTile.rowTile {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 0;
+  padding-block: 10px !important;
+}
+/* Short cards stacked beside a tall one share out its height. */
+.fill > .card {
+  flex: 1 0 auto;
+}
 .card {
   overflow: hidden;
 }
@@ -87,6 +116,10 @@
   grid-auto-flow: row !important;
   grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
   overflow: visible !important;
+}
+.even {
+  flex: 1;
+  grid-auto-rows: 1fr;
 }
 .tile {
   gap: 6px !important;
@@ -411,6 +444,38 @@ html .tableFit thead th button {
   html .tableFit[id="wardPressureTable"] td:last-child {
     padding-right: var(--wf-s-4);
   }
+}
+/* How full each ward is leads the wards table: its bar takes the widest column and the figures line up. */
+html .wardsFit[id="wardPressureTable"] {
+  table-layout: fixed;
+}
+html .wardsFit[id="wardPressureTable"] th {
+  min-width: 0;
+}
+.wardsFit thead th:nth-child(1) {
+  width: 30%;
+}
+.wardsFit thead th:nth-child(2) {
+  width: 36%;
+}
+.wardsFit thead th:nth-child(3) {
+  width: 10%;
+}
+.wardsFit thead th:nth-child(4) {
+  width: 14%;
+}
+.wardsFit thead th:nth-child(5) {
+  width: 10%;
+}
+html .wardsFit td:nth-child(3) {
+  white-space: normal;
+}
+.wardsFit .occ {
+  display: flex;
+  min-width: 0;
+}
+.wardsFit .occ > b {
+  min-width: 3rem;
 }
 .gv {
   display: inline-flex;

@@ -32,6 +32,8 @@ export type DowntimeWard = {
   service: string;
   beds: number;
   counts: BedStateCounts;
+  /** When the ward last confirmed its bed count. */
+  countedAt: Instant;
   /** Beside `counts.ready`, never inside it: released beds still being made ready (D-179 item 8). */
   pendingPreparation: number;
   /**
@@ -164,6 +166,7 @@ export function downtimePack(input: DowntimePackInput): DowntimePack {
         service: unitHealthService(unit) ?? "Service not recorded",
         beds: unit.beds,
         counts,
+        countedAt: unit.allocatable.confirmedAt,
         pendingPreparation: counts.beingMadeReady,
         absentWithoutLeave: leaveBeds
           .filter((bed) => bed.unitId === unit.id && bed.absentWithoutLeave !== undefined)

@@ -165,7 +165,7 @@
 
 .listWrap {
   /* QA 31 Oct 2026: the Suburbs column fits its uppercase heading, so it never runs into Name check. */
-  --cti-row-cols: minmax(0, 1fr) 4.5rem 4.5rem 10rem 1rem;
+  --cti-row-cols: minmax(0, 1fr) 4.5rem 4.5rem 11rem 1rem;
 
   min-width: 0;
 }
@@ -183,10 +183,10 @@
   top: var(--ward-sticky-top, 4.5rem);
   z-index: 2;
   display: grid;
-  grid-template-columns: 2.5rem var(--cti-row-cols);
+  grid-template-columns: var(--cti-row-cols);
   gap: var(--wf-s-3);
   align-items: center;
-  padding: var(--wf-s-2) var(--wf-s-4) var(--wf-s-2) 0;
+  padding: var(--wf-s-2) var(--wf-s-4);
   border-bottom: 1px solid var(--wf-line-2);
   background: var(--wf-surface);
   color: var(--wf-ink-3);
@@ -200,22 +200,26 @@
   text-align: right;
 }
 
-.letterSection {
-  display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr);
-  border-bottom: 1px solid var(--wf-line-2);
-}
-
 /* v10: the letter row is the shared GroupHead (letter variant); this wrapper keeps the jump target. */
 .letterHeading {
   margin: 0;
   scroll-margin-top: calc(var(--ward-sticky-top, 4.5rem) + 2.5rem);
 }
 
-/* Desktop and tablet: the letter sits in the gutter beside its names, as in the mockup. */
+/* Each letter is one shaded row above its names, with its number of teams at the end. */
 .letterHeading .letterRow {
-  min-height: 0;
-  padding: var(--wf-s-3) 0 0 var(--wf-s-3);
+  min-height: 32px;
+  padding: 0 var(--wf-s-4);
+  border-block: 1px solid var(--wf-line-2);
+  background: var(--wf-surface-2);
+}
+
+.letterSection:first-of-type .letterHeading .letterRow {
+  border-top: 0;
+}
+
+.letterHeading .letterRow :global(*)::after {
+  display: none;
 }
 
 .letterHeading:focus-visible {
@@ -236,7 +240,7 @@
   gap: var(--wf-s-3);
   align-items: center;
   min-height: var(--wf-row-compact);
-  padding-right: var(--wf-s-4);
+  padding-inline: var(--wf-s-4);
   border-top: 1px solid var(--wf-line-2);
   white-space: nowrap;
 }
@@ -430,8 +434,10 @@
 .sideTableWrap {
   overflow-x: auto;
   overflow-y: hidden;
-  border: 1px solid var(--wf-line-2);
-  border-radius: var(--wf-r-md);
+}
+
+.sideTableWrap .sideTable :is(th, td):first-child {
+  padding-inline-start: 0;
 }
 
 .sideTable {
@@ -515,9 +521,6 @@
   align-items: center;
   gap: var(--wf-s-2);
   margin: 0;
-  padding: var(--wf-s-2) var(--wf-s-3);
-  border: 1px solid var(--wf-line-2);
-  border-radius: var(--wf-r-md);
   color: var(--wf-ink-2);
   font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
 }
@@ -537,8 +540,41 @@
   display: inline-flex;
   align-items: center;
   gap: var(--wf-s-1);
-  min-width: 2rem;
+  min-width: 4.75rem;
   color: var(--wf-ink-2);
+  font-family: var(--wf-font);
+}
+
+/* The service rows share the card's height evenly, one line between each. */
+.serviceBars {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.serviceBars > :first-child {
+  flex: 1;
+  gap: 0;
+}
+
+.serviceBars > :first-child > div > span {
+  box-sizing: border-box;
+  align-self: stretch;
+  height: auto;
+  min-height: 38px;
+  justify-content: center;
+}
+
+.serviceBars > :first-child > div > span:nth-child(2) {
+  justify-content: flex-start;
+}
+
+.serviceBars > :first-child > div > span:last-child {
+  padding-inline-start: 14px;
+}
+
+.serviceBars > :first-child > div:not([aria-hidden]) ~ div:not([aria-hidden]) > span {
+  border-top: 1px solid var(--wf-line);
 }
 
 /* ---- Phone ---- */
@@ -554,8 +590,8 @@
     max-height: none;
   }
 
+  .columnHead > :nth-child(4),
   .columnHead > :nth-child(5),
-  .columnHead > :nth-child(6),
   .teamRowGo {
     display: none;
   }
@@ -616,13 +652,9 @@
   /* The list does not scroll on its own on phone, so its column head need not stick. */
   .columnHead {
     position: static;
-    grid-template-columns: 1.75rem var(--cti-row-cols);
+    grid-template-columns: var(--cti-row-cols);
     gap: var(--wf-s-2);
     padding-right: var(--wf-s-3);
-  }
-
-  .letterSection {
-    grid-template-columns: 1.75rem minmax(0, 1fr);
   }
 
   .letterHeading {
@@ -674,10 +706,6 @@
   .columnHead {
     grid-template-columns: var(--cti-row-cols);
     padding-left: var(--wf-s-3);
-  }
-
-  .columnHead > :first-child {
-    display: none;
   }
 
   .letterSection .teamRow {
@@ -1168,7 +1196,7 @@
   }
 
   .layout[data-find-view="teams"] .listWrap {
-    --cti-row-cols: minmax(0, 3fr) minmax(4.5rem, 1fr) minmax(4.5rem, 0.75fr) minmax(10rem, 1.5fr) 1rem;
+    --cti-row-cols: minmax(0, 1fr) minmax(4.5rem, 8rem) 6rem 12rem 1rem;
   }
 
   /* Gate r10 look upgrade 5: a 16px column gap, so the Suburbs figures and the Similar names check
@@ -1176,6 +1204,11 @@
   .layout[data-find-view="teams"] .columnHead,
   .layout[data-find-view="teams"] .teamRow {
     column-gap: var(--wf-s-4);
+  }
+
+  .layout[data-find-view="teams"] .columnHead > :nth-child(4),
+  .layout[data-find-view="teams"] .check {
+    padding-inline-start: var(--wf-s-4);
   }
 }
 

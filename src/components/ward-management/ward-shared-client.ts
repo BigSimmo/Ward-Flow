@@ -108,6 +108,7 @@ const FULL_READ_EVERY_MS = 60_000;
 const FRESH_TOKEN = new Error("Ask again with a fresh token");
 
 export class SharedWorkspaceClient {
+  private readonly clash = new conflict.ClashText();
   private view: SharedView = { snapshot: null, receivedAt: 0, status: "loading", error: null, eventLog: [] };
   private pending: PendingCommand | null = null;
   private accessTimer: ReturnType<typeof setTimeout> | undefined;
@@ -605,6 +606,7 @@ export class SharedWorkspaceClient {
     if (snapshot.revision >= (held?.revision ?? 0)) {
       const generationChanged = held && snapshot.payload.state.worldGeneration !== held.payload.state.worldGeneration;
       if (generationChanged) this.worldEpoch++;
+      this.clash.note(snapshot);
       // Cached and in-flight archive rows belong to the access view and world that requested them.
       if (held && (snapshot.accessContext !== held.accessContext || generationChanged)) {
         this.archive = null;
@@ -1189,6 +1191,8 @@ export class SharedWorkspaceClient {
         const epoch = this.roleEpoch;
         this.saveAnswered = false;
         const { response, value } = await this.request("/v1/workspace/commands", command);
+        const clash =
+          response.status === 409 && (await this.clash.for(value, command, this.view.eventLog, this.pendingOffline));
         // An ended role is this command's own definitive answer, though it also bumps the generation.
         if (generation !== this.viewGeneration && value?.code !== "role-ended") return;
         if (
@@ -1334,9 +1338,7 @@ export class SharedWorkspaceClient {
             status: "ready",
             error:
               response.status === 409
-                ? scoped
-                  ? conflict.changedFirstText(value, this.pendingOffline)
-                  : saveProblem("changedMeanwhile")
+                ? (scoped && clash) || saveProblem("changedMeanwhile")
                 : value?.code === "scope" && typeof value.error === "string"
                   ? `${value.error} Nothing was changed.`
                   : value?.code === "role-ended" && typeof value.error === "string"

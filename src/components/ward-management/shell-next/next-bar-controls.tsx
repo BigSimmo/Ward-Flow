@@ -8,7 +8,17 @@ import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { preloadWhenIdle } from "@/components/ward-management/preload-when-idle";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowLeft, Bell, Plus, Check, ChevronDown, Menu as MenuIcon, RotateCcwClock, Wrench } from "lucide-react";
+import {
+  ArrowLeft,
+  BedSingle,
+  Bell,
+  Plus,
+  Check,
+  ChevronDown,
+  Menu as MenuIcon,
+  RotateCcwClock,
+  Wrench,
+} from "lucide-react";
 import { useCallback, useState, type KeyboardEvent, type RefObject } from "react";
 
 import { ContextualBackLink, navigateContextuallyBack } from "@/components/contextual-back-link";
@@ -27,6 +37,7 @@ import {
 } from "@/components/ward-management/ward-nav";
 import { unitHref } from "@/components/ward-management/shell/ward-facade";
 import { useAccessNavFilter, useCanOpenHref } from "@/components/ward-management/shell/ward-access";
+import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { usePhoneCreateOptions } from "@/components/ward-management/shell/ward-phone-create-options";
 import { railEntries } from "@/components/ward-management/shell/ward-rail-entries";
 import { useWardFeatureFlagCheck } from "@/components/ward-management/shell/ward-feature-flag-store";
@@ -231,6 +242,15 @@ export function WardBarServiceSelector({
   // inside WardBar, which the compiler skips. Memoising it changed nothing visible but added
   // several KB to the phone download (script-budget.json).
   "use no memo";
+  const { scope: deskScope } = useEffectiveWardAccess();
+  // A phone's bar has no room for "Royal Perth Hospital", so a site desk's chip says "RPH".
+  const shortPlace = deskPlace
+    ? deskScope.kind === "site"
+      ? deskScope.siteCode
+      : undefined
+    : activeService
+      ? healthServiceAcronym(activeService)
+      : undefined;
   return (
     <div className={styles.scopeBadgeContainer}>
       <button
@@ -248,7 +268,7 @@ export function WardBarServiceSelector({
         aria-controls={!isFixedJurisdiction && openPanel === "service" ? "ward-bar-service-panel" : undefined}
         aria-label={
           deskPlace
-            ? `Your place: ${deskPlace}${activeService ? `, ${activeService}` : ""}`
+            ? `Your place: ${deskPlace}${activeService ? `, ${activeService}` : ""}${isPhone && shortPlace ? ` · ${shortPlace}` : ""}`
             : // Audit four #7: when the phone chip shrinks to its short code, the name still holds the
               // visible words (axe label-content-name-mismatch), so the code follows. axe drops bracketed
               // words, so it follows a middle dot.
@@ -277,9 +297,9 @@ export function WardBarServiceSelector({
         <span className={styles.scopeBadgeLabel}>{deskPlace ?? activeServiceBadgeLabel}</span>
         {/* Audit four #7: a long page name on a phone keeps its room; the chip shrinks to its dot and
             short code ("NMHS") first. Drawn only beside a long title (see ward-bar.module.css). */}
-        {isPhone && !deskPlace && activeService ? (
+        {isPhone && shortPlace ? (
           <span className={styles.scopeBadgeShort} aria-hidden="true">
-            {healthServiceAcronym(activeService)}
+            {shortPlace}
           </span>
         ) : null}
         {!isFixedJurisdiction && <ChevronDown className={styles.scopeCaret} aria-hidden="true" strokeWidth={1.75} />}
@@ -565,9 +585,11 @@ const QUICK_START_WORDS: Record<NewMenuKind, string> = {
   patient: "Add patient",
 };
 
+/** The pages that already show the wards a "Go to Wards" start leads to. */
+const BED_PAGES: ReadonlySet<string> = new Set(["/bedchart/capacity", "/bedchart/wards"]);
+
 /** The words said when a start's page is the one already open (it has nowhere to go). */
 const ALREADY_THERE: Partial<Record<NewMenuKind, string>> = {
-  bed: "You are on Wards. Choose a bed to open or close.",
   delay: "You are on Waiting. Choose the patient to record a delay.",
 };
 
@@ -605,6 +627,7 @@ function WardBarQuickStartButton({
 }) {
   const router = useRouter();
   const pathname = usePathname() ?? "";
+  const StartIcon = kind === "bed" ? BedSingle : Plus;
   return (
     <div className={styles.primaryWrap}>
       <button
@@ -614,7 +637,7 @@ function WardBarQuickStartButton({
         data-testid="ward-bar-quick-start"
         onClick={() => goToStart(router, pathname, href, kind)}
       >
-        <Plus className={styles.primaryIcon} aria-hidden="true" strokeWidth={1.75} />
+        <StartIcon className={styles.primaryIcon} aria-hidden="true" strokeWidth={1.75} />
         <span className={styles.primaryMain}>{QUICK_START_WORDS[kind]}</span>
       </button>
     </div>
@@ -677,6 +700,7 @@ export function WardBarPrimaryAction({
   const canOpen = useCanOpenHref();
   const gate = useRoleGate();
   const quickStarts = useDeskQuickStarts();
+  const pathname = usePathname() ?? "";
   // R3 navigation tidy (5 Dec 2026): one New menu on desktop and phone. New holds the same gated
   // starts as the phone's + sheet: Triage and Referral where the desk may make them (7 Nov 2026), then
   // a delay, a bed and Add patient. A desk that cannot open the intake (bed manager, #820; U20) is
@@ -708,6 +732,8 @@ export function WardBarPrimaryAction({
   }
   const onlyStart = newKinds.length === 1 && newKinds[0] !== "referral" ? newKinds[0] : undefined;
   const onlyHref = onlyStart ? quickStarts.hrefs[onlyStart] : undefined;
+  // The wards are already on Capacity, so the button would only scroll the page.
+  if (onlyStart === "bed" && BED_PAGES.has(pathname.replace(/\/$/u, ""))) return null;
   if (onlyStart && onlyHref) {
     return (
       <>

@@ -26,7 +26,7 @@ import {
 } from "@/components/wf";
 import { edStatisticsHref } from "@/components/ward-management/shell/ward-facade";
 import { LONG_WAIT_MINUTES, VERY_LONG_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
-import { allEmergencyDepartments, siteByCode } from "@/components/ward-management/ward-sites";
+import { allEmergencyDepartments, edShortName, siteByCode } from "@/components/ward-management/ward-sites";
 
 import { ED_WAIT_BANDS, edWaitBands, edStatisticsFigures } from "./statistics-ed-waits";
 import { StatisticsEdSwarm } from "./statistics-ed-swarm";
@@ -54,14 +54,9 @@ import {
   withheldBar,
   type StatisticsCount,
 } from "./statistics-small-numbers";
+import { EdName } from "./statistics-ed-name";
 import { SMALL_NUMBER_NOT_SHOWN } from "../ward-access-scope";
 import type { HealthService } from "../ward-model";
-
-/** "Royal Perth Hospital Emergency Department" reads "Royal Perth"; the site code leads the row. */
-const shortName = (name: string) =>
-  name
-    .replace(/ Emergency Department$/u, "")
-    .replace(/ (Memorial |General )?(Hospital|Health Campus|Health Service)$/u, "");
 
 const median = (values: readonly number[]): number | null => {
   if (values.length === 0) return null;
@@ -145,7 +140,7 @@ function ExecutiveEdsIndex() {
   if (!data) return <ExecutiveStatisticsUnavailable />;
   const departments: EdIndexRow[] = data.emergencyDepartments.map((ed) => ({
     id: ed.id,
-    name: shortName(ed.name),
+    name: edShortName(ed),
     code: ed.siteCode,
     service: ed.service,
     waiting: ed.onTheList,
@@ -206,7 +201,7 @@ function OperationalEdsIndex() {
         const waits = figures.waitingMovements.map((entry) => entry.waitMinutes);
         return {
           id: department.id,
-          name: shortName(department.name),
+          name: edShortName(department),
           code: department.siteCode,
           service: siteByCode(department.siteCode)?.service,
           entries: figures.waitingMovements,
@@ -225,7 +220,7 @@ function OperationalEdsIndex() {
   type Row = (typeof departments)[number];
   const swarmRows = [...departments]
     .sort((a, b) => b.waiting - a.waiting || (b.longest ?? 0) - (a.longest ?? 0) || a.name.localeCompare(b.name))
-    .map((row) => ({ id: row.id, name: row.name, href: edStatisticsHref(row.id), entries: row.entries }));
+    .map((row) => ({ id: row.id, href: edStatisticsHref(row.id), entries: row.entries }));
 
   const total = (pick: (row: Row) => number) => departments.reduce((sum, row) => sum + pick(row), 0);
   const waiting = total((row) => row.waiting);
@@ -464,7 +459,7 @@ function EdsIndexView({
                 <PhoneListRow
                   key={row.id}
                   as="li"
-                  name={row.name}
+                  name={<EdName ed={row} />}
                   meta={
                     <span className={phone.dotName}>
                       {exactStatisticsCount(row.waiting) === 0
@@ -594,10 +589,10 @@ function EdsIndexView({
                             <span className={redesign.name}>
                               {row.openable ? (
                                 <Link href={edStatisticsHref(row.id)} className={redesign.nameLink}>
-                                  {row.name}
+                                  <EdName ed={row} />
                                 </Link>
                               ) : (
-                                row.name
+                                <EdName ed={row} />
                               )}
                               <small>
                                 {row.code}
@@ -664,7 +659,6 @@ function EdsIndexView({
               <div className={redesign.bars}>
                 <BarList
                   label="Waiting in ED, by time since opening"
-                  track
                   rows={bands.map((band, position) => ({
                     id: band.id,
                     label: bandName(position),

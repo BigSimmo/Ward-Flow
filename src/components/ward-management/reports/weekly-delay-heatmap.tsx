@@ -7,7 +7,8 @@ import { SrOnly, ShowMoreRow, foldHidden, foldLimit } from "@/components/wf";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { perthDateLabel, type Instant } from "@/components/ward-management/ward-clock";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
-import { Foot, StatCardR } from "@/components/ward-management/statistics/redesign/statistics-redesign-parts";
+import { Foot } from "@/components/ward-management/statistics/redesign/statistics-redesign-parts";
+import { WeeklyCard } from "@/components/ward-management/statistics/redesign/statistics-weekly-fold";
 import { delayedDischargeHeatmap, heatStep } from "./delay-heatmap";
 import type { ReportWeek } from "./weekly-report";
 import styles from "./weekly-delay-heatmap.module.css";
@@ -89,8 +90,9 @@ export function WeeklyDelayHeatmap({
     </div>
   );
   return (
-    <StatCardR
+    <WeeklyCard
       id="rd-delay-heatmap"
+      fold={`${bedDays(map.total)} bed days`}
       title="Bed days lost to delayed discharge"
       meta={`${bedDays(map.total)} bed days`}
       foot={foot}
@@ -189,6 +191,6 @@ export function WeeklyDelayHeatmap({
           {showAll ? "Show fewer" : `Show all ${map.rows.length} wards`}
         </ShowMoreRow>
       ) : null}
-    </StatCardR>
+    </WeeklyCard>
   );
 }

@@ -7,7 +7,7 @@
   white-space: nowrap;
   max-width: none;
 }
-/* V1-52 (13 Dec 2026 audit): one fixed action column, so Chase blocker, Set new date, Confirm date
+/* V1-52 (13 Dec 2026 audit): one fixed action column, so Chase hold-up, Set new date, Confirm date
    and Record discharge are the same width down the list (8rem at least; a longer label grows its button, never cut). */
 @media (min-width: 46.5rem) {
   .list .rowAction.rowAction {

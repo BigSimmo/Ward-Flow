@@ -346,7 +346,7 @@ export function GovernancePhone({
           value={phoneTab}
           onChange={(next) => changeTab(next)}
           items={[
-            { id: "review", label: "Review", count: toReview.length },
+            { id: "review", label: "Review", count: toReview.length + adminRequestsWaiting },
             ...(adminDesk ? [] : [{ id: "gaps" as const, label: "Forms to chase", count: totalGaps }]),
             { id: "audit", label: "Audit trail", ...(reviewedCount > 0 ? { count: reviewedCount } : {}) },
           ]}
@@ -382,6 +382,16 @@ export function GovernancePhone({
                   ? accessRequestsWaitingText(adminRequestsWaiting)
                   : "Nothing waiting for review"}
               </h3>
+              {adminDesk ? (
+                <>
+                  <p>Requests for access wait under Staff access.</p>
+                  <p className={eventList.linkLine}>
+                    <Link className={eventList.accessLink} href="/bedchart/settings#access">
+                      Open Staff access
+                    </Link>
+                  </p>
+                </>
+              ) : null}
               <p>
                 {reviewable.length > 0
                   ? "Every recorded event has been reviewed."

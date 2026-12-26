@@ -42,6 +42,7 @@ import {
   type HandoverWard,
   type HeldDischarge,
   type RowGroup,
+  wardIsStale,
 } from "./handover-model";
 import {
   extraEntryKey,
@@ -457,7 +458,7 @@ export function HandoverPrintSheet({
                   Ready
                 </th>
                 <th scope="col" className={styles.colUpdated}>
-                  Updated
+                  Counted
                 </th>
                 <th scope="col" className={styles.colHeld}>
                   Pulled
@@ -476,7 +477,10 @@ export function HandoverPrintSheet({
                       {entry.ward.occupied}/{entry.ward.beds}
                     </td>
                     <td className={styles.mn}>{entry.ward.ready}</td>
-                    <td className={styles.mn}>{formatInstantWithDay(entry.ward.confirmedAt, now)}</td>
+                    <td className={styles.mn}>
+                      {formatInstantWithDay(entry.ward.confirmedAt, now)}
+                      {wardIsStale(entry.ward, now) ? " (out of date)" : null}
+                    </td>
                     <td className={styles.mn}>{entry.ward.held}</td>
                     <td className={styles.mn}>{entry.ward.pastEdd}</td>
                   </tr>

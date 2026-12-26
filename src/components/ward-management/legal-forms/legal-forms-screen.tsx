@@ -386,7 +386,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
   const showAdmittedOnAForm = shownView === "clocks" || shownView === "checklist";
   // Item 125 (mock-up): recorded tribunal hearing dates for the board's day and the six after it.
   const weekHearings = hearingsThisWeek(patients, perthIsoDay(calendarDateOf(now, dayZero)));
-  const [phoneWeekOpen, setPhoneWeekOpen] = useState(false);
+  const listTitle = shownView === "checklist" ? "Checklist" : "On a form";
   // Page tops (10 Nov 2026): the bar names the Seclusion tab, as the old Seclusion page did.
   const pathname = usePathname() ?? "";
   useWardBarPageTitle(pathname, shownView === "seclusion" ? "Seclusion" : undefined);
@@ -950,7 +950,8 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
             {
               id: "soon",
               value: reminders.withinSoon,
-              label: `within ${formatReminderHours(reminders.soonHours)}`,
+              // The number and its unit stay together where a phone wraps the label.
+              label: `within ${formatReminderHours(reminders.soonHours).replace(" ", "\u00a0")}`,
               // Highlights those rows (all rows stay); the list head says how many and clears it.
               onClick: () => toggleHighlight({ kind: "soon" }),
               pressed: highlight?.kind === "soon",
@@ -965,11 +966,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
               pressed: highlight?.kind === "none",
               testId: "ward-legal-figure-none",
             },
-            ...(isPhone
-              ? []
-              : [
-                  { id: "no-form", value: withoutForm, label: "no form recorded", testId: "ward-legal-figure-no-form" },
-                ]),
+            { id: "no-form", value: withoutForm, label: "no form recorded", testId: "ward-legal-figure-no-form" },
           ]}
         />
       }
@@ -1063,13 +1060,13 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
   );
   const viewTabs = (
     <FolderTabs
-      // A phone shows three tabs, a wider screen four: remount so the folder measures the row it shows.
+      // A phone and a wider screen show different tabs: remount so the folder measures the row it shows.
       key={isPhone ? "phone" : "wide"}
       label="Legal forms views"
       value={shownView}
       testId="ward-legal-tabs"
+      className={styles.viewTabs}
       more={
-        // Phone: three tabs and More, as on Home (History moves behind More).
         isPhone && shownView !== "history" ? (
           // Simplification R4 (mock-up, 26 Nov 2026): the menu held History alone, so History is a
           // plain button with its own label.
@@ -1086,16 +1083,15 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
       }
     >
       <Segmented<View>
-        className={folderTabClasses.switch}
+        className={cx(folderTabClasses.switch, styles.viewSwitch)}
         label="View"
         value={shownView}
         onChange={setView}
         items={[
           { id: "clocks", label: "On a form" },
           { id: "checklist", label: "Checklist" },
-          // Item 125 review fix: the phone keeps main's tab row (History as before); its "Next 7 days"
-          // folds out inside On a form instead.
-          ...(isPhone ? [] : [{ id: "week" as const, label: "Next 7 days", count: weekHearings.length }]),
+          // The phone's row has no room for the count beside History.
+          { id: "week", label: "Next 7 days", ...(isPhone ? {} : { count: weekHearings.length }) },
           // V4-30 and V4-33: one order everywhere (History last, as the phone's More button is), and the
           // tab names what it holds, the rooms, so "Seclusion" is not on the screen four times.
           ...seclusionItem.map((item) => ({ ...item, label: "Rooms" })),
@@ -1147,11 +1143,16 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
             {pageTop}
             {viewTabs}
             {shownView === "seclusion" ? seclusionView : null}
-            <Card className={styles.listCard} aria-label="On a form" hidden={shownView === "seclusion"}>
+            {shownView === "week" ? <HearingsThisWeek hearings={weekHearings} /> : null}
+            <Card
+              className={styles.listCard}
+              aria-label={shownView === "checklist" ? undefined : listTitle}
+              hidden={shownView === "seclusion" || shownView === "week"}
+            >
               {/* One phone rule with Movements and Leave: Print and Export stay, icon-only, named. */}
               {shownView === "history" ? null : (
                 <CardHead
-                  title="On a form"
+                  title={listTitle}
                   level={2}
                   action={
                     <>
@@ -1170,20 +1171,6 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
                 <p className={styles.phoneNote}>
                   {highlightCount} of {rows.length} highlighted, all rows stay
                 </p>
-              ) : null}
-              {shownView === "clocks" && weekHearings.length > 0 ? (
-                <div className={styles.weekFold}>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-expanded={phoneWeekOpen}
-                    onClick={() => setPhoneWeekOpen((open) => !open)}
-                    data-testid="ward-legal-week-toggle"
-                  >
-                    Tribunal hearings, next 7 days {weekHearings.length}
-                  </Button>
-                  {phoneWeekOpen ? <HearingsThisWeek hearings={weekHearings} bare /> : null}
-                </div>
               ) : null}
               {shownView === "clocks" ? (
                 <section aria-label="Legal forms and end times" data-testid="ward-legal-forms-groups">
@@ -1246,9 +1233,9 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
 
             {shownView === "week" ? <HearingsThisWeek hearings={weekHearings} /> : null}
             <div className={styles.work} hidden={shownView === "seclusion" || shownView === "week"}>
-              <Card className={styles.listCard} aria-label="On a form">
+              <Card className={styles.listCard} aria-label={shownView === "checklist" ? undefined : listTitle}>
                 <CardHead
-                  title={shownView === "history" ? "Closed moves with a form" : "On a form"}
+                  title={shownView === "history" ? "Closed moves with a form" : listTitle}
                   level={2}
                   // The note sits under the title and wraps, so the list's tools keep the right edge.
                   meta={

@@ -143,7 +143,7 @@ export function StatisticsWardsCard({
             </small>
           </span>
         </th>
-        <td className={cx(redesign.r, tableClasses.num)}>
+        <td className={tableClasses.num}>
           <Occ
             pct={percent}
             threshold={BED_ALERT_THRESHOLD_PERCENT}
@@ -233,16 +233,19 @@ export function StatisticsWardsCard({
         role="region"
         aria-label="Inpatient mental health ward capacity and demand, scrollable table"
       >
-        <table className={cx(tableClasses.table, redesign.table, redesign.tableFit)} id="wardPressureTable">
+        <table
+          className={cx(tableClasses.table, redesign.table, redesign.tableFit, redesign.wardsFit)}
+          id="wardPressureTable"
+        >
           <caption className="sr-only">Inpatient mental health ward capacity and demand</caption>
           <thead>
             <tr>
               <SortTh id="name" label="Ward" sort={wardSortCol} asc={wardSortAsc} onSort={handleWardSort} />
-              <SortTh id="occ" label="Occupancy" sort={wardSortCol} asc={wardSortAsc} onSort={handleWardSort} numeric />
+              <SortTh id="occ" label="Occupancy" sort={wardSortCol} asc={wardSortAsc} onSort={handleWardSort} />
               <SortTh id="ready" label="Ready" sort={wardSortCol} asc={wardSortAsc} onSort={handleWardSort} numeric />
               <SortTh
                 id="ref"
-                label="Waiting for a ward answer"
+                label="Awaiting answer"
                 sort={wardSortCol}
                 asc={wardSortAsc}
                 onSort={handleWardSort}

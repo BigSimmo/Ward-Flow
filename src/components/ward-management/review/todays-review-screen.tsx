@@ -309,7 +309,7 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
         const ward = unitName(units, event.unitId);
         const first = event.members[0]!;
         if (event.members.length === 1) {
-          text = `${ward} declined ${patientOf({ movementId: first.movement.id }).displayName}`;
+          text = `${ward} declined ${patientOf({ movementId: first.movement.id }).formalName}`;
           sub = `Reason: ${declineReasonText(first.decline.reason)}.`;
         } else {
           const reasons = new Set(event.members.map((entry) => entry.decline.reason));
@@ -320,7 +320,7 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
           members = event.members.map((entry, index) => ({
             id: `${event.id}-${index}`,
             time: formatInstantWithDay(entry.decline.at, now),
-            text: `${patientOf({ movementId: entry.movement.id }).displayName} · ${declineReasonText(entry.decline.reason)}`,
+            text: `${patientOf({ movementId: entry.movement.id }).formalName} · ${declineReasonText(entry.decline.reason)}`,
           }));
         }
         break;

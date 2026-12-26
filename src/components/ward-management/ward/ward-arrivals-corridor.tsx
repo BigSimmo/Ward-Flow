@@ -665,7 +665,7 @@ export function WardArrivalsCorridor({
         action="Record check-in"
         gaps={arriveCheckMovement ? arrivalGaps(arriveCheckMovement) : []}
         onClose={() => setArriveCheckId(null)}
-        enteredLate
+        enteredLate={arriveCheckMovement}
         onConfirm={(reason, happenedAt) => {
           setArriveCheckId(null);
           if (arriveCheckMovement)
@@ -680,7 +680,7 @@ export function WardArrivalsCorridor({
         wardName={unit.name}
         comingFrom={arriveConfirmMovement ? originPlaceLabel(arriveConfirmMovement) : undefined}
         onClose={() => setArriveConfirmId(null)}
-        enteredLate
+        enteredLate={arriveConfirmMovement}
         onConfirm={(late) => {
           setArriveConfirmId(null);
           if (arriveConfirmMovement) confirmArrival(arriveConfirmMovement, undefined, late.happenedAt);

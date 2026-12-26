@@ -35,11 +35,11 @@ import {
   StatusGlyph,
   useOptionalToast,
 } from "@/components/wf";
-import { perthWeekdayTime } from "@/components/ward-management/ward-clock";
 import home from "@/components/ward-management/ward/ward-home-tab.module.css";
 import { SENT, STAFF, type DemoReferral } from "./midland-demo";
 import { useMidlandDemo } from "./use-midland-demo";
 import { Person, Tag, initialsOf } from "./parts";
+import { TeamAnswered } from "./team-answered";
 import {
   midlandClearCount,
   midlandSavedLine,
@@ -839,9 +839,6 @@ export function TeamReferrals() {
                   <th scope="col">Sent to</th>
                   <th scope="col">Answer</th>
                   <th scope="col">Sent</th>
-                  <th scope="col">
-                    <SrOnly>Action</SrOnly>
-                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -855,11 +852,6 @@ export function TeamReferrals() {
                       <Tag tone={s.state === "Accepted" ? "success" : "neutral"}>{s.state}</Tag>
                     </td>
                     <td>{s.when}</td>
-                    <td className={t.actCell}>
-                      <Button size="sm">
-                        Open<SrOnly> {s.n}</SrOnly>
-                      </Button>
-                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -867,49 +859,7 @@ export function TeamReferrals() {
           </div>
         ) : (
           <>
-            <div className={`${wt.tableScroll} ${t.tableWrap}`}>
-              <table className={`${wt.table} ${t.table}`}>
-                <thead>
-                  <tr>
-                    <th scope="col">Client</th>
-                    <th scope="col">Asked for</th>
-                    <th scope="col">Answer</th>
-                    <th scope="col">Allocated to</th>
-                    <th scope="col">By</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {decidedRows.map((r) => (
-                    <tr key={r.id}>
-                      <td>
-                        <Person name={r.n} umrn={r.u} />
-                      </td>
-                      <td>{r.ask}</td>
-                      <td>
-                        <Tag tone="success">Accepted</Tag>
-                      </td>
-                      <td>{decisions[r.id]!.line}</td>
-                      <td>You · {perthWeekdayTime(new Date(decisions[r.id]!.at))}</td>
-                    </tr>
-                  ))}
-                  {ANSWERED.map((s) => (
-                    <tr key={s.u}>
-                      <td>
-                        <Person name={s.n} umrn={s.u} />
-                      </td>
-                      <td>{s.ask}</td>
-                      <td>
-                        <Tag tone={s.ans === "Accepted" ? "success" : "neutral"}>{s.ans}</Tag>
-                      </td>
-                      <td>{s.to}</td>
-                      <td>
-                        {s.by} · {s.when}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <TeamAnswered />
             <div className={t.tableFoot}>
               <span className={t.shown}>
                 Showing {ANSWERED.length + decidedRows.length} of {14 + decidedRows.length} this month

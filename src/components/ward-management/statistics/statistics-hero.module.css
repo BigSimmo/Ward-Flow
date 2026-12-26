@@ -3,60 +3,28 @@
   flex: 0 0 auto;
 }
 
-.titleAction {
-  display: inline-flex;
-  align-items: center;
-  margin-left: var(--wf-s-3);
-}
-
-/* The tabs keep their own width, and the tools, range and Live chip move to a second line
- * when the band runs out of room, rather than squeezing the tabs over each other. */
-.statsHero > div:last-child {
-  flex-wrap: wrap;
-  row-gap: var(--wf-s-2);
-}
-
-.navSlot {
-  display: flex;
-  flex: 0 1 auto;
-  min-width: max-content;
-}
-
-/* Same for the counts: they keep their width and drop under the title rather than truncate. */
-.statsHero > div:first-child {
-  flex-wrap: wrap;
-  row-gap: var(--wf-s-2);
-}
-
-.statsHero > div:first-child > div:nth-child(2) {
-  min-width: max-content;
-  margin-left: auto;
-}
-
-/* v10 chip line: the count chips leave the title row and take their own line under it. */
-.chipHero > div:first-child > div:nth-child(2) {
-  order: 3;
-  flex: 1 0 100%;
-  min-width: 0;
-  margin-left: 0;
-  justify-content: flex-start;
-}
-
-.divider {
-  align-self: stretch;
-  width: 1px;
-  margin: var(--wf-s-1) var(--wf-s-1);
-  background: color-mix(in srgb, var(--wf-hero-ink) 16%, transparent);
-}
-
 .heroTools {
   display: inline-flex;
   align-items: center;
-  gap: var(--wf-s-1);
+  gap: var(--wf-s-2);
 }
 
 .card {
   min-width: 0;
+}
+
+/* Every statistics card: a plain title with its note underneath, no icon tile. */
+.cardHead {
+  min-height: 64px;
+}
+
+.cardHead > :has(> :is(h1, h2, h3)) {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.cardHead > :has(> :is(h1, h2, h3)) > :not(h1, h2, h3) {
+  flex: none;
 }
 
 .page {
@@ -86,46 +54,6 @@
   .page {
     padding: var(--wf-s-3);
   }
-
-  .statsHero > div:last-child {
-    flex-wrap: nowrap;
-  }
-
-  .statsHero > div:last-child > div:first-child {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
-  .statsHero > div:last-child > div:last-child {
-    flex: none;
-    width: auto;
-    margin-left: 0;
-  }
-
-  .navSlot > * {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
-  /* Phone keeps its own one-line band: undo the desktop wrapping above. */
-  .statsHero > div:first-child {
-    flex-wrap: nowrap;
-  }
-
-  .statsHero > div:first-child > div:nth-child(2) {
-    min-width: 0;
-    margin-left: 0;
-  }
-
-  .navSlot {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
-  .statsHero .divider,
-  .statsHero .divider ~ * {
-    display: none;
-  }
 }
 
 /* v10 phone statistics hero (phone only: StatisticsHero renders these classes on a phone). */
@@ -145,10 +73,6 @@
   /* R1-17 (device sweep): when the stepper sits straight in this row (Service, Community), its
      buttons keep the same 8px gap they have inside a wrapper on Ward and ED. */
   gap: var(--wf-s-2);
-  min-width: 0;
-}
-
-.phoneNav {
   min-width: 0;
 }
 
@@ -229,8 +153,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--wf-s-2) var(--wf-s-3);
-  margin-top: var(--wf-s-3);
+  gap: var(--wf-s-2);
+  margin-top: var(--wf-s-4);
 }
 
 /* Audit two (#109): the hero's figures are the kit `HeroFigures` row, one item in the band's stats
@@ -239,26 +163,8 @@
   display: flex;
   grid-column: 1 / -1;
   min-width: 0;
-}
-
-/* Audit four #8: on a tablet the Network hero's act banner ("14 wards at or over 85%" and Show wards)
-   takes its own full-width row under the figures, instead of being squeezed beside them. */
-/* r10: scoped to the Statistics hero (Network's page wrapper is another module's .page) and to the
-   Network act only; Ward statistics' short act ("No pulled beds waiting to arrive") stays beside the
-   figures, as it fits on one line there. */
-@media (min-width: 46.5rem) and (max-width: 63.99rem) {
-  .statsHero [class*="hero-top_answer"]:has(> [data-testid="ward-statistics-pressure-act"]) {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--wf-s-3);
-  }
-}
-
-/* Audit four #27: on a tablet the figures row starts at the hero's left edge (not at mid width), under
-   the title, as the other Statistics tabs' figures do. */
-@media (min-width: 46.5rem) and (max-width: 63.99rem) {
-  .statsHero [role="group"][aria-label="Figures"] {
-    justify-content: flex-start;
-  }
+  /* The hero pulls its figures row 6px left for its own chips; plain figures line up with the title. */
+  padding-left: 6px;
 }
 
 /* The route announcer moves focus to the page title after a redirect into a per-desk statistics page

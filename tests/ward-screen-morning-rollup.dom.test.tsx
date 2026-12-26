@@ -91,7 +91,7 @@ describe("WardScreen 09:30 Morning Rollup & Notification Center", () => {
     const initialCapacityTime = screen.getByTestId("latest-capacity-confirmation").textContent;
     const banner = screen.getByTestId("ward-morning-rollup-overdue-banner");
     expect(banner).toBeInTheDocument();
-    expect(banner).toHaveTextContent("Morning bed numbers not confirmed, due 9:30 am");
+    expect(banner).toHaveTextContent("Morning discharge and bed numbers not confirmed, due 9:30 am");
 
     const confirmBtn = screen.getByTestId("ward-confirm-morning-rollup-btn");
     expect(confirmBtn).toBeInTheDocument();
@@ -101,7 +101,7 @@ describe("WardScreen 09:30 Morning Rollup & Notification Center", () => {
     expect(screen.queryByTestId("ward-morning-rollup-overdue-banner")).not.toBeInTheDocument();
     const confirmedBanner = screen.getByTestId("ward-morning-rollup-confirmed-banner");
     expect(confirmedBanner).toBeInTheDocument();
-    expect(confirmedBanner).toHaveTextContent("Morning bed numbers confirmed (due 9:30 am)");
+    expect(confirmedBanner).toHaveTextContent("Morning discharge and bed numbers confirmed (due 9:30 am)");
     expect(confirmedBanner).toHaveTextContent("Recorded 9:40 am");
     expect(screen.getByTestId("latest-capacity-confirmation")).toHaveTextContent(initialCapacityTime!);
     expect(screen.getByTestId("latest-morning-confirmation")).toHaveTextContent(String(OVERDUE_NOW));
@@ -144,7 +144,7 @@ describe("WardScreen 09:30 Morning Rollup & Notification Center", () => {
     expect(screen.queryByTestId("ward-morning-rollup-overdue-banner")).not.toBeInTheDocument();
     const confirmedBanner = screen.getByTestId("ward-morning-rollup-confirmed-banner");
     expect(confirmedBanner).toBeInTheDocument();
-    expect(confirmedBanner).toHaveTextContent("Morning bed numbers confirmed (due 9:30 am)");
+    expect(confirmedBanner).toHaveTextContent("Morning discharge and bed numbers confirmed (due 9:30 am)");
     expect(confirmedBanner).toHaveTextContent("3 discharges planned today");
   });
 

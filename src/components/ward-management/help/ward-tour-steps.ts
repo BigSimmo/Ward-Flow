@@ -168,7 +168,7 @@ const ACCESS_STEPS: readonly TourStep[] = [
   ),
 ];
 
-const HELP_BODY = "Help explains the screen you are on and has a glossary you can search.";
+const HELP_BODY = "The ? button explains the screen you are on. Learn, checklists and this tour are there too.";
 
 function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
   const f = facts;
@@ -260,13 +260,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Tools",
           "Find a bed, the catchment lookup, on-call, form times and the bed summary for the executive on-call email.",
         ),
-        step(
-          "Finding your way",
-          "help",
-          RAIL_HELP,
-          "Help is always here",
-          `${HELP_BODY} Replay this tour from Help or Settings.`,
-        ),
+        step("Finding your way", "help", RAIL_HELP, "Help is always here", HELP_BODY),
       ];
     }
     case "ward": {
@@ -602,7 +596,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your daily work",
           "mismatch",
           MISMATCH,
-          "Mismatch",
+          "By bed type",
           "For each kind of bed: how many are spare, how many people are waiting and how many beds fit them.",
         ),
         step(
@@ -628,13 +622,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Every ward as a line of squares: ready, being made ready, discharge today, in use and closed. Held up shows in words under the squares.",
           "Choose a ward to open its panel.",
         ),
-        step(
-          "Finding your way",
-          "help",
-          RAIL_HELP,
-          "Help is always here",
-          `${HELP_BODY} Replay this tour from Help or Settings.`,
-        ),
+        step("Finding your way", "help", RAIL_HELP, "Help is always here", HELP_BODY),
       ];
     case "executive":
       return [
@@ -728,13 +716,7 @@ function networkToday(f: TourFacts): string {
   return parts.length ? `${capitalise(joinAnd(parts))}. ` : "";
 }
 
-const PHONE_HELP = step(
-  "Finding your way",
-  "help",
-  PHONE_MENU,
-  "Help is in the menu",
-  `${HELP_BODY} Replay this tour from there or from Settings.`,
-);
+const PHONE_HELP = step("Finding your way", "help", RAIL_HELP, "Help is always here", HELP_BODY);
 
 function phoneCreate(things: string): TourStep {
   return step("Your daily work", "create", PLUS, "Start something new", `The plus button opens New: ${things}.`);
@@ -981,7 +963,7 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your daily work",
           "mismatch",
           MISMATCH,
-          "Mismatch",
+          "By bed type",
           "For each kind of bed, how many people are waiting and how many beds fit them.",
         ),
         phoneDock("Capacity, Wards, Alerts and Waiting. Handover is in the menu."),
@@ -1052,10 +1034,6 @@ const TABLET_WORDS: Readonly<
     tryIt: "Open Menu, then Handover.",
   },
   you: { title: "Your side menu", body: `${TABLET_MENU}: your screens, Help, and your name and role at its foot.` },
-  help: {
-    title: "Help is in the menu",
-    body: `${HELP_BODY} ${TABLET_MENU}. Replay this tour from Help or Settings.`,
-  },
   search: { body: TABLET_SEARCH_BODY, tryIt: "Tap the magnifier and type the name of a ward." },
   "more-search": { body: `${TABLET_SEARCH_BODY} Type a question and Help's answers show too.` },
 };

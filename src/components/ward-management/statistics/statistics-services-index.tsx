@@ -572,7 +572,6 @@ function ServicesIndexView({
               <div className={redesign.bars}>
                 <BarList
                   label="Open ED movements, by originating health service"
-                  track
                   rows={services.map((entry) => ({
                     id: entry.service,
                     label: entry.service,

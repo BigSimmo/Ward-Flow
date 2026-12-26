@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Dialog } from "@/components/wf";
 import { useOptionalWardFlowSelect, useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
 import { calendarDateOf, type Instant } from "@/components/ward-management/ward-clock";
+import { arrivalFloor, type JourneySteps } from "@/components/ward-management/ward-entered-late";
 import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { formatDateOfBirth, patientAgeYears } from "@/components/ward-management/ward-patients";
@@ -34,7 +35,7 @@ export function ArrivalIdentityDialog({
   confirmDisabledReason,
   children,
   step = "arrival",
-  enteredLate = false,
+  enteredLate,
 }: {
   open: boolean;
   /** The linked person, when there is one; otherwise the check reads `identity`. */
@@ -58,13 +59,13 @@ export function ArrivalIdentityDialog({
    */
   step?: "arrival" | "collection";
   /**
-   * D-339 item 3: offer "It happened earlier (during the outage)" while a recorded outage ended in
-   * the last 24 hours. Only callers that send the typed time on to `PATIENT_ARRIVED` turn it on.
+   * D-339 item 3: the journey checked in, which offers the optional "It happened at" box; a typed
+   * time cannot be before its last recorded step. Only callers that send the typed time on to `PATIENT_ARRIVED` turn it on.
    */
-  enteredLate?: boolean;
+  enteredLate?: JourneySteps;
 }) {
-  const late = useEnteredLateField(`${testId}-happened-at`, open);
-  const offerLate = enteredLate && step === "arrival" && late.field !== null;
+  const late = useEnteredLateField(`${testId}-happened-at`, open, arrivalFloor(enteredLate));
+  const offerLate = Boolean(enteredLate) && step === "arrival";
   const disabledReason = confirmDisabledReason ?? (offerLate ? late.block : undefined);
   const now = useWardFlowClock(0);
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;

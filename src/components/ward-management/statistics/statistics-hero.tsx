@@ -10,7 +10,7 @@ import {
   type ComponentPropsWithoutRef,
   type ReactNode,
 } from "react";
-import { Download, type LucideIcon } from "lucide-react";
+import { Download } from "lucide-react";
 
 import {
   Button,
@@ -224,7 +224,7 @@ function StatisticsHeroView({
   exportFigures,
   phone,
   top,
-  plainTop,
+  soft,
   frame,
 }: {
   section: StatisticsNavSection;
@@ -252,11 +252,8 @@ function StatisticsHeroView({
   phone?: StatisticsPhoneHero;
   /** The page-top redesign (9 Nov 2026), on every size; `eyebrow`, `stats`, `chips` and `phone` are then unused. */
   top?: StatisticsHeroTop;
-  /**
-   * Role desks, desktop: the plain page top (title, Live pill, figure row, tool chips; no eyebrow),
-   * built from the page's own `title`, `stats` and tools. A phone keeps its own hero.
-   */
-  plainTop?: boolean;
+  /** Tablet and computer: the quieter second part of the title ("health service · 4 hospitals, 3 EDs"). */
+  soft?: ReactNode;
   frame: { wardCount: number; dayZero: Date; liveNow: Instant };
 }) {
   const { wardCount, dayZero, liveNow } = frame;
@@ -291,52 +288,6 @@ function StatisticsHeroView({
         Export the figures
       </Button>
     ) : null;
-  if (plainTop && !isPhone && !top) {
-    // Role desks: the demo's plain page top, with the page's own figures as the figure row and its
-    // tools as the chip row beside them.
-    const toolRow =
-      exportButton || tools || !shareHosted ? (
-        <div className={styles.heroToolRow}>
-          {exportButton}
-          {tools ? <span className={styles.heroTools}>{tools}</span> : null}
-          <StatisticsSamplesChip />
-        </div>
-      ) : undefined;
-    return (
-      <>
-        <Hero
-          level={1}
-          className={cx(topTitle.hero, folderTabClasses.hero)}
-          // The eyebrow's words (section, "Counts only, so people are not listed") stay for a screen reader.
-          title={
-            <>
-              <SrOnly>{eyebrow} · </SrOnly>
-              {title}
-            </>
-          }
-          titleMeta={titleAction ? <span className={styles.titleAction}>{titleAction}</span> : undefined}
-          aside={
-            <LiveChip
-              state={paused ? "paused" : "live"}
-              onHero
-              age={formatInstant(now)}
-              onTogglePause={onTogglePause}
-            />
-          }
-        >
-          <HeroTop figures={stats} chips={toolRow} />
-        </Hero>
-        <StatisticsNav
-          currentSection={section}
-          activeSlug={slug}
-          withSamples={false}
-          wardCount={wardCount}
-          variant="folder"
-          testId={navTestId}
-        />
-      </>
-    );
-  }
   if (top) {
     return (
       <>
@@ -428,29 +379,41 @@ function StatisticsHeroView({
       </>
     );
   }
-  // UX review (D-270): one header for every Statistics tab, as Network's: the tabs leave the
-  // hero for the folder row under it, and the tools sit on one chip row in the hero.
+  // Every statistics page on a tablet or computer: the title, the figures at the left under it, then
+  // one row with the arrows, the page tools and Export.
+  const toolRow =
+    titleAction || exportButton || tools || !shareHosted ? (
+      <div className={styles.heroToolRow}>
+        {titleAction}
+        {exportButton}
+        {tools ? <span className={styles.heroTools}>{tools}</span> : null}
+        <StatisticsSamplesChip />
+      </div>
+    ) : null;
   return (
     <>
       <Hero
         level={1}
-        className={cx(styles.statsHero, chips ? styles.chipHero : undefined, folderTabClasses.hero)}
-        eyebrow={eyebrow}
-        title={title}
-        titleMeta={titleAction ? <span className={styles.titleAction}>{titleAction}</span> : undefined}
-        stats={chips ?? (stats ? <div className={styles.figuresSlot}>{stats}</div> : undefined)}
-        statsAlign="end"
+        className={cx(topTitle.hero, folderTabClasses.hero)}
+        title={
+          <>
+            {title}
+            {soft ? (
+              <>
+                {" "}
+                <span className={topTitle.soft}>{soft}</span>
+              </>
+            ) : null}
+          </>
+        }
         aside={
           <LiveChip state={paused ? "paused" : "live"} onHero age={formatInstant(now)} onTogglePause={onTogglePause} />
         }
       >
-        {exportButton || tools || !shareHosted ? (
-          <div className={styles.heroToolRow}>
-            {exportButton}
-            {tools ? <span className={styles.heroTools}>{tools}</span> : null}
-            <StatisticsSamplesChip />
-          </div>
-        ) : null}
+        {/* The eyebrow's words (section, "Counts only, so people are not listed") stay for a screen reader. */}
+        <SrOnly>{eyebrow}</SrOnly>
+        <HeroTop figures={chips ?? stats} />
+        {toolRow}
       </Hero>
       <StatisticsNav
         currentSection={section}
@@ -471,7 +434,6 @@ function StatisticsHeroView({
 export function StatCard({
   title,
   meta,
-  icon,
   aside,
   action,
   className,
@@ -480,7 +442,7 @@ export function StatCard({
 }: Omit<ComponentPropsWithoutRef<"section">, "title"> & {
   title: ReactNode;
   meta?: ReactNode;
-  icon?: LucideIcon;
+  /** A second note, drawn under the title with `meta`; a control goes in `action`. */
   aside?: ReactNode;
   action?: ReactNode;
 }) {
@@ -491,7 +453,7 @@ export function StatCard({
     return (
       <Card aria-labelledby={id} data-ward-primitive="panel" className={cx(styles.card, className)} {...rest}>
         <div data-ward-primitive="panel-header">
-          <CardHead id={id} title="Browse" meta={browseMeta(title, meta)} icon={icon} action={browse} />
+          <CardHead id={id} className={styles.cardHead} title="Browse" meta={browseMeta(title, meta)} action={browse} />
         </div>
         {aside || action ? (
           <div className={browseStyles.tools}>
@@ -503,10 +465,18 @@ export function StatCard({
       </Card>
     );
   }
+  const note =
+    meta && aside ? (
+      <>
+        {meta} · {aside}
+      </>
+    ) : (
+      (meta ?? aside)
+    );
   return (
     <Card aria-labelledby={id} data-ward-primitive="panel" className={cx(styles.card, className)} {...rest}>
       <div data-ward-primitive="panel-header">
-        <CardHead id={id} title={title} meta={meta} icon={icon} aside={aside} action={action} />
+        <CardHead id={id} className={styles.cardHead} title={title} meta={note} action={action} />
       </div>
       {children}
     </Card>
@@ -534,7 +504,7 @@ export function StatisticsPage({
   exportFigures,
   phone,
   top,
-  plainTop,
+  soft,
   children,
 }: {
   section: StatisticsSection;
@@ -558,8 +528,8 @@ export function StatisticsPage({
   phone?: StatisticsPhoneHero;
   /** The page-top redesign (see `StatisticsHeroTop`). */
   top?: StatisticsHeroTop;
-  /** Role desks: the plain page top without the eyebrow (see `StatisticsHero`). */
-  plainTop?: boolean;
+  /** The quieter second part of the title (see `StatisticsHero`). */
+  soft?: ReactNode;
   children: ReactNode;
 }) {
   const isPhone = useIsPhone();
@@ -623,7 +593,7 @@ export function StatisticsPage({
           exportFigures={exportFigures}
           phone={phone}
           top={top}
-          plainTop={plainTop}
+          soft={soft}
         />
         {children}
         <WardPrototypeFooter testId="ward-statistics-section-footer" />

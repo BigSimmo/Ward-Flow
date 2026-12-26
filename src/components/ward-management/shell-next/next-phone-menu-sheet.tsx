@@ -14,6 +14,7 @@ import {
   ClipboardPen,
   Inbox,
   Clock3,
+  Lock,
   LogOut,
   Plus,
   Repeat,
@@ -34,6 +35,7 @@ import { useWardDataMode } from "@/components/ward-management/ward-shared-access
 import { useCanLeaveDemo, useLeaveDemo } from "@/components/ward-management/shell/leave-demo";
 import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
 import { settingsHref, unitHref } from "@/components/ward-management/shell/ward-facade";
+import { lockNow } from "@/components/ward-management/shell/ward-menu-events";
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
 import {
   isActiveRailEntry,
@@ -252,6 +254,19 @@ function MoreSection({
             <RowBody icon={Settings} label="Settings" />
             <Chevron />
           </Link>
+        </li>
+        <li>
+          <button
+            type="button"
+            className={styles.row}
+            data-testid="ward-phone-menu-lock-now"
+            onClick={() => {
+              onClose();
+              lockNow();
+            }}
+          >
+            <RowBody icon={Lock} label="Lock now" />
+          </button>
         </li>
         <PhoneAppearanceRow />
         <DeskRow onSwitch={onSwitch} onClose={onClose} />

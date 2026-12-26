@@ -265,6 +265,27 @@ describe("the Access tab", () => {
     expect(screen.getAllByTestId("ward-access-role-row")).toHaveLength(rows);
   });
 
+  it("finds a role by name, role or place, names each Remove, and shows the current desk as You", () => {
+    act(() => {
+      setWardFeatureFlagOnDevice("role-access", true);
+      setWardAccess({ role: "coordinator", scope: { kind: "statewide" } });
+    });
+    settings();
+    fireEvent.click(screen.getByTestId("ward-settings-jump-access"));
+    const own = screen.getAllByTestId("ward-access-role-row")[0];
+    expect(own).toHaveTextContent(/^You, .+Bed coordinator · Statewide/);
+    expect(within(own).queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove ED clinician for Demo staff B" })).toHaveTextContent(
+      "Remove ED clinician",
+    );
+    const search = screen.getByRole("searchbox", { name: "Find a person by name, role or place" });
+    fireEvent.change(search, { target: { value: "south metro" } });
+    expect(screen.getAllByTestId("ward-access-role-row")).toHaveLength(1);
+    expect(screen.getByTestId("ward-access-role-row")).toHaveTextContent("Demo staff D");
+    fireEvent.change(search, { target: { value: "nobody" } });
+    expect(screen.queryByTestId("ward-access-role-row")).not.toBeInTheDocument();
+  });
+
   it("asks before removing a role, and removes nothing when told to keep it (WF-34)", async () => {
     act(() => {
       setWardFeatureFlagOnDevice("role-access", true);

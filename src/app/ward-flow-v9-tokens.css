@@ -696,6 +696,36 @@ tr[data-dim="true"] > :is(td, th) :is(a, b, strong, em, span, time, abbr, small,
   }
 }
 
+/* High contrast (Settings, Display): grey words take full ink and faint lines a firm edge. Set on every
+   element, so boxes that open outside the page and parts with their own dark ground follow too.
+   The edge is 3:1 or more on a card, and still pale enough for full ink where a count sits on it. */
+html[data-high-contrast],
+html[data-high-contrast] .day {
+  --wf-hc-edge: 47%;
+}
+html[data-high-contrast][data-theme="dark"],
+html[data-high-contrast] .night {
+  --wf-hc-edge: 36%;
+}
+@media (prefers-color-scheme: dark) {
+  html[data-high-contrast]:not([data-theme="light"]) {
+    --wf-hc-edge: 36%;
+  }
+}
+@media (forced-colors: none) {
+  html[data-high-contrast] * {
+    --wf-ink-2: var(--wf-ink-1) !important;
+    --wf-ink-3: var(--wf-ink-1) !important;
+    --wf-ink-off: var(--wf-ink-1) !important;
+    --wf-line: color-mix(in srgb, var(--wf-ink-1) var(--wf-hc-edge), var(--wf-surface)) !important;
+    --wf-line-2: color-mix(in srgb, var(--wf-ink-1) var(--wf-hc-edge), var(--wf-surface)) !important;
+    --wf-line-3: color-mix(in srgb, var(--wf-ink-1) var(--wf-hc-edge), var(--wf-surface)) !important;
+    --wf-line-ctl: var(--wf-ink-1) !important;
+    --wf-hero-ink-2: var(--wf-hero-ink) !important;
+    --wf-hero-ink-3: var(--wf-hero-ink) !important;
+  }
+}
+
 /* Touch: coarse pointers get touch rows unless dense rows were chosen. The app's compact and
    spacious preferences only change the text size, so they keep touch rows. */
 @media (pointer: coarse) {

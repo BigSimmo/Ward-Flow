@@ -5,7 +5,9 @@ import Link from "next/link";
 
 import { StatusGlyph } from "@/components/wf";
 import { LONG_WAIT_MINUTES, VERY_LONG_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
+import { edById, edShortName } from "@/components/ward-management/ward-sites";
 
+import { EdName, edFullName } from "./statistics-ed-name";
 import { LONG_WAIT_HOURS, VERY_LONG_WAIT_HOURS, type EdWaitingEntry } from "./statistics-ed-waits";
 import styles from "./statistics-ed-swarm.module.css";
 
@@ -25,8 +27,8 @@ const AXIS_H = 24;
 const MIN_WIDTH = 280;
 
 export type EdSwarmRow = {
+  /** The ED's id: the row shows its short name, with the full name on hover, a tap and to a screen reader. */
   id: string;
-  name: string;
   /** The ED's own statistics page. */
   href?: string;
   entries: readonly EdWaitingEntry[];
@@ -65,26 +67,6 @@ function median(values: readonly number[]): number | undefined {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
-}
-
-/** Shortens a name to its label column (about 7px a character at 13px), so it never runs into the marks. */
-function fitName(name: string, width: number): string {
-  const most = Math.max(4, Math.floor((width - 8) / 7));
-  return name.length <= most ? name : `${name.slice(0, most - 1).trimEnd()}…`;
-}
-
-/**
- * Names wrap rather than cut short (phone audit, 1 Nov 2026): up to two lines at word breaks, and
- * only a name too long for two lines is shortened on its second line.
- */
-function wrapName(name: string, width: number): string[] {
-  const most = Math.max(4, Math.floor((width - 8) / 7));
-  if (name.length <= most) return [name];
-  const words = name.split(" ");
-  let first = "";
-  while (words.length > 0 && `${first} ${words[0]}`.trim().length <= most) first = `${first} ${words.shift()}`.trim();
-  if (!first) return [fitName(name, width)];
-  return [first, fitName(words.join(" "), width)];
 }
 
 function hoursLabel(minutes: number): string {
@@ -207,18 +189,6 @@ export function StatisticsEdSwarm({
                 <rect x={0} y={top} width={width} height={laid[index]!.height} className={styles.subjectRow} />
               ) : null}
               {index > 0 ? <line x1={0} x2={width} y1={top} y2={top} className={styles.rowLine} /> : null}
-              <text
-                x={0}
-                y={mid + 4}
-                className={row.id === subjectId ? `${styles.name} ${styles.subjectName}` : styles.name}
-              >
-                {wrapName(row.name, nameW).map((line, lineIndex, lines) => (
-                  <tspan key={line} x={0} dy={lineIndex === 0 ? (lines.length - 1) * -8 : 16}>
-                    {line}
-                  </tspan>
-                ))}
-                <title>{row.name}</title>
-              </text>
               {middle !== undefined ? (
                 <line x1={toX(middle)} x2={toX(middle)} y1={mid - 12} y2={mid + 12} className={styles.median} />
               ) : null}
@@ -257,15 +227,32 @@ export function StatisticsEdSwarm({
             const noWard = row.entries.filter((e) => e.movement.acceptedUnitId === undefined).length;
             const past24 = row.entries.filter((e) => e.waitMinutes >= LONG_WAIT_MINUTES).length;
             const past48 = row.entries.filter((e) => e.waitMinutes >= VERY_LONG_WAIT_MINUTES).length;
-            const summary = `${row.name}: ${row.entries.length} waiting${
+            const full = edFullName(row);
+            const summary = `${edShortName(edById(row.id) ?? row)}, ${full}: ${row.entries.length} waiting${
               middle !== undefined ? `, median ${hoursLabel(middle)}` : ""
             }, ${noWard} with no ward yet, ${past24} over ${LONG_WAIT_HOURS} hours, ${past48} over ${VERY_LONG_WAIT_HOURS} hours`;
+            const name = (
+              <span
+                className={row.id === subjectId ? `${styles.name} ${styles.subjectName}` : styles.name}
+                style={{ width: nameW }}
+                aria-hidden="true"
+              >
+                <span>
+                  <EdName ed={edById(row.id) ?? row} />
+                </span>
+              </span>
+            );
             return (
               <li key={row.id} style={{ top, height }}>
                 {row.href ? (
-                  <Link href={row.href} className={styles.rowLink} aria-label={`${summary}. Open ${row.name}`} />
+                  <Link href={row.href} className={styles.rowLink} aria-label={`${summary}. Open ${full}`}>
+                    {name}
+                  </Link>
                 ) : (
-                  <span className={styles.srOnly}>{summary}</span>
+                  <>
+                    {name}
+                    <span className={styles.srOnly}>{summary}</span>
+                  </>
                 )}
               </li>
             );

@@ -188,6 +188,9 @@
   .phoneTail > span {
     white-space: nowrap;
   }
+  .phoneTail > .phoneRecordLine {
+    display: block;
+  }
   .footerNote,
   .footerClock {
     position: absolute;

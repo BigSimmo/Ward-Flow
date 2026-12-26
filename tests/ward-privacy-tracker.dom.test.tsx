@@ -83,6 +83,20 @@ describe("Privacy and data (D-260)", () => {
     expect(ALL.filter((c) => c.status === "notyet")).toHaveLength(33);
   });
 
+  it("folds each section to one row with its open count, and keeps every section in the page to print", () => {
+    render(<PrivacyTrackerScreen />);
+    for (const section of PRIVACY_SECTIONS) {
+      const openCount = section.checks.filter((c) => c.status !== "met").length;
+      const row = within(screen.getByTestId(`privacy-section-${section.id}`)).getByRole("button");
+      expect(row).toHaveAttribute("aria-expanded", "false");
+      expect(row).toHaveTextContent(openCount === 0 ? "All met" : `${openCount} open`);
+      expect(screen.getByTestId(`privacy-checks-${section.id}`)).toHaveTextContent(section.checks[0]!.name);
+    }
+    const first = within(screen.getByTestId(`privacy-section-${PRIVACY_SECTIONS[0]!.id}`)).getByRole("button");
+    fireEvent.click(first);
+    expect(first).toHaveAttribute("aria-expanded", "true");
+  });
+
   it("opens for the desks that open Governance, and no other", () => {
     expect(screenForPath("/bedchart/privacy")).toEqual({ screen: "privacy" });
     for (const [role, screens] of Object.entries(ROLE_SCREENS)) {

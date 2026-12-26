@@ -895,7 +895,7 @@ export function toHandoverWard(
     // Audit 6 (Josh, 20 Oct 2026): the one ready figure, leaving out beds pulled for an incoming patient.
     ready: readyBedsNow(unit, admissions, bedReleases, holds),
     pendingPreparation: bedsPendingPreparation(unit.id, bedReleases),
-    confirmedAt: unit.empty.confirmedAt,
+    confirmedAt: unit.allocatable.confirmedAt,
     staleAfter: CLINICAL_VALUES.bedCountFresh.value,
     // Audit 24-4 NA2-03: the Pulled box Capacity and Home print, never closed beds.
     held: bedStates(unit, admissions, bedReleases, [], holds).pulled,

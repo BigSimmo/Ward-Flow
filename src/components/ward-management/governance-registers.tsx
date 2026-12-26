@@ -915,7 +915,7 @@ function GovernanceSession({
           items={
             adminDesk
               ? [
-                  { id: "review", label: "Review", count: toReview.length },
+                  { id: "review", label: "Review", count: toReview.length + adminRequestsWaiting },
                   { id: "audit", label: "Audit trail" },
                 ]
               : [

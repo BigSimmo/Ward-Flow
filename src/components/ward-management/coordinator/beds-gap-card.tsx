@@ -6,7 +6,7 @@ import { BedSingle, ChevronDown, ChevronRight } from "lucide-react";
 
 import { Card, CardHead, StatusGlyph } from "@/components/wf";
 import { bedKindGaps, bedKindTotals } from "@/components/ward-management/capacity/capacity-derivations";
-import { gapRangeWord, gapWord } from "@/components/ward-management/capacity/capacity-gap-words";
+import { bedsFitWords, gapRangeWord, gapWord } from "@/components/ward-management/capacity/capacity-gap-words";
 import { forecastByKind, type KindForecast } from "@/components/ward-management/forecast/forecast-by-kind";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { Instant } from "@/components/ward-management/ward-clock";
@@ -145,7 +145,7 @@ export function BedsGapCard({ now }: { now: Instant; bedsReady?: number; condens
                           shortNeed(row.need)
                         )}
                         <span>
-                          {row.waiting} waiting · {row.bedsThatFit} fit
+                          {row.waiting} waiting · {bedsFitWords(row.bedsThatFit)}
                         </span>
                       </th>
                       <td>

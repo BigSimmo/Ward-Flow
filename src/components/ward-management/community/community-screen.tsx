@@ -97,6 +97,8 @@ import {
   SECTION_FIRST_LIST,
   type CommunityTeamSection,
 } from "./community-screen-hero";
+import { CommunityTeamEmptyCard, CommunityTeamEmptyHero, communityTeamIsEmpty } from "./community-team-empty";
+import { contactForTeam } from "./community-team-contact-mapping";
 import { CommunityScreenWaitingTab } from "./community-screen-waiting-tab";
 import { CommunityScreenInBedTab } from "./community-screen-in-bed-tab";
 import { CommunityScreenBackTab } from "./community-screen-back-tab";
@@ -1220,6 +1222,7 @@ export function CommunityScreen(props: CommunityScreenProps) {
       </div>
     );
   }
+  const emptyTeam = communityTeamIsEmpty(view);
   const { isPhone, activeDrawer, acceptanceMessage, acceptanceError, acceptanceRefusal, teamSection, activeTab } = view;
   // One section shows at a time; the others stay mounted (as the lists always have) but undrawn.
   const sectionPanel = (section: CommunityTeamSection) => ({
@@ -1254,11 +1257,11 @@ export function CommunityScreen(props: CommunityScreenProps) {
           />
         ) : (
           <>
-            <CommunityScreenDesktopHero view={view} />
+            {emptyTeam ? <CommunityTeamEmptyHero view={view} /> : <CommunityScreenDesktopHero view={view} />}
 
-            <CommunityScreenTabRow view={view} />
+            <CommunityScreenTabRow view={view} counted={!emptyTeam} />
 
-            {communitySinceElement(view)}
+            {emptyTeam ? null : communitySinceElement(view)}
           </>
         )}
         {isPhone && view.midlandDemo ? (
@@ -1355,10 +1358,13 @@ export function CommunityScreen(props: CommunityScreenProps) {
 
                 {/* ── Team home: what needs the team, and how to reach it ── */}
                 <div {...sectionPanel("home")}>
-                  <div className={`${styles.tabPanelActive} ${v6.side}`} id="tab-team" data-wf-rail="1201">
-                    <CommunityWorthAttention items={communityPhoneAttentionItems(view)} />
-                    {communityHowToReachPanel(view)}
-                  </div>
+                  {emptyTeam ? <CommunityTeamEmptyCard view={view} /> : null}
+                  {emptyTeam && contactForTeam(view.team.name) === null ? null : (
+                    <div className={`${styles.tabPanelActive} ${v6.side}`} id="tab-team" data-wf-rail="1201">
+                      {emptyTeam ? null : <CommunityWorthAttention items={communityPhoneAttentionItems(view)} />}
+                      {communityHowToReachPanel(view)}
+                    </div>
+                  )}
                 </div>
 
                 {/* ── Clinicians: the sample roster, rooms and cars ── */}

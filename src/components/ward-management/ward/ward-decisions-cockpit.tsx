@@ -325,7 +325,7 @@ function Queue({
       group: "act",
       tone: "danger",
       // Overall review (20 Oct 2026): "morning bed rollup" was project jargon.
-      title: `Morning bed numbers not confirmed, due ${rollupTimeLabel}`,
+      title: `Morning discharge and bed numbers not confirmed, due ${rollupTimeLabel}`,
       sub: staffingFact,
       phoneTitle: `Bed numbers due ${rollupTimeLabel}`,
       detail: staffingFact,
@@ -346,7 +346,7 @@ function Queue({
       id: "rollup",
       group: "wait",
       tone: "neutral",
-      title: `Morning bed numbers due ${rollupTimeLabel}`,
+      title: `Morning discharge and bed numbers due ${rollupTimeLabel}`,
       sub: staffingFact,
     });
   }
@@ -355,7 +355,7 @@ function Queue({
       id: "rollup-done",
       group: "done",
       tone: "success",
-      title: `Morning bed numbers confirmed (due ${rollupTimeLabel})`,
+      title: `Morning discharge and bed numbers confirmed (due ${rollupTimeLabel})`,
       sub: joinSub(
         rollupConfirmedAtLabel ? `Recorded ${rollupConfirmedAtLabel}` : undefined,
         `${plannedDischarges} ${plannedDischarges === 1 ? "discharge" : "discharges"} planned today`,

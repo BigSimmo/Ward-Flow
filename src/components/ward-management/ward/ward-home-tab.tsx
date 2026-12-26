@@ -747,7 +747,7 @@ export function WardHomeTab({
       key: "rollup",
       // Overall review (20 Oct 2026): "morning rollup" and "allocatable" were project jargon; these
       // match the ward decisions list ("Morning bed numbers not confirmed, due 09:30").
-      title: "Morning bed numbers",
+      title: "Morning discharge and bed numbers",
       detail: `Not confirmed, due ${morningRollupTimeLabel}`,
       tone: "danger",
       action: { label: "Confirm numbers", run: () => onConfirmMorningRollup?.() },
@@ -798,7 +798,7 @@ export function WardHomeTab({
   if (morningRollupConfirmed) {
     doneRows.push({
       key: "rollup",
-      title: "Morning bed numbers",
+      title: "Morning discharge and bed numbers",
       detail: "Confirmed today",
       tone: "success",
       secondaryAction: onOpenDischarges
@@ -811,7 +811,7 @@ export function WardHomeTab({
   } else if (!morningRollupOverdue) {
     laterToday.push({
       key: "rollup",
-      title: "Morning bed numbers",
+      title: "Morning discharge and bed numbers",
       detail: "Still due",
       tone: "neutral",
       action: { label: "Confirm numbers", run: () => onConfirmMorningRollup?.() },
@@ -1792,7 +1792,7 @@ export function WardHomeTab({
           wardName={unit.name}
           comingFrom={arriveRowMovement ? originPlaceLabel(arriveRowMovement) : undefined}
           onClose={() => setArriveRowId(null)}
-          enteredLate
+          enteredLate={arriveRowMovement}
           onConfirm={(late) => recordRowArrival(arriveRowMovement, late.happenedAt)}
         />
       ) : null}

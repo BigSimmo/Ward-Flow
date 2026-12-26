@@ -131,7 +131,12 @@ const KEPT: readonly Row[] = [
     meta: "This device",
   },
   // The `wf_door` marker holds no secret; the 8-hour demo pass is the hero's figure.
-  { id: "door", title: "Door marker", sub: "Says this site asks for a code.", meta: "30 days" },
+  {
+    id: "door",
+    title: "Demo code cookie",
+    sub: "Remembers for 30 days that you entered the demo code.",
+    meta: "30 days",
+  },
 ];
 
 const SENT: readonly Row[] = [
@@ -171,7 +176,7 @@ function Rows({ rows, testId }: { rows: readonly Row[]; testId: string }) {
   );
 }
 
-function GroupHead({ id, label }: { id: string; label: string }) {
+function GroupHead({ id, label }: { id?: string; label: string }) {
   return (
     <h3 className={styles.groupHead} id={id}>
       {label}
@@ -189,13 +194,10 @@ export function AboutDemoScreen() {
 
   return (
     <main id="main-content" className={styles.main} data-testid="ward-about-demo">
-      <Hero
-        level={1}
-        // Audit four #51 and #52: the title is the answer; the banner already says "not for clinical use".
-        title="Synthetic data only"
-      >
+      <Hero level={1} title="Never type a real person's details">
         <HeroTop
           quickBar={false}
+          className={styles.messageFirst}
           figures={
             <HeroFigures
               label={signedIn ? "BedChart" : "This demo"}
@@ -211,7 +213,7 @@ export function AboutDemoScreen() {
             <HeroAct
               tone="warning"
               testId="about-hero-act"
-              title="Never type a real person's details"
+              title="Synthetic data only"
               sub="Every record here is invented."
               action={
                 canLeave
@@ -230,13 +232,14 @@ export function AboutDemoScreen() {
           <CardHead iconPlain icon={Info} id="about-what-title" title="What this is" />
           <div className={styles.pair}>
             <div>
+              <GroupHead label="In short" />
               <p className={styles.lead}>
                 BedChart is a prototype for coordinating psychiatric beds across Western Australia: who needs a bed,
                 where one is free, and what is holding each move up. Nothing on screen should guide anyone&apos;s care.
               </p>
               <div className={styles.isGrid}>
                 <div>
-                  <h3 className={styles.capsLabel}>It is</h3>
+                  <GroupHead label="It is" />
                   <ul className={styles.isList}>
                     {isLines.map((line) => (
                       <li key={line}>
@@ -247,7 +250,7 @@ export function AboutDemoScreen() {
                   </ul>
                 </div>
                 <div>
-                  <h3 className={styles.capsLabel}>It is not</h3>
+                  <GroupHead label="It is not" />
                   <ul className={styles.isList} data-testid="about-is-not">
                     {IS_NOT.map((line) => (
                       <li key={line}>
@@ -289,28 +292,22 @@ export function AboutDemoScreen() {
 
         <Card aria-labelledby="about-leave-title" data-testid="about-leave" id="about-leave">
           <CardHead iconPlain icon={LogOut} id="about-leave-title" title="Leaving" />
-          <ol className={styles.steps}>
-            <li>
-              <span className={styles.stepNo}>1</span>
-              <span className={styles.rowMain}>
-                <span className={styles.rowTitle}>{signedIn ? "Sign out" : "What leaving clears"}</span>
-                <span className={styles.rowSub}>
-                  {signedIn
-                    ? "Ends your sign-in in this tab. Your saved changes stay on the shared workspace."
-                    : "Clears the demo, your pins and reminders, and ends your pass."}
-                </span>
-              </span>
-            </li>
-            <li>
-              <span className={styles.stepNo}>2</span>
-              <span className={styles.rowMain}>
-                <span className={styles.rowTitle}>Clear this site&apos;s data</span>
-                <span className={styles.rowSub}>
-                  Optional. In your browser settings, to remove display settings and offline files too.
-                </span>
-              </span>
-            </li>
-          </ol>
+          <div className={styles.pair}>
+            <section aria-labelledby="about-leave-clears-title">
+              <GroupHead id="about-leave-clears-title" label={signedIn ? "Sign out" : "What leaving clears"} />
+              <p className={styles.leaving}>
+                {signedIn
+                  ? "Ends your sign-in in this tab. Your saved changes stay on the shared workspace."
+                  : "Clears the demo, your pins and reminders, and ends your pass."}
+              </p>
+            </section>
+            <section aria-labelledby="about-leave-data-title">
+              <GroupHead id="about-leave-data-title" label="Clear this site's data" />
+              <p className={styles.leaving}>
+                Optional. In your browser settings, to remove display settings and offline files too.
+              </p>
+            </section>
+          </div>
           {/* V1-17 (13 Dec 2026 audit): Leave the demo is the hero's one button; the card says what it
               does and no longer repeats the button. */}
         </Card>

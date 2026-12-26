@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ListChecks, ListTree, LockKeyhole, Users } from "lucide-react";
+import { ChevronDown, ChevronRight, ListChecks, ListTree, LockKeyhole, Users } from "lucide-react";
 import { useState } from "react";
 
 import {
@@ -26,6 +26,7 @@ import {
   PRIVACY_SIGN_OFFS,
   type PrivacyCheck,
   type PrivacyCheckStatus,
+  type PrivacySection,
 } from "./privacy-tracker-data";
 import styles from "./privacy-tracker.module.css";
 
@@ -77,9 +78,88 @@ function Checks({ checks, view, testId }: { checks: readonly PrivacyCheck[]; vie
   );
 }
 
+/** One section as one row: its name and how many checks are still open. Printing shows every section in full. */
+function PrivacySectionFold({
+  section,
+  number,
+  view,
+  open,
+  onToggle,
+}: {
+  section: PrivacySection;
+  number: number;
+  view: View;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const titleId = `privacy-${section.id}-title`;
+  const bodyId = `privacy-${section.id}-body`;
+  const openCount = view === "example" ? 0 : section.checks.length - count(section.checks, "met");
+  return (
+    <section
+      id={`privacy-${section.id}`}
+      className={styles.fold}
+      aria-labelledby={titleId}
+      data-testid={`privacy-section-${section.id}`}
+    >
+      <h2 className={styles.foldTitle}>
+        <button
+          type="button"
+          className={styles.foldHead}
+          aria-expanded={open}
+          aria-controls={bodyId}
+          onClick={onToggle}
+          data-print-show=""
+        >
+          <span className={styles.foldName} id={titleId}>
+            {number}. {section.title}
+          </span>
+          <span className={styles.foldCount} data-met={openCount === 0 ? "" : undefined}>
+            {openCount === 0 ? (
+              "All met"
+            ) : (
+              <>
+                <span className={styles.foldFigure}>{openCount}</span> open
+              </>
+            )}
+          </span>
+          <Icon icon={ChevronRight} size={16} className={styles.foldChevron} />
+        </button>
+      </h2>
+      <div id={bodyId} className={styles.foldBody} data-shut={open ? undefined : ""}>
+        <div className={styles.cols}>
+          <section aria-label="Policy">
+            <h3 className={styles.capsLabel}>Policy</h3>
+            <ul className={styles.policy}>
+              {section.policy.map((line) => (
+                <li key={line.text}>
+                  {line.lead ? <strong>{line.lead}: </strong> : null}
+                  {line.text}
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section aria-label="Checks">
+            <h3 className={styles.capsLabel}>Checks</h3>
+            <Checks checks={section.checks} view={view} testId={`privacy-checks-${section.id}`} />
+          </section>
+        </div>
+        <p className={styles.source}>Source: {section.source}</p>
+      </div>
+    </section>
+  );
+}
+
 export function PrivacyTrackerScreen() {
   const [view, setView] = useState<View>("current");
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const example = view === "example";
+  const toggle = (id: string) =>
+    setOpened((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
 
   return (
     <main id="main-content" className={styles.main} data-testid="ward-privacy" data-view={view}>
@@ -97,6 +177,7 @@ export function PrivacyTrackerScreen() {
               id: section.id,
               label: `${index + 1}. ${section.title}`,
               onSelect: () => {
+                setOpened((current) => new Set(current).add(section.id));
                 document.getElementById(`privacy-${section.id}`)?.scrollIntoView({ block: "start" });
               },
             }))}
@@ -180,48 +261,18 @@ export function PrivacyTrackerScreen() {
             )}
           </Card>
 
-          {PRIVACY_SECTIONS.map((section, index) => {
-            const met = count(section.checks, "met");
-            const titleId = `privacy-${section.id}-title`;
-            return (
-              <Card
+          <Card aria-label="Requirements by section" data-testid="privacy-sections">
+            {PRIVACY_SECTIONS.map((section, index) => (
+              <PrivacySectionFold
                 key={section.id}
-                id={`privacy-${section.id}`}
-                aria-labelledby={titleId}
-                data-testid={`privacy-section-${section.id}`}
-              >
-                <CardHead
-                  id={titleId}
-                  title={`${index + 1}. ${section.title}`}
-                  aside={
-                    <Badge size="sm" variant="tag">
-                      {example
-                        ? `${section.checks.length} of ${section.checks.length} met`
-                        : `${met} of ${section.checks.length} met`}
-                    </Badge>
-                  }
-                />
-                <div className={styles.cols}>
-                  <section aria-label="Policy">
-                    <h3 className={styles.capsLabel}>Policy</h3>
-                    <ul className={styles.policy}>
-                      {section.policy.map((line) => (
-                        <li key={line.text}>
-                          {line.lead ? <strong>{line.lead}: </strong> : null}
-                          {line.text}
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                  <section aria-label="Checks">
-                    <h3 className={styles.capsLabel}>Checks</h3>
-                    <Checks checks={section.checks} view={view} testId={`privacy-checks-${section.id}`} />
-                  </section>
-                </div>
-                <p className={styles.source}>Source: {section.source}</p>
-              </Card>
-            );
-          })}
+                section={section}
+                number={index + 1}
+                view={view}
+                open={opened.has(section.id)}
+                onToggle={() => toggle(section.id)}
+              />
+            ))}
+          </Card>
         </div>
 
         <aside className={styles.rail} aria-label="Roles and sign-off">

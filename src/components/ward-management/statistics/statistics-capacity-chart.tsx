@@ -2,7 +2,7 @@
 
 import { Fragment, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { BedSingle, Check, ChevronRight, Download, ListFilter } from "lucide-react";
+import { Check, ChevronRight, Download, ListFilter } from "lucide-react";
 
 import {
   Button,
@@ -41,6 +41,8 @@ type CapacityWard = {
   name: string;
   siteCode: string;
   hospital: string;
+  /** The age group the ward takes ("Older adult"). */
+  cohort: string;
   service: string;
   beds: number;
   states: Pick<ReturnType<typeof bedStates>, "occupied" | "ready" | "pulled" | "closed" | "onLeave">;
@@ -81,6 +83,8 @@ export type CapacityRow = {
   id: string;
   name: string;
   context: string;
+  /** The quiet line under the row's name, before its beds. */
+  sub: string;
   beds: number;
   occupied: number;
   ready: number;
@@ -117,6 +121,12 @@ preloadWhenIdle(loadDetails);
 /** The chart lists its first seven rows, the rest behind Show all. */
 const FIRST_ROWS = 7;
 
+/** "St John of God Midland Public Hospital" reads "Midland" beside a ward's age group. */
+const shortHospital = (name: string) =>
+  name
+    .replace(/^St John of God /, "")
+    .replace(/ (Public |General |Memorial )?(Hospital|Health Campus|Health Service)$/, "");
+
 /** "North Metro" reads "North" on the filter track; the full name stays in the accessible name. */
 const shortService = (name: string) => name.replace(/ Metro$/, "");
 
@@ -143,6 +153,7 @@ export function StatisticsCapacityChart(props: CapacityInput) {
             name: ward.name,
             siteCode: ward.siteCode,
             hospital: aggregate.catalogue.sites.find((site) => site.code === ward.siteCode)?.name ?? ward.siteCode,
+            cohort: ward.cohort,
             service: ward.service,
             beds: ward.beds.total,
             states: {
@@ -165,6 +176,7 @@ export function StatisticsCapacityChart(props: CapacityInput) {
             name: unit.name,
             siteCode: unit.siteCode,
             hospital: siteByCode(unit.siteCode)?.name ?? unit.siteCode,
+            cohort: unit.cohort,
             service: siteByCode(unit.siteCode)?.service ?? "Service not recorded",
             beds: unit.beds,
             states: bedStates(
@@ -230,6 +242,7 @@ function CapacityChartView({
           id,
           name: groupBy === "hospital" ? unit.hospital : unit.name,
           context: groupBy === "hospital" ? unit.service : unit.hospital,
+          sub: groupBy === "hospital" ? unit.service : `${unit.cohort} · ${shortHospital(unit.hospital)}`,
           beds: 0,
           occupied: 0,
           ready: 0,
@@ -351,7 +364,6 @@ function CapacityChartView({
           closeDetails();
         }
       }}
-      icon={BedSingle}
       title={title}
       action={
         <span className={styles.headControls}>
@@ -473,8 +485,8 @@ function CapacityChartView({
               const wards = row.units.length;
               const sub =
                 groupBy === "hospital"
-                  ? `${row.context} · ${wards} ${wards === 1 ? "ward" : "wards"} · ${row.beds} beds`
-                  : `${row.context} · ${row.beds} beds`;
+                  ? `${row.sub} · ${wards} ${wards === 1 ? "ward" : "wards"} · ${row.beds} beds`
+                  : `${row.sub} · ${row.beds} beds`;
               return (
                 <Fragment key={row.id}>
                   <button

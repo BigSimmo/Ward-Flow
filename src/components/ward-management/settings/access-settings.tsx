@@ -29,6 +29,7 @@ import {
   CardHead,
   Field,
   Radio,
+  SearchField,
   Select,
   TextInput,
   buttonClass,
@@ -48,6 +49,7 @@ import {
   COVER_MAX_MINUTES,
   coverAccess,
   coverRefusal,
+  daysToUnusedSwitchOff,
   managesAccess,
   membershipStatus,
   reviewNotes,
@@ -82,6 +84,7 @@ import {
 } from "@/components/ward-management/shell/ward-access-admin-store";
 import { useStepUp, type StepUpResult } from "@/components/ward-management/shell/ward-step-up";
 import { useSharedAdminSource, useSharedCoverSource } from "@/components/ward-management/settings/access-shared-source";
+import { useSettingsDeskProfile } from "@/components/ward-management/settings/settings-desk-profile";
 import { SiteFeaturesCard } from "@/components/ward-management/settings/site-features-card";
 import { SharedAccessContext } from "@/components/ward-management/shell/ward-shared-access-context";
 
@@ -137,6 +140,12 @@ function whenText(at: Instant, now: Instant): string {
   return at >= now ? `in ${amount}` : `${amount} ago`;
 }
 
+/** A role's name inside a sentence: "nurse in charge", but "ED clinician". */
+function roleInSentence(role: WardAccessRole): string {
+  const label = ACCESS_ROLE_LABELS[role];
+  return role === "ed" ? label : label.charAt(0).toLowerCase() + label.slice(1);
+}
+
 const STATUS: Record<MembershipStatus, { label: string; tone: WfTone }> = {
   active: { label: "Active", tone: "success" },
   inactive: { label: "Not active yet: the server is not updated", tone: "warning" },
@@ -146,20 +155,23 @@ const STATUS: Record<MembershipStatus, { label: string; tone: WfTone }> = {
 
 function useLocalAdminSource(desk: WardAccess, now: Instant, places: AccessPlaces): AccessAdminSource {
   const { memberships, requests } = useLocalAccessAdmin(now);
+  const { name, role } = useSettingsDeskProfile();
+  const you = name === role ? "You" : `You, ${name}`;
   return useMemo(() => {
     const admin = { access: desk, actorId: DEMO_ADMIN_ID };
     return {
-      memberships,
+      // The demo has one signed-in person, so their own row is the desk they are working at now.
+      memberships: memberships.map((m) => (m.actorId === DEMO_ADMIN_ID ? { ...m, access: desk } : m)),
       requests,
       people: DEMO_STAFF.filter((person) => person.id !== DEMO_ADMIN_ID),
-      label: demoStaffLabel,
+      label: (id) => (id === DEMO_ADMIN_ID ? you : demoStaffLabel(id)),
       self: DEMO_ADMIN_ID,
       grant: async (input) => localGrant(admin, { ...input, now, places }),
       revoke: async (id) => localRevoke(admin, id, now, places),
       decide: async (id, decision, expiresAt) => localDecide(admin, id, decision, { expiresAt, now, places }),
       reopen: async (id) => localReopen(admin, id, { now, places }),
     };
-  }, [memberships, requests, desk, now, places]);
+  }, [memberships, requests, desk, now, places, you]);
 }
 
 /**
@@ -281,6 +293,13 @@ function AccessAdminPanel() {
   const place = (access: WardAccess) => accessPlaceLabel(access, units).replace(/ \(placeholder\)$/, "");
   const describe = (access: WardAccess) => `${ACCESS_ROLE_LABELS[access.role]}, ${place(access)}`;
   const live = source.memberships.filter((m) => membershipStatus(m, now) !== "ended");
+  const [roleQuery, setRoleQuery] = useState("");
+  const wanted = roleQuery.trim().toLowerCase();
+  const listed = live.filter((m) =>
+    [source.label(m.actorId), ACCESS_ROLE_LABELS[m.access.role], place(m.access)].some((words) =>
+      words.toLowerCase().includes(wanted),
+    ),
+  );
   const open = source.requests.filter((r) => r.decision === null);
   // Read from the register (D-106, 9 Nov 2026); synthetic until signed.
   const defaultDays = CLINICAL_VALUES.accessGrantDefault.value;
@@ -372,17 +391,38 @@ function AccessAdminPanel() {
       />
 
       <Card data-testid="ward-access-roles">
-        <CardHead title="Everyone with a role" icon={Users} meta={plural(live.length, "role")} />
+        <CardHead
+          title="Everyone with a role"
+          icon={Users}
+          meta={plural(live.length, "role")}
+          action={
+            <SearchField
+              label="Find a person by name, role or place"
+              placeholder="Name, role or place"
+              value={roleQuery}
+              onValueChange={setRoleQuery}
+              className={styles.rolesSearch}
+              data-testid="ward-access-role-search"
+            />
+          }
+        />
         <CardBody flush>
           {source.loading ? (
             <p className={styles.empty} role="status">
               {READING}
             </p>
           ) : null}
+          {wanted && listed.length === 0 ? (
+            <p className={styles.empty} role="status">
+              No role matches &ldquo;{roleQuery.trim()}&rdquo;
+            </p>
+          ) : null}
           <ul className={styles.list}>
-            {live.map((m) => {
+            {listed.map((m) => {
               const status = membershipStatus(m, now);
               const notes = reviewNotes(m, now);
+              const switchOffDays = daysToUnusedSwitchOff(m, now);
+              const removeWords = `Remove ${roleInSentence(m.access.role)}`;
               return (
                 <li key={m.id} className={styles.row} data-testid="ward-access-role-row">
                   <span className={styles.who}>
@@ -400,6 +440,11 @@ function AccessAdminPanel() {
                         {STATUS[status].label}
                       </Badge>
                     )}
+                    {switchOffDays === null ? null : (
+                      <Badge tone="warning" size="sm">
+                        Switches off in {plural(switchOffDays, "day")}, not used
+                      </Badge>
+                    )}
                     {notes.endingSoon ? (
                       <Badge tone="warning" size="sm">
                         Ending soon
@@ -414,6 +459,7 @@ function AccessAdminPanel() {
                       size="sm"
                       variant="danger"
                       data-testid="ward-access-role-remove"
+                      aria-label={`${removeWords} for ${source.label(m.actorId)}`}
                       onClick={() =>
                         void requestConfirm({
                           title: "Remove this role?",
@@ -425,7 +471,7 @@ function AccessAdminPanel() {
                         })
                       }
                     >
-                      Remove
+                      {removeWords}
                     </Button>
                   )}
                 </li>

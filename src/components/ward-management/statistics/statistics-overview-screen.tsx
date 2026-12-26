@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Clock, Activity, Filter, X } from "lucide-react";
+import { Activity, Filter } from "lucide-react";
 
 import {
   BarList,
@@ -40,7 +40,6 @@ import { HospitalCapacityMatrix } from "./hospital-capacity-matrix";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { StatCard, StatisticsPage, useStatisticsLive } from "./statistics-hero";
 import { FlushRow, FlushStack, Follow } from "./statistics-layout";
-import { axisMax } from "./statistics-axis";
 import { occupiedBeds } from "./statistics-occupancy";
 import { wardOccupancy } from "@/components/ward-management/ward-occupancy";
 import {
@@ -191,7 +190,7 @@ export function StatisticsOverviewScreen() {
               {
                 id: "over",
                 value: wardsOverLine,
-                label: `over ${BED_ALERT_THRESHOLD_PERCENT}%`,
+                label: `at or over ${BED_ALERT_THRESHOLD_PERCENT}%`,
                 tone: wardsOverLine > 0 ? "warning" : undefined,
               },
               { id: "held-up", value: small(blockedTotal), label: HELD_UP_ANY_DATE_LABEL.toLowerCase() },
@@ -315,7 +314,6 @@ export function StatisticsOverviewScreen() {
                */}
               <StatCard
                 id="declines"
-                icon={X}
                 title="Declines by reason"
                 data-testid="ward-statistics-overview-declines"
                 aside={
@@ -354,12 +352,6 @@ export function StatisticsOverviewScreen() {
                       </p>
                       <BarList
                         label="Declines by reason across the network"
-                        axis
-                        max={axisMax(
-                          declinesReadout.value.tallies.map(
-                            (tally, index) => withheldBar(tally.count, declinesShown[index]!).value,
-                          ),
-                        )}
                         labelWidth="10.5rem"
                         // A mean times the reason count is the total, so a worded total draws no mean.
                         mean={
@@ -387,7 +379,6 @@ export function StatisticsOverviewScreen() {
 
               <StatCard
                 id="awaiting-decision"
-                icon={Clock}
                 title="Awaiting a decision"
                 data-testid="ward-statistics-overview-worklist"
                 aside={

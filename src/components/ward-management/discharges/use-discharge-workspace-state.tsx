@@ -124,7 +124,6 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
   const [phoneFiltersOpen, setPhoneFiltersOpen] = useState(false);
   // v10 phone: a long group shows its first rows and a "Show N more" row, not every row.
   // v10 phone: the release sheet scrolls as one; transport and dossier open under it on request.
-  const [phoneReleaseMore, setPhoneReleaseMore] = useState(false);
   const [phoneGroupsOpen, setPhoneGroupsOpen] = useState<Partial<Record<GroupKey, boolean>>>(
     returned?.phoneGroupsOpen ?? {},
   );
@@ -132,7 +131,7 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
   const [phoneGroupsFolded, setPhoneGroupsFolded] = useState<Partial<Record<GroupKey, boolean>>>(
     returned?.phoneGroupsFolded ?? { "discharged-today": true },
   );
-  const [drawerTab, setDrawerTab] = useState<"milestones" | "barriers" | "transport" | "dossier">("milestones");
+  const [drawerTab, setDrawerTab] = useState<"milestones" | "barriers" | "dossier">("milestones");
   const [view, setView] = useState<TableView>(returned?.view ?? "list");
   const [highlight, setHighlight] = useState<Highlight | null>(returned?.highlight ?? null);
   const [copyNote, setCopyNote] = useState("");
@@ -442,7 +441,6 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
     triggerRef.current = opener;
     rememberReturnRow(DISCHARGES_ROUTE, id);
     setSelected(null);
-    setPhoneReleaseMore(false);
     setReleaseId(id);
     focusDetail();
   };
@@ -528,12 +526,9 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
           ? "Discharged"
           : WORK_STATUS_LABELS[detailRelease.state]
       : "";
-  /* v10 phone: no tabs in the release sheet — milestones and the barrier always show, transport
-     and dossier on request. Desktop and tablet keep the tabs. */
-  const releasePaneClass = (tab: "milestones" | "barriers" | "transport" | "dossier") =>
-    (isPhone ? tab === "milestones" || tab === "barriers" || phoneReleaseMore : drawerTab === tab)
-      ? pageStyles.tabPane
-      : pageStyles.tabPaneHidden;
+  /* v10 phone: no tabs in the release sheet — milestones and the barrier always show. Desktop and tablet keep the tabs. */
+  const releasePaneClass = (tab: "milestones" | "barriers") =>
+    isPhone || drawerTab === tab ? pageStyles.tabPane : pageStyles.tabPaneHidden;
 
   type BarrierRow = {
     id: string;
@@ -640,8 +635,6 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
     setPhoneChart,
     phoneFiltersOpen,
     setPhoneFiltersOpen,
-    phoneReleaseMore,
-    setPhoneReleaseMore,
     phoneGroupsOpen,
     setPhoneGroupsOpen,
     phoneGroupsFolded,

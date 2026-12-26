@@ -1958,10 +1958,6 @@ fieldset.formRow {
 }
 
 /* Audit three #68: the one empty state when nobody is away, in place of the register and its cards. */
-.emptyCard {
-  padding: var(--space-6) var(--space-4);
-}
-
 /* Gate r10 FIX 7: the History tab's card head, the kit card-head title. */
 .toolbarTitle {
   margin: 0;

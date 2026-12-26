@@ -3,7 +3,9 @@
  * cancelled; queued actions on other records still go through. The message names the record type
  * and the desk only, never a patient identifier (Josh, Oct 27 2026).
  */
+import type { EventLogEntry } from "./ward-event-log";
 import type { WardFlowEvent } from "./ward-flow-events";
+import type { WardFlowState } from "./ward-flow-reducer";
 
 const CONFLICT_RECORD_TYPES = ["bed", "stay", "movement", "referral", "alert", "discharge"] as const;
 export type ConflictRecordType = (typeof CONFLICT_RECORD_TYPES)[number] | "record";
@@ -60,9 +62,42 @@ const namedConflict = (value: unknown): boolean =>
   (value as { code?: unknown } | null)?.code === "stale" &&
   typeof (value as { recordType?: unknown } | null)?.recordType === "string";
 
-/** The board's message for the refused action; `offline` for a save that waited offline (audit M10). */
-export const changedFirstText = (value: unknown, offline = false): string =>
-  `${conflictDesk(value)} changed this ${conflictRecordType(value)} while you were ${offline ? "offline" : "looking"}. Your action was not applied. Check the latest details, then try again.`;
+type ClashSnapshot = {
+  revision: number;
+  payload: { state: Pick<WardFlowState, "auditSequence" | "auditEvents" | "units" | "worldGeneration"> };
+};
+type ClashCommand = { event: WardFlowEvent; expectedRevision: number };
+const BOARDS_REMEMBERED = 100;
+
+/**
+ * The board's message for a refused action (P1, Josh, 26 Dec 2026): who changed the record, when and
+ * what, and the action that was not saved. Each board this tab saw keeps its last History number, so
+ * only a line written after the board the person acted on can be named. When none shows, it says
+ * "Another desk" and gives no time.
+ */
+export class ClashText {
+  private seen: { revision: number; sequence: number }[] = [];
+  /** Call for every board this tab takes on. */
+  note({ revision, payload }: ClashSnapshot) {
+    const kept = this.seen.filter((board) => board.revision < revision);
+    this.seen = [...kept, { revision, sequence: payload.state.auditSequence }].slice(-BOARDS_REMEMBERED);
+  }
+  /** `offline`: the save waited offline (audit M10). */
+  async for(value: unknown, command: ClashCommand, own: readonly EventLogEntry[] = [], offline = false) {
+    const type = conflictRecordType(value);
+    const generic = `${conflictDesk(value)} changed this ${type} while you were ${offline ? "offline" : "looking"}.`;
+    const next = "Check the latest details, then try again.";
+    try {
+      const words = await import("./ward-conflict-words");
+      const board = (value as { snapshot?: ClashSnapshot } | null)?.snapshot?.payload.state;
+      const since = this.seen.findLast((each) => each.revision <= command.expectedRevision)?.sequence;
+      const who = words.whoChangedText(board, type, command.event, since, own);
+      return `${who ?? generic} ${words.notSavedText(command.event)} ${next}`;
+    } catch {
+      return `${generic} Your action was not applied. ${next}`;
+    }
+  }
+}
 
 /** The settle message for queued actions on the same record that were not sent. */
 export const queuedNotSentText = (count: number, value: unknown): string =>

@@ -1116,7 +1116,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
       (outcome) =>
         setToastMessage(
           wardCommandFailure(outcome) ??
-            `Morning bed numbers confirmed (due ${morningRollupTimeLabel}): ${plural(releasesCountedToday.length, "discharge", "discharges")} planned today.`,
+            `Morning discharge and bed numbers confirmed (due ${morningRollupTimeLabel}): ${plural(releasesCountedToday.length, "discharge", "discharges")} planned today.`,
         ),
     );
   }
@@ -1620,7 +1620,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
         }
         const confirmed = () =>
           setToastMessage(
-            `Capacity and morning bed numbers confirmed at ${formatInstant(now)} (due ${morningRollupTimeLabel}): ${plural(releasesCountedToday.length, "discharge", "discharges")} planned today.`,
+            `Capacity and morning discharge and bed numbers confirmed at ${formatInstant(now)} (due ${morningRollupTimeLabel}): ${plural(releasesCountedToday.length, "discharge", "discharges")} planned today.`,
           );
         if (isRollupConfirmedToday) {
           confirmed();
@@ -1636,7 +1636,8 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
             }),
           (rollupOutcome) => {
             const rollupFailure = wardCommandFailure(rollupOutcome);
-            if (rollupFailure) warnToast(`Capacity saved. Morning bed numbers are not confirmed. ${rollupFailure}`);
+            if (rollupFailure)
+              warnToast(`Capacity saved. Morning discharge and bed numbers are not confirmed. ${rollupFailure}`);
             else confirmed();
           },
         );
@@ -1698,9 +1699,18 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
     return `${resolved.umrn} · born ${formatDateOfBirth(resolved.patient?.dateOfBirth)}`;
   }
 
-  // D-339 item 3: `happenedAt` is the typed real time of a discharge done on paper during an outage.
-  function handleDrawerRecordLeft(admissionId: string, who: string, awaitingTransport = false, happenedAt?: number) {
-    const late = happenedAt === undefined ? {} : { happenedAt };
+  // D-339 item 3: `happenedAt` is the typed real time of a discharge entered late.
+  function handleDrawerRecordLeft(
+    admissionId: string,
+    who: string,
+    awaitingTransport = false,
+    happenedAt?: number,
+    bedReadyNow = false,
+  ) {
+    const late = {
+      ...(happenedAt === undefined ? {} : { happenedAt }),
+      ...(bedReadyNow ? { bedReadyNow: true as const } : {}),
+    };
     if (!drawerLeavingDestination) return;
     const visit = drawerVisit.current;
     const resolved = resolvePatientIdentity(admissions.find((admission) => admission.id === admissionId));

@@ -8,6 +8,11 @@
   color: var(--wf-ink-1);
 }
 
+/* The shell grows a page's last part to fill the window; this card keeps to its own words. */
+main.closed.closed {
+  flex-grow: 0;
+}
+
 .closed h1 {
   margin: 0 0 var(--wf-s-2);
   font-size: var(--wf-fs-20);

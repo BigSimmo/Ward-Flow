@@ -24,6 +24,10 @@
   text-decoration: none;
 }
 
+p.linkLine.linkLine {
+  margin-block: var(--wf-s-2);
+}
+
 /* Audit two #124: in Governance the link is a button that opens the Audit trail's Access log. */
 button.accessLink {
   padding: 0;

@@ -79,10 +79,9 @@ function hearingTimeWords(time: string | undefined): string {
 
 /**
  * Review fix (18 Dec 2026): only tribunal hearings are on record, so the title says so; dates read
- * "Mon 21 Dec" and "2:00 pm" and names "Surname, First", as on the rest of Legal forms. `bare` drops
- * the card frame, for the phone's fold-out inside On a form.
+ * "Mon 21 Dec" and "2:00 pm" and names "Surname, First", as on the rest of Legal forms.
  */
-export function HearingsThisWeek({ hearings, bare = false }: { hearings: readonly WeekHearing[]; bare?: boolean }) {
+export function HearingsThisWeek({ hearings }: { hearings: readonly WeekHearing[] }) {
   const list =
     hearings.length === 0 ? (
       <EmptyState
@@ -91,7 +90,7 @@ export function HearingsThisWeek({ hearings, bare = false }: { hearings: readonl
         meta="Dates are added on the person's record, under Tribunal hearing."
       />
     ) : (
-      <ul className={styles.phoneList} data-testid={bare ? "ward-legal-hearings-week-list" : undefined}>
+      <ul className={styles.phoneList}>
         {hearings.map((h) => (
           <PhoneListRow
             key={h.personId}
@@ -105,7 +104,6 @@ export function HearingsThisWeek({ hearings, bare = false }: { hearings: readonl
         ))}
       </ul>
     );
-  if (bare) return list;
   return (
     <Card aria-label="Tribunal hearings, next 7 days" data-testid="ward-legal-hearings-week">
       <CardHead
