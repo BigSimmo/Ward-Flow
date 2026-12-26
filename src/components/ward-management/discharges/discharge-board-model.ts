@@ -206,6 +206,11 @@ export const WORK_STATUS_LABELS: Record<WorkStatus, string> = {
   expected: "Expected",
   departed: "Discharged",
 };
+/** The Discharges Sort choices: by date is the starting order (card 28, 26 Dec 2026). */
+export const DISCHARGE_SORT_OPTIONS: readonly { id: DueSortMode; label: string }[] = [
+  { id: "due-first", label: "Due first" },
+  { id: "default", label: "Time band" },
+];
 export const WORK_ORDER: WorkStatus[] = ["blocked", "confirmed", "expected", "departed"];
 
 /**
@@ -236,14 +241,16 @@ export function dischargeOrderLine({
       : "Highlighted people first in each group. "
     : "";
   if (population === "records" && sortMode === "due-first")
-    return `${lead}Soonest expected date first. Departed and undated last.`;
+    return `${lead}Most overdue first. Departed and undated last.`;
   const within =
     population === "records"
       ? "Soonest expected date first"
       : sortMode === "due-first"
-        ? "Earliest expected time first"
+        ? "Most overdue first"
         : "Soonest time band first";
-  return allStatuses ? `${lead}Blocked first, then by stage. ${within} in each.` : `${lead}${within}`;
+  if (allStatuses && population === "releases" && sortMode === "due-first")
+    return `${lead}Held up first, then by stage. Most overdue first in each, departed last.`;
+  return allStatuses ? `${lead}Held up first, then by stage. ${within} in each.` : `${lead}${within}`;
 }
 
 /**
@@ -303,7 +310,8 @@ export function recordedMoment(value: Instant | null, dayZero: Date, options: { 
 export function recordGoingTo(record: DischargeRecord, dayZero: Date, options: { amPm?: boolean } = {}): string {
   const going = LEAVING_DESTINATIONS.find((item) => item.id === record.leavingDestination)?.label ?? "Not recorded";
   const wait = record.waitingForTransport;
-  return wait ? `${going}. Waiting for transport since ${recordedMoment(wait.since, dayZero, options)}.` : going;
+  if (wait) return `${going}. Waiting for transport since ${recordedMoment(wait.since, dayZero, options)}.`;
+  return record.stillOpen === "transfer_arrival" ? `${going}. No arrival recorded.` : going;
 }
 
 /** The calendar day alone ("Fri 9 Oct"), for a release already past its date. */

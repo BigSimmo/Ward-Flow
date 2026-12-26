@@ -7,6 +7,7 @@
  * sent under a role the event does not permit, or with a stale or invented id, so the refusal
  * paths are exercised as well as the success paths. Synthetic seeded worlds only.
  */
+import { dischargeStillOpen } from "@/components/ward-management/ward-discharge-still-open";
 import { PULL_HOLD_EXTENSION_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { upcomingWeekendWindow } from "@/components/ward-management/discharges/discharge-weekend-review";
 import { perthMidnight } from "@/components/ward-management/ward-clock";
@@ -2651,6 +2652,13 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
   ],
   [0, (state, random) => ({ type: "RECORD_DOWNTIME_PACK_PRINTED", unitIds: [id(pick(random, state.units))] })],
   [0, () => ({ type: "RECORD_OUTAGE_WINDOW", from: currentNow - 120, to: currentNow - 10 })],
+  [
+    0,
+    (state, random) => {
+      const unitId = id(pick(random, state.units));
+      return { type: "RECORD_OUTAGE_ENTRIES", unitId, actingUnitId: unitId, item: "moves", answer: "none" };
+    },
+  ],
   // Care plans and safety flags (Josh, 9 Nov 2026): facts on the person, synthetic values only.
   // Weight 0 and last in the list: only the coverage sweep sends them, so the weighted draws of
   // every other builder stay as they were.
@@ -2774,6 +2782,18 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
       };
     },
   ],
+  // R2-3-6: clear the first move to another ward nobody has settled, or a missing stay (refused).
+  [
+    0,
+    (state) => {
+      const stay = state.admissions.find((candidate) => dischargeStillOpen(candidate, state) === "transfer_arrival");
+      return {
+        type: "CLOSE_TRANSFER_ARRIVAL_CHECK",
+        admissionId: stay?.id ?? MISSING_ID,
+        actingUnitId: stay?.unitId ?? MISSING_ID,
+      };
+    },
+  ],
   // Nightly coverage fix (18 Nov 2026): the staff builder above sends a request OR a close, by a coin
   // toss, so a window whose one sweep visit drew the other side never sent this one (nightly runs of
   // 10, 15 and 17 Nov). Weight 0 and last, so only the sweep sends them and weighted draws stay as
@@ -2878,6 +2898,35 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
         movementId: movement.id,
         formId: chance(random, 0.95) ? order.id : "missing-form",
         name,
+      };
+    },
+  ],
+  // R2-14-6 and R2-14-7: a corrected identity, and a departure recorded in error.
+  [
+    0,
+    (state, random) => {
+      const person = pick(random, state.patients);
+      return {
+        type: "CORRECT_PATIENT_IDENTITY",
+        patientId: person?.id ?? MISSING_ID,
+        umrn: person?.umrn ?? "",
+        givenName: person?.givenName ?? "",
+        familyName: `Corrected${int(random, 1, 9_999)}`,
+        dateOfBirth: person?.dateOfBirth ?? "",
+      };
+    },
+  ],
+  [
+    0,
+    (state, random) => {
+      const left = pick(
+        random,
+        state.admissions.filter((candidate) => candidate.state === "departed"),
+      );
+      return {
+        type: "CORRECT_DEPARTURE",
+        admissionId: left?.id ?? MISSING_ID,
+        actingUnitId: left?.unitId ?? MISSING_ID,
       };
     },
   ],

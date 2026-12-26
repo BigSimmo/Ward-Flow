@@ -408,15 +408,7 @@ describe("settings screen configuration draft", () => {
     // returning to Auto covers it.
     fireEvent.click(within(modal).getByRole("radio", { name: "Rules and this browser" }));
     const browser = within(modal).getByRole("region", { name: "This browser" });
-    for (const name of [
-      "Theme",
-      "Sidebar",
-      "Row density",
-      "Single-key shortcuts",
-      "Reduce motion",
-      "High contrast",
-      "Buzz sound",
-    ]) {
+    for (const name of ["Theme", "Sidebar", "Row density", "Single-key shortcuts", "Reduce motion", "High contrast"]) {
       expect(browser, name).toHaveTextContent(name);
     }
     expect(browser).toHaveTextContent("Theme Auto");

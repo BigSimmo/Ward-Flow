@@ -23,7 +23,7 @@ import { releaseBand } from "@/components/ward-management/ward-bed-availability"
 import { type LeavingDestination } from "@/components/ward-management/ward-admissions";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
-import { MINUTES_PER_DAY, formatInstant, formatSheetMoment } from "@/components/ward-management/ward-clock";
+import { formatInstant, formatSheetMoment } from "@/components/ward-management/ward-clock";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { DownloadRefusedError } from "@/components/ward-management/ward-download";
@@ -73,6 +73,7 @@ import {
 import pageStyles from "./discharges-third-edition.module.css";
 import pageTop from "../page-top-hero.module.css";
 import { heroPlaceWords, nextStepPlaceWords, recordedSummaryText } from "./discharge-board-words";
+import { recordedWindow } from "./discharge-recorded-window";
 import {
   PHONE_GROUP_TONES,
   GROUP_ORDER,
@@ -82,7 +83,6 @@ import {
   WORK_STATUS_LABELS,
   WORK_ORDER,
   kpiCardLabel,
-  recordStage,
   recordName,
   recordedMoment,
   recordedDate,
@@ -104,6 +104,7 @@ import {
 } from "./discharge-detail-panes";
 import { useDischargeDeskView } from "./discharge-desk-view";
 import { useDischargeWorkspaceState } from "./use-discharge-workspace-state";
+import { DischargeFoldCount, DischargeListOrder } from "./discharge-list-order";
 import { useConfirmReleaseDate } from "./use-confirm-release-date";
 import { copyNowSummary } from "./discharge-now-summary";
 import { DischargeRecordDeparture, useDischargeDepartureField } from "./discharge-departure-field";
@@ -118,7 +119,6 @@ import { DischargeWeekendReview } from "./discharge-weekend-review-card";
 import { weekendReviewLeads } from "./discharge-weekend-review";
 import { DischargeSlippingList, movingDatesFigure, slippingRecords } from "./discharge-slipping-list";
 import { DischargeChecklistTag } from "./discharge-checklist-tag";
-import { followUpWithinWindowCheck } from "./discharge-follow-up-check";
 import { useAskOverdueWards } from "./discharge-message-ward";
 import { OnBehalfReasonForm } from "../on-behalf-reason-form-lazy";
 import { usePrinting } from "@/components/ward-management/use-printing";
@@ -315,25 +315,16 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
   /* DC4 (Josh, 3 Nov 2026): Recorded, which replaces History, lists only the discharges recorded in
      the last 7 days, newest first, with where each person went and whether their 7 day follow-up is
      booked. Held up and expected people stay on Now alone, so the two tabs never repeat each other. */
-  const recordedSince = now - RECORDED_DAYS * MINUTES_PER_DAY;
   const movingDates = slippingRecords(visibleRecords).length;
-  const recorded = visibleRecords
-    .filter((record) => recordStage(record) === "departed" && record.leftAt !== null && record.leftAt >= recordedSince)
-    .sort((a, b) => (b.leftAt ?? 0) - (a.leftAt ?? 0));
-  const followUpOf = (record: (typeof recorded)[number]) =>
-    followUpWithinWindowCheck({
-      followUp: record.followUp,
-      careJourney: record.careJourney,
-      leftAt: record.leftAt,
-      expectedDischargeAt: record.expectedDischargeAt,
-      now,
-      onCto: false,
-    });
-  const followUpToCheck = recorded.filter((record) => followUpOf(record).warning).length;
+  const { recorded, recent, olderOpen, followUpOf, followUpToCheck } = recordedWindow(
+    visibleRecords,
+    now,
+    RECORDED_DAYS,
+  );
   // Codex review (#1374): Recorded copies its own figures, the same ones its headline and list show.
   const copyRecorded = () => {
     const asOf = formatSheetMoment(now, dayZero);
-    const figures = { count: recorded.length, toCheck: followUpToCheck, days: RECORDED_DAYS, asOf };
+    const figures = { count: recent.length, olderOpen, toCheck: followUpToCheck, days: RECORDED_DAYS, asOf };
     copyTextToClipboard(recordedSummaryText(figures)).then(
       () => base.setCopyNote("Summary copied."),
       () => base.setCopyNote("Copying is not available in this browser."),
@@ -347,6 +338,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
         (value) => value !== "all",
       ),
       recordedDays: RECORDED_DAYS,
+      olderOpen,
       asAt: formatSheetMoment(now, dayZero, { includeYearAndZone: true, zone }),
       at: (instant) => formatSheetMoment(instant, dayZero),
       wardName: (unitId) =>
@@ -727,7 +719,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                   items={[
                     {
                       id: "recorded",
-                      value: recorded.length,
+                      value: recent.length,
                       label: "recorded",
                       testId: "ward-discharge-figure-recorded",
                     },
@@ -935,6 +927,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
             onClose={() => setPhoneFiltersOpen(false)}
             title="Filters"
             primary={{ label: "Done", onAction: () => setPhoneFiltersOpen(false) }}
+            data-leave-free=""
           >
             {filterCard}
           </PhoneSheet>
@@ -1008,8 +1001,12 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
               </h2>
               {/* Redesign (Josh, 30 Oct): the List / Barriers switch is gone. Its Barriers view was a third
                   copy of the barrier counts; the one panel beside the list keeps that job. */}
-              {/* Josh, 30 Oct: the order line is cut; the order itself (held up first, then by stage,
-                  soonest time band first in each) stays. */}
+              <DischargeListOrder
+                population={population}
+                sortMode={base.sortMode}
+                status={status}
+                highlighted={highlight !== null}
+              />
               <span className={releaseList.headerSpacer} aria-hidden="true" />
               {highlight !== null ? (
                 <span className={pageStyles.highlightNote} data-testid="ward-discharge-highlight-note">
@@ -1038,7 +1035,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                 {population === "records" && guarded.status === "denied"
                   ? "Unavailable"
                   : population === "records"
-                    ? `Last ${RECORDED_DAYS} days`
+                    ? `Last ${RECORDED_DAYS} days${olderOpen > 0 ? ` · ${olderOpen} older still open` : ""}`
                     : status === "all" && shown === total
                       ? `${toWorkCount} to work${counts.departed > 0 ? ` · ${counts.departed} discharged` : ""}`
                       : `${shown} shown`}
@@ -1047,7 +1044,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
             </header>
             {isPhone ? null : <DischargeFilterCard s={s} bare />}
             {population === "records" && guarded.status === "denied" ? null : (
-              <DischargeGoalNote recorded={recorded} now={now} days={RECORDED_DAYS} />
+              <DischargeGoalNote recorded={recent} now={now} days={RECORDED_DAYS} />
             )}
             <div
               ref={listRef}
@@ -1080,7 +1077,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                   <caption className={pageStyles.localTitle}>
                     {population === "releases"
                       ? "Discharges by bed, held up first. Rows may include identifiers. Completed discharges cover the last 24 hours."
-                      : `Discharges recorded in the last ${RECORDED_DAYS} days, newest first. Rows may include identifiers.`}
+                      : `Discharges recorded in the last ${RECORDED_DAYS} days, and older ones still open, newest first. Rows may include identifiers.`}
                   </caption>
                   {population === "releases" && !isPhone ? (
                     <thead>
@@ -1497,6 +1494,9 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                         {!(isPhone && phoneGroupsFolded[key]) && shownGroups[key].length > groupCap(key) ? (
                           <tr className={releaseList.moreRow} data-testid={`ward-discharge-more-${key}`}>
                             <td colSpan={4}>
+                              {phoneGroupsOpen[key] ? null : (
+                                <DischargeFoldCount shown={groupCap(key)} total={shownGroups[key].length} />
+                              )}
                               <ShowMoreRow
                                 expanded={Boolean(phoneGroupsOpen[key])}
                                 onClick={() => setPhoneGroupsOpen((open) => ({ ...open, [key]: !open[key] }))}

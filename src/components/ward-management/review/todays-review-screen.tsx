@@ -1,5 +1,6 @@
 "use client";
 
+import { useAddressFilter } from "@/components/ward-management/ward-url-state";
 import { Check, ClipboardCheck, Clock } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useMemo, useState } from "react";
@@ -126,7 +127,11 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
   const umrnText = useUmrnText();
   const gate = useRoleGate();
   const raise = useWardRaise("coordinator");
-  const [filter, setFilter] = useState<ReviewFilter>("all");
+  const [filter, setFilter] = useAddressFilter(
+    "show",
+    FILTERS.map((item) => item.id),
+    "all",
+  );
   const [openGroups, setOpenGroups] = useState<ReadonlySet<string>>(new Set());
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
 

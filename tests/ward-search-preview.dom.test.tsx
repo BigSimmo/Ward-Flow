@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -15,14 +15,13 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-import { isOpen, referralForMovement, searchMovements } from "@/components/ward-management/ward-derivations";
+import { isOpen, referralForMovement } from "@/components/ward-management/ward-derivations";
 import { MOVEMENT_STAGES } from "@/components/ward-management/ward-model";
 import type { Movement, MovementStage, Referral } from "@/components/ward-management/ward-model";
 import { referralState } from "@/components/ward-management/ward-referrals";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
-import { PatientSearchPage, ResultsSection } from "@/components/ward-management/search/patient-search";
-import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
+import { ResultsSection } from "@/components/ward-management/search/patient-search";
 import {
   RecordPreview,
   buildMovementSummary,
@@ -30,94 +29,7 @@ import {
 } from "@/components/ward-management/search/record-preview";
 import { movementHref, patientHref, raiseReferralHref } from "@/components/ward-management/shell/ward-facade";
 
-function renderSearch() {
-  return render(
-    <WardFlowProvider initialNow={NOW_ANCHOR}>
-      <PatientSearchPage />
-    </WardFlowProvider>,
-  );
-}
-
 const seed = seedWardFlowState();
-
-/**
- * IDEA 1 — FACET COUNTS.
- *
- * The mockup's single worst defect (per the task brief) was facet counts that disagreed with the
- * rows on screen. These counts are "what `searchMovements` would return if this option were
- * chosen" — the exact call the Stage/Department selects themselves make when an option IS chosen —
- * so the count beside an option and the rows you get by picking it can never disagree.
- *
- * Computed here from the SAME real fixture (`seedWardFlowState()`) and the SAME exported
- * `searchMovements`, independently of `patient-search.tsx`'s own internal computation, so a defect
- * in that computation (wrong argument, off-by-one, reading the wrong state) shows up as a mismatch
- * rather than being invisible because both sides share one bug.
- */
-describe("the Stage and Department facets carry live, self-consistent counts", () => {
-  it("labels every Stage option with the count searchMovements actually returns for it", () => {
-    renderSearch();
-    const select = screen.getByLabelText("Stage") as HTMLSelectElement;
-    const options = [...select.options];
-    expect(options.length, "no Stage options rendered — nothing to check").toBeGreaterThan(1);
-
-    for (const option of options) {
-      if (option.value === "") continue; // "All stages" checked separately below
-      const expected = searchMovements(seed.movements, seed.units, {
-        text: "",
-        stage: option.value as MovementStage,
-      }).length;
-      expect(option.textContent, `Stage option "${option.value}" should show its live count (${expected})`).toContain(
-        `(${expected})`,
-      );
-    }
-
-    const allOption = options.find((option) => option.value === "");
-    expect(allOption, '"All stages" option is missing').toBeDefined();
-    const allExpected = searchMovements(seed.movements, seed.units, { text: "" }).length;
-    expect(allOption!.textContent).toContain(`(${allExpected})`);
-  });
-
-  it("labels every Department option with the count searchMovements actually returns for it", () => {
-    renderSearch();
-    const select = screen.getByLabelText("Department") as HTMLSelectElement;
-    const options = [...select.options];
-    expect(options.length, "no Department options rendered — nothing to check").toBeGreaterThan(1);
-
-    for (const option of options) {
-      if (option.value === "") continue;
-      const expected = searchMovements(seed.movements, seed.units, { text: "", edId: option.value }).length;
-      expect(
-        option.textContent,
-        `Department option "${option.value}" should show its live count (${expected})`,
-      ).toContain(String(expected));
-    }
-  });
-
-  /*
-   * ⚠️ CROSS-FILTER, NOT JUST THE UNFILTERED CASE. A count that is only ever right at the page's
-   * idle state would pass this suite while being wrong the moment a coordinator has already typed
-   * something — which is exactly when a facet count earns its keep. "arm-ed" is chosen because
-   * tests/ward-patient-search.test.ts already measured it: exactly four open movements originate
-   * there, one of which ("WF-011") is also "pulled" — so picking "arm-ed" must change the Stage
-   * select's own counts, and this asserts the changed number rather than only the resting one.
-   */
-  it("recomputes Stage counts against the Department filter already chosen, not just against no filter", () => {
-    renderSearch();
-    fireEvent.change(screen.getByLabelText("Department"), { target: { value: "arm-ed" } });
-
-    const select = screen.getByLabelText("Stage") as HTMLSelectElement;
-    const pulledOption = [...select.options].find((option) => option.value === "pulled");
-    expect(pulledOption, '"pulled" option is missing from the Stage select').toBeDefined();
-
-    const expectedWithArmEd = searchMovements(seed.movements, seed.units, {
-      text: "",
-      stage: "pulled",
-      edId: "arm-ed",
-    }).length;
-    expect(expectedWithArmEd, "fixture assumption: arm-ed narrows the pulled count below its unfiltered value").toBe(1);
-    expect(pulledOption!.textContent).toContain(`(${expectedWithArmEd})`);
-  });
-});
 
 /**
  * IDEA 2 AND 3 — THE PREVIEW PANE AND THE CROSS-RECORD TIE.

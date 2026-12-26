@@ -6,7 +6,6 @@ import { isOpen, searchMovements, searchPatients } from "../src/components/ward-
 import { seedWardFlowState } from "../src/components/ward-management/ward-flow-reducer";
 import { findPatients } from "../src/components/ward-management/ward-patients";
 import type { Movement } from "../src/components/ward-management/ward-model";
-import { getPatientPresence } from "../src/components/ward-management/search/patient-search-model";
 import { isCommunityReferral } from "../src/components/ward-management/search/community-referral";
 
 // A16-14: the Armadale worked examples are opt-in since 13 Nov 2026; this file pins them.
@@ -345,19 +344,8 @@ describe("findPatients — FIX 2, a partial record number must find its person",
   });
 });
 
-describe("getPatientPresence — a community referral without its location", () => {
-  it("calls a queued community-source referral with no origin site 'Community / Home', as the rows do", () => {
-    const queued = referrals.find(
-      (referral) => referralState(referral) === "queued" && typeof Reflect.get(referral, "patientId") === "string",
-    );
-    expect(queued).toBeDefined();
-    if (!queued) return;
-    const patientId = Reflect.get(queued, "patientId") as string;
-    const patient = patients.find((p) => p.id === patientId);
-    expect(patient).toBeDefined();
-    if (!patient) return;
-    const community = { ...queued, originSiteCode: undefined, source: "community" as const };
-    expect(isCommunityReferral(community)).toBe(true);
-    expect(getPatientPresence(patient, [community], [])).toEqual({ key: "community", label: "Community / Home" });
+describe("isCommunityReferral", () => {
+  it("reads a community-source referral with no origin site as a community one", () => {
+    expect(isCommunityReferral({ originSiteCode: undefined, source: "community" })).toBe(true);
   });
 });

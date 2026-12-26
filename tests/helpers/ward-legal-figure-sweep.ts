@@ -1550,6 +1550,8 @@ function candidatesForMovements(
     case "RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT":
     // Item 18: Collected names the stay and its ward, nothing else.
     case "MARK_TRANSPORT_COLLECTED":
+    case "CLOSE_TRANSFER_ARRIVAL_CHECK":
+    case "CORRECT_DEPARTURE":
       // One candidate per admission already in `state.admissions`, `actingUnitId` mirroring the
       // admission's own unit — the same discipline `RECORD_LEAVING` above uses, and for the same
       // reason: a mismatched acting unit is refused before the reducer body runs, and a refused
@@ -1974,6 +1976,10 @@ function candidatesForMovements(
       return [{ type, role, now, unitIds: state.units.slice(0, 2).map((unit) => unit.id) }];
     case "RECORD_OUTAGE_WINDOW":
       return [{ type, role, now, from: now - 120, to: now - 10 }];
+    case "RECORD_OUTAGE_ENTRIES":
+      return state.units
+        .slice(0, 1)
+        .map(({ id }) => ({ type, role, now, unitId: id, actingUnitId: id, item: "moves", answer: "entered" }));
     // Batch 3 items 21 and 23: hand-overs and carer call backs carry ids, times and desks only.
     case "HAND_OVER_ITEM":
       return (state.carerCallbacks ?? [])
@@ -3403,6 +3409,24 @@ export function runDueAtSweep(supplyDueAt: boolean, codes: readonly string[]): v
       `RECORD_PATIENT_UMRN for Form ${code} was refused: ${umrnAdded.rejections.at(-1)?.reason}`,
     ).toEqual([]);
     accepted.add("RECORD_PATIENT_UMRN");
+    // R2-14-6 (26 Dec 2026): the same person's UMRN corrected by the coordinator.
+    const corrected = umrnAdded.patients.at(-1)!;
+    const identityCorrected = wardFlowReducer(umrnAdded, {
+      type: "CORRECT_PATIENT_IDENTITY",
+      role: "coordinator",
+      now: NOW_ANCHOR,
+      patientId: corrected.id,
+      umrn: "UM900003",
+      givenName: corrected.givenName,
+      familyName: corrected.familyName,
+      dateOfBirth: corrected.dateOfBirth,
+    });
+    expect(
+      identityCorrected.rejections,
+      `CORRECT_PATIENT_IDENTITY for Form ${code} was refused: ${identityCorrected.rejections.at(-1)?.reason}`,
+    ).toEqual([]);
+    accepted.add("CORRECT_PATIENT_IDENTITY");
+    offenders.push(...offendingFormsIn(identityCorrected, `CORRECT_PATIENT_IDENTITY(${code})`));
     offenders.push(...offendingFormsIn(umrnAdded, `RECORD_PATIENT_UMRN(${code})`));
     const readyForHandover = wardFlowReducer(cadAdded, {
       type: "HANDOVER_READY",

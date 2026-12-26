@@ -67,9 +67,6 @@ describe("Settings: when this device last received an alert (A8-07)", () => {
           permission="default"
           phonePush="off"
           onAlertsChange={() => {}}
-          buzz={false}
-          onBuzzChange={() => {}}
-          onTestBuzz={() => {}}
           showToast={() => {}}
         />
       </ToastProvider>,

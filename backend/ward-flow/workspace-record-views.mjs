@@ -16,6 +16,10 @@ import { minutesFrom } from "./workspace-shared.mjs";
 const VIEW_REPEAT_MS = 60_000;
 /** Most record access rows one read returns. */
 const VIEW_LIST_LIMIT = 200;
+/** REG-35: the audit action that keeps a coordinator's reason for an opening. */
+const VIEW_REASON = "RECORD_VIEW_REASON";
+/** How many of the newest audit rows are read for those reasons. */
+const VIEW_REASON_ROWS = 5000;
 /** How far back the coordinator's record views reach (D-80 item 14). */
 const REVIEW_DAYS = 7;
 /** Minutes from `now` to a stored time, as the screens place server times on the demo clock. */
@@ -91,6 +95,19 @@ export function recordViewsStore({
     }
     return { events: selected, complete: false, nextCursor: String(before) };
   }
+  /** REG-35: each opening with the reason its coordinator gave, when it gave one. */
+  async function withReasons(views) {
+    if (!views.some((row) => row.actor_role === "coordinator")) return views;
+    const { rows } = await pool.query(
+      `SELECT changes->>'view' AS view, changes->>'reason' AS reason FROM (SELECT action, changes FROM ward_flow.audit WHERE workspace_id=$1 ORDER BY sequence DESC LIMIT ${VIEW_REASON_ROWS}) recent WHERE action=$2`,
+      [workspaceId, VIEW_REASON],
+    );
+    const reasons = new Map(rows.map((row) => [row.view, row.reason]));
+    return views.map((row) => {
+      const reason = reasons.get(String(row.id));
+      return reason ? { ...row, on_behalf_reason: reason } : row;
+    });
+  }
   /**
    * The newest record openings, optionally for one patient. The statewide coordinator reads them
    * all. A service coordinator reads those of the last 7 days for the records in its own part of
@@ -115,7 +132,7 @@ export function recordViewsStore({
         `SELECT id, actor_id, actor_role, actor_scope, patient_id, surface, viewed_at, ${BREAK_GLASS_REASON} FROM ward_flow.record_access r WHERE workspace_id=$1 AND data_mode='prototype' AND viewed_at > $2${patient}${place} ORDER BY id DESC LIMIT ${VIEW_LIST_LIMIT}`,
         params,
       );
-      return rows.map((row) => ({ ...row, minutes: minutesBefore(row.viewed_at, at) }));
+      return withReasons(rows.map((row) => ({ ...row, minutes: minutesBefore(row.viewed_at, at) })));
     }
     const params = [workspaceId];
     let where = "workspace_id=$1 AND data_mode='prototype'";
@@ -144,7 +161,7 @@ export function recordViewsStore({
       `SELECT id, actor_id, actor_role, actor_scope, patient_id, surface, viewed_at, ${BREAK_GLASS_REASON} FROM ward_flow.record_access r WHERE ${where} ORDER BY id DESC LIMIT ${VIEW_LIST_LIMIT}`,
       params,
     );
-    return rows.map((row) => ({ ...row, minutes: minutesFrom(row.viewed_at, at) }));
+    return withReasons(rows.map((row) => ({ ...row, minutes: minutesFrom(row.viewed_at, at) })));
   }
 
   /**
@@ -223,6 +240,17 @@ export function recordViewsStore({
 
   return {
     auditPage,
+    /** REG-35: whether a reason is on the fixed list. */
+    viewReason: (reason) => engine.isOnBehalfReason(reason),
+    /** FR-14: whether this desk's own board holds the referral or bed request, by id. */
+    async referralInView(view, id) {
+      if (view?.access?.role === "executive") return false;
+      return currentRecordRead(view, async (_client, at, current, stored) => {
+        if (current?.access?.role === "executive" || !stored || !engine.validWorld(stored.payload)) return false;
+        const { state } = engine.scopeWorldForRecordAccess(stored.payload, current.access, at, current.grants);
+        return state.referrals.some((row) => row.id === id) || state.movements.some((row) => row.id === id);
+      });
+    },
     /**
      * Readiness review item 9: who opened which patient record. One row each time a desk opens a
      * patient or movement page, naming its role and place. A repeat by the same account of the
@@ -236,7 +264,7 @@ export function recordViewsStore({
      * holds, so a desk is only sent it for an opening the server has logged, now or in the last
      * minute. Nothing is sent when the opening could not be logged.
      */
-    async logView(view, patientId, surface) {
+    async logView(view, patientId, surface, reason = null) {
       if (view?.access?.role === "executive")
         return { status: 403, body: { error: "Record access is not part of your role" } };
       if (!(view.version >= RECORD_ACCESS_MIGRATION)) return { status: 200, body: { logged: false } };
@@ -332,9 +360,9 @@ export function recordViewsStore({
             },
           });
           if (lockedRecent[0]?.repeated) return sent(false);
-          const { rowCount } = await client
+          const { rowCount, rows: added } = await client
             .query(
-              "INSERT INTO ward_flow.record_access(workspace_id, actor_id, membership_id, actor_role, actor_scope, patient_id, surface, viewed_at) SELECT $1,$2,$3,$4,$5,$6,$7,$8 WHERE NOT EXISTS (SELECT 1 FROM ward_flow.record_access WHERE workspace_id=$1 AND actor_id=$2 AND membership_id IS NOT DISTINCT FROM $3::uuid AND patient_id=$6 AND surface=$7 AND viewed_at > $9) AND (SELECT count(*) FROM ward_flow.record_access WHERE workspace_id=$1 AND actor_id=$2 AND viewed_at > $9) < $10",
+              "INSERT INTO ward_flow.record_access(workspace_id, actor_id, membership_id, actor_role, actor_scope, patient_id, surface, viewed_at) SELECT $1,$2,$3,$4,$5,$6,$7,$8 WHERE NOT EXISTS (SELECT 1 FROM ward_flow.record_access WHERE workspace_id=$1 AND actor_id=$2 AND membership_id IS NOT DISTINCT FROM $3::uuid AND patient_id=$6 AND surface=$7 AND viewed_at > $9) AND (SELECT count(*) FROM ward_flow.record_access WHERE workspace_id=$1 AND actor_id=$2 AND viewed_at > $9) < $10 RETURNING id",
               [
                 workspaceId,
                 current.actorId,
@@ -353,7 +381,24 @@ export function recordViewsStore({
               throw error;
             });
           // A repeat that committed meanwhile was logged within the minute too; the rate limit was not.
-          if (rowCount > 0) return sent(true);
+          if (rowCount > 0) {
+            // REG-35: the opening log has no reason column, so the reason goes in the audit table,
+            // which refuses every change too, naming the opening it belongs to. A list id only.
+            if (reason !== null && current.access.role === "coordinator" && added?.[0])
+              await client.query(
+                "INSERT INTO ward_flow.audit(workspace_id, actor_id, command_id, action, outcome, prior_revision, revision, changes, actor_role, actor_scope) VALUES ($1,$2,NULL,$3,'accepted',$4,$4,$5,$6,$7)",
+                [
+                  workspaceId,
+                  current.actorId,
+                  VIEW_REASON,
+                  Number(stored.revision),
+                  { view: String(added[0].id), reason },
+                  current.access.role,
+                  current.access.scope,
+                ],
+              );
+            return sent(true);
+          }
           const { rows: again } = await client.query(
             "SELECT 1 FROM ward_flow.record_access WHERE workspace_id=$1 AND actor_id=$2 AND membership_id IS NOT DISTINCT FROM $6::uuid AND patient_id=$3 AND surface=$4 AND viewed_at > $5",
             [workspaceId, current.actorId, canonicalPatientId, surface, repeatSince, current.membershipId ?? null],

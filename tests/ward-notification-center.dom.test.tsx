@@ -9,12 +9,6 @@ import {
 import { type Movement, type Notice } from "@/components/ward-management/ward-model";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
 import { encodeRecordAddress } from "@/components/ward-management/shell/ward-record-address";
-import {
-  getAudioBuzzPreference,
-  setAudioBuzzPreference,
-  playSyntheticUrgentChime,
-  triggerUrgentBuzzAlert,
-} from "@/components/ward-management/shell/ward-sound-store";
 import { GENERAL_OBSERVATION } from "../src/components/ward-management/ward-observation";
 
 const BASE_MOVEMENT: Movement = {
@@ -585,39 +579,10 @@ describe("WardNotificationCenter DOM Component", () => {
     expect(panel).toHaveAttribute("data-urgent-buzz", "false");
   });
 
-  it("toggles sound preference when clicking the audio toggle button", () => {
-    setAudioBuzzPreference(true);
-
+  it("offers no buzz sound switch, because no buzz ever plays one (SA-14)", () => {
     render(<WardNotificationCenter {...defaultProps} />);
-
-    const toggleBtn = screen.getByTestId("ward-buzz-audio-toggle");
-    expect(toggleBtn).toBeInTheDocument();
-    expect(toggleBtn).toHaveAttribute("aria-pressed", "true");
-    expect(toggleBtn).toHaveTextContent("Buzz sound on");
-
-    // Click to mute
-    fireEvent.click(toggleBtn);
-    expect(toggleBtn).toHaveAttribute("aria-pressed", "false");
-    expect(toggleBtn).toHaveTextContent("Buzz sound off");
-    expect(getAudioBuzzPreference()).toBe(false);
-
-    // Click to unmute
-    fireEvent.click(toggleBtn);
-    expect(toggleBtn).toHaveAttribute("aria-pressed", "true");
-    expect(getAudioBuzzPreference()).toBe(true);
-  });
-
-  it("handles Web Audio synthetic chime player cleanly in jsdom", () => {
-    // In jsdom where AudioContext is undefined, playSyntheticUrgentChime returns without error
-    expect(() => playSyntheticUrgentChime()).not.toThrow();
-
-    // triggerUrgentBuzzAlert also returns without error
-    setAudioBuzzPreference(true);
-    expect(() => triggerUrgentBuzzAlert()).not.toThrow();
-
-    // When audio preference is disabled, triggerUrgentBuzzAlert is a no-op
-    setAudioBuzzPreference(false);
-    expect(() => triggerUrgentBuzzAlert()).not.toThrow();
+    expect(screen.queryByTestId("ward-buzz-audio-toggle")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/buzz sound/iu);
   });
 
   it("resolves patient display name from patients collection when movement lacks patientName", () => {

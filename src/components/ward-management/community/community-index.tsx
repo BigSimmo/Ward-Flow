@@ -1,5 +1,6 @@
 "use client";
 
+import { useAddressChips, useAddressFilter, useAddressPick } from "@/components/ward-management/ward-url-state";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
 import { areCharacterShortcutsEnabled } from "@/components/ward-management/shell/ward-character-shortcuts";
 
@@ -187,6 +188,11 @@ export const COMMUNITY_SERVICE_OPTIONS = [
 ] as const;
 
 type ServiceFilter = (typeof COMMUNITY_SERVICE_OPTIONS)[number]["value"];
+const TEAM_PANES = ["az", "suburb", "alike", "services"] as const;
+const TEAM_MARKS = ["alike", "shared"] as const;
+const toggled = <T,>(current: ReadonlySet<T>, id: T): ReadonlySet<T> =>
+  new Set(current.has(id) ? [...current].filter((entry) => entry !== id) : [...current, id]);
+const COMMUNITY_SERVICES: readonly ServiceFilter[] = COMMUNITY_SERVICE_OPTIONS.map((option) => option.value);
 
 /** The bar label for each service on "Teams by service", read from the options above. */
 const SERVICE_BAR_LABEL: Record<Exclude<ServiceFilter, "all">, string> = {
@@ -338,17 +344,17 @@ export function CommunityIndex({
   useEffect(() => {
     onQueryChange?.(query);
   }, [query, onQueryChange]);
-  const [serviceFilter, setServiceFilter] = useState<ServiceFilter>("all");
-  const [alikeOnly, setAlikeOnly] = useState(false);
+  const [serviceFilter, setServiceFilter] = useAddressFilter<ServiceFilter>("service", COMMUNITY_SERVICES, "all");
+  const [marks, setMarks] = useAddressChips("chips", TEAM_MARKS);
+  const alikeOnly = marks.has("alike");
   /** Hero chip: highlight the teams a suburb row names together with another team. */
-  const [sharedSuburbOnly, setSharedSuburbOnly] = useState(false);
+  const sharedSuburbOnly = marks.has("shared");
   const [familyIndex, setFamilyIndex] = useState(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
   /** Phone (v10): A to Z, Suburb, Alike and Services are one tap apart. */
   const isPhone = useIsPhone();
-  const [phonePane, setPhonePane] = useState<"az" | "suburb" | "alike" | "services">(
-    pageSwitch !== undefined && findView === "teams" ? "az" : "suburb",
-  );
+  const [pickedPane, setPhonePane] = useAddressPick("pane", TEAM_PANES);
+  const phonePane = pickedPane ?? (pageSwitch !== undefined && findView === "teams" ? "az" : "suburb");
 
   // `useSyncExternalStore` through `createBrowserStore`: the recent list lives in localStorage, and
   // a server render (and `renderToStaticMarkup` in tests) sees the empty server snapshot.
@@ -511,8 +517,7 @@ export function CommunityIndex({
   function resetFilters() {
     setQuery("");
     setServiceFilter("all");
-    setAlikeOnly(false);
-    setSharedSuburbOnly(false);
+    setMarks(() => new Set());
   }
 
   // "Show in list" clears the filters first; the focus waits a tick so the row has rendered.
@@ -624,7 +629,7 @@ export function CommunityIndex({
                 countTone: "quiet" as const,
                 countLabel: "suburbs",
                 pressed: sharedSuburbOnly,
-                onClick: () => setSharedSuburbOnly((value) => !value),
+                onClick: () => setMarks((current) => toggled(current, "shared")),
                 testId: "community-action-shared-suburbs",
               },
             ]),
@@ -794,7 +799,7 @@ export function CommunityIndex({
                     value: alikeTeamCount,
                     label: "similar names",
                     pressed: alikeOnly,
-                    onClick: () => setAlikeOnly((value) => !value),
+                    onClick: () => setMarks((current) => toggled(current, "alike")),
                     testId: "community-figure-alike",
                   },
                 ]}
@@ -882,7 +887,11 @@ export function CommunityIndex({
                 value={serviceFilter}
                 onChange={setServiceFilter}
               />
-              <FilterChip pressed={alikeOnly} onPressedChange={setAlikeOnly} tone="warning">
+              <FilterChip
+                pressed={alikeOnly}
+                onPressedChange={() => setMarks((current) => toggled(current, "alike"))}
+                tone="warning"
+              >
                 Similar names
               </FilterChip>
               {filtersActive ? (

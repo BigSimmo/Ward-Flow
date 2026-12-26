@@ -1,5 +1,6 @@
 "use client";
 
+import { useAddressPick } from "@/components/ward-management/ward-url-state";
 import { useWardFormSave } from "../use-ward-form-save";
 import { wardScrollBehavior } from "../ward-scroll";
 
@@ -140,7 +141,7 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
   // gone there; All wards is the hero chip row's last, quiet link to Find. The phone keeps its Wards tab.
   const shownChosenTab: PageTab = chosenTab === "wards" && !isPhone ? "overview" : chosenTab;
   const shownTab: PageTab = tab === "wards" && !isPhone ? "overview" : tab;
-  const [highlight, setHighlight] = useState<Highlight | null>(null);
+  const [highlight, setHighlight] = useAddressPick<Highlight>("mark", ["any", "stale"]);
   // R2b (5 Dec 2026): a phone opens on the Wards tab (the bed map, with its ready beds), once.
   // A link that opens a pop-up on load keeps the Overview, and the person's own later choice stands.
   const [phoneStarted, setPhoneStarted] = useState(false);

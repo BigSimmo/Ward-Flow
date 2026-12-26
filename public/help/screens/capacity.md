@@ -29,7 +29,7 @@ Each ward's confirmed beds, what is ready, pulled or closed, and when it was las
 - Close a bed or a ward to admissions. On Capacity, open the ward, then press Close a bed or ward at the foot of its panel. To close a bed, choose a bed nobody is in and why, then Close bed. To close the ward, choose a reason under Close the whole ward to admissions and confirm. When ready, press Reopen ward in the same place.
 - Book a planned admission. On Capacity, open the Planned tab and press Book. Choose an existing patient or enter initials, age group and sex, then the reason, ward, day, arrival time, expected stay and legal status. Press Book. The booking shows in the list; its More menu holds Change booking and Cancel booking.
 - Reopen a closed ward to admissions. On Capacity, open the ward and press Reopen ward. Press Reopen to admissions and confirm. The ward is offered for new patients again straight away. Anything still pointed at it is listed so you can mark each one dealt with.
-- Ask a ward to confirm its bed numbers. On Capacity, open the ward and press Ask the ward. On Places, press Ask to confirm. The ward is asked to confirm its beds. Capacity then reads Update requested, and Places reads Asked, with the time. The ward confirms on its own home.
+- Ask a ward to confirm its bed numbers. On Capacity, open the ward and press Ask the ward. The coordinator can also press Ask to confirm on Places. The ward is asked to confirm its beds. Capacity then reads Update requested, and Places reads Asked, with the time. The ward confirms on its own home.
 
 In BedChart, open Help and choose Show me around this screen to see each part lit in turn.
 

@@ -47,6 +47,12 @@ const DECISIONS = new Map<string, string>([
       "Implementation and boundaries: docs/ward-flow/code-map/engine.md, Journey integrity.",
   ],
   [
+    "CARD-17-2026-12-26",
+    "Josh, 26 Dec 2026 (decision card 17, 'Identity, discharge, left ward'): the recording desk or the " +
+      "coordinator may correct a saved UMRN, name or date of birth, and the old entry stays, marked " +
+      "Corrected, with the role and the time. Covers `identityCorrections` only: values PD-1 already allows.",
+  ],
+  [
     "PD-1",
     "Owner, 2026-08-30: explicit permission to hold a name or record number for patients, and to " +
       "search by either the UMRN or the name, age and date of birth.",
@@ -127,6 +133,8 @@ const CTO_RULING_FIELDS = new Map<string, string>([["communityTreatmentOrder", "
 /** `addedAt`, the record fact the v10 pass 2 brief adds, kept apart for the same provenance reason. */
 const REGISTRATION_ACCESS_FIELDS = new Map<string, string>([["registrationScope", "JOURNEY-AUDIT-2026-10-18"]]);
 const ADDED_AT_FIELDS = new Map<string, string>([["addedAt", "V10-2026-10-10-ADDED-AT"]]);
+/** The replaced identity details card 17 keeps, apart for the same provenance reason. */
+const CORRECTION_FIELDS = new Map<string, string>([["identityCorrections", "CARD-17-2026-12-26"]]);
 /** Note 3's administrative details, each optional, kept apart for the same provenance reason. */
 const NOTE3_FIELDS = new Map<string, string>(ADMIN_DETAIL_FIELDS.map((field) => [field, "NOTE3-2026-11-08"]));
 /** The three fields the 9 Nov 2026 care plans and safety flags thread adds. */
@@ -178,6 +186,7 @@ function aPatient(): Required<Patient> {
     interpreterLanguage: "English — no interpreter required",
     communityTreatmentOrder: { form: "5A", recordedAt: 0, recordedBy: "Community team" },
     addedAt: 0,
+    identityCorrections: [{ at: 0, by: "coordinator", familyName: "Synthetic" }],
     registrationScope: { kind: "ed", placeId: "rph" },
     mobilePhone: "Synthetic",
     otherPhone: "Synthetic",
@@ -224,6 +233,7 @@ describe("Patient identity is a ruling, not a drift", () => {
       "generalPractitioner",
       "givenName",
       "id",
+      "identityCorrections",
       "interpreterLanguage",
       "legalStatus",
       "preferredName",
@@ -292,6 +302,7 @@ describe("Patient identity is a ruling, not a drift", () => {
         !ADDED_AT_FIELDS.has(field) &&
         !REGISTRATION_ACCESS_FIELDS.has(field) &&
         !NOTE3_FIELDS.has(field) &&
+        !CORRECTION_FIELDS.has(field) &&
         !CARE_PLAN_FIELDS.has(field),
     );
     expect(

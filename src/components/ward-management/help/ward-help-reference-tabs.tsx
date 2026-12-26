@@ -300,7 +300,7 @@ export function HelpReference({
 
   return (
     <>
-      <div className={s.chips} role="group" aria-label="Reference">
+      <div className={s.chips} role="group" aria-label="Reference" data-leave-free="">
         {PARTS.map((entry) => (
           <button
             key={entry.id}

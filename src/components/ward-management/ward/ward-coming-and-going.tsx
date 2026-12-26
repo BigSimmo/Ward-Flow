@@ -55,6 +55,8 @@ export type ComingAndGoingProps = {
   referrals: ReactNode;
   needsALook: { rows: ComingRow[]; heldUp: number; pastDate: number; heldUpPastDate?: number };
   dischargesToday: ComingRow[];
+  /** R2-5-02: tomorrow's leavers, named from midday the day before (`leavingTomorrowRows`). */
+  leavingTomorrow?: { title: string; rows: ComingRow[] };
   /** "Bed 07 freed 07:42." for the empty Discharges line. */
   lastFreed?: string;
   outlook: WardTomorrowOutlook | null;
@@ -71,6 +73,8 @@ export type ComingAndGoingProps = {
   onOpenBed: (bedNumber: number) => void;
   onOpenArrivals?: () => void;
   onOpenDischarges?: () => void;
+  /** R2-5-01: opens This shift, whatever is still due. */
+  onOpenShift?: () => void;
   /**
    * Fold the Bed board into Ward (item 13): people who have left the ward and are still waiting for
    * transport (item 18), each with the board's Collected step. Their bed was freed when they left.
@@ -291,6 +295,7 @@ export function WardComingAndGoing(props: ComingAndGoingProps) {
   // Audit four item 15: people back from leave sit under their own small head, so "0 Arrivals" never
   // heads a row with a person in it (the hero's Arrivals figure stays 0 too, D-191 item 9).
   const notPulledRows = arrivals.filter((row) => !row.hasPulledBed);
+  const leavingTomorrow = props.leavingTomorrow;
   const transportWait = props.waitingForTransport ?? [];
   // Audit three #23 (28 Nov 2026): a group at zero goes, as the hero and tabs already say it. Referrals
   // stays: it is the focus and tour anchor (#ward-awaiting-answer) and carries the decline notice.
@@ -400,6 +405,16 @@ export function WardComingAndGoing(props: ComingAndGoingProps) {
           {renderRows("ward-coming-out", dischargesToday)}
         </section>
       ) : null}
+      {leavingTomorrow && leavingTomorrow.rows.length > 0 ? (
+        <section className={styles.group} aria-labelledby="ward-coming-tomorrow">
+          <h3 className={styles.groupHead} id="ward-coming-tomorrow" tabIndex={-1}>
+            <span className={styles.groupTitle}>
+              <b className={styles.n}>{leavingTomorrow.rows.length}</b> {leavingTomorrow.title}
+            </span>
+          </h3>
+          {renderRows("ward-coming-tomorrow", leavingTomorrow.rows)}
+        </section>
+      ) : null}
       {transportWait.length > 0 ? (
         <section
           className={styles.group}
@@ -444,6 +459,11 @@ export function WardComingAndGoing(props: ComingAndGoingProps) {
           </p>
         ) : null}
         <p className={styles.footLinks}>
+          {props.onOpenShift ? (
+            <button type="button" className={styles.footLink} onClick={props.onOpenShift}>
+              This shift
+            </button>
+          ) : null}
           {props.onOpenArrivals ? (
             <button type="button" className={styles.footButton} onClick={props.onOpenArrivals}>
               All arrivals

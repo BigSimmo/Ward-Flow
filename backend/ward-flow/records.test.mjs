@@ -608,3 +608,50 @@ test("P058: a clash names the record type it hit, and its sentence names no pati
     assert.ok(!sentence.includes(String(secret)), "no identifier in the sentence");
   assert.doesNotMatch(sentence, /PT-\d+|WF-\d+/u);
 });
+
+test("R2-11-5: leave that has just started is a clash for a discharge date on that stay only", async () => {
+  const engine = await import("./dist/engine.mjs");
+  const base = engine.seedWorld(at);
+  const plan1 = planSave([], base, 1);
+  const rows = stored([], plan1);
+  const away = new Set(base.state.leaveBeds.map((leave) => leave.admissionId));
+  const [stay, other] = base.state.admissions.filter((row) => row.state === "occupied" && !away.has(row.id));
+  const leave = engine.applyCommand(
+    base,
+    {
+      type: "RECORD_LEAVE_BED",
+      role: "ward",
+      now: 600,
+      unitId: stay.unitId,
+      actingUnitId: stay.unitId,
+      admissionId: stay.id,
+      expectedReturn: base.state.leaveBeds[0].expectedReturn + 100_000,
+      kind: "off_ward",
+    },
+    at,
+  );
+  assert.equal(leave.outcome, "accepted", leave.reason ?? "");
+  const plan = planSave(rows, leave.world, 2, plan1.core);
+  const date = (admission) => {
+    const event = {
+      type: "UPDATE_EXPECTED_DISCHARGE",
+      role: "coordinator",
+      now: 600,
+      admissionId: admission.id,
+      expectedDischargeAt: 90_000_000,
+    };
+    const applied = engine.applyCommand(leave.world, event, at);
+    assert.equal(applied.outcome, "accepted", applied.reason ?? "");
+    return conflictingCollection({
+      stored: stored(rows, plan),
+      core: plan.core,
+      before: leave.world,
+      after: applied.world,
+      event,
+      expectedRevision: 1,
+      priorRevision: 2,
+    });
+  };
+  assert.equal(date(stay), "leaveBeds");
+  assert.equal(date(other), null);
+});

@@ -74,7 +74,6 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
     tab: "alerts",
     keywords: "night overnight mute silence do not disturb",
   },
-  { id: "buzz", label: "Buzz sound", tab: "alerts", keywords: "chime urgent audio sound test" },
   {
     id: "theme",
     label: "Theme",

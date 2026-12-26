@@ -111,9 +111,9 @@ export function roleOwnerHint(role: WardFlowRole, eventType: WardFlowEventType):
 /**
  * Who, other than `role`, takes `eventType`, as words inside a sentence ("bed coordinator", "nurse in
  * charge or ED clinician"), by the WF-20 rule: the bed coordinator alone when it owns the step.
- * Undefined when nobody else does. Shared by the lock line and the "who does this" foot line (D-192).
+ * Undefined when nobody else does. Used by the lock line on a control this desk cannot use.
  */
-export function roleOwnerNames(role: WardFlowRole, eventType: WardFlowEventType): string | undefined {
+function roleOwnerNames(role: WardFlowRole, eventType: WardFlowEventType): string | undefined {
   const owners = EVENT_ROLE[eventType].filter((owner) => owner !== "demo" && owner !== role);
   if (owners.length === 0) return;
   const names = (owners.includes("coordinator") ? ["coordinator" as const] : owners).map(roleNameInSentence);

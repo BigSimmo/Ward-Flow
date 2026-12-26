@@ -8,7 +8,7 @@
  * openings stay with the readers who already have them. A row whose sender's place is missing or
  * unreadable, or a world that cannot be read, gives fewer events, never more.
  */
-const WITHHELD_ACTIONS = /^(ACCESS_|BREAK_GLASS)/;
+const WITHHELD_ACTIONS = /^(ACCESS_|BREAK_GLASS|RECORD_VIEW_REASON)/;
 /** D-706: the desks whose accepted actions at a ward are listed in that ward's Activity, by role. */
 const LISTED_BY_ROLE = new Set(["ward", "bed_manager", "coordinator"]);
 

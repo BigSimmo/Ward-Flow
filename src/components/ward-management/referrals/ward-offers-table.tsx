@@ -23,6 +23,7 @@ import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flo
 import { movementOfferNoReplyWaits } from "./referral-no-reply";
 import { EscalateNoReply, NoReplyTimer } from "./referral-no-reply-timers";
 import { awaitingWardAnswer, waitlistStands } from "@/components/ward-management/ward-waitlist";
+import { wardReferralInboxEntries } from "./referral-inbox";
 import { nextDischargeWords, waitListAhead } from "@/components/ward-management/ward/ward-wait-list";
 
 import board from "./referral-board.module.css";
@@ -175,7 +176,9 @@ export function WardOffersTable({
             // so it reads as "Wait list", never as a decline.
             const listed = waitlistStands(movement, unitId);
             const no = declined.has(unitId) && !listed;
-            const ahead = listed ? waitListAhead(movements, unitId, movement.id) : undefined;
+            const ahead = listed
+              ? waitListAhead(movements, unitId, movement.id, wardReferralInboxEntries(referrals, unitId))
+              : undefined;
             const wait = waits.find((entry) => entry.unitId === unitId);
             return (
               <span key={unitId} className={styles.answer}>

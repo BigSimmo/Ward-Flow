@@ -92,6 +92,7 @@ export function FavouriteButton({ entry, actions }: { entry: DirectoryEntry; act
       type="button"
       className={cx(styles.favouriteButton, on && styles.favouriteOn)}
       aria-pressed={on}
+      data-leave-free=""
       aria-label={`${on ? "Remove" : "Add"} ${entry.name}${entry.siteCode ? `, ${entry.siteCode}` : ""} ${on ? "from" : "to"} Mine`}
       onClick={(event) => {
         event.stopPropagation();
@@ -534,6 +535,7 @@ function NowBlock({
               iconOnly
               aria-label={`Star ${entry.name}`}
               aria-pressed={starred}
+              data-leave-free=""
               className={cx(starred && styles.starOn)}
               onClick={() => actions.onToggleFavourite(entry.id)}
             />
@@ -800,6 +802,7 @@ function ContactFootButtons({
           // The visible word first, then whose star it is (label in name).
           aria-label={`${starred ? "Starred" : "Star"} ${entry.name}`}
           aria-pressed={starred}
+          data-leave-free=""
           className={cx(starred && styles.starOn)}
           onClick={() => actions.onToggleFavourite(entry.id)}
         >

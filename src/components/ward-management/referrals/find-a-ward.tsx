@@ -29,6 +29,7 @@ import { cx, SearchField, ShowMoreRow, StatusGlyph, EmptyState } from "@/compone
 import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { WardIntakeNote } from "@/components/ward-management/ward-intake-note";
 import { bedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { fieldsMatchEveryWord, queryWords } from "@/components/ward-management/search/search-text";
@@ -248,6 +249,7 @@ export function FindAWard({
               .filter(Boolean)
               .join(" · ")}
           </span>
+          <WardIntakeNote unit={unit} now={now} className={cx(ph.sub, styles.wrap)} />
         </span>
         <span className={ph.lab}>
           <StatusGlyph

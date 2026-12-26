@@ -1,6 +1,7 @@
 import type { WardFlowState } from "./ward-flow-reducer";
 import type { AuditDecision } from "./ward-audit";
 import type { WardFlowEvent } from "./ward-flow-events";
+import type { CorrectPatientIdentityEvent } from "./ward-corrections";
 import type { RecordPatientUmrnEvent } from "./ward-patient-umrn-events";
 import {
   ADMIN_DETAIL_FIELDS,
@@ -141,10 +142,11 @@ export function reducePatientRegistration(
  */
 export function reducePatientUmrn(
   state: WardFlowState,
-  event: RecordPatientUmrnEvent,
+  event: RecordPatientUmrnEvent | CorrectPatientIdentityEvent,
   reject: (state: WardFlowState, event: WardFlowEvent, reason: string) => WardFlowState,
   decision: AuditDecision,
 ): WardFlowState {
+  if (event.type === "CORRECT_PATIENT_IDENTITY") return reducePatientIdentityCorrection(state, event, reject, decision);
   const patient = state.patients.find((candidate) => candidate.id === event.patientId);
   if (!patient) return reject(state, event, `no patient found for id ${String(event.patientId)}`);
   if (patient.umrn.trim() !== "") return reject(state, event, "This person already has a UMRN");
@@ -158,5 +160,60 @@ export function reducePatientUmrn(
   return {
     ...state,
     patients: state.patients.map((candidate) => (candidate.id === patient.id ? { ...candidate, umrn } : candidate)),
+  };
+}
+
+/**
+ * R2-14-6 (Josh, 26 Dec 2026): correct a saved UMRN, name or date of birth. The recording desk or the
+ * coordinator only. The same checks as `ADD_PATIENT`, so a UMRN on another record is still refused
+ * and records never split. What was replaced stays on the record, marked Corrected.
+ */
+function reducePatientIdentityCorrection(
+  state: WardFlowState,
+  event: CorrectPatientIdentityEvent,
+  reject: (state: WardFlowState, event: WardFlowEvent, reason: string) => WardFlowState,
+  decision: AuditDecision,
+): WardFlowState {
+  const patient = state.patients.find((candidate) => candidate.id === event.patientId);
+  if (!patient) return reject(state, event, `no patient found for id ${String(event.patientId)}`);
+  const recordedBy = patient.registrationScope;
+  if (
+    event.role !== "coordinator" &&
+    (recordedBy === undefined ||
+      recordedBy.kind !== event.registrationScope?.kind ||
+      recordedBy.placeId !== event.registrationScope.placeId)
+  )
+    return reject(state, event, "Only the desk that recorded this person, or the coordinator, can correct this");
+  const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+  const typed = {
+    umrn: text(event.umrn),
+    givenName: text(event.givenName),
+    familyName: text(event.familyName),
+    dateOfBirth: text(event.dateOfBirth),
+  };
+  // A UMRN still to allocate stays blank; a recorded one is never blanked.
+  if (typed.umrn === "" && patient.umrn.trim() !== "") return reject(state, event, "Type the UMRN");
+  if (typed.givenName === "" || typed.familyName === "") return reject(state, event, "Type a given and a family name");
+  const replaced: Partial<typeof typed> = {};
+  for (const key of ["umrn", "givenName", "familyName", "dateOfBirth"] as const)
+    if (typed[key] !== patient[key]) replaced[key] = patient[key];
+  if (Object.keys(replaced).length === 0) return reject(state, event, "Nothing has changed");
+  if (replaced.umrn !== undefined) {
+    if (umrnIsPlaceholder(typed.umrn)) return reject(state, event, "Type the real UMRN, not a placeholder.");
+    if (state.patients.some((other) => other.id !== patient.id && sameRecordNumber(other.umrn, typed.umrn)))
+      return reject(state, event, "This UMRN is already on file.");
+  }
+  if (replaced.dateOfBirth !== undefined && dateOfBirthProblem(typed.dateOfBirth, new Date(), event.demoToday))
+    return reject(state, event, "Type a real date of birth, not before 1900 and not after today");
+  decision.outcome = "accepted";
+  decision.reasonCode = "none";
+  const corrected: Patient = {
+    ...patient,
+    ...typed,
+    identityCorrections: [...(patient.identityCorrections ?? []), { at: event.now, by: event.role, ...replaced }],
+  };
+  return {
+    ...state,
+    patients: state.patients.map((candidate) => (candidate.id === patient.id ? corrected : candidate)),
   };
 }

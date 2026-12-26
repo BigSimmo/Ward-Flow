@@ -12,8 +12,11 @@ import styles from "./on-behalf-reason-form.module.css";
  */
 export function OnBehalfReasonForm({
   onOpen,
+  about = "ward",
   testId = "ward-on-behalf-reason",
 }: {
+  /** REG-35: a whole patient record, who may not be on a ward, rather than a ward's own record. */
+  about?: "ward" | "patient";
   onOpen: (reason: OnBehalfReasonId) => void;
   testId?: string;
 }) {
@@ -29,9 +32,12 @@ export function OnBehalfReasonForm({
         if (reason) onOpen(reason);
       }}
     >
-      <p>This is the ward&apos;s clinical record. Opening it is logged with your reason for Governance to review.</p>
+      <p>
+        This is {about === "ward" ? "the ward's clinical" : "a patient's"} record. Opening it is logged with your reason
+        for Governance to review.
+      </p>
       <fieldset>
-        <legend>Why are you opening it on the ward&apos;s behalf?</legend>
+        <legend>{about === "ward" ? "Why are you opening it on the ward's behalf?" : "Why are you opening it?"}</legend>
         {ON_BEHALF_REASONS.map((option) => (
           <label key={option.id} className={styles.reason}>
             <input

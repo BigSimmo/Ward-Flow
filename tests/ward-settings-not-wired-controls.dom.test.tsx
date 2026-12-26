@@ -238,7 +238,7 @@ describe("settings screen: deleted Preview controls stay out of every build", ()
     expect(main.textContent).not.toMatch(/\bPreview\b/);
 
     // Wired settings stay, so the absences above are not a blank screen.
-    for (const id of ["buzz", "theme", "decision-targets", "role", "pull-hold"]) {
+    for (const id of ["device-alerts", "theme", "decision-targets", "role", "pull-hold"]) {
       expect(targets.has(id), `wired setting "${id}" is missing`).toBe(true);
     }
   });

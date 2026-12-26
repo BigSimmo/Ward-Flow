@@ -35,26 +35,10 @@ function renderedIds(group: string): string[] {
 }
 
 describe("discharges: due first sort", () => {
-  it("defaults to the board's own order and offers Due first", () => {
+  it("starts by date, earliest expected first in each open group, and says so (card 28, 26 Dec 2026)", () => {
     renderBoard();
-    // Discharges redesign (3 Nov 2026): Sort is a kit Menu of radio items, not a browser <select>.
     const sort = screen.getByTestId("ward-discharges-sort");
-    expect(sort).toHaveAccessibleName("Sort: Default");
-    fireEvent.click(sort);
-    const menu = screen.getByRole("menu");
-    const items = within(menu).getAllByRole("menuitemradio");
-    expect(items.map((item) => item.textContent)).toEqual(["Default", "Due first"]);
-    expect(within(menu).getByRole("menuitemradio", { name: "Default" })).toHaveAttribute("aria-checked", "true");
-    fireEvent.click(sort);
-    const groups = groupDischarges(bedReleases, NOW_ANCHOR, { heldUpAnyDate: true });
-    expect(renderedIds("expected")).toEqual(groups.expected.map((release) => release.id));
-  });
-
-  it("orders each open release group by expected time, earliest first", () => {
-    renderBoard();
-    fireEvent.click(screen.getByTestId("ward-discharges-sort"));
-    fireEvent.click(screen.getByRole("menuitemradio", { name: "Due first" }));
-    expect(screen.getByTestId("ward-discharges-sort")).toHaveAccessibleName("Sort: Due first");
+    expect(sort).toHaveAccessibleName("Sort: Due first");
     const groups = groupDischarges(bedReleases, NOW_ANCHOR, { heldUpAnyDate: true });
     const byId = new Map(bedReleases.map((release) => [release.id, release.expectedAt]));
     let compared = 0;
@@ -66,6 +50,18 @@ describe("discharges: due first sort", () => {
       compared += ids.length;
     }
     expect(compared, "no open release rendered, so the order was never checked").toBeGreaterThan(1);
+  });
+
+  it("offers the time band order beside it", () => {
+    renderBoard();
+    const sort = screen.getByTestId("ward-discharges-sort");
+    fireEvent.click(sort);
+    const items = within(screen.getByRole("menu")).getAllByRole("menuitemradio");
+    expect(items.map((item) => item.textContent)).toEqual(["Due first", "Time band"]);
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Time band" }));
+    expect(sort).toHaveAccessibleName("Sort: Time band");
+    const groups = groupDischarges(bedReleases, NOW_ANCHOR, { heldUpAnyDate: true });
+    expect(renderedIds("expected")).toEqual(groups.expected.map((release) => release.id));
   });
 
   it("keeps stored order inside one time band, which is why the default line names bands only", () => {

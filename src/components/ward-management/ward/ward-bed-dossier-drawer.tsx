@@ -1,5 +1,6 @@
 "use client";
 
+import { holdUpEntry } from "@/components/ward-management/ward-colleague-entry";
 import type { WardCommandDispatch } from "../ward-shared-client";
 
 import React, { useEffect, useRef, useState, type ReactNode } from "react";
@@ -294,6 +295,14 @@ export function WardBedDossierDrawer({
     bedItem?.admissionId,
     onUpdateBlocker,
     setQuickBlockerOpen,
+    {
+      open: quickBlockerOpen,
+      now,
+      entry: holdUpEntry(
+        admissions.find((stay) => stay.id === bedItem?.admissionId),
+        bedReleases.find((r) => r.admissionId === bedItem?.admissionId && r.state !== "discharged"),
+      ),
+    },
   );
   const saveBlocker = blockerSave.submit;
   const setBlockerOpen = blockerSave.setOpen;

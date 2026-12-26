@@ -115,6 +115,7 @@ function WardReferralDrawerContent(props: WardReferralDrawerContentProps) {
       {withBackdrop ? <div className={styles.drawerBackdrop} onClick={requestClose} aria-hidden="true" /> : null}
       <div
         ref={drawerRef}
+        data-own-leave=""
         className={styles.drawerWide}
         data-ph-mode={isPhone ? phMode : undefined}
         role={withBackdrop ? "dialog" : "complementary"}
