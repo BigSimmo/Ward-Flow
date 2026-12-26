@@ -74,7 +74,11 @@ export function referralSendWarnings(f: {
   ].filter(Boolean);
 }
 
-/** The one warning line: "Not recorded: catchment, home region. You can still send." */
-export function sendWarningsLine(warnings: readonly string[]): string {
-  return warnings.length ? `Not recorded: ${warnings.join(", ")}. You can still send.` : "";
+/**
+ * The one warning line: "Not recorded: catchment, home region. You can still send." REG-183: while
+ * required items are left Send is locked, so the second sentence waits until it is not.
+ */
+export function sendWarningsLine(warnings: readonly string[], sendLocked: boolean): string {
+  if (!warnings.length) return "";
+  return `Not recorded: ${warnings.join(", ")}.${sendLocked ? "" : " You can still send."}`;
 }

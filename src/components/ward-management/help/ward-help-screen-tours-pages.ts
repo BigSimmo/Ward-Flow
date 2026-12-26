@@ -506,7 +506,7 @@ export const MORE_PAGES: readonly Around[] = [
           { sel: '#main-content [role="toolbar"][aria-label="Team actions"] button', text: "More" },
         ],
         title: "More team actions",
-        body: "CTO register, Catchment counts, How to reach the team and the demo samples.",
+        body: "CTO register, Print catchment counts, How to reach the team and the demo samples.",
       },
       {
         device: "desk",

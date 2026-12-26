@@ -816,6 +816,8 @@ export const commandFieldSchemas = {
     actingUnitId: text.optional(),
     admissionId: text,
     barrier: text.nullable(),
+    blocker: text.nullable().optional(),
+    readyReason: text.optional(),
   }),
   SET_INTAKE_WINDOW: z.looseObject({
     unitId: text,

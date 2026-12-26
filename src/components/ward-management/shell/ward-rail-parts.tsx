@@ -54,6 +54,23 @@ export function deskCapacityRows(
   };
   const scope = access.scope;
   if (scope.kind !== "site" && scope.kind !== "ward" && scope.kind !== "service") {
+    // REG-269: a community team's second row is its own health service, not the fullest one.
+    if (scope.kind === "team") {
+      const places = wardPlaceLookup(units);
+      const service = places.teamService?.(places.teamSlug(scope.teamName));
+      const own = service ? units.filter((unit) => places.unitService(unit.id) === service) : [];
+      if (service && own.length > 0) {
+        return [
+          metro,
+          {
+            key: "own-service",
+            name: service,
+            counts: `${service}, your health service`,
+            percent: wardOccupancy(own, admissions, bedReleases).percent,
+          },
+        ];
+      }
+    }
     const hottest = byOccupancy[0];
     return hottest
       ? [

@@ -106,7 +106,7 @@ import { useConfirmReleaseDate } from "./use-confirm-release-date";
 import { copyNowSummary } from "./discharge-now-summary";
 import { onRowTap } from "@/components/ward-management/row-tap-guard";
 import { DischargeRecordDeparture, useDischargeDepartureField } from "./discharge-departure-field";
-import { dischargeChartDays } from "./discharge-chart-days";
+import { dischargeChartDays, dischargeChartNote } from "./discharge-chart-days";
 // Closing-the-loop package B (24 Oct 2026): the weekend and holiday list. Since the redesign (approved
 // 31 Oct 2026) it is a compact notice ABOVE the list, so it loads with the board: loaded lazily, the
 // server's copy vanished on hydration and came back, and the whole list jumped (layout shift 0.21).
@@ -282,6 +282,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
   const placeLine = (unit: (typeof units)[number] | undefined, unitId: string) =>
     siteName ? unitLabel(unit, unitId) : `${unitLabel(unit, unitId)} · ${healthServiceLabel(unit)}`;
   const chartDays = dischargeChartDays({ now, dayZero, nowView, units, openReleases, openScopedRecords });
+  const chartNote = nowView ? dischargeChartNote(units, openReleases, now) : undefined;
   // The phone's Per day chip shows the overdue count, as the old Per day card did; its name adds today.
   const phoneOverdue = chartDays[0] ? chartDays[0].expected + chartDays[0].blocked : 0;
   const phoneTodayDay = chartDays.find((candidate) => candidate.key === 0);
@@ -959,6 +960,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
           >
             <DischargeDayChart
               days={chartDays}
+              note={chartNote}
               selected={highlight?.kind === "day" ? highlight.day : null}
               onSelect={(day) => {
                 highlightOn({ kind: "day", day });
@@ -1547,6 +1549,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
               {/* Page tops (9 Nov 2026): the held-up reasons moved to the hero's band. */}
               <DischargeDayChart
                 days={chartDays}
+                note={chartNote}
                 layout="rows"
                 fold
                 selected={highlight?.kind === "day" ? highlight.day : null}
@@ -1602,6 +1605,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
           <div className={`${pageStyles.flowCharts} ${releaseList.chartsBottom}`}>
             <DischargeDayChart
               days={chartDays}
+              note={chartNote}
               fold
               selected={highlight?.kind === "day" ? highlight.day : null}
               onSelect={(day) => highlightOn({ kind: "day", day })}

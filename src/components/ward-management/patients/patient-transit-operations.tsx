@@ -1139,7 +1139,7 @@ export function PatientTransitOperations({
                   setCollectIdentity(true);
                 }}
               >
-                Mark moving · patient collected
+                Record collected
               </button>
               <ArrivalIdentityDialog
                 open={collectIdentity}
@@ -1170,7 +1170,7 @@ export function PatientTransitOperations({
               <TransportExceptionDialog
                 open={collectCheck}
                 who={identity}
-                action="Mark moving"
+                action="Record collected"
                 gaps={collectionGaps(movement, units)}
                 onClose={() => setCollectCheck(false)}
                 onConfirm={(reason) => {
@@ -1208,7 +1208,7 @@ export function PatientTransitOperations({
                     setArrivalDialog(arrivalGaps(movement).length > 0 ? "exception" : "identity");
                   }}
                 >
-                  Confirm arrival · receiving ward
+                  Check in
                 </button>
                 <ArrivalIdentityDialog
                   open={arrivalDialog === "identity"}

@@ -337,16 +337,25 @@ export function WardComingAndGoing(props: ComingAndGoingProps) {
           ) : null}
         </section>
       ) : null}
-      {backFromLeave.length > 0 ? (
-        <section
-          className={styles.group}
-          aria-labelledby="ward-coming-back-from-leave"
-          data-testid="ward-coming-back-from-leave"
-        >
-          <GroupHead id="ward-coming-back-from-leave" n={backFromLeave.length} title="Back from leave" window="today" />
-          {renderRows("ward-coming-back-from-leave", backFromLeave)}
-        </section>
-      ) : null}
+      {/* REG-109: nobody here is back yet, and a passed return time is its own group (D-493). */}
+      {(
+        [
+          ["ward-coming-not-back", "Not back from leave", "now", backFromLeave.filter((row) => row.notBack)],
+          [
+            "ward-coming-back-from-leave",
+            "Due back from leave",
+            "any date",
+            backFromLeave.filter((row) => !row.notBack),
+          ],
+        ] as const
+      ).map(([id, title, windowWord, rows]) =>
+        rows.length > 0 ? (
+          <section key={id} className={styles.group} aria-labelledby={id} data-testid={id}>
+            <GroupHead id={id} n={rows.length} title={title} window={windowWord} />
+            {renderRows(id, rows)}
+          </section>
+        ) : null,
+      )}
       <section className={styles.group} aria-labelledby="ward-coming-referrals">
         <GroupHead
           id="ward-coming-referrals"

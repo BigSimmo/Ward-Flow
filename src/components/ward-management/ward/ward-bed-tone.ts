@@ -146,6 +146,12 @@ export function namedBedWord(bed: { heldFor?: string; heldNotPulled?: boolean })
   return bed.heldNotPulled ? HELD_NOT_PULLED : "Pulled";
 }
 
+/** Ward home's word for a bed whose person is on leave, the same three words as the tile and the card (R2-46-01). */
+export function leaveStateWord(bed: Pick<BedItem, "statusText" | "leaveBack">): string {
+  if (bed.statusText === "Absent without leave") return "Absent without leave";
+  return bed.leaveBack?.returnPassed ? NOT_BACK_FROM_LEAVE : "On leave";
+}
+
 /**
  * One shape per tone for a bed, shared by the Every bed tile and the bed drawer badge so the two
  * always agree: act now only for a held-up discharge, at risk for a bed past its date, away at an

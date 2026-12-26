@@ -48,6 +48,7 @@ export function DischargeDayChart({
   onClear,
   layout = "columns",
   fold = false,
+  note,
 }: {
   days: DischargeDay[];
   selected: DischargeDayKey | null;
@@ -60,6 +61,8 @@ export function DischargeDayChart({
    * one line (Overdue and Today), except the side column from 1280px, which starts open. A chosen day keeps it open, so the highlight is never hidden.
    */
   fold?: boolean;
+  /** What the chart leaves out or counts differently from the page's top, when it does. */
+  note?: string;
 }) {
   // null: no choice made yet, so the screen width decides (side column open from 1280px, folded below).
   const [chosen, setChosen] = useState<boolean | null>(null);
@@ -141,6 +144,11 @@ export function DischargeDayChart({
           </Button>
         ) : null}
       </header>
+      {note ? (
+        <p className={styles.note} data-testid="ward-discharge-day-chart-note">
+          {note}
+        </p>
+      ) : null}
       <div id={bodyId} hidden={!open}>
         {!open ? null : layout === "rows" ? (
           <ul className={styles.bars} aria-label={`Discharges, past dates and next ${ahead.length} days`}>

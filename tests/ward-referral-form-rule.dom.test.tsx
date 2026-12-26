@@ -87,9 +87,9 @@ describe("New referral form rule (FORM-REF)", () => {
     fillOrigin();
     // The risk question is answered before the referral can move on (D-332).
     fireEvent.click(screen.getByTestId("ward-referral-no-known-risks"));
-    expect(screen.getByTestId("ward-referral-send-warnings")).toHaveTextContent(
-      /^Not recorded: catchment.*\. You can still send\.$/,
-    );
+    // REG-183: Send is still locked here, so the line does not say the referral can be sent.
+    expect(screen.getByTestId("ward-referral-send-warnings")).toHaveTextContent(/^Not recorded: catchment.*\.$/);
+    expect(screen.getByTestId("ward-referral-send-warnings")).not.toHaveTextContent("You can still send");
     next("Next");
     // Clearance still to come: the expected time and clarification contact warn, never block.
     answer("Has the patient been medically cleared?", "No");
@@ -103,6 +103,7 @@ describe("New referral form rule (FORM-REF)", () => {
     const baseline = Number(screen.getByTestId("submitted-count").textContent);
     fireEvent.click(screen.getByRole("button", { name: "Review and send" }));
     expect(screen.getByRole("heading", { name: "Confirm and send" })).toBeVisible();
+    expect(screen.getByTestId("ward-referral-send-warnings")).toHaveTextContent("You can still send.");
     // A blank contact field says so in amber, and nothing is marked invalid or required.
     for (const label of ["Your name", "Phone number", "Your role", "Location or service"])
       fireEvent.change(screen.getByLabelText(label), { target: { value: "" } });

@@ -64,6 +64,7 @@ import {
 import { ACT_NOW_ORDER_LINE, actNowOrder } from "@/components/ward-management/act-now-order";
 import {
   alertActionFor,
+  officerAlertAction,
   alertGroupOf,
   alertKindOf,
   alertsOrderLine,
@@ -84,7 +85,7 @@ import { LinkedAlertItem } from "@/components/ward-management/ward-alert-linked-
 import { AlertDetail, type AlertDetailHandlers } from "./alert-detail";
 import { TodayChart } from "./alerts-visuals";
 import { TodayBand } from "./alerts-today-band";
-import { todayMarks } from "./alerts-today-marks";
+import { raisedCounts, todayMarks } from "./alerts-today-marks";
 import { arrangeMenuItems, type ArrangeBy } from "./alerts-view-switch";
 import homeStyles from "@/components/ward-management/coordinator/home-list.module.css";
 import { alertChecks } from "./alerts-checks";
@@ -479,10 +480,21 @@ function AlertsWorkspace() {
         seen: inboxAcknowledgements[item.id]?.at(-1),
         ownedSince: currentInboxOwner(inboxOwnership[item.id], item.since)?.at,
         snooze: snoozed ? activeSnooze(inboxSnoozes[item.id], now, item.since) : undefined,
-        action: alertActionFor(item, subject),
+        action: access.role === "officer" ? officerAlertAction(item) : alertActionFor(item, subject),
       };
     },
-    [movements, admissions, umrnLookup, units, inboxOwnership, inboxAcknowledgements, inboxSnoozes, now, coordDesk],
+    [
+      movements,
+      admissions,
+      umrnLookup,
+      units,
+      inboxOwnership,
+      inboxAcknowledgements,
+      inboxSnoozes,
+      now,
+      coordDesk,
+      access.role,
+    ],
   );
   const isHighlighted = useCallback(
     (entry: Omit<QueueEntry, "highlighted">) =>
@@ -1341,7 +1353,7 @@ function AlertsWorkspace() {
           onOpenBroadcast={openLiveBroadcast}
           broadcastAcks={broadcastAcks}
           nextQueue={nextQueue}
-          today={{ raised: today.raised.length, acted: today.acted.length }}
+          today={{ ...raisedCounts(allEntries, now), acted: today.acted.length }}
           checks={quietWard ? undefined : checks}
           onChecking={() => setPhoneChecks(true)}
           onToday={() => setPhoneToday(true)}
@@ -1448,7 +1460,7 @@ function AlertsWorkspace() {
               <>
                 {quietWard ? null : (
                   <TodayPhoneCard
-                    raised={allEntries.filter((entry) => entry.raised !== undefined).length}
+                    {...raisedCounts(allEntries, now)}
                     acted={history.filter((entry) => entry.action).length}
                     broadcast={(broadcastAlerts ?? []).length}
                     onOpen={() => setPhoneToday(true)}

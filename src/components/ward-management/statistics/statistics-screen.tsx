@@ -992,9 +992,17 @@ function StatisticsSummaryView({
         />
         {/* The phone summary closes the page's main landmark, so this card is its own landmark. Three
             hours and no total fit a phone's width without a sideways scroll. */}
-        <aside className={trendStyles.phoneSlot} aria-label="This session">
-          <StatisticsSessionTrendsCard now={now} eventLog={eventLog} hours={3} showTotal={false} />
-        </aside>
+        <StatisticsSessionTrendsCard
+          now={now}
+          eventLog={eventLog}
+          hours={3}
+          showTotal={false}
+          frame={(card) => (
+            <aside className={trendStyles.phoneSlot} aria-label="This session">
+              {card}
+            </aside>
+          )}
+        />
       </>
     );
   }

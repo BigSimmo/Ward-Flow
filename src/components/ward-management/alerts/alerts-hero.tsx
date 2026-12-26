@@ -175,7 +175,7 @@ export function AlertsHero({
   broadcastAcks: { acknowledged: number; of: number } | undefined;
   nextQueue: QueueEntry[];
   /** Today's raised and acted-on counts, as the timeline draws them. */
-  today: { raised: number; acted: number };
+  today: { raised: number; raisedEarlier: number; acted: number };
   /** The Checking conditions; a tap opens the Checking sheet. Absent for a quiet ward. */
   checks?: readonly { n: number }[];
   onChecking: () => void;
@@ -342,6 +342,7 @@ export function AlertsHero({
                 // Audit three #26: says what it counts, so it is not read as the 9 waiting.
                 label: isPhone ? "Raised" : "Raised today",
                 value: today.raised,
+                sub: today.raisedEarlier > 0 ? `${today.raisedEarlier} earlier` : undefined,
                 onClick: isPhone ? onToday : undefined,
                 ariaLabel: isPhone ? `Raised ${today.raised}, open the Today timeline` : undefined,
               },

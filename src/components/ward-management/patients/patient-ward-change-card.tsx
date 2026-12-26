@@ -348,7 +348,9 @@ export function PatientWardChangeCard({
           </div>
           {/* Only the chosen time is live: the countdown moves each minute and was re-announced (fresh audit A-9). */}
           <p className={styles.phSummary}>
-            <span aria-live="polite">{parsed !== undefined ? `Back ${formatInstantWithDay(parsed, now)}` : null}</span>
+            <span aria-live="polite">
+              {parsed !== undefined ? `Due back ${formatInstantWithDay(parsed, now)}` : null}
+            </span>
             {parsed !== undefined ? `, in ${splitDuration(parsed - now)}. The bed is held while away.` : null}
           </p>
           <button

@@ -47,7 +47,7 @@ import {
   NOT_ON_SENDING_WARD_OTHER,
   type NotOnSendingWardReason,
 } from "@/components/ward-management/ward-change-reasons";
-import { edById, siteByCode, siteDirectory } from "@/components/ward-management/ward-sites";
+import { edById } from "@/components/ward-management/ward-sites";
 import { catchmentRoutingDestinations, lookupCatchment } from "../ward-catchment";
 import { suburbOptions } from "./referral-destination-options";
 import { clearanceNeeded, communityPurposeRow, communityReferralError, communityUrgency } from "./community-short-form";
@@ -123,6 +123,7 @@ import {
   documentationItems,
   contactFieldErrors,
   communityDestinations,
+  referralOriginLabel,
   singleRecipientLabel,
   missingDestinationError,
   type KeptDraft,
@@ -160,6 +161,7 @@ export function useWardReferralDrawerState({
   initialPatientId,
   initialOriginSiteCode,
   initialSendingTeam,
+  initialRecipientTeam,
   initialUnitIds,
   closeRequestRef,
   view,
@@ -250,7 +252,7 @@ export function useWardReferralDrawerState({
   const [selectedUnitIds, setSelectedUnitIds] = useState<string[]>(
     kept?.selectedUnitIds ?? [...(initialUnitIds ?? [])],
   );
-  const [selectedRecipient, setSelectedRecipient] = useState(kept?.selectedRecipient ?? "");
+  const [selectedRecipient, setSelectedRecipient] = useState(initialRecipientTeam ?? kept?.selectedRecipient ?? "");
   const [communityPurpose, setCommunityPurpose] = useState(kept?.communityPurpose ?? ("" as const));
   const { carry, start, carryFor } = useReferralCarryOver(kept, initialPatientKey); // Feature 39
   const [ageBand, setAgeBand] = useState<Cohort | "">(start.ageBand ?? "");
@@ -670,7 +672,8 @@ export function useWardReferralDrawerState({
     setUnidentified(null);
     setNewPatientOpen(false);
     setSelectedUnitIds([]);
-    setSelectedRecipient("");
+    // REG-269: the team chosen before the form opened stays chosen when the person is picked.
+    setSelectedRecipient(destType === "community" ? (initialRecipientTeam ?? "") : "");
     setCommunityPurpose("");
     const matchedMovement = movements.find((movement) => movement.id === key);
     setDocumentation(fromRecord.documentationFromBoard(matchedMovement));
@@ -1131,13 +1134,7 @@ export function useWardReferralDrawerState({
   const suburbKnown =
     !!catchmentSuburb &&
     suburbOptions().some((suburb) => suburb.toLowerCase() === catchmentSuburb.trim().toLowerCase());
-  const originLabel = sendingWard
-    ? sendingWard.name
-    : originValid
-      ? sourceKind === "ed"
-        ? (siteDirectory.find((site) => site.code === originSiteCode)?.emergencyDepartment?.name ?? originSiteCode)
-        : (siteByCode(originSiteCode)?.name ?? originSiteCode)
-      : "";
+  const originLabel = referralOriginLabel({ sendingWard, originValid, sourceKind, originSiteCode, sendingTeam });
   /** The board calls a referral overdue after this tier window, a service default (`OPERATIONAL_DEFAULT_LABEL`). */
   function decisionDueAt(from: Instant): string | undefined {
     return tier === undefined ? undefined : formatInstantWithDay(from + OVERDUE_AFTER_MINUTES_BY_TIER[tier], now);

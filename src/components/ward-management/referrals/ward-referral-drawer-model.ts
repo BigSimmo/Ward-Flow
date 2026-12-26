@@ -104,6 +104,8 @@ export type WardReferralDrawerProps = {
   initialOriginSiteCode?: string;
   /** The referring community team's name, when the slide-out is opened from that team's page. */
   initialSendingTeam?: string;
+  /** The community team to refer to, when it was chosen before opening (REG-269). */
+  initialRecipientTeam?: string;
   /** Wards chosen before opening (Home's shortlist), preselected on the Wards step. */
   initialUnitIds?: readonly string[];
   /**
@@ -688,6 +690,22 @@ export type WardReferralDrawerContentProps = WardReferralDrawerProps & {
   /** Reopens the form on the draft kept earlier for this person. */
   onOpenKeptDraft: (personId: string) => void;
 };
+
+/** Who the referral is from, in the rail, the header and the letter; blank until it is known. */
+export function referralOriginLabel(from: {
+  sendingWard: { name: string } | null | undefined;
+  originValid: boolean;
+  sourceKind: "" | "community" | "ed";
+  originSiteCode: string;
+  sendingTeam: string;
+}): string {
+  if (from.sendingWard) return from.sendingWard.name;
+  if (!from.originValid) return "";
+  const site = siteDirectory.find((listed) => listed.code === from.originSiteCode);
+  if (from.sourceKind === "ed") return site?.emergencyDepartment?.name ?? from.originSiteCode;
+  // REG-175: a community referral comes from its team; the location is where the team works.
+  return [from.sendingTeam.trim(), site?.name ?? from.originSiteCode].filter(Boolean).join(", ");
+}
 
 /** The location of referral is a listed site, and an emergency department when the referral comes from one. */
 export function isListedOrigin(originSiteCode: string, sourceKind: "community" | "ed"): boolean {

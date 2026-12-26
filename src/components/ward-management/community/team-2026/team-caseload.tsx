@@ -7,7 +7,7 @@
  * follow-up due today) takes the soft danger tint.
  */
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { BedSingle, ChevronDown, House, Users } from "lucide-react";
 import { Button, Card, CardHead, Segmented, SrOnly, StatusGlyph } from "@/components/wf";
 import home from "@/components/ward-management/ward/ward-home-tab.module.css";
@@ -15,12 +15,11 @@ import { foldPatientSearchHaystack, foldPatientSearchText } from "@/components/w
 import { DEMO_FIGURES, STAFF, staffName } from "./midland-demo";
 import { useMidlandLiveFigures } from "./midland-live-figures";
 import { useMidlandDemo, useMidlandDischarged } from "./use-midland-demo";
+import { setMidlandCaseloadFilter, useMidlandCaseloadFilter } from "./midland-caseload-filter";
 import { setMidlandFollowUpTarget } from "./midland-follow-up-target";
 import { CaseManagerCell, Initials, Person, SeenCell, Tag } from "./parts";
 import wt from "@/components/ward-management/ward-table/ward-table.module.css";
 import t from "./team-2026.module.css";
-
-type CaseFilter = "all" | "hosp" | "cto" | "ctoDue" | "notSeen" | "unalloc";
 
 export function TeamCaseload({
   caseManager,
@@ -32,7 +31,7 @@ export function TeamCaseload({
   find?: string;
 }) {
   const { CLIENTS } = useMidlandDemo();
-  const [filter, setFilter] = useState<CaseFilter>("all");
+  const filter = useMidlandCaseloadFilter();
   const f = DEMO_FIGURES;
   const needle = foldPatientSearchText(find);
   const rows = useMemo(
@@ -62,7 +61,7 @@ export function TeamCaseload({
           label="Show"
           size="sm"
           value={filter}
-          onChange={setFilter}
+          onChange={setMidlandCaseloadFilter}
           items={[
             { id: "all", label: "All", count: f.caseload },
             { id: "hosp", label: "In hospital", count: f.inHospital },

@@ -8,6 +8,30 @@ import type { DischargeDay } from "./discharge-flow-charts";
 const CHART_DAYS_AHEAD = 14;
 
 /**
+ * N-26, REG-57: why the chart's Overdue and the page top's "dates overdue" differ, when they do. The
+ * chart leaves out closed wards and counts whole days; the top counts every date and time gone by.
+ */
+export function dischargeChartNote(
+  units: readonly Unit[],
+  openReleases: readonly BedRelease[],
+  now: Instant,
+): string | undefined {
+  const closed = new Set(units.filter((unit) => unit.isClosed).map((unit) => unit.id));
+  const leftOut = new Set(openReleases.map((release) => release.unitId).filter((id) => closed.has(id))).size;
+  const earlierToday = openReleases.filter(
+    (release) =>
+      !closed.has(release.unitId) &&
+      release.expectedAt < now &&
+      !matchesHighlight({ kind: "day", day: "past" }, release.expectedAt, null, now),
+  ).length;
+  const parts = [
+    leftOut > 0 ? `Leaves out ${leftOut} closed ${leftOut === 1 ? "ward" : "wards"}.` : "",
+    earlierToday > 0 ? `Today includes ${earlierToday} due earlier today.` : "",
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(" ") : undefined;
+}
+
+/**
  * The discharge board's day chart, moved out of discharge-board.tsx (PR #1583) to keep that file
  * under its line cap. Now counts open bed releases; History counts open admission records.
  */

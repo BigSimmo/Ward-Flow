@@ -252,7 +252,7 @@ describe("claims 1 and 2 — the demo clock shifts the admission instants, and t
     }
     expect(pageText).toContain("Departure is shown as elapsed time; no calendar date is displayed");
     expect(pageText).toContain("Ward-reported plan; elapsed time only. No target is applied");
-    expect(pageText).toContain("Elapsed time is shown instead of synthetic calendar dates");
+    expect(pageText).toContain("Times say how long ago something happened, not its date");
     // And no instant leaked in while the prose was being rewritten.
     expect(pageText).not.toMatch(/[0-9][0-9]:[0-9][0-9]/);
   });
@@ -435,7 +435,7 @@ describe("claim 9 — the page says what it can establish, and says who is missi
 
   it("states the conditional claim the code supports, and keeps the half that was already true", () => {
     expect(pageText).toContain("Only admissions linked to a referral this page can find are shown");
-    expect(pageText).toContain("This is a destination-team view, not a geographic population view");
+    expect(pageText).toContain("This page lists people referred to this team, not everyone who lives in its area");
   });
 
   it("names the population that is missing, which no sentence on the page used to do", () => {

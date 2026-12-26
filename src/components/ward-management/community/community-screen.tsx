@@ -5,6 +5,7 @@ import { ReturnEarlyAlerts } from "@/components/ward-management/out-of-area/retu
 import { DiversionReturnReview } from "./diversion-return-review-lazy";
 import { HomeTeamHeadsUp } from "./home-team-heads-up-lazy";
 import { WardNotFoundBody } from "@/components/ward-management/shell/ward-not-found";
+import { useCanOpenHref, useDeskHomeHref } from "@/components/ward-management/shell/ward-access";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { currentCareContactCompleted } from "../ward-care-journey";
@@ -73,6 +74,7 @@ import {
   categoriseTeamAdmission,
   declineTargetIsOpen,
   type ActiveTabType,
+  ALL_TEAMS_HREF,
   type DrawerType,
   type ModalType,
   type CaseloadFilter,
@@ -431,6 +433,7 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
   // A community team desk opens its own team only (ROLE_SCREENS community: "own"), so the hero and
   // the phone offer no way across to the other teams. Read once here for every section.
   const ownTeamOnly = useEffectiveWardAccess().role === "community";
+  const canOpenHref = useCanOpenHref();
   const [switchQuery, setSwitchQuery] = useState("");
   const switchTriggerRef = useRef<HTMLButtonElement>(null);
 
@@ -1073,6 +1076,7 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
     setSwitchQuery,
     switchTriggerRef,
     ownTeamOnly,
+    canOpenHref,
     acceptanceError,
     setAcceptanceError,
     showCareEditor,
@@ -1203,6 +1207,8 @@ export type CommunityScreenView = NonNullable<ReturnType<typeof useCommunityScre
 
 export function CommunityScreen(props: CommunityScreenProps) {
   const view = useCommunityScreenView(props);
+  const canOpenHref = useCanOpenHref();
+  const ownHome = useDeskHomeHref();
   // The Midland team's find box (Q190): narrows Caseload and Clinicians as you type.
   const [find, setFind] = useState("");
   if (view === null) {
@@ -1212,7 +1218,11 @@ export function CommunityScreen(props: CommunityScreenProps) {
           <WardNotFoundBody
             title="Community team not found"
             testId="ward-community-unresolved"
-            list={{ href: "/bedchart/hub/catchments", label: "All community teams" }}
+            list={
+              canOpenHref(ALL_TEAMS_HREF)
+                ? { href: ALL_TEAMS_HREF, label: "All community teams" }
+                : { href: ownHome, label: "My home page" }
+            }
           >
             No community team matches this link.
           </WardNotFoundBody>
@@ -1249,7 +1259,7 @@ export function CommunityScreen(props: CommunityScreenProps) {
             age={formatInstant(view.now)}
             // #19 (audit two, 27 Nov 2026): the two tab jumps go; the one action left draws as a plain button.
             moreItems={[
-              { id: "counts", label: "Catchment counts", onSelect: () => view.setActiveModalType("handover") },
+              { id: "counts", label: "Print catchment counts", onSelect: () => view.setActiveModalType("handover") },
             ]}
           />
         ) : (
@@ -1356,6 +1366,8 @@ export function CommunityScreen(props: CommunityScreenProps) {
                 {/* ── Team home: what needs the team, and how to reach it ── */}
                 <div {...sectionPanel("home")}>
                   <div className={`${styles.tabPanelActive} ${v6.side}`} id="tab-team" data-wf-rail="1201">
+                    {/* REG-48: a ward's answer is seen here, not only inside the closed section below. */}
+                    {communityNoticesSection(view)}
                     <CommunityWorthAttention items={communityPhoneAttentionItems(view)} />
                     {communityHowToReachPanel(view)}
                   </div>
@@ -1368,7 +1380,7 @@ export function CommunityScreen(props: CommunityScreenProps) {
 
             {/* ── About this data: notices, limits, facts, links and provenance, closed (option A) ── */}
             <CommunityAboutThisData>
-              {communityNoticesSection(view)}
+              {view.midlandDemo ? communityNoticesSection(view) : null}
               {communityCoveragePanel(view)}
             </CommunityAboutThisData>
             {/* #41 (audit two, 27 Nov 2026): no Other teams list under the page; the Switch team drawer
