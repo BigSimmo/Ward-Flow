@@ -185,6 +185,19 @@ describe("the numbered pull (RAISE_REFERRAL.pullBedNumber)", () => {
     expect(toPull(refused, referralId)).toBeDefined();
   });
 
+  it("names no bed when the movement itself is refused", () => {
+    const { state, referralId } = received();
+    const accepted = wardFlowReducer(state, accept(referralId));
+    const events = Array.from({ length: 24 }, (_, index) => pullInto(referralId, index + 1));
+    const event = events.find((candidate) => wardFlowReducer(accepted, candidate).movements !== accepted.movements);
+    expect(event, "one bed can be pulled").toBeDefined();
+    const broken = { ...event, draft: { ...(event as { draft: object }).draft, observation: undefined } };
+    const refused = wardFlowReducer(accepted, broken as unknown as WardFlowEvent);
+    expect(refused.referrals).toBe(accepted.referrals);
+    expect(refused.movements).toBe(accepted.movements);
+    expect(refused.rejections.length).toBe(accepted.rejections.length + 1);
+  });
+
   it("is refused without the pull itself", () => {
     const { state, referralId } = received();
     const accepted = wardFlowReducer(state, accept(referralId));

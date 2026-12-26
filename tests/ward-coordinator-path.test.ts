@@ -74,8 +74,13 @@ describe("WS-02: accepted referrals awaiting a pull", () => {
     expect(acceptedReferralsAwaitingPull([moved], units, [])[0]?.unitName).toBe("Ward B");
   });
 
-  it("leaves out held beds, live journeys, withdrawn and undecided arms, and other sources", () => {
+  // P-611 (D-496): a bed named for an ED referral used to take the person off this list with no movement.
+  it("keeps an ED referral listed while its bed is only named, with no movement", () => {
     const held = accepted("R1", {}, { heldBedNumber: 3 });
+    expect(acceptedReferralsAwaitingPull([held], units, []).map((entry) => entry.referral.id)).toEqual(["R1"]);
+  });
+
+  it("leaves out live journeys, withdrawn and undecided arms, and other sources", () => {
     const withdrawn = accepted("R2", {}, { withdrawnAt: 150 });
     const queued = accepted("R3", {}, { state: "queued" });
     const journeyed = accepted("R5");
@@ -83,7 +88,7 @@ describe("WS-02: accepted referrals awaiting a pull", () => {
       Movement,
       "id" | "referralId" | "closure" | "stage" | "unwinds"
     >[];
-    expect(acceptedReferralsAwaitingPull([held, withdrawn, queued, journeyed], units, live)).toEqual([]);
+    expect(acceptedReferralsAwaitingPull([withdrawn, queued, journeyed], units, live)).toEqual([]);
   });
 
   // Mechanism review Q1 (1 Dec 2026): every accepted referral is listed, whatever its source.

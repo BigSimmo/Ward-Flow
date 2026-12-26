@@ -2487,7 +2487,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
           raiseAsRouteRole={raiseAsRouteRole}
         />
 
-        {boardPull ? <WardBoardPull request={boardPull} /> : null}
+        {boardPull ? <WardBoardPull request={boardPull} unitId={unit.id} /> : null}
 
         {/* ─── Confirmation Modal (Confirm Capacity Figures) ───────────── */}
         <WardConfirmBedsDialog

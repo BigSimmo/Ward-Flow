@@ -1573,7 +1573,7 @@ function raiseAndPullBed(state: WardFlowState, event: Extract<WardFlowEvent, { t
   const journey = started.movements.find(
     (movement) => movement.referralId === event.referralId && !state.movements.some(({ id }) => id === movement.id),
   );
-  if (!journey) return appendAudit(state, started, event, { outcome: "denied", reasonCode: "transition" });
+  if (!journey) return refuse(started.rejections.at(-1)?.reason ?? "The movement could not start");
   const pulled = wardFlowReducer(
     started,
     nestedHistoryEvent({
