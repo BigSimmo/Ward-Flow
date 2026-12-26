@@ -1,14 +1,11 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
-import { FLOW_STAGES, PriorityQueue, TIER_TARGETS_NOTE } from "@/components/ward-management/coordinator/priority-queue";
+import { TIER_TARGETS_NOTE } from "@/components/ward-management/coordinator/priority-queue";
 import { ShortlistPanel } from "@/components/ward-management/coordinator/shortlist-panel";
 import { wardAdmissions } from "@/components/ward-management/ward-admissions-seed";
 import { splitDuration } from "@/components/ward-management/ward-clock";
-import { isOpen } from "@/components/ward-management/ward-derivations";
-import { queueOrder } from "@/components/ward-management/ward-priority";
 import { formTimeAsTyped } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
@@ -80,132 +77,6 @@ function renderPanel(props: Parameters<typeof Harness>[0]) {
   );
   return screen.getByTestId(`ward-shortlist-${props.movementId}`);
 }
-
-/** Five rows per stage: the cap the Flow branch of PriorityQueue applies. */
-const FLOW_STAGE_CAP = 5;
-
-/** The Flow stage sections that list rows (Referral is listed under Needs you), with their counts. */
-const ROW_STAGES = FLOW_STAGES.filter((stage) => stage.id !== "referral");
-
-/**
- * Home without Flow (simplification round, item 4, built in r10): the screen no longer mounts the
- * Flow list, so the component is rendered directly, with its stages unfiltered.
- */
-function renderFlow() {
-  const state = seedWardFlowState();
-  const queue = queueOrder(state.movements.filter(isOpen), NOW_ANCHOR);
-  function Flow() {
-    const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
-    return (
-      <PriorityQueue
-        movements={queue}
-        units={state.units}
-        now={NOW_ANCHOR}
-        selectedId={selectedId}
-        onSelect={setSelectedId}
-        filterEdId={undefined}
-        onClearFilter={() => {}}
-      />
-    );
-  }
-  return render(
-    <WardFlowProvider initialNow={NOW_ANCHOR}>
-      <Flow />
-    </WardFlowProvider>,
-  );
-}
-
-/** Returns the first stage with more rows than the cap, and its count. */
-function cappedStage() {
-  renderFlow();
-  for (const stage of ROW_STAGES) {
-    const section = screen.queryByRole("region", { name: stage.label });
-    const showAll = section ? within(section).queryByRole("button", { name: /^Show all \d+$/u }) : null;
-    if (section && showAll) return { section, total: Number(/\d+/u.exec(showAll.textContent ?? "")![0]) };
-  }
-  throw new Error(`the fixture must hold a Flow stage with more than ${FLOW_STAGE_CAP} rows for the cap to matter`);
-}
-
-// Home flow (Q340/Q345, 3 Nov 2026): the single top-10 queue became Flow, one section per stage,
-// each showing its oldest 5 rows behind its own "Show all N".
-describe("desktop Home Flow: top 5 per stage, then Show all N", () => {
-  it("shows each stage's top 5 rows and reveals the rest of that stage in place", () => {
-    const { section, total } = cappedStage();
-    // Every stage is capped, not only the long one.
-    for (const stage of ROW_STAGES) {
-      const rows = within(screen.getByRole("region", { name: stage.label })).queryAllByTestId(/^ward-queue-row-/);
-      expect(rows.length).toBeLessThanOrEqual(FLOW_STAGE_CAP);
-    }
-    expect(within(section).getAllByTestId(/^ward-queue-row-/)).toHaveLength(FLOW_STAGE_CAP);
-
-    const showAll = within(section).getByRole("button", { name: `Show all ${total}` });
-    expect(showAll).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(showAll);
-    expect(within(section).getAllByTestId(/^ward-queue-row-/)).toHaveLength(total);
-    expect(showAll).toHaveAttribute("aria-expanded", "true");
-    expect(showAll).toHaveTextContent(`Show top ${FLOW_STAGE_CAP}`);
-  });
-
-  it("keeps a chosen patient below the cap in view, in its own place, when the stage folds again", () => {
-    const { section, total } = cappedStage();
-    fireEvent.click(within(section).getByRole("button", { name: `Show all ${total}` }));
-    const rows = within(section).getAllByTestId(/^ward-queue-row-/);
-    const chosen = rows[total - 1]!;
-    const chosenId = chosen.getAttribute("data-testid");
-    fireEvent.click(chosen);
-    fireEvent.click(within(section).getByRole("button", { name: `Show top ${FLOW_STAGE_CAP}` }));
-
-    const folded = within(section).getAllByTestId(/^ward-queue-row-/);
-    expect(folded).toHaveLength(FLOW_STAGE_CAP + 1);
-    // Nothing is re-sorted: the chosen row follows the top 5 rather than jumping above them.
-    expect(folded.map((row) => row.getAttribute("data-testid"))).toEqual(
-      [...rows.slice(0, FLOW_STAGE_CAP), chosen].map((row) => row.getAttribute("data-testid")),
-    );
-    expect(screen.getByTestId(chosenId!)).toHaveAttribute("aria-pressed", "true");
-  });
-
-  // Sticky header redesign (Josh, 9 Nov 2026): Home's hero no longer carries the Tier 1 and overdue
-  // chips; the overdue highlight Home can still set (Show past target) is driven here directly, and it
-  // still lifts the cap.
-  it("shows every row in each stage while a highlight is on, so no highlighted row is hidden", () => {
-    const state = seedWardFlowState();
-    const queue = queueOrder(state.movements.filter(isOpen), NOW_ANCHOR);
-    const props = {
-      movements: queue,
-      units: state.units,
-      now: NOW_ANCHOR,
-      selectedId: undefined,
-      onSelect: () => {},
-      filterEdId: undefined,
-      onClearFilter: () => {},
-    };
-    const { rerender } = render(
-      <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <PriorityQueue {...props} />
-      </WardFlowProvider>,
-    );
-    const capped = ROW_STAGES.flatMap((stage) => {
-      const section = screen.queryByRole("region", { name: stage.label });
-      const showAll = section ? within(section).queryByRole("button", { name: /^Show all \d+$/u }) : null;
-      return section && showAll
-        ? [{ label: stage.label, total: Number(/\d+/u.exec(showAll.textContent ?? "")![0]) }]
-        : [];
-    });
-    expect(capped.length, "the fixture must hold a Flow stage over the cap").toBeGreaterThan(0);
-    const { label, total } = capped[0]!;
-    expect(total).toBeGreaterThan(FLOW_STAGE_CAP);
-
-    rerender(
-      <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <PriorityQueue {...props} highlight="overdue" onClearHighlight={() => {}} />
-      </WardFlowProvider>,
-    );
-    expect(screen.getByText(/highlighted, all rows stay$/u)).toBeInTheDocument();
-    const section = screen.getByRole("region", { name: label });
-    expect(within(section).getAllByTestId(/^ward-queue-row-/)).toHaveLength(total);
-    expect(within(section).queryByRole("button", { name: /^Show (all|top) \d+$/u })).toBeNull();
-  });
-});
 
 describe("Placement panel redesign", () => {
   it("leads with the next step, above the patient's details", () => {

@@ -1,6 +1,6 @@
 "use client";
 
-// Fork of src/components/ward-management/shell/ward-phone-menu-sheet.tsx (shell-next, Josh, 31 Oct 2026):
+// Fork of the retired ward-phone-menu-sheet (removed by SA-20, D-606) (shell-next, Josh, 31 Oct 2026):
 // the phone Menu gains a top block (the desk's capacity card and Activity) passed in as `top`.
 
 import Link from "next/link";
@@ -66,7 +66,7 @@ import {
   useDeskPersona,
 } from "@/components/ward-management/shell/ward-desk-personas";
 import { useShellPersonaRole } from "@/components/ward-management/settings/persona-sync";
-import type { CountMap, DrawerId, PhoneMenuModel } from "@/components/ward-management/shell/ward-phone-menu";
+import type { CountMap, DrawerId, PhoneMenuModel } from "./next-phone-menu";
 import type { DockOption } from "@/components/ward-management/shell-next/next-phone-menu";
 import { updateBedHref } from "@/components/ward-management/shell-next/update-bed-href";
 import { NEW_CHOICES, NEW_SHEET_DESCRIPTION } from "@/components/ward-management/shell-next/next-new-choices";

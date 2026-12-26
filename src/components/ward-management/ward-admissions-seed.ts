@@ -264,8 +264,8 @@ type OccupantExtras = {
    * with no referral behind it. Set on exactly ONE occupant (`RF-RPHS-14`, `wardPatients[2]` —
    * `PT-003`, sex Female, matching this occupant's own recorded sex) — enough for the default-deny
    * guard's own anti-vacuity floor to have something real to find, deliberately not more: `PT-002`
-   * (`wardPatients[1]`) must stay unlinked, because `tests/ward-search-preview.dom.test.tsx` pins
-   * "no seeded referral names this patient" against that exact index.
+   * (`wardPatients[1]`) must stay unlinked, because the demo needs one patient for whom
+   * no seeded referral names them.
    */
   readonly patientId?: PatientId;
   /**

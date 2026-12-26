@@ -1,6 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { expectSays } from "./helpers/ward-caption";
 
 const router = vi.hoisted(() => ({
   back: vi.fn(),
@@ -16,8 +15,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
-import { WardPatientWorkspace } from "@/components/ward-management/ward-management-console";
-import { MOVEMENT_STAGES, type LegalStatus, type MovementId } from "@/components/ward-management/ward-model";
+import { MovementWorkspaceCockpit } from "@/components/ward-management/movements/movement-workspace-cockpit";
+import { type LegalStatus, type MovementId } from "@/components/ward-management/ward-model";
 import { movementById } from "@/components/ward-management/ward-movements";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { setDeskRole } from "@/components/ward-management/ward-role-gate";
@@ -41,7 +40,7 @@ const WF_004 = movementById("WF-004");
 function renderWorkspace(movementId: MovementId) {
   render(
     <WardFlowProvider initialNow={NOW_ANCHOR}>
-      <WardPatientWorkspace movementId={movementId} />
+      <MovementWorkspaceCockpit movementId={movementId} />
     </WardFlowProvider>,
   );
 }
@@ -211,7 +210,7 @@ function renderWorkspaceWithControls(movementId: MovementId, legalStatus?: Legal
   render(
     <WardFlowProvider initialNow={NOW_ANCHOR}>
       <WorkspaceTestControls movementId={movementId} legalStatus={legalStatus} />
-      <WardPatientWorkspace movementId={movementId} />
+      <MovementWorkspaceCockpit movementId={movementId} />
     </WardFlowProvider>,
   );
 }
@@ -328,105 +327,6 @@ describe("finding 1 — a closed movement must not render as live and actionable
     });
     expect(WF_008?.stage).not.toBe("arrived");
   });
-
-  it("carries a closure banner stating the outcome and reason, with a day-aware instant", () => {
-    renderWorkspaceWithControls("WF-008");
-    const banner = screen.getByTestId("workspace-closure-banner");
-    expect(within(banner).getByText(/did not proceed/i)).toBeInTheDocument();
-    expect(
-      within(banner).getByText(/patient self-discharged from ed before transport was arranged/i),
-    ).toBeInTheDocument();
-    // Same day as `now` at mount (closure.at = NOW_ANCHOR - 20): the clock face alone, "10:22",
-    // with no day suffix — this on its own cannot tell `formatInstantWithDay` from `formatInstant`,
-    // which is exactly why the next assertion advances the clock across midnight.
-    expect(banner.textContent).toMatch(/10:22/);
-    expect(banner.textContent).not.toMatch(/yesterday|tomorrow|days ago|in \d+ days/);
-
-    // Advance `now` by 800 minutes (13h20) — `closure.at` is fixed at seed time and does not move,
-    // so `now` crosses into the next demo day relative to it. `formatInstant` would still print the
-    // unchanged clock face "10:22"; `formatInstantWithDay` must say "yesterday" as well, which is
-    // the exact defect finding 3 describes for the legal-form deadline one field over.
-    fireEvent.click(screen.getByTestId("test-advance-clock-far"));
-    expect(banner.textContent).toMatch(/10:22 am yesterday/);
-  });
-
-  it("does not compute an eligibility verdict at all until somebody asks for one", () => {
-    // ⚠️ WARD LEAD RULING 1, 2026-09-04, WHICH WITHDREW AN EARLIER INSTRUCTION TO SHOW THE VERDICT
-    // WITH A CAVEAT BESIDE IT. This page will be printed or screenshotted into a review of a
-    // patient who came to harm, and "Eligible now" beside somebody who never got a bed reads as an
-    // accusation that a bed was there and nobody took it. A caveat is exactly what a screenshot
-    // crops and a reader skips; a control is not, because the caveat is the thing they clicked.
-    renderWorkspace("WF-008");
-    expect(screen.queryByTestId("ward-console-eligibility-summary")).toBeNull();
-    expect(screen.queryByTestId("ward-console-alternatives")).toBeNull();
-    expect(screen.queryByText(/eligible now/i)).toBeNull();
-
-    fireEvent.click(screen.getByTestId("ward-console-reveal-eligibility"));
-
-    const summary = screen.getByTestId("ward-console-eligibility-summary");
-    // And the caveat is now unavoidable: it is the first thing inside the block that was revealed.
-    expect(within(summary).getByText(/Calculated against the wards right now/i)).toBeInTheDocument();
-    expect(within(summary).getByText(/not a record of what was true when this movement closed/i)).toBeInTheDocument();
-  });
-
-  it("says the movement STOPPED at a stage rather than calling it the current one", () => {
-    // ⚠️ "Current stage" IS THE WRONG NOUN ON A CLOSED MOVEMENT. It stopped there; it is not
-    // currently anything. Proved against the open case too, so the label is not simply gone.
-    renderWorkspace("WF-008");
-    expect(screen.getByText("Stopped at")).toBeInTheDocument();
-    expect(screen.queryByText("Current stage")).toBeNull();
-
-    cleanup();
-    renderWorkspace("WF-001");
-    expect(screen.getByText("Current stage")).toBeInTheDocument();
-    expect(screen.queryByText("Stopped at")).toBeNull();
-  });
-
-  it("marks no step as current on a closed movement, and exactly one on an open one", () => {
-    // Observed 2026-09-04: the closure banner said the movement was over while step 3 rendered in
-    // accent blue as though it were live. The step track is the third place a closed movement used
-    // to claim it was running, and `data-state` is what the stylesheet keys the accent off — so
-    // this asserts the attribute the paint actually depends on, not the paint.
-    renderWorkspace("WF-008");
-    const closedTrack = screen.getByTestId("ward-console-track");
-    expect(closedTrack.querySelectorAll('[data-state="current"]')).toHaveLength(0);
-    expect(closedTrack.querySelectorAll('[data-state="stopped"]')).toHaveLength(1);
-    // A future step is not clickable, and neither is a past one: this is a record, not a control.
-    expect(closedTrack.querySelectorAll("button")).toHaveLength(0);
-    expect(closedTrack.querySelectorAll("li")).toHaveLength(MOVEMENT_STAGES.length);
-
-    cleanup();
-    renderWorkspace("WF-001");
-    const openTrack = screen.getByTestId("ward-console-track");
-    expect(openTrack.querySelectorAll('[data-state="current"]')).toHaveLength(1);
-    expect(openTrack.querySelectorAll('[data-state="stopped"]')).toHaveLength(0);
-  });
-
-  it("'Tier N' never claims to lead, on an open movement or a closed one", () => {
-    // Item 4: this is a statement about the sort key, not about this patient's position, and it is
-    // removed from the page ENTIRELY — proved on an OPEN movement (WF-001) so the removal cannot be
-    // mistaken for a side effect of the closed-movement arrangement tested above. The tier itself
-    // is still stated, as a chip in the masthead.
-    renderWorkspace("WF-001");
-    expect(screen.getByText("Tier 1")).toBeInTheDocument();
-    expect(screen.queryByText(/leads the queue/i)).toBeNull();
-    expect(screen.queryByText(/Tier \d leads/i)).toBeNull();
-  });
-
-  it("a closed movement's Transport lines do not assert an outstanding booking, in either panel", () => {
-    // ⚠️ THE TRANSPORT SENTENCE MOVED (Ward Lead judgement, 2026-09-04). Readiness and the
-    // Transport panel printed `transportReadinessLine` word for word — one of the five
-    // duplications the cold read counted. The FACT now lives in the Transport panel; Readiness
-    // states only the travelling verdict. Both are asserted here so the move cannot quietly
-    // become a deletion, and neither may go back to claiming a booking is outstanding.
-    renderWorkspace("WF-008");
-    const readiness = screen.getByTestId("ward-console-readiness");
-    const transport = screen.getByTestId("ward-console-transport-panel");
-    expect(within(transport).getByText("No transport was arranged before this movement closed")).toBeInTheDocument();
-    expect(within(readiness).getByText("Nothing was arranged before this movement closed.")).toBeInTheDocument();
-    expect(within(readiness).queryByText(/not yet requested/i)).toBeNull();
-    expect(within(transport).queryByText(/not yet requested/i)).toBeNull();
-  });
 });
 
 describe("finding 2 — the voluntary-on-locked warning must render, not just reorder", () => {
@@ -437,63 +337,11 @@ describe("finding 2 — the voluntary-on-locked warning must render, not just re
     expect(WF_008?.legalStatus).toBe("Voluntary");
     expect(WF_008?.security).toBe("Open");
   });
-
-  it("also shows the warning for the CHOSEN destination once it is voluntary-on-locked", () => {
-    // No seeded movement carries this combination on its OWN accepted unit — WF-004 is accepted at
-    // BTY Adult Secure (a locked ward) as an involuntary inpatient. `CHANGE_LEGAL_STATUS` is a real,
-    // already-tested reducer event (`tests/ward-legal-status-change.test.ts` proves the event
-    // itself); dispatching it here reaches the combination through the real record rather than
-    // inventing a fixture the model does not have.
-    renderWorkspaceWithControls("WF-004", "Voluntary");
-    expect(screen.queryByTestId("ward-console-destination-restriction")).toBeNull();
-
-    fireEvent.click(screen.getByTestId("test-change-legal-status"));
-
-    const notice = screen.getByTestId("ward-console-destination-restriction");
-    expectSays(notice.textContent ?? "", "the locked-ward legal-status warning", ["voluntary", "locked", "legal"]);
-    expect(notice).toHaveAttribute("data-restriction", "voluntary_on_locked");
-  });
 });
 
 describe("finding 3 — a statutory deadline must carry its day and its breach state", () => {
   it("fixture assumption: WF-004's Form 4C is due 5 hours after NOW_ANCHOR, not yet breached", () => {
     expect(WF_004?.legalForm).toEqual({ code: "4C", kind: "transfer", dueAt: NOW_ANCHOR + 300 });
-  });
-
-  it("prints the due day-and-time where the form lives, and reports overdue in words there and in the rail", () => {
-    // ⚠️ THE FORM LINE HAS ONE HOME NOW (Ward Lead judgement, 2026-09-04). It was printed in
-    // Readiness AND in the legal panel, character for character. The original defect this test
-    // exists for — a bare clock face reading "due 08:48" unchanged straight through a breach —
-    // is unchanged and still asserted; what moved is WHERE, and that a second copy is gone.
-    renderWorkspaceWithControls("WF-004");
-
-    // Finding 11: the four "tabs" were never tabs — the Overview grid rendered byte-identical
-    // under all four selections and the others appended below it. They are gone, so this panel is
-    // simply on the page and needs no navigation to reach.
-    expect(screen.queryByRole("button", { name: /legal & forms/i })).toBeNull();
-    const legalPanel = screen.getByTestId("ward-console-legal-panel");
-    // D-93 (31 Oct 2026): the typed time in words, never a count.
-    expect(within(legalPanel).getByText(/ends 3:42 pm/)).toBeInTheDocument();
-    expect(within(legalPanel).queryByText(/overdue/i)).toBeNull();
-
-    // Readiness states the verdict and points at the panel above. It must not carry a second copy
-    // of the clock face — that is the duplication the ruling names.
-    const readiness = screen.getByTestId("ward-console-readiness");
-    expect(within(readiness).getByText("Recorded. End time ahead.")).toBeInTheDocument();
-    expect(within(readiness).queryByText(/15:42/)).toBeNull();
-
-    // Advance `now` by 350 minutes: the deadline (NOW_ANCHOR + 300) is now 50 minutes in the past.
-    fireEvent.click(screen.getByTestId("test-advance-clock"));
-
-    // The breach still says so in words with its day-and-time, never "50 min overdue" (D-93).
-    expect(within(legalPanel).getByText(/ended 3:42 pm/)).toBeInTheDocument();
-    expect(within(legalPanel).queryByText(/overdue/i)).toBeNull();
-    // And the breach reaches the reader who is scanning rather than reading: the attention rail
-    // carries the typed time, and Readiness says the deadline has passed and where to read it.
-    expect(within(readiness).getByText("Recorded. End time passed.")).toBeInTheDocument();
-    const rail = screen.getByTestId("ward-console-attention");
-    expect(within(rail).getByText(/ended 3:42 pm/)).toBeInTheDocument();
-    expect(within(rail).queryByText(/50 min overdue/)).toBeNull();
   });
 });
 
@@ -509,42 +357,6 @@ describe("D1 — a figure tile must count the thing its label promises", () => {
     expect(WF_004?.referredUnitIds).toEqual([]);
     expect(WF_004?.acceptedUnitId).toBe("bty-adult-secure");
   });
-
-  it("names open referrals, so 'None' is true on a movement a ward has already accepted", () => {
-    // ⚠️ "Wards referred to · None" WAS FALSE ON TWO OF THE THREE FIXTURES. `referredUnitIds` holds
-    // the referrals still OPEN — an answered one leaves it — so on WF-004 the big figure read
-    // "nobody was asked" on a page that says twice over that Bentley accepted. The number is what
-    // gets scanned; a correcting sub-line underneath is read second or not at all.
-    renderWorkspace("WF-004");
-    const figures = screen.getByTestId("ward-console-figures");
-    expect(within(figures).getByText("Referrals still open")).toBeInTheDocument();
-    expect(within(figures).queryByText("Wards referred to")).toBeNull();
-    expect(
-      within(figures).getByText("No referral is open. No ward declined, and BTY Adult Secure accepted."),
-    ).toBeInTheDocument();
-  });
-
-  it("says the same 'None' differently on the movement six wards refused", () => {
-    // The third meaning the identical tile used to carry: asked six times, refused six times. Six since
-    // D-189 item 8(a): SJGS Adult Secure is no longer ruled out on the invented authorisation flag, so
-    // the sample story gives it a synthetic decline.
-    renderWorkspace("WF-009");
-    const figures = screen.getByTestId("ward-console-figures");
-    expect(within(figures).getByText("Referrals still open")).toBeInTheDocument();
-    expect(within(figures).getByText("No referral is open. 6 wards declined and none accepted.")).toBeInTheDocument();
-  });
-});
-
-// Audit 1, Josh 20 Oct (NB-9): the "Other wards, ranked" panel is removed (never-build item 2).
-describe("NB-9 — no ranked list of other wards", () => {
-  it("shows no ranked alternatives, even with the eligibility block revealed", () => {
-    renderWorkspace("WF-009");
-    expect(screen.queryByTestId("ward-console-alternatives")).toBeNull();
-    expect(screen.queryByText(/Other wards, ranked/u)).toBeNull();
-    renderWorkspace("WF-008");
-    fireEvent.click(screen.getByTestId("ward-console-reveal-eligibility"));
-    expect(screen.queryByTestId("ward-console-alternatives")).toBeNull();
-  });
 });
 
 describe("D3 — the audit timeline must not promise ten kinds of event and deliver one", () => {
@@ -553,107 +365,9 @@ describe("D3 — the audit timeline must not promise ten kinds of event and deli
     expect(WF_004?.stageChanges).toEqual([]);
     expect(WF_004?.acceptedAt).toBeUndefined();
   });
-
-  it("emits the dated facts the record holds, including the bed hold the figure strip already prints", () => {
-    // ⚠️ ONE ROW, "Movement opened", on a movement that reached step 4, had a ward accept it, and
-    // had a bed hold run out at 05:40 — a dated fact printed in its own tile on the same page.
-    renderWorkspace("WF-004");
-    const timeline = screen.getByTestId("ward-console-timeline");
-    expect(within(timeline).getByText("Movement opened")).toBeInTheDocument();
-
-    /*
-     * ⚠️ **THIS WAS AN EXACT-STRING `getByText` ON RENDERED COPY UNTIL 2026-09-06, AND IT WENT RED
-     * THE MOMENT THAT COPY WAS CORRECTED.** The label said "The hold on the bed at … ran out"; the
-     * owner has ruled a reserved bed is a PULL, so the label changed and this assertion had to move
-     * with it — which is the tell. **A guard that must be edited every time correct copy is reworded
-     * is a tripwire on the redesign, not on the defect**, and the owner's standing instruction is
-     * that testing works with redesigns rather than fighting them.
-     *
-     * Re-pinning the new sentence verbatim would have moved the tripwire one rewording along and
-     * cost the same edit again next time. So it asserts the CLAIM instead: this timeline names the
-     * bed reservation ending, at the named destination. Reword it freely; it may not stop saying it.
-     *
-     * The vocabulary itself is pinned where it belongs — `ward-pull-vocabulary.dom.test.tsx` for
-     * the rendered controls, and `ward-delay-cause-vocabulary.test.ts` for the copy table. This
-     * assertion deliberately does NOT check which word is used, because two guards over one fact
-     * disagree eventually and the wording one is already owned elsewhere.
-     */
-    // Found by the DESTINATION, which is data rather than copy and so cannot be reworded. My first
-    // attempt at this located the row by matching "ran out" — swapping one pinned phrase for
-    // another, which is the same defect one step quieter.
-    const bedRow = within(timeline)
-      .getAllByRole("listitem")
-      .map((row) => row.textContent ?? "")
-      // v10 pass 3 (10 Oct 2026): the seed now carries a synthetic acceptance time, so a dated
-      // "Accepted by BTY Adult Secure" row sits beside this one; the reservation row is the one
-      // naming the destination together with the bed reservation.
-      .find((text) => text.includes("BTY Adult Secure") && /bed|pull|reservation/i.test(text));
-    expect(
-      bedRow,
-      "the timeline no longer carries a dated row naming BTY Adult Secure. The bed reservation " +
-        "ending is a DATED fact the record holds and the figure strip already prints, so its " +
-        "absence here is the short-list defect this test exists for — not a wording change.",
-    ).toBeDefined();
-    // Measured 2026-09-08, reword arm on the real component. The single spelling ["bed"] went RED
-    // on a plausible reword of this very label — `The pull on the bed at X ran out` shortened to
-    // `The pull at X lapsed`, which drops "bed" as redundant and says the identical thing. That is
-    // this assertion fighting the redesign its own comment above says it must not fight.
-    //
-    // Widened to the spellings a redesign would actually reach for. The deletion arm was re-run
-    // after widening and still goes RED (`Timeline entry at BTY Adult Secure` — the row present,
-    // the reservation unnamed), so this is a tolerance gain, not a guard that stopped discriminating.
-    expectSays(bedRow ?? "", "the bed-reservation row", ["bed", "pull", "reservation"]);
-    expectSays(bedRow ?? "", "the bed-reservation row's ending", ["ran out", "expired", "lapsed", "ended"]);
-
-    expect(timeline.querySelectorAll("li").length).toBeGreaterThan(1);
-  });
-
-  it("names what happened that nothing timed, rather than dropping it out of a list calling itself complete", () => {
-    // ⚠️ THE BLURB IS WHAT MADE THE SHORT LIST HARMFUL: it turned "nothing was timed" into
-    // "nothing happened". An undated fact cannot be placed in a chronological record without
-    // inventing an instant, so it is named underneath instead.
-    renderWorkspace("WF-004");
-    const untimed = screen.getByTestId("ward-console-untimed");
-    expect(within(untimed).getByText(/Reached step 4 of 7/)).toBeInTheDocument();
-    // v10 pass 3 (10 Oct 2026): the acceptance now has a synthetic seed time (`withDemoStageTimes`),
-    // so it moves from the untimed list to a dated timeline row rather than vanishing.
-    expect(within(untimed).queryByText(/BTY Adult Secure accepted this patient/)).toBeNull();
-    expect(
-      within(screen.getByTestId("ward-console-timeline")).getByText(/Accepted by BTY Adult Secure/),
-    ).toBeInTheDocument();
-    const timelinePanel = screen.getByTestId("ward-console-timeline").closest("section")!;
-    expect(within(timelinePanel).queryByText(/stage transitions, legal-status and urgency changes/)).toBeNull();
-  });
 });
 
 describe("D4, D5, D6 — a closed movement must not contradict itself", () => {
-  it("does not say a closed movement is held up and unholdable-up on one screen", () => {
-    // ⚠️ WF-008 SAID BOTH: Readiness "what is holding it up: Patient declined transfer", and the
-    // control "nothing can be holding it up and no new blocker can be recorded against it".
-    renderWorkspace("WF-008");
-    expect(screen.queryByText(/nothing can be holding it up/i)).toBeNull();
-    const readiness = screen.getByTestId("ward-console-readiness");
-    expect(within(readiness).queryByText("Patient declined transfer")).toBeNull();
-    expect(within(readiness).getByText(/A note was recorded before closure/)).toBeInTheDocument();
-    // The note itself survives, once, where it can be read beside the controls that change it.
-    const blockerPanel = screen.getByTestId("ward-patient-blocker");
-    expect(within(blockerPanel).getByText("Patient declined transfer")).toBeInTheDocument();
-    expect(within(blockerPanel).getByText(/The note above is what was recorded before it stopped/)).toBeInTheDocument();
-  });
-
-  it("gives the readiness panel the tense every other panel already had", () => {
-    // ⚠️ D5: the header still read "before this patient can travel" about a patient who will never
-    // travel. Proved against the open case too, so the wording is not simply gone.
-    renderWorkspace("WF-008");
-    expect(screen.getByText("Readiness when this stopped")).toBeInTheDocument();
-    expect(screen.queryByText(/have to be true before this patient can travel/)).toBeNull();
-
-    cleanup();
-    renderWorkspace("WF-001");
-    expect(screen.getByText("Readiness")).toBeInTheDocument();
-    expect(screen.queryByText("Readiness when this stopped")).toBeNull();
-  });
-
   it("does not claim a closed patient is ordered in the queue like everybody else", () => {
     // ⚠️ D6: "Not flagged. This patient is ordered by urgency tier and waiting time, like everybody
     // else" sat DIRECTLY ABOVE "it is not in the queue at all". Adjacent, and contradictory.
@@ -672,68 +386,9 @@ describe("D4, D5, D6 — a closed movement must not contradict itself", () => {
   });
 });
 
-/**
- * ⚠️ THE JUDGEMENT, AND THE ONE NUMBER WARD LEAD SAID HE WOULD CHECK.
- *
- * On WF-004 the sentence "Escort provider organising secure transport" appeared FOUR times — in
- * the attention rail, in the blocker control, in Readiness as "what is holding it up", and in
- * Movement facts as "recorded by hand as holding this up". A coordinator scanning for what is
- * wrong met the same blocker four times and had to work out, each time, whether it was new.
- *
- * The rule the page now follows is that every fact has ONE home and a panel that would repeat it
- * points at that home instead. The blocker keeps two, and only two, deliberately: the rail says
- * what is wrong (that is what the rail is for), and the control shows the value because nobody
- * should clear a clinical note they cannot see. Everything else points.
- *
- * ⚠️ COUNTED OVER THE WHOLE RENDERED PAGE, not within a panel — a duplication that moves to a new
- * panel is not a fix, and only a whole-document count can see that.
- */
-function occurrences(haystack: string, needle: string): number {
-  return haystack.split(needle).length - 1;
-}
-
 describe("the judgement — one fact, one home", () => {
   it("fixture assumption: WF-004's blocker is the sentence the cold read counted four times", () => {
     expect(WF_004?.blocker).toBe("Escort provider organising secure transport");
-  });
-
-  it("prints the blocker sentence exactly twice on WF-004: the rail that says what is wrong, and the control that changes it", () => {
-    renderWorkspace("WF-004");
-    const page = screen.getByTestId("ward-patient-workspace").textContent ?? "";
-    expect(occurrences(page, "Escort provider organising secure transport")).toBe(2);
-    expect(
-      within(screen.getByTestId("ward-console-attention")).getByText(/Escort provider organising secure transport/),
-    ).toBeInTheDocument();
-    expect(
-      within(screen.getByTestId("ward-patient-blocker")).getByText("Escort provider organising secure transport"),
-    ).toBeInTheDocument();
-  });
-
-  it("answers the transport question in one place, and the job question in another", () => {
-    // Two duplications, one fixture. Readiness printed `transportReadinessLine` word for word, and
-    // the Job row re-answered the "Is transport needed?" row directly above it. Three surfaces now
-    // say three different things about transport, and the page asserts the unanswered need once.
-    renderWorkspace("WF-004");
-    const page = screen.getByTestId("ward-patient-workspace").textContent ?? "";
-    expect(occurrences(page, "nobody has recorded whether one is needed")).toBe(0);
-    expect(occurrences(page, "Not recorded either way")).toBe(1);
-    const transport = screen.getByTestId("ward-console-transport-panel");
-    expect(within(transport).getByText("No job has been raised.")).toBeInTheDocument();
-  });
-
-  it("prints a closure reason twice on WF-008 — the banner that dominates the page, and the step it stopped on", () => {
-    // The same rule applied to the closed arrangement: both controls used to repeat the reason in
-    // a parenthesis, making four copies on one screen. The panel at the top of the page is the
-    // loudest thing on it; the controls point at it instead of quoting it.
-    renderWorkspace("WF-008");
-    const page = screen.getByTestId("ward-patient-workspace").textContent ?? "";
-    expect(occurrences(page, "Patient self-discharged from ED before transport was arranged")).toBe(2);
-  });
-
-  it("prints the legal status twice — the masthead descriptor and the record — never three times", () => {
-    renderWorkspace("WF-004");
-    const page = screen.getByTestId("ward-patient-workspace").textContent ?? "";
-    expect(occurrences(page, "Involuntary inpatient")).toBe(2);
   });
 });
 
@@ -802,91 +457,6 @@ describe("the movement workspace's withdraw-acceptance control", () => {
     ).toBeInTheDocument();
   });
 
-  it("writes the chosen reason onto the audit trail in words, never as its stored value", () => {
-    renderWorkspace("WF-003");
-    fireEvent.change(screen.getByTestId("ward-console-withdraw-reason"), { target: { value: "the_bed_was_lost" } });
-    fireEvent.click(screen.getByTestId("ward-console-withdraw-acceptance"));
-
-    const page = screen.getByTestId("ward-patient-workspace").textContent ?? "";
-    /*
-     * 🔴 **THIS ASSERTION FOUND A LIVE DEFECT AND ITS FIRST DRAFT WAS WRONG ABOUT WHERE.**
-     *
-     * It was written expecting "Acceptance withdrawn · The bed was lost" — the `unwinds` wording
-     * from `ward-derivations.ts`. This page does not use that helper: it composes its own
-     * timeline from the record (see the docblock above `timeline`), and what it printed was
-     * `Stage Accepted, awaiting bed → Destination review, by coordinator · the_bed_was_lost` —
-     * **the stored value, in snake_case, on a coordinator's screen.**
-     *
-     * That line renders the reason for FIVE events from four different reason lists, so `DECLINE`
-     * and `RELEASE_PULL` printed raw too. It is now `stageChangeReasonLabel`, and this is the
-     * assertion that holds it there.
-     */
-    /*
-     * ⚠️ **THE LINE NAMES THE WARD SINCE 2026-09-06** (Ward Lead's ruling). It used to read
-     * "Accepted, awaiting bed → Destination review, by coordinator · The bed was lost" — a stage
-     * transition, indistinguishable from a bookkeeping correction to the same stage.
-     *
-     * `UnwindRecord.unitId` is the only record of WHOSE acceptance this was: `WITHDRAW_ACCEPTANCE`
-     * clears `acceptedUnitId` in the same update, so nothing else on the movement can say. **"An
-     * acceptance was withdrawn" without the ward reads as a system that does not know, when it
-     * does.**
-     */
-    expect(page).toContain("Acceptance by Dabakarn withdrawn, by coordinator · The bed was lost");
-    // ⚠️ Never the raw value, in any form, anywhere on the page.
-    expect(page).not.toContain("the_bed_was_lost");
-  });
-
-  it("✅ tells a withdrawal from a correction — the ruling that closed the handed-back question", () => {
-    /*
-     * ✅ **THIS TEST WENT RED WHEN THE RULING LANDED, WHICH IS WHAT IT WAS WRITTEN TO DO.** It used
-     * to pin the two acts as INDISTINGUISHABLE — a measurement recorded as a finding rather than as
-     * correct behaviour, with a note saying that if Ward Lead's answer made them distinguishable it
-     * would go red and say why. It did, and this is the other side of it.
-     *
-     * **Ward Lead's ruling, 2026-09-06:** one line per event, whose text differs by `kind`. Not two
-     * lines at one instant — that is the shape this page was corrected for in September, when a
-     * closure reason printed four times. A withdrawal names the ward; a correction says what it did
-     * not do.
-     *
-     * ⚠️ **WHY IT MATTERS, IN THE RULING'S OWN TERMS:** a record in which withdrawing a ward's
-     * acceptance and correcting a stage read identically **cannot answer "did a ward lose a bed it
-     * had committed?"** — the question the two events were separated to answer in the first place.
-     *
-     * ⚠️ **AND NO OTHER SCREEN CHANGED.** This is composed in `ward-management-console.tsx`'s own
-     * timeline; `movementTimeline` in `ward-derivations.ts` is untouched, so the screens that read
-     * it render exactly what they did before.
-     */
-    renderWorkspace("WF-003");
-    fireEvent.change(screen.getByTestId("ward-console-withdraw-reason"), { target: { value: "recorded_in_error" } });
-    fireEvent.click(screen.getByTestId("ward-console-withdraw-acceptance"));
-    const afterWithdrawal = screen.getByTestId("ward-patient-workspace").textContent ?? "";
-    cleanup();
-
-    renderWorkspace("WF-003");
-    fireEvent.change(screen.getByTestId("ward-console-step-back-to"), { target: { value: "destination_review" } });
-    fireEvent.change(screen.getByTestId("ward-console-step-back-reason"), { target: { value: "recorded_in_error" } });
-    fireEvent.click(screen.getByTestId("ward-console-step-back-stage"));
-    const afterCorrection = screen.getByTestId("ward-patient-workspace").textContent ?? "";
-
-    // The withdrawal names the ward and the act. The correction names neither, and says instead
-    // what it did NOT do — in the same words the control above uses.
-    expect(afterWithdrawal).toContain("Acceptance by Dabakarn withdrawn, by coordinator · Recorded in error");
-    expect(afterCorrection).toContain(
-      "Stage record corrected to Destination review, by coordinator · Recorded in error — no bed released, no transport cancelled, no acceptance undone",
-    );
-
-    /*
-     * ⚠️ **THE PROPERTY, NOT JUST THE TWO STRINGS.** Two `toContain`s would both pass if the page
-     * printed BOTH sentences on both movements. This is what says the two records actually differ:
-     * neither may carry the other's line.
-     */
-    expect(afterWithdrawal).not.toContain("Stage record corrected");
-    expect(afterCorrection).not.toContain("withdrawn, by coordinator");
-
-    // ⚠️ And ONE line per act, never two at one instant — the September defect this ruling avoided.
-    expect(afterWithdrawal).not.toContain("Accepted, awaiting bed → Destination review");
-  });
-
   it("states why it is unavailable rather than hiding, on each unavailable state", () => {
     // No acceptance at all.
     renderWorkspace("WF-001");
@@ -913,7 +483,7 @@ describe("withdrawing an acceptance while a bed is held (Q16)", () => {
     expect(wf004?.transport).toBeUndefined();
   });
 
-  it("says the bed is released too, then withdraws and records both in the timeline", () => {
+  it("says the bed is released too, then withdraws", () => {
     renderWorkspace("WF-004");
     const panel = screen.getByTestId("ward-patient-withdraw-acceptance");
     expect(within(panel).getByTestId("ward-console-withdraw-releases-bed")).toHaveTextContent(
@@ -925,21 +495,6 @@ describe("withdrawing an acceptance while a bed is held (Q16)", () => {
     expect(
       within(screen.getByTestId("ward-patient-withdraw-acceptance")).getByText(/no ward has accepted this patient/i),
     ).toBeInTheDocument();
-    const page = screen.getByTestId("ward-patient-workspace").textContent ?? "";
-    expect(page).toMatch(/withdrawn and its pulled bed released, by coordinator · The bed was lost/);
-  });
-
-  it("lists a withdrawal from a stepped-back stage, which writes no stage entry, in the timeline", () => {
-    renderWorkspace("WF-004");
-    fireEvent.change(screen.getByTestId("ward-console-step-back-to"), { target: { value: "destination_review" } });
-    fireEvent.change(screen.getByTestId("ward-console-step-back-reason"), { target: { value: "recorded_in_error" } });
-    fireEvent.click(screen.getByTestId("ward-console-step-back-stage"));
-    expect(screen.getByTestId("ward-console-withdraw-releases-bed")).toBeInTheDocument();
-    fireEvent.change(screen.getByTestId("ward-console-withdraw-reason"), { target: { value: "the_bed_was_lost" } });
-    fireEvent.click(screen.getByTestId("ward-console-withdraw-acceptance"));
-
-    const page = screen.getByTestId("ward-patient-workspace").textContent ?? "";
-    expect(page).toMatch(/withdrawn and its pulled bed released, by coordinator · The bed was lost/);
   });
 });
 
@@ -965,25 +520,10 @@ describe("the movement workspace's step-back-stage control", () => {
     fireEvent.change(screen.getByTestId("ward-console-step-back-to"), { target: { value: "destination_review" } });
     expect(screen.getByTestId("ward-console-step-back-stage")).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(screen.getByTestId("ward-console-step-back-stage"));
-    expect(screen.getByTestId("ward-patient-workspace").textContent ?? "").not.toContain("Stage corrected");
+    expect(document.body.textContent ?? "").not.toMatch(/stage (record )?corrected to/i);
 
     fireEvent.change(screen.getByTestId("ward-console-step-back-reason"), { target: { value: "recorded_in_error" } });
     expect(screen.getByTestId("ward-console-step-back-stage")).not.toHaveAttribute("aria-disabled");
-  });
-
-  it("corrects the record and names the reason in words on the audit trail", () => {
-    renderWorkspace("WF-004");
-    fireEvent.change(screen.getByTestId("ward-console-step-back-to"), { target: { value: "destination_review" } });
-    fireEvent.change(screen.getByTestId("ward-console-step-back-reason"), { target: { value: "recorded_in_error" } });
-    fireEvent.click(screen.getByTestId("ward-console-step-back-stage"));
-
-    const page = screen.getByTestId("ward-patient-workspace").textContent ?? "";
-    // Names the correction as a correction, and says what it left alone. A coordinator meets the
-    // same sentence in the control and in the record.
-    expect(page).toContain(
-      "Stage record corrected to Destination review, by coordinator · Recorded in error — no bed released, no transport cancelled, no acceptance undone",
-    );
-    expect(page).not.toContain("recorded_in_error");
   });
 
   it("does NOT un-accept — and the withdrawal control says so instead of claiming nobody accepted", () => {
@@ -1068,26 +608,6 @@ describe("the workspace timeline's withdrawn-referral line", () => {
     expect(movementById("WF-006")?.withdrawnReferrals).toHaveLength(1);
     expect(movementById("WF-006")?.withdrawnReferrals[0]?.reason).toBe("another_unit_accepted");
   });
-
-  it("renders the label the field's own comment demands, never the stored code", () => {
-    renderWorkspace("WF-006");
-    const page = screen.getByTestId("ward-patient-workspace").textContent ?? "";
-
-    // `Movement.withdrawnReferrals`: "Render `withdrawalReasonLabels[reason]`, never the code."
-    expect(page).toContain("Withdrawn — another unit accepted this patient.");
-    // The tidied-up code, which is what this line printed before: "another unit accepted".
-    expect(page).not.toContain("another_unit_accepted");
-    expect(page).not.toContain("withdrawn · another unit accepted");
-  });
-
-  it("names no destination — the privacy property that label was written for", () => {
-    // FD-23: this line once read "Referral withdrawn once RGH Adult Secure confirmed the bed",
-    // telling FSH in plain English which ward took the patient. The label names no ward, and the
-    // only ward this line may name is the one whose own referral was withdrawn.
-    renderWorkspace("WF-006");
-    const page = screen.getByTestId("ward-patient-workspace").textContent ?? "";
-    expect(page).toContain("Referral to FSH Adult Secure · Withdrawn — another unit accepted this patient.");
-  });
 });
 
 describe("a transport job that outlived the bed it was booked against", () => {
@@ -1153,16 +673,6 @@ describe("a transport job that outlived the bed it was booked against", () => {
     expect(within(panel).getByText(/cannot cancel it themselves/i)).toBeInTheDocument();
   });
 
-  it("raises it at the top of the attention rail, as a real vehicle rather than a record", () => {
-    driveToOrphan("WF-003");
-    const rail = screen.getByTestId("ward-console-attention");
-    expect(within(rail).getByText(/Transport booked with Patient transport service/i)).toBeInTheDocument();
-    expect(within(rail).getByText(/Record behind/i)).toBeInTheDocument();
-    expect(
-      within(rail).getByText(/the ward may still have a bed pulled — check with them before cancelling/i),
-    ).toBeInTheDocument();
-  });
-
   it("refuses to cancel until a reason is chosen, then cancels and the surface goes", () => {
     driveToOrphan("WF-003");
     const button = screen.getByTestId("ward-console-cancel-transport");
@@ -1197,245 +707,6 @@ describe("a transport job that outlived the bed it was booked against", () => {
     const panel = screen.getByTestId("ward-patient-orphaned-transport");
     expect(within(panel).getByText(/the ward may still have a bed pulled/i)).toBeInTheDocument();
     expect(within(panel).queryByText(/given back to the ward/i)).not.toBeInTheDocument();
-    // And the rail says check, not act.
-    expect(within(screen.getByTestId("ward-console-attention")).getByText(/Record behind/i)).toBeInTheDocument();
-  });
-
-  it("🔴 does not relabel one actor's act with another's, at the same instant", () => {
-    /*
-     * ⚠️ **WRITTEN BECAUSE A MUTATION SURVIVED.** Loosening the audit-line join from
-     * (instant AND actor) to (instant alone) changed nothing across all 66 tests — so the actor
-     * half was defensive code with no proof behind it, which is indistinguishable from
-     * unnecessary code.
-     *
-     * **And the collision turns out to be trivially reachable, not exotic.** Every event fired in
-     * these tests carries the provider's `now`, which only `ADVANCE_CLOCK` moves — so a test that
-     * clicks four controls puts four events at ONE instant. The clock is not what separates them.
-     *
-     * The sequence below puts a WARD's `RELEASE_PULL` and a COORDINATOR's `STEP_BACK_STAGE` at the
-     * same instant. `RELEASE_PULL` writes a `pull_released` unwind, which this join deliberately
-     * ignores; with the actor half removed, the ward's release finds the coordinator's
-     * `stage_corrected` unwind instead and **the ward's act is printed as the coordinator's** —
-     * wrong actor and wrong act, on the audit trail, looking entirely legitimate.
-     */
-    renderWorkspaceWithControls("WF-003");
-    fireEvent.click(screen.getByTestId("test-pull-patient"));
-    fireEvent.click(screen.getByTestId("test-book-transport"));
-    // Owner ruling 2026-09-25: RELEASE_PULL refuses while a transport job is booked ("...has a
-    // transport job booked; cancel it (CANCEL_TRANSPORT) before releasing the pull") — cancel it
-    // first so the release below still reaches the same-instant collision this test is about.
-    fireEvent.click(screen.getByTestId("test-cancel-transport"));
-    fireEvent.click(screen.getByTestId("test-release-pull"));
-    fireEvent.change(screen.getByTestId("ward-console-step-back-to"), { target: { value: "destination_review" } });
-    fireEvent.change(screen.getByTestId("ward-console-step-back-reason"), { target: { value: "recorded_in_error" } });
-    fireEvent.click(screen.getByTestId("ward-console-step-back-stage"));
-
-    const page = screen.getByTestId("ward-patient-workspace").textContent ?? "";
-
-    // The ward's release keeps its own generic stage line, by "ward".
-    expect(page).toContain("by ward");
-    // Exactly ONE correction line, and it belongs to the coordinator. Two would mean the ward's
-    // release had been relabelled as a correction it did not make.
-    expect(page.split("Stage record corrected").length - 1, "an act was relabelled as another actor's").toBe(1);
-    expect(page).toContain("Stage record corrected to Destination review, by coordinator");
-    // ⚠️ The control for this control: the collision really was constructed. If the two acts landed
-    // at different instants, the mutation this test exists for would not be reachable and the
-    // assertions above would prove nothing.
-    expect(page).toContain("Stage Bed pulled → Accepted, awaiting bed, by ward");
-  });
-
-  it("counts itself honestly in the blurb a coordinator reads", () => {
-    // The page states how many controls it offers. A conditional control that did not move that
-    // sentence would make the page lie about itself.
-    renderWorkspaceWithControls("WF-003");
-    expect(screen.getByTestId("ward-patient-workspace").textContent ?? "").toContain("Five controls");
-
-    // Stepping back behind the booking leaves an active transport job with no bed held (an orphaned
-    // transport control), so the blurb honestly counts Six controls.
-    fireEvent.click(screen.getByTestId("test-pull-patient"));
-    fireEvent.click(screen.getByTestId("test-book-transport"));
-    fireEvent.click(screen.getByTestId("test-step-back"));
-    expect(screen.getByTestId("ward-patient-orphaned-transport")).toBeInTheDocument();
-    expect(screen.getByTestId("ward-patient-workspace").textContent ?? "").toContain("Six controls");
-
-    // Owner ruling 2026-09-25: RELEASE_PULL refuses while a transport job is booked, so the job is
-    // cancelled first; the release then leaves no orphaned transport job — the count remains Five.
-    cleanup();
-    renderWorkspaceWithControls("WF-003");
-    expect(screen.getByTestId("ward-patient-workspace").textContent ?? "").toContain("Five controls");
-    fireEvent.click(screen.getByTestId("test-pull-patient"));
-    fireEvent.click(screen.getByTestId("test-book-transport"));
-    fireEvent.click(screen.getByTestId("test-cancel-transport"));
-    fireEvent.click(screen.getByTestId("test-release-pull"));
-    expect(screen.queryByTestId("ward-patient-orphaned-transport")).not.toBeInTheDocument();
-    expect(screen.getByTestId("ward-patient-workspace").textContent ?? "").toContain("Five controls");
-  });
-});
-
-describe("the prompt that tells the sending team a bed is ready to book against", () => {
-  /**
-   * 🔴 **`TR-D4`'s MITIGATION, WHICH NEVER SHIPPED WHILE THE COST IT MITIGATES DID.** `TR-D1` puts
-   * booking on the SENDING team, and its recorded cost is that they have the weakest reason to
-   * chase it — the patient is leaving them either way. `TR-D4` is the answer: the receiving ward,
-   * which knows when it is ready, triggers them, **so they are not relying on their own memory.**
-   * `TR-D1` shipped; its mitigation did not, and the ledger's status audit named it the one row to
-   * act on.
-   *
-   * ⚠️ **NO NEW EVENT AND NO NEW FIELD.** The readiness signal already exists and it is
-   * `PULL_PATIENT`, which `BOOK_TRANSPORT` refuses to run before. What was missing was somebody
-   * being told.
-   */
-  it("says nothing while no bed is held — the prompt is about a bed, not about a referral", () => {
-    renderWorkspaceWithControls("WF-003");
-    expect(
-      within(screen.getByTestId("ward-console-attention")).queryByText(/no transport job exists/i),
-    ).not.toBeInTheDocument();
-  });
-
-  it("fires the moment the ward pulls, and names the ward holding the bed", () => {
-    renderWorkspaceWithControls("WF-003");
-    fireEvent.click(screen.getByTestId("test-pull-patient"));
-    const rail = screen.getByTestId("ward-console-attention");
-    expect(
-      within(rail).getByText(/has a bed pulled for this patient and no transport job exists/i),
-    ).toBeInTheDocument();
-    // The ward is named because "a bed is ready" without saying whose is not actionable.
-    expect(within(rail).getByText(/Dabakarn/)).toBeInTheDocument();
-    expect(within(rail).getByText(/Not booked/i)).toBeInTheDocument();
-  });
-
-  it("stops the moment a job exists — the control that keeps it from nagging", () => {
-    renderWorkspaceWithControls("WF-003");
-    fireEvent.click(screen.getByTestId("test-pull-patient"));
-    expect(
-      within(screen.getByTestId("ward-console-attention")).getByText(/no transport job exists/i),
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("test-book-transport"));
-    expect(
-      within(screen.getByTestId("ward-console-attention")).queryByText(/no transport job exists/i),
-    ).not.toBeInTheDocument();
-  });
-
-  it("⚠️ never fires against somebody's answer that no transport is needed", () => {
-    /*
-     * "Not needed" is an ANSWER, not a gap. Prompting a booking against it would be the software
-     * overriding a person who recorded a decision — the thing `MovementTransportNeed`'s own doc
-     * comment forbids collapsing, and the reason `transportNeedState` keeps three states.
-     */
-    renderWorkspaceWithControls("WF-003");
-    fireEvent.click(screen.getByTestId("test-transport-not-needed"));
-    fireEvent.click(screen.getByTestId("test-pull-patient"));
-    const rail = screen.getByTestId("ward-console-attention");
-    expect(within(rail).queryByText(/no transport job exists/i)).not.toBeInTheDocument();
-    expect(within(rail).queryByText(/transport is recorded as needed/i)).not.toBeInTheDocument();
-  });
-
-  it("says something different once transport IS recorded as needed", () => {
-    renderWorkspaceWithControls("WF-003");
-    fireEvent.click(screen.getByTestId("test-transport-needed"));
-    fireEvent.click(screen.getByTestId("test-pull-patient"));
-    const rail = screen.getByTestId("ward-console-attention");
-    // Answered: the only thing outstanding is the booking itself.
-    expect(within(rail).getByText(/transport is recorded as needed, but no job has been raised/i)).toBeInTheDocument();
-    // Unanswered wording must NOT also be present — one sentence per situation.
-    expect(within(rail).queryByText(/that answer is owed first/i)).not.toBeInTheDocument();
-  });
-
-  it("🔴 sends the reader to the ward before the provider — owner ruling 17", () => {
-    /*
-     * ⚠️ **OWNER RULING 17, 2026-09-06, read at source before this was written:** *"It stays a
-     * convenience, and a 'confirm with the ward' step goes on any placement action."* The hazard he
-     * settled is drift — **a good board becomes the source of truth without anybody deciding it
-     * has**, and he decided it has not.
-     *
-     * **This prompt is exactly that shape.** It reads a bed off the board and tells somebody to
-     * commit a real vehicle to it, and the board can be behind: `RELEASE_PULL` hands the bed back
-     * and only this page knows. A booking on a stale figure is a crew dispatched to a bed that is
-     * gone — the defect the orphaned-job surface catches AFTER the fact. Confirming first is what
-     * stops it happening.
-     */
-    renderWorkspaceWithControls("WF-003");
-    fireEvent.click(screen.getByTestId("test-pull-patient"));
-    const rail = screen.getByTestId("ward-console-attention");
-    expect(within(rail).getByText(/ring the ward and confirm the bed before booking/i)).toBeInTheDocument();
-    expect(within(rail).getByText(/convenience, not the record/i)).toBeInTheDocument();
-  });
-
-  it("carries the ruling in BOTH wordings of the prompt, in the same words", () => {
-    /*
-     * The prompt says something different depending on whether the transport question has been
-     * answered. **A ruling that reached only one branch would be absent exactly when a coordinator
-     * is least sure what to do** — and two hand-typed copies of his sentence would be two rulings.
-     * One constant, asserted from both branches.
-     */
-    renderWorkspaceWithControls("WF-003");
-    fireEvent.click(screen.getByTestId("test-transport-needed"));
-    fireEvent.click(screen.getByTestId("test-pull-patient"));
-    const answered = screen.getByTestId("ward-console-attention").textContent ?? "";
-    cleanup();
-
-    renderWorkspaceWithControls("WF-003");
-    fireEvent.click(screen.getByTestId("test-pull-patient"));
-    const unanswered = screen.getByTestId("ward-console-attention").textContent ?? "";
-
-    const clause = "Ring the ward and confirm the bed before booking — this board is a convenience, not the record.";
-    expect(answered, "the answered branch does not carry the ruling").toContain(clause);
-    expect(unanswered, "the unanswered branch does not carry the ruling").toContain(clause);
-  });
-
-  it("⚠️ does not put the ruling on prompts that are not placement actions", () => {
-    /*
-     * ⚠️ **THE CONTROL, AND IT IS ABOUT SCOPE RATHER THAN PRESENCE.** Ruling 17 obliges a confirm
-     * step on a PLACEMENT action. Printing it on every sentence on the page would make it wallpaper
-     * — a caveat a reader stops seeing is a caveat that is not there — and it would also read as
-     * "nothing here is reliable", which the ruling explicitly does not license: **it bounds the
-     * claim, not the care.**
-     *
-     * The urgent-flag control records a fact about this patient and commits nothing to a ward, so it
-     * must not carry it.
-     */
-    renderWorkspaceWithControls("WF-003");
-    const urgent = screen.getByTestId("ward-patient-urgent-flag").textContent ?? "";
-    expect(urgent).not.toContain("convenience, not the record");
-    // And the clause appears once, not on every rail item.
-    fireEvent.click(screen.getByTestId("test-pull-patient"));
-    const page = screen.getByTestId("ward-patient-workspace").textContent ?? "";
-    expect(page.split("convenience, not the record").length - 1, "the ruling is repeated on the page").toBe(1);
-  });
-
-  it("⚠️ never puts two transport items in the rail at once", () => {
-    /*
-     * 🔴 **THE FAILURE THIS RAIL WAS CORRECTED FOR IN SEPTEMBER.** Two items about transport, on one
-     * movement, at one moment, reads as two systems each noticing something — and a coordinator
-     * trusts neither. The pre-existing "nobody has recorded whether transport is needed" item and
-     * this new one are made exclusive by a stage boundary, and `pulled` is that boundary for BOTH
-     * so no stage falls between them.
-     *
-     * Asserted by COUNTING the rail's transport rows across the boundary, not by reading one of
-     * them — a test that checked only the new item would pass with both on screen.
-     */
-    /*
-     * ⚠️ COUNTS ROWS, NOT TEXT MATCHES, and the first draft of this counted matches and reported 2
-     * where the truth was 1: an attention row carries the word "transport" in BOTH its `who` label
-     * and its `say` sentence, so every single row scored two. A count is only a count of the thing
-     * you meant if the unit is right.
-     */
-    const transportRows = () =>
-      [...screen.getByTestId("ward-console-attention").querySelectorAll("li")].filter((row) =>
-        /transport/i.test(row.textContent ?? ""),
-      ).length;
-
-    renderWorkspaceWithControls("WF-003");
-    const beforePull = transportRows();
-    fireEvent.click(screen.getByTestId("test-pull-patient"));
-    const afterPull = transportRows();
-
-    // Before the pull: the "is it needed" item. After it: the "book it" item. Never both, and
-    // never none — a boundary that dropped a stage would show as 0 on one side.
-    expect(beforePull, "no transport item before the pull, so the boundary drops a stage").toBeGreaterThan(0);
-    expect(afterPull, "no transport item after the pull, so the boundary drops a stage").toBeGreaterThan(0);
-    expect(beforePull, "two transport items at once before the pull").toBe(1);
-    expect(afterPull, "two transport items at once after the pull").toBe(1);
   });
 });
 

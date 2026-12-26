@@ -24,7 +24,7 @@ import {
 } from "@/components/ward-management/legal-mismatch-badge";
 import { useDueSoonThresholds, useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { WardChipLevel } from "@/components/ward-management/ward-chip";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { edById } from "@/components/ward-management/ward-sites";
 import { movementOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
@@ -72,52 +72,6 @@ import { ED_ARRIVAL_NOT_RECORDED, minutesInEdUntil } from "@/components/ward-man
 
 /** The ED wait cue's words on a Movements row (P099): wait time, never a form deadline. */
 const WAIT_FLAG_WORDS = { soon: "Long wait", over: "Over target" };
-
-export function HighlightStat({
-  label,
-  value,
-  tone,
-  pressed,
-  onToggle,
-}: {
-  label: string;
-  value: number;
-  tone?: WfTone;
-  pressed: boolean;
-  onToggle: () => void;
-}) {
-  // The persistent highlight is spoken too, not only drawn (it is no longer a pressed toggle). The
-  // note sits outside the button, so the button's name stays "Tier 1 18".
-  const highlightedNoteId = useId();
-  return (
-    // `data-testid` for D-b/D-f coverage: these whole-network figures must read the same with and
-    // without a chosen service. The DOM reads label then value ("Tier 1 18"); CSS draws the number first.
-    <>
-      <button
-        type="button"
-        className={flow.highlight}
-        aria-haspopup="dialog"
-        data-highlighted={pressed ? "true" : undefined}
-        aria-describedby={pressed ? highlightedNoteId : undefined}
-        onClick={onToggle}
-        data-testid="movements-day-metric"
-      >
-        <span className={flow.highlightFigure}>
-          <span className={flow.highlightLabel}>
-            {tone && value > 0 ? <StatusGlyph tone={tone} size={9} /> : null}
-            {label}
-          </span>
-          <strong className={flow.highlightValue}>{value}</strong>
-        </span>
-      </button>
-      {pressed ? (
-        <span id={highlightedNoteId} className="sr-only">
-          Highlighted in worklist
-        </span>
-      ) : null}
-    </>
-  );
-}
 
 /** Phone group heading: the title with a bare count beside it ("21", not "21 people"), then the longest wait. */
 /**

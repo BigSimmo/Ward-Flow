@@ -641,7 +641,7 @@ export const WARD_NEW_REFERRAL_MENU: readonly WardReferralMenuEntry[] = [
 
 /**
  * The one primary action a route's bar can show — a discriminated union so a lane switching on
- * `.kind` gets a compiler error, not a silent `undefined`, the day a sixth kind is ever added.
+ * `.kind` gets a compiler error, not a silent `undefined`, the day another kind is ever added.
  *
  * `"none"` is its own arm rather than an absent entry. "Patient search", "Patient", "Search hub"
  * and "Raise a referral" all carry it: their primary lives in a panel, or is the open slide-out's own Send,
@@ -650,9 +650,6 @@ export const WARD_NEW_REFERRAL_MENU: readonly WardReferralMenuEntry[] = [
  */
 export type WardPrimaryAction =
   | { readonly kind: "new-referral"; readonly label: "New referral"; readonly menu: readonly WardReferralMenuEntry[] }
-  | { readonly kind: "record-decision"; readonly label: "Record a decision" }
-  | { readonly kind: "contact-team"; readonly label: "Contact a team" }
-  | { readonly kind: "export-figures"; readonly label: "Export the figures" }
   | { readonly kind: "none" };
 
 export type WardPrimaryActionEntry = {
@@ -800,13 +797,6 @@ function matchesDynamicRoute(route: string, pathname: string): boolean {
  * here is exactly as honest as `{ kind: "none" }` for a route this list DOES cover: both render no
  * button, for two different and equally real reasons this function does not need to tell apart —
  * the caller only ever needs "is there an action to draw", never "why not".
- *
- * Archived D-16 (`docs/history/archive/dated-notes/owner-decisions-2026-09-1x.md`) is why this function exists at all rather
- * than a hand-built `{ id, label, href }` lookup: three of the five `WardPrimaryAction` kinds carry
- * no `href`, so a caller resolving one of THOSE would have to invent a destination — exactly what
- * `ward-shell-types.ts`'s own comment forbids. This function returns the whole discriminated
- * `WardPrimaryAction`, never a projection of it, so nothing downstream is tempted to reach for a
- * field that a given kind does not carry.
  */
 export function resolveWardPrimaryAction(pathname: string): WardPrimaryAction | undefined {
   const normalized = normalizeWardPathname(pathname);

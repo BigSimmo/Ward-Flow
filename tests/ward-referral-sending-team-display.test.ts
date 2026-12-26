@@ -1,7 +1,6 @@
 /** @vitest-environment node */
 import { describe, expect, it } from "vitest";
 
-import { buildReferralSummary } from "@/components/ward-management/search/record-preview";
 import { sendingTeamFragment, withSendingTeam } from "@/components/ward-management/referrals/referral-sending-team";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Referral } from "@/components/ward-management/ward-model";
@@ -66,37 +65,5 @@ describe("the sending team as a display fragment", () => {
 
   it("uses the caller's own separator, so a line with different punctuation is not forced to ours", () => {
     expect(withSendingTeam("Referral from RPH", withTeam(TEAM), " — ")).toBe(`Referral from RPH — sent by ${TEAM}`);
-  });
-});
-
-describe("the rendered origin lines carry it", () => {
-  /**
-   * 🔴 THE FLOOR AND THE CASE IN ONE, DELIBERATELY. The first assertion proves the line changed at
-   * all; without it the second would pass over a summary that never mentions the team, and over a
-   * helper that was never called.
-   */
-  it("the search record preview shows the team after the origin, not inside it", () => {
-    const withName = buildReferralSummary(withTeam(TEAM));
-    const withoutName = buildReferralSummary(withTeam(undefined));
-
-    expect(withName.originLine, "the preview line never mentions the sending team").toContain(TEAM);
-    expect(withoutName.originLine, "a referral with no team had one rendered anyway").not.toContain(TEAM);
-    expect(
-      withName.originLine.indexOf(TEAM),
-      "the team appears BEFORE the origin site, where it reads as part of the place",
-    ).toBeGreaterThan(withName.originLine.indexOf(withName.originLine.split(" · ")[0]!));
-    expect(withName.originLine, "the team is introduced with the site's own preposition").toContain(`sent by ${TEAM}`);
-  });
-
-  /**
-   * ⚠️ THE ABSENT CASE MUST LOOK EXACTLY AS IT DID BEFORE THIS FEATURE. A trailing separator, a
-   * doubled space or a stray "sent by" on a police referral would be a visible regression on rows
-   * where nothing is wrong.
-   */
-  it("leaves a referral with no sending team rendering exactly as before", () => {
-    const line = buildReferralSummary(withTeam(undefined)).originLine;
-    expect(line, "a dangling separator was left on a referral with no team").not.toMatch(/[·—-]\s*$/);
-    expect(line, "an empty 'sent by' reached a referral with no team").not.toContain("sent by");
-    expect(line.trimEnd(), "trailing whitespace was left behind").toBe(line);
   });
 });

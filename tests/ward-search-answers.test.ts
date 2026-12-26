@@ -6,7 +6,6 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { searchHub, hubEntries } from "@/components/ward-management/hub/hub-derivations";
 import { buildCensus } from "@/components/ward-management/search/patient-census";
 import {
   answerQuestion,
@@ -24,7 +23,7 @@ import { seedWardFlowState } from "@/components/ward-management/ward-flow-reduce
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import { isAwaitingAnswer, referralState } from "@/components/ward-management/ward-referrals";
-import { NOW_ANCHOR, wardSites } from "@/components/ward-management/ward-sites";
+import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 const state = seedWardFlowState();
 const census = buildCensus({
@@ -304,22 +303,6 @@ describe("beds and ready beds", () => {
 describe("screens and places", () => {
   it("finds On-call when 'on call' is typed with a space", () => {
     expect(search("on call").views.map((view) => view.view.key)).toContain("on-call");
-  });
-
-  it("matches every typed word on the Places page, in any order", () => {
-    const entries = hubEntries({
-      units: state.units,
-      bedReleases: [],
-      now: NOW_ANCHOR,
-      sites: wardSites,
-      namedHolds: [],
-    });
-    const entry = entries.find((candidate) => candidate.kind === "ward" && candidate.site);
-    if (!entry?.site) throw new Error("fixture drifted: no ward entry with a site");
-    const firstWord = entry.name.split(/\s+/)[0]!.toLowerCase();
-    const siteWord = entry.site.split(/\s+/)[0]!.toLowerCase();
-    const found = searchHub(entries, `${siteWord} ${firstWord}`, "all");
-    expect(found.map((candidate) => candidate.id)).toContain(entry.id);
   });
 });
 

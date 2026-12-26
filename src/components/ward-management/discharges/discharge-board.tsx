@@ -151,9 +151,8 @@ import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-l
 /** Recorded (DC4): the days of recorded discharges it lists. */
 const RECORDED_DAYS = 7;
 
-/** Moved to `./discharge-board-model` and `./discharge-board-parts`; re-exported so imports keep working. */
+/** Moved to `./discharge-board-model`; re-exported so imports keep working. */
 export { groupDischarges } from "./discharge-board-model";
-export { DischargeGroupSection } from "./discharge-board-parts";
 
 /**
  * `initialAdmissionId`: a Tasks link (`?admissionId=`) opens that stay's detail once on arrival.

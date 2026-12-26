@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } 
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WardAccessScope } from "@/components/ward-management/shell/ward-access";
-import { WardAccountActions } from "@/components/ward-management/shell/ward-account-actions";
+import { RailAccountMenu } from "@/components/ward-management/shell-next/next-account-menu";
 import { resetWardAccessStoreForTests } from "@/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
 import {
@@ -127,7 +127,11 @@ async function openSharedComposer() {
     <WardFlowProvider>
       <WardAccessScope>
         <Composer />
-        <WardAccountActions className="link" />
+        <RailAccountMenu
+          persona={{ name: "Synthetic person", initials: "SP", role: "Desk" }}
+          variant="rail"
+          onTryAnotherDesk={() => {}}
+        />
       </WardAccessScope>
     </WardFlowProvider>,
   );
@@ -143,7 +147,8 @@ function typeStory() {
 }
 
 async function signInAsNextPerson() {
-  fireEvent.click(screen.getByRole("button", { name: /^Sign out/u }));
+  fireEvent.click(screen.getByRole("button", { name: /Account menu$/u }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
   expect(screen.queryByLabelText(/Reason for referral/)).toBeNull();
   expect(identity.signedOut).toBe(1);
   // Check before B connects: its adoption must not hide an outgoing unmount re-save.

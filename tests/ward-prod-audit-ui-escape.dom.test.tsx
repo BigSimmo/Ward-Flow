@@ -16,13 +16,10 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { Sheet } from "@/components/wf";
-import { RecordPreview } from "@/components/ward-management/search/record-preview";
-import { HubScreen } from "@/components/ward-management/hub/hub-screen";
 import { useEdEscapeKey } from "@/components/ward-management/ed/use-ed-screen-state";
 import { useDischargeWorkspaceState } from "@/components/ward-management/discharges/use-discharge-workspace-state";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
-import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
-import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 /**
  * Production audit 24 Oct 2026, UISR-01, URE-04 and USC-04: a page-level Escape handler must leave
@@ -32,8 +29,6 @@ import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
  */
 
 afterEach(() => cleanup());
-
-const seed = seedWardFlowState();
 
 /** A shared sheet open over the page, as a header drawer (Tasks, Activity, Referral) would be. */
 function OverSheet({ onClose }: { onClose: () => void }) {
@@ -47,77 +42,6 @@ function OverSheet({ onClose }: { onClose: () => void }) {
 function pressEscape() {
   fireEvent.keyDown(window, { key: "Escape" });
 }
-
-describe("UISR-01: Search record preview", () => {
-  it("stays open when Escape closes a sheet on top", () => {
-    const onClose = vi.fn();
-    const sheetClose = vi.fn();
-    render(
-      <>
-        <RecordPreview
-          selection={{ kind: "person", patient: seed.patients[0]! }}
-          referrals={[]}
-          movements={[]}
-          patients={seed.patients}
-          units={allUnits()}
-          now={NOW_ANCHOR}
-          onClose={onClose}
-        />
-        <OverSheet onClose={sheetClose} />
-      </>,
-    );
-    pressEscape();
-    expect(sheetClose).toHaveBeenCalledTimes(1);
-    expect(onClose).not.toHaveBeenCalled();
-  });
-
-  it("stays open when a field has already handled Escape (the typeahead closing its list)", () => {
-    const onClose = vi.fn();
-    render(
-      <RecordPreview
-        selection={{ kind: "person", patient: seed.patients[0]! }}
-        referrals={[]}
-        movements={[]}
-        patients={seed.patients}
-        units={allUnits()}
-        now={NOW_ANCHOR}
-        onClose={onClose}
-      />,
-    );
-    const field = document.createElement("input");
-    document.body.appendChild(field);
-    field.addEventListener("keydown", (event) => event.preventDefault());
-    fireEvent.keyDown(field, { key: "Escape" });
-    expect(onClose).not.toHaveBeenCalled();
-    fireEvent.keyDown(document.body, { key: "Escape" });
-    expect(onClose).toHaveBeenCalledTimes(1);
-    field.remove();
-  });
-});
-
-describe("UISR-01: Search hub", () => {
-  it("keeps the typed query when Escape closes a sheet on top", () => {
-    function Harness() {
-      const [sheetOpen, setSheetOpen] = useState(false);
-      return (
-        <WardFlowProvider initialNow={NOW_ANCHOR}>
-          <HubScreen />
-          <button type="button" onClick={() => setSheetOpen(true)}>
-            Open drawer
-          </button>
-          {sheetOpen ? <OverSheet onClose={() => setSheetOpen(false)} /> : null}
-        </WardFlowProvider>
-      );
-    }
-    render(<Harness />);
-    const search = screen.getByRole("searchbox", { name: /search/i }) as HTMLInputElement;
-    fireEvent.change(search, { target: { value: "Royal" } });
-    fireEvent.click(screen.getByRole("button", { name: "Open drawer" }));
-    pressEscape();
-    expect(screen.queryByText("Drawer body")).toBeNull();
-    expect(search.value).toBe("Royal");
-  });
-});
 
 describe("URE-04: ED Escape", () => {
   function renderEdEscape(overrides: { selectedPatientId?: string | null; fullscreenBoard?: boolean } = {}) {

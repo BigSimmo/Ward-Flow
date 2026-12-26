@@ -64,7 +64,7 @@ export type DrawerType =
   | "tools"
   | "toolsDrawer"
   | null;
-export type ModalType = "contact" | "handover" | "crisis" | null;
+export type ModalType = "contact" | "handover" | null;
 
 /**
  * Clinical contact is the contact itself, not a sent message — team, time, and role only. Wired only

@@ -1,5 +1,5 @@
 /*
- * The community team screen's referral assign dialog, and its contact, handover and crisis dialogs.
+ * The community team screen's referral assign dialog, and its contact and handover dialogs.
  *
  * Split out of `community-screen.tsx` (fix list 2.5 and 9.6, 15 Oct 2026). Redesign (Josh, approved
  * 31 Oct 2026): both sit on the kit Dialog. The commands, their answers, the text and the test ids
@@ -137,13 +137,12 @@ function AssignReferralDialog({ view, referral }: { view: CommunityScreenView; r
 const NOTE_TITLES = {
   contact: "Record clinical contact",
   handover: "Print catchment counts",
-  crisis: "Catchment crisis response & outreach duty",
 } as const;
 
 /** The dialogs' element ids, kept from the earlier frame (print and tests find them by id). */
-const NOTE_IDS = { contact: "contactModal", handover: "handoverModal", crisis: "crisisModal" } as const;
+const NOTE_IDS = { contact: "contactModal", handover: "handoverModal" } as const;
 
-/** Record contact, catchment counts and crisis dialogs. */
+/** Record contact and catchment counts dialogs. */
 export function CommunityScreenNoteModal({ view }: { view: CommunityScreenView }) {
   const zone = useClockZoneLabel();
   const {
@@ -207,7 +206,7 @@ export function CommunityScreenNoteModal({ view }: { view: CommunityScreenView }
       onClose={close}
       title={NOTE_TITLES[activeModalType]}
       closeLabel="Close dialog"
-      size={activeModalType === "crisis" ? "lg" : "md"}
+      size="md"
       className={activeModalType === "handover" ? styles.handoverPrint : undefined}
     >
       <div ref={bindPage} className={styles.body}>
@@ -313,46 +312,6 @@ export function CommunityScreenNoteModal({ view }: { view: CommunityScreenView }
                 }}
               >
                 Print report
-              </Button>
-            </div>
-          </>
-        )}
-
-        {activeModalType === "crisis" && (
-          <>
-            {/* Audit 24-7 (CT-21): every detail here is invented. It is labelled a synthetic example,
-                never shown as a live deployment, and the number is from the fictional 0491 570 range. */}
-            <p className={styles.lead} data-testid="ward-community-crisis-synthetic">
-              Synthetic example. Not a live roster, vehicle or deployment.
-            </p>
-            <section className={styles.card} aria-label="Mobile outreach vehicle 2 (car 2)">
-              <div className={styles.cardHead}>
-                <h3 className={styles.cardTitle}>Mobile outreach vehicle 2 (car 2)</h3>
-                <span className={styles.pill}>Synthetic example</span>
-              </div>
-              <p className={styles.cardMeta}>
-                Catchment: {team.name} · {teamConfig.campus} · {teamConfig.service}
-              </p>
-            </section>
-            <dl className={styles.duty}>
-              <div className={styles.dutyCard}>
-                <dt className={styles.dutyRole}>Duty consultant</dt>
-                <dd className={styles.dutyName}>{teamConfig.consultant} (MBBS, FRANZCP)</dd>
-                <dd className={styles.dutyMeta}>Direct mobile: 0491 570 110</dd>
-              </div>
-              <div className={styles.dutyCard}>
-                <dt className={styles.dutyRole}>Crisis clinical specialist</dt>
-                <dd className={styles.dutyName}>CNS E. Kowalski (RN, Cred. MHN)</dd>
-                <dd className={styles.dutyMeta}>Vehicle satellite: channel 4B</dd>
-              </div>
-            </dl>
-            <p className={styles.note}>
-              <b>Example deployment (synthetic):</b> Urgent joint assessment with the WA Police co-response team,
-              referred through MHERL, travelling from {teamConfig.campus} to a catchment residence.
-            </p>
-            <div className={styles.actions}>
-              <Button variant="ghost" onClick={close}>
-                Close
               </Button>
             </div>
           </>

@@ -57,9 +57,9 @@ describe("Wave-2 chrome tap targets — rail Raise Referral and home link", () =
   // one primary. Its 48px pin is replaced by a pin that it stays gone, in the CSS and the markup.
   it("the rail carries no New referral button; the header keeps the one primary", () => {
     expect(css).not.toMatch(/\.btnRailReferral\b/);
-    const rail = read("src/components/ward-management/shell/ward-rail.tsx");
+    const rail = read("src/components/ward-management/shell-next/next-rail-body.tsx");
     expect(rail).not.toMatch(/ward-rail-referral-trigger/);
-    expect(read("src/components/ward-management/shell/ward-bar-controls.tsx")).toMatch(
+    expect(read("src/components/ward-management/shell-next/next-bar-controls.tsx")).toMatch(
       /data-testid="ward-bar-primary-action"/,
     );
   });

@@ -12,7 +12,6 @@ vi.mock("next/link", () => ({
 
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
-import { StatisticsOverviewScreen } from "@/components/ward-management/statistics/statistics-overview-screen";
 import { StatisticsScreen } from "@/components/ward-management/statistics/statistics-screen";
 import { StatisticsServiceScreen } from "@/components/ward-management/statistics/statistics-service-screen";
 import { ExecutiveNetworkOverviewCards } from "@/components/ward-management/statistics/statistics-network-cards";
@@ -95,54 +94,6 @@ afterEach(() => {
     resetWardAccessStoreForTests();
   });
   vi.unstubAllGlobals();
-});
-
-describe("Overview on the executive desk, counts only", () => {
-  it("words small decline and decision counts, and keeps beds exact", () => {
-    asDesk("executive", true);
-    renderScreen(<StatisticsOverviewScreen />);
-
-    // Seed: two no-bed declines, from two of the movements, two escalated. Two, and seven in all, since
-    // D-189 item 8(a): SJGS Adult Secure is no longer ruled out on the invented authorisation flag, so
-    // WF-009's sample story gives it a synthetic "No suitable bed" decline.
-    expect(text("ward-statistics-overview-decline-no_suitable_bed")).toBe("fewer than 5");
-    expect(text("ward-statistics-overview-decline-sex_designation_unavailable")).toBe("none");
-    expect(text("ward-statistics-overview-declines-total")).toBe("7");
-    expect(text("ward-statistics-overview-declines-movements-with")).toBe("fewer than 5");
-    expect(text("ward-statistics-overview-refused-so-far-escalated")).toBe("fewer than 5");
-    // A worded bar reads its words to a screen reader, not the number.
-    const chart = within(screen.getByTestId("ward-statistics-overview-declines-table"));
-    expect(chart.getByText("No suitable bed: fewer than 5")).toBeInTheDocument();
-
-    // Bed figures stay exact: one bed pending preparation, 45 physically empty.
-    expect(text("ward-statistics-overview-preparing-value")).toBe("1");
-    expect(text("ward-statistics-overview-capacity-empty")).toBe("45");
-  });
-
-  it("words the admission stages table, whose parts add up to its total row", () => {
-    asDesk("executive", true);
-    renderScreen(<StatisticsOverviewScreen />);
-    fireEvent.click(screen.getByRole("radio", { name: "Table" }));
-    expect(text("ward-statistics-overview-stage-no-bed-yet")).toBe("fewer than 5");
-  });
-
-  it("shows the coordinator the exact counts", () => {
-    asDesk("coordinator", true);
-    renderScreen(<StatisticsOverviewScreen />);
-    expect(text("ward-statistics-overview-decline-no_suitable_bed")).toBe("2"); // two since D-189 item 8(a)
-    expect(text("ward-statistics-overview-declines-movements-with")).toBe("2");
-    expect(text("ward-statistics-overview-refused-so-far-escalated")).toBe("2");
-  });
-
-  it("shows the executive the exact counts while the flag is off", () => {
-    asDesk("executive", false);
-    renderScreen(<StatisticsOverviewScreen />);
-    expect(text("ward-statistics-overview-decline-no_suitable_bed")).toBe("2"); // two since D-189 item 8(a)
-    expect(text("ward-statistics-overview-declines-movements-with")).toBe("2");
-    expect(text("ward-statistics-overview-refused-so-far-escalated")).toBe("2");
-    expect(screen.queryByText("fewer than 5")).toBeNull();
-    expect(screen.queryByText("not shown")).toBeNull();
-  });
 });
 
 describe("the phone More figures sheet on the executive desk, counts only (D-77 change 9)", () => {

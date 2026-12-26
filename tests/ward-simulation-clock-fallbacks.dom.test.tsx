@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { GlobalSearchPreview } from "@/components/ward-management/search/global-search-preview";
-import { RecordPreview } from "@/components/ward-management/search/record-preview";
 import { ToolFormTimes } from "@/components/ward-management/tools/ward-tool-form-times";
 import { perthMidnight } from "@/components/ward-management/ward-clock";
 import { WardFlowOverride, WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
@@ -72,52 +71,6 @@ describe("M-TIME-01: simulation clock resolution instead of browser wall-clock n
           />,
         );
         expect(screen.getByTestId("ward-global-search-preview")).toHaveTextContent("UM999001 · 36y · F");
-      } finally {
-        vi.unstubAllEnvs();
-      }
-    },
-  );
-
-  it.each(["America/New_York", "Australia/Sydney"])(
-    "RecordPreview computes patient age from dayZero and now across multi-day simulation advances (%s)",
-    (zone) => {
-      vi.stubEnv("TZ", zone);
-      try {
-        const birthdayPatient = {
-          ...basePatient,
-          id: "PT-RECORD-CLOCK" as const,
-          umrn: "UM999002",
-          dateOfBirth: "1986-08-16",
-        };
-        const scenarioDayZero = perthMidnight(2026, 7, 15); // 15 Aug 2026
-
-        const { container, rerender } = render(
-          <RecordPreview
-            selection={{ kind: "person", patient: birthdayPatient }}
-            referrals={[]}
-            movements={[]}
-            patients={[birthdayPatient]}
-            units={seed.units}
-            now={NOW_ANCHOR}
-            dayZero={scenarioDayZero}
-            onClose={vi.fn()}
-          />,
-        );
-        expect(container.textContent).toContain("39 years");
-
-        rerender(
-          <RecordPreview
-            selection={{ kind: "person", patient: birthdayPatient }}
-            referrals={[]}
-            movements={[]}
-            patients={[birthdayPatient]}
-            units={seed.units}
-            now={NOW_ANCHOR + 1440}
-            dayZero={scenarioDayZero}
-            onClose={vi.fn()}
-          />,
-        );
-        expect(container.textContent).toContain("40 years");
       } finally {
         vi.unstubAllEnvs();
       }

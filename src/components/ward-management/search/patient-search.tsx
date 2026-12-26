@@ -97,13 +97,9 @@ import { EdPlacementPrintSheet } from "./census-print";
 import { usePrinting, usePrintScope } from "@/components/ward-management/use-printing";
 import { patientPrintChoices } from "@/components/ward-management/ward-list-print-menu";
 import { countGroups, highlightTest, resultId } from "./patient-search-model";
-import { ResultsSection } from "./patient-search-sections";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 import { rememberReturnRow, rowWithAttribute, useReturnedView, useReturnToPlace } from "../use-return-to-place";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
-
-// Moved to `patient-search-sections.tsx`; re-exported so existing importers keep working.
-export { ResultsSection };
 
 const PATIENTS_ROUTE = "/bedchart/search";
 /**

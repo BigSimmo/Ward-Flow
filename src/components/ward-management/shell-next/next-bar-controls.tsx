@@ -53,7 +53,6 @@ import { hasMovedInWardFlow, markWardRouteReplace } from "@/components/ward-mana
 import { openWardMenu } from "@/components/ward-management/shell/ward-drawer-bus";
 import type { WardPrimaryAction } from "@/components/ward-management/shell/ward-shell-types";
 import {
-  NOT_WIRED_SUFFIX,
   SERVICE_SCOPE_NOTE,
   SERVICE_SCOPE_SHEET_LINE,
   SERVICE_SWATCH_KEY,
@@ -692,23 +691,15 @@ function useDeskQuickStarts(): { kinds: NewMenuKind[]; hrefs: Partial<Record<New
   return { kinds, hrefs };
 }
 
-/** The bar's one primary action: New (Triage or Referral), New referral, or a not-wired action's popover. */
+/** The bar's one primary action: New (Triage or Referral) or New referral. */
 export function WardBarPrimaryAction({
   primaryAction,
   primaryTriggerRef,
-  primaryPanelRef,
-  openPanel,
-  closePopover,
-  openPopover,
   openReferral,
   roleCategory,
 }: {
   primaryAction: WardPrimaryAction | undefined;
   primaryTriggerRef: RefObject<HTMLButtonElement | null>;
-  primaryPanelRef: RefObject<HTMLDivElement | null>;
-  openPanel: WardBarPopoverId | null;
-  closePopover: (id: WardBarPopoverId, announce?: boolean) => void;
-  openPopover: (id: WardBarPopoverId) => void;
   openReferral: (request: ReferralSheetRequest, returnFocus: HTMLElement | null) => void;
   roleCategory: ReferralSheetCategory;
 }) {
@@ -764,7 +755,7 @@ export function WardBarPrimaryAction({
   if (primaryAction?.kind === "new-referral" && !canRefer) return null;
   return (
     <>
-      {primaryAction && primaryAction.kind !== "none" ? <span className={styles.vsep} aria-hidden="true" /> : null}
+      {primaryAction?.kind === "new-referral" ? <span className={styles.vsep} aria-hidden="true" /> : null}
       {primaryAction?.kind === "new-referral" ? (
         // UX audit (21 Oct 2026): New referral opens the form at once. The drawer's own "Refer to"
         // switch (Ward, Community, ED) is the one place the destination is chosen, so the bar no
@@ -786,44 +777,6 @@ export function WardBarPrimaryAction({
             <Plus className={styles.primaryIcon} aria-hidden="true" strokeWidth={1.75} />
             <span className={styles.primaryMain}>New</span>
           </button>
-        </div>
-      ) : primaryAction && primaryAction.kind !== "none" ? (
-        <div className={styles.primaryWrap}>
-          <button
-            type="button"
-            ref={primaryTriggerRef}
-            className={`${styles.primary} ${styles.referralPrimary}`}
-            data-testid="ward-bar-primary-action"
-            aria-haspopup="true"
-            aria-expanded={openPanel === "primary"}
-            aria-controls={openPanel === "primary" ? "ward-bar-primary-panel" : undefined}
-            onClick={() => {
-              if (openPanel === "primary") {
-                closePopover("primary", false);
-                return;
-              }
-              openPopover("primary");
-              announceToWardShell(`${primaryAction.label} ${NOT_WIRED_SUFFIX}`);
-            }}
-          >
-            <span className={styles.primaryMain}>{primaryAction.label}</span>
-            <span className={styles.referralChevron} aria-hidden="true">
-              <ChevronDown className={styles.triggerCaret} aria-hidden="true" strokeWidth={1.75} />
-            </span>
-          </button>
-          {openPanel === "primary" ? (
-            <div
-              id="ward-bar-primary-panel"
-              ref={primaryPanelRef}
-              className={styles.primaryPanel}
-              role="group"
-              aria-label={primaryAction.label}
-              data-testid="ward-bar-primary-panel"
-            >
-              <p className={styles.popoverHead}>{primaryAction.label}</p>
-              <p className={styles.popoverNote}>Not wired in this prototype.</p>
-            </div>
-          ) : null}
         </div>
       ) : null}
     </>

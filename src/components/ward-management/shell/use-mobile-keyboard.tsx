@@ -1,16 +1,11 @@
 "use client";
 
-import { createContext, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 
 interface MobileKeyboardContextState {
   isKeyboardOpen: boolean;
   keyboardHeight: number;
 }
-
-const MobileKeyboardContext = createContext<MobileKeyboardContextState>({
-  isKeyboardOpen: false,
-  keyboardHeight: 0,
-});
 
 const keyboardDetectionThreshold = 150;
 const keyboardOverlayThreshold = 50;
@@ -293,19 +288,4 @@ export function useMobileKeyboard({ trackState = true }: { trackState?: boolean 
   }, [trackState]);
 
   return { isKeyboardOpen, keyboardHeight };
-}
-
-/**
- * Global provider for mobile keyboard viewport state.
- * Syncs the virtual keyboard height (visual viewport vs layout viewport discrepancy)
- * to a CSS variable `--keyboard-height` and exposes it via context.
- */
-export function MobileKeyboardProvider({ children }: { children: ReactNode }) {
-  const { isKeyboardOpen, keyboardHeight } = useMobileKeyboard();
-
-  return (
-    <MobileKeyboardContext.Provider value={{ isKeyboardOpen, keyboardHeight }}>
-      {children}
-    </MobileKeyboardContext.Provider>
-  );
 }

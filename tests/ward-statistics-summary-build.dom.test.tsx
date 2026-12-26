@@ -10,13 +10,11 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-import { edStatisticsHref, wardStatisticsHref } from "@/components/ward-management/shell/ward-facade";
+import { edStatisticsHref } from "@/components/ward-management/shell/ward-facade";
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { StatisticsNav } from "@/components/ward-management/statistics/statistics-nav";
 import { StatisticsScreen } from "@/components/ward-management/statistics/statistics-screen";
-import { wardFinderEntry } from "@/components/ward-management/statistics/statistics-screen-parts";
-import { StatisticsUnitFinder } from "@/components/ward-management/statistics/statistics-unit-finder";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR, allEmergencyDepartments, allUnits, siteByCode } from "@/components/ward-management/ward-sites";
 
@@ -80,21 +78,6 @@ describe("the one unit finder (D-91)", () => {
     window.history.replaceState(null, "", "/bedchart/statistics#browse");
     summary();
     expect(screen.getByTestId("ward-statistics-browse")).toBeInTheDocument();
-  });
-
-  it("still lists a ward whose site code resolves to nothing, and says so", () => {
-    expect(siteByCode("NO-SUCH-SITE")).toBeUndefined();
-    const entry = wardFinderEntry({ id: "unplaceable-ward", name: "Unplaceable Ward", site: "NO-SUCH-SITE", ready: 0 });
-    render(<StatisticsUnitFinder lists={{ ward: [entry], ed: [], service: [], team: [] }} />);
-    const link = screen.getByRole("link", { name: /Unplaceable Ward/ });
-    expect(link).toHaveAttribute("href", wardStatisticsHref("unplaceable-ward"));
-    expect(link).toHaveTextContent("site code matches no site");
-  });
-
-  it("says so rather than drawing an empty list when there is nothing to choose", () => {
-    render(<StatisticsUnitFinder lists={{ ward: [], ed: [], service: [], team: [] }} />);
-    expect(screen.getByText("No matching wards")).toBeInTheDocument();
-    expect(screen.queryByRole("list", { name: "wards" })).toBeNull();
   });
 });
 

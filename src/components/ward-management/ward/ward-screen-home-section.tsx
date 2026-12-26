@@ -17,7 +17,7 @@ import type { WaitingReferral } from "./ward-bed-board";
 import type { BoardPick } from "./ward-bed-board-logic";
 import type { BedItem } from "./ward-beds-matrix";
 import { type WardFlowTab, WardHomeTab, type WardShiftView } from "./ward-home-tab";
-import type { WardBedFilter } from "./ward-telemetry-ribbon";
+import type { WardBedFilter } from "./ward-bed-filter";
 import { shiftLine } from "./ward-screen-helpers";
 import { WardBedBoard, WardOutageCatchUpCard } from "./ward-screen-lazy";
 import type { Dispatch, ReactElement, RefObject, SetStateAction } from "react";

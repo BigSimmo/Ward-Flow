@@ -675,15 +675,12 @@ export function WeeklyBody(props: WeeklyBodyProps) {
             }
             foot={<Foot>Placement and referral decisions in the week</Foot>}
           >
-            {/* both are drawn so a printed report carries both; the switch hides the other on screen only. */}
-            <div className={reasons === "declines" ? undefined : s.printOnly}>
-              <h3 className={s.printOnly}>Declines</h3>
+            {/* The printed page is the one-page summary, so only the picked list is drawn here. */}
+            {reasons === "declines" ? (
               <ReasonBars decisions={props.declines} label="Declines by reason" testId="ward-weekly-declines" />
-            </div>
-            <div className={reasons === "overrides" ? undefined : s.printOnly}>
-              <h3 className={s.printOnly}>Overrides</h3>
+            ) : (
               <ReasonBars decisions={props.overrides} label="Overrides by reason" testId="ward-weekly-overrides" />
-            </div>
+            )}
           </WeeklyCard>
         </Grid>
       </WeeklyFolds>

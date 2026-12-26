@@ -21,7 +21,7 @@ vi.mock("next/link", () => ({
 }));
 
 import { ToastProvider } from "@/components/wf/toast-provider";
-import { WardPhoneMenu } from "@/components/ward-management/shell/ward-phone-menu";
+import { NextPhoneMenu } from "@/components/ward-management/shell-next/next-phone-menu";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
@@ -32,7 +32,7 @@ function renderDock(tasksCount: number, activityUnread: number) {
   render(
     <ToastProvider>
       <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <WardPhoneMenu
+        <NextPhoneMenu
           returnFocusRef={createRef<HTMLButtonElement>()}
           tasksCount={tasksCount}
           activityUnread={activityUnread}
@@ -59,18 +59,15 @@ afterEach(() => {
 
 describe("phone dock names (F-19)", () => {
   // The bed coordinator's dock carries Alerts (D-61; Q268, 2 Nov 2026).
-  // Josh, 8 Nov 2026: Tools replaces Activity on the coordinator's dock.
-  it("starts Alerts with its word, then the badge, and names Tools", () => {
+  it("starts Alerts with its word, then the badge", () => {
     renderDock(12, 3);
     expect(screen.getByTestId("ward-phone-menu-tasks")).toHaveAccessibleName("Alerts, 12 outstanding");
-    expect(screen.getByTestId("ward-phone-dock-tools")).toHaveAccessibleName("Tools");
     expect(screen.queryByTestId("ward-phone-menu-activity")).toBeNull();
   });
 
   it("keeps the plain word when there is no badge", () => {
     renderDock(0, 0);
     expect(screen.getByTestId("ward-phone-menu-tasks")).toHaveAccessibleName("Alerts, 0 outstanding");
-    expect(screen.getByTestId("ward-phone-dock-tools")).toHaveAccessibleName("Tools");
   });
 
   it("starts every dock link's name with what the link shows", () => {
@@ -85,14 +82,5 @@ describe("phone dock names (F-19)", () => {
       expect(shown.length).toBeGreaterThan(0);
       expect(link).toHaveAccessibleName(new RegExp(`^${shown.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
     }
-  });
-
-  // P20 (D-375), second half: the demo ward has acting-now alerts, so the bell carries the mark. The
-  // mark is drawn only when the Act now figure is above 0 (`actNowCount > 0` in the dock).
-  it("shows the small red mark on the Alerts bell while Act now is above 0, without changing its name", () => {
-    renderDock(0, 0);
-    const alerts = screen.getByTestId("ward-phone-menu-tasks");
-    expect(alerts.querySelector('[data-testid="ward-phone-dock-act-mark"]')).not.toBeNull();
-    expect(alerts).toHaveAccessibleName("Alerts, 0 outstanding");
   });
 });

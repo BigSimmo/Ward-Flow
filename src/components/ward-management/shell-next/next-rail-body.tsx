@@ -1,6 +1,6 @@
 "use client";
 
-// Fork of src/components/ward-management/shell/ward-rail.tsx: the mock-ups' rail, with Josh's 30 Oct 2026 fixes.
+// Fork of the retired ward-rail (removed by SA-20, D-606): the mock-ups' rail, with Josh's 30 Oct 2026 fixes.
 
 import { BrandMark } from "@/components/ward-management/brand-mark";
 import { WardRailFrame } from "@/components/ward-management/shell/ward-chrome-frame";

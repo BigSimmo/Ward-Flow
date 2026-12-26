@@ -8,9 +8,7 @@
 // opening the panel; unread notices are visually distinct from read ones; a click dispatches
 // `MARK_NOTICE_READ` with the viewer's own role and place.
 //
-// ⚠️ **`@/components/ward-management/ward-bar` (no `shell/` segment) is a DIFFERENT component with
-// the same exported name.** The component under test here is
-// `@/components/ward-management/shell/ward-bar`'s `WardBar` — see
+// The component under test is the live header (`shell-next/next-bar.tsx`) — see
 // `tests/ward-activity-count-separate.dom.test.tsx`'s own header comment for the same note.
 //
 // `useWardFlow` IS MOCKED, following that same file's precedent: a notice is only ever produced by

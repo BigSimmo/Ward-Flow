@@ -79,7 +79,6 @@ const KNOWN_DROPDOWNS: Readonly<Record<string, number>> = {
   "src/components/ward-management/search/patient-search.tsx": 8,
   "src/components/ward-management/settings/access-settings.tsx": 7,
   "src/components/ward-management/shell/ward-my-wards.tsx": 1,
-  "src/components/ward-management/statistics/statistics-compare-screen.tsx": 1,
   "src/components/ward-management/transport-exception-dialog.tsx": 1,
   "src/components/ward-management/transport/transport-booking-form.tsx": 2,
   "src/components/ward-management/ward-management-modes.tsx": 1,

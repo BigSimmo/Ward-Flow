@@ -261,7 +261,7 @@ export function useEdRowPanels() {
   };
 }
 
-export type DepartmentTabKey = "review" | "cleared" | "expected" | "forms" | "referred";
+type DepartmentTabKey = "review" | "cleared" | "expected" | "forms" | "referred";
 const DEPARTMENT_TABS: readonly DepartmentTabKey[] = ["review", "cleared", "expected", "forms", "referred"];
 const ED_PANES = ["board", "needs", "lists"] as const;
 const BOARD_FILTERS = ["all", "not_reviewed", "under_form", "no_destination", "discharge", "withdrawn"] as const;

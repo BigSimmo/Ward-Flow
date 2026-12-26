@@ -68,7 +68,8 @@ const CANONICAL: { readonly wording: string; readonly atLeast: number }[] = [
   // that reason: a fifth site spelling it differently in any other way still fails.
   { wording: "No legal form recorded", atLeast: 5 },
   // 4 -> 2 on 19 Oct 2026: two of the four sites were on the retired Network screen.
-  { wording: "Origin service not identified", atLeast: 2 },
+  // 2 -> 1 with SA-20 (D-606): the other site was the unreachable Flow list.
+  { wording: "Origin service not identified", atLeast: 1 },
   { wording: "No expected date set", atLeast: 2 },
 ];
 

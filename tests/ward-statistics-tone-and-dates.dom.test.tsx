@@ -15,7 +15,6 @@ import { WeeklyReportScreen } from "@/components/ward-management/reports/weekly-
 import { StatisticsCommunityScreen } from "@/components/ward-management/statistics/statistics-community-screen";
 import { isPastDate } from "@/components/ward-management/statistics/statistics-dates";
 import { StatisticsEdsIndexScreen } from "@/components/ward-management/statistics/statistics-eds-index";
-import { StatisticsOverviewScreen } from "@/components/ward-management/statistics/statistics-overview-screen";
 import { StatisticsServicesIndexScreen } from "@/components/ward-management/statistics/statistics-services-index";
 import { StatisticsTeamsIndexScreen } from "@/components/ward-management/statistics/statistics-teams-index";
 import { demoDayZero, MINUTES_PER_DAY } from "@/components/ward-management/ward-clock";
@@ -170,7 +169,6 @@ describe("Weekly ED waits (stats-9)", () => {
 describe("No service colour dot on Statistics phone rows (stats-10)", () => {
   it.each([
     ["EDs", <StatisticsEdsIndexScreen key="eds" />],
-    ["Overview", <StatisticsOverviewScreen key="overview" />],
     ["Services", <StatisticsServicesIndexScreen key="services" />],
     ["Teams", <StatisticsTeamsIndexScreen key="teams" />],
   ])("%s", (_name, node) => {

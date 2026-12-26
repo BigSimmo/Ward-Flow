@@ -25,7 +25,7 @@ vi.mock("next/link", () => ({
 import { ToastProvider } from "@/components/wf/toast-provider";
 import { openWardMenu } from "@/components/ward-management/shell/ward-drawer-bus";
 import { unitHref } from "@/components/ward-management/shell/ward-facade";
-import { WardPhoneMenu } from "@/components/ward-management/shell/ward-phone-menu";
+import { NextPhoneMenu } from "@/components/ward-management/shell-next/next-phone-menu";
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
@@ -38,7 +38,7 @@ function openMenu() {
   render(
     <ToastProvider>
       <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <WardPhoneMenu
+        <NextPhoneMenu
           returnFocusRef={createRef<HTMLButtonElement>()}
           tasksCount={0}
           activityUnread={0}
@@ -65,13 +65,6 @@ afterEach(() => {
 });
 
 describe("Menu desk wording and Update a bed (shell-2)", () => {
-  it("names the who row 'Go to a desk', never 'Switch workstation'", () => {
-    openMenu();
-    const who = screen.getByTestId("ward-phone-menu-switch-workstation");
-    expect(who).toHaveTextContent("Go to a desk");
-    expect(who).not.toHaveTextContent("Switch workstation");
-  });
-
   it("opens the current ward's beds from a ward page", () => {
     const unit = allUnits()[0];
     route.pathname = unitHref(unit.id);
@@ -82,37 +75,6 @@ describe("Menu desk wording and Update a bed (shell-2)", () => {
   it("opens the statewide wards list anywhere else", () => {
     openMenu();
     expect(updateABedHref()).not.toBe(unitHref(allUnits()[0].id));
-  });
-});
-
-describe("Create sheet items match the + button's name (shell-5)", () => {
-  it("offers Add patient, leaves transport out (A4-10), and the + names every item", () => {
-    openMenu();
-    const plus = screen.getByTestId("ward-phone-create");
-    expect(plus).toHaveAccessibleName("New: referral, patient, delay or bed");
-    fireEvent.click(plus);
-    const sheet = screen.getByTestId("ward-phone-create-sheet");
-    expect(within(sheet).getByRole("button", { name: /New referral/u })).toBeInTheDocument();
-    // Item 6c (9 Nov 2026): Record a delay opens its short form in Tools, so it is a button.
-    expect(within(sheet).getByRole("button", { name: /Record a delay/u })).toHaveTextContent("Patient and reason");
-    expect(within(sheet).queryByRole("link", { name: /Book transport/u })).toBeNull();
-    // Pop-ups build (Create, 1 Nov 2026): no subtitle; "Or record" heads the three secondary rows.
-    expect(within(sheet).queryByText("Start something new")).toBeNull();
-    expect(within(sheet).getByRole("region", { name: "Or record" })).toContainElement(
-      within(sheet).getByRole("link", { name: /Add patient/u }),
-    );
-    expect(within(sheet).getByRole("link", { name: /Add patient/u })).toHaveAttribute("href", "/bedchart/people/new");
-  });
-});
-
-describe("each person keeps their own dock (Q162, Josh 1 Nov 2026)", () => {
-  it("keeps the coordinator's Home and Capacity on Transport", () => {
-    route.pathname = "/bedchart/transport/officer";
-    openMenu();
-    const dock = within(screen.getByTestId("ward-phone-dock"));
-    expect(dock.getByText("Home")).toBeInTheDocument();
-    expect(dock.getByText("Capacity")).toBeInTheDocument();
-    expect(dock.queryByText("My jobs")).toBeNull();
   });
 });
 
@@ -159,28 +121,5 @@ describe("Create sheet asks the access check for Add patient (role access plan v
     fireEvent.click(screen.getByTestId("ward-phone-create"));
     const sheet = screen.getByTestId("ward-phone-create-sheet");
     expect(within(sheet).getByRole("link", { name: /Add patient/u })).toHaveAttribute("href", "/bedchart/people/new");
-  });
-});
-
-// Phone Menu redesign (approved 31 Oct 2026): Act now first, the desk's own pages, then one
-// "More pages" row that opens every other group in place; the old More is "Tools and settings".
-describe("Menu: Act now, the desk's own pages, then More pages", () => {
-  it("folds the other groups behind one More pages row that opens them in place", () => {
-    openMenu();
-    expect(screen.getByRole("region", { name: "Act now" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Act now and overdue" })).toBeNull();
-    expect(screen.getByRole("region", { name: "Tools and settings" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "More" })).toBeNull();
-
-    const more = screen.getByTestId("ward-phone-menu-more-pages");
-    expect(more).toHaveAttribute("aria-expanded", "false");
-    expect(more).toHaveTextContent(/More pages \d+ pages? in \d+ groups?/u);
-    const folded = document.getElementById(more.getAttribute("aria-controls")!)!;
-    expect(folded).not.toBeVisible();
-    expect(folded.querySelectorAll("a[href]").length).toBeGreaterThan(0);
-
-    fireEvent.click(more);
-    expect(more).toHaveAttribute("aria-expanded", "true");
-    expect(folded).toBeVisible();
   });
 });

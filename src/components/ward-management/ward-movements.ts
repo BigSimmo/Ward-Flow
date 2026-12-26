@@ -2053,10 +2053,6 @@ export function movementById(id: string): Movement | undefined {
   return wardMovements.find((movement) => movement.id === id);
 }
 
-export function movementsByStage(stage: MovementStage): Movement[] {
-  return wardMovements.filter((movement) => movement.stage === stage);
-}
-
 /**
  * Beds expected to free up — DERIVED from the real seeded admissions, never hand-authored.
  *

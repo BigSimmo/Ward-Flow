@@ -84,15 +84,8 @@ import {
   withGoTo,
 } from "./ward-global-search-smart";
 
-export {
-  patientResultTitle,
-  smartSearchGroups,
-  type SearchResultGroup,
-  type SearchResultItem,
-} from "./ward-global-search-groups";
-export { SearchResultIcon } from "./ward-global-search-icon";
+export { patientResultTitle, type SearchResultItem } from "./ward-global-search-groups";
 export { clearGlobalSearchRecents } from "./ward-global-search-recents";
-export { permittedSearchResult } from "./ward-global-search-smart";
 
 /**
  * Global search keeps its position, width and keyboard shortcut across desks (owner ruling).

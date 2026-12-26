@@ -24,15 +24,6 @@ export function Section({ label, rich, children }: { label: string; rich?: boole
 
 export type PageRowRender = (entry: RailEntry, count?: WardNavCount, withMeta?: boolean) => ReactNode;
 
-/** Shown while the menu search is still working out its results, or still loading. */
-export function MenuSearching() {
-  return (
-    <Section label="Searching">
-      <li className={styles.empty}>Searching…</li>
-    </Section>
-  );
-}
-
 type NavCountMap = ReturnType<typeof useWardNavCounts>["counts"];
 
 export function countIn(counts: NavCountMap, id: string): WardNavCount | undefined {

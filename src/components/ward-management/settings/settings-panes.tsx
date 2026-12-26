@@ -1,17 +1,12 @@
 "use client";
 
-import { BellRing } from "lucide-react";
-
 import type { NotificationSupport } from "@/components/ward-management/shell/ward-act-now-notifications";
 import { usePhoneDeskWords } from "@/components/ward-management/shell/use-phone-desk-words";
 import { phonePushRow, type PhonePushState } from "@/components/ward-management/shell/ward-phone-push";
 import type { WardAppearance } from "@/components/ward-management/shell/ward-shell-types";
-import { Card, CardHead, SrOnly, Switch } from "@/components/wf";
+import { SrOnly, Switch } from "@/components/wf";
 
-import { SettingsInstallHint } from "./settings-install-hint";
-import { ScopeLine, SettingRow } from "./settings-rows";
-
-import styles from "./settings.module.css";
+import { SettingRow } from "./settings-rows";
 
 /* Alerts ------------------------------------------------------------------------------------ */
 
@@ -91,41 +86,6 @@ export function DeviceAlertsRow({
         label={<SrOnly>Alerts on this device</SrOnly>}
       />
     </SettingRow>
-  );
-}
-
-export function AlertsPane({
-  notifications = false,
-  notificationPermission = "default",
-  phonePush = "local",
-  onAlertsChange = () => {},
-}: {
-  /** Stream A, 9 Oct 2026: opt-in browser notifications for new act-now alerts in this tab. */
-  notifications?: boolean;
-  notificationPermission?: NotificationSupport;
-  /** Feature 4, 10 Oct 2026: phone alerts through the shared workspace backend, per device. */
-  phonePush?: PhonePushState;
-  /** The one Alerts switch (S7, 3 Nov 2026): turns browser and phone alerts on or off together. */
-  onAlertsChange?: (next: boolean) => void;
-}) {
-  return (
-    <>
-      <ScopeLine kind="live" />
-      <div className={styles.columns}>
-        <div className={styles.column}>
-          <Card aria-labelledby="alerts-title">
-            <CardHead iconPlain id="alerts-title" icon={BellRing} title="Alerts" />
-            <DeviceAlertsRow
-              notifications={notifications}
-              permission={notificationPermission}
-              phonePush={phonePush}
-              onChange={onAlertsChange}
-            />
-            <SettingsInstallHint />
-          </Card>
-        </div>
-      </div>
-    </>
   );
 }
 

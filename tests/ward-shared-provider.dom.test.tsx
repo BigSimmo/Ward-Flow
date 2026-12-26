@@ -10,7 +10,7 @@ import {
   useWardFlow,
   WARD_FLOW_DEMO_STORAGE_KEY,
 } from "../src/components/ward-management/ward-flow-provider";
-import { WardAccountActions } from "../src/components/ward-management/shell/ward-account-actions";
+import { RailAccountMenu } from "@/components/ward-management/shell-next/next-account-menu";
 import { seedWardFlowStateAt } from "../src/components/ward-management/ward-flow-reducer";
 import { AlertsScreen } from "../src/components/ward-management/alerts/alerts-screen";
 import { eventLogEntryFor } from "../src/components/ward-management/ward-event-log";
@@ -123,6 +123,11 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
 });
+
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+}));
 
 describe("shared provider boundary", () => {
   it("remounts desk forms after adopting a changed effective access context", () => {
@@ -437,11 +442,16 @@ describe("shared provider boundary", () => {
   it("takes the desk from the server's role, and offers a switch only after a choice", () => {
     const access = { role: "ed", scope: { kind: "ed", edId: allEmergencyDepartments()[0]!.id } };
     fake.connection = { ...fake.connection!, access, workingAs: "3f1c9a52-8d4e-4b7a-9c2d-1e5f6a7b8c9d" };
-    // Switch role sits in the rail (`WardAccountActions`) since the strip went quiet (27 Oct 2026).
+    // Switch desk sits in the rail's account menu (DK1, 3 Nov 2026).
+    const openMenu = () => fireEvent.click(screen.getByRole("button", { name: /Account menu$/u }));
     const tree = () => (
       <WardFlowProvider>
         <Probe />
-        <WardAccountActions className="link" />
+        <RailAccountMenu
+          persona={{ name: "Synthetic person", initials: "SP", role: "Desk" }}
+          variant="rail"
+          onTryAnotherDesk={() => {}}
+        />
       </WardFlowProvider>
     );
     const { rerender } = render(tree());
@@ -449,11 +459,12 @@ describe("shared provider boundary", () => {
       screen.getByText(`ED clinician, ${allEmergencyDepartments()[0]!.name} · shared synthetic workspace`),
     ).toBeInTheDocument();
     expect(readWardAccessSnapshot().desk).toEqual(access);
-    expect(screen.queryByRole("button", { name: "Switch role" })).toBeNull();
+    openMenu();
+    expect(screen.queryByRole("menuitem", { name: "Switch desk" })).toBeNull();
     const switchRole = vi.fn();
     fake.connection = { ...fake.connection!, canSwitch: true, switchRole };
     rerender(tree());
-    fireEvent.click(screen.getByRole("button", { name: "Switch role" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Switch desk" }));
     expect(switchRole).toHaveBeenCalledOnce();
     // R2-24-6: with a form half typed, it asks first and keeps the desk until the person says leave.
     const Draft = () => {
@@ -462,10 +473,12 @@ describe("shared provider boundary", () => {
     };
     render(<Draft />);
     const ask = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
-    fireEvent.click(screen.getByRole("button", { name: "Switch role" }));
+    openMenu();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Switch desk" }));
     expect(ask).toHaveBeenCalledOnce();
     expect(switchRole).toHaveBeenCalledOnce();
-    fireEvent.click(screen.getByRole("button", { name: "Switch role" }));
+    openMenu();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Switch desk" }));
     expect(switchRole).toHaveBeenCalledTimes(2);
     ask.mockRestore();
     resetWardAccessStoreForTests();

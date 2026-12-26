@@ -143,50 +143,6 @@ const rel = (path: string) => relative(ROOT, path).replaceAll("\\", "/");
  * disk fails "declares nothing it cannot point at" below rather than staying silently stale.
  */
 const DECLARED_UNREACHABLE: readonly { module: string; why: string }[] = [
-  {
-    module: "src/components/ward-management/statistics/statistics-compare-screen.tsx",
-    why: "G-01 (Josh, 5 Dec 2026, D-375): Statistics is one page with a scope picker; Compare was the Wards table sorted by one measure, so /bedchart/statistics/compare opens Browse, Wards. Kept with its tests until Josh decides whether to delete it",
-  },
-  {
-    module: "src/components/ward-management/hub/hub-screen.tsx",
-    why: "audit four r10 (Josh, 28 Nov 2026): /bedchart/hub now renders FindScreen (hub/find-screen.tsx), the four-tab Find page, so HubScreen is reached by no route. Kept with its tests until Josh decides whether to delete it",
-  },
-  {
-    module: "src/components/ward-management/ward-role-switcher.tsx",
-    why: "audit four r10 (Josh, 28 Nov 2026): the tools sheet no longer mounts the role switcher (ward-public-role-switcher.tsx, its only importer, was removed), so it is reached by no route. Kept with its tests until Josh decides whether to delete it",
-  },
-  {
-    module: "src/components/ward-management/statistics/statistics-unit-finder.tsx",
-    why: "audit four r10 (Josh, 28 Nov 2026): Statistics opens units from the shared browse slot (statistics-browse-slot.tsx) and no longer mounts the Open a unit card. Kept with its tests until Josh decides whether to delete it",
-  },
-  {
-    module: "src/components/ward-management/ward-management-console.tsx",
-    why: "the movement page renders PatientNowScreen and only imported this module for its WardMovementNotFound re-export, which pulled the movement cockpit into every movement page's first load. #1467 (5 Nov 2026) imports the not-found view directly, so WardPatientWorkspace is reached by no route, as it already was in practice. Kept with its tests until Josh decides whether to delete it",
-  },
-  {
-    module: "src/components/ward-management/shell/ward-rail.tsx",
-    why: "the master design's sidebar (ward-management/shell-next/next-rail-body.tsx, a fork of this rail with Josh's 30 Oct fixes) now mounts in the Ward Flow layout (Josh, 2 Nov 2026). Kept with its tests until Josh decides whether to delete it",
-  },
-  {
-    module: "src/components/ward-management/shell/ward-account-actions.tsx",
-    why: "DK1 (Josh, 3 Nov 2026): Sign out and Switch desk moved into the account menu (shell-next/next-account-menu.tsx) in the live rail and the executive chrome. Only the retired shell/ward-rail.tsx still renders these rows. Kept with its tests until Josh decides whether to delete it",
-  },
-  {
-    module: "src/components/ward-management/help-content/ward-help-glossary-view.tsx",
-    why: "the Help redesign round 2 (1 Nov 2026, #1242) replaced it with the one smart search and the Reference tab (ward-help-find.tsx, ward-help-reference-tabs.tsx). Kept with its tests until Josh decides whether to delete it",
-  },
-  {
-    module: "src/components/ward-management/help-content/ward-help-reference-view.tsx",
-    why: "the Help redesign round 2 (1 Nov 2026, #1242) replaced it with the one smart search and the Reference tab (ward-help-find.tsx, ward-help-reference-tabs.tsx). Kept with its tests until Josh decides whether to delete it",
-  },
-  {
-    module: "src/components/ward-management/statistics/statistics-overview-screen.tsx",
-    why: "its route became a redirect on 21 Oct 2026 (D-77, change 9): Summary and Overview are one Network page, and Overview's unique cards moved to statistics-network-cards.tsx. Deleting the screen and its tests needs Josh's yes on the dead-code check",
-  },
-  {
-    module: "src/components/ward-management/statistics/hospital-capacity-matrix.tsx",
-    why: "Beds by ward, whose one route use was the Overview page; Network leaves it out because Where the pressure is already lists every ward (D-77, change 9, 21 Oct 2026). Goes with the Overview screen if Josh approves its deletion",
-  },
   /*
    * 🔴 **THE SECOND-EDITION CHROME — RETIRED, 2026-09-11, IN THE SAME CHANGE THAT MOUNTED THE
    * THIRD-EDITION SHELL.** These three entries are the honest record of a retirement, not of a

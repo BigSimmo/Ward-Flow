@@ -6,10 +6,9 @@ import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward
 import { readyBedsNow, type ReservationReferral } from "@/components/ward-management/ward-bed-states";
 import { readyBedKinds } from "@/components/ward-management/ward-shared-ready";
 import type { Admission } from "@/components/ward-management/ward-admissions";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 
-import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { type Instant } from "@/components/ward-management/ward-clock";
 import type { Referral, Unit } from "@/components/ward-management/ward-model";
 import type { BedRelease } from "@/components/ward-management/ward-model";
 import { siteByCode } from "@/components/ward-management/ward-sites";
@@ -29,12 +28,10 @@ import { StatusGlyph, cx, durMinutes } from "@/components/wf";
 
 import { getReferralPriority } from "./referral-priority";
 import { referralInformationNeedLabel } from "./referral-information-needs";
-import { ReferralInformationNeedsPanel } from "./referral-information-needs-lazy";
 import { referralContactOutcomeLabel } from "./referral-owner-and-calls";
 import { referralContactTargetLabel, referralOwnerLabel } from "./referral-owner-and-calls-model";
 import { referralCommitmentStepLabel } from "./referral-commitments";
 import { communityTeamById } from "../community/community-derivations";
-import { ReferralWorkedOn } from "./referral-worked-on-note";
 import styles from "./referral-board.module.css";
 import { useSenderPresentation } from "../ward-sender-presentation";
 import { referralPresentation, type SenderReferralPresentation } from "../ward-partial-view-presenters";
@@ -167,31 +164,6 @@ function decisionWindow(referral: Referral): number {
 
 /* ─── Hero band: the waiting runway ─────────────────────────────────────────────────────────── */
 
-/** Piecewise axis: each tier's due time takes an equal share, so a 3 day wait and a 20 minute wait
- *  can sit on one line without the short ones collapsing into a dot. */
-const RUNWAY_STOPS: readonly (readonly [number, number])[] = [
-  [0, 0],
-  [OVERDUE_AFTER_MINUTES_BY_TIER[1], 25],
-  [OVERDUE_AFTER_MINUTES_BY_TIER[2], 50],
-  [OVERDUE_AFTER_MINUTES_BY_TIER[3], 75],
-  [OVERDUE_AFTER_ANY_TIER_MINUTES, 100],
-];
-
-function runwayPercent(minutes: number): number {
-  const m = Math.max(0, minutes);
-  for (let index = 1; index < RUNWAY_STOPS.length; index += 1) {
-    const [fromMinutes, fromPercent] = RUNWAY_STOPS[index - 1]!;
-    const [toMinutes, toPercent] = RUNWAY_STOPS[index]!;
-    if (m <= toMinutes)
-      return fromPercent + ((m - fromMinutes) / (toMinutes - fromMinutes)) * (toPercent - fromPercent);
-  }
-  return 100;
-}
-
-function hoursLabel(minutes: number): string {
-  return `${Math.round(minutes / 60)} h`;
-}
-
 /** Centre-to-centre room two markers need on one lane, in px: a "T2" pill is about 23px wide, plus
  *  the 3px highlight ring on each side, so neighbours never touch. */
 export const RUNWAY_MARKER_GAP_PX = 28;
@@ -214,128 +186,6 @@ export function runwayMarkerPercent(x: number, trackPx: number | undefined, comp
   const edge = runwayGapPercent(trackPx, compact) * (RUNWAY_MARKER_HALF_PX / RUNWAY_MARKER_GAP_PX);
   if (edge >= 50) return 50;
   return Math.min(100 - edge, Math.max(edge, x));
-}
-
-/** Lane per marker, for positions already sorted shortest wait first: each marker takes the
- *  lowest lane whose last marker is at least `gapPercent` to its left. Positions never move. */
-export function runwayLanes(positions: readonly number[], gapPercent: number): number[] {
-  const laneEnds: number[] = [];
-  return positions.map((x) => {
-    let lane = 0;
-    while (laneEnds[lane] !== undefined && x - laneEnds[lane]! < gapPercent) lane += 1;
-    laneEnds[lane] = x;
-    return lane;
-  });
-}
-
-export function WaitRunway({
-  queued,
-  now,
-  selectedId,
-  isHighlighted,
-  nameOf,
-  onSelect,
-  compact = false,
-}: {
-  queued: Referral[];
-  now: Instant;
-  selectedId: string | undefined;
-  isHighlighted: (referral: Referral) => boolean;
-  nameOf: (referral: Referral) => string;
-  onSelect: (referralId: string) => void;
-  compact?: boolean;
-}) {
-  // Markers are kept apart in real pixels, so measure the track rather than assume its width.
-  const trackRef = useRef<HTMLDivElement>(null);
-  const [trackPx, setTrackPx] = useState<number | undefined>(undefined);
-  useLayoutEffect(() => {
-    const track = trackRef.current;
-    if (track === null) return;
-    const measure = () => {
-      if (track.clientWidth > 0) setTrackPx(track.clientWidth);
-    };
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(track);
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
-  // Shortest wait first, so the lanes stack upward from the left the way the eye reads them.
-  const sorted = [...queued]
-    .sort((a, b) => b.raisedAt - a.raisedAt)
-    .map((referral) => {
-      const minutes = referralClocks(referral, now).sinceReferral;
-      return { referral, minutes, x: runwayMarkerPercent(runwayPercent(minutes), trackPx, compact) };
-    });
-  const laneOf = runwayLanes(
-    sorted.map((entry) => entry.x),
-    runwayGapPercent(trackPx, compact),
-  );
-  const placed = sorted.map((entry, index) => ({ ...entry, lane: laneOf[index] ?? 0 }));
-  const lanes = Math.max(1, ...placed.map((entry) => entry.lane + 1));
-  const ticks = [
-    { at: 0, label: "0", tier: "" },
-    { at: OVERDUE_AFTER_MINUTES_BY_TIER[1], label: hoursLabel(OVERDUE_AFTER_MINUTES_BY_TIER[1]), tier: "T1" },
-    { at: OVERDUE_AFTER_MINUTES_BY_TIER[2], label: hoursLabel(OVERDUE_AFTER_MINUTES_BY_TIER[2]), tier: "T2" },
-    { at: OVERDUE_AFTER_MINUTES_BY_TIER[3], label: hoursLabel(OVERDUE_AFTER_MINUTES_BY_TIER[3]), tier: "T3" },
-    { at: OVERDUE_AFTER_ANY_TIER_MINUTES, label: hoursLabel(OVERDUE_AFTER_ANY_TIER_MINUTES), tier: "any" },
-  ];
-  return (
-    <div className={cx(styles.runway, compact && styles.runwayCompact)} data-testid="ward-referral-runway">
-      <div className={styles.bandHead}>
-        <span className={styles.bandEyebrow}>Waiting</span>
-        <span className={styles.bandKey}>
-          <StatusGlyph tone="danger" size={12} />
-          overdue
-        </span>
-      </div>
-      <div
-        ref={trackRef}
-        className={styles.runwayTrack}
-        style={{ height: `calc(${lanes} * 1.625rem + 0.5rem)` }}
-        role="group"
-        aria-label="Waiting time against each tier's decision window"
-      >
-        {[0, 25, 50, 75].map((left) => (
-          <span key={left} className={styles.runwaySeg} style={{ left: `${left}%` }} aria-hidden="true" />
-        ))}
-        {placed.map(({ referral, x, lane, minutes }) => {
-          const overdue = isOverdue(referral, now);
-          const name = nameOf(referral);
-          return (
-            <button
-              key={referral.id}
-              type="button"
-              className={cx(
-                styles.runwayMarker,
-                overdue && styles.runwayMarkerOverdue,
-                selectedId === referral.id && styles.runwayMarkerOn,
-                isHighlighted(referral) && styles.runwayMarkerHl,
-              )}
-              style={{ left: `${x}%`, bottom: `calc(${lane} * 1.625rem + 0.375rem)` }}
-              title={`${name}, tier ${referral.urgency}, waiting ${durMinutes(minutes)}${overdue ? ", overdue" : ""}`}
-              aria-label={`${name}, tier ${referral.urgency}, waiting ${durMinutes(minutes)}${overdue ? ", overdue" : ""}`}
-              aria-pressed={selectedId === referral.id}
-              onClick={() => onSelect(referral.id)}
-            >
-              {/* Audit 11 Oct 2026: "T2", as the tier chip reads, so a mark is not read as a count. */}
-              {overdue ? <StatusGlyph tone="danger" size={12} /> : `T${referral.urgency}`}
-            </button>
-          );
-        })}
-      </div>
-      <div className={styles.runwayAxis} aria-hidden="true">
-        {ticks.map((tick) => (
-          <span key={tick.label} style={{ left: `${runwayPercent(tick.at)}%` }}>
-            <b>{tick.label}</b>
-            {tick.tier && !compact ? <span className={styles.tickTier}> {tick.tier} due</span> : null}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
 }
 
 /* ─── Hero band: beds ready statewide ───────────────────────────────────────────────────────── */
@@ -429,12 +279,6 @@ export function BedsReady({ summary, compact = false }: { summary: BedsReadySumm
 
 /* ─── Bed meeting list ──────────────────────────────────────────────────────────────────────── */
 
-export type MeetingRow = {
-  referral: Referral;
-  name: string;
-  umrn: string;
-};
-
 function presentationClocks(referral: Referral, now: Instant, summary?: SenderReferralPresentation) {
   const presentation = referralPresentation(referral, summary);
   if (presentation.kind === "unavailable") return undefined;
@@ -477,70 +321,6 @@ export function WaitCell({ referral, now }: { referral: Referral; now: Instant }
     </span>
   );
 }
-
-export function DecisionClock({ referral, now }: { referral: Referral; now: Instant }) {
-  const sender = useSenderPresentation();
-  const clocks = presentationClocks(referral, now, sender.referralFor(referral));
-  if (!clocks) return <p role="status">Referral progress unavailable.</p>;
-  const window = decisionWindow(referral);
-  const dueAt = referral.raisedAt + window;
-  const overdue = isOverdue(referral, now);
-  const used = Math.min(100, Math.round((clocks.sinceReferral / window) * 100));
-  // A clock stopped at triage owes nothing more, so it never warns.
-  const near = clocks.sinceReferralRunning && !overdue && used >= 75;
-  const tone = overdue ? "danger" : near ? "warning" : "neutral";
-  return (
-    <div
-      className={styles.clock}
-      data-tone={tone}
-      data-testid={`ward-referral-clock-${referral.id}`}
-      title={`Sent ${formatInstantWithDay(referral.raisedAt, now)}. Tier ${referral.urgency} decision window ${durMinutes(window)}.`}
-    >
-      <div className={styles.clockTop}>
-        <span>
-          <b className={styles.mono}>{durMinutes(clocks.sinceReferral)}</b> waiting
-        </span>
-        <span className={styles.clockLeft}>
-          {!clocks.sinceReferralRunning ? (
-            "Clock stopped at triage"
-          ) : overdue ? (
-            <>
-              <StatusGlyph tone="danger" size={12} />
-              <b className={styles.mono}>{durMinutes(now - dueAt)}</b> overdue
-            </>
-          ) : (
-            <>
-              {near ? <StatusGlyph tone="warning" size={9} /> : null}
-              <b className={styles.mono}>{durMinutes(dueAt - now)}</b> left · due{" "}
-              <span className={styles.mono}>{formatInstantWithDay(dueAt, now)}</span>
-            </>
-          )}
-        </span>
-      </div>
-      <div
-        className={styles.clockTrack}
-        role="img"
-        aria-label={`${used}% of the tier ${referral.urgency} decision window used`}
-      >
-        <i style={{ width: `${used}%` }} />
-      </div>
-      {/* Smart features idea 3: who has this in hand. A courtesy note; the clock keeps running. */}
-      <ReferralWorkedOn referral={referral} />
-    </div>
-  );
-}
-
-export const REFERRAL_SHORTCUTS: readonly (readonly [string, string])[] = [
-  ["J", "Next referral"],
-  ["K", "Previous referral"],
-  ["1 2 3", "Place, Patient or Timeline"],
-  ["O", "Next overdue referral"],
-  ["A", "Accept (at the chosen ward)"],
-  ["D", "Decline (choose a reason)"],
-  ["S", "Referral"],
-  ["Esc", "Close the referral"],
-  ["?", "These shortcuts"],
-];
 
 /* ─── Selected referral: Timeline tab ───────────────────────────────────────────────────────── */
 
@@ -631,78 +411,4 @@ export function referralTimeline(
     });
   }
   return entries.sort((a, b) => a.at - b.at);
-}
-
-export function ReferralTimeline({
-  referral,
-  units,
-  now,
-  children,
-}: {
-  referral: Referral;
-  units: Unit[];
-  now: Instant;
-  children?: ReactNode;
-}) {
-  const sender = useSenderPresentation();
-  const summary = sender.referralFor(referral);
-  const presentation = referralPresentation(referral, summary);
-  const clocks = presentationClocks(referral, now, summary);
-  const dueAt = referral.raisedAt + decisionWindow(referral);
-  const overdue = isOverdue(referral, now);
-  const open =
-    summary === undefined
-      ? openArms(referral).length > 0
-      : presentation.kind !== "unavailable" && presentation.state === "queued" && !presentation.withdrawn;
-  const showDue = open && clocks?.sinceReferralRunning;
-  const all = referralTimeline(referral, units, summary);
-  // Overdue: recorded events up to the due time, then the due marker, then later events.
-  const entries = showDue && overdue ? all.filter((entry) => entry.at <= dueAt) : all;
-  const after = showDue && overdue ? all.filter((entry) => entry.at > dueAt) : [];
-  const due = (
-    <>
-      <li className={cx(styles.timelineDue, overdue && styles.timelineLate)}>
-        <span className={styles.timelineAt}>{formatInstantWithDay(dueAt, now)}</span>
-        {overdue ? <StatusGlyph tone="danger" size={12} /> : <StatusGlyph tone="neutral" size={9} />}
-        <span>
-          {overdue ? "Decision was due" : "Decision due"} (tier {referral.urgency})
-        </span>
-      </li>
-      {after.map((entry, index) => (
-        <li key={`after-${entry.at}-${index}`}>
-          <span className={styles.timelineAt}>{formatInstantWithDay(entry.at, now)}</span>
-          <StatusGlyph tone={entry.tone} size={9} />
-          <span>{entry.text}</span>
-        </li>
-      ))}
-    </>
-  );
-  return (
-    <div className={styles.pTab} data-testid="ward-referral-timeline-tab">
-      <ReferralInformationNeedsPanel referral={referral} now={now} />
-      {presentation.kind === "unavailable" ? <p role="status">Referral progress unavailable.</p> : null}
-      <ol className={styles.timeline} aria-label="Referral timeline">
-        {entries.map((entry, index) => (
-          <li key={`${entry.at}-${index}`}>
-            <span className={styles.timelineAt}>{formatInstantWithDay(entry.at, now)}</span>
-            <StatusGlyph tone={entry.tone} size={9} />
-            <span>{entry.text}</span>
-          </li>
-        ))}
-        {/* The due marker sits in time order: among past events when overdue, after Now when not. */}
-        {showDue && overdue ? due : null}
-        {open ? (
-          <li className={styles.timelineNow}>
-            <span className={styles.timelineAt}>{formatInstantWithDay(now, now)}</span>
-            <span className={styles.nowDot} aria-hidden="true" />
-            <span>
-              Now, waiting <span className={styles.mono}>{durMinutes(clocks?.sinceReferral ?? 0)}</span>
-            </span>
-          </li>
-        ) : null}
-        {showDue && !overdue ? due : null}
-      </ol>
-      {children}
-    </div>
-  );
 }

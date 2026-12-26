@@ -87,7 +87,6 @@ const REGISTER: Record<string, { cover: Cover; why?: string; formIn?: string }> 
     why: "Batch 3 item 23: the Best after box and Save call back sit in one form; Call made is one tap with no fields.",
   },
   "handover/handover-page.tsx": { cover: "popup" },
-  "hub/hub-screen.tsx": { cover: "popup" },
   "legal-forms/legal-forms-screen.tsx": { cover: "popup", why: "Record a form opens in a sheet." },
   "legal-forms/legal-form-details.tsx": {
     cover: "popup",

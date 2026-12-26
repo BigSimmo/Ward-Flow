@@ -68,8 +68,6 @@ describe("D-189 item 8(a): source guard", () => {
   const FACT_SCREENS = [
     "ward/ward-screen.tsx",
     "capacity/capacity-ward-drawer.tsx",
-    "hub/hub-screen.tsx",
-    "hub/hub-place-row.tsx",
     "tools/ward-bed-finder.tsx",
     "tools/ward-tool-find-bed.tsx",
   ];

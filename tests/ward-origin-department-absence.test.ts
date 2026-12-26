@@ -3,7 +3,7 @@
 // `Movement.originEdId` is a REQUIRED string. So an origin id is ALWAYS recorded, and a screen that
 // cannot resolve it is looking at a lookup miss, not at a missing record.
 //
-// ⚠️ THE DEFECT. `ward-management-console.tsx` rendered "No origin department is recorded on this
+// ⚠️ THE DEFECT. the old movement console rendered "No origin department is recorded on this
 // movement." — and, fifteen lines from a row repaired earlier the same night, "no origin department
 // is recorded". Both reported the wrong absence: they send a reader to look for an unrecorded field
 // when what actually happened is that a recorded id matched nothing. Five sibling surfaces already
@@ -25,10 +25,12 @@
 
 import { describe, expect, it } from "vitest";
 
-import { unresolvedOriginDepartment } from "../src/components/ward-management/ward-management-console";
+import { departmentLabel } from "../src/components/ward-management/ward-absence-labels";
 import { wardMovements } from "../src/components/ward-management/ward-movements";
 import { allEmergencyDepartments } from "../src/components/ward-management/ward-sites";
 import type { Movement } from "../src/components/ward-management/ward-model";
+
+const unresolvedOriginDepartment = (movement: Movement) => departmentLabel(movement.originEdId!, undefined);
 
 const departmentIds = new Set(allEmergencyDepartments().map((department) => department.id));
 

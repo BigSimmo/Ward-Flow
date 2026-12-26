@@ -65,13 +65,6 @@ function prefersDark(): boolean {
   }
 }
 
-/** The theme actually showing: the pin, or the OS when the choice is "system". */
-export function readResolvedTheme(): ResolvedTheme {
-  if (typeof window === "undefined") return "dark";
-  const preference = readStoredThemePreference();
-  return resolveThemePreference(preference === "system" ? null : preference, prefersDark());
-}
-
 /**
  * Apply a choice to <html> and the browser chrome. Idempotent, so any caller may re-run it. Glare mode
  * is a light canvas only, so while it is on the page paints light whatever the stored choice; the

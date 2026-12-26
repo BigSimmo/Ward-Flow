@@ -24,7 +24,7 @@ import { PatientNowScreen } from "@/components/ward-management/patients/patient-
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { wardMovements } from "@/components/ward-management/ward-movements";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
-import { Field, Textarea, TextInput } from "@/components/wf/form";
+import { Field, Textarea, TextInput } from "@/components/wf";
 
 function assertSequentialHeadingHierarchy(container: HTMLElement | Document = document) {
   const headings = Array.from(container.querySelectorAll("h1, h2, h3, h4, h5, h6")).filter(

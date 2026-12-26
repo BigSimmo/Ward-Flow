@@ -15,7 +15,7 @@ import {
   STAGE_TRANSITION_BLOCKERS,
 } from "@/components/ward-management/ward-flow-reducer";
 import { ALL_WARDS_FULL_INBOX_ID, unlawfulDestinationSince } from "@/components/ward-management/ward-inbox-reducer";
-import { DECLINE_REASON_LABELS, isAwaitingAnswer, referralState } from "@/components/ward-management/ward-referrals";
+import { isAwaitingAnswer, referralState } from "@/components/ward-management/ward-referrals";
 import { CalendarClock, CircleAlert, Ambulance, type LucideIcon } from "lucide-react";
 
 import {
@@ -49,7 +49,6 @@ import {
   type BedReleaseState,
   type Decline,
   type HealthService,
-  type LeaveBed,
   type Movement,
   type MovementStage,
   type Override,
@@ -57,13 +56,11 @@ import {
   type Unit,
 } from "@/components/ward-management/ward-model";
 import { edById, siteByCode } from "@/components/ward-management/ward-sites";
-import { unitHasOpenBeds } from "@/components/ward-management/ward-bed-designation";
 import { authorisationBlocksPlacement } from "@/components/ward-management/ward-authorisation";
 import {
   EXPECT_FLAG_INVOLUNTARY_MINUTES,
   EXPECT_FLAG_VOLUNTARY_MINUTES,
   WAITLIST_INSTEAD_OF_DECLINE_REASONS,
-  leaveBedNeedsOpenWarning as leaveBedNeedsOpenWarningClock,
 } from "@/components/ward-management/ward-legal-clock";
 import { REFERRABLE_MOVEMENT_STAGES } from "@/components/ward-management/ward-flow-reducer";
 import {
@@ -74,9 +71,6 @@ import {
 } from "@/components/ward-management/ward-arrival-timing";
 import { formatClockAmPmWithDay } from "@/components/ward-management/ward-clock-am-pm";
 import { requestMadeAt } from "@/components/ward-management/ward-ed-arrival-time";
-
-/** UI-only role concept; not part of the domain model. */
-export type WardRole = "flow" | "ed" | "ward";
 
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
 import { divertedAwaitingRelease, stageCopy } from "@/components/ward-management/ward-stage-copy";
@@ -111,63 +105,6 @@ export type { ShortlistCandidate } from "./ward-derivations-shortlist";
 export { changeAudit, MINIMUM_EFFECTIVENESS_SAMPLE, effectivenessNumbers } from "./ward-derivations-records";
 export type { ChangeAuditEntry } from "./ward-derivations-records";
 export { stageCopy };
-
-/**
- * Whole-branch review Important 5: the security gate passes a Secure ward for an Open movement
- * on purpose — a locked ward can physically hold an open-status patient, so it is not a
- * *failure*. But it is also not a neutral match: placing a voluntary or open-status patient on
- * a locked ward is a real clinical decision, and the gate row reads "Met" with the affirmative
- * detail "Secure ward meets an open requirement", which hides that decision behind a tick.
- *
- * `ward-eligibility.ts` is a protected surface, so the gate's pass/fail semantics are deliberately
- * untouched. This is the separate, surfaced fact the shortlist and the diagram render alongside
- * the passing gate so a coordinator sees it before confirming.
- *
- * ⚠️ `!unitHasOpenBeds(unit)` — WHOLLY locked, not merely "has some locked beds" — deliberately,
- * since the 2026-09-04 locked/open split added mixed wards. The notice this raises says "a
- * locked ward"; a mixed ward with open beds free is not one, and this function does not know which
- * specific bed a mixed-ward placement would land on. Flagging every mixed ward here would call a
- * ward "locked" that is mostly open — the exact ward-level/bed-level conflation the owner's
- * locked/open ruling warns against — so a mixed ward raises no notice from this function; only a
- * wholly locked one does, matching what `unit.security === "Secure"` meant before this split.
- * (Plan author's — the implementer who ran Tasks 3 and 4 — reasoning, 2026-09-04. Not an owner
- * ruling.)
- */
-export function isMoreRestrictiveThanRequired(movement: Movement, unit: Unit): boolean {
-  return movement.security === "Open" && !unitHasOpenBeds(unit);
-}
-
-/** A real, per-movement audit trail built from actual fields — never generic flavour text. */
-export function movementTimeline(movement: Movement) {
-  const events: Array<{ at: Instant; label: string }> = [{ at: movement.openedAt, label: "Movement opened" }];
-  for (const change of movement.statusChanges) {
-    events.push({ at: change.at, label: `Legal status changed: ${change.from} → ${change.to} (${change.by})` });
-  }
-  for (const decline of movement.declines) {
-    events.push({
-      at: decline.at,
-      label: decline.reason
-        ? `Declined by referral: ${DECLINE_REASON_LABELS[decline.reason] ?? decline.reason}`
-        : "Declined by referral",
-    });
-  }
-  if (movement.transport?.acceptedAt !== undefined) {
-    events.push({ at: movement.transport.acceptedAt, label: `Transport accepted by ${movement.transport.provider}` });
-  }
-  if (movement.transport?.enRouteAt !== undefined) {
-    events.push({ at: movement.transport.enRouteAt, label: "Transport en route" });
-  }
-  if (movement.transport?.collectedAt !== undefined) {
-    events.push({ at: movement.transport.collectedAt, label: "Patient collected" });
-  }
-  if (movement.transport?.arrivedAt !== undefined) {
-    events.push({ at: movement.transport.arrivedAt, label: "Arrived at destination" });
-  }
-  if (movement.closure) {
-    events.push({ at: movement.closure.at, label: movement.closure.reason });
-  }
-  return events.sort((a, b) => a.at - b.at);
-}
 
 /** Same reason `stageCopy` exists: `BedReleaseState`'s own values (`BED_RELEASE_STATES` in
  *  ward-model.ts) are raw lowercase lifecycle identifiers, never sentence-case display text.
@@ -240,18 +177,6 @@ export const wardServiceOrder: readonly HealthService[] = [
   "CAHS",
   "Private",
 ];
-
-export const roleLabels: Record<WardRole, string> = {
-  flow: "Bed coordinator",
-  ed: "ED clinician",
-  ward: "Ward manager",
-};
-
-export const roleTaskLabel: Record<WardRole, string> = {
-  flow: "Review & confirm",
-  ed: "Confirm ED readiness",
-  ward: "Accept and pull bed",
-};
 
 const unitMapCache = new WeakMap<readonly Unit[], Map<string, Unit>>();
 
@@ -1360,10 +1285,6 @@ export function searchPatients(
  */
 export function isArrivalLate(movement: ArrivalTimingMovement, now: Instant): boolean {
   return arrivalTimingIsLate(movement, now);
-}
-
-export function leaveBedNeedsOpenWarning(leaveBed: LeaveBed, now: Instant): boolean {
-  return leaveBedNeedsOpenWarningClock(leaveBed.confirmedAt, leaveBed.openWarningAt, now);
 }
 
 export function expectFlagKindFor(

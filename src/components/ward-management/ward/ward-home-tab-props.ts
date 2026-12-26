@@ -9,7 +9,7 @@ import type { absentOnOrder } from "@/components/ward-management/ward-absence-ta
 import type { resolveSubjectPatient, ResolvedPatientInfo } from "@/components/ward-management/ward-patient-resolver";
 import type { BedItem } from "./ward-bed-tone";
 import type { ComingRowUndo } from "./ward-coming-and-going";
-import type { WardBedFilter } from "./ward-telemetry-ribbon";
+import type { WardBedFilter } from "./ward-bed-filter";
 import type { WardFlowTab, WardShiftView } from "./ward-home-tab-model";
 
 // The props of `WardHomeTab`, split out of `ward-home-tab.tsx` to keep it under its line cap.

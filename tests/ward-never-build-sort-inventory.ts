@@ -152,14 +152,6 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
     reason: "Statistics capacity bar chart with a sort control; a chart of bed states with no pick action.",
   },
   {
-    file: "statistics/hospital-capacity-matrix.tsx",
-    match: "const av = value(a); const bv = value(b);",
-    list: "wards",
-    key: "user column, default occupancy rate descending",
-    order: "capacity display",
-    reason: "Sortable hospital capacity table in Statistics; column headers sort it, no pick action.",
-  },
-  {
     file: "statistics/statistics-wards-card.tsx",
     match: "const vA = value(a); const vB = value(b);",
     list: "wards",
@@ -174,14 +166,6 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
     key: "occupancy rate, fullest first; then name",
     order: "capacity display",
     reason: "Statistics wards index, fullest first (redesign order approved 1 Nov 2026, Q135).",
-  },
-  {
-    file: "statistics/statistics-overview-screen.tsx",
-    match: "b.rate - a.rate || a.name.localeCompare(b.name)",
-    list: "wards",
-    key: "occupancy rate, fullest first; then name",
-    order: "capacity display",
-    reason: "Statistics overview phone ward list, fullest first; rows open statistics.",
   },
   {
     file: "statistics/statistics-service-screen.tsx",
@@ -206,22 +190,6 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
     key: "likely beds freed, most first",
     order: "capacity display",
     reason: "Forecast levers (kinds of discharge work), not wards or patients.",
-  },
-  {
-    file: "shell/ward-rail-parts.tsx",
-    match: "b.occupancyPercent - a.occupancyPercent",
-    list: "places",
-    key: "service occupancy, fullest first; first row only",
-    order: "capacity display",
-    reason: "Rail capacity card names the fullest service as a pressure figure; no pick action.",
-  },
-  {
-    file: "shell/ward-rail.tsx",
-    match: "b.occupancyPercent - a.occupancyPercent",
-    list: "places",
-    key: "service occupancy, fullest first; first row only",
-    order: "capacity display",
-    reason: "Rail capacity card names the fullest service as a pressure figure; no pick action.",
   },
   {
     file: "ed/ed-index.tsx",
@@ -415,14 +383,6 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
     key: "ward name",
     order: "fixed order",
     reason: "My wards menu, A to Z.",
-  },
-  {
-    file: "hub/hub-screen.tsx",
-    match: "a.name.localeCompare(b.name)",
-    list: "places",
-    key: "name",
-    order: "fixed order",
-    reason: "Hub places A to Z.",
   },
   {
     file: "settings/workstation-desks.ts",

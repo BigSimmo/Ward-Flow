@@ -2,7 +2,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { HighlightStat } from "@/components/ward-management/movements/movements-stage-row";
 import { StagePipeline } from "@/components/ward-management/movements/stage-pipeline";
 import { useFitDockLabels } from "@/components/ward-management/shell/use-fit-dock-labels";
 import type { JourneyStage } from "@/components/ward-management/movements/movements-derivations";
@@ -26,18 +25,6 @@ it("names the current discharge controls in Help and the tour", () => {
 });
 
 describe("people-list triggers", () => {
-  it("exposes the highlighted figure as a dialog trigger and preserves its visual marker", () => {
-    const open = vi.fn();
-    render(<HighlightStat label="Tier 1" value={2} pressed onToggle={open} />);
-    const button = screen.getByRole("button", { name: /^Tier 1\s*2$/u });
-    expect(button).toHaveAttribute("aria-haspopup", "dialog");
-    expect(button).not.toHaveAttribute("aria-pressed");
-    expect(button).toHaveAttribute("data-highlighted", "true");
-    expect(button).toHaveAccessibleDescription("Highlighted in worklist");
-    fireEvent.click(button);
-    expect(open).toHaveBeenCalledOnce();
-  });
-
   it("exposes the selected stage as a pressed highlight toggle", () => {
     const open = vi.fn();
     const stage = {

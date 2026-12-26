@@ -1,7 +1,7 @@
 "use client";
 
 import { useAddressFilter } from "@/components/ward-management/ward-url-state";
-import { Check, ClipboardCheck, Clock } from "lucide-react";
+import { Check, ClipboardCheck } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useMemo, useState } from "react";
 
@@ -17,16 +17,12 @@ import {
   EmptyState,
   FilterChip,
   GroupHead,
-  Hero,
-  HeroFigures,
-  HeroTop,
   ShowMoreRow,
   StatusGlyph,
   foldHidden,
   foldLimit,
   type WfTone,
 } from "@/components/wf";
-import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { activeTaskItems } from "@/components/ward-management/ward-act-now-items";
 import type { AuditEvent, AuditReview } from "@/components/ward-management/ward-audit";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
@@ -548,68 +544,5 @@ export function BeforeHandoverReview({ className }: { className?: string }) {
         </CardFoot>
       </div>
     </Card>
-  );
-}
-
-/** Today's review page: kept for any desk that cannot open Governance (none today, Flag 3). */
-export function TodaysReviewScreen() {
-  const model = useTodaysReviewModel();
-  const { review, left, todoRow } = model;
-  return (
-    <main id="main-content" className={styles.main} data-testid="ward-todays-review">
-      <Hero level={1} eyebrow="Activity" title="Today's review" titleMeta="Statewide">
-        <HeroTop
-          quickBar={false}
-          figures={
-            <HeroFigures
-              label="Review figures"
-              items={[
-                { id: "to-review", value: left, label: "Overrides to review", tone: left > 0 ? "warning" : undefined },
-                { id: "declines", value: review.declineCount, label: "Declines" },
-                { id: "overrides", value: review.counts.override, label: "Overrides" },
-                { id: "problems", value: review.counts.problem, label: "Open problems" },
-              ]}
-            />
-          }
-        />
-      </Hero>
-
-      <div className={styles.grid}>
-        <Card aria-labelledby="review-handover-title" data-testid="review-before-handover">
-          <CardHead
-            title={<span id="review-handover-title">Before you hand over</span>}
-            icon={ClipboardCheck}
-            iconPlain
-            aside={
-              <Badge tone={left > 0 ? "warning" : "success"} size="sm">
-                {left > 0 ? `${left} to review` : "Overrides reviewed"}
-              </Badge>
-            }
-          />
-          {review.todos.length === 0 ? (
-            <EmptyState icon={Check} title="All clear" meta="Nothing to settle before handover." />
-          ) : (
-            <ul className={styles.todos}>{review.todos.map(todoRow)}</ul>
-          )}
-        </Card>
-
-        <Card aria-labelledby="review-today-title" data-testid="review-everything-today">
-          <CardHead
-            title={<span id="review-today-title">Everything today</span>}
-            icon={Clock}
-            iconPlain
-            meta="Newest first"
-          />
-          <EverythingTodayList model={model} />
-        </Card>
-      </div>
-
-      <p className={styles.footNote}>
-        <StatusGlyph tone="info" size={9} /> Marking an override reviewed is kept with the governance record, with the
-        coordinator role and time. Full history is in <Link href="/bedchart/governance">Governance</Link>.
-      </p>
-
-      <WardPrototypeFooter testId="ward-todays-review-footer" />
-    </main>
   );
 }

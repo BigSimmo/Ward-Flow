@@ -112,14 +112,12 @@ export type ToolsSheetToolId =
 
 type EntryKey =
   | ToolsSheetToolId
-  | "new-referral"
   | "legal-forms"
   | "out-of-area"
   | "handover"
   | "downtime"
   | "chronology"
   | "find-patient"
-  | "bed-meeting"
   | "tv-board";
 
 type GroupId = "do" | "look" | "share";
@@ -162,7 +160,7 @@ export type WardToolsSheetProps = {
  */
 const ROLE_ORDER: Record<WardAccessRole, Record<GroupId, readonly EntryKey[]>> = {
   coordinator: {
-    do: ["call-log", "quick-actions", "new-referral", "update-bed", "remind", "log-delay", "feed"],
+    do: ["call-log", "quick-actions", "update-bed", "remind", "log-delay", "feed"],
     look: [
       "bed-finder",
       "find-patient",
@@ -174,12 +172,12 @@ const ROLE_ORDER: Record<WardAccessRole, Record<GroupId, readonly EntryKey[]>> =
       "legal-forms",
       "out-of-area",
     ],
-    share: ["messages", "bed-meeting", "tv-board", "handover", "downtime", "chronology"],
+    share: ["messages", "tv-board", "handover", "downtime", "chronology"],
   },
   bed_manager: {
     do: ["update-bed", "remind", "log-delay", "feed"],
     look: ["bed-finder", "find-patient", "leave-due", "figures", "contacts", "form-times", "catchment", "legal-forms"],
-    share: ["messages", "bed-meeting", "tv-board", "handover", "downtime"],
+    share: ["messages", "tv-board", "handover", "downtime"],
   },
   ward: {
     do: ["update-bed", "remind", "log-delay", "feed"],
@@ -187,12 +185,12 @@ const ROLE_ORDER: Record<WardAccessRole, Record<GroupId, readonly EntryKey[]>> =
     share: ["handover", "messages", "tv-board", "downtime"],
   },
   ed: {
-    do: ["new-referral", "remind", "log-delay"],
+    do: ["remind", "log-delay"],
     look: ["bed-finder", "find-patient", "form-times", "contacts", "catchment", "legal-forms"],
     share: ["handover", "tv-board", "downtime"],
   },
   community: {
-    do: ["new-referral", "remind", "log-delay"],
+    do: ["remind", "log-delay"],
     look: ["catchment", "contacts", "form-times", "legal-forms", "bed-finder"],
     share: ["downtime"],
   },
@@ -201,7 +199,7 @@ const ROLE_ORDER: Record<WardAccessRole, Record<GroupId, readonly EntryKey[]>> =
   executive: {
     do: [],
     look: ["figures", "bed-finder", "contacts", "catchment", "form-times"],
-    share: ["messages", "bed-meeting", "downtime"],
+    share: ["messages", "downtime"],
   },
   admin: { do: [], look: ["contacts", "catchment"], share: [] },
 };
@@ -576,9 +574,6 @@ function ToolsSheetView({
             body: <WardUpdatesRequest />,
           }
         : null,
-    // R3 navigation tidy (5 Dec 2026): New referral is the phone's + and the bar's New, so Tools no
-    // longer offers it a third time.
-    "new-referral": null,
     "update-bed":
       updateBedHref === `${root}/wards`
         ? {
@@ -769,8 +764,6 @@ function ToolsSheetView({
       detail: "By name, UMRN or place",
       href: `${root}/search`,
     },
-    // Item 82: one way in to the bed meeting. Capacity's buttons (D-436 item 6) and the Menu hold it.
-    "bed-meeting": null,
     "tv-board": {
       key: "tv-board",
       icon: Tv,

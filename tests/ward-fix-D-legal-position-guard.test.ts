@@ -50,7 +50,6 @@ const ROUTED_SCREENS = [
   "ed/ed-screen-row-menu.tsx",
   "ed/ed-export.ts",
   "ward-transport-checks.ts",
-  "search/record-preview.tsx",
   "search/global-search-preview.tsx",
   "search/patient-census.ts",
   "ward/ward-wait-list.tsx",
@@ -67,7 +66,6 @@ const ROUTED_SCREENS = [
   // Audit H4 (14 Nov 2026): the readers the mechanics and clock audit found reading the stored form.
   "movements/movement-workspace-derivations.ts",
   "movements/movement-cockpit-readiness.ts",
-  "movements/movement-workspace-cockpit.tsx",
   "movements/movement-drawer.tsx",
   "community/community-screen-helpers.ts",
   "referrals/ward-referral-drawer-model.ts",

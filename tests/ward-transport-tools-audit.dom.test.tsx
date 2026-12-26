@@ -7,15 +7,12 @@ import { OfficerDeliveredRow } from "@/components/ward-management/officer/office
 import { OfficerScreen } from "@/components/ward-management/officer/officer-screen";
 import { buildOnCallDirectory, groupRows, isAnswering } from "@/components/ward-management/on-call/on-call-directory";
 import { ownLineIds, ownLineService } from "@/components/ward-management/on-call/on-call-own-lines";
-import { deskCapacityRows } from "@/components/ward-management/shell/ward-rail-parts";
-import { deriveServiceBedAlerts } from "@/components/ward-management/shell/ward-service-bed-alerts";
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { TransportBookingAmend } from "@/components/ward-management/transport-booking-amend";
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
-import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
 import type { WardAccess } from "@/components/ward-management/ward-role-access";
@@ -142,13 +139,6 @@ describe("a community team's desk leads with its own service (REG-49, REG-269)",
     const rows = entries.filter((entry) => entry.section === "hospitals");
     expect(groupRows(entries, rows, "hospitals", "place", "WACHS")[0]!.service).toBe("WACHS");
     expect(groupRows(entries, rows, "hospitals", "place")[0]!.service).not.toBe("WACHS");
-  });
-
-  it("adds its own health service to Beds nearly full", () => {
-    const state = seedWardFlowState();
-    const alerts = deriveServiceBedAlerts(state.units, state.bedReleases);
-    const rows = deskCapacityRows(countryDesk, state.units, state.admissions, state.bedReleases, alerts);
-    expect(rows.map((row) => row.name)).toEqual(["Metro", "WACHS"]);
   });
 });
 

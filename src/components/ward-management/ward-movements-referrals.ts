@@ -222,8 +222,8 @@ export type MidlandDemonstrationRow = {
    * Ward seed-audit follow-up, task T2 (2026-09-25): the other eight rows now carry one too, each
    * a new hand-authored patient (PT-090 to PT-097, `ward-patients-seed.ts` task T0) sharing this
    * row's `admissionId` the same way `RF-RPHS-14`/`PT-003` already did — never a hand-picked
-   * patient with no referral behind it. `tests/ward-search-preview.dom.test.tsx` pins that
-   * `wardPatients[1]` (`PT-002`) specifically must stay unlinked; none of these nine rows touches
+   * patient with no referral behind it. The demo keeps
+   * `wardPatients[1]` (`PT-002`) unlinked; none of these nine rows touches
    * PT-002.
    */
   readonly patientId?: PatientId;

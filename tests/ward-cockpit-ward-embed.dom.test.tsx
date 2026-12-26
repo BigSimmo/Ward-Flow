@@ -22,7 +22,7 @@ describe("the movement cockpit embedded on a ward page", () => {
     if (!movement) throw new Error("fixture movement missing");
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <MovementWorkspaceCockpit movementId={movement.id} embedded role="ward" />
+        <MovementWorkspaceCockpit movementId={movement.id} role="ward" />
       </WardFlowProvider>,
     );
     const toggle = screen.getByTestId("ward-console-urgent-flag-toggle");
@@ -72,7 +72,7 @@ describe("the movement cockpit embedded on a ward page", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <Drive />
-        <MovementWorkspaceCockpit movementId="WF-003" embedded role="ward" />
+        <MovementWorkspaceCockpit movementId="WF-003" role="ward" />
       </WardFlowProvider>,
     );
     fireEvent.click(screen.getByTestId("test-orphan"));
