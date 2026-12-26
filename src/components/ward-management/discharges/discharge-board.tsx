@@ -960,6 +960,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
           >
             <DischargeDayChart
               days={chartDays}
+              overdueListed={nowView ? overdueOpen.length : undefined}
               selected={highlight?.kind === "day" ? highlight.day : null}
               onSelect={(day) => {
                 highlightOn({ kind: "day", day });
@@ -1556,6 +1557,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
               {/* Page tops (9 Nov 2026): the held-up reasons moved to the hero's band. */}
               <DischargeDayChart
                 days={chartDays}
+                overdueListed={nowView ? overdueOpen.length : undefined}
                 layout="rows"
                 fold
                 selected={highlight?.kind === "day" ? highlight.day : null}
@@ -1611,6 +1613,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
           <div className={`${pageStyles.flowCharts} ${releaseList.chartsBottom}`}>
             <DischargeDayChart
               days={chartDays}
+              overdueListed={nowView ? overdueOpen.length : undefined}
               fold
               selected={highlight?.kind === "day" ? highlight.day : null}
               onSelect={(day) => highlightOn({ kind: "day", day })}

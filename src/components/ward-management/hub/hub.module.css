@@ -418,7 +418,10 @@
 
 /* The row's action (Ask to confirm, Confirm beds, Asked at) keeps its own width at the row's end. */
 .factRow dd.factAction {
+  display: flex;
   flex: none;
+  flex-wrap: wrap;
+  gap: var(--wf-s-2);
 }
 
 .metaTimestamp {

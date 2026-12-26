@@ -13,6 +13,7 @@ import type { DischargeOpenHandle, DischargeRecord } from "@/components/ward-man
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { patientListName } from "@/components/ward-management/ward-patients";
 import { useCanOpenHref, useWardRecordActors } from "@/components/ward-management/shell/ward-access";
+import { usePermit } from "@/components/ward-management/shell/use-permit";
 import { BarChart2, BookUser, ChevronLeft, ChevronRight } from "lucide-react";
 import {
   Button,
@@ -124,6 +125,9 @@ export function CapacityWardSidebar({
   useEffect(() => {
     if (opened) recordHeading.current?.focus();
   }, [opened]);
+  // D-709: the coordinator, or the site bed manager for a ward at its own site (permit() asks the place).
+  const askRole = recordActor.role === "bed_manager" ? "bed_manager" : "coordinator";
+  const askPermit = usePermit({ type: "REQUEST_CAPACITY_REFRESH", role: askRole, now, unitId: row.unit.id });
   const site = siteByCode(row.unit.siteCode);
   const records = readDischargeRecords(recordActor, row.unit.id);
   const detail = opened ? readDischargeRecord(recordActor, opened.admissionId, opened.handle) : null;
@@ -257,7 +261,7 @@ export function CapacityWardSidebar({
               </div>
               {/* Redesign (Josh, 30 Oct): one name for this request, "Ask the ward". Polish (31 Oct): a
                   desk that may not ask sees no button, rather than a locked one with a reason. */}
-              {recordActor.role === "coordinator" ? (
+              {askPermit.kind === "allow" ? (
                 <Button
                   size="sm"
                   variant="sec"
@@ -265,8 +269,7 @@ export function CapacityWardSidebar({
                   disabled={request !== undefined || refreshSave.pending}
                   onClick={() =>
                     refreshSave.submit(
-                      () =>
-                        dispatch({ type: "REQUEST_CAPACITY_REFRESH", role: "coordinator", now, unitId: row.unit.id }),
+                      () => dispatch({ type: "REQUEST_CAPACITY_REFRESH", role: askRole, now, unitId: row.unit.id }),
                       // 16 Nov walk: say the request was sent, as the Capacity page's own Ask does.
                       () => toast?.push({ tone: "success", title: `Asked ${row.unit.name} to confirm its beds.` }),
                     )

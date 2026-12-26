@@ -32,7 +32,6 @@ import {
 import { useCarerCallbacksDue } from "@/components/ward-management/carer-callbacks";
 import { HandoverOwnWork } from "@/components/ward-management/handover-own-work";
 
-export { useCarerCallbacksDue as useCarerDue } from "@/components/ward-management/carer-callbacks";
 import styles from "./handover-open-promises.module.css";
 
 /** About eight rows, then the kit's Show more (DESIGN-SYSTEM.md section 4). */
@@ -85,6 +84,13 @@ export function openPromiseCounts(referrals: readonly Referral[], now: Instant):
     total: items.length,
     overdue: items.filter((item) => promiseOverdue(item.status, now)).length,
   };
+}
+
+/** REG-107 (D-718): the list is open while a call back is overdue, until the reader shows or hides it. */
+export function usePromisesOpen(now: Instant) {
+  const carerDue = useCarerCallbacksDue(now).length;
+  const [chosen, setPromisesOpen] = useState<boolean | null>(null);
+  return { carerDue, promisesOpen: chosen ?? carerDue > 0, setPromisesOpen };
 }
 
 /**

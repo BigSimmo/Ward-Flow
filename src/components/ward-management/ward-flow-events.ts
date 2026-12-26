@@ -1556,7 +1556,7 @@ export type WardFlowEvent =
       type: "REQUEST_CAPACITY_REFRESH";
       role: WardFlowRole;
       now: Instant;
-      /** The unit a coordinator is asking to restate its numbers. */
+      /** The unit a coordinator, or its own site's bed manager (D-709), is asking to restate its numbers. */
       unitId: string;
     }
   | {

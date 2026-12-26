@@ -124,7 +124,7 @@ import * as desk from "./handover-desk";
 import { HandoverBeds } from "./handover-beds";
 import { LongStaySummary } from "./long-stay-summary";
 // Closing-the-loop package A (24 Oct 2026): open promises and callbacks carried over.
-import { HandoverOpenPromises, promisesHeroAct, promisesPhoneAct, useCarerDue } from "./handover-open-promises";
+import { HandoverOpenPromises, promisesHeroAct, promisesPhoneAct, usePromisesOpen } from "./handover-open-promises";
 import {
   HandoverMeetingChip,
   HandoverShiftMenu,
@@ -256,7 +256,8 @@ export function HandoverPage() {
   const now = useWardFlowClock();
   const router = useRouter();
   const zone = useClockZoneLabel();
-  const carerDue = useCarerDue(now).length; // batch 3 item 23: carer call backs join the promises count
+  // Batch 3 item 23: carer call backs join the promises count. Note 12: the hero strip opens the promises card.
+  const { carerDue, promisesOpen, setPromisesOpen } = usePromisesOpen(now);
   const partialDisplay = useWardPartialDisplay();
   const partialHost = useWardPartialDisplayHost();
   const access = useEffectiveWardAccess();
@@ -308,7 +309,6 @@ export function HandoverPage() {
   const [tab, setTab] = useState<HandoverTab>("pts");
   const [sheetOpen, setSheetOpen] = useState(false);
   const [phoneBedsAsk, setPhoneBedsAsk] = useState(0);
-  const [promisesOpen, setPromisesOpen] = useState(false); // Note 12: hero strip opens the promises card
   // Feature 15: the Shift digest; `?digest=1` (the rail's "Read digest" near handover) opens it.
   const [digestOpen, setDigestOpen] = useHandoverDigestOpen(searchParams?.get("digest") === "1");
   const [grouping, setGrouping] = useState<HandoverGrouping>("meet");

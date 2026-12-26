@@ -13,6 +13,7 @@ vi.mock("next/link", () => ({
 
 import { DischargeBoard } from "@/components/ward-management/discharges/discharge-board";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
+import { DischargeDayChart } from "@/components/ward-management/discharges/discharge-flow-charts";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 function renderBoard() {
@@ -205,5 +206,29 @@ describe("Discharges charts under the table (direction A)", () => {
     fireEvent.click(within(worklistRows()[0]!).getAllByRole("button")[0]!);
     expect(screen.getByRole("region", { name: "Discharge worklist" }).closest("[data-detail-open]")).toBeNull();
     expect(screen.getByTestId("ward-discharge-detail")).toHaveAttribute("role", "dialog");
+  });
+});
+
+describe("Overdue on the chart and in the page top (REG-57, D-719)", () => {
+  const past = { key: "past" as const, label: "Overdue", name: "", expected: 2, blocked: 1, weekend: false };
+  const chart = (overdueListed: number) =>
+    render(
+      <DischargeDayChart
+        days={[past]}
+        selected={null}
+        onSelect={() => {}}
+        onClear={() => {}}
+        overdueListed={overdueListed}
+      />,
+    );
+
+  it("says why the two figures differ, and nothing when they agree", () => {
+    const { unmount } = chart(5);
+    expect(screen.getByTestId("ward-discharge-day-chart-note")).toHaveTextContent(
+      "Overdue here leaves out closed wards and times already passed today.",
+    );
+    unmount();
+    chart(3);
+    expect(screen.queryByTestId("ward-discharge-day-chart-note")).toBeNull();
   });
 });

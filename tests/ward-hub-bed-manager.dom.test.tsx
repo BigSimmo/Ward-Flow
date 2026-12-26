@@ -95,11 +95,11 @@ describe("Places as the site bed manager (D-80)", () => {
     expect(document.querySelector('#hub-results [aria-current="true"]')).toHaveTextContent(OWN_WARDS[0]!.name);
   });
 
-  it("offers Confirm beds on its own ward, never Ask to confirm", async () => {
+  it("offers Confirm beds and Ask to confirm on its own ward (D-709)", async () => {
     renderAs(BED_MANAGER);
     await screen.findByRole("region", { name: /^Your site, /u });
     fireEvent.click(within(screen.getByRole("region", { name: /^Your site, /u })).getByText(OWN_WARDS[0]!.name));
-    expect(preview().queryByRole("button", { name: /^ask to confirm$/iu })).not.toBeInTheDocument();
+    expect(preview().getByRole("button", { name: "Ask to confirm" })).toBeEnabled();
     // This desk confirms its own ward's beds itself, on the ward's page.
     const confirm = preview().getByRole("link", { name: "Confirm beds" });
     expect(confirm.getAttribute("href")).toMatch(new RegExp(`/ward/${OWN_WARDS[0]!.id}$`, "u"));
