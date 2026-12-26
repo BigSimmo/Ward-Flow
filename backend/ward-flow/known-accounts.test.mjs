@@ -80,7 +80,7 @@ test("the list sends known accounts inside the admin's place, as ids only", asyn
   const { store } = storeKnowing([PERSON]);
   const answer = await store.listAccess({
     ...view,
-    access: { role: "admin", scope: { kind: "site", siteCode: world.state.units[0].siteCode } },
+    access: { role: "admin", scope: { kind: "service", service: "East Metro" } },
   });
   assert.equal(answer.status, 200);
   assert.deepEqual(answer.body.accounts, [{ actorId: PERSON, role: "ward", scope }]);
