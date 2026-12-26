@@ -6,6 +6,7 @@ export function journeyHalfOf(event: Extract<WardFlowEvent, { type: "RAISE_REFER
   const raise: typeof event = { ...event };
   delete raise.pullBed;
   delete raise.changedOnPull;
+  delete raise.notClearedReason;
   delete raise.pullBedNumber;
   return raise;
 }

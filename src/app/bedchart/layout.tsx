@@ -24,7 +24,7 @@ import { WardOfflineBanner, WardPracticeLine } from "@/components/ward-managemen
 import { WardTrainingBanner } from "@/components/ward-management/shell/ward-training-banner";
 import { WardSignInEnding } from "@/components/ward-management/shell/ward-sign-in-ending";
 import { WardViewingAsBar } from "@/components/ward-management/shell/ward-viewing-as-bar";
-import { WardDowntimePackLine } from "@/components/ward-management/shell/ward-downtime-pack-line";
+import { WardDowntimePackLine } from "@/components/ward-management/shell/ward-downtime-pack-line-lazy";
 import { WardSiteFeatureSwitchSync } from "@/components/ward-management/shell/ward-site-feature-switch-sync";
 import { WARD_OFFLINE_SAVED_NOTE } from "@/components/ward-management/ward-offline-copy";
 import { WardDemoNotSavedNote, WardDemoTypedTextNote } from "@/components/ward-management/shell/ward-demo-saving";

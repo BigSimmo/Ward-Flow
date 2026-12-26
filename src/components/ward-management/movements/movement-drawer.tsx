@@ -1,5 +1,7 @@
 "use client";
 
+import { isEdOriginJourney } from "@/components/ward-management/ward-ed-presence";
+import { twoClocksText } from "@/components/ward-management/ward-two-clocks";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import Link from "next/link";
 import { movementStatusLabel } from "@/components/ward-management/ward-stage-copy";
@@ -34,7 +36,7 @@ import {
   transportNeedState,
 } from "@/components/ward-management/ward-derivations";
 import { legalFormName } from "@/components/ward-management/ward-legal-forms";
-import { typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedTimePhrase } from "@/components/ward-management/ward-legal-time-as-typed";
 import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-forms-derivations";
 import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { standingSuffix, typedTimeStanding } from "@/components/ward-management/legal-forms/legal-forms-view";
@@ -46,7 +48,11 @@ import type { WardFlowEvent } from "@/components/ward-management/ward-flow-event
 import { wardLabel } from "@/components/ward-management/ward-absence-labels";
 import { movementOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { ED_SEVERE_PRESSURE_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
-import { ED_ARRIVAL_NOT_RECORDED, minutesInEdUntil } from "@/components/ward-management/ward-shared-figures";
+import {
+  ED_ARRIVAL_NOT_RECORDED,
+  minutesInEdToDeparture,
+  minutesSinceReferral,
+} from "@/components/ward-management/ward-shared-figures";
 import {
   URGENT_MARK_REASONS,
   changeReasonLabels,
@@ -314,25 +320,29 @@ export function MovementDrawer({
   // Wait against the configured access target, with the named 8 hour severe-pressure mark.
   // Item 2c (D-296): undefined when no ED arrival is recorded; the drawer then shows the words and
   // never draws or tones the wait past a limit.
-  const waited = minutesInEdUntil(movement, closure ? closure.at : now);
-  const waitTone: "danger" | "warning" | undefined =
+  const waited = minutesInEdToDeparture(movement, closure ? closure.at : now);
+  // Q15 (26 Dec 2026): the words say it is long; the wait has no colour or mark.
+  const waitLength: "over" | "long" | undefined =
     closure || waited === undefined
       ? undefined
       : waited >= edAccessTargetMinutes
-        ? "danger"
+        ? "over"
         : waited >= ED_SEVERE_PRESSURE_WAIT_MINUTES
-          ? "warning"
+          ? "long"
           : undefined;
+  // N-09 (26 Dec 2026): since referral first, then the ED clock, each named.
+  const clockWords = isEdOriginJourney(movement) ? "in ED" : "since the request";
+  const sinceReferral = closure ? undefined : minutesSinceReferral(movement, now);
   const waitWord =
     waited === undefined
       ? null
       : closure
         ? "in journey before it ended"
-        : waitTone === "danger"
-          ? `waited · over the ${splitDuration(edAccessTargetMinutes)} target`
-          : waitTone === "warning"
-            ? `over ${splitDuration(ED_SEVERE_PRESSURE_WAIT_MINUTES)}`
-            : "waited";
+        : waitLength === "over"
+          ? `${clockWords} · over the ${splitDuration(edAccessTargetMinutes)} target`
+          : waitLength === "long"
+            ? `${clockWords} · over ${splitDuration(ED_SEVERE_PRESSURE_WAIT_MINUTES)}`
+            : clockWords;
   const severeMark = Math.min(100, (ED_SEVERE_PRESSURE_WAIT_MINUTES / edAccessTargetMinutes) * 100);
 
   // Transport: the leg's latest recorded step and when.
@@ -459,7 +469,7 @@ export function MovementDrawer({
         <p className={d.waiting}>
           <StatusGlyph tone="neutral" size={9} />
           <span>
-            Next: <strong>{step.label}</strong>, waiting on {step.owner}
+            Next step: <strong>{step.label}</strong> · Waiting on: {step.owner}
           </span>
         </p>
       );
@@ -580,8 +590,6 @@ export function MovementDrawer({
         from={originEd ? `${originEd.siteCode} ED` : originLabel}
         to={accepted ? accepted.name : "Destination pending"}
         accepted={accepted}
-        waited={waited}
-        waitTone={waitTone}
         legalTitle={legalTitle}
         legalWhen={legalWhen}
         legalTone={legalTone}
@@ -665,15 +673,18 @@ export function MovementDrawer({
               </span>
             ) : null}
             <span className={d.spacer} />
-            {waitTone ? <StatusGlyph tone={waitTone} size={9} /> : null}
+            {sinceReferral === undefined ? null : (
+              <>
+                <span className={d.waitValue}>{splitDuration(sinceReferral)}</span>
+                <span className={d.waitWord}>since referral</span>
+              </>
+            )}
             <span className={d.waitValue}>
               {waited === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waited)}
             </span>
-            <span className={d.waitWord} data-tone={waitTone}>
-              {waitWord}
-            </span>
+            <span className={d.waitWord}>{waitWord}</span>
           </p>
-          <span className={d.meter} data-tone={waitTone} aria-hidden="true">
+          <span className={d.meter} aria-hidden="true">
             <i style={{ width: `${Math.min(100, ((waited ?? 0) / edAccessTargetMinutes) * 100).toFixed(0)}%` }} />
             <b style={{ left: `${severeMark.toFixed(1)}%` }} />
           </span>
@@ -773,7 +784,7 @@ export function MovementDrawer({
         </dl>
         {hasBlocker && !closure ? (
           <p className={d.blocker}>
-            <StatusGlyph tone={waitTone === "danger" ? "danger" : "warning"} size={9} />
+            <StatusGlyph tone="warning" size={9} />
             <span className={d.trunc} title={movement.blocker}>
               {movement.blocker}
             </span>
@@ -891,8 +902,6 @@ function MovementPhoneSheet({
   from,
   to,
   accepted,
-  waited,
-  waitTone,
   legalTitle,
   legalWhen,
   legalTone,
@@ -915,8 +924,6 @@ function MovementPhoneSheet({
   to: string;
   accepted: Unit | undefined;
   /** Undefined when no ED arrival time is recorded (item 2c). */
-  waited: number | undefined;
-  waitTone: "danger" | "warning" | undefined;
   legalTitle: string;
   legalWhen: string;
   /** Set when the RECORDED expiry has passed or is near (D5: a typed time, never a computed one). */
@@ -1000,10 +1007,7 @@ function MovementPhoneSheet({
           </div>
           <div>
             <dt>Waited</dt>
-            <dd className={d.mono}>
-              {waitTone ? <StatusGlyph tone={waitTone} size={9} /> : null}
-              {waited === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waited)}
-            </dd>
+            <dd className={d.mono}>{twoClocksText(movement, closure ? closure.at : now)}</dd>
           </div>
           <div>
             <dt>Legal</dt>
@@ -1031,7 +1035,7 @@ function MovementPhoneSheet({
           <div className={d.phBox}>
             <h3 className={d.phLabel}>Held up</h3>
             <p className={d.phLine}>
-              <StatusGlyph tone={waitTone === "danger" ? "danger" : "warning"} size={9} />
+              <StatusGlyph tone="warning" size={9} />
               <strong>{movement.blocker}</strong>
             </p>
             <p className={d.phMeta}>{stageCopy[movement.stage].label}</p>

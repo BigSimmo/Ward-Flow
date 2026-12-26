@@ -12,7 +12,7 @@ import {
   lastDowntimePack,
   markDowntimePackHandled,
   subscribeDowntimePack,
-} from "@/components/ward-management/reports/downtime-pack";
+} from "@/components/ward-management/reports/downtime-pack-store";
 import { useDowntimePackAccess } from "@/components/ward-management/reports/downtime-pack-context";
 import { downtimePackDue, shiftChangeCrossed } from "@/components/ward-management/reports/downtime-pack-schedule";
 import { useTakeDowntimePack } from "@/components/ward-management/reports/use-take-downtime-pack";

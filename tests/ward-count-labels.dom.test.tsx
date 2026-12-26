@@ -30,6 +30,7 @@ import { HandoverPage } from "@/components/ward-management/handover/handover-pag
 import { heroHighlights } from "@/components/ward-management/movements/movements-screen-helpers";
 import { StatisticsScreen } from "@/components/ward-management/statistics/statistics-screen";
 import { activeActNowItems } from "@/components/ward-management/ward-act-now-items";
+import { alertPersonKey } from "@/components/ward-management/ward-alerts-figures";
 import { DEFAULT_DUE_SOON_THRESHOLDS } from "@/components/ward-management/ward-clock";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
@@ -118,11 +119,10 @@ describe("count labels say what they count", () => {
   // Q111/Q112 (Josh, 1 Nov 2026): Act now counts accepted referrals with no bed pulled, as Home
   // does, with no "new to you" clause. Page tops (Josh, 9 Nov 2026): the counts are the top's first
   // two figures, "{act} act now" then "{waiting} waiting", under the title "Alerts needing a person".
+  // Clinical sitting 26 Dec 2026, Q16 and Q18: accepted is no longer act now, and a person counts once.
   it("Alerts leads with Home's Act now figure, then the waiting figure", () => {
     inProvider(<AlertsScreen />);
-    const actNow =
-      activeActNowItems(state, NOW_ANCHOR).length +
-      acceptedReferralsAwaitingPull(state.referrals, state.units, state.movements).length;
+    const actNow = new Set(activeActNowItems(state, NOW_ANCHOR).map((item) => alertPersonKey(item))).size;
     expect(actNow).toBeGreaterThan(0);
     const figures = within(screen.getByTestId("ward-alerts-top")).getByRole("group", { name: "Figures" });
     // HeroFigures puts a space between a figure and its label (spoken "4 act now").

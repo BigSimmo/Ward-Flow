@@ -33,7 +33,7 @@ describe("ED board form expiry uses the one legal band rule (RV1a-1, LG-1)", () 
     const legalForm = form(NOW - 1);
     expect(formExpiryLevel(legalForm, NOW, thresholds)).toBe("danger");
     expect(formExpiryWarning(legalForm, NOW, thresholds)).toBe(
-      "Warning: past the end time written on the form. Check the form.",
+      "Recorded end time passed. Check the paper form.", // Clinical sitting 26 Dec 2026, Q10.
     );
   });
 

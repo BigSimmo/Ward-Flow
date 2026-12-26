@@ -1,10 +1,20 @@
 // The RECORD_* events about a person's stay on the ward: leaving, trips to an emergency department,
 // discharge blockers, leave, absence, handover, repatriation, clinical contact and support
 // notifications. Moved out of `ward-flow-record-events.ts` unchanged, which hands these events here.
+import { voluntaryAbsence } from "./ward-absence-words";
+import { heldBedLabel } from "./ward-model-leave";
 import { isClinicalFollowUp } from "./ward-clinical-follow-up";
-import { plannedAdmissionLegalStatus, stayLegalStatusIsInvoluntary } from "./ward-discharge-records";
+import {
+  plannedAdmissionLegalStatus,
+  readAlreadyLeftReason,
+  stayLegalStatusIsInvoluntary,
+  receivingWardRefusal,
+} from "./ward-discharge-records";
 import { classifyLegalStatus } from "./ward-legal-status";
+import { leaveStoppedByRestrictivePractice, restrictivePracticeInUse } from "./seclusion-in-use";
 import { openRestrictivePracticeRefusal } from "./restrictive-practice/ward-restrictive-practice";
+import { ALREADY_LEFT_REASONS } from "./ward-clinical-reasons";
+import { enteredLateRefusal, happenedAtOr, lateReasonToKeep, type LateEntry } from "./ward-entered-late";
 import { type Admission, isLeavingDestination } from "./ward-admissions";
 import { stayBedKind } from "./ward-bed-numbers";
 import { leftWardRefusal } from "./ward-left-ward";
@@ -99,6 +109,20 @@ export function openReturnMovementRefusal(
     : undefined;
 }
 
+/** Q12: leave or an absence starts no earlier than the arrival, or the end of the leave before it. */
+function afterArrivalAndLastLeave(stay: Admission) {
+  const starts = [stay.arrivedAt, stay.endedLeaves?.at(-1)?.endedAt].filter((at) => typeof at === "number");
+  return {
+    at: starts.length === 0 ? undefined : Math.max(...starts),
+    message: "It cannot start before the person arrived or before their last leave ended",
+  };
+}
+
+/** Q12: what a time typed later keeps: when it was entered, and why when it was over 24 hours. */
+function lateEntered(event: LateEntry & { now: Instant }) {
+  return event.happenedAt === undefined ? {} : { recordedAt: event.now, ...lateReasonToKeep(event) };
+}
+
 export function reduceRecordedStayEvent(
   state: WardFlowState,
   event: RecordedStayEvent,
@@ -170,6 +194,8 @@ export function reduceRecordedStayEvent(
         const refusal = leftWardRefusal(admission, state.bedReleases, event.leavingDestination);
         if (refusal) return reject(state, event, refusal);
       }
+      const receivingRefusal = receivingWardRefusal(state.units, admission, event);
+      if (receivingRefusal) return reject(state, event, receivingRefusal);
 
       // Discharge blocked while in transit: a patient cannot be discharged while their transfer
       // ambulance is actively on the road.
@@ -184,6 +210,7 @@ export function reduceRecordedStayEvent(
       }
 
       // Involuntary patient discharge boundary (WA Mental Health Act 2014)
+      let alreadyLeftReason: Admission["alreadyLeftReason"];
       const linkedPatient = admission.patientId ? state.patients.find((p) => p.id === admission.patientId) : undefined;
       if (
         patientRecordIsInvoluntary(linkedPatient?.legalStatus) ||
@@ -196,15 +223,18 @@ export function reduceRecordedStayEvent(
           if (
             !recordedCommunityTransition(admission, linkedMovement?.statusChanges.at(-1)?.at, event.leavingDestination)
           ) {
+            // Q27e (26 Dec 2026): someone who has already left is still recorded, with a listed reason.
+            alreadyLeftReason = readAlreadyLeftReason(event.alreadyLeftReason);
             // A revocation is a care record on a linked patient only (owner, 20 Oct 2026), so an
             // unlinked stay is told to link first rather than to record something it cannot.
-            return reject(
-              state,
-              event,
-              admission.patientId
-                ? `cannot record leaving for involuntary patient ${linkedPatient?.id ?? admission.id}: involuntary legal status prohibits unrevoked discharge to the community or left-against-advice`
-                : `cannot record leaving for admission ${admission.id}: the booking is involuntary. Link the patient to their record first, then record the revocation or community treatment order before discharge to the community or left-against-advice`,
-            );
+            if (alreadyLeftReason === undefined)
+              return reject(
+                state,
+                event,
+                admission.patientId
+                  ? `cannot record leaving for involuntary patient ${linkedPatient?.id ?? admission.id}: involuntary legal status prohibits unrevoked discharge to the community or left-against-advice`
+                  : `cannot record leaving for admission ${admission.id}: the booking is involuntary. Link the patient to their record first, then record the revocation or community treatment order before discharge to the community or left-against-advice`,
+              );
           }
         }
       }
@@ -231,6 +261,8 @@ export function reduceRecordedStayEvent(
           event.role,
           event.awaitingTransport === true,
           event.bedReadyNow === true,
+          alreadyLeftReason,
+          event.receivingUnitId,
         ),
         admission,
         event.now,
@@ -305,7 +337,7 @@ export function reduceRecordedStayEvent(
         return reject(
           state,
           event,
-          `admission ${admission.id} is ${heldBed.absentWithoutLeave ? "absent without leave" : "on leave"} (${heldBed.id}); record the return first`,
+          `admission ${admission.id} is ${heldBedLabel(heldBed, voluntaryAbsence(heldBed, state)).toLowerCase()} (${heldBed.id}); record the return first`,
         );
       }
       return replaceAdmission(state, admission.id, { ...admission, awayAtEmergencyDepartmentSince: event.now });
@@ -400,13 +432,31 @@ export function reduceRecordedStayEvent(
           `admission ${onLeave.id} is away at an emergency department; record the return first`,
         );
       }
+      // Clinical sitting 26 Dec 2026, Q27g: leave cannot start while seclusion or restraint is in use.
+      // A person who has already left is still recorded, with a listed reason, so the record stays true.
+      const alreadyLeft = event.alreadyLeftReason;
+      if (alreadyLeft !== undefined && !(ALREADY_LEFT_REASONS as readonly string[]).includes(alreadyLeft))
+        return reject(state, event, "RECORD_LEAVE_BED alreadyLeftReason must be chosen from ALREADY_LEFT_REASONS");
+      const leaveStopped = leaveStoppedByRestrictivePractice(
+        restrictivePracticeInUse(unit.restrictivePractice, onLeave.id),
+      );
+      if (leaveStopped && alreadyLeft === undefined) return reject(state, event, leaveStopped);
+      // Q12 (clinical sitting 26 Dec 2026): the real time leave started may be typed later.
+      const lateLeave = enteredLateRefusal(
+        event.happenedAt,
+        event.now,
+        event.lateReason,
+        afterArrivalAndLastLeave(onLeave),
+      );
+      if (lateLeave) return reject(state, event, lateLeave);
       const sequence = state.leaveBedSequence + 1;
       const created: LeaveBed = {
         id: nextLeaveBedId(sequence),
         unitId: unit.id,
         admissionId: onLeave.id,
         expectedReturn: event.expectedReturn,
-        confirmedAt: event.now,
+        confirmedAt: happenedAtOr(event),
+        ...lateEntered(event),
         confirmedBy: recordedByLabel(event.role, unit.name),
         kind: event.kind ?? "off_ward",
         ...(event.span === "day" || event.span === "overnight" ? { span: event.span } : {}),
@@ -415,6 +465,8 @@ export function reduceRecordedStayEvent(
           ? { psychiatristAuthorised: event.psychiatristAuthorised }
           : {}),
         ...(typeof event.carerTold === "boolean" ? { carerTold: event.carerTold } : {}),
+        ...(event.returnTimeNotKnown === true ? { returnTimeNotKnown: true as const } : {}),
+        ...(leaveStopped && alreadyLeft !== undefined ? { alreadyLeftReason: alreadyLeft } : {}),
       };
       return { ...state, leaveBeds: [...state.leaveBeds, created], leaveBedSequence: sequence };
     }
@@ -438,12 +490,27 @@ export function reduceRecordedStayEvent(
       }
       const current = state.leaveBeds.find((bed) => bed.admissionId === stay.id);
       if (current?.absentWithoutLeave) {
-        return reject(state, event, `admission ${stay.id} is already recorded absent without leave (${current.id})`);
+        return reject(
+          state,
+          event,
+          `admission ${stay.id} is already recorded ${heldBedLabel(current, voluntaryAbsence(current, state)).toLowerCase()} (${current.id})`,
+        );
       }
       if (stay.awayAtEmergencyDepartmentSince !== null) {
         return reject(state, event, `admission ${stay.id} is away at an emergency department; record the return first`);
       }
-      const absence = { since: event.now, steps: [] };
+      // Q12 (clinical sitting 26 Dec 2026): the real time the absence began may be typed later.
+      const lateAbsence = enteredLateRefusal(
+        event.happenedAt,
+        event.now,
+        event.lateReason,
+        current
+          ? { at: current.confirmedAt, message: "The absence cannot start before the leave started" }
+          : afterArrivalAndLastLeave(stay),
+      );
+      if (lateAbsence) return reject(state, event, lateAbsence);
+      const since = happenedAtOr(event);
+      const absence = { since, steps: [], ...lateEntered(event) };
       if (current) {
         return {
           ...state,
@@ -462,8 +529,8 @@ export function reduceRecordedStayEvent(
         id: nextLeaveBedId(sequence),
         unitId: unit.id,
         admissionId: stay.id,
-        expectedReturn: event.now,
-        confirmedAt: event.now,
+        expectedReturn: since,
+        confirmedAt: since,
         confirmedBy: recordedByLabel(event.role, unit.name),
         kind: "off_ward",
         absentWithoutLeave: absence,

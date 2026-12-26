@@ -15,6 +15,7 @@ import {
   perthDateText,
   type Instant,
 } from "@/components/ward-management/ward-clock";
+import { heldUpBeside } from "@/components/ward-management/ward-releases-expected-to-free";
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { useOptionalRouter } from "@/components/ward-management/ward/ward-screen-helpers";
 import { bedMeetingSheetScope, type BedMeetingSheet } from "./bed-meeting-derivations";
@@ -102,7 +103,10 @@ export function BedMeetingSheetDialog({
       value: discharges.freeingToday,
       // The held-up count is the "by tomorrow" span (overdue, today and tomorrow), said, so it never
       // reads against the any-date count on Discharges (A16-25, F-25).
-      sub: `${discharges.heldUp} held up · by tomorrow`,
+      sub: [
+        ...(discharges.heldUpToday > 0 ? [`${heldUpBeside(discharges.heldUpToday)} today`] : []),
+        `${discharges.heldUp} held up · by tomorrow`,
+      ],
     },
     {
       id: "ed",

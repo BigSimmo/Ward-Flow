@@ -53,7 +53,7 @@ import {
   type ReferralSheetRequest,
 } from "@/components/ward-management/referrals/referral-sheet-link";
 import { useWardNavCounts } from "@/components/ward-management/use-ward-nav-counts";
-import { wardTasksAreActionableForRole } from "@/components/ward-management/ward-chrome-role";
+import { deskHasAlertsBell } from "@/components/ward-management/ward-alert-owners";
 // The Tools sheet (Tools review, 15 Oct 2026): one scrolling sheet in groups, Demo at the foot.
 // Its code is fetched once the browser is idle, and a failed fetch shows Try again instead of
 // crashing the page (offline Tools crash, 22 Oct 2026).
@@ -344,7 +344,7 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
   // may open the Alerts screen. Other desks keep Tasks and its "Bed coordinator's list" empty state.
   const accessNav = useAccessNavFilter();
   const alertsScreenOpen = accessNav(ALERTS_ACCESS_ENTRY).length > 0;
-  const alertsQueueForDesk = wardTasksAreActionableForRole(shellRole);
+  const alertsQueueForDesk = deskHasAlertsBell(shellRole);
   const oneAlertsQueue = alertsScreenOpen && alertsQueueForDesk;
   const path = pathname.replace(/\/+$/u, "");
   const onAlertsScreen = oneAlertsQueue && path === WARD_ALERTS_HREF;
@@ -453,7 +453,7 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
   useEffect(() => noteWardRoute(pathname), [pathname]);
 
   // Tasks: the one task list, gated to the signed-in desk (`ward-bar-state.ts`).
-  const { tasksItems, tasksActiveItems, tasksActiveCount, tasksActNowCount } = useWardBarTasks({
+  const { tasksItems, tasksActiveItems, tasksActiveCount, tasksElsewhereCount, tasksActNowCount } = useWardBarTasks({
     shellRole,
     now,
     movements,
@@ -1294,6 +1294,7 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
                 records={{ movements, admissions, patients, referrals, units }}
                 alertsScreenOpen={alertsScreenOpen}
                 alertsQueueForDesk={alertsQueueForDesk}
+                elsewhereCount={tasksElsewhereCount}
               />
             </div>
           </>

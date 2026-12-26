@@ -27,7 +27,8 @@ import {
   OVERDUE_AFTER_MINUTES_BY_TIER,
 } from "@/components/ward-management/ward-operational-defaults";
 import { PLACE_NOT_RECORDED, placeDisplayName } from "@/components/ward-management/ward-place-names";
-import { unitHasOpenBeds } from "@/components/ward-management/ward-bed-designation";
+import { unitHasLockedBeds, unitHasOpenBeds } from "@/components/ward-management/ward-bed-designation";
+import { AGE_NOT_KNOWN, type ReferralAgeBand } from "@/components/ward-management/ward-model-vocabulary";
 import type { CommunityReferralPurpose } from "@/components/ward-management/ward-model-referral-parts";
 import type {
   Cohort,
@@ -163,7 +164,8 @@ export function referralWithdrawable(referral: Referral, movements?: readonly Mo
   }
   const nonWithdrawn = referral.destinations?.filter((addressing) => addressing.withdrawnAt === undefined) ?? [];
   if (nonWithdrawn.length === 0 || nonWithdrawn.every((addressing) => addressing.state !== "queued")) {
-    return false;
+    // Q13 (26 Dec 2026): a referral every ward declined stays listed until a person closes it here.
+    return referralAllWardsDeclined(referral);
   }
   return true;
 }
@@ -220,15 +222,18 @@ export function referralWithdrawn(referral: Referral): boolean {
 }
 
 /**
- * R-BEDS-13: a community referral that every asked ward declined stays in the coordinator's queue
- * until it is placed, closed or handed back, so someone is still asked to find it a bed. Derived
- * from the record alone (no new record): declined, nothing accepted or withdrawn.
+ * R-BEDS-13, widened by the clinical sitting (26 Dec 2026, Q13): a referral that every asked ward
+ * declined stays in the coordinator's queue until it is placed, closed or handed back, whoever sent
+ * it, so someone is still asked to find a bed. Derived from the record alone (no new record):
+ * declined, nothing accepted or withdrawn.
  * Kept here, beside `referralState`, so the shell's count reads it without the board's modules.
  */
 export function referralAllWardsDeclined(referral: Referral): boolean {
   const wards = referral.destinations.filter((arm) => arm.destination.kind === "psychiatric_ward");
+  const closedAt = referral.closedAfterDeclines?.at;
+  // A person closed it after the last answer; a ward asked and declining since then opens it again.
+  if (closedAt !== undefined && wards.every((arm) => (arm.decidedAt ?? 0) <= closedAt)) return false;
   return (
-    referral.source === "community" &&
     wards.length > 0 &&
     referralState(referral) === "declined" &&
     !referralWithdrawn(referral) &&
@@ -782,15 +787,29 @@ export const COORDINATOR_TO_PLACE_WARD_ANSWER_REFUSAL =
  */
 export function wardsMatchingNeed(
   units: readonly Unit[],
-  need: { cohort: Cohort; secure: boolean; exceptUnitId?: string },
+  need: { cohort: ReferralAgeBand; secure: boolean; exceptUnitId?: string },
 ): Unit[] {
   return units.filter(
     (unit) =>
-      unit.cohort === need.cohort &&
-      !unitHasOpenBeds(unit) === need.secure &&
+      cohortOffered(unit, need.cohort) &&
+      // REG-179: a ward with both kinds of bed matches either need.
+      (need.secure ? unitHasLockedBeds(unit) : unitHasOpenBeds(unit)) &&
       unit.id !== need.exceptUnitId &&
       !unit.isClosed,
   );
+}
+
+/** Q28b (clinical sitting 26 Dec 2026): with the age not known, no ward is left out by age. */
+export function cohortOffered(unit: Pick<Unit, "cohort">, ageBand: ReferralAgeBand): boolean {
+  return ageBand === AGE_NOT_KNOWN || unit.cohort === ageBand;
+}
+
+/**
+ * Q28b: the age group a bed journey starts with. A journey always has one, so when the referral says
+ * the age is not known it takes the accepting ward's; the referral keeps "Age not known".
+ */
+export function journeyCohort(ageBand: ReferralAgeBand, unit: Pick<Unit, "cohort">): Cohort {
+  return ageBand === AGE_NOT_KNOWN ? unit.cohort : ageBand;
 }
 
 /** Item 28: a ward arm the bed coordinator places, not yet accepted into a ward. */
@@ -827,7 +846,7 @@ export function referralQueueOrder(referrals: Referral[]): Referral[] {
 }
 
 /**
- * The coordinator's queue: everything still awaiting a ward's answer, plus (R-BEDS-13) a community
+ * The coordinator's queue: everything still awaiting a ward's answer, plus (R-BEDS-13, Q13) a
  * referral every asked ward declined, which stays until someone places, closes or hands it back.
  * Home, the menu badge and the Referrals board read this one list so their counts agree.
  */
@@ -947,6 +966,8 @@ export type ReferralClocks = {
   /** Minutes since arrival in the department (`inDepartmentAt ?? triagedAt`), or `undefined` when
    *  this person is not there yet. */
   inDepartment: number | undefined;
+  /** When staff pressed "Mark arrived" (`inDepartmentAt`); absent when only triage is recorded. */
+  markedArrivedAt?: Instant;
 };
 
 /**
@@ -1031,13 +1052,14 @@ export function referralSuburbLabel(suburb: ReferralSuburb): string {
   return suburb.kind === "named" ? suburb.name : suburbUnknownLabels[suburb.reason];
 }
 
-export function referralClocks(referral: Pick<Referral, "raisedAt" | "triagedAt">, now: Instant): ReferralClocks {
-  const { raisedAt, triagedAt } = referral;
-  // ⚠️ OPEN QUESTION (lint clean-up, 2026-10-04): an earlier comment here said presence should read
-  // `inDepartmentAt ?? triagedAt`, matching `hasArrivedInDepartment`, and computed that value — but
-  // nothing ever used it: `inDepartment` below has always counted from `triagedAt` only. The unused
-  // value was removed without changing behaviour; whether the clock should start at a recorded
-  // arrival is a clinical decision, not a lint fix.
+export function referralClocks(
+  referral: Pick<Referral, "raisedAt" | "triagedAt"> & Partial<Pick<Referral, "inDepartmentAt">>,
+  now: Instant,
+): ReferralClocks {
+  const { raisedAt, triagedAt, inDepartmentAt } = referral;
+  // Clinical sitting 26 Dec 2026, Q28e: time in the department starts at the recorded arrival, not at
+  // triage, and matches `hasArrivedInDepartment`. Triage stands in only when no arrival is recorded.
+  const arrivedAt = inDepartmentAt ?? triagedAt;
   // Triage ends the referral wait only when it came AFTER the referral. `>= raisedAt` rather than
   // `> raisedAt` so a referral raised and triaged in the same minute counts as reached, which is
   // what a reader would say happened.
@@ -1050,7 +1072,8 @@ export function referralClocks(referral: Pick<Referral, "raisedAt" | "triagedAt"
     // "-20m waiting" on a board.
     sinceReferral: Math.max(0, minutesUntil(referralEnd, raisedAt)),
     sinceReferralRunning: !triagedAfterReferral,
-    inDepartment: triagedAt === undefined ? undefined : Math.max(0, minutesUntil(now, triagedAt)),
+    inDepartment: arrivedAt === undefined ? undefined : Math.max(0, minutesUntil(now, arrivedAt)),
+    ...(inDepartmentAt === undefined ? {} : { markedArrivedAt: inDepartmentAt }),
   };
 }
 
@@ -1241,7 +1264,7 @@ export function matchReason(candidate: ReferralCandidate, now?: Instant): string
  * required the `sex_mix` correction in `ward-eligibility.ts` to be flagged before it was made.
  */
 export function networkHasCohort(referral: Referral, units: Unit[]): boolean {
-  return units.some((unit) => unit.cohort === referral.ageBand);
+  return units.some((unit) => cohortOffered(unit, referral.ageBand));
 }
 
 /**

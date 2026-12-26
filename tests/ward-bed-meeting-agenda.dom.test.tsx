@@ -359,17 +359,19 @@ describe("bed meeting agenda group filter (B1 extended, 4 Nov 2026)", () => {
 describe("bed meeting agenda filtered headline counts", () => {
   // Page tops (9 Nov 2026): the top shows the first three lists' figures; Out of area keeps its card.
   const HERO_LISTS = [
-    ["ed-waits", "ED waits (excl. accepted, bed not pulled)"],
+    // Clinical sitting 26 Dec 2026, Q14: the ED figure includes people accepted with no bed pulled, and says how many.
+    ["ed-waits", /^ED waits( \(includes \d+ accepted, bed not pulled\))?$/u],
     ["holds", "pulled beds"],
     ["stranded", "stranded"],
   ] as const;
 
-  /** The hero figure printed above `label`, read from the hero band only. */
-  function heroFigure(label: string): number {
+  /** The hero figure printed above `label`, less the accepted people its label says it includes (they have no row). */
+  function heroFigure(label: string | RegExp): number {
     const hero = screen.getByRole("heading", { level: 1, name: /bed meeting/iu }).closest("section, header")!;
     const labelNode = within(hero as HTMLElement).getByText(label, { exact: true });
     const stat = labelNode.parentElement!;
-    return Number(stat.firstElementChild!.textContent!.trim());
+    const accepted = Number(/includes (\d+) accepted/u.exec(labelNode.textContent ?? "")?.[1] ?? 0);
+    return Number(stat.firstElementChild!.textContent!.trim()) - accepted;
   }
 
   /** Every row the list's card shows once it is unfolded. */
@@ -386,7 +388,7 @@ describe("bed meeting agenda filtered headline counts", () => {
         <BedMeetingAgendaScreen />
       </WardFlowProvider>,
     );
-    const unfiltered = Object.fromEntries(HERO_LISTS.map(([, label]) => [label, heroFigure(label)]));
+    const unfiltered = Object.fromEntries(HERO_LISTS.map(([id, label]) => [id, heroFigure(label)]));
     fireEvent.click(screen.getByTestId("bed-meeting-agenda-groups"));
     const panel = screen.getByTestId("bed-meeting-agenda-groups-panel");
     fireEvent.click(within(panel).getByRole("button", { name: /^Tier 1/u }));
@@ -396,8 +398,8 @@ describe("bed meeting agenda filtered headline counts", () => {
     let narrowed = false;
     for (const [id, label] of HERO_LISTS) {
       const figure = heroFigure(label);
-      expect(figure, label).toBe(listedRows(id));
-      if (figure < unfiltered[label]!) narrowed = true;
+      expect(figure, id).toBe(listedRows(id));
+      if (figure < unfiltered[id]!) narrowed = true;
     }
     // The filter must actually narrow a list, or the equality above proves nothing about filtering.
     expect(narrowed).toBe(true);

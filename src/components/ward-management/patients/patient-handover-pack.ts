@@ -12,12 +12,12 @@
 import { formatClock24WithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { SYNTHETIC_COPY_LINE } from "@/components/ward-management/ward-clipboard";
 import { FORM_RECORDED_ENDED, formRecordedEnded } from "@/components/ward-management/ward-legal-form-ended";
-import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedTimeLine } from "@/components/ward-management/ward-legal-time-as-typed";
 import { legalStatusFull } from "@/components/ward-management/ward-legal-forms";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import type { AdmissionChecklistItem } from "@/components/ward-management/ward-admission-checklist";
-import { riskFlagLabel } from "@/components/ward-management/referral-risk-flags";
+import { riskFlagLabel, riskFlagsWords } from "@/components/ward-management/referral-risk-flags";
 import {
   referralLetterModel,
   type ReferralLetterRow,
@@ -62,11 +62,31 @@ export type HandoverPackInput = {
   /** `admissionChecklist` for the movement; only outstanding items are listed. */
   readonly checklist: readonly AdmissionChecklistItem[];
   readonly now: Instant;
+  /**
+   * R2-13-10 (clinical sitting 26 Dec 2026, Q1 and Q2): facts the app already holds, printed only when
+   * recorded. The caller reads them from the one referral this desk may see (H10).
+   */
+  readonly noKnownRisks?: boolean;
+  readonly dateOfBirth?: string;
+  readonly observation?: string;
+  readonly reason?: string;
+  readonly story?: string;
+  readonly diagnosis?: string;
+  /** The referral's own medication chart answer: attached, or marked to follow. */
+  readonly referralMedicationChart?: "attached" | "to_follow";
 };
 
 type HandoverPackSection = {
   readonly id:
-    "patient" | "legal" | "risks" | "clearance" | "medication" | "ed-contacts" | "care-contacts" | "outstanding";
+    | "patient"
+    | "referral"
+    | "legal"
+    | "risks"
+    | "clearance"
+    | "medication"
+    | "ed-contacts"
+    | "care-contacts"
+    | "outstanding";
   readonly heading: string;
   readonly rows: readonly ReferralLetterRow[];
   /** A plain line under the rows, such as the medication list note. */
@@ -92,10 +112,22 @@ export function handoverPackAvailable(
 export const MEDICATION_LIST_NOTE =
   "BedChart holds no medication list. Read the medication chart itself; this only records whether it is ready.";
 
-function medicationChartWords(done: boolean | undefined): string {
+function medicationChartWords(
+  done: boolean | undefined,
+  referral: HandoverPackInput["referralMedicationChart"],
+): string {
   if (done === true) return "Ready for the ward";
-  if (done === false) return "To follow";
+  // R2-13-10: a chart sent with the referral is on the record, so the line never says it is not.
+  if (referral === "attached") return "Attached to the referral";
+  if (done === false || referral === "to_follow") return "To follow";
   return NOT_RECORDED;
+}
+
+function recordedRow(label: string, value: string | undefined, notShared = false): ReferralLetterRow {
+  const words = value?.trim();
+  // A referral this desk cannot see is said to be withheld, never denied.
+  if (notShared) return { label, value: "Not shared with this desk", missing: true };
+  return words ? { label, value: words } : { label, value: NOT_RECORDED, missing: true };
 }
 
 function contactRows(contacts: readonly HandoverContact[]): ReferralLetterRow[] {
@@ -160,7 +192,7 @@ export function handoverPackModel(input: HandoverPackInput, dayZero?: Date): Han
       : input.riskFlags === undefined
         ? { label: "Risks", value: NOT_RECORDED, missing: true }
         : input.riskFlags.length === 0
-          ? { label: "Risks", value: "None ticked on the referral" }
+          ? { label: "Risks", value: riskFlagsWords([], input.noKnownRisks) }
           : letterRow(letter.key, "Risks");
 
   const clearance: ReferralLetterRow =
@@ -180,8 +212,10 @@ export function handoverPackModel(input: HandoverPackInput, dayZero?: Date): Han
       rows: [
         { label: "Patient", value: letter.patient.name },
         { label: "UMRN", value: letter.patient.umrn },
+        ...(input.dateOfBirth ? [{ label: "Date of birth", value: input.dateOfBirth }] : []),
         { label: "Age and sex", value: letter.patient.ageSex },
         letterRow(letter.key, "Urgency"),
+        recordedRow("Observation level", input.observation),
         { label: "From", value: input.fromName ?? NOT_RECORDED, missing: input.fromName === undefined },
         { label: "To", value: input.wardName ?? NOT_RECORDED, missing: input.wardName === undefined },
         {
@@ -190,6 +224,15 @@ export function handoverPackModel(input: HandoverPackInput, dayZero?: Date): Han
           missing: bed === undefined,
         },
         acceptedRow(input.wardName, movement.acceptedAt, now),
+      ],
+    },
+    {
+      id: "referral",
+      heading: "From the referral",
+      rows: [
+        recordedRow("Reason for referral", input.reason, input.riskFlags === "not_shared"),
+        recordedRow("Patient story", input.story, input.riskFlags === "not_shared"),
+        recordedRow("Working diagnosis", input.diagnosis, input.riskFlags === "not_shared"),
       ],
     },
     {
@@ -217,8 +260,8 @@ export function handoverPackModel(input: HandoverPackInput, dayZero?: Date): Han
       rows: [
         {
           label: "Medication chart",
-          value: medicationChartWords(movement.medicationChartDone),
-          missing: movement.medicationChartDone === undefined,
+          value: medicationChartWords(movement.medicationChartDone, input.referralMedicationChart),
+          missing: movement.medicationChartDone === undefined && input.referralMedicationChart === undefined,
         },
       ],
       note: MEDICATION_LIST_NOTE,

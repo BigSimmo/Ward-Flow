@@ -32,11 +32,7 @@ import { agoText } from "@/components/ward-management/ward-ago-text";
 import { Glyph } from "./delays-board-parts";
 import { OVER_24H, OVER_8H, rowEvents, waitText, type BoardRow } from "./delays-board-model";
 import { standingSuffix, typedTimeStanding } from "@/components/ward-management/legal-forms/legal-forms-view";
-import {
-  typedClock,
-  typedTimeLine,
-  typedTimePhrase,
-} from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedClock, typedTimeLine, typedTimePhrase } from "@/components/ward-management/ward-legal-time-as-typed";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import { classifyLegalStatus } from "@/components/ward-management/ward-legal-status";
 import styles from "./delays-board.module.css";
@@ -255,7 +251,7 @@ export function RowTimeline({ row, units, now }: { row: BoardRow; units: Unit[];
   const total = Math.max(1, due === undefined ? span : capped ? span * 1.32 : span + due);
   const at = (minutes: number) => Math.min(100, (minutes / total) * 100);
   const nowP = at(span);
-  const lastP = at(span - row.quiet);
+  const lastP = at(Math.max(0, span - row.quiet));
   const dueP = due === undefined ? null : capped ? 100 : at(span + due);
   const opened = row.movement.openedAt;
   const labels: { p: number; time: string; text: string; tone?: WfTone }[] = keep.map((event) => ({

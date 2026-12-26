@@ -441,6 +441,18 @@
   color: var(--wf-ink-3);
 }
 
+/* The padlock is a small press target for its own tip, no taller than the name beside it. */
+.lockTip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 0 var(--wf-s-1);
+  border: 0;
+  border-radius: var(--wf-r-sm);
+  background: none;
+  cursor: help;
+}
+
 .chip {
   flex: none;
   font-weight: 600;

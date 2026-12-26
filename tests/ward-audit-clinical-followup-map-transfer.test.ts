@@ -73,7 +73,9 @@ function executiveGoneToday(state: WardFlowState) {
   };
 }
 
-describe("Statistics Map: a ward transfer out is a move, not a discharge", () => {
+// N-21 (clinical sitting 26 Dec 2026) replaces M35 here: the Map counts everyone who left the ward as
+// "left", a move included, as the top of Statistics does. "Discharged" (the printed sheet) leaves moves out.
+describe("Statistics Map: a ward transfer out has left the ward", () => {
   const seed = seedWardFlowState();
   const source = seed.admissions.find(
     (a) => a.state === "occupied" && a.patientId && a.arrivedAt! <= at(0) && transferArrived(seed, a.id),
@@ -86,17 +88,22 @@ describe("Statistics Map: a ward transfer out is a move, not a discharge", () =>
     expect(endedInWardTransfer(ended)).toBe(true);
   });
 
-  it("the live Map's Gone today does not rise for the transfer", () => {
+  it("the live Map's left since midnight rises by one for the transfer", () => {
     const ended = moved.admissions.find((a) => a.id === source.id)!;
     expect(Math.floor(ended.leftAt! / 1440)).toBe(Math.floor(REPORT_NOW / 1440));
-    expect(liveGoneToday(moved)).toBe(liveGoneToday(seed));
+    expect(liveGoneToday(moved)).toBe(liveGoneToday(seed) + 1);
   });
 
-  it("the executive Map's site figures do not rise either, while the stay still counts as ended", () => {
+  it("the executive Map's site figures rise with it, as the stay that ended", () => {
     const before = executiveGoneToday(seed);
     const after = executiveGoneToday(moved);
-    expect(after.sites).toEqual(before.sites);
-    // The stay ended, so the people figure moves; only the discharge count leaves it out.
+    // A small count is hidden (null), so only the sites shown on both sides are compared.
+    const shown = after.sites.flatMap((value, index) => {
+      const was = before.sites[index];
+      return value === null || was === null || was === undefined ? [] : [value - was];
+    });
+    expect(shown.every((change) => change === 0 || change === 1)).toBe(true);
+    if (shown.length === after.sites.length) expect(shown.filter((change) => change === 1)).toHaveLength(1);
     if (before.ended !== null && after.ended !== null) expect(after.ended).toBe(before.ended + 1);
   });
 });

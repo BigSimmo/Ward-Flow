@@ -1,5 +1,8 @@
+import { ARRIVED_TO_CHECK_IN, deliveredAwaitingWard } from "@/components/ward-management/ward-stage-copy";
+import { TRANSPORT_DELAY_LABEL, transportDelay } from "@/components/ward-management/transport-delay";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { leaveSpanOf } from "@/components/ward-management/ward-model-leave";
+import { leaveSpanOf, leaveStateWords, leaveTimeLabel } from "@/components/ward-management/ward-model-leave";
+import { isOnOrder } from "@/components/ward-management/ward-stay-legal";
 import { recordedByWords } from "@/components/ward-management/ward-flow-roles";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
@@ -157,6 +160,8 @@ export interface PatientStatusContext {
   /** R-STRUCT-26: opens the held bed's drawer on its ward (the coordinator decides what happens to the bed). */
   onReviewBed?: () => void;
   onClearance: (event: MouseEvent<HTMLButtonElement>) => void;
+  /** Clearance items the referral recorded as to follow or not done, in words. */
+  clearanceOutstanding?: string;
   onBookTransport: () => void;
   /** K37 / F-101: takes back a recorded "no transport needed" (records needed), so booking returns. */
   onTransportNeeded?: () => void;
@@ -171,6 +176,8 @@ export interface PatientStatusContext {
   leaveBed?: LeaveBed;
   stayUnitName?: string;
   onRecordReturn: () => void;
+  /** Q23: adds the psychiatrist's authority to a leave under way. */
+  onRecordLeaveAuthority?: () => void;
   onMarkAbsent: () => void;
   /** Opens the ward's change form at the discharge date, so the date is set where leave is. */
   onDischargeDate?: () => void;
@@ -213,7 +220,7 @@ export interface PatientStatusContext {
    * A16-11 (Josh, 13 Nov 2026): the newest referral for this person still awaiting an answer
    * (`openReferralFor`). With nothing else open the card says so instead of "Not currently active".
    */
-  openReferral?: { sentTo: string; owner: string; raisedAt: number };
+  openReferral?: { sentTo: string; owner: string; raisedAt: number; everyWardDeclined?: true };
   /**
    * A9-20(a): a referral for this person is still waiting for triage (`referralWaitingForTriage`).
    * With nothing else open the card says so instead of "Not currently active".
@@ -271,7 +278,61 @@ function awolTrackerMeta(since: number, now: number, stayUnitName?: string, hold
   return `${base}. ${bed} held over ${holdWarning % 60 === 0 ? `${holdWarning / 60} h` : dur(holdWarning)}, review the hold`;
 }
 
-function clearanceCell(movement: Movement, onClearance: PatientStatusContext["onClearance"], now: number): StatusCell {
+/**
+ * Clinical sitting 26 Dec 2026, Q23: on the leave record only, the psychiatrist's authority (for a
+ * person on an order) and whether the carer was told, as recorded.
+ */
+function leaveRecordCells(ctx: PatientStatusContext, bed: LeaveBed): StatusCell[] {
+  const onOrder = isOnOrder(ctx.movement?.legalStatus ?? ctx.patient?.legalStatus);
+  const authorised = bed.psychiatristAuthorised === true;
+  const add = ctx.onRecordLeaveAuthority;
+  return [
+    ...(onOrder || authorised
+      ? [
+          {
+            key: "authority",
+            icon: FileBadge,
+            label: "Psychiatrist’s authority",
+            owner: "Ward",
+            tone: authorised ? ("neutral" as const) : ("warning" as const),
+            value: authorised ? "Recorded" : "Authority not recorded",
+            sub: bed.authorityAdded
+              ? `Added ${clockOn(bed.authorityAdded.at, ctx.now)} by ${bed.authorityAdded.by}`
+              : "As recorded by the ward",
+            ...(authorised || !add
+              ? {}
+              : {
+                  action: {
+                    kind: "button" as const,
+                    label: "Add",
+                    ariaLabel: "Add psychiatrist’s authority",
+                    onClick: () => add(),
+                    event: "RECORD_LEAVE_AUTHORITY" as const,
+                    secondary: true,
+                  },
+                }),
+          },
+        ]
+      : []),
+    {
+      key: "carer",
+      icon: DoorOpen,
+      label: "Carer told",
+      owner: "Ward",
+      value: bed.carerTold === true ? "Told" : "Not recorded",
+      sub: "As recorded by the ward",
+    },
+  ];
+}
+
+function clearanceCell(
+  movement: Movement,
+  {
+    onClearance,
+    now,
+    clearanceOutstanding,
+  }: Pick<PatientStatusContext, "onClearance" | "now" | "clearanceOutstanding">,
+): StatusCell {
   const clearance = movement.medicalClearance;
   return {
     key: "clearance",
@@ -286,7 +347,10 @@ function clearanceCell(movement: Movement, onClearance: PatientStatusContext["on
       : "Not recorded",
     // A9-09 (Audit 9, 13 Nov 2026): the app records clearance and holds nothing back, so the card says
     // only that, until Josh rules whether transport or handover should wait for it.
-    sub: clearance ? "Treating team's stated outcome" : "Not yet stated by the treating team",
+    // R2-13-09 (26 Dec 2026): what the referral recorded as still owed sits beside the answer.
+    sub: [clearance ? "Treating team's stated outcome" : "Not yet stated by the treating team", clearanceOutstanding]
+      .filter(Boolean)
+      .join(" · "),
     clear: clearance?.cleared === true,
     // Kept once cleared, so focus can return to it when the clearance dialog closes.
     action: {
@@ -317,7 +381,15 @@ function transportCell(
       tone: "success",
       value: job.provider,
       // Audit round 2, A4-19: a number recorded as "CAD-11111" is not prefixed again.
-      sub: job.cadNumber ? cadNumberLine(job.cadNumber) : "CAD to follow",
+      sub: [
+        // R2-7-12 (26 Dec 2026): the transport desk's own words when no crew has accepted in time.
+        now !== undefined && transportDelay(movement, now) === "not_accepted"
+          ? TRANSPORT_DELAY_LABEL.not_accepted
+          : undefined,
+        job.cadNumber ? cadNumberLine(job.cadNumber) : "CAD to follow",
+      ]
+        .filter(Boolean)
+        .join(" · "),
       time: job.estimatedAt !== undefined ? `ETA ${clockOn(job.estimatedAt, now)}, typed by the booker` : undefined,
       clear: true,
       action: bookingInCard
@@ -558,7 +630,7 @@ function statusFor(
           value: "Progress unavailable in this view",
           sub: "Destination details are restricted",
         },
-        clearanceCell(movement, ctx.onClearance, ctx.now),
+        clearanceCell(movement, ctx),
         withHref(
           transportCell(movement, false, ctx.onBookTransport, undefined, false, ctx.onTransportNeeded, ctx.now),
           ctx.transportHref,
@@ -593,7 +665,7 @@ function statusFor(
             value: progress ? labels[progress] : "Progress unavailable",
             sub: "Destination details are restricted",
           },
-          clearanceCell(movement, ctx.onClearance, ctx.now),
+          clearanceCell(movement, ctx),
           withHref(
             transportCell(movement, false, ctx.onBookTransport, undefined, false, ctx.onTransportNeeded, ctx.now),
             ctx.transportHref,
@@ -643,7 +715,7 @@ function statusFor(
       ...holdUpHead(movement, ctx),
       cells: [
         bed,
-        clearanceCell(movement, ctx.onClearance, ctx.now),
+        clearanceCell(movement, ctx),
         withHref(
           transportCell(movement, false, ctx.onBookTransport, undefined, false, ctx.onTransportNeeded, ctx.now),
           ctx.transportHref,
@@ -687,7 +759,7 @@ function statusFor(
       meta: ctx.acceptedUnitName ? `Accepted for ${ctx.acceptedUnitName}` : "Acceptance recorded",
       cells: [
         bed,
-        clearanceCell(movement, ctx.onClearance, ctx.now),
+        clearanceCell(movement, ctx),
         withHref(
           transportCell(
             movement,
@@ -749,7 +821,12 @@ function statusFor(
       ...(enRoute && ctx.bookingInCard ? { next: enRoute } : {}),
       tone: late ? "danger" : "info",
       verdict: ctx.acceptedUnitName ? `Moving to ${ctx.acceptedUnitName}` : "Moving",
-      meta: movement.stage === "moving" ? "Collected and on the way" : "Awaiting collection",
+      // PJ-13: delivered is not "on the way"; the ward checks them in.
+      meta: deliveredAwaitingWard(movement)
+        ? ARRIVED_TO_CHECK_IN
+        : movement.stage === "moving"
+          ? "Collected and on the way"
+          : "Awaiting collection",
       cells: [
         {
           key: "collected",
@@ -827,6 +904,8 @@ function statusFor(
           sub: ctx.hasBedHold ? "Bed pulled" : "No bed pulled yet",
           href: ctx.acceptedUnitName ? ctx.bedHref : undefined,
         },
+        // R2-13-09 (26 Dec 2026): clearance stays in view once the patient is ready to move.
+        clearanceCell(movement, ctx),
       ],
     };
   }
@@ -853,7 +932,8 @@ function statusFor(
     const overdue = now > bed.expectedReturn;
     return {
       tone: overdue ? "warning" : "neutral",
-      verdict: overdue ? "On leave, past due back" : "On leave",
+      // MR-05: the one leave rule's words, as every ward list says them.
+      verdict: leaveStateWords(bed, now),
       meta: ctx.stayUnitName ? `Bed held on ${ctx.stayUnitName}` : "Bed held",
       cells: [
         {
@@ -871,7 +951,7 @@ function statusFor(
         {
           key: "due-back",
           icon: Clock,
-          label: "Due back",
+          label: leaveTimeLabel(bed),
           owner: "Nurse in charge",
           tone: overdue ? "warning" : "neutral",
           value: formatInstantWithDay(bed.expectedReturn, now),
@@ -894,6 +974,7 @@ function statusFor(
           value: legalValue(movement, patient),
           sub: "As recorded, no lapse time shown",
         },
+        ...leaveRecordCells(ctx, bed),
       ],
     };
   }
@@ -979,7 +1060,7 @@ function statusFor(
       };
     });
     return {
-      tone: "danger",
+      tone: voluntary ? "warning" : "danger",
       // A3-13: absent without leave is for a person on an order; a voluntary patient is not back.
       verdict: voluntary ? "Not back from leave" : "Absent without leave",
       meter: { clear: rows.filter((r) => r.done).length, of: rows.length },
@@ -1010,6 +1091,7 @@ function statusFor(
     : undefined;
 
   // A16-11: a referral awaiting an answer and a booked planned admission are open records too.
+  const everyWardDeclined = ctx.openReferral?.everyWardDeclined;
   const openReferralCell: StatusCell | undefined = ctx.openReferral
     ? {
         key: "referral",
@@ -1018,7 +1100,7 @@ function statusFor(
         owner: ctx.openReferral.owner,
         tone: "info",
         value: ctx.openReferral.sentTo,
-        sub: `Awaiting answer. Raised ${formatInstantWithDay(ctx.openReferral.raisedAt, now)}`,
+        sub: `${everyWardDeclined ? "Every ward declined" : "Awaiting answer"}. Raised ${formatInstantWithDay(ctx.openReferral.raisedAt, now)}`,
       }
     : undefined;
   const plannedCell: StatusCell | undefined = ctx.plannedAdmission
@@ -1041,10 +1123,16 @@ function statusFor(
     if (!ctx.acceptedReferral && openCells.length > 0) {
       return {
         tone: "info",
-        verdict: openReferralCell ? "Referred, awaiting answer" : "Planned admission booked",
-        meta: openReferralCell
-          ? "A referral is awaiting an answer. No placement or ward stay yet."
-          : "A planned admission is booked. No placement or ward stay yet.",
+        verdict: everyWardDeclined
+          ? "Every ward declined"
+          : openReferralCell
+            ? "Referred, awaiting answer"
+            : "Planned admission booked",
+        meta: everyWardDeclined
+          ? "No placement or ward stay yet."
+          : openReferralCell
+            ? "A referral is awaiting an answer. No placement or ward stay yet."
+            : "A planned admission is booked. No placement or ward stay yet.",
         cells: [
           ...openCells,
           {
@@ -1094,7 +1182,9 @@ function statusFor(
       meta: ctx.acceptedReferral
         ? `Accepted at ${ctx.acceptedReferral.unitName}. Next: pull the bed`
         : openReferralCell
-          ? "A referral is awaiting an answer. The order below is in force."
+          ? everyWardDeclined
+            ? "Every ward asked has declined. The order below is in force."
+            : "A referral is awaiting an answer. The order below is in force."
           : plannedCell
             ? "A planned admission is booked. The order below is in force."
             : "No open referral, placement or ward stay. The order below is in force.",

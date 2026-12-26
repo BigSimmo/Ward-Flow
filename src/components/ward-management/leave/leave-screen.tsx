@@ -19,9 +19,9 @@ import {
   foldLimit,
   tableClasses,
   useIsPhone,
-  type WfTone,
 } from "@/components/wf";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
@@ -35,19 +35,15 @@ import { ListPrintButton } from "@/components/ward-management/ward-list-print-bu
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { wardNames } from "@/components/ward-management/tools/ward-tool-remind-store";
 import pageTopStyles from "@/components/ward-management/page-top-title.module.css";
-import { LEAVE_STATUS_LABEL, leaveTrackerRows, type LeaveStatus } from "./leave-tracker";
+import { leaveTrackerRows } from "./leave-tracker";
+import { leaveOpenAdviceApplies } from "../ward-model-leave";
+import { leaveBedNeedsOpenWarning } from "../ward-legal-clock";
 import styles from "./leave-screen.module.css";
 import { usePrintClock } from "@/components/ward-management/use-print-clock";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
+import { sameNameIds } from "@/components/ward-management/ward-same-name";
+import { ageSexText, SameNameTag } from "@/components/ward-management/ward-tell-apart";
 import { useShowAll } from "@/components/ward-management/use-printing";
-
-/** Red for act now, as the Tools sheet's Due back already marks it: a person missing or overdue back. */
-const STATUS_TONE: Record<LeaveStatus, WfTone> = {
-  absent: "danger",
-  overdue: "danger",
-  due_today: "info",
-  on_leave: "neutral",
-};
 
 /** The clock face in mono, the day words ("yesterday") in the text face. */
 function LeaveTime({ instant, now }: { instant: Instant; now: Instant }) {
@@ -90,6 +86,8 @@ export function LeaveScreen() {
     bedReleases,
     movements,
     referrals,
+    patients,
+    plannedAdmissions,
     resolvePatientIdentity,
     dayZero,
     dispatch,
@@ -103,12 +101,17 @@ export function LeaveScreen() {
     "bedReleases",
     "movements",
     "referrals",
+    "patients",
+    "plannedAdmissions",
     "resolvePatientIdentity",
     "dayZero",
   );
   const now = useWardFlowClock();
   const routeRole = useRouteRole();
-  const mayEndLeave = useRoleGate()("END_LEAVE_BED").allowed;
+  const roleGate = useRoleGate();
+  const mayEndLeave = roleGate("END_LEAVE_BED").allowed;
+  const mayReviewWarnings = roleGate("EVALUATE_LEAVE_BED_WARNINGS").allowed;
+  const raise = useWardRaise(routeRole);
   const { run: runStep } = useUndoableStep({ dispatch, rejections, now, routeRole });
   /** L1 (friction challenge): the row's one action. Ends this person's leave, with the standard Undo toast. */
   const markBack = (leaveBedId: string, unitId: string, who: string) =>
@@ -161,12 +164,12 @@ export function LeaveScreen() {
     const places = wardPlaceLookup(units);
     const names = wardNames(units);
     return leaveTrackerRows(
-      { leaveBeds, units, admissions, bedReleases, movements, referrals },
+      { leaveBeds, units, admissions, bedReleases, movements, referrals, patients, plannedAdmissions },
       now,
       (unitId) => unitInScope(access.scope, unitId, places),
       (unit) => names.get(unit.id) ?? unit.name,
     );
-  }, [leaveBeds, units, admissions, bedReleases, movements, referrals, now, access]);
+  }, [leaveBeds, units, admissions, bedReleases, movements, referrals, patients, plannedAdmissions, now, access]);
   const needsAction = rows.filter((row) => row.status === "absent" || row.status === "overdue");
   const over24h = rows.filter((row) => row.over24h);
   const dueTodayRows = rows.filter((row) => row.status === "due_today");
@@ -187,6 +190,10 @@ export function LeaveScreen() {
   const toggle = (next: typeof filter) => setFilter((current) => (current === next ? "all" : next));
   const hidden = showAll ? 0 : foldHidden(shown.length, LEAVE_ROWS);
   const visible = hidden > 0 ? shown.slice(0, foldLimit(shown.length, LEAVE_ROWS)) : shown;
+  // RR-03 (Josh, 26 Dec 2026): two people on the list with one surname both carry the tag.
+  const sameNames = sameNameIds(
+    rows.flatMap((row) => (row.admission ? [{ ...resolvePatientIdentity(row.admission), id: row.id }] : [])),
+  );
   return (
     <main id="main-content" className={styles.main} data-testid="ward-leave-screen">
       <h1 className="sr-only">Leave</h1>
@@ -224,9 +231,13 @@ export function LeaveScreen() {
                 {
                   id: "act",
                   value: needsAction.length,
-                  label: "overdue or absent",
-                  // Red only when someone is missing or overdue back: act now.
-                  tone: needsAction.length > 0 ? "danger" : undefined,
+                  label: "not back or absent",
+                  // Red when someone on an order is missing or late back; amber when all are voluntary (D-493).
+                  tone: needsAction.some((row) => row.statusTone === "danger")
+                    ? "danger"
+                    : needsAction.length > 0
+                      ? "warning"
+                      : undefined,
                   // The figure is the list's filter (as on Out of area); it replaced the card's own chip.
                   onClick: () => toggle("needs_action"),
                   pressed: needsActionOnly,
@@ -251,7 +262,7 @@ export function LeaveScreen() {
       {/* On paper only: what the list holds and when, as the other printed lists say. */}
       <p className={styles.printScope} data-testid="ward-leave-print-scope">
         {needsActionOnly
-          ? "Overdue or absent only"
+          ? "Not back or absent only"
           : filter === "over_24h"
             ? `Over ${OPEN_WARNING_HOURS} h only`
             : filter === "due_today"
@@ -266,7 +277,7 @@ export function LeaveScreen() {
           // holding only Print.
           title={
             needsActionOnly
-              ? "Overdue or absent"
+              ? "Not back or absent"
               : filter === "over_24h"
                 ? `Away over ${OPEN_WARNING_HOURS} h`
                 : filter === "due_today"
@@ -274,11 +285,31 @@ export function LeaveScreen() {
                   : "All on leave"
           }
           action={
-            // Print sits with the list it prints, as on Legal forms and Movements, so the page title
-            // keeps its own line height. On a phone the printer alone keeps the head on one line.
-            rows.length === 0 ? undefined : (
-              <ListPrintButton iconOnly={isPhone} disabled={shown.length === 0} testId="ward-leave-print" />
-            )
+            <span className={styles.headActions}>
+              {/* Clinical sitting 26 Dec 2026, Q21: moved here from a movement's actions. Shown only when a
+                person on leave has a bed past the prompt; absent and late people are never counted. */}
+              {mayReviewWarnings &&
+              leaveBeds.some(
+                (leave) =>
+                  rows.some((row) => row.id === leave.id) &&
+                  leaveOpenAdviceApplies(leave, now) &&
+                  leaveBedNeedsOpenWarning(leave.confirmedAt, leave.openWarningAt, now),
+              ) ? (
+                <Button
+                  size="sm"
+                  onClick={() => raise("EVALUATE_LEAVE_BED_WARNINGS")}
+                  data-testid="ward-leave-review-warnings"
+                  data-print-hide
+                >
+                  Review leave bed warnings
+                </Button>
+              ) : null}
+              {/* Print sits with the list it prints, as on Legal forms and Movements, so the page title
+            keeps its own line height. On a phone the printer alone keeps the head on one line. */}
+              {rows.length === 0 ? null : (
+                <ListPrintButton iconOnly={isPhone} disabled={shown.length === 0} testId="ward-leave-print" />
+              )}
+            </span>
           }
         />
         <CardBody flush>
@@ -295,7 +326,7 @@ export function LeaveScreen() {
           ) : shown.length === 0 ? (
             <p className={styles.empty}>
               {needsActionOnly
-                ? "Nobody is overdue or absent."
+                ? "Nobody is late back or absent."
                 : filter === "over_24h"
                   ? `Nobody has been away over ${OPEN_WARNING_HOURS} h.`
                   : filter === "due_today"
@@ -344,8 +375,14 @@ export function LeaveScreen() {
                         }
                       >
                         <th scope="row" className={styles.person}>
-                          {patientId ? <Link href={patientHref(patientId)}>{name}</Link> : name}
-                          {person?.umrn && !isPhone ? <span className={styles.umrn}>{person.umrn}</span> : null}
+                          {patientId ? <Link href={patientHref(patientId)}>{name}</Link> : name}{" "}
+                          <SameNameTag show={sameNames.has(row.id)} testId={`ward-leave-same-name-${row.id}`} />
+                          {person?.umrn && !isPhone ? (
+                            <span className={styles.umrn}>
+                              <span>{person.umrn}</span>
+                              {ageSexText(person.patient, dayZero, now)}
+                            </span>
+                          ) : null}
                         </th>
                         <td className={styles.ward}>
                           {row.wardName}
@@ -353,6 +390,7 @@ export function LeaveScreen() {
                           {person?.umrn && isPhone ? (
                             <span className={styles.sub}>
                               <span className={styles.umrnInline}>{person.umrn}</span>
+                              {ageSexText(person.patient, dayZero, now)}
                             </span>
                           ) : null}
                           {(row.status === "absent" || row.status === "overdue" || row.over24h) &&
@@ -374,13 +412,17 @@ export function LeaveScreen() {
                           <LeaveTime instant={row.leftAt} now={now} />
                         </td>
                         <td className={`${styles.time} ${styles.back}`}>
-                          <span className={styles.phoneLabel}>Due back </span>
+                          {row.returnTimeNotKnown ? (
+                            <span>Check by </span>
+                          ) : (
+                            <span className={styles.phoneLabel}>Due back </span>
+                          )}
                           <LeaveTime instant={row.expectedReturn} now={now} />
                         </td>
                         <td className={styles.statusCell}>
                           <span className={styles.status}>
-                            <StatusGlyph tone={STATUS_TONE[row.status]} size={9} />
-                            {LEAVE_STATUS_LABEL[row.status]}
+                            <StatusGlyph tone={row.statusTone} size={9} />
+                            {row.statusWords}
                           </span>
                           {row.openWarning ? (
                             <span className={styles.openWarning} data-testid={`ward-leave-open-warning-${row.id}`}>
@@ -393,7 +435,9 @@ export function LeaveScreen() {
                             <Button
                               size="sm"
                               variant="sec"
-                              onClick={() => markBack(row.id, row.unitId, name)}
+                              onClick={() =>
+                                markBack(row.id, row.unitId, person?.umrn ? `${name} · ${person.umrn}` : name)
+                              }
                               aria-label={`Back on the ward: ${name}`}
                               data-testid={`ward-leave-back-${row.id}`}
                             >

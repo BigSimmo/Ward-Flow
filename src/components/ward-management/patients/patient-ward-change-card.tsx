@@ -1,5 +1,7 @@
 "use client";
 
+import type { LateEntry } from "@/components/ward-management/ward-entered-late";
+import { LateEntryBoxes, onPerthDate, type LateBoxes } from "@/components/ward-management/ward-entered-late-field";
 import { useId, useState } from "react";
 import { CalendarDays, DoorOpen, Stethoscope, UserRoundX } from "lucide-react";
 import {
@@ -7,7 +9,9 @@ import {
   Card,
   CardHead,
   cx,
+  DateField,
   DisabledReason,
+  ListPicker,
   Segmented,
   Sheet,
   StatusGlyph,
@@ -25,6 +29,8 @@ import {
 } from "@/components/ward-management/ward-clock";
 import { inferLeaveSpan, type LeaveSpan } from "@/components/ward-management/ward-model-leave";
 import type { RoleLimit } from "@/components/ward-management/ward-role-gate";
+import { DischargeDateForecastNote } from "@/components/ward-management/discharge-date-forecast-note";
+import { ALREADY_LEFT_REASONS, type AlreadyLeftReason } from "@/components/ward-management/ward-clinical-reasons";
 import styles from "./patient-ward-change-card.module.css";
 
 /** "return": D-332 item 12, "Change return time" while the person is on leave. */
@@ -36,10 +42,13 @@ export type RecordLeave = (
   psychiatristAuthorised?: boolean,
   carerTold?: boolean,
   span?: LeaveSpan,
+  /** Clinical sitting 26 Dec 2026, Q22 and Q27g. */
+  extra?: { returnTimeNotKnown?: true; alreadyLeftReason?: AlreadyLeftReason } & LateEntry,
 ) => void;
 export type { LeaveSpan };
 
 const LEAVE_DAYS = [0, 1, 2, 3, 7] as const;
+const ANOTHER_DATE = "another";
 /** A planned discharge can sit weeks out (seeded stays run 8 to 10 days ahead), so offer six weeks. */
 export const DISCHARGE_DAYS = Array.from({ length: 43 }, (_, day) => day);
 
@@ -77,6 +86,13 @@ export function typedTimeToInstant(time: string, dayOffset: number, now: Instant
   return Math.floor(now / MINUTES_PER_DAY) * MINUTES_PER_DAY + dayOffset * MINUTES_PER_DAY + minute;
 }
 
+/** The same typed time on a typed date (YYYY-MM-DD, "" for none yet), or undefined until both are real. */
+function typedTimeOnDate(time: string, date: string, dayZero: Date): Instant | undefined {
+  const minute = minuteOfDayFromClockText(time);
+  const midnight = date === "" ? undefined : onPerthDate(date, "00:00", dayZero);
+  return minute === undefined || midnight === undefined ? undefined : midnight + minute;
+}
+
 /**
  * The ward's changes to a stay, from the Patient page: start leave with a typed return time, record
  * them gone to ED, or set the expected discharge date. Every time here is one a person typed. A leave
@@ -100,6 +116,8 @@ export function PatientWardChangeCard({
   embedded = false,
   onMarkAbsent,
   onChangeReturn,
+  onReturnedEarlier,
+  leaveStop,
 }: {
   now: Instant;
   dayZero: Date;
@@ -135,10 +153,19 @@ export function PatientWardChangeCard({
    * D-332 (Josh, 2 Dec 2026), item 12: given while the person is on leave. The row then offers only
    * "Change return time", a typed day and time like Start leave's; the earlier time is kept.
    */
-  onChangeReturn?: (expectedReturn: Instant) => void;
+  onChangeReturn?: (expectedReturn: Instant, returnTimeNotKnown?: true) => void;
+  /** Q12 (26 Dec 2026): records a return after it happened, at its real time. */
+  onReturnedEarlier?: () => void;
+  /**
+   * Clinical sitting 26 Dec 2026, Q27g: why leave cannot start now (seclusion in use). Leave the
+   * person has already gone on is still recorded, with a reason from the list.
+   */
+  leaveStop?: string;
 }) {
   const [time, setTime] = useState("");
   const [day, setDay] = useState(0);
+  // R2-46-13 (questions page no. 94, 26 Dec 2026): any return date, typed after "Another date".
+  const [otherDate, setOtherDate] = useState<string | null>(null);
   // A9-15 (Audit 9, Josh 13 Nov 2026: no clinical choice starts selected): no kind of leave and no
   // return time is chosen until the nurse chooses them, and Record leave waits for both.
   const [kind, setKind] = useState<LeaveKind | "">("");
@@ -159,20 +186,36 @@ export function PatientWardChangeCard({
   // "Other time" opens the typed day and time.
   const [presetId, setPresetId] = useState<string | null>(null);
   const [customTime, setCustomTime] = useState(false);
+  // Q22: no return time is known, so staff type when to check instead.
+  const [notKnown, setNotKnown] = useState(false);
+  // Q27g: why leave is recorded although it could not start now. Chosen, never typed.
+  const [leftReason, setLeftReason] = useState<AlreadyLeftReason | "">("");
+  // Q12: when they really left, when leave is entered after they went.
+  const [late, setLate] = useState<LateBoxes>();
+  const alreadyLeft = form === "leave" && leaveStop !== undefined;
   const baseId = useId();
   const failureMessage = saveError ?? (refusal ? `Not recorded: ${refusal}` : undefined);
   const futurePresets = LEAVE_PRESETS.filter((preset) => {
     const at = typedTimeToInstant(preset.time, preset.day, now);
     return at !== undefined && at > now;
   });
-  const phonePresets = isPhone && form === "leave" && !customTime;
+  const phonePresets = isPhone && form === "leave" && !customTime && !notKnown;
   const preset = phonePresets ? futurePresets.find((option) => option.id === presetId) : undefined;
-  const parsed = preset ? typedTimeToInstant(preset.time, preset.day, now) : typedTimeToInstant(time, day, now);
+  const parsed = preset
+    ? typedTimeToInstant(preset.time, preset.day, now)
+    : otherDate === null
+      ? typedTimeToInstant(time, day, now)
+      : typedTimeOnDate(time, otherDate, dayZero);
   const future = parsed !== undefined && parsed > now;
   // Form rule (design audit, Josh's card 3, 5 Nov 2026), as on the bed drawer: a discharge time
   // that has passed warns and still saves as typed. A leave return time stays future-only.
   const span: LeaveSpan = spanChoice ?? (parsed === undefined ? "day" : inferLeaveSpan(now, parsed));
-  const canSave = parsed !== undefined && (future || form === "discharge") && (form !== "leave" || kind !== "");
+  const canSave =
+    parsed !== undefined &&
+    (future || form === "discharge") &&
+    (form !== "leave" || kind !== "") &&
+    (!alreadyLeft || leftReason !== "") &&
+    (form !== "leave" || late?.block === undefined);
   const leaveTime = form === "leave" || form === "return";
   // REG-267: a finished time that does not exist is named under its box, and Record leave says what is missing.
   const badTime = !phonePresets && parsed === undefined && timeTextWrong(time);
@@ -184,13 +227,23 @@ export function PatientWardChangeCard({
         ? missingTime
           ? "Choose the kind of leave and a return time"
           : "Choose the kind of leave"
-        : "Choose a return time";
+        : missingTime
+          ? "Choose a return time"
+          : alreadyLeft && leftReason === ""
+            ? "Choose a reason"
+            : undefined;
   const missingLine = missing ? (
     <div className={styles.missing} role="status">
       <DisabledReason id={`${baseId}-pn-missing`}>{missing}</DisabledReason>
     </div>
   ) : null;
-  const formTitle = form === "leave" ? "Start leave" : form === "return" ? "Change return time" : "Set discharge date";
+  const formTitle = alreadyLeft
+    ? "Already left"
+    : form === "leave"
+      ? "Start leave"
+      : form === "return"
+        ? "Change return time"
+        : "Set discharge date";
   const saveLabel = form === "leave" ? "Record leave" : form === "return" ? "Save return time" : "Save date";
   // F-54 (A9-35): `null` is a change this desk can never record, so its button is left out.
   const leaveLimit = roleLimit("RECORD_LEAVE_BED");
@@ -198,18 +251,22 @@ export function PatientWardChangeCard({
   const dischargeLimit = roleLimit("UPDATE_EXPECTED_DISCHARGE");
   const absentLimit = roleLimit("RECORD_ABSENT_WITHOUT_LEAVE");
   const returnLimit = roleLimit("CHANGE_LEAVE_RETURN_TIME");
+  const returnedLimit = roleLimit("END_LEAVE_BED");
 
   function toggle(next: Exclude<WardChangeForm, "none">) {
     if (pending) return;
     onFormChange(form === next ? "none" : next);
     setTime("");
     setDay(0);
+    setOtherDate(null);
     setKind("");
     setAuthorised(false);
     setCarerTold(false);
     setSpanChoice(null);
     setPresetId(null);
     setCustomTime(false);
+    setNotKnown(false);
+    setLeftReason("");
   }
 
   const chipRow = onChangeReturn ? (
@@ -227,6 +284,19 @@ export function PatientWardChangeCard({
           Change return time
         </Button>
       )}
+      {onReturnedEarlier && returnedLimit !== null ? (
+        <Button
+          className={styles.tap}
+          size="sm"
+          icon={DoorOpen}
+          disabledReason={pending ? "Saving change…" : returnedLimit}
+          reasonDisplay="tooltip"
+          onClick={onReturnedEarlier}
+          data-testid="ward-patient-returned-earlier"
+        >
+          Returned earlier
+        </Button>
+      ) : null}
     </div>
   ) : (
     <div className={styles.changeRow}>
@@ -235,9 +305,9 @@ export function PatientWardChangeCard({
           className={styles.tap}
           size="sm"
           icon={DoorOpen}
-          aria-pressed={form === "leave"}
-          disabledReason={pending ? "Saving change…" : leaveLimit}
-          reasonDisplay="tooltip"
+          aria-pressed={form === "leave" && !alreadyLeft}
+          disabledReason={pending ? "Saving change…" : (leaveLimit ?? leaveStop)}
+          reasonDisplay={leaveStop ? "page" : "tooltip"}
           onClick={() => toggle("leave")}
         >
           Start leave
@@ -286,9 +356,30 @@ export function PatientWardChangeCard({
     </div>
   );
 
+  // Q27g: the reason in words under the row, with the way to record a person who has already gone.
+  const leaveStopLine =
+    leaveStop && leaveLimit !== null && !onChangeReturn ? (
+      <div className={styles.leaveStop} data-testid="ward-patient-leave-stop">
+        <p>
+          <StatusGlyph tone="warning" size={9} />
+          {leaveStop}
+        </p>
+        <Button
+          className={styles.tap}
+          size="sm"
+          aria-pressed={alreadyLeft}
+          disabledReason={pending ? "Saving change…" : leaveLimit}
+          reasonDisplay="tooltip"
+          onClick={() => toggle("leave")}
+        >
+          Already left
+        </Button>
+      </div>
+    ) : null;
+
   // A desk that may record none of these sees no empty "Record a change" heading.
   const nothingToRecord = onChangeReturn
-    ? returnLimit === null
+    ? returnLimit === null && (!onReturnedEarlier || returnedLimit === null)
     : leaveLimit === null &&
       edLimit === null &&
       (dischargeInBar || dischargeLimit === null) &&
@@ -305,11 +396,28 @@ export function PatientWardChangeCard({
         if (pending || !canSave || parsed === undefined) return;
         if (form === "leave") {
           if (kind === "") return;
-          onRecordLeave(parsed, kind, leaveLegal?.onOrder ? authorised : undefined, carerTold, span);
-        } else if (form === "return") onChangeReturn?.(parsed);
+          onRecordLeave(parsed, kind, leaveLegal?.onOrder ? authorised : undefined, carerTold, span, {
+            ...(notKnown ? { returnTimeNotKnown: true as const } : {}),
+            ...(alreadyLeft && leftReason !== "" ? { alreadyLeftReason: leftReason } : {}),
+            ...late?.entry,
+          });
+        } else if (form === "return") onChangeReturn?.(parsed, notKnown ? true : undefined);
         else onSaveDischarge(parsed);
       }}
     >
+      {alreadyLeft ? (
+        <div className={cx(styles.changeField, styles.fieldGroup)}>
+          <ListPicker
+            label="Reason"
+            placeholder="Choose a reason"
+            value={leftReason === "" ? null : leftReason}
+            disabled={pending}
+            onChange={(next) => setLeftReason(ALREADY_LEFT_REASONS.find((reason) => reason === next) ?? "")}
+            options={ALREADY_LEFT_REASONS.map((reason) => ({ value: reason, label: reason }))}
+            required
+          />
+        </div>
+      ) : null}
       {form === "leave" && leaveLegal ? (
         <p className={styles.legalLine} data-testid="ward-patient-leave-legal">
           <span>{leaveLegal.form}</span>
@@ -359,6 +467,13 @@ export function PatientWardChangeCard({
           </div>
         </div>
       ) : null}
+      {form === "leave" ? (
+        <LateEntryBoxes
+          testId="ward-patient-leave-happened"
+          help="Leave blank if they left just now."
+          onChange={setLate}
+        />
+      ) : null}
       {phonePresets ? (
         <>
           <div className={styles.phPresetGroup} role="group" aria-labelledby={`${baseId}-pn-leave-back`}>
@@ -402,13 +517,39 @@ export function PatientWardChangeCard({
         </>
       ) : (
         <>
+          {/* Q22 (REG-304): the phone's preset times on a computer too. One fills the day and time below. */}
+          {!isPhone && form === "leave" && !notKnown ? (
+            <div className={styles.phPresets} role="group" aria-label="Expected back">
+              {futurePresets.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  className={styles.kindChoice}
+                  aria-pressed={parsed !== undefined && parsed === typedTimeToInstant(option.time, option.day, now)}
+                  aria-disabled={pending || undefined}
+                  onClick={() => {
+                    if (pending) return;
+                    setDay(option.day);
+                    setOtherDate(null);
+                    setTime(option.time);
+                  }}
+                >
+                  {leavePresetLabel(option)}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {form === "discharge" ? <DischargeDateForecastNote /> : null}
           <label className={styles.changeField}>
             <span>Day</span>
             <select
-              value={day}
+              value={otherDate === null ? day : ANOTHER_DATE}
               disabled={pending}
               onChange={(event) => {
-                if (!pending) setDay(Number(event.target.value));
+                if (pending) return;
+                const another = event.target.value === ANOTHER_DATE;
+                setOtherDate(another ? "" : null);
+                if (!another) setDay(Number(event.target.value));
               }}
             >
               {(leaveTime ? LEAVE_DAYS : DISCHARGE_DAYS).map((option) => (
@@ -416,11 +557,27 @@ export function PatientWardChangeCard({
                   {dayOptionLabel(option, now, dayZero)}
                 </option>
               ))}
+              {leaveTime ? <option value={ANOTHER_DATE}>Another date</option> : null}
             </select>
           </label>
+          {otherDate !== null ? (
+            <label className={styles.changeField}>
+              <span>Date</span>
+              <DateField
+                value={otherDate}
+                disabled={pending}
+                onValueChange={(iso) => {
+                  if (!pending) setOtherDate(iso);
+                }}
+                data-testid="ward-patient-leave-other-date"
+              />
+            </label>
+          ) : null}
           <div className={styles.timeCell}>
             <label className={styles.changeField}>
-              <span>{leaveTime ? "Expected back time" : "Expected discharge time"}</span>
+              <span>
+                {leaveTime && notKnown ? "Check by" : leaveTime ? "Expected back time" : "Expected discharge time"}
+              </span>
               {/* Typed in a plain box, 24-hour or am/pm (D-254), never the browser's time picker (Josh, 3 Nov 2026). */}
               <input
                 type="text"
@@ -445,9 +602,15 @@ export function PatientWardChangeCard({
               {parsed === undefined
                 ? badTime
                   ? `${time.trim()} is not a time. Type it like 2:30 pm or 14:30.`
-                  : "Type the time, like 2:30 pm or 14:30"
+                  : leaveTime && notKnown
+                    ? "The late warning runs from this time."
+                    : otherDate === ""
+                      ? "Type the date and the time"
+                      : "Type the time, like 2:30 pm or 14:30"
                 : future
-                  ? formatInstantWithDay(parsed, now)
+                  ? leaveTime && notKnown
+                    ? `${formatInstantWithDay(parsed, now)}. The late warning runs from this time.`
+                    : formatInstantWithDay(parsed, now)
                   : form === "discharge"
                     ? `${formatInstantWithDay(parsed, now)}. That time has passed.`
                     : "That time has already passed"}
@@ -455,6 +618,21 @@ export function PatientWardChangeCard({
           </div>
         </>
       )}
+      {leaveTime ? (
+        <button
+          type="button"
+          className={cx(styles.kindChoice, styles.notKnown)}
+          aria-pressed={notKnown}
+          aria-disabled={pending || undefined}
+          onClick={() => {
+            if (pending) return;
+            setNotKnown(!notKnown);
+            setPresetId(null);
+          }}
+        >
+          Return time not known
+        </button>
+      ) : null}
       {form === "leave" ? (
         <div className={cx(styles.changeField, styles.fieldGroup)} data-testid="ward-patient-leave-span">
           <span>Length of leave</span>
@@ -515,6 +693,7 @@ export function PatientWardChangeCard({
           </h2>
         )}
         {chipRow}
+        {leaveStopLine}
         {failureMessage ? (
           <p className={styles.refusal} role="alert">
             <StatusGlyph tone="danger" size={9} /> {failureMessage}
@@ -571,6 +750,7 @@ export function PatientWardChangeCard({
           Record a change
         </h3>
         {chipRow}
+        {leaveStopLine}
         {form !== "none" ? formElement : null}
         {failureMessage ? (
           <p className={styles.refusal} role="alert">
@@ -584,6 +764,7 @@ export function PatientWardChangeCard({
     <Card data-testid="ward-patient-change-card" aria-labelledby="pn-ward-change">
       <CardHead id="pn-ward-change" level={2} title="Record a change" meta="Ward" />
       {chipRow}
+      {leaveStopLine}
       {form !== "none" ? formElement : null}
       {failureMessage ? (
         <p className={styles.refusal} role="alert">

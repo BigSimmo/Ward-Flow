@@ -1,7 +1,7 @@
 import type { Admission, PlannedAdmission } from "../ward-admissions";
 import type { Instant } from "../ward-clock";
 import type { Referral } from "../ward-model";
-import { isAwaitingAnswer, referralState } from "../ward-referrals";
+import { isAwaitingAnswer, referralAllWardsDeclined, referralState } from "../ward-referrals";
 import { isOwnStay } from "./patient-now-adapter";
 
 /**
@@ -26,6 +26,8 @@ export type OpenReferral = {
   places: number;
   /** True when every arm awaiting an answer is a community team (no bed is being asked for). */
   communityOnly: boolean;
+  /** Every ward asked has declined, and nobody has closed it (Q13, 26 Dec 2026). */
+  everyWardDeclined?: true;
 };
 
 /** The newest referral for this person that is still awaiting an answer, or undefined. */
@@ -49,6 +51,30 @@ export function openReferralFor(
     };
   }
   return newest;
+}
+
+/**
+ * R2-13-01, Q3 and Q13 (clinical sitting 26 Dec 2026): a referral every ward declined stays listed
+ * until someone closes it, so the page never says "No open referral" or hides what it recorded.
+ */
+export function everyWardDeclinedReferralFor(
+  patientId: string | undefined,
+  referrals: readonly Referral[],
+): OpenReferral | undefined {
+  if (patientId === undefined) return undefined;
+  const [newest] = referrals
+    .filter((referral) => isOwnStay(referral, patientId) && referralAllWardsDeclined(referral))
+    .sort((a, b) => b.raisedAt - a.raisedAt);
+  if (!newest) return undefined;
+  const wards = newest.destinations.filter((arm) => arm.destination.kind === "psychiatric_ward").length;
+  return {
+    referralId: newest.id,
+    raisedAt: newest.raisedAt,
+    wards,
+    places: newest.destinations.length,
+    communityOnly: false,
+    everyWardDeclined: true,
+  };
 }
 
 /** The person's next planned admission that is still booked (not cancelled, not arrived), or undefined. */
@@ -83,4 +109,53 @@ export function waitlistedStayFor(
   return admissions.find(
     (stay) => stay.state === "waitlisted" && stay.movementId == null && isOwnStay(stay, patientId),
   );
+}
+
+/** The open referral as the status card shows it: who it went to, who holds it and when it was raised. */
+export function openReferralStatus(open: OpenReferral | undefined) {
+  if (!open) return undefined;
+  if (open.everyWardDeclined)
+    return {
+      sentTo: openReferralSentTo(open),
+      owner: "Bed coordinator",
+      raisedAt: open.raisedAt,
+      everyWardDeclined: true as const,
+    };
+  const owner = open.communityOnly ? "Community team" : open.wards > 0 ? "Ward" : "Receiving service";
+  return { sentTo: openReferralSentTo(open), owner, raisedAt: open.raisedAt };
+}
+
+/** The ward that accepted the referral, or holds them on its wait-list, with its Bed board address. */
+export function acceptedReferralStatus(
+  accepted: { unitId: string; unitName: string } | undefined,
+  waitlistUnit: { id: string; name: string } | undefined,
+  board: (unitId: string) => string | undefined,
+  pull: (unitId: string) => (() => void) | undefined = () => undefined,
+) {
+  if (accepted)
+    return { unitName: accepted.unitName, boardHref: board(accepted.unitId), onPull: pull(accepted.unitId) };
+  return waitlistUnit
+    ? { unitName: waitlistUnit.name, boardHref: board(waitlistUnit.id), waiting: true as const }
+    : undefined;
+}
+
+/** What is open for the person when no journey or stay is: a bed asked for, a planned stay or a team. */
+export function openWorkKind(
+  bedAgreedOrWaitlisted: boolean,
+  open: OpenReferral | undefined,
+  planned: PlannedAdmission | undefined,
+): "bed" | "planned" | "community" | undefined {
+  if (bedAgreedOrWaitlisted || (open && !open.communityOnly)) return "bed";
+  if (planned) return "planned";
+  return open ? "community" : undefined;
+}
+
+/** The booked planned admission as the status card shows it. */
+export function plannedAdmissionStatus(
+  planned: PlannedAdmission | undefined,
+  units: readonly { id: string; name: string }[],
+) {
+  if (!planned) return undefined;
+  const unitName = units.find((unit) => unit.id === planned.unitId)?.name ?? "a ward not recorded";
+  return { unitName, expectedArrivalAt: planned.expectedArrivalAt };
 }

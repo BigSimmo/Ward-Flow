@@ -7,6 +7,7 @@ import { ORIGIN_NOT_RECORDED } from "@/components/ward-management/ward-model";
 
 import { referralBoardHref } from "../ed/ed-bed-search-step";
 import { askingForShort, waitWords } from "../referrals/referral-board-parts";
+import { askedWardsDeclinedLine } from "../referral-asked-words";
 import type { Instant } from "../ward-clock";
 import type { Referral } from "../ward-model";
 import styles from "./bed-meeting-agenda.module.css";
@@ -25,7 +26,8 @@ export function AgendaReferralRow({ referral, now, name }: { referral: Referral;
             {overdue ? <span className={styles.urgency}>Overdue</span> : null}
           </span>
           <span className={styles.detail}>
-            {waited} · {due} · {referral.originSiteCode ?? ORIGIN_NOT_RECORDED} · {askingForShort(referral)}
+            {waited} · {due} · {referral.originSiteCode ?? ORIGIN_NOT_RECORDED} ·{" "}
+            {askedWardsDeclinedLine(referral) ?? askingForShort(referral)}
           </span>
         </div>
         <Link

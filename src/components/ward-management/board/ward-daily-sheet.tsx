@@ -1,3 +1,4 @@
+import { voluntaryAbsenceIds } from "@/components/ward-management/ward-absence-words";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Copy, FileText, Printer, X, Inbox } from "lucide-react";
@@ -24,11 +25,13 @@ import { admissionsForUnit } from "@/components/ward-management/ward-admissions"
 import { arrowTargets, sinceYesterday } from "@/components/ward-management/ward-board-derivations";
 import { releaseBand } from "@/components/ward-management/ward-bed-availability";
 import { derivedBedReleases } from "@/components/ward-management/ward-discharge-dates";
+import { leavingTodayLine, morningDischargeCounts } from "@/components/ward-management/ward-morning-discharges";
 import { HELD_UP_WINDOW } from "@/components/ward-management/ward-held-up";
 import { CAPACITY_FIGURE_LABELS } from "@/components/ward-management/ward-morning-rollup";
 
 import styles from "./ward-daily-sheet.module.css";
 import { WardShiftSummaryCard } from "./ward-shift-summary-card";
+import { WardShiftBriefHandover } from "./ward-shift-brief-handover";
 import { LocalSettingsNote } from "@/components/ward-management/shell/local-settings-note";
 import {
   asAtStamp,
@@ -245,6 +248,8 @@ export type WardDailySheetProps = {
   shiftTimestamp?: string | null;
   /** Optional unit for automatic derivations */
   unit?: Unit;
+  /** The board's ward, when `unit` is not given: whose releases the "leave today" line counts. */
+  unitId?: string;
   /** Optional interactive print trigger callback */
   onPrint?: () => void;
   onClose?: () => void;
@@ -304,6 +309,7 @@ export function WardDailySheet({
   now,
   shiftTimestamp,
   unit,
+  unitId = unit?.id,
   onPrint,
   onClose,
   embedded,
@@ -315,7 +321,14 @@ export function WardDailySheet({
     now !== undefined && Number.isFinite(now) ? now : Number.isFinite(clockNow) ? clockNow : WARD_ADMISSIONS_ANCHOR;
   // Prefer the provider's live admissions when this sheet is opened from ward-screen's unit-only
   // path; the frozen seed is only a last resort for isolated renders without a provider.
-  const liveFlow = useOptionalWardFlowSelect("admissions", "bedReleases", "dayZero", "leaveBeds");
+  const liveFlow = useOptionalWardFlowSelect(
+    "admissions",
+    "bedReleases",
+    "dayZero",
+    "leaveBeds",
+    "movements",
+    "patients",
+  );
   const zone = useClockZoneLabel();
   const liveAdmissions = liveFlow?.admissions;
   const liveBedReleases = liveFlow?.bedReleases;
@@ -379,6 +392,16 @@ export function WardDailySheet({
     () => heldUpStayKeys(liveBedReleases ?? derivedBedReleases([...admissionSource], currentNow), currentNow),
     [liveBedReleases, admissionSource, currentNow],
   );
+  const leavingLine = useMemo(() => {
+    if (unitId === undefined) return null;
+    const releases = liveBedReleases ?? derivedBedReleases([...admissionSource], currentNow);
+    return leavingTodayLine(
+      morningDischargeCounts(
+        releases.filter((release) => release.unitId === unitId),
+        currentNow,
+      ),
+    );
+  }, [unitId, liveBedReleases, admissionSource, currentNow]);
   const groups = dailySheetGroups(resolvedPeople, heldUpStays);
   const incomingTotal = resolvedIncomingPulled + resolvedIncomingWaitlisted;
 
@@ -433,6 +456,7 @@ export function WardDailySheet({
       {/* THIS SHIFT. Counts of what was recorded on this ward during the shift (item 16); reads the
         provider itself, so the board's props stay as they are. */}
       {unit ? <WardShiftSummaryCard unit={unit} now={currentNow} /> : null}
+      {unit ? <WardShiftBriefHandover unit={unit} now={currentNow} /> : null}
 
       <div className={styles.groups}>
         {/* COMING IN (N-31: nobody on this list has arrived yet). The two states are kept apart on the sheet exactly as they are on the board:
@@ -501,10 +525,21 @@ export function WardDailySheet({
               <p className={styles.rowLead} data-testid="ward-daily-sheet-out-count" style={TNUM}>
                 <span className={styles.rowLeadText}>
                   {resolvedOutgoingBasis}: <span style={TNUM}>{resolvedOutgoingCount}</span> bed
-                  {resolvedOutgoingCount === 1 ? "" : "s"} expected to free today.
+                  {resolvedOutgoingCount === 1 ? "" : "s"}.
                 </span>
               </p>
             </li>
+            {/* N-03 (26 Dec 2026): today by the shared rule, with overdue, tomorrow and held up said apart. */}
+            {leavingLine ? (
+              <li className={styles.row}>
+                <span className={styles.rowGlyph}>
+                  <StatusGlyph tone="neutral" />
+                </span>
+                <p className={styles.rowLead} data-testid="ward-daily-sheet-leaving-today" style={TNUM}>
+                  <span className={styles.rowLeadText}>{leavingLine}</span>
+                </p>
+              </li>
+            ) : null}
           </ul>
           {resolvedDestinations.length === 0 ? (
             <EmptyState
@@ -605,7 +640,13 @@ export function WardDailySheet({
             rule Tools > Due back reads. A line, not a group, as the away line above. */}
         {unit && liveFlow?.leaveBeds ? (
           <p className={styles.awayCard} data-testid="ward-daily-sheet-not-back-from-leave">
-            <strong>Not back from leave:</strong> {notBackFromLeaveLine(liveFlow.leaveBeds, unit.id, currentNow)}
+            <strong>Not back from leave:</strong>{" "}
+            {notBackFromLeaveLine(
+              liveFlow.leaveBeds,
+              unit.id,
+              currentNow,
+              voluntaryAbsenceIds(liveFlow.leaveBeds, liveFlow),
+            )}
           </p>
         ) : null}
       </div>

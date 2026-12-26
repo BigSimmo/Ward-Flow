@@ -24,6 +24,11 @@ const KINDS: Record<Exclude<AlertKind, "running">, true> = {
   pullnow: true,
   agreed: true,
   reminder: true,
+  unasked: true,
+  nocrew: true,
+  arrived: true,
+  morning: true,
+  nodate: true,
 };
 
 const checksFor = (over: Partial<Parameters<typeof alertChecks>[0]> = {}) =>

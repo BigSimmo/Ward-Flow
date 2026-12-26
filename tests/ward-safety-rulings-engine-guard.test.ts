@@ -161,6 +161,7 @@ describe("D-222 item 1 and D-243 item 1: who sees which History line", () => {
       movementIds: [journey.movementId],
       referralIds: [],
       admissionIds: [],
+      now: NOW,
     };
     const refused = (coordinator: boolean) =>
       patientHistoryLines({ ...input, coordinator }).filter((line) => /\(refused\)/u.test(line.text));
@@ -179,6 +180,7 @@ describe("D-222 item 1 and D-243 item 1: who sees which History line", () => {
         referralIds: [journey.patientId],
         admissionIds: [journey.patientId],
         coordinator: true,
+        now: NOW,
       }),
     ).toEqual([]);
   });

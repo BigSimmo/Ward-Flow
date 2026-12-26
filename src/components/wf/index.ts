@@ -192,3 +192,4 @@ export { InfoTip } from "./info-tip";
 export { Umrn } from "./umrn";
 // One list-row anatomy: time, reserved status column, action and chevron (13 Dec 2026 audit, D-436).
 export { RowEnd, RowChevron, listRowClasses } from "./list-row";
+export { ignoreUnavailableActivation } from "./ignore-unavailable-activation";

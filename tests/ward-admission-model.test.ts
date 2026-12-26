@@ -20,6 +20,7 @@ import {
   isTentativeDiagnosisBlock,
   tentativeDiagnosisPhrase,
 } from "../src/components/ward-management/ward-diagnosis";
+import { ALREADY_LEFT_REASONS } from "../src/components/ward-management/ward-clinical-reasons";
 import { BED_RELEASE_BLOCKERS } from "../src/components/ward-management/ward-change-reasons";
 import { MINUTES_PER_DAY } from "../src/components/ward-management/ward-clock";
 import { GENERAL_OBSERVATION, observationAt } from "../src/components/ward-management/ward-observation";
@@ -86,6 +87,9 @@ function anAdmission(overrides: Partial<Admission> = {}): Admission {
     endedLeaves: [],
     // Item 4: a recorded Chief Psychiatrist notified time, carried so the field count stays honest.
     chiefPsychiatristNotice: { notifiedAt: 0, at: 0, by: "ward" },
+    alreadyLeftReason: undefined,
+    receivingUnitId: undefined,
+    outOfAreaReason: undefined,
     leavingDestination: null,
     leftAt: null,
     // Item 18 (10 Nov 2026), so the built fixture carries every field.
@@ -659,6 +663,12 @@ describe("Admission privacy — structural", () => {
     "followUpReply",
     // Smart features idea 5: chosen actions, owners and instants only.
     "meetingActions",
+    // Clinical sitting 26 Dec 2026, Q27e: a listed reason for recording after the person had gone.
+    "alreadyLeftReason",
+    // MR-24 (26 Dec 2026): the id of the psychiatric ward they moved to.
+    "receivingUnitId",
+    // R2-39-03 (26 Dec 2026): a listed reason for the out of area bed, a time and a role.
+    "outOfAreaReason",
   ].sort();
 
   it("declares exactly the permitted field set at runtime", () => {
@@ -667,6 +677,7 @@ describe("Admission privacy — structural", () => {
 
   it("gives a fully-populated Admission exactly the permitted field set", () => {
     const canonical: Required<Admission> = {
+      outOfAreaReason: { reason: "No local bed", at: 9 * 60, by: "coordinator" },
       plannedLegalStatus: "Voluntary",
       // Populated, not null — this fixture's whole job is to carry EVERY field at a real value, so
       // a null here would leave the new field indistinguishable from an absent one.
@@ -716,6 +727,8 @@ describe("Admission privacy — structural", () => {
         at: DAY_ZERO + 2 * MINUTES_PER_DAY,
         by: "ward",
       },
+      alreadyLeftReason: ALREADY_LEFT_REASONS[0],
+      receivingUnitId: "ward-2",
       leavingDestination: "discharged-to-the-community",
       leftAt: DAY_ZERO + 30 * MINUTES_PER_DAY,
       waitingForTransport: { since: DAY_ZERO + 30 * MINUTES_PER_DAY, by: "ward" },

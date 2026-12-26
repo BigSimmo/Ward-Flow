@@ -5,6 +5,8 @@
  * a squashed desktop: on the phone, Handover is "ISBAR for my shift". Print, filters and columns
  * stay on desktop. Patients are named by record and UMRN only, never by the journey id.
  */
+import { handoverFormEndWords } from "./handover-form-end";
+import { handoverFormEnd } from "./handover-form-warning";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronDown, ClipboardCopy, FileText, PhoneCall, Share2, Users } from "lucide-react";
@@ -40,7 +42,7 @@ import {
 } from "@/components/wf";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { ColumnContext } from "./handover-columns";
-import { edWaitStart, inEdWaitText } from "@/components/ward-management/ward-shared-figures";
+import { edWaitWords, isWaitingFigure } from "@/components/ward-management/ward-shared-figures";
 import {
   HANDOVER_SHIFTS,
   handoverStatusLabel,
@@ -105,6 +107,8 @@ export type HandoverPhoneProps = {
   onCopySince: () => void;
   /** Open promises and callbacks to carry over, shown under the Since previous handover card. */
   carryOver?: ReactNode;
+  /** Clinical sitting 26 Dec 2026, Q7: "Needs watching", first on Patients. */
+  watching?: ReactNode;
   /** Fable batch 3: shown on the Patients tab only, after the carry-over ("To review before handover"). */
   patientsExtra?: ReactNode;
   /** The On-call page, when this desk can open it: the chip row's last chip. */
@@ -158,6 +162,7 @@ function PatientRow({
 }) {
   const step = nextStep(row, ctx.now, ctx.cutoff, ctx.readyBeds);
   const act = isActOrUrgent(row, ctx.now);
+  const end = handoverFormEnd(row, ctx.now, ctx.thresholds);
   return (
     <button
       type="button"
@@ -178,6 +183,10 @@ function PatientRow({
         <span className={styles.prowLine}>
           <span className={styles.prowUmrn}>{row.umrn}</span> · {row.edShort} to {destinationText(row)}
         </span>
+        {/* MR-15 (26 Dec 2026): the form and its typed end, as the wide board shows them. */}
+        {row.formCode ? (
+          <span className={styles.prowLine}>{handoverFormEndWords(row, ctx.now, ctx.dayZero)}</span>
+        ) : null}
         <span className={`${styles.prowLine} ${styles.prowNext}`}>
           {step.tone === "act" ? (
             <StatusGlyph tone="danger" size={9} />
@@ -186,11 +195,16 @@ function PatientRow({
           ) : null}
           <span className={styles.trunc}>{step.text}</span>
         </span>
+        {end ? (
+          <span className={styles.prowLine}>
+            <StatusGlyph tone={end.tone} size={9} /> {end.text}
+          </span>
+        ) : null}
       </span>
       <span className={styles.prowEnd}>
         <b className={styles.wait}>
-          {edWaitStart(row) === undefined ? null : <SrOnly>Waiting </SrOnly>}
-          <Units>{inEdWaitText(row, ctx.now, durMinutes)}</Units>
+          {isWaitingFigure(row) ? <SrOnly>Waiting </SrOnly> : null}
+          <Units>{edWaitWords(row.movement, ctx.now, durMinutes)}</Units>
         </b>
         <span className={styles.prowOwner}>{row.ownerShort}</span>
       </span>
@@ -258,7 +272,7 @@ function IsbarSheet({
       description={
         <span className={styles.isbarMeta}>
           <span className={styles.mono}>{row.umrn}</span>
-          {row.formCode ? ` · Form ${row.formCode}` : ""}
+          {row.formCode ? ` · ${handoverFormEndWords(row, ctx.now, ctx.dayZero)}` : ""}
         </span>
       }
       height="tall"
@@ -276,7 +290,9 @@ function IsbarSheet({
             {handoverStatusLabel(row)}
           </StatusPill>
           <TierTile tier={row.tier} />
-          <StatusPill size="sm">{inEdWaitText(row, ctx.now, (minutes) => `waiting ${durMinutes(minutes)}`)}</StatusPill>
+          <StatusPill size="sm">
+            {edWaitWords(row.movement, ctx.now, durMinutes, (minutes) => `waiting ${durMinutes(minutes)}`)}
+          </StatusPill>
         </div>
         <FactGrid
           facts={[
@@ -336,6 +352,7 @@ export function HandoverPhone({
   sinceItems,
   onCopySince,
   carryOver,
+  watching,
   patientsExtra,
   onCallHref,
   chips,
@@ -528,6 +545,8 @@ export function HandoverPhone({
       <div className={styles.main}>
         {tab === "pts" ? siteSignOff : null}
         {/* Fable batch 3: on Beds, "Beds now" comes first; the carry-over stays on the other tabs. */}
+        {/* Clinical sitting 26 Dec 2026, Q7: who needs watching comes before the call backs. */}
+        {tab === "pts" ? watching : null}
         {tab === "beds" ? null : carryOver}
         {tab === "pts" ? patientsExtra : null}
 

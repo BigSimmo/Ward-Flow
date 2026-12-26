@@ -19,6 +19,7 @@ import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/w
 import { WardFlowOverride, WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { WardAccess } from "@/components/ward-management/ward-role-access";
+import { WARD_CLOSURE_REASONS } from "@/components/ward-management/ward-closure";
 import { NOW_ANCHOR, edById } from "@/components/ward-management/ward-sites";
 
 /**
@@ -27,6 +28,34 @@ import { NOW_ANCHOR, edById } from "@/components/ward-management/ward-sites";
  */
 const NOW = NOW_ANCHOR;
 const shown: string[] = [];
+
+/** Closes a ward holding an accepted person, which is the coordinator's alert (26 Dec 2026, Q18). */
+function CloseAnAcceptingWard() {
+  const { movements, units, dispatch } = useWardFlow();
+  const accepted = movements.find(
+    (m) =>
+      !m.closure &&
+      m.stage === "accepted_awaiting_bed" &&
+      units.some((unit) => unit.id === m.acceptedUnitId && !unit.isClosed),
+  );
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        if (!accepted?.acceptedUnitId) return;
+        dispatch({
+          type: "CLOSE_WARD_TO_ADMISSIONS",
+          role: "coordinator",
+          now: NOW,
+          unitId: accepted.acceptedUnitId,
+          reason: WARD_CLOSURE_REASONS[0].id,
+        });
+      }}
+    >
+      Close a ward
+    </button>
+  );
+}
 
 function BreachAForm() {
   const { movements, dispatch } = useWardFlow();
@@ -50,10 +79,11 @@ function BreachAForm() {
   );
 }
 
-async function renderAt(pathname: string) {
+async function renderAt(pathname: string, press = "Close a ward") {
   navigation.pathname = pathname;
   render(
     <WardFlowProvider initialNow={NOW}>
+      <CloseAnAcceptingWard />
       <BreachAForm />
       <WardActNowNotifier />
     </WardFlowProvider>,
@@ -61,7 +91,7 @@ async function renderAt(pathname: string) {
   // Let the provider adopt (or decline) the saved session, which sets the notifier's baseline.
   await act(async () => {});
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Breach a form" }));
+    fireEvent.click(screen.getByRole("button", { name: press }));
   });
 }
 
@@ -88,6 +118,13 @@ describe("act-now notifier", () => {
     await renderAt("/bedchart");
     expect(shown).toHaveLength(1);
     expect(shown[0]).toMatch(/^BedChart: act now: .*Synthetic demo data\.$/);
+  });
+
+  // Clinical sitting 26 Dec 2026, Q17 and Q18: a form's end time is the ED's or the ward's alert, so it
+  // stays on the coordinator's Alerts page and sends the coordinator no notification.
+  it("does not notify the coordinator of an alert another desk owns", async () => {
+    await renderAt("/bedchart", "Breach a form");
+    expect(shown).toEqual([]);
   });
 
   // Device audit (11 Oct 2026): Tasks is the signed-in person's list on every page
@@ -164,14 +201,16 @@ describe("act-now notifier on the other desks", () => {
     expect(await shownFor({ role: "ed", scope: { kind: "ed", edId: target.originEdId! } })).toBe(1);
   });
 
-  it("tells the bed manager of the person's site", async () => {
+  // Clinical sitting 26 Dec 2026, Q17 and Q18: a bed manager owns no alert, so none is sent to them.
+  it("does not tell the bed manager of the person's site", async () => {
     const siteCode = edById(target.originEdId)!.siteCode;
-    expect(await shownFor({ role: "bed_manager", scope: { kind: "site", siteCode } } as WardAccess)).toBe(1);
+    expect(await shownFor({ role: "bed_manager", scope: { kind: "site", siteCode } } as WardAccess)).toBe(0);
   });
 
-  it("tells the ward that accepted the person", async () => {
+  // Q18: the sender keeps a person's form until they are admitted.
+  it("does not tell the ward that accepted the person while they are still with the sender", async () => {
     const access: WardAccess = { role: "ward", scope: { kind: "ward", unitIds: [comingToAWard.acceptedUnitId!] } };
-    expect(await shownFor(access, comingToAWard.id)).toBe(1);
+    expect(await shownFor(access, comingToAWard.id)).toBe(0);
   });
 
   it("does not tell another ED or the transport desk", async () => {

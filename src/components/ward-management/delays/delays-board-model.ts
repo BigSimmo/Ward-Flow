@@ -7,11 +7,15 @@
  * here invents a time limit or a status. The 8, 12 and 24 hour bands are the same named waits the
  * rest of the screen uses (see `delays-view-model.ts`), not new clinical limits.
  */
+import { arrivalTiming } from "@/components/ward-management/ward-arrival-timing";
+import { pullLapsedBeforeBooking } from "@/components/ward-management/ward-bed-hold";
 import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { placeDisplayName } from "@/components/ward-management/ward-place-names";
 import {
   ED_ARRIVAL_NOT_RECORDED,
+  leftEdLast,
   minutesInEd,
+  minutesInEdToDeparture,
   minutesSinceReferral,
 } from "@/components/ward-management/ward-shared-figures";
 import { awaitingWardAnswer } from "@/components/ward-management/ward-waitlist";
@@ -48,6 +52,7 @@ import { overTwelveHoursMinutes, type CatchmentOrigin } from "./delays-view-mode
 import type { WaitingViewId } from "./waiting-href";
 import { inWaitingView, isForHandover, isFormDue } from "./waiting-views";
 import { communityOriginLabel, originName } from "@/components/ward-management/ward-movement-origin";
+import { readsLocked } from "@/components/ward-management/ward-choice-checks";
 
 export const OVER_8H = ED_SEVERE_PRESSURE_WAIT_MINUTES;
 export const OVER_12H = overTwelveHoursMinutes;
@@ -117,7 +122,8 @@ export function boardRows(groups: readonly DelayGroup[], now: Instant, actNowIds
   return groups.flatMap((group) =>
     group.movements.map((movement) => {
       // Item 2 (30 Nov 2026 rulings): no recorded ED arrival counts as no wait, never past a line.
-      const inEd = minutesInEd(movement, now);
+      // REG-18: the wait stops at the recorded departure, as on the ED board.
+      const inEd = minutesInEdToDeparture(movement, now);
       const waited = inEd ?? 0;
       const sinceReferral = minutesSinceReferral(movement, now);
       const recorded = lastRecordedActivity(movement, now);
@@ -129,10 +135,16 @@ export function boardRows(groups: readonly DelayGroup[], now: Instant, actNowIds
       const latest =
         accepted !== undefined && (recorded === undefined || accepted.at > recorded.at) ? accepted : recorded;
       const activity = latest === undefined || latest.what === "the movement opened" ? undefined : latest;
+      // Quiet runs to now, so it is not cut short by a wait that stopped at departure.
       // N-08: with no arrival recorded there is no wait to cap the last update by, so it counts in full.
+      const elapsed = minutesInEd(movement, now);
       const sinceActivity = activity === undefined ? undefined : Math.max(0, now - activity.at);
       const quiet =
-        sinceActivity === undefined ? waited : inEd === undefined ? sinceActivity : Math.min(waited, sinceActivity);
+        sinceActivity === undefined
+          ? (elapsed ?? 0)
+          : elapsed === undefined
+            ? sinceActivity
+            : Math.min(elapsed, sinceActivity);
       return {
         movement,
         cause: group.cause,
@@ -159,11 +171,15 @@ export function waitText(row: Pick<BoardRow, "waited" | "arrivalNotRecorded">, s
 }
 
 /**
- * Longest wait first. A person with no arrival time recorded sorts last, as on the bed meeting board;
- * where they belong is an open clinical question (R2-10-04).
+ * Longest wait first, with people already on their way after those still in an ED (REG-18). A person
+ * with no ED arrival time recorded comes first, never last as if they had not waited (R2-10-04, 26 Dec 2026).
  */
 export function byWait(a: BoardRow, b: BoardRow): number {
-  return b.waited - a.waited;
+  return (
+    leftEdLast(a.movement, b.movement) ||
+    Number(b.arrivalNotRecorded ?? false) - Number(a.arrivalNotRecorded ?? false) ||
+    b.waited - a.waited
+  );
 }
 
 export function bandCounts(rows: readonly BoardRow[]): BandCounts {
@@ -183,23 +199,26 @@ export function dueTone(dueIn: number | undefined, thresholds: DueSoonThresholds
 
 /**
  * One shape per person on the spread chart: act now, at risk or waiting. A typed legal time keeps its
- * own tone; the wait alone is amber from 8 to 24 hours and neutral past 24 hours (`waitTone`).
+ * own tone; the wait alone has none (Q15, 26 Dec 2026, `ward-wait-colour.ts`).
  */
 export function rowTone(row: BoardRow, thresholds: DueSoonThresholds): "danger" | "warning" | "neutral" {
   const legal = dueTone(row.dueIn, thresholds);
   if (legal === "danger") return "danger";
-  if (legal === "warning" || waitTone(row.waited) === "warning") return "warning";
+  if (legal === "warning") return "warning";
   return "neutral";
 }
 
 /**
- * D-24, restored by D-194 (Josh, 13 Nov 2026): a wait past 24 hours is Josh's default, never a limit,
- * so it is neutral, not act-now red. 8 to 24 hours stays amber.
+ * DA-068 (Josh, 26 Dec 2026): "Use pale red only for people with something due or overdue. Keep every
+ * other row plain." A form's typed end within the urgent warning or passed, a pull past its limit, or
+ * an arrival past its time. Never the length of a wait.
  */
-export function waitTone(waited: number): "warning" | undefined {
-  if (waited >= OVER_24H) return undefined;
-  if (waited >= OVER_8H) return "warning";
-  return undefined;
+export function hasSomethingDue(row: BoardRow, now: Instant, thresholds: DueSoonThresholds): boolean {
+  return (
+    dueTone(row.dueIn, thresholds) === "danger" ||
+    pullLapsedBeforeBooking(row.movement, now) ||
+    arrivalTiming(row.movement, now).state === "late"
+  );
 }
 
 /* ---------- owners and catchments ---------- */
@@ -261,7 +280,7 @@ export function ownerTiles(rows: readonly BoardRow[]): OwnerTile[] {
         : id === "wards"
           ? { tone: "danger" as const, count: severe, text: "no suitable bed" }
           : id === "transport"
-            ? { tone: "warning" as const, count: over8, text: `over ${H8}` }
+            ? { tone: "neutral" as const, count: over8, text: `over ${H8}` }
             : { tone: "neutral" as const, count: mine.length, text: "waiting" };
     return { owner: id, name, rows: mine, bands: bandCounts(mine), sub };
   });
@@ -525,6 +544,8 @@ type CandidateWard = {
   text: string;
   /** In catchment with no free locked bed: kept and marked rather than rejected. */
   waitlist: boolean;
+  /** A wholly locked ward for a voluntary person (clinical sitting 26 Dec 2026, Q27d). */
+  locked?: true;
 };
 
 export type CandidateWards = {
@@ -571,6 +592,8 @@ export function candidateWards(movement: Movement, units: Unit[], now: Instant):
       name: candidate.unit.name,
       tone: candidate.availability === "eligible" ? ("success" as const) : ("warning" as const),
       text: candidateText(candidate),
+      // Q27d (clinical sitting 26 Dec 2026): the same "Locked" label as the patient page.
+      ...(readsLocked(movement, candidate.unit) ? { locked: true as const } : {}),
       // R2-1-4: only for a person who needs a locked bed, at a ward that has locked beds.
       waitlist: candidate.waitlist === true && movement.security === "Secure" && candidate.unit.lockedBeds > 0,
     }));

@@ -1,5 +1,8 @@
 "use client";
 
+import { twoClocksText } from "@/components/ward-management/ward-two-clocks";
+import { LateStepDialog } from "../corrections/correction-dialogs-lazy";
+import type { LateEntry } from "@/components/ward-management/ward-entered-late";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { edActingPlaceId } from "@/components/ward-management/ward-role-access";
 import { useWardFormSave } from "../use-ward-form-save";
@@ -26,14 +29,12 @@ import {
   useWardFlowClock,
   useWardFlowSelect,
 } from "@/components/ward-management/ward-flow-provider";
-import { edById } from "@/components/ward-management/ward-sites";
-import { originPlace } from "@/components/ward-management/origin-place";
 import { patientCallTargets } from "./patient-call-targets";
 import { legalFormName } from "@/components/ward-management/ward-legal-forms";
 import type { TransportExceptionReason } from "@/components/ward-management/ward-model";
+import { leaveReturnPassed } from "@/components/ward-management/ward-model-leave";
 import { absenceStepsFor, ABSENCE_STEP_LABELS } from "@/components/ward-management/ward-model";
 import { escortText } from "@/components/ward-management/ward-model-movement-parts";
-import { divertedAwaitingRelease } from "@/components/ward-management/ward-stage-copy";
 import { heldUnitGenderRefusal } from "@/components/ward-management/ward-flow-reducer";
 import type { UploadFormsModalProps } from "@/components/ward-management/referrals/upload-forms-modal";
 import {
@@ -131,9 +132,9 @@ preloadWhenIdle(
 );
 import { useUndoableStep } from "../use-undoable-step";
 import { absentUndo, edStepUndo, returnFromLeaveUndo, useStayStepUndo } from "../use-stay-step-undo";
-import { departureEventLabel, resolvePatientNowRecord } from "./patient-now-adapter";
+import { resolvePatientNowRecord } from "./patient-now-adapter";
 import { finishedStaysNotListed } from "./patient-history-count";
-import { PATIENT_MODES, patientMode } from "./patient-mode";
+import { LATE_LEAVE_MODE, PATIENT_MODES, VOLUNTARY_ABSENCE_MODE, patientMode } from "./patient-mode";
 import {
   dayLabel,
   referralWaitingForTriage,
@@ -146,7 +147,6 @@ import type { RecordLeave, WardChangeForm } from "./patient-ward-change-card";
 import {
   calendarDateOf,
   formatInstantWithDay,
-  formatSince,
   isTimePassed,
   perthClock24,
   perthIsoDay,
@@ -173,22 +173,47 @@ import {
 import { usePathname } from "next/navigation";
 import { useOptionalRouter } from "../ward/ward-screen-helpers";
 import { movementHasBedHold } from "@/components/ward-management/ward-movement-bed-hold";
-import { type PatientNowRecord, STAGES, clock, fillTemplate, clockOn } from "./patient-now-records";
+import { type PatientNowRecord, STAGES, fillTemplate, clockOn } from "./patient-now-records";
 import styles from "./patient-now.module.css";
 import { PatientGlance, patientStateTag } from "./patient-glance";
-import { bookedPlannedAdmissionFor, openReferralFor, openReferralSentTo, waitlistedStayFor } from "./patient-open-work";
-import { referralSafetyFacts } from "./patient-referral-safety";
-import { patientCareJourney } from "./patient-care-journey";
+import {
+  acceptedReferralStatus,
+  bookedPlannedAdmissionFor,
+  everyWardDeclinedReferralFor,
+  openReferralFor,
+  openReferralStatus,
+  openWorkKind,
+  plannedAdmissionStatus,
+  waitlistedStayFor,
+} from "./patient-open-work";
+import { pageReferralSafety } from "./patient-referral-safety";
+import { patientHandoverFacts } from "./patient-handover-copy";
+import {
+  handoverRiskFlagsOf,
+  movementClearanceOutstanding,
+  referralGlanceProps,
+  triageGlanceFacts,
+} from "./patient-glance-facts";
+import {
+  lastEndedStay,
+  patientAwaySince,
+  patientWhereWords,
+  phoneStatusFootWords,
+  whereNotActiveWords,
+} from "./patient-now-where";
+import { recordedFactDay } from "@/components/ward-management/ward-recorded-facts";
+import { patientCareJourney, transferReceivingUnitId } from "./patient-care-journey";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import footerStyles from "@/components/ward-management/shell/ward-prototype-footer.module.css";
 import { MeetingActionsDue } from "@/components/ward-management/bed-meeting/meeting-actions-due";
 import { usePatientEnRouteStep } from "./use-patient-en-route-step";
 import { useCanOpenHref, useIsDatesOnlyStay } from "@/components/ward-management/shell/ward-access";
 import { useWardFeatureFlag } from "@/components/ward-management/shell/ward-feature-flag-store";
-import { Dialog, PhoneSheet, StateLine, cx, folderTabClasses, requestConfirm, useIsPhone } from "@/components/wf";
+import { Dialog, PhoneSheet, StateLine, cx, folderTabClasses, useIsPhone } from "@/components/wf";
 import { useSheetRestore } from "@/components/wf";
 import type { ClearanceDraft } from "./patient-clearance-dialog";
 import { isOnOrder } from "../ward-stay-legal";
+import { stayRestrictivePracticeInUse } from "../seclusion-in-use";
 import { TIER_NOT_RECORDED } from "../ward-priority";
 import { legalStatusTextIsInvoluntary } from "../ward-support-notifications";
 import { movementHref, unitHref } from "@/components/ward-management/shell/ward-facade";
@@ -216,6 +241,14 @@ interface PatientNowScreenProps {
 }
 
 export { legalStatusFigure } from "./patient-now-screen-helpers";
+
+type LateStep = {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  required?: boolean;
+  onSave: (late: LateEntry) => void;
+};
 
 export function PatientNowScreen({
   patientId,
@@ -396,6 +429,7 @@ export function PatientNowScreen({
     setTransportLegalReason("");
   }
   const [bookingRejectionStart, setBookingRejectionStart] = useState<number>();
+  const [triageReading, setTriageReading] = useState(false);
 
   const closeClearanceModal = useCallback(() => {
     if (!clearanceSave.pending) setShowClearanceModal(false);
@@ -422,6 +456,8 @@ export function PatientNowScreen({
   }
   // The open stage card belongs to the tab it was opened on; another tab starts with it closed.
   const [prevActiveTab, setPrevActiveTab] = useState(activeTab);
+  // Q12 (sitting, 26 Dec 2026): a step whose real time may be typed, asked in one small dialog.
+  const [lateStep, setLateStep] = useState<LateStep | null>(null);
   if (prevActiveTab !== activeTab) {
     setPrevActiveTab(activeTab);
     setExpandedStageIndex(null);
@@ -437,7 +473,6 @@ export function PatientNowScreen({
   const livePatient = resolved.livePatient as Patient | undefined;
 
   // Helper values
-  const waitedStr = liveMovement ? formatSince(liveMovement.openedAt, now) : "Not recorded";
   const urgencyTier = liveMovement?.urgency;
 
   // The gate board mode: an open movement, then an occupied bed, otherwise not active.
@@ -463,10 +498,12 @@ export function PatientNowScreen({
   const waitlistUnit = waitlistStay ? units.find((u) => u.id === waitlistStay.unitId) : undefined;
   const modeMeta =
     mode === "awol" && voluntaryNow
-      ? { ...PATIENT_MODES.awol, label: "Not back from leave", pill: "Not back from leave" }
-      : waitlistUnit
-        ? { ...PATIENT_MODES.idle, label: "Waiting for a bed", pill: "Waiting for a bed", tone: "info" as const }
-        : PATIENT_MODES[mode];
+      ? VOLUNTARY_ABSENCE_MODE
+      : mode === "leave" && stayLeaveBed && leaveReturnPassed(stayLeaveBed, now)
+        ? LATE_LEAVE_MODE
+        : waitlistUnit
+          ? { ...PATIENT_MODES.idle, label: "Waiting for a bed", pill: "Waiting for a bed", tone: "info" as const }
+          : PATIENT_MODES[mode];
   const isLiveBedflow = modeMeta.placing;
   // A movement's forms are the authority in force only while it is open or its stay is current.
   const stayCurrent = mode === "ward" || mode === "leave" || mode === "awol" || mode === "ed";
@@ -529,7 +566,27 @@ export function PatientNowScreen({
     const urgencyLabel = urgencyTier ? `Tier ${urgencyTier}` : TIER_NOT_RECORDED;
     // Owner, 26 Sept 2026: the patient's name, not the WF journey number.
     // Audit 1 (CS-12, Josh 20 Oct): the synthetic line first in every copy.
-    const text = `${SYNTHETIC_COPY_LINE}\nBedChart handover summary — ${displayName} (${urgencyLabel})\nStatus: ${record.verdict.title}\nSince movement opened: ${waitedStr}\nNext action: ${record.next[0]?.w ?? "Review"}`;
+    // MR-10 (26 Dec 2026): and the legal form, observation, risks and wards asked, as the page reads them.
+    if (!resolved) return;
+    const legal = resolved.legalNow;
+    const facts = patientHandoverFacts({
+      movement: legal.movement,
+      legalStatus: legal.status,
+      observation: resolved.liveAdmission?.observation ?? legal.movement?.observation,
+      safety: pageReferralSafety(legal.movement, referrals, openReferral, acceptedWardFor?.referral),
+      units,
+      now,
+      dayZero,
+    });
+    const nextStep = record.next[0]?.w ?? "Review";
+    const text = [
+      SYNTHETIC_COPY_LINE,
+      `BedChart handover summary — ${displayName} (${urgencyLabel})`,
+      `Status: ${record.verdict.title}`,
+      `Waiting: ${liveMovement ? twoClocksText(liveMovement, now) : "Not recorded"}`,
+      ...facts.lines,
+      `Next action: ${nextStep === "Choose a ward" && facts.waitingForAnswer ? "Waiting for a ward’s answer" : nextStep}`,
+    ].join("\n");
     void copyTextToClipboard(text).then(
       () => {
         setCopied(true);
@@ -665,67 +722,28 @@ export function PatientNowScreen({
   const expandedStageDetail = expandedStage ? getStageBedflowDetail(expandedStage.id, liveMovement, now) : undefined;
   // Where they are right now, for the identity line under the name.
   const stayUnit = resolved.liveAdmission ? units.find((u) => u.id === resolved.liveAdmission?.unitId) : undefined;
-  // Page tops (QA, 10 Nov 2026): the phone's one identity line names the ED by its short name ("ARM ED").
-  const originEdCode = liveMovement?.originEdId === undefined ? undefined : edById(liveMovement.originEdId)?.siteCode;
-  /* v10 Patient, phone: the stay the hero describes. On the ward it is the open stay; on a record
-   * with nothing open it is the last stay that ended. Its own movement (the one that brought them)
-   * gives the strip's first stages and the arrival line. Read only from recorded times. */
-  const lastStay =
-    mode === "idle" || mode === "cto"
-      ? (resolved.stays ?? [])
-          .filter((stay) => stay.leftAt !== null && stay.arrivedAt !== null)
-          .sort((a, b) => (b.leftAt ?? 0) - (a.leftAt ?? 0))[0]
-      : undefined;
-  // REG-188 and PJ-08: with nothing on the journey or ward, say where they were referred from, else
-  // how the last stay ended. The home suburb is only for a record with neither.
+  const lastStay = lastEndedStay(mode, resolved.stays);
   const currentReferral = liveMovement ? undefined : resolved.liveReferral;
-  const lastStayEnded = lastStay && departureEventLabel(lastStay.leavingDestination);
-  const whereNotActive = currentReferral
-    ? `Referred from ${originPlace(currentReferral)}`
-    : lastStayEnded
-      ? lastStayEnded === "Discharge"
-        ? `Discharged from ${units.find((u) => u.id === lastStay.unitId)?.name ?? "the ward"}`
-        : lastStayEnded
-      : livePatient?.suburb;
-  const where =
-    mode === "find" || mode === "held"
-      ? isPhone && originEdCode
-        ? `${originEdCode} ED`
-        : originName
-      : mode === "transit"
-        ? // Ready to move is still in the ED, awaiting collection: only Moving is on the way.
-          // Together-X1b-3: a diverted journey is not on its way; its pulled bed waits to be released.
-          liveMovement && divertedAwaitingRelease(liveMovement)
-          ? `Diverted, bed pulled at ${acceptingUnit?.name ?? "the receiving ward"} to be released`
-          : `${liveMovement?.stage === "moving" ? "On the way to" : "Ready to go to"} ${acceptingUnit?.name ?? "the receiving ward"}`
-        : mode === "leave"
-          ? `On leave from ${stayUnit?.name ?? "the ward"}`
-          : mode === "awol"
-            ? `Missing from ${stayUnit?.name ?? "the ward"}`
-            : mode === "ed"
-              ? `At ED from ${stayUnit?.name ?? "the ward"}`
-              : mode === "ward"
-                ? (stayUnit?.name ?? acceptingUnit?.name)
-                : whereNotActive;
+  const where = patientWhereWords({
+    ...{ mode, isPhone, acceptingUnit, stayUnit, originName, movement: liveMovement },
+    notActive: whereNotActiveWords({ referral: currentReferral, lastStay, units, suburb: livePatient?.suburb }),
+  });
   const stayArrivedAt = resolved.liveAdmission?.arrivedAt;
   const stayDay =
     stayArrivedAt !== undefined && stayArrivedAt !== null
       ? Math.floor(Math.max(0, now - stayArrivedAt) / 1440) + 1
       : undefined;
+  /* v10 Patient, phone: the stay the hero describes. On the ward it is the open stay; on a record
+   * with nothing open it is the last stay that ended. Its own movement (the one that brought them)
+   * gives the strip's first stages and the arrival line. Read only from recorded times. */
   const heroStay = stayCurrent ? resolved.liveAdmission : lastStay;
   const heroStayMovement = heroStay?.movementId ? movements.find((m) => m.id === heroStay.movementId) : undefined;
-  const awaySince =
-    mode === "leave"
-      ? stayLeaveBed?.confirmedAt
-      : mode === "awol"
-        ? stayLeaveBed?.absentWithoutLeave?.since
-        : mode === "ed"
-          ? (resolved.liveAdmission?.awayAtEmergencyDepartmentSince ?? undefined)
-          : undefined;
+  const awaySince = patientAwaySince(mode, stayLeaveBed, resolved.liveAdmission);
   const formMovement = movementInForce ? liveMovement : stayCurrent ? heroStayMovement : undefined;
   const ctoInForce = activeCommunityTreatmentOrder(livePatient);
-  const movementTimeLeft =
-    isLiveBedflow && !formProgression(liveMovement) ? formTimeLeft(liveMovement, now, thresholds, dayZero) : undefined;
+  const typedTimeLeftUnlessNext = (row: typeof liveMovement) =>
+    formProgression(row) ? undefined : formTimeLeft(row, now, thresholds, dayZero);
+  const movementTimeLeft = isLiveBedflow ? typedTimeLeftUnlessNext(liveMovement) : undefined;
   // Redesign (Josh, 30 Oct 2026): one place per fact. The phone hero no longer repeats the legal
   // figure; Legal now carries the form, its typed end and Form 6A still to record.
   // Audit S-32: the leave sheet names the form in force and says when the person is on an order.
@@ -738,21 +756,24 @@ export function PatientNowScreen({
     onOrder: isOnOrder(stayLegalStatusNow),
   };
   const heroStayOrigin = heroStayMovement ? movementOriginName(heroStayMovement) : undefined;
-  const phoneStatusFoot =
-    mode === "ward" && heroStay?.arrivedAt != null
-      ? `Arrived ${dayLabel(heroStay.arrivedAt, dayZero).replace(",", "")}${heroStay.arrivedAt >= 0 ? ` ${clock(heroStay.arrivedAt)}` : ""}${heroStayOrigin ? ` from ${heroStayOrigin}` : ""}`
-      : (mode === "idle" || mode === "cto") && lastStay?.leftAt != null
-        ? `No open placement or stay · discharged ${dayLabel(lastStay.leftAt, dayZero)}`
-        : undefined;
+  const phoneStatusFoot = phoneStatusFootWords(mode, heroStay, heroStayOrigin, lastStay, dayZero);
 
   // D-38 ward actions on the stay, raised under the viewer's own role (the coordinator may take every
   // action, Josh 10 Oct 2026) and scoped to the ward the stay is on.
-  function recordReturn() {
+  const returnedEarlier = () =>
+    setLateStep({
+      title: "Returned from leave",
+      description: displayName,
+      confirmLabel: "Record return",
+      required: true,
+      onSave: recordReturn,
+    });
+  function recordReturn(late: LateEntry = {}) {
     if (!stayLeaveBed || !gate("END_LEAVE_BED").allowed) return;
     const leaveBed = stayLeaveBed;
     // Tier 1 item 6 (Josh, 4 Nov 2026): a return tapped by mistake comes back from its toast.
     runStep(
-      { type: "END_LEAVE_BED", role: routeRole, now, leaveBedId: leaveBed.id, actingUnitId: leaveBed.unitId },
+      { type: "END_LEAVE_BED", role: routeRole, now, leaveBedId: leaveBed.id, actingUnitId: leaveBed.unitId, ...late },
       {
         success: "Returned from leave",
         who: displayName,
@@ -769,29 +790,27 @@ export function PatientNowScreen({
     if (!stay || !gate("RECORD_ABSENT_WITHOUT_LEAVE").allowed) return;
     // A12-02 (Josh, 18 Nov 2026, D-263): one short question first, so a stray press does not start
     // the missing person steps. Cancel (or Escape) changes nothing; Undo still follows the record.
-    void requestConfirm({
-      title: "Mark absent without leave?",
-      message: "This starts the missing person steps. You can undo it straight after.",
+    setLateStep({
+      title: voluntaryNow ? "Mark as not back from leave?" : "Mark absent without leave?",
+      description: "This starts the missing person steps. You can undo it straight after.",
       confirmLabel: "Mark absent",
-      cancelLabel: "Cancel",
-      confirmTone: "default",
-    }).then((confirmed) => {
-      if (!confirmed) return;
-      runStep(
-        {
-          type: "RECORD_ABSENT_WITHOUT_LEAVE",
-          role: routeRole,
-          now: latestNowRef.current,
-          admissionId: stay.id,
-          actingUnitId: stay.unitId,
-        },
-        {
-          success: "Marked absent without leave",
-          who: displayName,
-          undo: (at) => absentUndo(routeRole, at, stay),
-          undone: fromLeave ? "Undone: Back on leave" : "Undone: Back on the ward",
-        },
-      );
+      onSave: (late) =>
+        runStep(
+          {
+            type: "RECORD_ABSENT_WITHOUT_LEAVE",
+            role: routeRole,
+            now: latestNowRef.current,
+            admissionId: stay.id,
+            actingUnitId: stay.unitId,
+            ...late,
+          },
+          {
+            success: voluntaryNow ? "Marked not back from leave" : "Marked absent without leave",
+            who: displayName,
+            undo: (at) => absentUndo(routeRole, at, stay),
+            undone: fromLeave ? "Undone: Back on leave" : "Undone: Back on the ward",
+          },
+        ),
     });
   }
   const wardForm: WardChangeForm = wardFormFor.admissionId === resolved?.liveAdmission?.id ? wardFormFor.form : "none";
@@ -832,7 +851,7 @@ export function PatientNowScreen({
   }
   // The fields every stay change carries: who, when, which admission and its own ward acting.
   const onStay = (stay: LiveStay) => ({ role: routeRole, now, admissionId: stay.id, actingUnitId: stay.unitId });
-  const recordLeave: RecordLeave = (expectedReturn, kind, psychiatristAuthorised, carerTold, span) => {
+  const recordLeave: RecordLeave = (expectedReturn, kind, psychiatristAuthorised, carerTold, span, extra) => {
     submitStayChange(
       "RECORD_LEAVE_BED",
       (stay) =>
@@ -850,13 +869,14 @@ export function PatientNowScreen({
           ...(psychiatristAuthorised === undefined ? {} : { psychiatristAuthorised }),
           // Item 15 (27a): the advisory carer-told tick.
           ...(carerTold === undefined ? {} : { carerTold }),
+          ...extra,
         }),
       undefined,
       "leave-start",
     );
   };
   // D-332 item 12: the ward retypes the return time; the earlier one is kept on the leave bed.
-  function changeReturn(expectedReturn: number) {
+  function changeReturn(expectedReturn: number, returnTimeNotKnown?: true) {
     const leaveBed = stayLeaveBed;
     if (!leaveBed) return;
     submitStayChange("CHANGE_LEAVE_RETURN_TIME", () =>
@@ -867,6 +887,21 @@ export function PatientNowScreen({
         leaveBedId: leaveBed.id,
         actingUnitId: leaveBed.unitId,
         expectedReturn,
+        ...(returnTimeNotKnown ? { returnTimeNotKnown } : {}),
+      }),
+    );
+  }
+  // Clinical sitting 26 Dec 2026, Q23: the psychiatrist's authority, added after leave began.
+  function recordLeaveAuthority() {
+    const leaveBed = stayLeaveBed;
+    if (!leaveBed) return;
+    submitStayChange("RECORD_LEAVE_AUTHORITY", () =>
+      dispatch({
+        type: "RECORD_LEAVE_AUTHORITY",
+        role: routeRole,
+        now,
+        leaveBedId: leaveBed.id,
+        actingUnitId: leaveBed.unitId,
       }),
     );
   }
@@ -901,6 +936,7 @@ export function PatientNowScreen({
             (rejection) =>
               rejection.attempted === "RECORD_LEAVE_BED" ||
               rejection.attempted === "CHANGE_LEAVE_RETURN_TIME" ||
+              rejection.attempted === "RECORD_LEAVE_AUTHORITY" ||
               rejection.attempted === "RECORD_AWAY_AT_EMERGENCY_DEPARTMENT" ||
               rejection.attempted === "RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT" ||
               rejection.attempted === "UPDATE_EXPECTED_DISCHARGE",
@@ -914,11 +950,17 @@ export function PatientNowScreen({
   const acceptedWardFor = acceptedWardReferralFor(livePatient?.id, referrals, units, { movements, admissions });
   // A16-11 (Josh, 13 Nov 2026): a referral awaiting an answer and a booked planned admission are open
   // work, so a person with only those is never "Not active".
-  const openReferral = acceptedWardFor ? undefined : openReferralFor(livePatient?.id, referrals);
+  const openReferral = acceptedWardFor
+    ? undefined
+    : (openReferralFor(livePatient?.id, referrals) ?? everyWardDeclinedReferralFor(livePatient?.id, referrals));
   const plannedBooking = bookedPlannedAdmissionFor(livePatient?.id, plannedAdmissions);
   const waitingForTriage = referralWaitingForTriage(livePatient?.id, referrals, triages);
-  const acceptedBoardHref =
-    acceptedWardFor && openable(`/bedchart/ward/${encodeURIComponent(acceptedWardFor.unitId)}?tab=board`);
+  const wardBoardLink = (id: string) => openable(`/bedchart/ward/${encodeURIComponent(id)}?tab=board`);
+  // REG-274: the ward board is where this pull is made (D-181 item 12), as Alerts' row opens it.
+  const openPullBoard = (unitId: string) => {
+    const href = wardBoardLink(unitId);
+    return href && !("refusal" in acceptedPullDesk(routeRole, access, unitId)) ? () => router?.push(href) : undefined;
+  };
   const statusContext: PatientStatusContext = {
     thresholds,
     awolHoldReview,
@@ -942,38 +984,11 @@ export function PatientNowScreen({
         ? `/bedchart/ward/${encodeURIComponent((acceptingUnit ?? stayUnit)!.id)}`
         : undefined,
     ),
-    acceptedReferral: acceptedWardFor
-      ? {
-          unitName: acceptedWardFor.unitName,
-          boardHref: acceptedBoardHref,
-          // REG-274: the ward board is where this pull is made (D-181 item 12), as Alerts' row opens it.
-          onPull:
-            acceptedBoardHref && !("refusal" in acceptedPullDesk(routeRole, access, acceptedWardFor.unitId))
-              ? () => router?.push(acceptedBoardHref)
-              : undefined,
-        }
-      : waitlistUnit
-        ? {
-            unitName: waitlistUnit.name,
-            boardHref: openable(`/bedchart/ward/${encodeURIComponent(waitlistUnit.id)}?tab=board`),
-            waiting: true,
-          }
-        : undefined,
-    openReferral: openReferral
-      ? {
-          sentTo: openReferralSentTo(openReferral),
-          owner: openReferral.communityOnly ? "Community team" : openReferral.wards > 0 ? "Ward" : "Receiving service",
-          raisedAt: openReferral.raisedAt,
-        }
-      : undefined,
+    acceptedReferral: acceptedReferralStatus(acceptedWardFor, waitlistUnit, wardBoardLink, openPullBoard),
+    openReferral: openReferralStatus(openReferral),
     // A9-20(a): only read when nothing else is open, so a ward answer or a stay still leads.
     referralWaitingForTriage: waitingForTriage,
-    plannedAdmission: plannedBooking
-      ? {
-          unitName: units.find((unit) => unit.id === plannedBooking.unitId)?.name ?? "a ward not recorded",
-          expectedArrivalAt: plannedBooking.expectedArrivalAt,
-        }
-      : undefined,
+    plannedAdmission: plannedAdmissionStatus(plannedBooking, units),
     transportHref: openable(
       liveMovement && !pathname.includes(movementHref(liveMovement.id)) ? movementHref(liveMovement.id) : undefined,
     ),
@@ -981,6 +996,7 @@ export function PatientNowScreen({
     now,
     dayZero,
     onOpenPlacement: () => setNowSheet("destination"),
+    clearanceOutstanding: movementClearanceOutstanding(liveMovement, referrals),
     onClearance: (event) => {
       if (clearanceSave.pending) return;
       clearanceSave.clearError();
@@ -1024,7 +1040,8 @@ export function PatientNowScreen({
     takesCrewSteps: takesCrewSteps(liveMovement),
     leaveBed: stayLeaveBed,
     stayUnitName: stayUnit?.name,
-    onRecordReturn: recordReturn,
+    onRecordReturn: () => recordReturn(),
+    onRecordLeaveAuthority: recordLeaveAuthority,
     onMarkAbsent: markAbsent,
     onDischargeDate: () => {
       setWardForm("discharge");
@@ -1188,49 +1205,35 @@ export function PatientNowScreen({
   // the live movement in force, else the current stay's own, else the live movement).
   const legalNow = resolved.legalNow;
   const glanceMovement = legalNow.movement;
-  const referralSafety = referralSafetyFacts(
-    glanceMovement,
-    glanceMovement?.referralId === undefined
-      ? undefined
-      : referrals.find((referral) => referral.id === glanceMovement.referralId),
-  );
-  const referralWhen =
-    referralSafety.kind === "shown" ? dayLabel(referralSafety.raisedAt, dayZero).replace(",", "") : undefined;
-  const activeCommunityEpisode = recordExtrasFor(livePatient?.id)?.community?.find(
-    (episode) => episode.status === "active",
-  );
+  const referralSafety = pageReferralSafety(glanceMovement, referrals, openReferral, acceptedWardFor?.referral);
+  const referralWhen = referralSafety.kind === "shown" ? recordedFactDay(referralSafety.raisedAt, dayZero) : undefined;
+  const communityEpisodes = recordExtrasFor(livePatient?.id)?.community;
+  const activeCommunityEpisode = communityEpisodes?.find((episode) => episode.status === "active");
   const stateTag = patientStateTag({
     mode,
     movement: liveMovement,
     communityActive: Boolean(ctoInForce || activeCommunityEpisode),
-    openWork:
-      acceptedWardFor || waitlistUnit || (openReferral && !openReferral.communityOnly)
-        ? "bed"
-        : plannedBooking
-          ? "planned"
-          : openReferral
-            ? "community"
-            : undefined,
+    openWork: openWorkKind(Boolean(acceptedWardFor || waitlistUnit), openReferral, plannedBooking),
     waitingForTriage,
+    voluntary: voluntaryNow,
   });
   // PT1 round 3 (Josh, 3 Nov 22:29Z): the patient's journey in six plain steps, from the record.
   const careSteps = patientCareJourney({
     mode,
+    leaveWords: modeMeta.label,
     movement: glanceMovement,
     stay: heroStay,
     stayCurrent,
     stayDay,
     communityTeam: activeCommunityEpisode?.team,
     ctoInForce: Boolean(ctoInForce),
+    receivingWard: units.find((unit) => unit.id === transferReceivingUnitId(heroStay))?.name,
     day: (at) => dayLabel(at, dayZero).replace(",", ""),
   });
   // The band's typed expiry for the form in force, for a ward stay as well as a live placement. A form
   // a person recorded as ended has no expiry in force (currentLegalDueAt, A1); a form with a next form
   // to record shows that prompt on the band instead.
-  const bandTimeLeft =
-    glanceMovement && !formProgression(glanceMovement)
-      ? formTimeLeft(glanceMovement, now, thresholds, dayZero)
-      : undefined;
+  const bandTimeLeft = typedTimeLeftUnlessNext(glanceMovement);
   const glance = (
     <PatientGlance
       mode={mode}
@@ -1239,11 +1242,13 @@ export function PatientNowScreen({
       legalNow={legalNow}
       admission={stayCurrent ? resolved.liveAdmission : undefined}
       leaveBed={stayLeaveBed}
+      voluntary={voluntaryNow}
       stayWithheld={statusContext.stayWithheld}
       formTimeLeft={bandTimeLeft}
-      riskFlags={referralSafety.kind === "shown" ? referralSafety.riskFlags : undefined}
       riskFlagsWhen={referralWhen}
-      riskNotShared={referralSafety.kind === "not_shared"}
+      {...referralGlanceProps(referralSafety, livePatient, dayZero)}
+      {...triageGlanceFacts(triages, livePatient?.id, dayZero)}
+      onOpenTriage={() => setTriageReading(true)}
       healthAlerts={recordExtrasFor(livePatient?.id)?.alerts}
       onOpenForms={() => openTab("documents")}
       onOpenDetails={() => openTab("details")}
@@ -1267,19 +1272,12 @@ export function PatientNowScreen({
       gate={gate}
       goneToEd={goneToEd}
       handleCopySummary={handleCopySummary}
-      handoverRiskFlags={
-        glanceMovement !== liveMovement
-          ? undefined
-          : referralSafety.kind === "not_shared"
-            ? "not_shared"
-            : referralSafety.kind === "shown"
-              ? referralSafety.riskFlags
-              : undefined
-      }
+      handoverRiskFlags={handoverRiskFlagsOf(referralSafety, glanceMovement === liveMovement)}
       isLiveBedflow={isLiveBedflow}
       isPhone={isPhone}
       isTransportBooked={isTransportBooked}
       leaveLegal={leaveLegal}
+      seclusionInUse={stayRestrictivePracticeInUse(units, resolved.liveAdmission)}
       liveMovement={liveMovement}
       livePatient={livePatient}
       markAbsent={markAbsent}
@@ -1294,7 +1292,8 @@ export function PatientNowScreen({
       record={record}
       recordLeave={recordLeave}
       changeReturn={changeReturn}
-      recordReturn={recordReturn}
+      recordReturn={() => recordReturn()}
+      returnedEarlier={returnedEarlier}
       resolved={resolved}
       saveDischarge={saveDischarge}
       setActiveTab={setActiveTab}
@@ -1318,7 +1317,7 @@ export function PatientNowScreen({
       }
       tiles={
         <>
-          <PatientTriageCard patientId={livePatient?.id} />
+          <PatientTriageCard patientId={livePatient?.id} reading={triageReading} onReadingChange={setTriageReading} />
           <CarerCallbackCard tile admissionId={resolved.liveAdmission?.id} movementId={liveMovement?.id} />
         </>
       }
@@ -1429,7 +1428,6 @@ export function PatientNowScreen({
           tierTone={tierTone}
           urgencyTier={urgencyTier}
           voluntaryNow={voluntaryNow}
-          waitedStr={waitedStr}
           where={where}
           glance={glance}
           stateTag={stateTag}
@@ -1475,6 +1473,7 @@ export function PatientNowScreen({
                 <Suspense fallback={null}>
                   <PatientHistoryTab
                     record={record}
+                    who={displayName}
                     patientId={livePatient?.id}
                     movement={liveMovement}
                     referral={currentReferral}
@@ -1702,6 +1701,9 @@ export function PatientNowScreen({
             {arrivalSection}
           </PhoneSheet>
         </>
+      ) : null}
+      {lateStep ? (
+        <LateStepDialog {...lateStep} testId="ward-patient-late-step" onClose={() => setLateStep(null)} />
       ) : null}
       <WardPrototypeFooter testId="ward-patient-now-governance" className={footerStyles.inset} />
     </main>

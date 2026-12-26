@@ -1,7 +1,12 @@
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { LeaveBed, Referral, Unit } from "@/components/ward-management/ward-model";
+import { leaveOpenAdviceApplies } from "@/components/ward-management/ward-model-leave";
 import type { WardConfiguration } from "@/components/ward-management/ward-configuration";
-import { referralNoReplyWaits, type NoReplyWait } from "@/components/ward-management/referrals/referral-no-reply";
+import {
+  referralNoReplyWaits,
+  type NoReplyRules,
+  type NoReplyWait,
+} from "@/components/ward-management/referrals/referral-no-reply";
 import {
   LEAVE_BED_OPEN_WARNING_MINUTES,
   SILENT_WARD_SECOND_REMINDER_MINUTES,
@@ -15,15 +20,20 @@ import {
  * file only decides whether a row exists and when its occurrence began. Pure, ids and times only.
  */
 
-/** The longest wait at a place that has not replied, once it reaches the second (4 hour) reminder. */
+/**
+ * The longest wait at a place that has not replied, once past the answer target set in Settings.
+ * Clinical sitting 26 Dec 2026, Q18: a request sent straight to a ward is treated as one the
+ * coordinator sent, so it no longer stays quiet until 4 hours.
+ */
 export function silentWardReminderWait(
   referral: Referral,
   now: Instant,
-  configuration: Pick<WardConfiguration, "referralDecisionTargetMinutes">,
+  configuration: NoReplyRules,
   units: readonly Pick<Unit, "id" | "name">[],
+  dayZero?: Date,
 ): NoReplyWait | undefined {
-  const due = referralNoReplyWaits(referral, now, configuration, units).filter(
-    (wait) => wait.waitedMinutes >= SILENT_WARD_SECOND_REMINDER_MINUTES,
+  const due = referralNoReplyWaits(referral, now, configuration, units, dayZero).filter(
+    (wait) => wait.pastLimit || wait.waitedMinutes >= SILENT_WARD_SECOND_REMINDER_MINUTES,
   );
   return due.length === 0 ? undefined : due.reduce((a, b) => (b.waitedMinutes > a.waitedMinutes ? b : a));
 }
@@ -33,14 +43,14 @@ export function leaveBedReminderAt(leaveBed: Pick<LeaveBed, "confirmedAt">): Ins
   return leaveBed.confirmedAt + LEAVE_BED_OPEN_WARNING_MINUTES;
 }
 
-/** Whether the leave bed is at or past the 24 hour prompt and still held (an absence has its own row). */
+/** Whether the leave bed is at or past the 24 hour prompt and still held. Never for a person absent or late back (Q21, 26 Dec 2026). */
 export function leaveBedReminderDue(leaveBed: LeaveBed, now: Instant): boolean {
-  return leaveBed.absentWithoutLeave === undefined && now >= leaveBedReminderAt(leaveBed);
+  return leaveOpenAdviceApplies(leaveBed, now) && now >= leaveBedReminderAt(leaveBed);
 }
 
 /**
  * When the longest-silent place was asked, for a reply still owed; the row's occurrence starts at
- * this plus the 4 hour reminder. Independent of the clock, so the reducer can read it without `now`.
+ * this plus the answer target. Independent of the clock, so the reducer can read it without `now`.
  */
 export function silentWardAskedAt(
   referral: Referral,

@@ -10,7 +10,7 @@ import { edOpenSummaries, isUnderAForm } from "@/components/ward-management/ed/e
 import { clockState, type Instant, splitDuration } from "@/components/ward-management/ward-clock";
 import { useDueSoonThresholds, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { HealthService, Movement } from "@/components/ward-management/ward-model";
-import { edLongestWaitTone, edPressure } from "@/components/ward-management/ward-pressure";
+import { edPressure } from "@/components/ward-management/ward-pressure";
 import { edHealthService, healthServiceAcronym } from "@/components/ward-management/ward-service-scope";
 import {
   acceptedInEdAt,
@@ -183,12 +183,6 @@ export function HomeEdPressure({
               : `${urgentCount}\u00a0due`
             : deadline.text;
 
-        const longestTone: WfTone | null = edLongestWaitTone(
-          row.waiting,
-          row.longestWaitMinutes,
-          configuration.edAccessTargetMinutes,
-        );
-
         // A department whose only waiting people are accepted with no bed pulled has no recorded wait yet.
         const waitText =
           row.movementWaiting > 0 ? durMinutes(row.longestWaitMinutes) : row.waiting > 0 ? "Bed not pulled" : "No wait";
@@ -249,8 +243,7 @@ export function HomeEdPressure({
               <span className={c.edLine} aria-hidden="true">
                 {row.waiting > 0 ? (
                   <>
-                    {longestTone ? <StatusGlyph tone={longestTone} size={9} /> : null}
-                    {/* The longest wait with its glyph (v10: no word "Longest"); the button's
+                    {/* The longest wait, bold and with no mark (Q15, 26 Dec 2026); the button's
                           spoken name still says "longest". */}
                     <span className={c.edMono}>
                       <Units>{durMinutes(row.longestWaitMinutes)}</Units>

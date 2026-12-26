@@ -21,6 +21,7 @@ import { useSinceLastLook } from "./since-last-look-panel";
 import { currentShiftStartInstant } from "@/components/ward-management/ward-board-time-features";
 import { shiftLookWindowStart } from "@/components/ward-management/shift-first-look";
 import { nightMovementChanges, type NightMovementChange } from "@/components/ward-management/night-movement-changes";
+import { absenceWords, voluntaryAbsenceIds } from "@/components/ward-management/ward-absence-words";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import type { Admission } from "@/components/ward-management/ward-admissions";
@@ -39,6 +40,7 @@ import { allEmergencyDepartments } from "@/components/ward-management/ward-sites
 type ChangeGroupId =
   | "escalations"
   | "absences"
+  | "not-back"
   | "referrals"
   | "journeys"
   | "transfers"
@@ -50,6 +52,8 @@ type ChangeGroupId =
 export const CHANGE_GROUPS: readonly { id: ChangeGroupId; label: string }[] = [
   { id: "escalations", label: "Escalations" },
   { id: "absences", label: "Absent without leave" },
+  // D-493: a voluntary patient's absence, counted apart.
+  { id: "not-back", label: "Not back from leave" },
   { id: "referrals", label: "Referrals" },
   { id: "journeys", label: "New ED movements" },
   { id: "transfers", label: "Transfers" },
@@ -215,8 +219,8 @@ function changeLines(changes: ChangesSinceLastLook, context: LineContext): Chang
     const admission = admissionById.get(move.admissionId);
     lines.push({
       id: `${move.kind}:${move.admissionId}:${move.at}`,
-      group: move.kind === "absence" ? "absences" : "transfers",
-      tone: move.kind === "absence" ? "warning" : "neutral",
+      group: move.kind !== "absence" ? "transfers" : move.voluntary ? "not-back" : "absences",
+      tone: move.kind === "absence" ? absenceWords(move.voluntary === true).tone : "neutral",
       ...(admission ? person(nameOf(admission)) : { who: "Patient not recorded" }),
       text: move.text,
       at: move.at,
@@ -258,7 +262,7 @@ function useHomeChanges(now: Instant) {
     "plannedAdmissions",
     "leaveBeds",
   );
-  const { scenario, referrals, movements, units, bedReleases, admissions, leaveBeds } = store;
+  const { scenario, referrals, movements, units, bedReleases, admissions, leaveBeds, patients } = store;
   const world = useMemo(
     () => ({ scenario, referrals, movements, units, bedReleases, admissions }),
     [scenario, referrals, movements, units, bedReleases, admissions],
@@ -303,7 +307,8 @@ function useHomeChanges(now: Instant) {
       const compared = usable(basis) ? changesSinceLastLook(basis, current, world) : undefined;
       const changes = compared ?? changesSinceInstant(world, windowStart, now);
       const since = compared ? compared.since : windowStart;
-      const nightMoves = nightMovementChanges({ admissions, leaveBeds, units }, since, now);
+      const voluntaryIds = voluntaryAbsenceIds(leaveBeds, { admissions, movements, patients });
+      const nightMoves = nightMovementChanges({ admissions, leaveBeds, units, voluntaryIds }, since, now);
       return changeLines(changes, {
         nightMoves,
         referrals,
@@ -324,6 +329,7 @@ function useHomeChanges(now: Instant) {
       movements,
       admissions,
       leaveBeds,
+      patients,
       units,
       nameOf,
       alertMovementIds,

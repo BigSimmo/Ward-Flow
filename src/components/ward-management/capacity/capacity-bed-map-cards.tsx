@@ -1,5 +1,6 @@
 "use client";
 
+import { wardClosedLine } from "@/components/ward-management/ward-closure";
 import { useId, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 
@@ -14,7 +15,7 @@ import {
 } from "@/components/ward-management/bed-squares";
 import { useLastReceivedAt } from "@/components/ward-management/use-last-received-at";
 import { formatInstant, formatInstantWithDay } from "@/components/ward-management/ward-clock";
-import { isFreeingToday } from "@/components/ward-management/ward-releases-expected-to-free";
+import { isLeavingToday } from "@/components/ward-management/ward-releases-expected-to-free";
 import { closedBedsPastReview } from "@/components/ward-management/ward-bed-closure-review";
 import { CapacityWardTable } from "./capacity-ward-table";
 import { CapacityMapFilterFold } from "./capacity-map-filter-fold-lazy";
@@ -446,7 +447,7 @@ export type WardExtra = {
 };
 
 /**
- * Per ward: discharges today (the shared `isFreeingToday` rule, leaving out held-up releases),
+ * Per ward: discharges today (the shared `isLeavingToday` rule, which leaves out held-up releases),
  * held up by tomorrow, closed beds past review and tonight's intake window. The last two were their
  * own cards before wave 4; they now sit on the ward's note line.
  */
@@ -466,8 +467,7 @@ export function wardExtras(
   };
   const ids = new Set(units.map((unit) => unit.id));
   for (const release of releases) {
-    if (ids.has(release.unitId) && release.blocker === null && isFreeingToday(release, now))
-      of(release.unitId).dischargesToday += 1;
+    if (ids.has(release.unitId) && isLeavingToday(release, now)) of(release.unitId).dischargesToday += 1;
   }
   const own = releases.filter((release) => ids.has(release.unitId));
   for (const [unitId, count] of heldUpByTomorrow(own, now).byUnit) of(unitId).heldUp = count;
@@ -504,6 +504,7 @@ export function wardNotes(
   // Josh's fifth notes (8 Nov 2026): a count confirmed unchanged shift after shift is flagged here.
   const sameShifts = (ward.unit.allocatable as CountedFigure).unchangedShifts ?? 0;
   return bedSquaresNotes({
+    closedToAdmissions: wardClosedLine(ward.unit),
     staleFor: stale ? durMinutes(Math.max(0, now - row.confirmedAt)) : undefined,
     dischargesToday: extra?.dischargesToday ?? 0,
     heldUp: extra?.heldUp ?? 0,

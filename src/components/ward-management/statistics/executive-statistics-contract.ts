@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { HEALTH_SERVICES, DECLINE_REASONS, SEX_DESIGNATIONS } from "../ward-model";
-import { STAY_BANDS } from "../ward-admissions";
+import { DELAYED_DISCHARGE_REASONS, STAY_BANDS } from "../ward-admissions";
 import { BED_RELEASE_BLOCKERS, OVERRIDE_REASONS } from "../ward-change-reasons";
 import { DECLINE_REASON_LABELS } from "../ward-referrals";
 import { COMMUNITY_TEAM_PAGES } from "../community/community-derivations";
@@ -279,6 +279,24 @@ const pairedCounts = z.strictObject({
   referral: foundationCount,
   byReason: z.array(z.strictObject({ reason: publicLabel, count: foundationCount })).max(60),
 });
+/**
+ * R2-40-01: delayed bed days by reason. A reason whose stays are not an exact count carries no bed
+ * days, so the days never say what the hidden count would.
+ */
+const delayedReasonsSummary = z.strictObject({
+  stays: foundationCount,
+  byReason: z
+    .array(
+      z
+        .strictObject({
+          reason: z.enum(DELAYED_DISCHARGE_REASONS),
+          stays: foundationCount,
+          bedDays: z.number().finite().nonnegative().nullable(),
+        })
+        .refine((row) => (row.stays.kind === "exact") === (row.bedDays !== null)),
+    )
+    .max(DELAYED_DISCHARGE_REASONS.length),
+});
 const weeklySummary = z.strictObject({
   week: reportWeekSchema,
   report: z.strictObject({
@@ -296,6 +314,9 @@ const weeklySummary = z.strictObject({
     }),
     declines: pairedCounts,
     overrides: pairedCounts,
+    /** R2-40-01 (Josh, 26 Dec 2026). Absent on older copies. */
+    readmissions: z.strictObject({ arrivals: foundationCount, readmitted: foundationCount }).optional(),
+    delayedReasons: delayedReasonsSummary.optional(),
     occupancy: z.strictObject({
       beds: count,
       occupiedBedDays: z.number().finite().nonnegative(),
@@ -412,6 +433,8 @@ const siteSummary = z.strictObject({
   dueToday: foundationCount,
   blocked: foundationCount,
   longStays: foundationCount,
+  /** Q28k (26 Dec 2026): ended absences without leave; absent on an older report. */
+  pastAbsences: foundationCount.optional(),
   meanStay: duration,
 });
 

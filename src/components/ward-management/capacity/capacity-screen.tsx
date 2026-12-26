@@ -164,6 +164,7 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
     referrals,
     configuration,
     worldGeneration,
+    dayZero,
     refreshRequests,
     broadcastAlerts,
   } = useWardFlowSelect(
@@ -176,6 +177,7 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
     "referrals",
     "configuration",
     "worldGeneration",
+    "dayZero",
     "refreshRequests",
     "broadcastAlerts",
   );
@@ -236,6 +238,8 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
             nameOf: (movement) => sheetPatientLabel(patientOf(movement)),
             referrals,
             referralLimitMinutes: configuration.referralDecisionTargetMinutes,
+            communityTeamHours: configuration.communityTeamHours,
+            dayZero,
           })
         : null,
     [
@@ -252,6 +256,7 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
       patientOf,
       referrals,
       configuration,
+      dayZero,
     ],
   );
   const selectedRow =

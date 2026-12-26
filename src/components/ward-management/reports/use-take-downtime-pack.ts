@@ -8,7 +8,9 @@ import {
   useWardFlowSelect,
 } from "@/components/ward-management/ward-flow-provider";
 import { useWardFeatureFlag } from "@/components/ward-management/shell/ward-feature-flag-store";
-import type { Unit } from "@/components/ward-management/ward-model";
+import type { Movement, Unit } from "@/components/ward-management/ward-model";
+import { recordedFactDay, recordedRiskWords } from "@/components/ward-management/ward-recorded-facts";
+import { referralSafetyFacts } from "@/components/ward-management/patients/patient-referral-safety";
 import type { wardBedListRows } from "@/components/ward-management/ward-bed-list-pack-rows";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
@@ -131,7 +133,18 @@ export function useTakeDowntimePack(): (options?: { shiftChangeAt?: Instant | nu
   return useCallback(
     (options?: { shiftChangeAt?: Instant | null }): void => {
       if (!ready || !canTake) return;
+      // R2-50-08 (26 Dec 2026): risks come only from a referral this desk can already see.
+      const risksOf = (movement: Movement | undefined): string | undefined => {
+        const facts = referralSafetyFacts(
+          movement,
+          referrals.find((referral) => referral.id === movement?.referralId),
+        );
+        return facts.kind === "shown"
+          ? `Risks: ${recordedRiskWords(facts.riskFlags, facts.noKnownRisks)} (referral, ${recordedFactDay(facts.raisedAt, dayZero)})`
+          : undefined;
+      };
       const pack = downtimePack({
+        risksOf,
         units,
         bedUnits,
         admissions,
@@ -139,6 +152,7 @@ export function useTakeDowntimePack(): (options?: { shiftChangeAt?: Instant | nu
         leaveBeds,
         movements,
         referrals,
+        patients,
         now,
         outageWindows,
         // Surname first (D-83): "Family, Given · UMRN", the one identity line (bug list row 17).
@@ -161,6 +175,7 @@ export function useTakeDowntimePack(): (options?: { shiftChangeAt?: Instant | nu
                   plannedAdmissions,
                   dayZero,
                   wardReferralInbox,
+                  risksOf: (stay) => risksOf(movements.find((movement) => movement.id === stay.movementId)),
                 }),
             }
           : {}),

@@ -41,6 +41,7 @@ export function ReferralCoordinatorTop({
   titleMeta,
   overdueCount,
   overdueHighlighted,
+  wardAnswers,
   onOverdueFigure,
   nextOverdue,
   onNextOverdue,
@@ -68,6 +69,8 @@ export function ReferralCoordinatorTop({
   titleMeta: ReactNode;
   overdueCount: number;
   overdueHighlighted: boolean;
+  /** REG-13: requests a ward has not answered in time. `tier1` names the longest waiting Tier 1 person. */
+  wardAnswers: { count: number; tier1: string | undefined };
   onOverdueFigure: () => void;
   /** The referral Next overdue opens: how long overdue, and who (named on a desktop). */
   nextOverdue: { by: string; name: string } | undefined;
@@ -140,6 +143,18 @@ export function ReferralCoordinatorTop({
                   onClick: overdueCount > 0 || overdueHighlighted ? onOverdueFigure : undefined,
                   testId: "ward-referral-figure-overdue",
                 },
+                ...(wardAnswers.count > 0
+                  ? [
+                      {
+                        id: "ward-answers",
+                        value: wardAnswers.count,
+                        label: wardAnswers.count === 1 ? "Ward answer overdue" : "Ward answers overdue",
+                        tone: "danger" as const,
+                        sub: wardAnswers.tier1,
+                        testId: "ward-referral-figure-ward-answers",
+                      },
+                    ]
+                  : []),
                 // V3-5 (D-436): the longest wait is not a second figure; the Next overdue banner carries it.
                 // Desktop opens Capacity, which holds the split by kind; a phone opens it in a sheet.
                 {

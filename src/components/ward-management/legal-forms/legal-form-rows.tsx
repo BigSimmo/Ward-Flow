@@ -24,10 +24,19 @@ import {
   typedTimeStanding,
   type RecordGap,
 } from "./legal-forms-view";
-import { typedClock } from "./legal-time-as-typed";
+import { typedClock, typedTimePhrase } from "./legal-time-as-typed";
+import { EarlierFormLines } from "@/components/ward-management/ward-earlier-form-lines";
+import { openEarlierForms, RECORDED_END_TIME_PASSED } from "@/components/ward-management/ward-legal-end-time";
 import { extensionsOfCurrentForm } from "./legal-form-ledger";
 import styles from "./legal-forms.module.css";
-import { ED_ARRIVAL_NOT_RECORDED, edWaitStart, inEdWaitText } from "@/components/ward-management/ward-shared-figures";
+import { recordedEdDeparture } from "@/components/ward-management/ward-ed-presence";
+import {
+  ED_ARRIVAL_NOT_RECORDED,
+  edWaitStart,
+  edWaitWords,
+  inEdWaitText,
+  LEFT_ED_WAIT,
+} from "@/components/ward-management/ward-shared-figures";
 
 /**
  * The Legal forms list rows (split from `legal-forms-screen.tsx` to keep it under the line cap). A
@@ -51,7 +60,8 @@ const STEP_LABEL: Record<Exclude<NextStepAction, "none" | "next-form">, string> 
   written: "Add the time",
   received: "Mark received",
   examination: "Record examination",
-  extend: "Extend or next form",
+  // Clinical sitting 26 Dec 2026, Q10: one instruction for a passed end time, on every page.
+  extend: "Check the paper form",
   "end-time": "Add the end time",
 };
 const CHECK_COLUMNS = "minmax(0,1.4fr) 56px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)";
@@ -104,7 +114,7 @@ export function FormRow({
   const reason = `${legalDeadlineText(movement, now, dayZero)}${standingSuffix(typedTimeStanding(movement, now, thresholds))}`;
   const facts = recordedFacts(movement);
   const done = facts.filter((fact) => fact.at !== undefined).length;
-  const step = nextStep(movement, now, dayZero);
+  const step = nextStep(movement, now);
   const canAddTime = movement.formedAt === undefined && isOwnedLegalFormCode(legalForm.code);
   // Audit S-6: an ended form's typed expiry is history, so the row shows it ended, not a countdown.
   const progression = formProgression(movement);
@@ -163,7 +173,8 @@ export function FormRow({
       </span>
       <span className={styles.cellStack}>
         <span className={styles.truncate}>{edName}</span>
-        <span className={cx(styles.sub, styles.truncate)}>{wardName ? `to ${wardName}` : "No receiving ward"}</span>
+        {/* C-25 (sitting, 26 Dec 2026): nothing is said when there is no receiving ward. */}
+        {wardName ? <span className={cx(styles.sub, styles.truncate)}>{`to ${wardName}`}</span> : null}
       </span>
       <span className={styles.cellStack}>
         {progression ? (
@@ -180,25 +191,30 @@ export function FormRow({
             <span className={styles.leftLine}>
               <StatusGlyph tone={STANDING_TONE[standing]} size={9} />
               <strong className={styles.leftValue}>{typedClock(dueAt!, now, dayZero, face)}</strong>
-              <span className={styles.sub}>{standingWord(standing, thresholds)}</span>
             </span>
-            {/* U25 (30 Nov 2026): the column is headed Ends, so a row says only what differs. */}
-            {standing === "passed" || extended ? (
-              <span className={styles.sub}>
-                {standing === "passed" ? "Ended" : ""}
-                {standing === "passed" && extended ? ", extended" : extended ? "Extended" : ""}
-              </span>
-            ) : null}
+            {/* DA-098 and Q10 (sitting, 26 Dec 2026): the words sit under the time and are never cut. */}
+            <span className={cx(styles.sub, styles.subFull)}>
+              {standing === "passed" ? RECORDED_END_TIME_PASSED : standingWord(standing, thresholds)}
+              {extended ? " Extended" : ""}
+            </span>
           </>
         ) : (
           <>
             {/* U25: one phrase for no end time, as the group and the hero figure say. */}
             <NoEndTimeRecorded />
-            <span className={cx(styles.sub, styles.mono)}>
-              {inEdWaitText(movement, now, (minutes) => `In ED ${durText(minutes)}`)}
+            <span className={cx(styles.sub, styles.subFull, styles.mono)}>
+              {edWaitWords(movement, now, durText, (minutes) => `In ED ${durText(minutes)}`)}
             </span>
           </>
         )}
+        <EarlierFormLines
+          movement={movement}
+          now={now}
+          dayZero={dayZero}
+          thresholds={thresholds}
+          face={face}
+          who={name}
+        />
         <span className={styles.srOnly}>{reason}</span>
       </span>
       <span className={styles.cellStack}>
@@ -217,7 +233,8 @@ export function FormRow({
             {stepLabel}
           </button>
         )}
-        {facts.length > 0 && done < facts.length ? (
+        {/* C-25: only once something is recorded, so "0 of 3 recorded" never repeats down the list. */}
+        {done > 0 && done < facts.length ? (
           <span className={styles.sub}>
             {done} of {facts.length} recorded
           </span>
@@ -239,7 +256,7 @@ export function PhoneFormRow({ movement, now, name, umrn, edName, wardName, dimm
   const legalForm = movement.legalForm!;
   const standing = clockStanding(movement, now, thresholds);
   // FS1: the row names its one next step, the same one the sheet leads with.
-  const step = nextStep(movement, now, dayZero);
+  const step = nextStep(movement, now);
   const where = wardName ? `${edName} to ${wardName}` : edName;
   const dueAt = currentLegalDueAt(movement);
   const hasDue = dueAt !== undefined;
@@ -260,9 +277,14 @@ export function PhoneFormRow({ movement, now, name, umrn, edName, wardName, dimm
           {step.action === "none" ? null : " "}
           {step.action === "none" ? null : (
             <span className={cx(styles.phoneMetaLine, styles.phoneStep)}>
-              {step.action === "next-form" ? step.title : STEP_LABEL[step.action]}
+              {step.action === "next-form" || step.action === "extend" ? step.title : STEP_LABEL[step.action]}
             </span>
           )}
+          {openEarlierForms(movement).map((form) => (
+            <span key={form.index} className={styles.phoneMetaLine}>
+              {`${form.formWords} ${typedTimePhrase(form.dueAt, now, dayZero, face)}`}
+            </span>
+          ))}
         </>
       }
       // Josh's no-wrap rule: the typed time and its word on one line ("15:42 as typed"), never a count.
@@ -284,7 +306,10 @@ export function PhoneFormRow({ movement, now, name, umrn, edName, wardName, dimm
               ED_ARRIVAL_NOT_RECORDED
             ) : (
               <>
-                {inEdWaitText(movement, now, durText)} <span className={styles.phoneTimeWord}>in ED</span>
+                {inEdWaitText(movement, now, durText)}
+                {recordedEdDeparture(movement) === undefined ? (
+                  <span className={styles.phoneTimeWord}> in ED</span>
+                ) : null}
               </>
             )}
           </span>
@@ -295,6 +320,10 @@ export function PhoneFormRow({ movement, now, name, umrn, edName, wardName, dimm
       // screen's edge still matches its name), then the record number and full form for a screen reader.
       time={
         <>
+          {/* DA-098: the words for someone who has left sit under the figure, so the name keeps its room. */}
+          {!hasDue && edWaitStart(movement) !== undefined && recordedEdDeparture(movement) !== undefined ? (
+            <span className={styles.phoneMetaLine}>{LEFT_ED_WAIT}</span>
+          ) : null}
           {legalEndMissing(movement) ? <NoEndTimeRecorded /> : typed.word}
           <span className="sr-only">{`. ${umrn}, ${legalFormName(legalForm)}, ${legalDeadlineText(movement, now, dayZero)}${standingSuffix(typed)}`}</span>
         </>

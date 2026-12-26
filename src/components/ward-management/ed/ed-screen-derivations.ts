@@ -2,8 +2,14 @@
 // the counts, the Needs you items and the hero chips. Split out of `ed-screen.tsx` unchanged (fix
 // list 2.5 and 9.6, 15 Oct 2026). A plain function, not a hook: `EdScreen` calls it after its early
 // return, exactly where this code used to run.
+import { dueSoonThresholdsOf } from "@/components/ward-management/ward-clock";
+import {
+  formEndsWithinWords,
+  legalEndMarks,
+  RECORDED_END_TIME_PASSED,
+} from "@/components/ward-management/ward-legal-end-time";
 import { arrivalTiming, arrivalTimingPhrase } from "@/components/ward-management/ward-arrival-timing";
-import { currentLegalDueAt, currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
+import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { edHasNoBedYet } from "@/components/ward-management/ed/ed-no-bed";
 import { isUnderAForm } from "@/components/ward-management/ed/ed-home-derivations";
 import { isEdOriginJourney, isWaitingInEd, referralPersonInEd } from "@/components/ward-management/ward-ed-presence";
@@ -15,12 +21,17 @@ import {
   acceptedWardOf,
 } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { bedHold, pullLapsedBeforeBooking, PULL_EXPIRED_SENDER_STEP } from "@/components/ward-management/ward-bed-hold";
-import { typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedTimePhrase } from "@/components/ward-management/ward-legal-time-as-typed";
 import type { WardFlowContextValue } from "@/components/ward-management/ward-flow-provider";
 import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-roles";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
-import { edAnsweredReferralsFor, edArrivedFor, edExpectsFor } from "@/components/ward-management/ward-referrals";
+import {
+  edAnsweredReferralsFor,
+  edArrivedFor,
+  edExpectsFor,
+  referralAllWardsDeclined,
+} from "@/components/ward-management/ward-referrals";
 import { edById } from "@/components/ward-management/ward-sites";
 import {
   ED_REFERRED_NOT_SEEN_MINUTES,
@@ -35,7 +46,13 @@ import {
   isArrivalLate,
 } from "@/components/ward-management/referrals/arrival-plan-read";
 import type { EdNeedsItem } from "./ed-needs-you";
-import { resolveSubjectPatient, UMRN_NOT_RECORDED } from "@/components/ward-management/ward-patient-resolver";
+import {
+  movementUmrn,
+  resolveSubjectPatient,
+  UMRN_NOT_RECORDED,
+} from "@/components/ward-management/ward-patient-resolver";
+import { sameNameIds } from "@/components/ward-management/ward-same-name";
+import { edStanding, hasNewerJourney, stillInEdAfterClosure } from "@/components/ward-management/ward-still-listed";
 import { foldPatientSearchText } from "@/components/ward-management/ward-patients";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
 import { activeTaskItems, inboxItemsForRole } from "@/components/ward-management/ward-act-now-items";
@@ -167,6 +184,10 @@ export function deriveEdScreen({
   // a closed movement here" to also keep an ED-initiated `WITHDRAW_REFERRAL` — this department's
   // own decision, so it stays accountable for it — while a coordinator-driven revocation or any
   // other closure stays off the board exactly as before.
+  // Clinical sitting 26 Dec 2026, Q13: so do "No order made", a community order and a person brought
+  // back after transport stopped, until someone closes them; never twice once a newer journey exists.
+  const journeyUmrn = (movement: Movement) =>
+    movementUmrn(movement, { patients: registryPatients, referrals, movements });
   const patients = movements.filter(
     (movement) =>
       isEdOriginJourney(movement) &&
@@ -174,7 +195,8 @@ export function deriveEdScreen({
       movement.stage !== "arrived" &&
       (!movement.closure ||
         (movement.edOutcome !== undefined && !movement.leftDepartmentAt) ||
-        isEdInitiatedWithdrawal(movement)),
+        isEdInitiatedWithdrawal(movement) ||
+        (stillInEdAfterClosure(movement) && !hasNewerJourney(movement, movements, journeyUmrn))),
   );
   // B3 (D-21): no movement records an ED bay, so the bay is never made up from the id.
   const patientBay: (id: string) => string = () => ED_BAY_NOT_RECORDED;
@@ -295,12 +317,13 @@ export function deriveEdScreen({
         referral.originSiteCode === siteCode &&
         referralPersonInEd(referral) &&
         !inboxIds.has(referral.id) &&
-        referral.destinations.some(
-          (arm) =>
-            arm.destination.kind === "psychiatric_ward" &&
-            arm.withdrawnAt === undefined &&
-            (arm.state === "queued" || arm.state === "accepted"),
-        ) &&
+        (referralAllWardsDeclined(referral) ||
+          referral.destinations.some(
+            (arm) =>
+              arm.destination.kind === "psychiatric_ward" &&
+              arm.withdrawnAt === undefined &&
+              (arm.state === "queued" || arm.state === "accepted"),
+          )) &&
         !movements.some(
           (movement) => movement.referralId === referral.id && movement.closure?.outcome !== "did_not_proceed",
         ),
@@ -347,11 +370,15 @@ export function deriveEdScreen({
   // Withdrawn (see `isEdInitiatedWithdrawal` above) also excluded from every chip below: it is
   // closed, so "reviewed", "under a form" and "has a destination" are questions about a bed search
   // that no longer exists. It gets its own chip instead.
-  const notReviewedCount = patients.filter((m) => !m.examination && !m.edOutcome && !isEdInitiatedWithdrawal(m)).length;
+  // Q13: nobody who has left, or whose search has ended, is somebody still to review here.
+  const awaitingReview = (m: Movement) =>
+    !m.examination && !m.edOutcome && !isEdInitiatedWithdrawal(m) && edStanding(m) === undefined;
+  const underFormHere = (m: Movement) => isUnderAForm(m) && !isEdInitiatedWithdrawal(m) && edStanding(m) === undefined;
+  const notReviewedCount = patients.filter(awaitingReview).length;
   // P3-2 (Ward Lead audit, 2026-09-17): `!!m.legalStatus` counted every voluntary patient as
   // "under a form", which none of them are. `isUnderAForm` is the one rule Home also uses: a recorded
   // form, or a detained/involuntary status whose form is not yet entered (Josh, 9 Nov 2026).
-  const underFormCount = patients.filter((m) => isUnderAForm(m) && !isEdInitiatedWithdrawal(m)).length;
+  const underFormCount = patients.filter(underFormHere).length;
   // S-19 (audit 13 Oct 2026): one rule with the hero's "No bed yet" (`edHasNoBedYet`).
   const noDestCount = patients.filter(edHasNoBedYet).length;
   // F7 (Opus adversarial review, 2026-09-17): this used to count `closure?.outcome ===
@@ -365,8 +392,8 @@ export function deriveEdScreen({
 
   // v10 rule 5: the board filters and the search highlight and dim. Every person stays on the board.
   const matchesBoardFilter = (m: Movement) => {
-    if (boardFilter === "not_reviewed") return !m.examination && !m.edOutcome && !isEdInitiatedWithdrawal(m);
-    if (boardFilter === "under_form") return isUnderAForm(m) && !isEdInitiatedWithdrawal(m);
+    if (boardFilter === "not_reviewed") return awaitingReview(m);
+    if (boardFilter === "under_form") return underFormHere(m);
     if (boardFilter === "no_destination") return edHasNoBedYet(m);
     if (boardFilter === "discharge") return m.edOutcome === "for_discharge";
     if (boardFilter === "withdrawn") return isEdInitiatedWithdrawal(m);
@@ -387,7 +414,7 @@ export function deriveEdScreen({
     past: (m) => isWaitingInEd(m) && edWaitPast(m, now, accessTarget),
     severe: (m) => isWaitingInEd(m) && edWaitPast(m, now, ED_SEVERE_PRESSURE_WAIT_MINUTES),
     no_bed: edHasNoBedYet,
-    under_form: (m) => isUnderAForm(m) && !isEdInitiatedWithdrawal(m),
+    under_form: underFormHere,
   };
   const boardMatchCount = patients.filter((m) => matchesBoardFilter(m) && matchesPatientQuery(m)).length;
   const isBoardRowDim = (m: Movement) =>
@@ -407,12 +434,24 @@ export function deriveEdScreen({
     return 0;
   });
 
+  // DA-055: one rule over everybody this board names, the bed requests included.
+  const sameNames = sameNameIds([
+    ...patients.map((movement) => ({ id: movement.id, ...resolveSubjectPatient(movement, resolveState) })),
+    ...sentForBed.map((sent) => ({ id: sent.id, formalName: sent.person.formalName, umrn: sent.person.umrn })),
+  ]);
+
   const selectedPatient = selectedPatientId ? patients.find((p) => p.id === selectedPatientId) : null;
   const selectedPatientInfo = selectedPatient ? resolveSubjectPatient(selectedPatient, resolveState) : null;
 
-  const awaitingReviewPatients = patients.filter((m) => !m.examination && !m.edOutcome && !isEdInitiatedWithdrawal(m));
+  const awaitingReviewPatients = patients.filter(awaitingReview);
   const clearedPatients = patients.filter((m) => movementMedicalClearance(m, referrals)?.cleared === true);
-  const underFormPatients = patients.filter((m) => isUnderAForm(m) && !isEdInitiatedWithdrawal(m));
+  const underFormPatients = patients.filter(underFormHere);
+
+  const thresholds = dueSoonThresholdsOf(configuration);
+  // Q10: the department's headline names a form past its typed end ahead of the long waits.
+  const formsPassed = patients.filter((m) =>
+    legalEndMarks(m, now, thresholds).some((mark) => mark.standing === "passed"),
+  );
 
   const priorityFlags: PriorityFlag[] = [];
   // Top 25 item 3: how many eligible wards nobody has asked yet. A count only, never names in
@@ -424,19 +463,24 @@ export function deriveEdScreen({
       : ` ${count} other eligible ${count === 1 ? "ward" : "wards"} could be asked.`;
   };
   for (const m of patients) {
+    // The search has ended: the row's Close is the one thing left to do (Q13).
+    if (stillInEdAfterClosure(m)) continue;
     const flagPatientInfo = resolveSubjectPatient(m, resolveState);
-    const formDueAt = currentLegalDueAt(m);
-    if (formDueAt !== undefined && formDueAt < now) {
+    // Clinical sitting 26 Dec 2026, Q9 and Q10: amber within 3 hours of a typed end, red within 1 hour
+    // and once past, for the form on file and any earlier form nobody has recorded as ended.
+    for (const mark of legalEndMarks(m, now, thresholds)) {
+      const when = typedTimePhrase(mark.dueAt, now, dayZero);
       priorityFlags.push({
-        tone: "danger",
-        kind: "Form end time passed",
+        tone: mark.standing === "soon" ? "warn" : "danger",
+        kind: mark.standing === "passed" ? RECORDED_END_TIME_PASSED : formEndsWithinWords(mark.standing, thresholds),
         recordId: m.id,
         personName: flagPatientInfo.formalName,
         meta: `${m.cohort} · ${m.sex}`,
         // Legal times only as typed (31 Oct 2026): the typed time in words, never "passed 1h 05m ago".
-        why: `${currentLegalPosition(m).formWords} ${typedTimePhrase(formDueAt, now, dayZero)}. The movement stands at ${stageCopy[m.stage].label.toLowerCase()}.`,
-        when: typedTimePhrase(formDueAt, now, dayZero),
-        actionLabel: "Renew or discharge the form",
+        why: `${mark.formWords} ${when}. The movement stands at ${stageCopy[m.stage].label.toLowerCase()}.`,
+        when: `${mark.formWords} ${when}`,
+        actionLabel: "Open patient",
+        actionAriaLabel: `Open patient: ${flagPatientInfo.formalName}, ${mark.formWords}`,
         onAction: () => setSelectedPatientId(m.id),
       });
     }
@@ -639,7 +683,7 @@ export function deriveEdScreen({
       events.push({
         min: subjectLegal.dueAt,
         tone: subjectLegal.dueAt < now ? "danger" : "warn",
-        what: (subjectLegal.dueAt < now ? "End time passed on " : "End time falls on ") + subjectLegal.formWords,
+        what: `${subjectLegal.formWords} ${subjectLegal.dueAt < now ? "ended" : "ends"}`,
         by: null,
       });
     }
@@ -716,14 +760,12 @@ export function deriveEdScreen({
       label: `Over ${waitLine(accessTarget)}`,
       word: `over ${waitLine(accessTarget)}`,
       value: patients.filter(heroHighlightMatch.past).length,
-      tone: "danger" as const,
     },
     {
       id: "severe",
       label: `Over ${waitLine(ED_SEVERE_PRESSURE_WAIT_MINUTES)}`,
       word: `over ${waitLine(ED_SEVERE_PRESSURE_WAIT_MINUTES)}`,
       value: patients.filter(heroHighlightMatch.severe).length,
-      tone: "warning" as const,
     },
     {
       id: "no_bed",
@@ -804,6 +846,7 @@ export function deriveEdScreen({
     answered,
     outbox,
     sentForBed,
+    sameNames,
     acceptedNotPulled,
     notReviewedCount,
     underFormCount,
@@ -827,6 +870,7 @@ export function deriveEdScreen({
     leavingForWard,
     heroChips,
     needsYouItems,
+    formsPassed,
     activeHeroChip,
     arrivalPlanMovement,
   };

@@ -14,8 +14,7 @@ import { referralWaitLine } from "@/components/ward-management/referrals/referra
 import { communityDeclineBlockedReason } from "@/components/ward-management/community/community-blocked-reasons";
 import { COMMUNITY_DECLINE_REASONS, type CommunityDeclineReason } from "@/components/ward-management/ward-model";
 import { COMMUNITY_DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referrals";
-import { ignoreUnavailableActivation } from "@/components/ui-primitives";
-import { DisabledReason, EmptyState, InfoTip } from "@/components/wf";
+import { ignoreUnavailableActivation, DisabledReason, EmptyState, InfoTip } from "@/components/wf";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import styles from "./community.module.css";
 import { originIsEdOrCrisis, referralOriginLabel } from "./community-screen-helpers";
@@ -384,13 +383,6 @@ export function CommunityScreenWaitingTab({ view }: { view: CommunityScreenView 
                         </p>
                         <div className={styles.cardActionsGroup}>
                           <div className={styles.cardWorkflowActions}>
-                            <button
-                              type="button"
-                              className={styles.cardActionButton}
-                              onClick={() => handleActionClick("Contacted", referral)}
-                            >
-                              Record team contact
-                            </button>
                             <button
                               type="button"
                               className={styles.cardActionButton}

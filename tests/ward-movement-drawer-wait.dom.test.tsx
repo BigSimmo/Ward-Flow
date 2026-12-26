@@ -28,19 +28,19 @@ function renderWait(waited: number, target = 1440, phone = false) {
 }
 
 describe("movement drawer total wait and target wording", () => {
-  it("labels a seven-day total as time waited rather than seven days past its target", () => {
+  it("labels a seven-day total as time in ED (N-09, 26 Dec 2026) rather than seven days past its target", () => {
     const drawer = renderWait(7 * 1440 + 60);
-    expect(drawer).toHaveTextContent(/7 d 1 h\s*waited · over the 1 d target/u);
+    expect(drawer).toHaveTextContent(/7 d 1 h\s*in ED · over the 1 d target/u);
     expect(drawer).not.toHaveTextContent("past the 1 d target");
   });
 
   it("uses the configured target alongside the unchanged total duration", () => {
     const drawer = renderWait(3 * 1440, 2160);
-    expect(drawer).toHaveTextContent(/3 d\s*waited · over the 1 d 12 h target/u);
+    expect(drawer).toHaveTextContent(/3 d\s*in ED · over the 1 d 12 h target/u);
   });
 
   it("retains the ordinary wait wording before the severe-pressure mark", () => {
-    expect(renderWait(60)).toHaveTextContent(/1 h\s*waited/u);
+    expect(renderWait(60)).toHaveTextContent(/1 h\s*in ED/u);
   });
 
   it("keeps the phone's explicitly labelled total wait unchanged", () => {

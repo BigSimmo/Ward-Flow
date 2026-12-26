@@ -36,16 +36,37 @@ import { currentLegalPosition, legalFormNowWords } from "@/components/ward-manag
  * No entry carries a `dueAt`. Forms record *that* they exist, never *when they lapse* — see
  * `LegalForm`'s own doc comment and `tests/ward-legal-figure-guard.test.ts`.
  */
-export const SELECTABLE_LEGAL_FORMS: readonly LegalForm[] = [
-  { code: "1A", kind: "examination" },
-  { code: "3A", kind: "detention" },
-  { code: "3B", kind: "detention" },
-  { code: "3D" },
-  { code: "4A", kind: "transport" },
-  { code: "4C", kind: "transfer" },
-  { code: "5A" },
-  { code: "6A" },
+type SharedLegalForm = { form: LegalForm; intake?: true; paper?: true };
+
+/**
+ * ONE SHARED LIST, in register order (REG-139, clinical sitting 26 Dec 2026). `intake` forms are
+ * offered when a patient is referred or added; `paper` forms are those the Record a form sheet and
+ * the ED board take. 3B, 4A and 4C are left off the board on purpose (D-354). 1B and 4B only vary or
+ * extend a form already on file, so they are recorded as its new end time and are in neither list.
+ */
+const SHARED_LEGAL_FORMS: readonly SharedLegalForm[] = [
+  { form: { code: "1A", kind: "examination" }, intake: true, paper: true },
+  { form: { code: "3A", kind: "detention" }, intake: true, paper: true },
+  { form: { code: "3B", kind: "detention" }, intake: true },
+  { form: { code: "3C", kind: "detention" }, paper: true },
+  { form: { code: "3D" }, intake: true, paper: true },
+  { form: { code: "3E" }, paper: true },
+  { form: { code: "4A", kind: "transport" }, intake: true },
+  { form: { code: "4C", kind: "transfer" }, intake: true },
+  { form: { code: "5A" }, intake: true, paper: true },
+  { form: { code: "5B" } },
+  { form: { code: "6A" }, intake: true, paper: true },
+  { form: { code: "6B" }, paper: true },
+  { form: { code: "6C" }, paper: true },
+  { form: { code: "6D" }, paper: true },
 ];
+
+/** Every form code a record can hold, in register order: the Tools list and the audit read it. */
+export const LEGAL_FORM_CODES_IN_ORDER: readonly string[] = SHARED_LEGAL_FORMS.map(({ form }) => form.code);
+
+export const SELECTABLE_LEGAL_FORMS: readonly LegalForm[] = SHARED_LEGAL_FORMS.filter((entry) => entry.intake).map(
+  ({ form }) => form,
+);
 
 /**
  * The forms the Forms page's Record a form sheet offers (gap list item 2, Josh 4 Nov 2026): the
@@ -53,18 +74,20 @@ export const SELECTABLE_LEGAL_FORMS: readonly LegalForm[] = [
  * holds the ward forms 3C, 3E, 6C and 6D, and none the engine would refuse (3B, 4A and 4C are
  * recorded at intake or on the move). 5B stays a continuation.
  */
-export const RECORDABLE_LEGAL_FORMS: readonly LegalForm[] = [
-  { code: "1A", kind: "examination" },
-  { code: "3A", kind: "detention" },
-  { code: "3C", kind: "detention" },
-  { code: "3D" },
-  { code: "3E" },
-  { code: "5A" },
-  { code: "6A" },
-  { code: "6B" },
-  { code: "6C" },
-  { code: "6D" },
-];
+export const RECORDABLE_LEGAL_FORMS: readonly LegalForm[] = SHARED_LEGAL_FORMS.filter((entry) => entry.paper).map(
+  ({ form }) => form,
+);
+
+/**
+ * R2-30-8 (Josh, 26 Dec 2026): every form a record can hold, so the top search finds each by number.
+ */
+export const SEARCHABLE_LEGAL_FORMS: readonly LegalForm[] = SHARED_LEGAL_FORMS.map(({ form }) => form);
+
+/**
+ * R2-30-8: the short words staff say for one form, matched whole. "Sectioned" is left out on purpose:
+ * it could mean several forms. Josh checks every pair here; add none without his answer.
+ */
+export const LEGAL_FORM_SHORT_WORDS: Readonly<Record<string, string>> = { cto: "5A", ito: "6A" };
 
 /** Continuations have a separate vocabulary; 5B is not an initial intake form. */
 export const CONTINUATION_LEGAL_FORMS: readonly LegalForm[] = [...SELECTABLE_LEGAL_FORMS, { code: "5B" }];
@@ -150,24 +173,25 @@ export function legalStatusFull(movement: Pick<Movement, "legalForm" | "legalSta
 export const EXAMINATION_OUTCOME_LABEL: Record<ExaminationOutcome, string> = {
   inpatient_order: "Inpatient treatment order",
   community_order: "Community treatment order",
-  revoked: "No order made, does not proceed",
+  // Josh, 26 Dec 2026: the search stays open until "Not going ahead", so the label no longer says it stops.
+  revoked: "No treatment order made",
   further_examination_ordered: "Further examination ordered",
 };
 
 const EXAMINATION_OUTCOME_SHORT: Record<ExaminationOutcome, string> = {
   inpatient_order: "Inpatient treatment order",
   community_order: "Community treatment order",
-  revoked: "No order made",
+  revoked: "No treatment order made",
   further_examination_ordered: "Further examination ordered",
 };
 
-/** "No order made", "Inpatient treatment order": the chip wording. An unknown code reads as itself. */
+/** "No treatment order made", "Inpatient treatment order": the chip wording. An unknown code reads as itself. */
 export function examinationOutcomeShort(outcome: ExaminationOutcome | string): string {
   return EXAMINATION_OUTCOME_SHORT[outcome as ExaminationOutcome] ?? outcome.replace(/_/g, " ");
 }
 
 /**
- * F-15 (A3-4): the in-sentence wording, "no order made", for the reasons and notices the engine
+ * F-15 (A3-4): the in-sentence wording, "no treatment order made", for the reasons and notices the engine
  * writes when an examination closes a record or a pulled bed is released after one. The same words
  * as the chip, lower-cased as `ed-screen-model.ts` already does, so no saved reason or notice
  * carries the stored code. An unknown code reads as itself.
@@ -176,7 +200,7 @@ export function examinationOutcomeInSentence(outcome: ExaminationOutcome | strin
   return examinationOutcomeShort(outcome).toLowerCase();
 }
 
-/** The list wording, "No order made, does not proceed". An unknown code reads as itself. */
+/** The list wording, "No treatment order made". An unknown code reads as itself. */
 export function examinationOutcomeLabel(outcome: ExaminationOutcome | string): string {
   return EXAMINATION_OUTCOME_LABEL[outcome as ExaminationOutcome] ?? outcome.replace(/_/g, " ");
 }

@@ -455,7 +455,7 @@
   "STOP_TRANSPORT_REASONS": {
    "file": "ward-change-reasons.ts",
    "members": [
-    "The examination made no order",
+    "The examination made no treatment order",
     "The referral was withdrawn",
     "The receiving ward can no longer take the patient",
     "Absconded in transit, whereabouts unknown"
@@ -469,6 +469,16 @@
     "At a general hospital",
     "With the transport crew",
     "Another place — needs follow-up"
+   ]
+  },
+  "FOUND_PLACES": {
+   "file": "ward-change-reasons.ts",
+   "members": [
+    "At another emergency department",
+    "At a general hospital",
+    "On a psychiatric ward",
+    "At home or with family",
+    "With police"
    ]
   },
   "DIVERSION_REASONS": {
@@ -680,7 +690,8 @@
     "no_longer_needed",
     "admitted_elsewhere",
     "rebooked",
-    "booked_in_error"
+    "booked_in_error",
+    "did_not_arrive"
    ]
   },
   "PLANNED_ADMISSION_STATES": {
@@ -729,6 +740,7 @@
     "aboriginalOrTorresStraitIslanderStatus",
     "interpreterLanguage",
     "communityTreatmentOrder",
+    "placeWishes",
     "addedAt",
     "registrationScope",
     "mobilePhone",

@@ -2,7 +2,7 @@
 
 import { PRINT_FOOT_PROTOTYPE_DOT } from "@/components/ward-management/ward-print-marks";
 import type { ReactNode } from "react";
-import { StatusGlyph, SrOnly, TierTile, cx, tableClasses } from "@/components/wf";
+import { SrOnly, TierTile, cx, tableClasses } from "@/components/wf";
 import { WardPrintFooter } from "@/components/ward-management/shell/ward-access";
 import type { CensusRow } from "./patient-census";
 import type { CensusSection } from "./patient-states";
@@ -136,7 +136,6 @@ function ShortPrintRow({ row }: { row: CensusRow }) {
       {/* "Voluntary · No form" says nothing the first word does not; a form's due time stays. */}
       <td>{joined(row.legal, row.legalSub === "No form" ? null : row.legalSub)}</td>
       <td className={styles.num} data-census-short-time>
-        {row.longWait ? <StatusGlyph tone="warning" size={9} /> : null}
         {row.timeText || "Not recorded"}
       </td>
     </tr>

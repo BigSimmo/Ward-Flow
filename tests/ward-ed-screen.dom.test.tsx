@@ -1264,7 +1264,7 @@ describe("emergency department — repeat examination (owner item 7)", () => {
 
     expect(screen.getByRole("radio", { name: "Inpatient treatment order" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Community treatment order" })).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "No order made, does not proceed" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "No treatment order made" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Further examination ordered" })).toBeInTheDocument();
   });
 
@@ -1330,11 +1330,11 @@ describe("emergency department — repeat examination (owner item 7)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Mark ready to move, record reason" }));
 
     fireEvent.click(screen.getByTestId(`ward-ed-examine-toggle-${revokedId}`));
-    fireEvent.click(screen.getByRole("radio", { name: "No order made, does not proceed" }));
+    fireEvent.click(screen.getByRole("radio", { name: "No treatment order made" }));
     fireEvent.click(screen.getByRole("button", { name: "Save outcome" }));
 
     const flag = screen.getByTestId(`ward-ed-examination-revoked-flag-${revokedId}`);
-    expect(flag).toHaveTextContent("The examination made no order and this movement still has a bed pulled.");
+    expect(flag).toHaveTextContent("The examination made no treatment order and this movement still has a bed pulled.");
 
     // A second, freshly pulled movement with NO examination must not show the flag — the
     // anti-vacuity half: a flag that always renders would pass the assertion above for the

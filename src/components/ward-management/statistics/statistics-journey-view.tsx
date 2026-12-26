@@ -1,16 +1,29 @@
 "use client";
 
+import { splitAbsences } from "@/components/ward-management/ward-absence-words";
+import type { Patient } from "@/components/ward-management/ward-patients";
 import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
 import { useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
 
 import { Button, CardBody, Legend, SrOnly, StatusGlyph, cx, type WfTone } from "@/components/wf";
 import type { Admission } from "@/components/ward-management/ward-admissions";
-import { bedStates, type ReservationReferral } from "@/components/ward-management/ward-bed-states";
+import {
+  acceptedNotPulled,
+  acceptedReferralsAwaitingPull,
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
+import { bedStates } from "@/components/ward-management/ward-bed-states";
 import { dayOf, type Instant } from "@/components/ward-management/ward-clock";
 import { isEdOriginJourney } from "@/components/ward-management/ward-ed-presence";
 import { isOpen } from "@/components/ward-management/ward-derivations";
-import type { BedRelease, LeaveBed, Movement, MovementStage, Unit } from "@/components/ward-management/ward-model";
+import type {
+  BedRelease,
+  LeaveBed,
+  Movement,
+  MovementStage,
+  Referral,
+  Unit,
+} from "@/components/ward-management/ward-model";
 import { LONG_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { edWaitPast } from "@/components/ward-management/ward-shared-figures";
 import { allEmergencyDepartments, siteByCode } from "@/components/ward-management/ward-sites";
@@ -93,6 +106,7 @@ export function journeyStages({
   leaveBeds,
   movements,
   referrals = [],
+  patients,
   now,
 }: {
   units: readonly Unit[];
@@ -100,8 +114,10 @@ export function journeyStages({
   bedReleases: BedRelease[];
   leaveBeds: readonly LeaveBed[];
   /** D-115: so a bed named for an accepted referral is not counted as ready. */
-  referrals?: readonly ReservationReferral[];
+  referrals?: readonly Referral[];
   movements: readonly Movement[];
+  /** For the recorded legal status that splits the absences (D-493). */
+  patients?: readonly Patient[];
   now: Instant;
 }): JourneyStage[] {
   const open = movements.filter(isOpen);
@@ -116,17 +132,24 @@ export function journeyStages({
       const states = bedStates(unit, admissions, bedReleases, leaveBeds, [...movements, ...referrals]);
       // D-115 item 6: an absence without leave is a held bed (D-38), counted apart from approved leave.
       // `states.onLeave` already leaves it out (D-332 item 10), so nothing is taken off again.
-      const absent = leaveBeds.filter((bed) => bed.unitId === unit.id && bed.absentWithoutLeave).length;
+      // D-493: two counts, on an order (or not known) and voluntary, that add up to everyone absent.
+      const split = splitAbsences(
+        leaveBeds.filter((bed) => bed.unitId === unit.id),
+        { admissions, movements, patients },
+      );
+      const absent = Math.min(split.absent, states.occupied - states.onLeave);
+      const notBack = Math.min(split.notBack, states.occupied - states.onLeave - absent);
       return {
         beds: sum.beds + unit.beds,
         occupied: sum.occupied + states.occupied,
         pulled: sum.pulled + states.pulled,
         ready: sum.ready + states.ready,
         onLeave: sum.onLeave + states.onLeave,
-        absent: sum.absent + Math.min(absent, states.occupied - states.onLeave),
+        absent: sum.absent + absent,
+        notBack: sum.notBack + notBack,
       };
     },
-    { beds: 0, occupied: 0, pulled: 0, ready: 0, onLeave: 0, absent: 0 },
+    { beds: 0, occupied: 0, pulled: 0, ready: 0, onLeave: 0, absent: 0, notBack: 0 },
   );
 
   const today = dayOf(now);
@@ -148,7 +171,6 @@ export function journeyStages({
 
   const pastADay = (list: readonly Movement[]) => list.filter((movement) => waitedPastADay(movement, now)).length;
   const urgent = (list: readonly Movement[]) => list.filter((movement) => movement.flaggedUrgent).length;
-  const warnIf = (value: number): WfTone | undefined => (value > 0 ? "warning" : undefined);
 
   return [
     {
@@ -159,7 +181,7 @@ export function journeyStages({
       tone: "neutral",
       count: waiting.length,
       breakdown: [
-        { label: `Over ${LONG_WAIT_HOURS} h`, value: pastADay(waiting), tone: warnIf(pastADay(waiting)) },
+        { label: `Over ${LONG_WAIT_HOURS} h`, value: pastADay(waiting) },
         { label: "Urgent", value: urgent(waiting) },
         { label: "EDs", value: new Set(waiting.filter(isEdOriginJourney).map((movement) => movement.originEdId)).size },
       ],
@@ -171,7 +193,7 @@ export function journeyStages({
       tone: "neutral",
       count: referred.length,
       breakdown: [
-        { label: `Over ${LONG_WAIT_HOURS} h`, value: pastADay(referred), tone: warnIf(pastADay(referred)) },
+        { label: `Over ${LONG_WAIT_HOURS} h`, value: pastADay(referred) },
         { label: "Urgent", value: urgent(referred) },
         { label: "Declined", value: referred.filter((movement) => refusalDeclines(movement).length > 0).length },
       ],
@@ -181,9 +203,10 @@ export function journeyStages({
       label: "Accepted",
       caption: "No bed pulled yet",
       tone: "success",
-      count: accepted.length,
+      // Clinical sitting 26 Dec 2026, Q14: and those with no movement yet, so the stages split Movements' own total.
+      count: accepted.length + acceptedNotPulled(acceptedReferralsAwaitingPull(referrals, units, movements)).length,
       breakdown: [
-        { label: `Over ${LONG_WAIT_HOURS} h`, value: pastADay(accepted), tone: warnIf(pastADay(accepted)) },
+        { label: `Over ${LONG_WAIT_HOURS} h`, value: pastADay(accepted) },
         { label: "Urgent", value: urgent(accepted) },
         { label: "Wards", value: new Set(accepted.map((movement) => movement.acceptedUnitId)).size },
       ],
@@ -211,6 +234,7 @@ export function journeyStages({
         { label: "In use", value: occupancyText({ beds: beds.beds, inUse: beds.occupied + beds.pulled }) },
         { label: "On leave", value: beds.onLeave },
         { label: "Absent without leave", value: beds.absent, tone: beds.absent > 0 ? "danger" : undefined },
+        { label: "Not back from leave", value: beds.notBack, tone: beds.notBack > 0 ? "warning" : undefined },
         { label: "Ready beds", value: beds.ready },
       ],
     },
@@ -390,14 +414,14 @@ function OperationalJourneyView({
 }) {
   const ownLive = useStatisticsLive();
   const live = liveProp ?? ownLive;
-  const { units, admissions, bedReleases, leaveBeds, movements, referrals } = live.state;
+  const { units, admissions, bedReleases, leaveBeds, movements, referrals, patients } = live.state;
   const now = live.now;
   // An ED links to its page only where this desk may open it (access audit, 31 Oct 2026).
   const canOpen = useCanOpenHref();
 
   const stages = useMemo(
-    () => journeyStages({ units, admissions, bedReleases, leaveBeds, movements, referrals, now }),
-    [units, admissions, bedReleases, leaveBeds, movements, referrals, now],
+    () => journeyStages({ units, admissions, bedReleases, leaveBeds, movements, referrals, patients, now }),
+    [units, admissions, bedReleases, leaveBeds, movements, referrals, patients, now],
   );
 
   const hospitals = useMemo(() => {
@@ -431,24 +455,33 @@ function OperationalJourneyView({
       .sort((a, b) => b.ready - a.ready || a.name.localeCompare(b.name));
   }, [units, admissions, bedReleases, leaveBeds, movements, referrals]);
 
+  // FLOW-1 (clinical sitting 26 Dec 2026, Q14): accepted, bed not pulled, still in their ED.
+  const acceptedPulls = useMemo(
+    () => acceptedReferralsAwaitingPull(referrals, units, movements),
+    [referrals, units, movements],
+  );
   const waitingRows = useMemo<EdSwarmRow[]>(
     () =>
       allEmergencyDepartments()
         .map((ed) => {
-          const figures = edStatisticsFigures(movements, ed.id, now);
+          const figures = edStatisticsFigures(movements, ed.id, now, acceptedPulls);
           return {
             id: ed.id,
             href: canOpen(edStatisticsHref(ed.id)) ? edStatisticsHref(ed.id) : undefined,
             entries: figures.waitingMovements,
+            acceptedNotPulled: figures.acceptedNotPulled,
             longest: figures.longestWait?.waitMinutes ?? 0,
           };
         })
-        .filter((row) => row.entries.length > 0)
-        .sort((a, b) => b.entries.length - a.entries.length || b.longest - a.longest)
-        .map(({ id, href, entries }) => ({ id, href, entries })),
-    [movements, now, canOpen],
+        .filter((row) => row.entries.length + row.acceptedNotPulled > 0)
+        .sort(
+          (a, b) =>
+            b.entries.length + b.acceptedNotPulled - a.entries.length - a.acceptedNotPulled || b.longest - a.longest,
+        )
+        .map(({ id, href, entries, acceptedNotPulled }) => ({ id, href, entries, acceptedNotPulled })),
+    [movements, now, canOpen, acceptedPulls],
   );
-  const totalWaiting = waitingRows.reduce((sum, row) => sum + row.entries.length, 0);
+  const totalWaiting = waitingRows.reduce((sum, row) => sum + row.entries.length + (row.acceptedNotPulled ?? 0), 0);
   const totalReady = hospitals.reduce((sum, row) => sum + row.ready, 0);
   const totalPreparing = units.reduce((sum, unit) => sum + bedsPendingPreparationToOffer(unit, bedReleases), 0);
 

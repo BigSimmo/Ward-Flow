@@ -23,10 +23,12 @@ import { BedSingle, Check, ChevronDown, ClipboardList, Clock, Copy, FileText } f
 import { PatientFlightHeader } from "./patient-flight-header";
 import { EarlyMenu } from "@/components/ward-management/menu-early";
 import { absenceStepsFor } from "@/components/ward-management/ward-model";
+import { leaveTimeLabel } from "@/components/ward-management/ward-model-leave";
 import { type Patient } from "@/components/ward-management/ward-patients";
 import { dayLabel, type PatientStatusContext } from "./patient-status-card";
 import { type PatientNowRecord, STAGES, clockOn } from "./patient-now-records";
-import { formatSince } from "@/components/ward-management/ward-clock";
+import { formatSince, splitDuration } from "@/components/ward-management/ward-clock";
+import { namedClocks } from "@/components/ward-management/ward-two-clocks";
 import styles from "./patient-now.module.css";
 import {
   Badge,
@@ -51,7 +53,7 @@ import type { CommunityTreatmentOrder } from "@/components/ward-management/ward-
 import { useState, type Dispatch, type JSX, type RefObject, type SetStateAction } from "react";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
-import type { CareStep } from "./patient-care-journey";
+import { stayTransferWords, type CareStep } from "./patient-care-journey";
 import { PatientCareJourneyStrip, journeyToggleClass } from "./patient-care-journey-strip";
 import type { FormTimeLeft } from "@/components/ward-management/legal-forms/legal-form-time-left";
 import type { LeaveBed, Movement } from "@/components/ward-management/ward-model";
@@ -111,7 +113,6 @@ export type PatientNowSummaryProps = {
   tierTone: "danger" | "warning" | "neutral";
   urgencyTier: 2 | 1 | 3 | undefined;
   voluntaryNow: boolean;
-  waitedStr: string;
   where: string | undefined;
   /** PT1: the band's first-screen facts (legal, observation, risk, community, GP, alerts). */
   glance?: JSX.Element;
@@ -171,7 +172,6 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
     stayLeaveBed,
     urgencyTier,
     voluntaryNow,
-    waitedStr,
     where,
     glance,
     stateTag,
@@ -189,6 +189,10 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
       : stateTag.tag
     : modeMeta.pill;
   const tagTone = stateTag?.tone ?? modeMeta.tone;
+  // N-09 (26 Dec 2026): every wait names its clock, since referral first and in ED second.
+  const [lead, second] = liveMovement ? namedClocks(liveMovement, liveMovement.closure?.at ?? now) : [];
+  const leadValue = lead ? splitDuration(lead.minutes) : "Not recorded";
+  const leadWords = lead?.words ?? "in ED";
   const STEPPER = isLiveBedflow ? (
     <ol
       className={styles.v6Steps}
@@ -204,7 +208,7 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
           stateAttr === "recorded"
             ? `Recorded ${firstTime ?? ""}`.trim()
             : stateAttr === "now"
-              ? `${waitedStr} since opened`
+              ? `${leadValue} ${leadWords}`
               : // An earlier stage is never marked complete without a recorded change.
                 i < currentStageIndex
                 ? "Before the current stage, no time recorded"
@@ -276,6 +280,7 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
   const overTarget = tierWait?.recorded === true && tierWait.overdue;
   const noReferralTime = tierWait?.recorded === false;
   // D-187 (F-30): no tier keeps tier 3's window but never reads as "T3" (or "Tundefined").
+  const clockWords = second ? `${leadWords} · ${splitDuration(second.minutes)} ${second.words}` : leadWords;
   const targetHours = `${tierOverdueAfterMinutes(urgencyTier) / 60} h`;
   const targetWords =
     urgencyTier === undefined
@@ -284,6 +289,12 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
   const clear = movementTop ? etaAndNext(mode, statusContext) : undefined;
   // Item 51 (mock-up): one "Next step · Waiting on" line replaces the figure's next-step wording.
   const nextLine = usePersonNextLine(movementTop?.id, clear ? sentenceCase(clear.next) : undefined);
+  // DA-099 (Josh, 26 Dec 2026): on a phone the step line already says the bed is agreed, so the
+  // "Accepted, bed not pulled" line leaves only who it waits on.
+  const bedSaidOnce =
+    isPhone &&
+    movementTop?.stage === "accepted_awaiting_bed" &&
+    Boolean(nextLine && /bed not pulled|no one named$/u.test(nextLine));
   const movementFigures =
     movementTop && clear ? (
       <span data-testid={isPhone ? "ward-patient-phone-figures" : undefined} className={styles.ptFigures}>
@@ -292,15 +303,15 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
           items={[
             {
               id: "wait",
-              value: waitedStr,
+              value: leadValue,
               /* "Target", not "limit", so it never reads as an Act limit. */
               label: overTarget
                 ? isPhone
                   ? targetWords
-                  : `since opened · ${targetWords}`
+                  : `${clockWords} · ${targetWords}`
                 : noReferralTime && !isPhone
-                  ? `since opened · ${REFERRAL_TIME_NOT_RECORDED.toLowerCase()}`
-                  : "since opened",
+                  ? `${clockWords} · ${REFERRAL_TIME_NOT_RECORDED.toLowerCase()}`
+                  : clockWords,
               tone: overTarget ? "warning" : undefined,
             },
             // Item 51 (mock-up): the next step is said once, in the header's one line, so the figure
@@ -473,7 +484,7 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
         displayToday={displayToday}
         isLiveBedflow={isLiveBedflow}
         glance={glance}
-        nextLine={nextLine}
+        nextLine={bedSaidOnce ? undefined : nextLine}
         nextTone={mode === "find" ? "warning" : undefined}
         statePill={
           <span className={styles.gbPill} data-testid="ward-patient-mode-pill">
@@ -538,7 +549,7 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
                                   ? dayLabel(lastStay.leftAt, dayZero).replace(",", "").split(" ")[0]
                                   : dayLabel(lastStay.leftAt, dayZero).replace(",", "").split(" ").slice(1).join(" ")
                                 : "None",
-                            label: "Discharged",
+                            label: stayTransferWords(lastStay) ?? "Discharged",
                           },
                         ]),
                     { key: "orders", value: ctoInForce ? "1" : "0", label: "Orders" },
@@ -553,7 +564,7 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
                       {
                         key: "due",
                         value: clockOn(stayLeaveBed.expectedReturn, now),
-                        label: "Due back",
+                        label: leaveTimeLabel(stayLeaveBed),
                         tone: "neutral" as const,
                       },
                       // D-139: leave follows D-93, so no worked-out "Overdue 2h" or "From now 3h" figure.
@@ -567,7 +578,7 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
                           key: "absent",
                           value: formatSince(stayLeaveBed.absentWithoutLeave.since, now),
                           label: "Absent",
-                          tone: "danger" as const,
+                          tone: voluntaryNow ? ("warning" as const) : ("danger" as const),
                         },
                         {
                           key: "steps",
@@ -677,6 +688,7 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
               <PatientCareJourneyStrip
                 steps={careSteps}
                 hideNext={Boolean(nextLine)}
+                waitingOn={bedSaidOnce ? nextLine?.split(" · ").at(-1) : undefined}
                 onOpenHistory={onOpenHistory}
                 extra={
                   isLiveBedflow && !isPhone ? (

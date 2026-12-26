@@ -13,7 +13,14 @@ import { BED_MAP_LABELS, type BedMap } from "./statistics-bed-map";
 import { PhoneBody, PhoneList, phoneBodyStyles as phone } from "./statistics-phone-parts";
 import { dateOf, isDueWithinDays, isPastDate } from "./statistics-dates";
 import { PeopleNotListed } from "./statistics-small-numbers";
-import { BED_LEGEND, StayKey, bandIndexOf, bedColumns } from "./statistics-ward-compact-bed-map";
+import {
+  BED_LEGEND,
+  LeaveKeyItem,
+  LeaveMark,
+  StayKey,
+  bandIndexOf,
+  bedColumns,
+} from "./statistics-ward-compact-bed-map";
 import compact from "./statistics-ward-compact.module.css";
 import beds from "./statistics-ward-phone-beds.module.css";
 import { HELD_UP_ANY_DATE_LABEL } from "@/components/ward-management/ward-held-up";
@@ -35,9 +42,11 @@ const ADMISSION_STATE_LABELS: Record<Admission["state"], string> = {
 export function rosterStatus(
   admission: Pick<Admission, "id" | "state">,
   leaveBeds: readonly Pick<LeaveBed, "admissionId" | "absentWithoutLeave">[],
+  /** D-493: stays absent and recorded Voluntary (`voluntaryAbsenceIds`). */
+  voluntaryIds?: ReadonlySet<string>,
 ): string {
   const held = leaveBeds.find((bed) => bed.admissionId === admission.id);
-  return held ? heldBedLabel(held) : ADMISSION_STATE_LABELS[admission.state];
+  return held ? heldBedLabel(held, voluntaryIds?.has(admission.id)) : ADMISSION_STATE_LABELS[admission.state];
 }
 
 /** Whole days since arrival, or null when the person has not arrived (or the record says later). */
@@ -58,6 +67,7 @@ export function WardPhone({
   now,
   dayZero,
   leaveBeds,
+  voluntaryIds,
   stay,
 }: {
   unit: Unit;
@@ -66,6 +76,7 @@ export function WardPhone({
   now: number;
   dayZero: Date;
   leaveBeds: readonly Pick<LeaveBed, "admissionId" | "absentWithoutLeave">[];
+  voluntaryIds: ReadonlySet<string>;
   /** The Length of stay card (`#ward-stay`), after the lists, so the ward page's link lands here too. */
   stay?: ReactNode;
 }) {
@@ -131,7 +142,7 @@ export function WardPhone({
             >
               {(expanded ? shown : shown.slice(0, ROSTER_FIRST_ROWS)).map((admission) => {
                 const days = stayDaysOf(admission, now);
-                const status = rosterStatus(admission, leaveBeds);
+                const status = rosterStatus(admission, leaveBeds, voluntaryIds);
                 return (
                   <PhoneListRow
                     key={admission.id}
@@ -202,7 +213,9 @@ function BedStrip({ unit, map, countsOnly }: { unit: Unit; map: BedMap; countsOn
               data-stay-band={stay === null ? undefined : bandIndexOf(stay)}
               title={label}
               aria-label={label}
-            />
+            >
+              {cell.kind === "leave" ? <LeaveMark small /> : null}
+            </li>
           );
         })}
       </ul>
@@ -214,6 +227,7 @@ function BedStrip({ unit, map, countsOnly }: { unit: Unit; map: BedMap; countsOn
             <b>{entry.kinds.reduce((sum, kind) => sum + map.counts[kind], 0)}</b>
           </li>
         ))}
+        <LeaveKeyItem count={map.counts.leave} />
       </ul>
       {countsOnly ? null : <StayKey />}
     </div>
@@ -239,7 +253,11 @@ function WardDeskBedGrid({ unit, map, countsOnly }: { unit: Unit; map: BedMap; c
             stay === null
               ? BED_MAP_LABELS[cell.kind]
               : `${BED_MAP_LABELS[cell.kind]}, ${stay} ${stay === 1 ? "day" : "days"}`;
-          return <li key={index} className={beds.bed} data-kind={cell.kind} title={label} aria-label={label} />;
+          return (
+            <li key={index} className={beds.bed} data-kind={cell.kind} title={label} aria-label={label}>
+              {cell.kind === "leave" ? <LeaveMark small /> : null}
+            </li>
+          );
         })}
       </ul>
       <ul className={beds.legend} aria-label="Beds by state">
@@ -250,6 +268,7 @@ function WardDeskBedGrid({ unit, map, countsOnly }: { unit: Unit; map: BedMap; c
             <b>{entry.kinds.reduce((sum, kind) => sum + map.counts[kind], 0)}</b>
           </li>
         ))}
+        <LeaveKeyItem count={map.counts.leave} />
       </ul>
     </div>
   );

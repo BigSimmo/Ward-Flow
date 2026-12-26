@@ -9,15 +9,19 @@ import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { ageSexText, SameNameTag } from "@/components/ward-management/ward-tell-apart";
 import type { InboxSnoozeEntry } from "@/components/ward-management/ward-inbox-snooze";
 import { snoozedLine } from "@/components/ward-management/inbox-snooze-control";
-import { InfoTip, Badge, Button, Count, RowEnd, StatusGlyph, buttonClass, type WfTone } from "@/components/wf";
+import { InfoTip, Badge, Button, Count, RowEnd, SrOnly, StatusGlyph, buttonClass, type WfTone } from "@/components/wf";
 
-import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedTimeLine } from "@/components/ward-management/ward-legal-time-as-typed";
 import {
   extractOverdue,
+  isFormEndingRow,
+  withFormWords,
   legalTypedEnd,
   minutesText,
+  namedWait,
   shownAgeFrom,
   silentWardAskedAt,
   type AlertAction,
@@ -35,7 +39,10 @@ export type QueueEntry = {
   subject: AlertSubject;
   group: AlertGroup;
   owner: string;
+  /** The coordinator's own, or taken by them: what Take and "Yours first" read. */
   mine: boolean;
+  /** Clinical sitting 26 Dec 2026, Q17: this desk owns it, by the one owner table (`ward-alert-owners.ts`). */
+  owned?: boolean;
   raised: Instant | undefined;
   seen: { at: Instant; by: string } | undefined;
   ownedSince: Instant | undefined;
@@ -58,6 +65,8 @@ export type QueueHandlers = {
   onReturn: (entry: QueueEntry) => void;
   /** P39: mark one alert seen from its row. Left out when the desk may not act. */
   onSeen?: (entry: QueueEntry) => void;
+  /** RR-03: the alerts whose person shares a surname with somebody else on the list. */
+  sameNames?: ReadonlySet<string>;
 };
 
 const OWNER_SHORT: Record<string, string> = {
@@ -83,6 +92,25 @@ function groupTone(group: AlertGroup): WfTone {
   return group === "act" ? "danger" : group === "wait" ? "warning" : "neutral";
 }
 
+/** How long the row shows: its named wait ("in ED"), else the alert's own age. */
+function rowAge(entry: QueueEntry, now: Instant): string | undefined {
+  const wait = namedWait(entry.item, now);
+  if (wait) return wait.age;
+  const from = shownAgeFrom(entry.item, entry.raised);
+  return from === undefined ? undefined : minutesText(Math.max(0, now - from));
+}
+
+/** Clinical sitting 26 Dec 2026, Q19: a stuck person's row names their tier. */
+function EntryTier({ entry }: { entry: QueueEntry }) {
+  if (entry.group !== "wait" || entry.item.waitClock === undefined || !entry.movement) return null;
+  return (
+    <Badge size="sm" className={homeStyles.hrowTag}>
+      <span aria-hidden="true">T{entry.movement.urgency}</span>
+      <SrOnly>Tier {entry.movement.urgency}</SrOnly>
+    </Badge>
+  );
+}
+
 /** The row's severity glyph: red for act now, amber for waiting, neutral for a running target. */
 function glyphTone(entry: QueueEntry): WfTone {
   return entry.item.tone === "danger" ? "danger" : groupTone(entry.group);
@@ -102,7 +130,10 @@ function stateLine(entry: QueueEntry, now: Instant): string | undefined {
  */
 export function pastLimit(entry: QueueEntry): boolean {
   return (
-    entry.group === "act" && (extractOverdue(entry.item.detail) !== null || legalTypedEnd(entry.item) !== undefined)
+    entry.group === "act" &&
+    (extractOverdue(entry.item.detail) !== null ||
+      // Clinical sitting 26 Dec 2026, Q9: a form whose typed end is still to come is not past its limit.
+      (legalTypedEnd(entry.item) !== undefined && !isFormEndingRow(entry.item.id)))
   );
 }
 
@@ -169,6 +200,8 @@ function rowData(entry: QueueEntry, handlers: QueueHandlers) {
 function ageNoteFor(entry: QueueEntry, age: string | undefined, now: Instant, dayZero: Date | undefined): string {
   // A snoozed alert says when it comes back, even a legal one with a typed end.
   if (entry.snooze) return snoozedLine(entry.snooze, now);
+  const wait = namedWait(entry.item, now);
+  if (wait) return wait.note;
   const ended = legalTypedEnd(entry.item);
   if (ended !== undefined) return typedTimeLine(ended, now, dayZero);
   if (silentWardAskedAt(entry.item) !== undefined) return "since asked";
@@ -195,7 +228,7 @@ export function AlertRow({
 }) {
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   const { subject } = entry;
-  const where = subject.to ? `${subject.to}, from ${subject.from}` : subject.from;
+  const where = withFormWords(entry.item, subject.to ? `${subject.to}, from ${subject.from}` : subject.from);
   // An alert about a ward or ED, not a person: no movement, booking, stay or person behind it.
   const unitAlert =
     !entry.item.movementId &&
@@ -205,9 +238,8 @@ export function AlertRow({
     !subject.patientHref;
   const state = entry.snooze ? undefined : stateLine(entry, now);
   // The owner shows only when it is not you, by its full name, as on Home.
-  const owner = entry.mine || !entry.owner ? undefined : entry.owner;
-  const ageFrom = entry.snooze ? undefined : shownAgeFrom(entry.item, entry.raised);
-  const age = ageFrom === undefined ? undefined : minutesText(Math.max(0, now - ageFrom));
+  const owner = entry.mine || entry.owned || !entry.owner ? undefined : entry.owner;
+  const age = entry.snooze ? undefined : rowAge(entry, now);
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- the row click is a pointer shortcut, and its Open button is the keyboard route
     <li
@@ -235,17 +267,29 @@ export function AlertRow({
           >
             {unitAlert ? subject.from : subject.displayName}
           </button>{" "}
-          {unitAlert ? null : <span className={homeStyles.hrowUmrn}>{subject.umrn}</span>}
-          <Badge size="sm" className={homeStyles.hrowTag}>
-            {entry.item.title}
-          </Badge>
+          {unitAlert ? null : (
+            <>
+              <SameNameTag show={handlers.sameNames?.has(entry.item.id) ?? false} />
+              <span className={homeStyles.hrowUmrn}>
+                <span>{subject.umrn}</span>
+                {ageSexText(subject.patient, dayZero, now)}
+              </span>
+            </>
+          )}
+          <EntryTier entry={entry} />
+          {/* The accepted group's heading carries its tag once (D-436 item 2). */}
+          {entry.group === "accepted" ? null : (
+            <Badge size="sm" className={homeStyles.hrowTag}>
+              {entry.item.title}
+            </Badge>
+          )}
         </span>
         {unitAlert ? (
           entry.item.detail ? (
             <span className={homeStyles.hrowLine}>{entry.item.detail}</span>
           ) : null
         ) : (
-          <span className={homeStyles.hrowLine}>{where}</span>
+          <span className={homeStyles.hrowLine}>{[where, entry.item.note].filter(Boolean).join(" · ")}</span>
         )}
         {owner || state ? (
           <span className={homeStyles.hrowExtra}>
@@ -382,8 +426,11 @@ export function AlertPhoneRowLayout({
 /** Phone row (v10) for one alert: the title opens the alert's sheet. */
 export function AlertPhoneRow({ entry, now, handlers }: { entry: QueueEntry; now: Instant; handlers: QueueHandlers }) {
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
-  const route = entry.subject.to ? `${entry.subject.from} to ${entry.subject.to}` : entry.subject.from;
-  const ageFrom = shownAgeFrom(entry.item, entry.raised);
+  const route = withFormWords(
+    entry.item,
+    entry.subject.to ? `${entry.subject.from} to ${entry.subject.to}` : entry.subject.from,
+  );
+  const wait = namedWait(entry.item, now);
   const ended = legalTypedEnd(entry.item);
   const unitAlert =
     !entry.item.movementId &&
@@ -411,20 +458,27 @@ export function AlertPhoneRow({ entry, now, handlers }: { entry: QueueEntry; now
       }
       who={
         <span className={styles.phoneRowTagLine}>
-          {unitAlert || !entry.subject.umrn ? null : <span className={styles.umrn}>{entry.subject.umrn}</span>}
-          <Badge size="sm">{entry.item.title}</Badge>
+          {unitAlert || !entry.subject.umrn ? null : (
+            <>
+              <SameNameTag show={handlers.sameNames?.has(entry.item.id) ?? false} />
+              <span className={styles.umrn}>
+                <span>{entry.subject.umrn}</span>
+                {ageSexText(entry.subject.patient, dayZero, now)}
+              </span>
+            </>
+          )}
+          <EntryTier entry={entry} />
+          {entry.group === "accepted" ? null : <Badge size="sm">{entry.item.title}</Badge>}
         </span>
       }
-      line={unitAlert ? (entry.item.detail ?? route) : route}
+      line={unitAlert ? (entry.item.detail ?? route) : [route, entry.item.note].filter(Boolean).join(" · ")}
       action={<RowAction entry={entry} handlers={handlers} />}
       age={
-        ageFrom !== undefined
-          ? minutesText(Math.max(0, now - ageFrom))
-          : ended !== undefined
-            ? typedTimeLine(ended, now, dayZero)
-            : ""
+        wait
+          ? [wait.age, wait.note].filter(Boolean).join(" ")
+          : (rowAge(entry, now) ?? (ended !== undefined ? typedTimeLine(ended, now, dayZero) : ""))
       }
-      owner={entry.mine ? "You" : ownerShort(entry.owner, false)}
+      owner={entry.mine || entry.owned ? "You" : ownerShort(entry.owner, false)}
     />
   );
 }

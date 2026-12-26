@@ -11,7 +11,6 @@ import { buildHistoryEntry } from "@/components/ward-management/ward-history";
 import { buildActionInbox, isOpen } from "@/components/ward-management/ward-derivations";
 import {
   SUPPORT_NOTIFICATION_REASON_MAX_CHARACTERS,
-  SUPPORT_NOTIFICATION_TASK_LOOKBACK_MINUTES,
   SUPPORT_NOTIFICATION_WHO_MAX_CHARACTERS,
   legalStatusTextIsInvoluntary,
   outstandingSupportParties,
@@ -288,10 +287,16 @@ describe("outstanding notifications as tasks", () => {
     expect(after.find((item) => item.admissionId === "AD-LEFT-01")?.detail).toContain("Carer, PSP, MHAS not recorded");
   });
 
-  it("looks back a set window only, as a display default", () => {
-    const state = involuntarySeed();
-    const later = NOW + SUPPORT_NOTIFICATION_TASK_LOOKBACK_MINUTES + 60;
-    expect(supportNotificationInboxItems(state, later)).toEqual([]);
+  // Clinical sitting 26 Dec 2026, Q29d: the 72 hour limit went; a notice waits for a person.
+  it("stays listed however long ago the move was, until each notice is done or not needed", () => {
+    let state = involuntarySeed();
+    const later = NOW + 30 * 24 * 60;
+    const listed = () => supportNotificationInboxItems(state, later).map((item) => item.id);
+    expect(listed()).toContain(supportNotificationTaskId("admission", "WF-300"));
+    for (const party of ["carer", "personal_support_person", "mhas"] as const) {
+      state = wardFlowReducer(state, told({ party }));
+    }
+    expect(listed()).not.toContain(supportNotificationTaskId("admission", "WF-300"));
   });
 
   it("joins the action inbox when the caller hands it the records, and the ids acknowledge", () => {

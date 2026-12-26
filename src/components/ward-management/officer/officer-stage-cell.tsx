@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { Badge, SrOnly } from "@/components/wf";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import { TRANSPORT_DELAY_LABEL, type TransportDelay } from "@/components/ward-management/transport/transport-delay";
+import { TRANSPORT_DELAY_LABEL, type TransportDelay } from "@/components/ward-management/transport-delay";
 import { OFFICER_LEG_STEPS, type OfficerLeg } from "./officer-screen-helpers";
 import styles from "./officer.module.css";
 
@@ -27,6 +27,7 @@ export function OfficerStageCell({
   bookedAt,
   now,
   delay,
+  diverted,
   isPhone,
   blocked,
   formsToUpload,
@@ -40,6 +41,8 @@ export function OfficerStageCell({
   bookedAt: Instant | undefined;
   now: Instant;
   delay: TransportDelay | null;
+  /** MR-17: a diverted person is no longer on the way to the ward, so the row never reads Collected. */
+  diverted?: boolean;
   /** A phone says the progress in words, with any forms still to upload, instead of the dots. */
   isPhone: boolean;
   blocked: boolean;
@@ -50,7 +53,7 @@ export function OfficerStageCell({
   const legIndex = OFFICER_LEG_STEPS.indexOf(leg);
   const delayTag = delay ? (
     <span className={styles.stageDelayed} data-testid={`ward-officer-delayed-${movementId}`}>
-      <Badge tone="warning" size="sm" title={TRANSPORT_DELAY_LABEL[delay]}>
+      <Badge tone="danger" size="sm" title={TRANSPORT_DELAY_LABEL[delay]}>
         Delayed
       </Badge>
       <SrOnly>: {TRANSPORT_DELAY_LABEL[delay]}</SrOnly>
@@ -60,7 +63,8 @@ export function OfficerStageCell({
     return (
       <span className={styles.stageCell}>
         <p className={styles.stageLine} data-testid={`ward-officer-stage-words-${movementId}`}>
-          <strong>{leg}</strong>, next: {PHONE_NEXT_STEP[leg]}
+          <strong>{diverted ? "Diverted" : leg}</strong>
+          {diverted ? null : `, next: ${PHONE_NEXT_STEP[leg]}`}
           {blocked ? <SrOnly>, {stepStatusText}</SrOnly> : null}
           {formsToUpload > 0 ? ` · ${formsToUpload} ${formsToUpload === 1 ? "form" : "forms"} to upload` : null}
         </p>
@@ -74,7 +78,7 @@ export function OfficerStageCell({
       <span
         className={styles.stepper}
         role="img"
-        aria-label={`Transport stage: ${leg}, ${stepStatusText}`}
+        aria-label={`Transport stage: ${diverted ? "Diverted" : leg}, ${stepStatusText}`}
         data-testid={`ward-officer-stepper-${movementId}`}
       >
         {OFFICER_LEG_STEPS.map((stepName, index) => (
@@ -86,7 +90,7 @@ export function OfficerStageCell({
         ))}
       </span>
       <p className={styles.stageLine}>
-        <strong>{leg}</strong>
+        <strong>{diverted ? "Diverted" : leg}</strong>
         <SrOnly>, {stepStatusText}</SrOnly>
       </p>
       {delayTag}

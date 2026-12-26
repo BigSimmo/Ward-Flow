@@ -48,8 +48,9 @@ describe("phone ED rows name the person with a second identifier (audit CS3-09)"
     const rows = screen.getAllByRole("listitem").filter((row) => row.dataset.testid?.startsWith("ward-ed-patient-"));
     expect(rows.length).toBeGreaterThan(1);
     const identities = rows.map((row) => {
+      // DA-055 (26 Dec 2026): the hospital number is on its own line under the whole name.
       const umrn = within(row).getByText(/^(UM\d+|UMRN not recorded)$/);
-      return umrn.parentElement?.textContent ?? "";
+      return `${umrn.parentElement?.previousElementSibling?.textContent ?? ""}${umrn.textContent ?? ""}`;
     });
     expect(identities.every((line) => /\S+UM\d+$/.test(line))).toBe(true);
     expect(new Set(identities).size).toBe(identities.length);

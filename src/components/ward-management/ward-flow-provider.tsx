@@ -1,5 +1,6 @@
 "use client";
 
+import { lateReasonToKeep } from "@/components/ward-management/ward-entered-late";
 import { whenStreamRevealed } from "./when-stream-revealed";
 import { localCommandOutcome, useLocalCommandCompletion, type LocalCommandState } from "./use-local-command-completion";
 import type { WardCommandDispatch, WardCommandOutcome } from "./ward-shared-client";
@@ -50,6 +51,7 @@ import {
   safeCounter,
   validRecordActor,
   newDischargeRequestNamespace,
+  type DepartureEntry,
   type DischargeOpenHandle,
   type DischargeRecord,
   type RecordRead,
@@ -63,7 +65,7 @@ import {
   type AuditEvent,
   type AuditReview,
 } from "./ward-audit";
-import { forgetDowntimePack } from "./reports/downtime-pack";
+import { forgetDowntimePack } from "./reports/downtime-pack-store";
 
 import { anchoredBoardNow, deviceClockMs, sharedBoardNow } from "@/components/ward-management/ward-shared-clock";
 import {
@@ -174,9 +176,9 @@ type WardFlowContextValue = closingLoop.ClosingLoopContext & {
     actingRole?: "ward" | "coordinator",
     /**
      * Item 18: "Left the ward", still on site waiting for transport (the bed is Ready at once).
-     * D-339 item 3: `happenedAt`, the typed real time of a discharge done on paper in an outage.
+     * D-339 item 3: `happenedAt`, the typed real time they left (Q12, 26 Dec 2026).
      */
-    options?: { awaitingTransport?: boolean; bedReadyNow?: boolean; happenedAt?: Instant },
+    options?: { awaitingTransport?: boolean; bedReadyNow?: boolean } & DepartureEntry,
   ): ReturnType<WardCommandDispatch>;
   readDischargeRecords(actor: WardRecordActor, unitId?: string): RecordRead<readonly DischargeRecord[]>;
   openDischargeRecord(actor: WardRecordActor, admissionId: string, reason?: OnBehalfReasonId): DischargeOpenHandle;
@@ -1395,16 +1397,21 @@ function WardFlowWorld({
             ...(options?.awaitingTransport === true ? { awaitingTransport: true as const } : {}),
             // Q5 (D-330): "Bed ready now" ticked on "Record discharge".
             ...(options?.bedReadyNow === true ? { bedReadyNow: true as const } : {}),
+            ...(options?.alreadyLeftReason ? { alreadyLeftReason: options.alreadyLeftReason } : {}),
+            ...(options?.receivingUnitId ? { receivingUnitId: options.receivingUnitId } : {}),
           };
           const read = selectDischargeRecord(
             state,
             actingRole === "coordinator" ? { role: "coordinator" } : { role: "ward", actingUnitId },
             admissionId,
           );
-          const late = typeof options?.happenedAt === "number" ? { happenedAt: options.happenedAt } : {};
+          const late =
+            typeof options?.happenedAt === "number"
+              ? { happenedAt: options.happenedAt, ...lateReasonToKeep(options) }
+              : {};
           if (read.status === "allowed" && read.value.identity.kind === "legacy-anonymous") {
             // D-339 item 3: an older stay with no patient link records no typed late time.
-            if (late.happenedAt !== undefined)
+            if ("happenedAt" in late)
               return {
                 commandId: `local-${++commandsRef.current.sequence}`,
                 status: "refused",

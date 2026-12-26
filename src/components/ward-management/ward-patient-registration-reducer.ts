@@ -10,6 +10,7 @@ import {
   type AdminDetailField,
   type Patient,
 } from "./ward-patients";
+import { DOUBLE_RECORD_REFUSAL, hasPossibleDoubleRecord } from "./ward-double-record";
 import { isCalendarDay, isPatientRegistrationScope, latestDateOfBirth } from "./ward-patient-registration";
 import { RECORDED_SEXES } from "./ward-model-vocabulary";
 import { ABORIGINAL_OR_TORRES_STRAIT_ISLANDER_STATUSES } from "./ward-patient-aboriginal-status";
@@ -89,6 +90,17 @@ export function reducePatientRegistration(
   const existingPatient = umrn === "" ? undefined : state.patients.find((p) => sameRecordNumber(p.umrn, umrn));
   if (existingPatient) {
     return reject(state, event, `ADD_PATIENT UMRN collision: ${umrn} already belongs to patient ${existingPatient.id}`);
+  }
+  // Q28c (clinical sitting 26 Dec 2026): checks every record, not only the ones the desk can see. It
+  // asks once and never blocks: the same request with `doubleRecordChecked` goes through.
+  if (event.doubleRecordChecked !== undefined && event.doubleRecordChecked !== true) {
+    return reject(state, event, "ADD_PATIENT doubleRecordChecked must be true when it is given");
+  }
+  if (
+    !event.doubleRecordChecked &&
+    hasPossibleDoubleRecord(state.patients, { givenName, familyName, dateOfBirth: event.dateOfBirth })
+  ) {
+    return reject(state, event, DOUBLE_RECORD_REFUSAL);
   }
   // Optional typed details: blank/whitespace means "not yet recorded" (key absent), never store "".
   const optional = (value: unknown) =>

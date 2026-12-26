@@ -15,10 +15,13 @@ import { InfoTip, Badge, Button, Count, ShowMoreRow, StatusGlyph, buttonClass } 
 import Link from "next/link";
 import { useId, useState } from "react";
 
-import { acceptedPullShown } from "@/components/ward-management/accepted-pull-group";
+import { ACCEPTED_ORDER_LINE, acceptedPullShown } from "@/components/ward-management/accepted-pull-group";
 import { ACCEPTED_PULL_TONE } from "@/components/ward-management/accepted-pull-tone";
 import homeStyles from "@/components/ward-management/coordinator/home-list.module.css";
 
+import { mergedAccepted, type AcceptedExtraRow } from "@/components/ward-management/coordinator/accepted-pull-rows";
+import { noBedReadyNote } from "@/components/ward-management/ward-act-now-items";
+import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { minutesText } from "./alerts-model";
 import { AlertPhoneRowLayout } from "./alerts-queue";
 import styles from "./alerts.module.css";
@@ -35,12 +38,15 @@ function acceptedAt({ referral, unitId }: AcceptedAwaitingPull): Instant | undef
 
 export function AlertPullPhoneRows({
   toPull,
+  extra = [],
   now,
   testId,
   pulling,
   setPulling,
 }: {
   toPull: readonly AcceptedAwaitingPull[];
+  /** Clinical sitting 26 Dec 2026, Q16: people a ward accepted on Ask wards, in the same list. */
+  extra?: readonly AcceptedExtraRow[];
   now: Instant;
   testId: string;
   pulling: AcceptedAwaitingPull | undefined;
@@ -49,9 +55,11 @@ export function AlertPullPhoneRows({
   const patientOf = usePatientOf();
   const nameFor = usePatientNameDisplay();
   const headId = useId();
+  const units = useOptionalWardFlowSelect("units")?.units ?? [];
   // DA-050: five rows then "Show all N", as on Home and the desk.
   const [all, setAll] = useState(false);
-  const folds = acceptedPullShown(toPull, false).length < toPull.length;
+  const merged = mergedAccepted(toPull, extra);
+  const folds = acceptedPullShown(merged, false).length < merged.length;
   // Second visual review (13 Dec 2026): one "Accepted, bed not pulled" header carries the tag and the
   // count once, as on the desk and on Home; the rows below leave the tag out.
   return (
@@ -61,20 +69,22 @@ export function AlertPullPhoneRows({
           <StatusGlyph tone={ACCEPTED_PULL_TONE} />
         </span>
         <Badge size="sm">Accepted, bed not pulled</Badge>
-        <Count n={toPull.length} />
+        <Count n={merged.length} />
         <span className={homeStyles.pullHeadAside}>
-          <InfoTip about="this order">Order: oldest first.</InfoTip>
+          <InfoTip about="this order">{ACCEPTED_ORDER_LINE}</InfoTip>
         </span>
       </h3>
       <ul className={styles.phoneRows} data-testid={testId} id={`${headId}-rows`}>
-        {acceptedPullShown(toPull, all).map((entry) => {
+        {acceptedPullShown(merged, all).map((row) => {
+          if ("node" in row) return row.node;
+          const { entry } = row;
           const { referral } = entry;
           const who = patientOf(referral);
           const name = nameFor(who.formalName, who.umrn);
           const decidedAt = acceptedAt(entry);
-          const openLabel = `Pull the bed for ${name} at ${entry.unitName}`;
           // Mechanism review Q1: no journey can start from this referral, so the action is the ward link.
           const holdHref = entry.startsJourney ? undefined : `${unitHref(entry.unitId)}?tab=board`;
+          const openLabel = `${holdHref ? "Open ward to pull" : "Pull the bed"} for ${name} at ${entry.unitName}`;
           // FS-7: the place in words, as Home says it.
           const from = withSendingTeam(`from ${originPlace(referral)}`, referral);
           return (
@@ -110,7 +120,9 @@ export function AlertPullPhoneRows({
               }
               // Gate r10 F8: name first, as every other alert row; the tag is in the group header above.
               who={who.umrn ? <span className={styles.umrn}>{who.umrn}</span> : undefined}
-              line={`${entry.unitName} accepted · ${from}`}
+              line={[`${entry.unitName} accepted`, from, noBedReadyNote(units, entry.unitId)?.note]
+                .filter(Boolean)
+                .join(" · ")}
               action={
                 holdHref ? (
                   <Link
@@ -118,10 +130,10 @@ export function AlertPullPhoneRows({
                     className={`${buttonClass({ variant: "sec", size: "sm" })} ${styles.btn}`}
                     title={`Open ${entry.unitName} bed board`}
                     data-placement-action
-                    aria-label={`Pull the bed for ${name} at ${entry.unitName}`}
+                    aria-label={openLabel}
                   >
-                    {/* Audit tidy (13 Dec 2026): one label for this step, "Pull the bed" as the rest of the app; the link still opens the bed board. */}
-                    Pull the bed
+                    {/* REG-272: a link that opens the ward's board says so; the button pulls here. */}
+                    Open ward to pull
                   </Link>
                 ) : (
                   <Button
@@ -130,14 +142,14 @@ export function AlertPullPhoneRows({
                     variant="sec"
                     className={styles.btn}
                     data-placement-action
-                    aria-label={`Pull the bed for ${name} at ${entry.unitName}`}
+                    aria-label={openLabel}
                     onClick={() => setPulling(entry)}
                   >
                     Pull the bed
                   </Button>
                 )
               }
-              age={decidedAt === undefined ? "" : minutesText(Math.max(0, now - decidedAt))}
+              age={decidedAt === undefined ? "" : `${minutesText(Math.max(0, now - decidedAt))} since accepted`}
             />
           );
         })}
@@ -146,7 +158,7 @@ export function AlertPullPhoneRows({
         <ShowMoreRow
           expanded={all}
           controls={`${headId}-rows`}
-          total={toPull.length}
+          total={merged.length}
           onClick={() => setAll((open) => !open)}
         />
       ) : null}

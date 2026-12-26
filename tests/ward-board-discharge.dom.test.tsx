@@ -277,6 +277,10 @@ describe("recording a departure from the ward board", () => {
     const destinations = screen.getByTestId("ward-board-leaving-destination") as HTMLSelectElement;
     fireEvent.change(destinations, { target: { value: chosen } });
     fireEvent.click(screen.getByTestId("ward-board-record-leaving-submit"));
+    // MR-24 (clinical sitting 26 Dec 2026): a transfer asks which ward first, and never insists.
+    const confirm = screen.getByRole("alertdialog", { name: "Record discharge" });
+    expect(within(confirm).getByTestId("ward-board-confirm-receiving-ward")).toHaveTextContent("Not recorded");
+    fireEvent.click(within(confirm).getByRole("button", { name: "Record discharge" }));
 
     const recorded = departuresInModel().filter((departure) => !alreadyGone.has(departure.id));
     expect(recorded, "clicking Record discharge put no new departure in the model").toHaveLength(1);

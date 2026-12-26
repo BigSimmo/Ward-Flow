@@ -2,6 +2,7 @@
 // stage words, hero highlights, worklist caps, search text and transport state labels. Split out
 // of movements-screen.tsx to keep that file under the line cap; movements-screen.tsx re-exports
 // causeOf and inServiceSuffix.
+import { RECORDED_END_TIME_PASSED_SHORT } from "@/components/ward-management/ward-legal-end-time";
 import { type Instant } from "@/components/ward-management/ward-clock";
 import { bedHoldLapsed } from "@/components/ward-management/ward-bed-hold";
 import { isOpen, transportLeg, transportNeedState } from "@/components/ward-management/ward-derivations";
@@ -59,7 +60,7 @@ export const CAUSES: CauseDefinition[] = [
   {
     key: "legal_breached",
     rank: 1,
-    title: "Legal form end time passed",
+    title: RECORDED_END_TIME_PASSED_SHORT,
     sev: "breach",
     mark: "Severe",
   },

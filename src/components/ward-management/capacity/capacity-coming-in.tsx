@@ -25,6 +25,7 @@ import { deriveStepDownBoard, type StepDownBoardRow } from "@/components/ward-ma
 import type { NetworkWardRow } from "./capacity-derivations";
 import { PlannedMoveDrawer, StepDownDrawer } from "./capacity-planned-move-drawer";
 import { PlannedAdmissionsPanel, type PlannedListApi } from "./planned-admissions-panel";
+import { PLANNED_NO_BED_DUE, plannedBedAtRisk } from "./planned-bed-warning";
 import { plannedAdmissionAgenda } from "./planned-admissions";
 import { useStepDownRefer } from "./step-down-board";
 import styles from "./capacity-page.module.css";
@@ -132,7 +133,7 @@ function PlannedMovesBody({
   kit: ReturnType<typeof useStepDownRefer>;
 }) {
   const patientOf = usePatientOf();
-  const { dayZero } = useWardFlowSelect("dayZero");
+  const { admissions, dayZero } = useWardFlowSelect("admissions", "dayZero");
   // "Sat 7". A provider without a calendar day zero (some tests) falls back to the clock's own words.
   const dayWords = (at: Instant) =>
     dayZero
@@ -165,6 +166,11 @@ function PlannedMovesBody({
     }
     const ready = rowOf(planned.unitId)?.ready;
     if (ready === undefined) return { tone: "neutral", words: "Ward not in view" };
+    // REG-62: amber only when nothing recorded could free a bed by the booked time.
+    if (plannedBedAtRisk(planned, ready, admissions, now)) return { tone: "warning", words: PLANNED_NO_BED_DUE };
+    // RR-25 (clinical sitting 26 Dec 2026): no bed is kept for a booking, so a bed ready today says
+    // nothing about a later day.
+    if (laneOf(planned) !== "today") return { tone: "neutral", words: "No bed kept" };
     return ready > 0 ? { tone: "success", words: "Bed ready on ward" } : { tone: "neutral", words: "No bed ready yet" };
   };
   const stepState = (row: StepDownBoardRow): { tone: WfTone; words: string } => {

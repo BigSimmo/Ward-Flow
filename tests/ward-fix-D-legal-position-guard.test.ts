@@ -59,7 +59,8 @@ const ROUTED_SCREENS = [
   "ward/ward-arrivals-corridor.tsx",
   "alerts/alerts-checks.ts",
   "alerts/alert-detail.tsx",
-  "ward-tasks-drawer.tsx",
+  // ward-tasks-drawer.tsx left this list on 26 Dec 2026 (clinical sitting, Q18): it no longer reads a
+  // movement, only the row's own typed end, which `buildActionInbox` takes from `currentLegalDueAt`.
   "statistics/executive-statistics-derivations.ts",
   "reports/downtime-pack.ts",
   "movements/movements-stage-row.tsx",

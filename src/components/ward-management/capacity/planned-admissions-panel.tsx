@@ -299,7 +299,8 @@ export function PlannedAdmissionsPanel({
       time: "10:00",
       stayDays: "7",
       legalStatus: "",
-      ageBand: "Adult",
+      // RR-25 (clinical sitting 26 Dec 2026): opens blank and is chosen, like the other fields.
+      ageBand: "",
       overrideReason: undefined,
     });
     setForm({ mode: "book" });
@@ -369,7 +370,7 @@ export function PlannedAdmissionsPanel({
         : undefined;
     if (form.mode === "book") {
       let sex = draft.sex;
-      let ageBand: Cohort = draft.ageBand;
+      let ageBand: Cohort | "" = draft.ageBand;
       let initials: string | null = null;
       if (draft.who === "initials") {
         initials = normalisePlannedAdmissionInitials(draft.initials);
@@ -396,6 +397,12 @@ export function PlannedAdmissionsPanel({
                 : recorded;
         }
       }
+      // A record with no date of birth has no age to read, so nothing is assumed for it.
+      if (ageBand === "") {
+        refuse("This patient's age is not recorded. Record a date of birth before booking.");
+        return;
+      }
+      const bookedAgeBand = ageBand;
       refuse(null);
       save.submit(
         () =>
@@ -413,7 +420,7 @@ export function PlannedAdmissionsPanel({
             expectedArrivalAt,
             expectedStayDays,
             legalStatus,
-            ageBand,
+            ageBand: bookedAgeBand,
             ...(calendarDate !== undefined ? { calendarDate } : {}),
             overrideReason: overrideReasonShown ? draft.overrideReason : undefined,
           }),
@@ -522,13 +529,15 @@ export function PlannedAdmissionsPanel({
       ? "Choose the patient first"
       : form?.mode === "book" && draft.who === "initials" && normalisePlannedAdmissionInitials(draft.initials) === null
         ? (plannedInitialsRefusal(draft.initials) ?? undefined)
-        : draft.reason === ""
-          ? "Choose a reason first"
-          : draft.unitId === ""
-            ? "Choose a ward first"
-            : draft.legalStatus === ""
-              ? "Choose a legal status first"
-              : undefined;
+        : form?.mode === "book" && draft.who === "initials" && draft.ageBand === ""
+          ? "Choose an age group first"
+          : draft.reason === ""
+            ? "Choose a reason first"
+            : draft.unitId === ""
+              ? "Choose a ward first"
+              : draft.legalStatus === ""
+                ? "Choose a legal status first"
+                : undefined;
 
   const draftIdentity =
     role !== "executive" && draft?.who === "patient" && draft.patientId !== ""
@@ -832,10 +841,11 @@ export function PlannedAdmissionsPanel({
                       <Select
                         value={draft.ageBand}
                         onChange={(event) => {
-                          update({ ageBand: event.target.value as Cohort });
+                          update({ ageBand: event.target.value as Cohort | "" });
                         }}
                         data-testid="ward-planned-age"
                       >
+                        <option value="">Choose an age group</option>
                         {COHORTS.map((cohort) => (
                           <option key={cohort} value={cohort}>
                             {cohort}

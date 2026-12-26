@@ -1,6 +1,8 @@
 // The ward screen's pure derivations: the alerts its Home tab lists and the bed roster its board
 // draws. Split out of `ward-screen.tsx` (18 October 2026) to keep that file under the line cap.
 
+import { restrictivePracticeInUse } from "../seclusion-in-use";
+import { RECORDED_END_TIME_PASSED } from "@/components/ward-management/ward-legal-end-time";
 import { CLINICAL_VALUES, formatClinicalFigure } from "@/components/ward-management/ward-clinical-values";
 import { bedIsOccupied, type PlannedAdmission } from "@/components/ward-management/ward-admissions";
 import {
@@ -12,7 +14,7 @@ import {
   legalFormNowWords,
   NEXT_FORM_TO_RECORD,
 } from "@/components/ward-management/ward-legal-form-progression";
-import { typedClock, typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedTimeLine, typedTimePhrase } from "@/components/ward-management/ward-legal-time-as-typed";
 import { criteriaLedTileChip, dischargeCriteriaStatus } from "@/components/ward-management/ward-discharge-criteria";
 import {
   daysInBed as admissionStayDays,
@@ -56,7 +58,12 @@ import {
   legalChangedSincePull,
   stayAbsenceVoluntary,
 } from "@/components/ward-management/ward-stay-legal";
-import { leaveReturnPassed } from "@/components/ward-management/ward-model-leave";
+import {
+  leaveReturnPassed,
+  leaveStateWords,
+  leaveTimeLabel,
+  leaveTimeWords,
+} from "@/components/ward-management/ward-model-leave";
 import { dischargeDateSlipDays } from "@/components/ward-management/ward-discharge-date-trail";
 
 /** The bed roster the Bed board and bed list draw, derived from this ward's records. */
@@ -166,7 +173,8 @@ export function wardBedRoster({
     } else if (isLeaveSlot) {
       status = "leave";
       // D-38: a bed held for an absence without leave is never shown as approved leave.
-      statusText = unitLeaveBeds[leaveSlotIndex].absentWithoutLeave ? "Absent without leave" : "On leave";
+      // MR-05 (D-493 item 1): nor is a person past the typed return or check-by time.
+      statusText = leaveStateWords(unitLeaveBeds[leaveSlotIndex], now);
     } else if (isIncomingSlot) {
       status = "incoming";
       statusText = "Pulled";
@@ -287,6 +295,8 @@ export function wardBedRoster({
       isHdu,
       status,
       statusText,
+      // Clinical sitting 26 Dec 2026, Q8. A desk without the seclusion view is sent no episodes.
+      inUse: admission ? restrictivePracticeInUse(unit.restrictivePractice, admission.id) : undefined,
       patientAlias,
       patientInfo,
       umrn: patientInfo?.umrn,
@@ -336,6 +346,8 @@ export function wardBedRoster({
       leaveBack: isLeaveSlot
         ? {
             dueBack: formatInstantWithDay(unitLeaveBeds[leaveSlotIndex].expectedReturn, now),
+            dueAt: unitLeaveBeds[leaveSlotIndex].expectedReturn,
+            ...(unitLeaveBeds[leaveSlotIndex].returnTimeNotKnown ? { returnTimeNotKnown: true as const } : {}),
             absentWithoutLeave: unitLeaveBeds[leaveSlotIndex].absentWithoutLeave !== undefined,
             // Live ward desk review (20 Dec 2026): the Tools > Due back rule, so the tile agrees.
             returnPassed: leaveReturnPassed(unitLeaveBeds[leaveSlotIndex], now),
@@ -580,11 +592,16 @@ export function wardLiveFormAlerts({
         alerts.push({
           key: `form-${movement.id}`,
           tone: standing === "soon" ? "warning" : "critical",
-          title: formWords ? `${formWords} recorded end time` : "Legal form ending",
+          title:
+            standing === "passed"
+              ? RECORDED_END_TIME_PASSED
+              : formWords
+                ? `${formWords} recorded end time`
+                : "Legal form ending",
           // Legal times only as typed (31 Oct 2026): "Ends 15:42 as typed", never "1h 15m left".
           countdown: typedTimeLine(dueAt, now, dayZero),
           // Owner, 26 Sept 2026: the patient's name, not the WF journey number.
-          text: `${patientName}: recorded due ${typedClock(dueAt, now, dayZero)}.`,
+          text: `${patientName}: ${formWords ?? "the form"} ${typedTimePhrase(dueAt, now, dayZero)}.`,
           actionLabel: "Open arrival",
           actionTarget: "arrival",
           movementId: movement.id,
@@ -612,9 +629,10 @@ export function wardLiveFormAlerts({
       return {
         key: `form-admitted-${movement.id}`,
         tone: "critical" as const,
-        title: formWords ? `${formWords} recorded end time passed` : "Legal form end time passed",
+        // Clinical sitting 26 Dec 2026, Q10: one sentence for a passed end time on every page.
+        title: RECORDED_END_TIME_PASSED,
         countdown: typedTimeLine(dueAt, now, dayZero),
-        text: `${resolvePatientIdentity(movement).formalName}: recorded due ${typedClock(dueAt, now, dayZero)}. Record the next form or how this one ended.`,
+        text: `${resolvePatientIdentity(movement).formalName}: ${formWords ?? "the form"} ${typedTimePhrase(dueAt, now, dayZero)}. Record the next form or how this one ended.`,
         movementId: movement.id,
       };
     }),
@@ -639,7 +657,7 @@ export function wardLiveFormAlerts({
         tone: standing === "soon" ? ("warning" as const) : ("critical" as const),
         title: formWords ? `${formWords} recorded end time` : "Legal form ending",
         countdown: typedTimeLine(dueAt, now, dayZero),
-        text: `${name}: recorded due ${typedClock(dueAt, now, dayZero)}.`,
+        text: `${name}: ${formWords ?? "the form"} ${typedTimePhrase(dueAt, now, dayZero)}.`,
         movementId: movement.id,
       };
     }),
@@ -649,24 +667,24 @@ export function wardLiveFormAlerts({
       key: `leave-return-${admission.id}`,
       tone: "critical" as const,
       title: "Return time has passed",
-      countdown: `Due back ${formatInstantWithDay(leaveBed.expectedReturn, now)}`,
-      text: `${resolvePatientIdentity(admission).formalName} was due back ${formatInstantWithDay(leaveBed.expectedReturn, now)}, as typed by the ward. No return recorded.`,
+      countdown: `${leaveTimeLabel(leaveBed)} ${formatInstantWithDay(leaveBed.expectedReturn, now)}`,
+      text: `${resolvePatientIdentity(admission).formalName} ${leaveTimeWords(leaveBed, formatInstantWithDay(leaveBed.expectedReturn, now), true)}, as typed by the ward. No return recorded.`,
     })),
     // D-332 item 12: a voluntary person's typed return time has passed. Amber, words only.
     ...voluntaryReturnPassed.map(({ leaveBed, admission }) => ({
       key: `leave-return-${admission.id}`,
       tone: "warning" as const,
       title: "Return time has passed",
-      countdown: `Due back ${formatInstantWithDay(leaveBed.expectedReturn, now)}`,
-      text: `${resolvePatientIdentity(admission).formalName} (voluntary) was due back ${formatInstantWithDay(leaveBed.expectedReturn, now)}, as typed by the ward. No return recorded.`,
+      countdown: `${leaveTimeLabel(leaveBed)} ${formatInstantWithDay(leaveBed.expectedReturn, now)}`,
+      text: `${resolvePatientIdentity(admission).formalName} (voluntary) ${leaveTimeWords(leaveBed, formatInstantWithDay(leaveBed.expectedReturn, now), true)}, as typed by the ward. No return recorded.`,
     })),
     // D-332 item 13: a community treatment order's typed end, in the same bands as a form.
     ...communityOrderEnds.map(({ admission, dueAt, standing }) => ({
       key: `cto-end-${admission.id}`,
       tone: standing === "soon" ? ("warning" as const) : ("critical" as const),
-      title: standing === "passed" ? "Form 5A recorded end time passed" : "Form 5A recorded end time",
+      title: standing === "passed" ? RECORDED_END_TIME_PASSED : "Form 5A recorded end time",
       countdown: typedTimeLine(dueAt, now, dayZero),
-      text: `${resolvePatientIdentity(admission).formalName}: community treatment order recorded due ${typedClock(dueAt, now, dayZero)}.`,
+      text: `${resolvePatientIdentity(admission).formalName}: Form 5A ${typedTimePhrase(dueAt, now, dayZero)}.`,
     })),
     ...overdueLeaveBeds.map((leaveBed) => ({
       key: `leave-${leaveBed.id}`,
@@ -675,7 +693,7 @@ export function wardLiveFormAlerts({
       // Elapsed time on a leave bed, not a deadline: never the countdown formatter ("5h 10m left").
       countdown: `Open ${splitDuration(Math.max(now - leaveBed.confirmedAt, 0))}`,
       text: leaveBed.absentWithoutLeave
-        ? `A bed held for an absence without leave at ${unit.name} is still recorded. Absent since ${formatInstantWithDay(leaveBed.absentWithoutLeave.since, now)}.`
+        ? `A bed held for a person marked absent at ${unit.name} is still recorded. Absent since ${formatInstantWithDay(leaveBed.absentWithoutLeave.since, now)}.`
         : // Time audit T-9 (D-210, Josh, 14 Nov 2026): a return from leave is often days away, so it names the day.
           `A bed on leave at ${unit.name} is still recorded. Expected return ${formatInstantWithDay(leaveBed.expectedReturn, now)}.`,
       actionLabel: "Open discharges",

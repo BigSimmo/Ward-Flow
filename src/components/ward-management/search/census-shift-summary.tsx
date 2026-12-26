@@ -61,7 +61,8 @@ export function ShiftSummary(props: ShiftSummaryProps) {
     },
     {
       id: "longest",
-      glyph: longest?.longWait ? "risk" : null,
+      // Q15 (26 Dec 2026): a wait has no colour or mark, however long.
+      glyph: null,
       title: "longest wait",
       sub: longest ? longest.name : "Nobody waiting",
       value: longest ? longest.timeText : "No",

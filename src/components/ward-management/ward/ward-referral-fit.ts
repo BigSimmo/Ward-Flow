@@ -93,8 +93,19 @@ export function referralFit(gates: readonly GateResult[], unit: Unit, now: Insta
  */
 export const FIT_TO_CHECK_HEADING = "To check";
 
-/** The card's one-line form of the group, naming the four facts the full referral shows. */
-export const FIT_TO_CHECK_LINE = "To check: recorded risk, escort need, observation level and medical clearance.";
+/**
+ * The card's one line for what is left to check. Clinical sitting 26 Dec 2026, Q4: risk, observation
+ * level and clearance now show in the card's own facts, so only the escort need is said here.
+ */
+export function escortNeedLine(movement: Pick<Movement, "transport"> | undefined): string {
+  const words = escortNeedWords(movement?.transport);
+  return `Escort need: ${words.charAt(0).toLowerCase()}${words.slice(1)}.`;
+}
+
+function escortNeedWords(transport: Movement["transport"]): string {
+  if (transport === undefined) return "Not recorded";
+  return transport.escortRequired ? escortValue(transport) : "No";
+}
 
 export type FitToCheckRow = {
   key: "risk" | "escort" | "observation" | "clearance" | "one-to-one";
@@ -118,12 +129,7 @@ export function fitToCheck(
 ): FitToCheckRow[] {
   const flags = intake?.riskFlags ?? dossier?.riskFlags;
   const risk = flags === undefined ? "Not recorded" : riskFlagsWords(flags, intake?.noKnownRisks, riskLabel);
-  const escort =
-    movement.transport === undefined
-      ? "Not recorded"
-      : movement.transport.escortRequired
-        ? escortValue(movement.transport)
-        : "No";
+  const escort = escortNeedWords(movement.transport);
   const clearance = movement.medicalClearance
     ? movement.medicalClearance.cleared
       ? `Cleared at ${formatInstantWithDay(movement.medicalClearance.at, now)}`
@@ -131,7 +137,8 @@ export function fitToCheck(
     : intake
       ? intake.medicalClearance.cleared
         ? "Cleared"
-        : "Not cleared"
+        : // Pending is not a recorded stop (D-211), so it never reads "Not cleared".
+          "Not yet cleared"
       : "Not recorded";
   return [
     { key: "risk", label: "Recorded risk", value: risk },
@@ -161,11 +168,11 @@ export function oneToOneStaffRow(used: number, staffed: number): FitToCheckRow {
 }
 
 /** The one-line patient sentence for a card: names what was checked, never claims a full fit. `listChecks` names each check. */
-export function patientFitLine(fit: ReferralFit, listChecks = false): string {
+export function patientFitLine(fit: ReferralFit, movement?: Pick<Movement, "transport">, listChecks = false): string {
   if (fit.patientIssues.length === 0) {
     const authorisation = fit.authorisationToCheck ? ` ${fit.authorisationToCheck}.` : "";
     const names = listChecks ? `: ${fit.patientCheckNames.join(", ")}` : "";
-    return `Passes the ${fit.patientTotal} patient checks${names}. ${FIT_TO_CHECK_LINE}${authorisation}`;
+    return `Passes the ${fit.patientTotal} patient checks${names}. ${escortNeedLine(movement)}${authorisation}`;
   }
   return `Does not fit this ward. ${fit.patientIssues.join(" ")}`;
 }

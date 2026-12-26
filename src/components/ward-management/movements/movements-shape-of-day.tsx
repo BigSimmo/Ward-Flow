@@ -6,7 +6,7 @@ import { dayOf, minuteOfDay, type Instant, splitDuration } from "@/components/wa
 import { ChartColumn, CircleCheck } from "lucide-react";
 import { StatusGlyph } from "@/components/wf";
 import sh from "./movements-shape-of-day.module.css";
-import { inEdWaitText, minutesInEdUntil } from "@/components/ward-management/ward-shared-figures";
+import { inEdWaitText, minutesInEdToDeparture } from "@/components/ward-management/ward-shared-figures";
 import { startTransition, useId, useRef, type Dispatch, type KeyboardEvent, type SetStateAction } from "react";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 import type { Patient } from "@/components/ward-management/ward-patients";
@@ -83,7 +83,7 @@ export function ShapeOfTheDay({
   // Outcomes: arrived against did not proceed, and how long the arrivals took.
   // Item 2c: the median leaves out anyone with no ED arrival recorded (an aggregate).
   const took = arrivedMovements
-    .map((movement) => minutesInEdUntil(movement, movement.closure?.at ?? now))
+    .map((movement) => minutesInEdToDeparture(movement, movement.closure?.at ?? now))
     .filter((minutes) => minutes !== undefined)
     .sort((a, b) => a - b);
   const medianTook = took.length ? took[Math.floor((took.length - 1) / 2)] : undefined;

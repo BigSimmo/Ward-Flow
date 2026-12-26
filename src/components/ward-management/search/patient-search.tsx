@@ -48,7 +48,7 @@ import {
   formatInstantWithDay,
   formatSheetMoment,
 } from "@/components/ward-management/ward-clock";
-import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedTimeLine } from "@/components/ward-management/ward-legal-time-as-typed";
 import {
   currentLegalPosition,
   FORM_RECORDED_ENDED,
@@ -942,8 +942,30 @@ export function PatientSearchPage({
       : patientState === "all"
         ? stateRows.filter((row) => row.group !== "ward" && row.group !== "off")
         : stateRows;
+    // MR-10 (26 Dec 2026): a list that leaves anyone out says so, how many, and what narrowed it. The
+    // typed search is never copied, only that there was one.
+    const everyone = refusal ? 0 : census.rows.length;
+    const narrowedBy = [
+      ...(chip ? [chip.label] : []),
+      ...(patientState === "all" ? [] : [PATIENT_STATES.find((state) => state.id === patientState)!.label]),
+      ...(typedText.trim() ? ["a search"] : []),
+    ];
+    const narrowed =
+      list.length < everyone
+        ? [
+            `Not the whole list: ${list.length} of ${everyone} listed${
+              narrowedBy.length > 0
+                ? `, narrowed by ${narrowedBy.join(" and ")}`
+                : ", without inpatients and people not active"
+            }`,
+          ]
+        : [];
     copyText(
-      [`Patients at ${formatInstant(now)} (synthetic)`, ...list.map((row) => `- ${censusLine(row)}`)].join("\n"),
+      [
+        `Patients at ${formatSheetMoment(now, dayZero, { includeYearAndZone: true, zone })} (synthetic)`,
+        ...narrowed,
+        ...list.map((row) => `- ${censusLine(row)}`),
+      ].join("\n"),
       `${list.length} ${list.length === 1 ? "row" : "rows"} copied`,
     );
   };

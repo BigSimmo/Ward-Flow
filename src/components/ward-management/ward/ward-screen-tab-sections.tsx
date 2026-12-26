@@ -35,6 +35,7 @@ type WardScreenTabSectionsProps = {
   morningRollupTimeLabel: string;
   rollupConfirmation: { confirmedAt: number; confirmedByRole: string; expectedDischarges: number };
   releasesCountedToday: BedRelease[];
+  dischargesDueToday: number;
   handleConfirmMorningRollup: () => void;
   intakeDecisions: (IntakeDecision & { id: `WF-${string}` })[];
   departureDecisions: (DepartureDecision & { badge: "Ready" | "Blocked" })[];
@@ -75,6 +76,7 @@ type WardScreenTabSectionsProps = {
   blockedReleases: BedRelease[];
   confirmBedRelease: (releaseId: string) => void;
   clearBedReleaseBlock: (releaseId: string) => void;
+  dischargePersonOf: (admissionId: string) => { label: string; umrn?: string };
   endLeaveBed: (leaveBedId: string) => void;
   bedsList: WardScreenBed[];
   selectedBed: number | null;
@@ -92,6 +94,7 @@ export function WardScreenTabSections({
   morningRollupTimeLabel,
   rollupConfirmation,
   releasesCountedToday,
+  dischargesDueToday,
   handleConfirmMorningRollup,
   intakeDecisions,
   departureDecisions,
@@ -118,6 +121,7 @@ export function WardScreenTabSections({
   blockedReleases,
   confirmBedRelease,
   clearBedReleaseBlock,
+  dischargePersonOf,
   endLeaveBed,
   bedsList,
   selectedBed,
@@ -165,7 +169,7 @@ export function WardScreenTabSections({
           rollupConfirmedAtLabel={
             rollupConfirmation ? formatInstantWithDay(rollupConfirmation.confirmedAt, now) : undefined
           }
-          plannedDischarges={rollupConfirmation?.expectedDischarges ?? releasesCountedToday.length}
+          plannedDischarges={rollupConfirmation?.expectedDischarges ?? dischargesDueToday}
           onConfirmRollup={handleConfirmMorningRollup}
           staffingFact={`${capacity.available} ready now · last bed count ${formatInstantWithDay(
             unit.allocatable.confirmedAt,
@@ -290,6 +294,7 @@ export function WardScreenTabSections({
           confirmBedRelease={confirmBedRelease}
           clearBedReleaseBlock={clearBedReleaseBlock}
           endLeaveBed={endLeaveBed}
+          personOf={dischargePersonOf}
         />
       </section>
 
@@ -334,6 +339,7 @@ export function WardScreenTabSections({
           selectedPod={selectedPod}
           setSelectedPod={setSelectedPod}
           isMixed={isMixed}
+          onOpenDecisions={() => setActiveTab("return")}
         />
       </section>
     </>

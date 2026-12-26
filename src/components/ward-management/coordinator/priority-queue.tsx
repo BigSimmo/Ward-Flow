@@ -1,5 +1,6 @@
 "use client";
 
+import { RECORDED_END_TIME_PASSED_SHORT } from "@/components/ward-management/ward-legal-end-time";
 import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 
 import Link from "next/link";
@@ -344,7 +345,7 @@ export function PriorityQueue({
             {legalBreached ? (
               <span className={styles.queueMark}>
                 <StatusGlyph tone="danger" size={9} />
-                {legalFactor ? legalFactor.detail : "Form end time passed"}
+                {legalFactor ? legalFactor.detail : RECORDED_END_TIME_PASSED_SHORT}
               </span>
             ) : null}
             {/* D-275: a person still not arrived after the signed wait (48 hours voluntary, 7 days not

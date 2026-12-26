@@ -1,7 +1,8 @@
 // The ED screen's constants, draft shapes and pure helpers. Split out of `ed-screen.tsx` unchanged
 // (fix list 2.5 and 9.6, 15 Oct 2026); `ed-screen.tsx` re-exports the three it always exported.
+import { AFTER_EXAMINATION_LABEL } from "@/components/ward-management/ward-after-examination";
+import { RECORDED_END_TIME_PASSED } from "@/components/ward-management/ward-legal-end-time";
 import { recordedMovementMedicalClearance } from "../ward-medical-clearance";
-import { queueWaitThresholds } from "@/components/ward-management/coordinator/priority-queue";
 import { transportLeg } from "@/components/ward-management/ward-derivations";
 import {
   type DueSoonThresholds,
@@ -13,10 +14,14 @@ import {
   splitDuration,
 } from "@/components/ward-management/ward-clock";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
-import { examinationOutcomeShort, legalFormName } from "@/components/ward-management/ward-legal-forms";
+import {
+  examinationOutcomeInSentence,
+  examinationOutcomeShort,
+  legalFormName,
+} from "@/components/ward-management/ward-legal-forms";
 import { FORM_RECORDED_ENDED } from "@/components/ward-management/ward-legal-form-ended";
 import { currentLegalPosition, currentLegalStanding } from "@/components/ward-management/ward-legal-form-progression";
-import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedTimeLine } from "@/components/ward-management/ward-legal-time-as-typed";
 import type { TentativeDiagnosisBlock } from "@/components/ward-management/ward-diagnosis";
 import {
   COHORTS,
@@ -68,8 +73,10 @@ import type { ObservationLevel } from "@/components/ward-management/ward-observa
 type EdClockLine = {
   /** The heading this hub puts the clock under — one of `REFERRAL_CLOCK_TERMS`, never a new word. */
   term: string;
-  /** The figure, or the statement that there is no figure. Never a zero and never a bare dash. */
+  /** The figure, or the statement that there is no figure. Never a bare dash. */
   value: string;
+  /** "Marked arrived 10:42 am", when that is what the clock counts from (Q28e, 26 Dec 2026). */
+  note?: string;
 };
 
 /**
@@ -109,7 +116,10 @@ export function waitLine(minutes: number): string {
  * as printing `0m` for a person who is not there — so a running clock says "waiting" and a stopped
  * one says what stopped it.
  */
-export function edReferralClockLines(clocks: ReferralClocks): { department: EdClockLine; referral: EdClockLine } {
+export function edReferralClockLines(
+  clocks: ReferralClocks,
+  now: Instant = clocks.markedArrivedAt ?? 0,
+): { department: EdClockLine; referral: EdClockLine } {
   return {
     department: {
       term: asLineHeading(REFERRAL_CLOCK_TERMS.inDepartment),
@@ -118,7 +128,12 @@ export function edReferralClockLines(clocks: ReferralClocks): { department: EdCl
       value:
         clocks.inDepartment === undefined
           ? asLineHeading(REFERRAL_CLOCK_TERMS.notInDepartment)
-          : `${splitDuration(clocks.inDepartment)} since triage`,
+          : clocks.markedArrivedAt === undefined
+            ? `${splitDuration(clocks.inDepartment)} since triage`
+            : splitDuration(clocks.inDepartment),
+      ...(clocks.markedArrivedAt === undefined
+        ? {}
+        : { note: `Marked arrived ${formatInstantWithDay(clocks.markedArrivedAt, now)}` }),
     },
     referral: clocks.sinceReferralRunning
       ? {
@@ -454,29 +469,6 @@ export function firstSentence(reason: string): string {
 // Moved to `ward-ed-presence.ts` so the crew wait count can read it without this file's weight.
 export { isEdInitiatedWithdrawal } from "@/components/ward-management/ward-ed-presence";
 
-/**
- * L4 (site review 12 Oct 2026): the wait marker beside "In ED" reads the one tier-due rule Home
- * uses (`queueWaitThresholds`, from Settings' "Tier 1 overdue after 1h"), so a T1 patient nine
- * hours in is marked here as on Home.
- *
- * Red means at or over the access target only (Josh, 26 Oct 2026, decision A1, CS3-10): with the
- * tier-overdue rule also painting red, about half the list was red on a normal day and 6 of 8 rows
- * on a quiet one, so red stopped meaning anything. Tier due-soon and tier overdue now mark amber.
- * Only the colour changes: the order of the list does not.
- */
-export function edWaitTone(
-  urgency: number,
-  minutesInDepartment: number | undefined,
-  accessTarget: number,
-): "danger" | "warning" | undefined {
-  // Item 2c (D-296): no recorded ED arrival is never coloured by its wait.
-  if (minutesInDepartment === undefined) return undefined;
-  const thresholds = queueWaitThresholds(urgency);
-  if (minutesInDepartment >= accessTarget) return "danger";
-  if (minutesInDepartment >= thresholds.overdue || minutesInDepartment >= thresholds.dueSoon) return "warning";
-  return undefined;
-}
-
 export type TransportDraftState = TransportBookingAnswers;
 
 /** Re-applied every time the panel is opened as well as when it closes, so a previous booking's
@@ -626,7 +618,7 @@ export function formExpiryWarning(
   thresholds: DueSoonThresholds,
 ): string | undefined {
   const standing = currentLegalStanding({ legalForm }, now, thresholds);
-  if (standing === "passed") return "Warning: past the end time written on the form. Check the form.";
+  if (standing === "passed") return RECORDED_END_TIME_PASSED;
   // Master stress test RV1a-1 (14 Nov 2026): within the urgent warning reads "Act now", in words as
   // well as red, so 59 minutes never reads the same as nearly 3 hours.
   if (standing === "urgent") return "Act now: the end time written on the form is close.";
@@ -716,6 +708,7 @@ export type EdStepEvent = Extract<
     type:
       | "RECORD_ARRIVED_IN_DEPARTMENT"
       | "RECORD_EXAMINATION"
+      | "RECORD_AFTER_EXAMINATION"
       | "RECORD_MEDICAL_CLEARANCE"
       | "RECORD_TRANSPORT_NEED"
       | "RECORD_LEGAL_FORM_RECEIVED"
@@ -773,7 +766,9 @@ function edStepFact(
       // Item 2 (D-296): "ED arrival time changed to 2:20 pm", on the screen's am/pm face.
       return `ED arrival time changed to ${formatInstantWithDay(event.arrivedAt, event.now)}`;
     case "RECORD_EXAMINATION":
-      return "Examination recorded";
+      return `Examination recorded: ${examinationOutcomeInSentence(event.outcome)}`;
+    case "RECORD_AFTER_EXAMINATION":
+      return `Recorded: ${AFTER_EXAMINATION_LABEL[event.decision].toLowerCase()}`;
     case "RECORD_MEDICAL_CLEARANCE":
       return event.cleared ? "Recorded medically cleared" : "Recorded not medically cleared";
     case "RECORD_TRANSPORT_NEED":

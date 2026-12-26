@@ -1,0 +1,5 @@
+.hint {
+  margin: var(--wf-s-1) 0 0;
+  color: var(--wf-ink-3);
+  font-size: var(--wf-fs-12);
+}

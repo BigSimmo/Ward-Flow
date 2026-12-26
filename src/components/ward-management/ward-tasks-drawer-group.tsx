@@ -49,7 +49,8 @@ export function AlertKindGroupRow({
 }) {
   const [showAll, setShowAll] = useState(false);
   const first = group.items[0]!;
-  const severity: WfTone = first.tone === "danger" ? "danger" : "warning";
+  // Q16: the accepted group keeps the plain ring it has on Home and Alerts.
+  const severity: WfTone = first.tone === "danger" ? "danger" : first.tone === "neutral" ? "neutral" : "warning";
   const long = group.items.length > GROUP_SHOW_FIRST + 2;
   const expanded = !long || showAll;
   const shown = expanded ? group.items : group.items.slice(0, GROUP_SHOW_FIRST);

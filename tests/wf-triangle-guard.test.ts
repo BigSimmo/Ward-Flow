@@ -32,34 +32,9 @@ type Known = { file: string; kind: Kind; sites: readonly string[]; reason: strin
 const KNOWN: readonly Known[] = [
   {
     file: "src/components/ward-management/delays/delays-board-panels.tsx",
-    kind: "wait",
-    sites: ["<Glyph tone={waitTone(row.waited)} />"],
-    reason: "Waiting panel clock marks a wait over 24 hours with the triangle",
-  },
-  {
-    file: "src/components/ward-management/delays/delays-board-panels.tsx",
     kind: "raw",
     sites: ["Icon: TriangleAlert"],
     reason: "Waiting register: the Attention tab carries a TriangleAlert icon on its count",
-  },
-  {
-    file: "src/components/ward-management/delays/delays-board.tsx",
-    kind: "wait",
-    sites: ["<Glyph tone={waitTone(row.waited)} />"],
-    reason: "Waiting table rows mark every wait over 24 hours with the triangle",
-  },
-  {
-    file: "src/components/ward-management/delays/delays-board-portrait-row.tsx",
-    kind: "wait",
-    sites: ["tone: waitTone(row.waited),"],
-    reason: "Waiting portrait rows mark every wait over 24 hours with the triangle",
-  },
-  {
-    file: "src/components/ward-management/restrictive-practice/seclusion-forms-view.tsx",
-    kind: "raw",
-    sites: ['<StatusGlyph tone="danger" size={8} />'],
-    reason:
-      "Seclusion register: the live episode's practice tag carries the triangle (came with main's seclusion view, cda9f1995)",
   },
 ];
 

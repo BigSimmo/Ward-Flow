@@ -3,7 +3,7 @@ import type { Movement } from "../ward-model";
 import { lastRecordedActivity } from "./delays-derivations";
 import { legalDeadlineMinutes, type DelayCause } from "./delays-derivations";
 import { edHealthService } from "../ward-service-scope";
-import { edWaitPast, edWaitStart, longestInEd, minutesInEd } from "../ward-shared-figures";
+import { edWaitPast, edWaitStart, longestInEd, minutesInEdToDeparture } from "../ward-shared-figures";
 import { HEALTH_SERVICES, type HealthService } from "../ward-model";
 import {
   DUE_SOON_MINUTES,
@@ -79,7 +79,7 @@ export function delayRadarGroups(records: readonly DelayRecord[], now: Instant, 
   const interval = 240;
   const bands: RadarBand[] = ["breached", "imminent", "severe", "routine"];
   // Item 2c (D-296): no ED arrival recorded goes in no wait bin; its lane still lists it (`all`).
-  const wait = ({ movement }: DelayRecord) => minutesInEd(movement, now) ?? 0;
+  const wait = ({ movement }: DelayRecord) => minutesInEdToDeparture(movement, now) ?? 0;
   const timed = records.filter(({ movement }) => edWaitStart(movement) !== undefined);
   const visible = timed.filter((record) => wait(record) <= windowMinutes);
   const beyond = timed
@@ -116,7 +116,7 @@ export function delayTimelineScale(movements: readonly Movement[], now: Instant)
 export function delayTimelineSegments(movement: Movement, now: Instant, scaleMinutes: number) {
   // Item 2c (D-296): no ED arrival recorded draws no wait, never one past a limit.
   const start = edWaitStart(movement);
-  const waiting = minutesInEd(movement, now) ?? 0;
+  const waiting = minutesInEdToDeparture(movement, now) ?? 0;
   const latest = lastRecordedActivity(movement, now);
   // Opening the journey is the arrival baseline, not a later update.
   const activity = latest?.what === "the movement opened" ? undefined : latest;

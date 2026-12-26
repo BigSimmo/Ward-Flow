@@ -8,7 +8,11 @@
 // inference, no risk scoring, no diagnoses. Forked from `PatientHistoryTab` in
 // `patient-dossier-tabs.tsx` (removed 1 November 2026, Q141).
 
+import { leavingDestinationWords } from "@/components/ward-management/leaving-destination-words";
+import { AFTER_EXAMINATION_LABEL } from "@/components/ward-management/ward-after-examination";
 import Link from "next/link";
+import { examinationOutcomeInSentence } from "@/components/ward-management/ward-legal-forms";
+import { leaveReturnPassed, leaveTimeWords, NOT_BACK_FROM_LEAVE } from "@/components/ward-management/ward-model-leave";
 import type { ReactNode } from "react";
 import {
   ArrowUpRight,
@@ -36,13 +40,23 @@ import {
 } from "@/components/wf";
 import { formTitleForCode } from "@/lib/form-register";
 import { ABSENCE_STEP_LABELS, returnTimeChanges, type LeaveBed, type Movement, type Referral } from "../ward-model";
-import { LEAVING_DESTINATIONS, type Admission } from "../ward-admissions";
+import type { Admission } from "../ward-admissions";
 import type { Patient } from "../ward-patients";
 import type { PatientRegistrationScope } from "../ward-patient-registration";
-import { calendarDateOf, perthDateLabel, perthDayLabel } from "../ward-clock";
+import { calendarDateOf, formatInstantWithDay, perthDateLabel, perthDayLabel } from "../ward-clock";
 import { MONTH_SHORT, monthIndexOfShort } from "@/components/ward-management/ward-month-names";
 import { CLINICAL_VALUES } from "../ward-clinical-values";
-import { useOptionalWardFlowSelect } from "../ward-flow-provider";
+import { useOptionalWardFlowSelect, useWardFlowClock } from "../ward-flow-provider";
+import { CorrectEndTimeButton, CorrectExaminationButton } from "../corrections/correct-buttons";
+import { CorrectedEntry, type EarlierEntry } from "../corrections/corrected-entry";
+import {
+  earlierArrivals,
+  earlierExaminations,
+  earlierReceipts,
+  endTimeLines,
+  examinedWords,
+  genderLines,
+} from "../corrections/earlier-entries";
 import { originName } from "@/components/ward-management/ward-movement-origin";
 import { STAGES, type PatientNowRecord } from "./patient-now-records";
 import { recordExtrasFor, type EpisodeKind, type PastEpisode, type RecordDocument } from "./patient-record-extras";
@@ -56,7 +70,17 @@ import s from "./patient-history-tab.module.css";
 const READMISSION_DAYS = CLINICAL_VALUES.readmissionWindow.value;
 const READMITTED_WITHIN = `Readmitted within ${READMISSION_DAYS} days`;
 
-type LogEvent = { at: number; tone: WfTone; text: string };
+type LogEvent = {
+  at: number;
+  tone: WfTone;
+  text: string;
+  /** Q12 (26 Dec 2026): when it was entered, when that was later than it happened. */
+  enteredAt?: number;
+  /** Q11: what this entry said before each correction, oldest first. */
+  earlier?: EarlierEntry[];
+  /** Q11: "Correct", for the desk that recorded it or the coordinator. */
+  correct?: ReactNode;
+};
 type Presentation = PatientNowRecord["presentations"][number];
 
 const SAFEGUARD = "Events are the ones recorded. Missing transitions are not inferred.";
@@ -240,6 +264,20 @@ function patternsOf(rows: EpisodeRow[]): { k: string; v: string }[] {
 
 // ── Current presentation events ───────────────────────────────────────────────────────────────
 
+/** R2-37-4: each change of the recorded gender, with the one it replaced. */
+const genderEvents = (movement: Movement): LogEvent[] =>
+  genderLines(movement).map((line) => ({ ...line, tone: "neutral" }));
+
+/** Each end time typed from the paper. A correction shows on the entry it corrected. */
+const endTimeEvents = (movement: Movement, now: number, dayZero: Date, correct: ReactNode): LogEvent[] => {
+  const lines = endTimeLines(movement, now, dayZero);
+  return lines.map((line, index) => ({
+    ...line,
+    tone: "info",
+    ...(index === lines.length - 1 ? { correct } : {}),
+  }));
+};
+
 /** When a referral with no journey yet was sent, and each ward's yes, from its recorded times. */
 function referralEvents(referral: Referral, unitName: (id: string) => string | undefined): LogEvent[] {
   const events: LogEvent[] = [{ at: referral.raisedAt, tone: "info", text: `Referred from ${originPlace(referral)}` }];
@@ -254,15 +292,43 @@ function referralEvents(referral: Referral, unitName: (id: string) => string | u
 }
 
 /** The movement's recorded events. Nothing is inferred between them. */
-function movementEvents(movement: Movement, unitName: (id: string) => string | undefined): LogEvent[] {
+function movementEvents(
+  movement: Movement,
+  unitName: (id: string) => string | undefined,
+  now: number,
+  dayZero: Date,
+  correct: { examination: ReactNode; endTime: ReactNode },
+): LogEvent[] {
   const events: LogEvent[] = [
-    { at: movement.openedAt, tone: "neutral", text: `Opened at ${originName(movement) ?? "an origin not recorded"}` },
+    {
+      at: movement.openedAt,
+      tone: "neutral",
+      text: `Opened at ${originName(movement) ?? "an origin not recorded"}`,
+      earlier: earlierArrivals(movement, now),
+    },
+    ...genderEvents(movement),
+    ...endTimeEvents(movement, now, dayZero, correct.endTime),
   ];
   if (movement.examination)
-    events.push({ at: movement.examination.at, tone: "success", text: "Psychiatric examination recorded" });
+    events.push({
+      at: movement.examination.at,
+      tone: "success",
+      // MR-12 (26 Dec 2026): the outcome, never only that it was recorded.
+      text: `Psychiatric examination, ${examinationOutcomeInSentence(movement.examination.outcome)}${examinedWords(movement.examination.examined, now)}`,
+      enteredAt: movement.examination.recordedAt,
+      earlier: earlierExaminations(movement, now),
+      correct: correct.examination,
+    });
+  const afterwards = movement.examination?.afterwards;
+  if (afterwards) events.push({ at: afterwards.at, tone: "info", text: AFTER_EXAMINATION_LABEL[afterwards.decision] });
   const formAt = movement.legalFormReceivedAt ?? movement.formedAt;
   if (movement.legalForm && formAt !== undefined)
-    events.push({ at: formAt, tone: "success", text: `Form ${movement.legalForm.code} recorded` });
+    events.push({
+      at: formAt,
+      tone: "success",
+      text: `Form ${movement.legalForm.code} recorded`,
+      earlier: earlierReceipts(movement, now, dayZero),
+    });
   // No ward count: `referredUnitIds` shrinks as wards answer, so it cannot say how many were asked then.
   if (movement.referredAt !== undefined)
     events.push({ at: movement.referredAt, tone: "info", text: "Referred for a bed" });
@@ -366,7 +432,16 @@ export function historyLeadTitle(current: boolean, eventCount: number, creationO
 
 /** A leave as recorded: when they left, then each changed return time with the time it replaced. */
 function leaveEvents(
-  leave: Pick<LeaveBed, "confirmedAt" | "kind" | "earlierReturns" | "expectedReturn">,
+  leave: Pick<
+    LeaveBed,
+    | "confirmedAt"
+    | "kind"
+    | "earlierReturns"
+    | "expectedReturn"
+    | "returnTimeNotKnown"
+    | "authorityAdded"
+    | "alreadyLeftReason"
+  >,
   dayZero: Date,
 ): LogEvent[] {
   const moment = (at: number) => `${timeLabel(at, dayZero)} ${dayLabel(at, dayZero)}`;
@@ -374,13 +449,24 @@ function leaveEvents(
     {
       at: leave.confirmedAt,
       tone: "neutral",
-      text: leave.kind === "medical_trip" ? "Left on a medical trip" : "Left on leave",
+      // Q27g: a leave recorded while seclusion was still open keeps the reason staff chose.
+      text: `${leave.kind === "medical_trip" ? "Left on a medical trip" : "Left on leave"}${leave.alreadyLeftReason ? ` · ${leave.alreadyLeftReason}` : ""}`,
     },
     ...returnTimeChanges(leave).map((change): LogEvent => ({
       at: change.at,
       tone: "neutral",
-      text: `Return time changed from ${moment(change.from)} to ${moment(change.to)} · ${change.by}`,
+      text: `Return time changed from ${change.fromCheckBy ? "check by " : ""}${moment(change.from)} to ${change.toCheckBy ? "check by " : ""}${moment(change.to)} · ${change.by}`,
     })),
+    // Clinical sitting 26 Dec 2026, Q23: an authority added after the leave started.
+    ...(leave.authorityAdded
+      ? [
+          {
+            at: leave.authorityAdded.at,
+            tone: "neutral",
+            text: `Psychiatrist’s authority recorded · ${leave.authorityAdded.by}`,
+          } satisfies LogEvent,
+        ]
+      : []),
   ];
 }
 
@@ -406,7 +492,10 @@ export function PatientHistoryTab({
   absenceVoluntary = false,
   chronologyHref,
   hours,
+  who = "",
 }: {
+  /** The name a correction window carries. */
+  who?: string;
   /** Redesign (12 Nov 2026): Where the hours went, given while a movement is open, so it sits here. */
   hours?: ReactNode;
   record: PatientNowRecord;
@@ -434,7 +523,11 @@ export function PatientHistoryTab({
 }) {
   const leaveBeds = useOptionalWardFlowSelect("leaveBeds")?.leaveBeds ?? [];
   const readAuditEvents = useOptionalWardFlowSelect("readAuditEvents")?.readAuditEvents;
-  const coordinatorDesk = useEffectiveWardAccess().role === "coordinator";
+  const now = useWardFlowClock(0);
+  const accessRole = useEffectiveWardAccess().role;
+  const coordinatorDesk = accessRole === "coordinator";
+  // An access admin has no desk of its own, so it records nothing here.
+  const correctingRole = accessRole === "admin" ? "executive" : accessRole;
   const patients = useOptionalWardFlowSelect("patients")?.patients ?? [];
   const extras = recordExtrasFor(patientId ?? record.id);
   const current = record.presentations.find((p) => p.current);
@@ -452,7 +545,10 @@ export function PatientHistoryTab({
   const absenceWord = absenceVoluntary ? "Not back from leave" : "Absent without leave";
 
   const events: LogEvent[] = movement
-    ? movementEvents(movement, unitName)
+    ? movementEvents(movement, unitName, now, dayZero, {
+        examination: <CorrectExaminationButton movement={movement} role={correctingRole} who={who} />,
+        endTime: <CorrectEndTimeButton movement={movement} role={correctingRole} who={who} />,
+      })
     : referral && !liveStay
       ? referralEvents(referral, unitName)
       : [];
@@ -496,6 +592,7 @@ export function PatientHistoryTab({
     referralIds: [movement ? movement.referralId : referral?.id].filter((id) => id !== undefined),
     admissionIds: stays.map((stay) => stay.id),
     places: { unit: unitName },
+    now,
   });
 
   const chronology = chronologyHref ? (
@@ -574,6 +671,7 @@ export function PatientHistoryTab({
                     <StayRow
                       key={stay.id}
                       stay={stay}
+                      now={now}
                       dayZero={dayZero}
                       unitName={unitName}
                       leaveBed={stay.id === liveStay?.id ? leaveBed : undefined}
@@ -592,7 +690,7 @@ export function PatientHistoryTab({
               <div className={s.block}>
                 <SectionLabel title="Events" meta={eventsMeta} />
                 {events.length > 0 ? (
-                  <EventTimeline events={events} dayZero={dayZero} />
+                  <EventTimeline events={events} dayZero={dayZero} now={now} />
                 ) : (
                   <p className={s.muted}>No events recorded for this presentation.</p>
                 )}
@@ -601,7 +699,7 @@ export function PatientHistoryTab({
             {saved.length > 0 ? (
               <div className={s.block} data-testid="pn-history-saved-changes">
                 <SectionLabel title="Saved changes" meta={`${saved.length}`} />
-                <EventTimeline events={saved} dayZero={dayZero} />
+                <EventTimeline events={saved} dayZero={dayZero} now={now} />
               </div>
             ) : null}
           </div>
@@ -782,7 +880,7 @@ function CurrentFacts({ p, stayShown }: { p: Presentation; stayShown: boolean })
   );
 }
 
-function EventTimeline({ events, dayZero }: { events: LogEvent[]; dayZero: Date }) {
+function EventTimeline({ events, dayZero, now }: { events: LogEvent[]; dayZero: Date; now: number }) {
   const days: { day: string; items: LogEvent[] }[] = [];
   for (const event of events) {
     const day = dayLabel(event.at, dayZero);
@@ -797,12 +895,21 @@ function EventTimeline({ events, dayZero }: { events: LogEvent[]; dayZero: Date 
           <h4 className={s.dayHead}>{day}</h4>
           <ol className={s.rail} aria-label={`Events, ${day}`}>
             {items.map((event, i) => (
-              <li key={`${event.at}-${i}`}>
+              <li key={`${event.at}-${i}`} className={event.earlier?.length ? s.corrected : undefined}>
                 <time className={s.time}>{timeLabel(event.at, dayZero)}</time>
                 <span className={s.node}>
                   <StatusGlyph tone={event.tone} size={10} />
                 </span>
-                <span className={s.what}>{event.text}</span>
+                <span className={s.what}>
+                  {event.text}
+                  {event.enteredAt !== undefined && event.enteredAt !== event.at
+                    ? `, entered ${formatInstantWithDay(event.enteredAt, now)}`
+                    : ""}{" "}
+                  {event.correct}
+                  {event.earlier?.map((entry, index) => (
+                    <CorrectedEntry key={`${entry.at}-${index}`} entry={entry} now={now} />
+                  ))}
+                </span>
               </li>
             ))}
           </ol>
@@ -814,6 +921,7 @@ function EventTimeline({ events, dayZero }: { events: LogEvent[]; dayZero: Date 
 
 function StayRow({
   stay,
+  now,
   dayZero,
   unitName,
   leaveBed,
@@ -821,6 +929,7 @@ function StayRow({
   absenceWord,
 }: {
   stay: Admission;
+  now: number;
   dayZero: Date;
   unitName: (id: string) => string | undefined;
   leaveBed?: LeaveBed;
@@ -830,9 +939,7 @@ function StayRow({
   const from = stay.arrivedAt != null ? dayLabel(stay.arrivedAt, dayZero) : undefined;
   const to = stay.leftAt != null ? dayLabel(stay.leftAt, dayZero) : undefined;
   const dates = from ? (to ? `${from} – ${to}` : `From ${from}`) : to ? `Left ${to}` : "Dates not recorded";
-  const destination = stay.leavingDestination
-    ? LEAVING_DESTINATIONS.find((item) => item.id === stay.leavingDestination)?.label
-    : undefined;
+  const destination = leavingDestinationWords(stay, unitName);
   const followUp = stay.followUp
     ? stay.followUp.state === "arranged"
       ? "follow-up arranged"
@@ -846,10 +953,11 @@ function StayRow({
     const back = timeLabel(leaveBed.expectedReturn, dayZero);
     const backDay = dayLabel(leaveBed.expectedReturn, dayZero);
     const sameDay = backDay === dayLabel(leaveBed.confirmedAt, dayZero);
+    const late = leaveReturnPassed(leaveBed, now);
     away.push({
-      tone: "neutral",
-      tag: leaveBed.kind === "medical_trip" ? "Medical trip" : "On leave",
-      text: `Left ${left}, due back ${back}${sameDay ? "" : ` ${backDay}`}, bed held`,
+      tone: late ? "warning" : "neutral",
+      tag: late ? NOT_BACK_FROM_LEAVE : leaveBed.kind === "medical_trip" ? "Medical trip" : "On leave",
+      text: `Left ${left}, ${leaveTimeWords(leaveBed, back, late)}${sameDay ? "" : ` ${backDay}`}, bed held`,
     });
   }
   if (stay.awayAtEmergencyDepartmentSince != null)
@@ -867,7 +975,8 @@ function StayRow({
         <strong>{unitName(stay.unitId) ?? "Ward not recorded"}</strong>
         <span className={s.sub}>
           {dates}
-          {closed ? ` · ${[destination, followUp].filter(Boolean).join(", ") || "Left"}` : ""}
+          {/* Q27e (26 Dec 2026): why an involuntary stay was closed after they had already gone. */}
+          {closed ? ` · ${[destination, stay.alreadyLeftReason, followUp].filter(Boolean).join(", ") || "Left"}` : ""}
         </span>
         {away.map((item) => (
           <span key={item.tag} className={s.away}>

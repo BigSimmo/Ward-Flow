@@ -251,6 +251,7 @@ describe("Network views consume only the released executive report", () => {
             site: ed.siteCode,
             waiting: ed.onTheList,
             longest: ed.longestWaitMinutes,
+            over24: ed.over24h,
           }))}
           referrals={report.networkDetails.todayBedReferrals}
           moreFigures={{

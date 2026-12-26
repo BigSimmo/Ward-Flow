@@ -512,6 +512,14 @@ input.planInput {
   padding: 0;
   border: 0;
 }
+.examTimes {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
 .examActions {
   display: flex;
   flex-wrap: wrap;

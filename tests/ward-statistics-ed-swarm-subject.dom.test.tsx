@@ -24,10 +24,18 @@ describe("one-ED page swarm (V4-21)", () => {
 
   it("names an ED by its short name, with the full name for a screen reader and in the link", () => {
     const ed = allEmergencyDepartments().find((entry) => entry.siteCode === "RPH")!;
-    render(<StatisticsEdSwarm rows={[{ id: ed.id, href: "/rph", entries: [] }]} />);
+    render(<StatisticsEdSwarm rows={[{ id: ed.id, href: "/rph", entries: [], acceptedNotPulled: 1 }]} />);
     expect(screen.getByText("RPH ED")).toBeInTheDocument();
     expect(screen.getByText(`(${ed.name})`)).toBeInTheDocument();
     expect(screen.getByRole("link").getAttribute("aria-label")).toContain(ed.name);
+  });
+
+  it("names an ED with nobody waiting once, short on screen and in full for a screen reader", () => {
+    const ed = allEmergencyDepartments().find((entry) => entry.siteCode === "RPH")!;
+    render(<StatisticsEdSwarm rows={[{ id: ed.id, href: "/rph", entries: [] }]} />);
+    expect(screen.getByText("RPH ED")).toBeInTheDocument();
+    expect(screen.getByText(`None waiting: ${ed.name}`)).toBeInTheDocument();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("folded, draws the page's ED first and the next four; open, every row with it first", () => {

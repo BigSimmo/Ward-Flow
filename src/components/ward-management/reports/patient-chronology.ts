@@ -1,3 +1,4 @@
+import { AFTER_EXAMINATION_LABEL } from "@/components/ward-management/ward-after-examination";
 import {
   observationSummary,
   sameObservation,
@@ -19,7 +20,9 @@ import {
   type Instant,
 } from "@/components/ward-management/ward-clock";
 import { enteredOfflineNote, type EventLogEntry } from "@/components/ward-management/ward-event-log";
-import { enteredLateNote, readHappenedAt } from "@/components/ward-management/ward-entered-late";
+import { correctionReasonLabel } from "@/components/ward-management/ward-correction-lines";
+import { EXAMINER_LABEL } from "@/components/ward-management/ward-examination-record";
+import { enteredLateNote, readHappenedAt, readLateReason } from "@/components/ward-management/ward-entered-late";
 import { WARD_FLOW_ROLE_LABELS, type WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 import {
   eventHistoryWording,
@@ -137,7 +140,7 @@ const EXAMINATION_LABELS: Record<NonNullable<Movement["examination"]>["outcome"]
   inpatient_order: "Inpatient order",
   community_order: "Community order",
   // D-170 item 3: an examination is never "revoked"; the stored code stays.
-  revoked: "No order made",
+  revoked: "No treatment order made",
   further_examination_ordered: "Further examination ordered",
 };
 
@@ -231,6 +234,7 @@ const ACTION_EVENT_TYPES: ReadonlyMap<string, readonly string[]> = new Map<strin
     "Acceptance withdrawn": ["WITHDRAW_ACCEPTANCE"],
     Escalated: ["RECORD_ESCALATION"],
     "Examination outcome recorded": ["RECORD_EXAMINATION"],
+    "Decision after the examination recorded": ["RECORD_AFTER_EXAMINATION"],
     "Medical clearance recorded": ["RECORD_MOVEMENT_MEDICAL_CLEARANCE", "RECORD_MEDICAL_CLEARANCE"],
     "Form extension recorded": ["RECORD_COUNTRY_EXTENSION", "RECORD_LEGAL_FORM_EXPIRY"],
     "Form end time recorded": ["RECORD_LEGAL_FORM_EXPIRY", "RECORD_LEGAL_FORM_CONTINUATION"],
@@ -250,7 +254,14 @@ const ACTION_EVENT_TYPES: ReadonlyMap<string, readonly string[]> = new Map<strin
     "Patient collected by transport": ["PATIENT_COLLECTED"],
     "Transport diverted": ["RECORD_DIVERSION"],
     "Transport stopped": ["STOP_TRANSPORT"],
-    "Transport job closed": ["WITHDRAW_REFERRAL", "RECORD_EXAMINATION", "STOP_TRANSPORT", "RELEASE_DIVERTED_BED"],
+    "Person lost on the way found": ["RECORD_FOUND_AFTER_TRANSPORT"],
+    "Transport job closed": [
+      "WITHDRAW_REFERRAL",
+      "RECORD_EXAMINATION",
+      "RECORD_AFTER_EXAMINATION",
+      "STOP_TRANSPORT",
+      "RELEASE_DIVERTED_BED",
+    ],
     "Document recorded": ["UPLOAD_PATIENT_FORM"],
     "Referral withdrawn by referrer": ["RECORD_REFERRER_WITHDRAWAL"],
     "Bed pulled": ["PULL_PATIENT"],
@@ -348,7 +359,8 @@ function movementRows(movement: Movement, units: readonly Unit[], dayZero: Date,
   }
   for (const change of movement.statusChanges) {
     add({
-      recordedAt: finite(change.at),
+      ...(change.recordedAt === undefined ? {} : { occurredAt: finite(change.at) }),
+      recordedAt: finite(change.recordedAt ?? change.at),
       who: whoLabel(change.by),
       action: "Legal status changed",
       before: change.from,
@@ -443,10 +455,39 @@ function movementRows(movement: Movement, units: readonly Unit[], dayZero: Date,
     ...(movement.examination ? [movement.examination] : []),
   ]) {
     add({
-      recordedAt: finite(examination.at),
-      who: NOT_RECORDED,
+      ...(examination.recordedAt === undefined ? {} : { occurredAt: finite(examination.at) }),
+      recordedAt: finite(examination.recordedAt ?? examination.at),
+      who: examination.enteredBy ? whoLabel(examination.enteredBy.by) : NOT_RECORDED,
       action: "Examination outcome recorded",
-      after: EXAMINATION_LABELS[examination.outcome],
+      after: [
+        EXAMINATION_LABELS[examination.outcome],
+        ...(examination.examined?.by ? [`examined by: ${EXAMINER_LABEL[examination.examined.by]}`] : []),
+        ...(examination.examined?.at === undefined
+          ? []
+          : [`examined at ${chronologyTime(finite(examination.examined.at), dayZero, zone)}`]),
+      ].join(", "),
+      ...(examination.lateReason ? { reason: examination.lateReason } : {}),
+    });
+    if (examination.afterwards)
+      add({
+        recordedAt: finite(examination.afterwards.at),
+        who: whoLabel(examination.afterwards.by),
+        action: "Decision after the examination recorded",
+        after: AFTER_EXAMINATION_LABEL[examination.afterwards.decision],
+      });
+  }
+  // Q11 (clinical sitting 26 Dec 2026): each correction with what the entry said before.
+  for (const [index, correction] of (movement.examinationCorrections ?? []).entries()) {
+    const next = movement.examinationCorrections?.[index + 1]?.previous ?? movement.examination;
+    const words = (facts: typeof next) =>
+      facts ? `${EXAMINATION_LABELS[facts.outcome]}, ${chronologyTime(finite(facts.at), dayZero, zone)}` : undefined;
+    add({
+      recordedAt: finite(correction.at),
+      who: whoLabel(correction.by),
+      action: "Examination corrected",
+      before: words(correction.previous),
+      after: words(next),
+      reason: correction.reason,
     });
   }
   if (movement.medicalClearance) {
@@ -479,10 +520,26 @@ function movementRows(movement: Movement, units: readonly Unit[], dayZero: Date,
     }
   }
   for (const expiry of movement.legalFormExpiryHistory ?? []) {
+    // MR-09 and R2-14-8 (26 Dec 2026): a corrected end time shows the old one and why.
+    const corrected =
+      expiry.basis === "correction"
+        ? movement.legalFormExpiryCorrections?.find((row) => row.at === expiry.at && row.dueAt === expiry.dueAt)
+        : undefined;
     add({
       recordedAt: finite(expiry.at),
       who: whoLabel(expiry.by),
-      action: expiry.basis === "extension" ? "Form extension recorded" : "Form end time recorded",
+      action:
+        expiry.basis === "correction"
+          ? "Form end time corrected"
+          : expiry.basis === "extension"
+            ? "Form extension recorded"
+            : "Form end time recorded",
+      ...(corrected
+        ? {
+            before: `Typed end time ${formatSheetMoment(corrected.previousDueAt, dayZero, { includeYearAndZone: true, zone })}`,
+            reason: correctionReasonLabel(corrected.reason),
+          }
+        : {}),
       after: `Typed end time ${formatSheetMoment(expiry.dueAt, dayZero, { includeYearAndZone: true, zone })}`,
     });
   }
@@ -614,6 +671,15 @@ function transportRows(
       after: job.stoppedWhereabouts ?? "",
       reason: job.stopReason ?? "",
     });
+    if (job.found) {
+      rows.push({
+        record,
+        recordedAt: finite(job.found.at),
+        who: whoLabel(job.found.by),
+        action: "Person lost on the way found",
+        after: job.found.place,
+      });
+    }
   } else if (finite(job.cancelledAt) !== null) {
     rows.push({ record, recordedAt: finite(job.cancelledAt), who: NOT_RECORDED, action: "Transport job closed" });
   }
@@ -811,9 +877,11 @@ function auditRows(
 
 /** D-339 item 3: an arrival or discharge entered late names when it really happened. */
 function auditLateNote(event: AuditEvent): string {
-  const happenedAt = event.outcome === "accepted" ? readHappenedAt(event.details) : null;
+  // A History line keeps its late time inside its own `line` (Q12, 26 Dec 2026).
+  const details = isHistoryLine(event) ? event.details.line : event.details;
+  const happenedAt = event.outcome === "accepted" ? readHappenedAt(details) : null;
   const at = finite(event.at);
-  return happenedAt === null || at === null ? "" : `. ${enteredLateNote(happenedAt, at)}`;
+  return happenedAt === null || at === null ? "" : `. ${enteredLateNote(happenedAt, at, readLateReason(details))}`;
 }
 
 function logRecord(entry: EventLogEntry, ids: PatientChronology["recordIds"], units: readonly Unit[]): string | null {
@@ -939,7 +1007,7 @@ export function patientChronology(input: ChronologyInput): PatientChronology {
       ? `${wording} (refused)`
       : `${sentAt !== null && at !== null ? `${wording} (${enteredOfflineNote(sentAt, at)})` : wording}${
           // D-339 item 3: a step typed in after an outage names when it really happened.
-          late !== null && at !== null ? `. ${enteredLateNote(late, at)}` : ""
+          late !== null && at !== null ? `. ${enteredLateNote(late, at, readLateReason(entry))}` : ""
         }`;
     drafts.push({
       draft: {

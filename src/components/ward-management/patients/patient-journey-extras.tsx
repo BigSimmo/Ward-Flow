@@ -14,12 +14,16 @@ import { calendarDateOf, type Instant } from "@/components/ward-management/ward-
 import { recordedMovementMedicalClearance } from "@/components/ward-management/ward-medical-clearance";
 import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
+import { observationIsRecorded, observationSummary } from "@/components/ward-management/ward-observation";
 import { originName } from "@/components/ward-management/ward-movement-origin";
 import { patientAgeYears, type Patient } from "@/components/ward-management/ward-patients";
 import { callRows, type CallTarget } from "./patient-call-list";
 import { recordExtrasFor } from "./patient-record-extras";
 import { handoverPackAvailable, type HandoverContact, type HandoverPackInput } from "./patient-handover-pack";
+import { handoverReferralFacts } from "./patient-referral-safety";
 import { PatientHandoverPackButton } from "./patient-handover-pack-button";
+import { useRouteRole } from "@/components/ward-management/ward-role-gate";
+import { PatientArrivalChecksDone } from "./patient-arrival-checks-done";
 import { PatientHoursBreakdown } from "./patient-hours-breakdown";
 import { PatientCarerPageButton } from "../patient-carer-page";
 
@@ -61,6 +65,8 @@ export function PatientJourneyExtras({
     "supportNotifications",
     "units",
   );
+  const routeRole = useRouteRole();
+  const checklist = admissionChecklist(movement, referrals, undefined, { patient, supportNotifications, now });
   let pack: HandoverPackInput | undefined;
   if (handoverPackAvailable(movement)) {
     const edContacts: HandoverContact[] = callRows(
@@ -86,7 +92,12 @@ export function PatientJourneyExtras({
             : []),
         ]
       : [];
+    const { medicationChart, ...referralFacts } = handoverReferralFacts(movement, referrals);
     pack = {
+      ...referralFacts,
+      referralMedicationChart: medicationChart,
+      dateOfBirth: patient?.dateOfBirth ? patient.dateOfBirth.split("-").reverse().join("/") : undefined,
+      observation: observationIsRecorded(movement.observation) ? observationSummary(movement.observation) : undefined,
       movement,
       patient: { name: patientName, umrn: patient?.umrn ?? "", ageSex: ageSexWords(patient, dayZero, now) },
       fromName: originName(movement),
@@ -96,12 +107,13 @@ export function PatientJourneyExtras({
       paperExpiryAt: currentLegalDueAt(movement),
       edContacts,
       careContacts,
-      checklist: admissionChecklist(movement, referrals, undefined, { patient, supportNotifications, now }),
+      checklist,
       now,
     };
   }
   return (
     <>
+      {routeRole === "ward" && acceptingUnit ? <PatientArrivalChecksDone checklist={checklist} /> : null}
       {pack ? <PatientHandoverPackButton input={pack} dayZero={dayZero} /> : null}
       <PatientCarerPageButton movement={movement} units={units} />
     </>

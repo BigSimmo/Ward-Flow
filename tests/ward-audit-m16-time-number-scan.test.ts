@@ -108,6 +108,13 @@ const ALLOWED: readonly Allowed[] = [
     n: 1,
     why: "formatting: short road times in whole minutes",
   },
+  { file: "community-team-hours.ts", expr: "hour < 12", n: 1, why: "formatting: am or pm on a team's opening time" },
+  {
+    file: "community-team-hours.ts",
+    expr: "4 * 60",
+    n: 1,
+    why: "formatting: an opening tomorrow within 16 hours is said by its time alone, a later one names the day",
+  },
   { file: "community/community-elapsed.ts", expr: "days < 7", n: 1, why: "formatting: days rather than weeks" },
   { file: "community/team-2026/midland-dates.ts", expr: "12 * 60", n: 1, why: "noon, used to label a calendar day" },
   {
@@ -195,6 +202,7 @@ const ALLOWED: readonly Allowed[] = [
     n: 1,
     why: "software: reuse a forecast fetched in the last 2 minutes",
   },
+  { file: "handover/needs-watching.ts", expr: "away < 60", n: 1, why: "formatting: minutes away under an hour" },
   {
     file: "handover/handover-model.ts",
     expr: "8 * 60",
@@ -636,7 +644,8 @@ describe("M16: hour, minute and day numbers in the ward code", () => {
     ];
     for (const file of readers) {
       const source = readFileSync(join(WARD_DIR, file), "utf8");
-      expect(source, file).toContain("ED_SEVERE_PRESSURE_WAIT_MINUTES");
+      // Q15 (clinical sitting 26 Dec 2026): ED Lists' waits carry no colour, so they need no line at all.
+      if (file !== "ed/ed-lists-desktop.tsx") expect(source, file).toContain("ED_SEVERE_PRESSURE_WAIT_MINUTES");
       const hits = timeNumbersIn(file, source).filter((expr) => /\b480\b|\b8 \* 60\b/.test(expr));
       expect(hits, file).toEqual([]);
       expect(source, file).not.toMatch(/"(?:Under 8|8 to \d+) hours"|`8 to \$\{/);

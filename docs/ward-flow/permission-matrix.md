@@ -18,7 +18,7 @@ and the reducer still limit each desk to records in its own place.
 | Backend  | `deskCommand`, the role clause of `validSharedCommand` and `commandRefusal` (`backend/ward-flow/engine.ts`): the role refusal, and a place refusal that holds whatever record is named (`FIXED_PLACE_REFUSALS`, L11); no role is refused 403 in `shared-http.mjs`                                                                                                    | Called per cell                                     |
 | Database | Row level security policies and grants in `backend/ward-flow/migrations/` and `infra/`                                                                                                                                                                                                                                                                               | SQL read as text                                    |
 
-**218 actions x 10 desks = 2180 cells.**
+**227 actions x 10 desks = 2270 cells.**
 
 ## Matrix
 
@@ -60,7 +60,10 @@ and the reducer still limit each desk to records in its own place.
 | `CONFIRM_CAPACITY`                          |            Y            |             Y             |         -         |     Y     |        Y         |      -       |       -        |     -     |      -       |    -    |
 | `CONFIRM_MORNING_ROLLUP`                    |            Y            |             Y             |         -         |     Y     |        Y         |      -       |       -        |     -     |      -       |    -    |
 | `CONVERT_PLANNED_ADMISSION`                 |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
+| `CORRECT_EXAMINATION`                       |            Y            |             Y             |         -         |     -     |        -         |      Y       |       -        |     -     |      -       |    -    |
 | `CORRECT_LEGAL_FORM_RECEIPT`                |            Y            |             Y             |         -         |     Y     |        -         |      Y       |       Y        |     -     |      -       |    -    |
+| `CORRECT_RESTRICTIVE_PRACTICE`              |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
+| `CORRECT_WARD_INCIDENT`                     |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `DECLINE`                                   |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `DECLINE_REFERRAL`                          |            Y            |             Y             |         -         |     Y     |        -         |      Y       |       Y        |     -     |      -       |    -    |
 | `DISPATCH_BROADCAST_ALERT`                  |            Y            |             Y             |         -         |     -     |        Y         |      -       |       -        |     -     |      -       |    -    |
@@ -99,12 +102,14 @@ and the reducer still limit each desk to records in its own place.
 | `RAISE_EXPECT_FLAG`                         |            Y            |             Y             |         -         |     Y     |        -         |      Y       |       Y        |     -     |      -       |    -    |
 | `RAISE_PULL_NOW`                            |            Y            |             Y             |         -         |     -     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `RAISE_REFERRAL`                            |            Y            |             Y             |         -         |     Y     |        -         |      Y       |       Y        |     -     |      -       |    -    |
+| `RAISE_REFERRAL_URGENCY`                    |            Y            |             Y             |         -         |     -     |        -         |      -       |       Y        |     -     |      -       |    -    |
 | `RECEIVE_REFERRAL`                          |            Y            |             Y             |         -         |     Y     |        -         |      Y       |       Y        |     -     |      -       |    -    |
 | `RECORD_ABSENCE_STEP`                       |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `RECORD_ABSENT_WITHOUT_LEAVE`               |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `RECORD_ACCEPTANCE_CONDITION`               |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `RECORD_ADMISSION_CARE`                     |            Y            |             Y             |         -         |     Y     |        -         |      -       |       Y        |     -     |      -       |    -    |
 | `RECORD_ADMISSION_FOLLOW_UP`                |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
+| `RECORD_AFTER_EXAMINATION`                  |            Y            |             Y             |         -         |     -     |        -         |      Y       |       -        |     -     |      -       |    -    |
 | `RECORD_ARRIVAL_CHECK`                      |            Y            |             Y             |         -         |     -     |        -         |      Y       |       -        |     -     |      -       |    -    |
 | `RECORD_ARRIVAL_MODE`                       |            Y            |             Y             |         -         |     -     |        -         |      Y       |       -        |     -     |      -       |    -    |
 | `RECORD_ARRIVED_IN_DEPARTMENT`              |            Y            |             Y             |         -         |     -     |        -         |      Y       |       -        |     -     |      -       |    -    |
@@ -132,8 +137,10 @@ and the reducer still limit each desk to records in its own place.
 | `RECORD_EXAMINATION`                        |            Y            |             Y             |         -         |     -     |        -         |      Y       |       -        |     -     |      -       |    -    |
 | `RECORD_EXPECTED_BED_TIME`                  |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `RECORD_FOLLOW_UP_REPLY`                    |            Y            |             Y             |         -         |     -     |        -         |      -       |       Y        |     -     |      -       |    -    |
+| `RECORD_FOUND_AFTER_TRANSPORT`              |            Y            |             Y             |         Y         |     -     |        -         |      Y       |       -        |     -     |      -       |    -    |
 | `RECORD_HANDOVER_SIGN_OFF`                  |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `RECORD_HOME_SERVICE_RETURN`                |            Y            |             Y             |         -         |     -     |        -         |      -       |       -        |     -     |      -       |    -    |
+| `RECORD_LEAVE_AUTHORITY`                    |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `RECORD_LEAVE_BED`                          |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `RECORD_LEAVING`                            |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `RECORD_LEFT_DEPARTMENT`                    |            Y            |             Y             |         -         |     -     |        -         |      Y       |       -        |     -     |      -       |    -    |
@@ -150,10 +157,12 @@ and the reducer still limit each desk to records in its own place.
 | `RECORD_MOVEMENT_MEDICAL_CLEARANCE`         |            Y            |             Y             |         -         |     -     |        -         |      Y       |       -        |     -     |      -       |    -    |
 | `RECORD_NO_REFERRAL`                        |            Y            |             Y             |         -         |     -     |        -         |      Y       |       -        |     -     |      -       |    -    |
 | `RECORD_OBSERVATION_LEVEL`                  |            Y            |             Y             |         -         |     Y     |        -         |      Y       |       -        |     -     |      -       |    -    |
-| `RECORD_ORDER_SIGHTED`                      |            Y            |             Y             |         Y         |     Y     |        -         |      Y       |       -        |     -     |      -       |    -    |
+| `RECORD_ORDER_SIGHTED`                      |            -            |             -             |         Y         |     Y     |        -         |      Y       |       -        |     -     |      -       |    -    |
 | `RECORD_OUTAGE_WINDOW`                      |            Y            |             -             |         -         |     -     |        -         |      -       |       -        |     -     |      -       |    -    |
+| `RECORD_OUT_OF_AREA_REASON`                 |            Y            |             Y             |         -         |     -     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `RECORD_PATIENT_DISCHARGE`                  |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `RECORD_PATIENT_UMRN`                       |            Y            |             Y             |         -         |     Y     |        -         |      Y       |       Y        |     -     |      -       |    -    |
+| `RECORD_PLACE_WISH`                         |            Y            |             Y             |         -         |     Y     |        -         |      Y       |       Y        |     -     |      -       |    -    |
 | `RECORD_PSYCH_REVIEW_SEEN`                  |            Y            |             Y             |         -         |     -     |        -         |      Y       |       -        |     -     |      -       |    -    |
 | `RECORD_REFERRAL_COMMITMENT`                |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `RECORD_REFERRED_BY`                        |            Y            |             Y             |         -         |     -     |        -         |      Y       |       -        |     -     |      -       |    -    |

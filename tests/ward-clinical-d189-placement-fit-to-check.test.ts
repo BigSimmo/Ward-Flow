@@ -8,7 +8,7 @@ import { NOT_RECORDED_OBSERVATION } from "@/components/ward-management/ward-obse
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import {
   FIT_TO_CHECK_HEADING,
-  FIT_TO_CHECK_LINE,
+  escortNeedLine,
   fitToCheck,
   oneToOneStaffRow,
   patientFitLine,
@@ -102,16 +102,18 @@ describe("the fit check's To check group", () => {
     expect(notCleared[0]?.value).toBe("Not recorded");
   });
 
-  it("the card line names the four to check and drops the authorisation check from the total", () => {
+  it("the card line names the escort need and drops the authorisation check from the total", () => {
     const subject = movement({ legalStatus: "Involuntary inpatient" });
     const unit = fittingUnit(subject);
     const fit = referralFit(eligibility(subject, unit, NOW).gates, unit, NOW);
     expect(fit.patientCheckNames).not.toContain("MHA authorisation");
     // Go question 3 (Josh, 13 Nov 2026) adds the authorisation sentence for this status.
     expect(patientFitLine(fit)).toBe(
-      `Passes the ${fit.patientTotal} patient checks. ${FIT_TO_CHECK_LINE} Involuntary admissions: authorised for the hospital (Chief Psychiatrist register, 7 Sep 2026), ward not checked.`,
+      `Passes the ${fit.patientTotal} patient checks. ${escortNeedLine(undefined)} Involuntary admissions: authorised for the hospital (Chief Psychiatrist register, 7 Sep 2026), ward not checked.`,
     );
-    expect(FIT_TO_CHECK_LINE).toBe("To check: recorded risk, escort need, observation level and medical clearance.");
+    // Clinical sitting 26 Dec 2026, Q4: the card lists risk, observation level and clearance as facts, so
+    // its one line is left with the escort need.
+    expect(escortNeedLine(undefined)).toBe("Escort need: not recorded.");
   });
 });
 
@@ -126,7 +128,7 @@ describe("go question 3 (Josh, 13 Nov 2026): authorisation joins To check when t
       "Involuntary admissions: authorised for the hospital (Chief Psychiatrist register, 7 Sep 2026), ward not checked",
     );
     expect(patientFitLine(fit)).toBe(
-      `Passes the ${fit.patientTotal} patient checks. ${FIT_TO_CHECK_LINE} Involuntary admissions: authorised for the hospital (Chief Psychiatrist register, 7 Sep 2026), ward not checked.`,
+      `Passes the ${fit.patientTotal} patient checks. ${escortNeedLine(undefined)} Involuntary admissions: authorised for the hospital (Chief Psychiatrist register, 7 Sep 2026), ward not checked.`,
     );
     // Still information only: never counted and never a fail.
     expect(fit.patientCheckNames).not.toContain("MHA authorisation");
@@ -146,7 +148,7 @@ describe("go question 3 (Josh, 13 Nov 2026): authorisation joins To check when t
     const unit = fittingUnit(subject);
     const fit = referralFit(eligibility(subject, unit, NOW).gates, unit, NOW);
     expect(fit.authorisationToCheck).toBeUndefined();
-    expect(patientFitLine(fit)).toBe(`Passes the ${fit.patientTotal} patient checks. ${FIT_TO_CHECK_LINE}`);
+    expect(patientFitLine(fit)).toBe(`Passes the ${fit.patientTotal} patient checks. ${escortNeedLine(undefined)}`);
   });
 });
 

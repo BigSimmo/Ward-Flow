@@ -27,7 +27,7 @@ import {
   untilAborted,
   URGENCY_RECEIPT_UNAVAILABLE,
 } from "./ward-shared-client-helpers";
-import { forgetDowntimePack } from "./reports/downtime-pack";
+import { forgetDowntimePack } from "./reports/downtime-pack-store";
 import { commandSheetHandles, openSheetHandles, subscribeToSheetStack } from "@/components/wf/sheet-focus";
 import type { WardCommandMetadata } from "./ward-command-metadata";
 import { WardAuthError } from "./ward-supabase-auth";

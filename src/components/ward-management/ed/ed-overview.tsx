@@ -1,5 +1,6 @@
 "use client";
 
+import { RECORDED_END_TIME_PASSED } from "@/components/ward-management/ward-legal-end-time";
 import { useMemo, type ReactNode } from "react";
 import { Send, Tv, UserPlus, Zap } from "lucide-react";
 import { bedMeetingTvHref, WARD_REFERRAL_INTAKE_HREF } from "@/components/ward-management/ward-nav";
@@ -16,11 +17,7 @@ import { edById } from "@/components/ward-management/ward-sites";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { CountBreakdown } from "@/components/ward-management/count-breakdown";
 import type { BreakdownRow } from "@/components/ward-management/count-breakdown-model";
-import {
-  acceptedNotPulledFacts,
-  acceptedNotPulledRows,
-  waitingTransitFacts,
-} from "@/components/ward-management/count-breakdown-rows";
+import { acceptedNotPulledRows, waitingTransitFacts } from "@/components/ward-management/count-breakdown-rows";
 import { patientHref } from "@/components/ward-management/shell/ward-facade";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { useSinceLastLookReview } from "@/components/ward-management/since-last-look-pill";
@@ -75,6 +72,9 @@ type Props = {
   };
   /** Audit two #115: the act button opens the longest-waiting person over the access target. */
   onOpenNext?: () => void;
+  /** Clinical sitting 26 Dec 2026, Q10: people here with a form past its typed end; leads the act row. */
+  formsPassed?: number;
+  onOpenPassedForm?: () => void;
   chips: EdOverviewChip[];
   /** The pressed chip, or null when nothing is highlighted. */
   highlight: string | null;
@@ -107,6 +107,8 @@ export function EdOverview({
   onBoard: reportedOnBoard,
   onBoardBreakdown: reportedBreakdown,
   onOpenNext,
+  formsPassed = 0,
+  onOpenPassedForm,
   chips,
   highlight,
   onHighlight,
@@ -220,8 +222,8 @@ export function EdOverview({
                             ...waitingTransitFacts({
                               waiting: onBoardBreakdown.waiting,
                               inTransit: onBoardBreakdown.inTransit,
+                              acceptedNotPulled: acceptedHere,
                             }),
-                            ...acceptedNotPulledFacts(acceptedHere),
                           ]}
                           className={press.className}
                           id={press.id}
@@ -246,9 +248,25 @@ export function EdOverview({
             />
           }
           act={
-            past && past.value > 0 ? (
+            formsPassed > 0 ? (
               <HeroAct
                 tone="danger"
+                title={
+                  formsPassed === 1
+                    ? RECORDED_END_TIME_PASSED
+                    : `${formsPassed} recorded end times passed. Check the paper forms.`
+                }
+                action={
+                  onOpenPassedForm
+                    ? { label: "Open next", onClick: onOpenPassedForm, testId: "ward-ed-act-form" }
+                    : undefined
+                }
+                testId="ward-ed-act"
+              />
+            ) : past && past.value > 0 ? (
+              <HeroAct
+                // Q15 (26 Dec 2026): a long wait is stated plainly, never in red.
+                tone="calm"
                 title={`${past.value} ${past.word ?? past.label.toLowerCase()} in ED`}
                 action={
                   onOpenNext
@@ -339,7 +357,6 @@ export function EdOverview({
                     label: department.code,
                     value: department.waiting,
                     sub: department.longest,
-                    subTone: department.breaches > 0 ? ("danger" as const) : undefined,
                     href: edLink(department.id),
                     // The name starts with the cell's visible words (WCAG 2.5.3, label in name).
                     ariaLabel: `${department.code} ${department.waiting}, ${department.longest}: ${department.name}, ${department.waiting} waiting, longest ${department.longest}${department.breaches > 0 ? `, ${department.breaches} over target` : ""}${department.id === departmentId ? ", this department" : ""}`,

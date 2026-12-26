@@ -22,7 +22,7 @@ type NetworkPeople = {
   records: readonly DischargeRecord[];
 };
 
-function peopleOf(records: readonly DischargeRecord[]) {
+export function peopleOf(records: readonly DischargeRecord[]) {
   const recordOf = (release: BedRelease) => records.find((candidate) => candidate.admissionId === release.admissionId);
   return {
     nameOf: (release: BedRelease) => {

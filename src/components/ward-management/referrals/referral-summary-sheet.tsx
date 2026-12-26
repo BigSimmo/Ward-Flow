@@ -16,6 +16,7 @@ import { usePathname } from "next/navigation";
 import { ClipboardCopy, TriangleAlert, UserRound } from "lucide-react";
 
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { recordedRiskWords } from "@/components/ward-management/ward-recorded-facts";
 import type { Referral } from "@/components/ward-management/ward-model";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -38,6 +39,7 @@ import type { ReferralSheetTab } from "./referral-sheet-bus";
 import { ReferralSentTo } from "./referral-sheet-sent-to";
 import s from "./referral-tabs.module.css";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
+import { triageAndRampWords } from "./referral-submission";
 
 const TAB_PREFIX = "ward-referral-sheet";
 
@@ -138,7 +140,7 @@ export function ReferralSummarySheet({
     [
       "A",
       "Assessment",
-      `Risk flags: ${risks.length > 0 ? risks.map(riskFlagLabel).join(", ") : intake ? "none selected" : "not recorded"}. Medical clearance ${clearance ? (clearance.cleared ? "cleared" : "not cleared") : "not recorded"}.`,
+      `Risk flags: ${recordedRiskWords(intake?.riskFlags, intake?.noKnownRisks)}. Medical clearance ${clearance ? (clearance.cleared ? "cleared" : "not cleared") : "not recorded"}.`,
     ],
     ["R", "Recommendation", tags.length > 0 ? tags.join(", ") : "No bed needs recorded."],
   ];
@@ -256,7 +258,7 @@ export function ReferralSummarySheet({
               </div>
               <div>
                 <dt>Triage and RAMP</dt>
-                <dd>{intake ? (intake.triageAndRampCompleted ? "Done" : "Not completed") : "Not recorded"}</dd>
+                <dd>{intake ? triageAndRampWords(intake) : "Not recorded"}</dd>
               </div>
               <div>
                 <dt>Legal status on the letter</dt>

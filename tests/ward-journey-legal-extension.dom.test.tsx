@@ -169,7 +169,8 @@ describe("legal extension typed date", () => {
     expect(recorded).toEqual([2 * 1440 + 9 * 60]);
   });
 
-  it("refuses a typed expiry already past instead of moving it to tomorrow", () => {
+  // Clinical sitting 26 Dec 2026, Q10: a past end time is saved as typed after a "Check the date" warning.
+  it("warns about a typed expiry already past, and saves it as typed, never moved to tomorrow", () => {
     const recorded: number[] = [];
     render(
       <WardFlowProvider initialNow={1242}>
@@ -188,13 +189,9 @@ describe("legal extension typed date", () => {
     );
     fireEvent.change(screen.getByTestId("ward-legal-forms-renew-date"), { target: { value: "24/10/2026" } });
     fireEvent.change(screen.getByTestId("ward-legal-forms-renew-expiry"), { target: { value: "08:00" } });
-    expect(screen.queryByTestId("ward-legal-forms-renew-resolved")).toBeNull();
-    const confirm = screen.getByTestId("ward-legal-forms-renew-confirm");
-    expect(confirm).toHaveAttribute(
-      "title",
-      "The new end time written on the form is already past. Check the date and time.",
-    );
-    fireEvent.click(confirm);
-    expect(recorded).toEqual([]);
+    expect(screen.getByTestId("ward-check-the-date")).toHaveTextContent(/^Check the date .+ has already passed\.$/u);
+    fireEvent.click(screen.getByTestId("ward-legal-forms-renew-confirm"));
+    expect(recorded).toHaveLength(1);
+    expect(recorded[0]!).toBeLessThan(1242);
   });
 });

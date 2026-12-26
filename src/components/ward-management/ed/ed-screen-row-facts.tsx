@@ -2,6 +2,8 @@
 
 // A board row's facts, its on-the-board controls and its expanded cards. Split out of
 // `ed-screen.tsx` unchanged (fix list 2.5 and 9.6, 15 Oct 2026).
+import { EarlierFormLines } from "@/components/ward-management/ward-earlier-form-lines";
+import { formWrittenWords, RECORDED_END_TIME_PASSED } from "@/components/ward-management/ward-legal-end-time";
 import { Button, StatusGlyph } from "@/components/wf";
 import { Clock } from "lucide-react";
 import Link from "next/link";
@@ -487,8 +489,22 @@ export function renderEdRowExpandedCards(row: EdBoardRowModel, ctx: EdScreenCont
             <dt>Legal</dt>
             <dd>
               {rowLegal.form
-                ? `${rowLegal.formWords}, ${formExpiryLine(rowLegal.form, now, ctx.dayZero)}`
+                ? [
+                    `${rowLegal.formWords}, ${formExpiryLine(rowLegal.form, now, ctx.dayZero)}`,
+                    // REG-6 and Q10 (sitting, 26 Dec 2026): the written date, and what to do once past.
+                    formWrittenWords(movement, now, ctx.dayZero),
+                    rowLegal.dueAt !== undefined && rowLegal.dueAt < now ? RECORDED_END_TIME_PASSED : undefined,
+                  ]
+                    .filter(Boolean)
+                    .join(". ")
                 : movement.legalStatus}
+              <EarlierFormLines
+                movement={movement}
+                now={now}
+                dayZero={ctx.dayZero}
+                thresholds={ctx.thresholds}
+                who={movement.id}
+              />
             </dd>
           </div>
           <div>

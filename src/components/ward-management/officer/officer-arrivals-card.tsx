@@ -29,6 +29,8 @@ export type OfficerArrivalsContext = {
   openJob: (id: string) => void;
   umrnFor: (movement: Movement) => string;
   upcoming: number;
+  /** Open jobs with neither a ward ETA nor a booking estimate. */
+  noEta: number;
 };
 
 export function renderArrivalsCard(ctx: OfficerArrivalsContext) {
@@ -43,6 +45,7 @@ export function renderArrivalsCard(ctx: OfficerArrivalsContext) {
     openJob,
     umrnFor,
     upcoming,
+    noEta,
   } = ctx;
   return (
     <Card
@@ -56,7 +59,8 @@ export function renderArrivalsCard(ctx: OfficerArrivalsContext) {
         icon={undefined}
         // Polish (9 Nov 2026): an estimate already past is said, so "0 still to come" never sits
         // over a listed arrival.
-        meta={`${upcoming} still to come${arrivals.length > upcoming ? ` · ${arrivals.length - upcoming} past estimate` : ""}`}
+        // MR-17 (26 Dec 2026): jobs with no ETA are not on the axis, so they are counted here.
+        meta={`${upcoming} still to come${noEta > 0 ? `, ${noEta} with no ETA` : ""}${arrivals.length > upcoming ? ` · ${arrivals.length - upcoming} past estimate` : ""}`}
         aside={<span className={styles.headNote}>Ward ETA first, else booking estimate</span>}
       />
       <CardBody>
@@ -98,7 +102,7 @@ export function renderArrivalsCard(ctx: OfficerArrivalsContext) {
                     >
                       {/* Spaces keep the words apart for axe; the row is a flex column, where they take no room. */}
                       <b className={styles.arrivalTime}>{formatInstantWithDay(eta, now)}</b>{" "}
-                      <StatusGlyph tone={isLate ? "warning" : booked ? "neutral" : "info"} size={9} />
+                      <StatusGlyph tone={isLate ? "danger" : booked ? "neutral" : "info"} size={9} />
                       <strong>{destinationLabelFor(movement)}</strong>{" "}
                       {/* Audit tidy (13 Dec 2026): the UMRN keeps its full width at 1280 px; the name
                           gives way first (`.arrivalPatient` in officer.module.css). */}
@@ -106,15 +110,15 @@ export function renderArrivalsCard(ctx: OfficerArrivalsContext) {
                         <span className={styles.arrivalName}>{officerPatientName(movement)}</span>{" "}
                         <span className={styles.arrivalUmrn}>· {umrnFor(movement)}</span>
                       </span>{" "}
-                      <span className={cx(styles.arrivalKind, isLate && styles.warnText)}>
+                      <span className={cx(styles.arrivalKind, isLate && styles.lateText)}>
                         {isLate ? "Late" : booked ? "Est." : "Ward ETA"}
                       </span>
                     </button>
                     <span className={styles.arrivalTrack}>
                       <span className={styles.arrivalMark} style={{ left: arrivalsLeft(eta) }}>
-                        <StatusGlyph tone={isLate ? "warning" : booked ? "neutral" : "info"} size={9} />
+                        <StatusGlyph tone={isLate ? "danger" : booked ? "neutral" : "info"} size={9} />
                         <b>{formatInstantWithDay(eta, now)}</b>
-                        <span className={isLate ? styles.warnText : undefined}>
+                        <span className={isLate ? styles.lateText : undefined}>
                           {isLate
                             ? "Late"
                             : booked

@@ -6,6 +6,9 @@ import {
   alertActionFor,
   alertGroupOf,
   alertKindOf,
+  formTimesFirst,
+  waitingOrder,
+  isFormEndingRow,
   effectiveOwner,
   isQueueItem,
   raisedAt,
@@ -22,7 +25,8 @@ import { BED_ALERT_THRESHOLD_PERCENT } from "@/components/ward-management/shell/
 import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
 import { isBedCountStale } from "@/components/ward-management/ward-clinical-values";
 import { usePrintableDisclosures } from "@/components/ward-management/use-printable-disclosures";
-import { activeTaskItems } from "@/components/ward-management/ward-act-now-items";
+import { taskItems } from "@/components/ward-management/ward-act-now-items";
+import { EVERY_WARD_DECLINED } from "@/components/ward-management/ed/ed-bed-search-step";
 import { alertsNowFigures } from "@/components/ward-management/ward-alerts-figures";
 import {
   formatInstant,
@@ -43,7 +47,7 @@ import {
   useWardNetwork,
 } from "@/components/ward-management/ward-flow-provider";
 import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-roles";
-import { currentInboxOwner } from "@/components/ward-management/ward-inbox-snooze";
+import { currentInboxOwner, partitionSnoozed } from "@/components/ward-management/ward-inbox-snooze";
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import { wardNavCounts } from "@/components/ward-management/ward-nav-counts";
 import { wardOccupancy } from "@/components/ward-management/ward-occupancy";
@@ -56,7 +60,6 @@ import { CountBreakdown } from "@/components/ward-management/count-breakdown";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import {
   movementBreakdownRows,
-  acceptedNotPulledFacts,
   acceptedNotPulledRows,
   waitingTransitFacts,
   wardReadyBreakdownRows,
@@ -114,8 +117,11 @@ import { acceptedPullWardBoardHref, useAcceptedPull } from "./accepted-pull-rows
 const HOME_VIEWS = ["needs", "planned"] as const;
 const NEEDS_FOCI = ["all", "act", "decide"] as const;
 
+/** Home's "No ward found" group (F64), beside the people whose every ward declined. */
+const NO_WARD_KINDS = new Set(["declines", "nobed"]);
+
 /** Alerts whose work happens in Placement, so their row button opens it beside the list (Home v7). */
-const IN_PLACE_KINDS = new Set(["hold", "declines", "nobed", "unsuitable"]);
+const IN_PLACE_KINDS = new Set(["hold", "declines", "nobed", "unsuitable", "unasked"]);
 
 /** A bed count older than this is named in the hero's Checking foot (v10 Home chapter). */
 
@@ -399,9 +405,9 @@ export function CoordinatorScreen() {
   // The work list is network-wide and open movements only, never scoped to the ED filter.
   // L1 (site review, 12 Oct 2026): the same active task list as the header's Tasks badge
   // (`activeTaskItems`), so snoozed rows leave the count and decision targets join it.
-  const actionInbox = useMemo(
-    () =>
-      activeTaskItems(
+  const { active: actionInbox, snoozed: snoozedInbox } = useMemo(() => {
+    const { active, snoozed } = partitionSnoozed(
+      taskItems(
         {
           movements,
           units,
@@ -417,7 +423,13 @@ export function CoordinatorScreen() {
           stuckHandoverMinutes: configuration.transportBookedTargetMinutes,
         },
         now,
-      ).map((item) => {
+      ),
+      inboxSnoozes,
+      now,
+    );
+    return {
+      snoozed,
+      active: active.map((item) => {
         if (!item.id.startsWith("bed-pull-") && item.title !== "Pull expired, bed still pulled") return item;
         return {
           ...item,
@@ -425,21 +437,21 @@ export function CoordinatorScreen() {
           detail: `${item.detail} · Release the bed or set a new pull time limit`,
         };
       }),
-    [
-      movements,
-      units,
-      configuration,
-      inboxSnoozes,
-      admissions,
-      patients,
-      referrals,
-      supportNotifications,
-      plannedAdmissions,
-      broadcastAlerts,
-      leaveBeds,
-      now,
-    ],
-  );
+    };
+  }, [
+    movements,
+    units,
+    configuration,
+    inboxSnoozes,
+    admissions,
+    patients,
+    referrals,
+    supportNotifications,
+    plannedAdmissions,
+    broadcastAlerts,
+    leaveBeds,
+    now,
+  ]);
 
   // My list uses the Alerts screen's own rows, built the way `alerts-screen.tsx` builds them, from
   // the same active task list as the header badge.
@@ -464,6 +476,7 @@ export function CoordinatorScreen() {
             booking,
             admission,
             item.personId,
+            item.place,
           );
           const owner = effectiveOwner(item, inboxOwnership[item.id]);
           return {
@@ -500,8 +513,20 @@ export function CoordinatorScreen() {
   const inScope = (entry: (typeof alertEntries)[number]) =>
     !isInServiceScope || !entry.movement || isInServiceScope(entry.movement);
   const waitingEntries = alertEntries.filter((entry) => entry.group === "wait" && inScope(entry));
+  // Clinical sitting 26 Dec 2026 (F64): no ward suits, or every ward asked declined, longest wait first.
+  const noWardEntries = waitingOrder(
+    waitingEntries.filter(
+      (entry) => NO_WARD_KINDS.has(alertKindOf(entry.item.id) ?? "") || entry.item.title === EVERY_WARD_DECLINED,
+    ),
+  );
+  // Q16: people a ward accepted on Ask wards join the accepted referrals below Act now.
+  const acceptedEntries = waitingOrder(alertEntries.filter((entry) => entry.group === "accepted" && inScope(entry)));
+  const snoozedCount = snoozedInbox.filter((item) => {
+    const movement = item.movementId ? movements.find((candidate) => candidate.id === item.movementId) : undefined;
+    return isQueueItem(item) && (!isInServiceScope || !movement || isInServiceScope(movement));
+  }).length;
   const runningEntries = alertEntries.filter((entry) => entry.group === "running" && inScope(entry));
-  // WS-02: accepted referrals with no bed pulled sit in Act now beside the alerts, in the same scope.
+  // WS-02: accepted referrals with no bed pulled, in the same scope (their own group since Q16).
   const toPull = useMemo(() => {
     const all = acceptedReferralsAwaitingPull(referrals, units, movements);
     return isReferralInServiceScope ? all.filter((entry) => isReferralInServiceScope(entry.referral)) : all;
@@ -514,7 +539,7 @@ export function CoordinatorScreen() {
       return !movement || isInServiceScope(movement);
     });
   }, [actionInbox, movements, isInServiceScope]);
-  const actNowCount = alertsNowFigures(scopedActionInbox, toPull.length).actNow;
+  const { actNow: actNowCount, accepted: acceptedCount } = alertsNowFigures(scopedActionInbox, toPull.length);
   // Plan item 2i: the hero's Act now is main's service-scoped Act now figure.
   const heroActNow = actNowCount;
   const chosenAlert = selectedAlertId ? alertEntries.find((entry) => entry.item.id === selectedAlertId) : undefined;
@@ -633,7 +658,11 @@ export function CoordinatorScreen() {
                   key: `alert:${entry.item.id}`,
                   open: () => alertHandlers.onSelect(entry),
                 })),
-                ...toPull.map((entry) => ({
+                ...(needsFocus === "act" ? [] : [...noWardEntries, ...acceptedEntries]).map((entry) => ({
+                  key: `alert:${entry.item.id}`,
+                  open: () => alertHandlers.onSelect(entry),
+                })),
+                ...(needsFocus === "act" ? [] : toPull).map((entry) => ({
                   key: `pull:${entry.referral.id}`,
                   open: () => {
                     setSelectedAlertId(undefined);
@@ -701,13 +730,17 @@ export function CoordinatorScreen() {
   // Act now first, then referrals to decide, then past-target waits in the flow; one at a time.
   const actPressed = shownView === "needs" && needsFocus === "act";
   const firstPull = toPull[0];
+  const firstAccepted = acceptedEntries[0];
   const firstPullBoard = firstPull && acceptedPullWardBoardHref(firstPull);
   // Open the same action as the first row in Act now, including its alternate ward-board route.
   // D-446 (Josh, 14 Dec 2026): Act now items come before a bed pull, as the pager and Alerts' Next order them.
   const firstAct = actEntries[0];
   const openFirstActNow = () => {
-    if (firstAct) {
-      alertHandlers.onSelect(firstAct);
+    if (firstAct) alertHandlers.onSelect(firstAct);
+  };
+  const openFirstAccepted = () => {
+    if (firstAccepted) {
+      alertHandlers.onSelect(firstAccepted);
     } else if (firstPullBoard) {
       router?.push(firstPullBoard);
     } else if (firstPull) {
@@ -717,15 +750,13 @@ export function CoordinatorScreen() {
     }
   };
   const firstPullStep = firstPull ? (firstPullBoard ? "Open bed board" : "Pull the bed") : undefined;
-  const firstActStep = firstAct ? firstAct.action.label : firstPullStep;
+  const firstActStep = firstAct?.action.label;
+  const firstAcceptedStep = firstAccepted?.action.label ?? firstPullStep;
   // Under tabs the box's title names the step, so its button is just "Open next". A step that already
   // says "Open" ("Open bed board") is said once.
-  const openNextLabel =
-    !firstActStep || sheetPlacement
-      ? "Open next"
-      : firstActStep.startsWith("Open ")
-        ? firstActStep
-        : `Open next: ${firstActStep}`;
+  const nextLabel = (step: string | undefined) =>
+    !step || sheetPlacement ? "Open next" : step.startsWith("Open ") ? step : `Open next: ${step}`;
+  const openNextLabel = nextLabel(firstActStep);
   const decidePressed = shownView === "needs" && needsFocus === "decide";
   // Simplification mock-up (area 2 item 1): past-target waits open Waiting, longest wait first.
   const showOverdue = () => router?.push("/bedchart/waiting?order=longest");
@@ -736,6 +767,8 @@ export function CoordinatorScreen() {
   // figure is left out, since the step's button does the same toggle.
   const nextKind: "act" | "decide" | "overdue" | null =
     nextActCount > 0 ? "act" : referralQueue.length > 0 ? "decide" : chips.overdueInQueue > 0 ? "overdue" : null;
+  // DA-038: with a service chosen, a list that still covers every service says so.
+  const statewide = service !== null;
   const nextScope = service === null ? "" : ` in ${service}`;
   // R-HOME-1 (mock-up HOME-M1): one answer with its parts, "12 need you: 6 act now, 6 to decide". Act now is
   // the one shared figure the bell and Alerts use (`alertsNowFigures`); to decide is the referral queue.
@@ -791,7 +824,26 @@ export function CoordinatorScreen() {
                 onClick: showOverdue,
               },
             }
-          : { answer: `Nothing needs you now${nextScope}` };
+          : noWardEntries[0]
+            ? {
+                // Never "Nothing needs you" while someone has no ward or no bed (F64).
+                answer: `${noWardEntries.length} with no ward found${nextScope}`,
+                action: {
+                  label: nextLabel(noWardEntries[0].action.label),
+                  testId: "home-next-action",
+                  onClick: () => alertHandlers.onSelect(noWardEntries[0]!),
+                },
+              }
+            : acceptedCount > 0
+              ? {
+                  answer: `${acceptedCount} accepted, bed not pulled${nextScope}`,
+                  action: {
+                    label: nextLabel(firstAcceptedStep ?? "Pull the bed"),
+                    testId: "home-next-action",
+                    onClick: openFirstAccepted,
+                  },
+                }
+              : { answer: `Nothing needs you now${nextScope}` };
   // Wave 4 (D-191): "3 alerts, 1 accepted with no bed pulled" on its own line under the head.
   // R-HOME-4: one line naming the oldest overdue referral to decide, its tier and wait, opening it.
   const oldestOverdue = referralQueue
@@ -949,8 +1001,11 @@ export function CoordinatorScreen() {
                           ]}
                           // Audit two #91 (T11): the Waiting and In transit split reads here, not on the ED band.
                           facts={() => [
-                            ...waitingTransitFacts({ waiting: edJourneys.stillInEd, inTransit: edJourneys.inTransit }),
-                            ...acceptedNotPulledFacts(edJourneys.acceptedNotPulled),
+                            ...waitingTransitFacts({
+                              waiting: edJourneys.stillInEd,
+                              inTransit: edJourneys.inTransit,
+                              acceptedNotPulled: edJourneys.acceptedNotPulled,
+                            }),
                           ]}
                           className={press.className}
                           id={press.id}
@@ -1143,18 +1198,22 @@ export function CoordinatorScreen() {
               {/* Batch 4 item 25 (D-142): after a recorded outage, the wards still to confirm. */}
               {shownView === "needs" ? <HomeOutageCatchUp now={now} /> : null}
               {/* Wave 4 (D-191, notes item 7): on Needs you the line sits inside its card. */}
-              {shownView === "needs" ? null : <HomeSinceBanner now={now} />}
+              {shownView === "needs" ? null : <HomeSinceBanner now={now} statewide={statewide} />}
               <HomePinnedCard now={now} phone={isPhone} />
               {shownView === "planned" ? (
-                <PlannedList now={now} rows={plannedRows} title="Later today" tabbed />
+                <PlannedList now={now} rows={plannedRows} title="Later today" tabbed statewide={statewide} />
               ) : (
                 <MyListCard
                   act={actEntries}
+                  noWardFound={noWardEntries}
+                  accepted={acceptedEntries}
+                  snoozedCount={snoozedCount}
+                  formsSoon={formTimesFirst(waitingEntries.filter((entry) => isFormEndingRow(entry.item.id)))}
                   alsoOnRecord={[waitingEntries, runningEntries]}
                   toPull={toPull}
                   pull={pull}
-                  since={<HomeSinceBanner now={now} inline />}
-                  referralCap={Math.max(0, 8 - actEntries.length - toPull.length) || 2}
+                  since={<HomeSinceBanner now={now} inline statewide={statewide} />}
+                  referralCap={Math.max(0, 8 - actEntries.length - Math.min(5, acceptedCount)) || 2}
                   referrals={referralQueue}
                   units={units}
                   now={now}
@@ -1174,13 +1233,13 @@ export function CoordinatorScreen() {
             </div>
             <div className={`${list.rightCol} ${list.stickyCol}`}>
               {isPhone || chosenAlert ? null : (
-                <BedsGapCard now={now} bedsReady={bedsReady} condensed={hasPanelSubject} />
+                <BedsGapCard now={now} bedsReady={bedsReady} condensed={hasPanelSubject} statewide={statewide} />
               )}
               {/* Josh's notes 4 (9 Nov 2026): Placement shows only once someone is chosen. The old
                   at-rest prompt repeated the top of My list, so the column now starts with beds. */}
               {/* Later today steps aside while Placement is open, so Placement keeps the whole column. */}
               {!isPhone && layout !== "tablet-portrait" && !hasPanelSubject && !chosenAlert ? (
-                <PlannedList now={now} rows={plannedRows} title="Later today" />
+                <PlannedList now={now} rows={plannedRows} title="Later today" statewide={statewide} />
               ) : null}
             </div>
           </div>

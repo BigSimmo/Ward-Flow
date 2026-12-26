@@ -81,6 +81,6 @@ describe("Handover recorded form timings", () => {
       .map((row) => row.getAttribute("data-row-id"))
       .filter((id): id is string => id !== null);
     for (const id of expectedIds()) expect(ids).toContain(id);
-    expect(act.textContent ?? "").toMatch(/Form \S+ time passed/);
+    expect(act.textContent ?? "").toMatch(/Recorded end time passed/u); // Clinical sitting 26 Dec 2026, Q10
   });
 });

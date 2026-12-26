@@ -36,6 +36,15 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
    */
   RAISE_REFERRAL: ["ed", "community", "ward", "coordinator"],
   RECORD_EXAMINATION: ["ed", "coordinator"],
+  // Clinical sitting 26 Dec 2026, Q11: the desk that recorded the entry, or the coordinator. The
+  // reducer checks which desk that was (`ward-record-corrections.ts`).
+  CORRECT_EXAMINATION: ["ed", "coordinator"],
+  // Josh, 26 Dec 2026: the desks that record an examination record what happens after it.
+  RECORD_AFTER_EXAMINATION: ["ed", "coordinator"],
+  CORRECT_RESTRICTIVE_PRACTICE: ["ward", "coordinator"],
+  CORRECT_WARD_INCIDENT: ["ward", "coordinator"],
+  // Q28g: whoever may add a person records where they want to be.
+  RECORD_PLACE_WISH: ["ed", "community", "ward", "coordinator"],
   RECORD_MEDICAL_CLEARANCE: ["ed", "coordinator"],
   /* The ED psychiatry team is the only party that can see whether somebody is standing in their
      department, and the owner named them specifically (2026-09-07): "the ED psychiatry doctors
@@ -196,6 +205,8 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
   RELEASE_HELD_BED: ["coordinator", "ward", "ed"],
   // Build plan item 29 (T4a) / R2-7: the transport officer or the coordinator.
   RECORD_DIVERSION: ["officer", "coordinator"],
+  // Clinical sitting 26 Dec 2026, Q13: whichever of these desks learns where the person is.
+  RECORD_FOUND_AFTER_TRANSPORT: ["ed", "coordinator", "officer"],
   // Build plan item 29 (T4a) / OA-29: the coordinator, the accepting ward, or the original referrer.
   RELEASE_DIVERTED_BED: ["coordinator", "ward", "ed"],
   REFER_TO_COMMUNITY_TEAM: ["ed", "coordinator"],
@@ -219,6 +230,8 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
   END_LEAVE_BED: ["ward", "coordinator"],
   // D-332 item 12: the ward retypes a leave return time, like recording the leave itself.
   CHANGE_LEAVE_RETURN_TIME: ["ward", "coordinator"],
+  // Clinical sitting 26 Dec 2026, Q23: the authority tick, by the desks that record the leave.
+  RECORD_LEAVE_AUTHORITY: ["ward", "coordinator"],
   // Owner approval 9 Oct 2026 (Patient page gate board). An absence is the ward's to record, like
   // leave. A community treatment order is the community team's, and the coordinator may record it
   // from the Patient page (10 Oct 2026), logged under the coordinator's own role.
@@ -504,6 +517,8 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
    * server's sender check keeps a ward to the referrals it sent, never one it is answering (D-80).
    */
   ADD_REFERRAL_CORRECTION: ["community", "ed", "ward", "coordinator"],
+  /** FE-19 (clinical sitting 26 Dec 2026, D-80 item 4): the sending team, on its own waiting request. */
+  RAISE_REFERRAL_URGENCY: ["community", "coordinator"],
   /**
    * F1 (Task 5, 2026-09-04): only the coordinator may raise either event. This table entry is the
    * ENTIRE enforcement — the generic role check in `wardFlowReducer`'s switch preamble rejects any
@@ -573,7 +588,8 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
   UPLOAD_PATIENT_FORM: ["coordinator", "ed", "ward", "community", "officer"],
   // H-31 (Josh, 6 Dec 2026, D-392): the sending ED or ward and the transport officer record a sighting.
   // Role-level: the engine has no desk scope here, so "sending" rests on where the button is drawn.
-  RECORD_ORDER_SIGHTED: ["ed", "ward", "officer", "coordinator"],
+  // RR-21 (clinical sitting 26 Dec 2026): not the coordinator, who does not hold the paper order.
+  RECORD_ORDER_SIGHTED: ["ed", "ward", "officer"],
   // WT-03 (Josh, 26 Oct 2026): the ward records the next form for a person admitted to its bed.
   RECORD_LEGAL_FORM_WRITTEN: ["ed", "coordinator", "ward"],
   // Q124 (Josh, 1 Nov 2026): the ED Form dropdown records the form with its written time left blank.
@@ -603,6 +619,8 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
   // Closing-the-loop (package E): the out-of-area return plan, the coordinator's tool as above.
   RECORD_HOME_SERVICE_RETURN: ["coordinator"],
   // Out of area "Flag early" (Josh, 3 Nov 2026): the return plan, the coordinator's tool as above.
+  // R2-39-03 (26 Dec 2026): why a stay is out of area, on the same return plan.
+  RECORD_OUT_OF_AREA_REASON: ["coordinator"],
   FLAG_RETURN_EARLY: ["coordinator"],
   // Closing-the-loop (package E): any desk with the on-call directory open may record a check.
   RECORD_DIRECTORY_CHECK: ["coordinator", "bed_manager", "ward", "ed", "community", "officer"],

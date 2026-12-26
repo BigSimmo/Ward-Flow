@@ -39,6 +39,7 @@ import {
   alertGroupOf,
   alertKindOf,
   escalationAppliesTo,
+  isFormEndingRow,
   legalTypedEnd,
   minutesText,
   raisedAt,
@@ -46,7 +47,7 @@ import {
   type AlertSubject,
 } from "./alerts-model";
 import { currentInboxOwner } from "@/components/ward-management/ward-inbox-snooze";
-import { typedClock, typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedClock, typedTimeLine } from "@/components/ward-management/ward-legal-time-as-typed";
 import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { DeclineLadder, WaitTrack, type TrackPoint } from "./alerts-visuals";
@@ -244,7 +245,7 @@ export function AlertDetail({
       track.push({
         at: item.dueAt,
         label: isClockBreached(item.dueAt, now) ? "Form ended" : "Form ends",
-        shape: "act",
+        shape: isFormEndingRow(item.id) ? "wait" : "act",
       });
     }
   } else if (kind === "target" || kind === "running") {

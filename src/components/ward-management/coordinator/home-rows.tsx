@@ -167,7 +167,11 @@ export function HomeRow({
           ) : null}
           <SpelledCodes text={where} />
         </span>
-        {extra ? <span className={styles.hrowExtra}>{extra}</span> : null}
+        {extra ? (
+          <span className={styles.hrowExtra}>
+            <SpelledCodes text={extra} />
+          </span>
+        ) : null}
       </span>
       <span className={styles.hrowEnd}>
         <span className={styles.hrowAge}>

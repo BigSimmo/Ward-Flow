@@ -12,6 +12,10 @@ vi.mock("next/link", () => ({
 }));
 
 import { lensValue, siteFigures, StatisticsMapView } from "@/components/ward-management/statistics/statistics-map-view";
+import {
+  acceptedNotPulledInEd,
+  acceptedReferralsAwaitingPull,
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { networkNamedHolds, totalReadyBedsNow } from "@/components/ward-management/ward-bed-states";
 import { HEALTH_SERVICES } from "@/components/ward-management/ward-model";
 import { seedWardFlowStateAt } from "@/components/ward-management/ward-flow-reducer";
@@ -77,7 +81,11 @@ describe("Summary, Map view", () => {
       (sum, ed) => sum + edWaitFigures(state.movements, ed.id, NOW_ANCHOR).onTheList,
       0,
     );
-    expect(sites.reduce((sum, site) => sum + lensValue(site, "ed"), 0)).toBe(waiting);
+    // Clinical sitting 26 Dec 2026, Q14: people accepted with no bed pulled are counted too.
+    const accepted = acceptedNotPulledInEd(
+      acceptedReferralsAwaitingPull(state.referrals, state.units, state.movements),
+    ).length;
+    expect(sites.reduce((sum, site) => sum + lensValue(site, "ed"), 0)).toBe(waiting + accepted);
   });
 
   it("lists sites in health service then site name order, unnumbered, each opening its first ward A to Z (D-126)", () => {

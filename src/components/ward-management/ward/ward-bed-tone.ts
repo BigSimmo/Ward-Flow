@@ -1,8 +1,10 @@
+import type { RestrictivePracticeInUse } from "../seclusion-in-use";
 import type { WfTone } from "@/components/wf";
 import type { BedHold } from "@/components/ward-management/ward-bed-hold";
 import { deriveEddDriftBadge } from "@/components/ward-management/ward-discharge-dates";
 import { EDD_SLIP_FLAG_DAYS } from "@/components/ward-management/ward-operational-defaults";
 import type { CriteriaLedChip } from "@/components/ward-management/ward-discharge-criteria";
+import { NOT_BACK_FROM_LEAVE } from "@/components/ward-management/ward-model-leave";
 import type { Observation } from "@/components/ward-management/ward-observation";
 import type { MovementStage } from "@/components/ward-management/ward-model";
 
@@ -33,6 +35,8 @@ export function eddMovedBadge(moves: number | null | undefined, driftDays?: numb
 export interface BedItem {
   bedNumber: number | string;
   bedLabel: string;
+  /** Clinical sitting 26 Dec 2026, Q8: seclusion or restraint in use for the person in this bed. */
+  inUse?: RestrictivePracticeInUse;
   status: unknown;
   statusText: string;
   patientAlias?: string;
@@ -112,9 +116,13 @@ export interface BedItem {
    */
   leaveBack?: {
     dueBack: string;
+    /** The same time as recorded, so paper can date it in full. */
+    dueAt?: number;
     absentWithoutLeave: boolean;
     returnPassed?: boolean;
     onOrder?: boolean;
+    /** Q22 (26 Dec 2026): `dueBack` is the "Check by" time; nobody knew the return time. */
+    returnTimeNotKnown?: true;
     voluntary?: boolean;
   };
   /** The ward's own expected leaving time, already worded for this moment. */
@@ -136,7 +144,7 @@ export interface BedItem {
 }
 
 /** The tile and the bed card's word once `leaveBack.returnPassed` (live ward desk review, 20 Dec 2026). */
-export const NOT_BACK_FROM_LEAVE = "Not back from leave";
+export { NOT_BACK_FROM_LEAVE };
 
 /** REG-22: a bed named for someone whose pull has not been done. It must never read as pulled or as free. */
 export const HELD_NOT_PULLED = "Bed held, not yet pulled";
@@ -169,11 +177,15 @@ export function bedGlyphTone(bed: BedItem): WfTone | null {
   if (bed.status === "ready")
     return bed.preparing ? "neutral" : bed.heldLegalChanged ? "warning" : bed.heldFor ? "info" : "success";
   if (bed.status === "closed") return "closed";
+  // D-493: a voluntary patient's absence is amber.
+  if (bed.status === "leave" && bed.leaveBack?.absentWithoutLeave && bed.leaveBack.voluntary) return "warning";
   // Audit A3-1 (13 Oct 2026): a missing person is act now, never a neutral "On leave".
   if (bed.status === "leave" && bed.statusText === "Absent without leave") return "danger";
   // Live ward desk review (20 Dec 2026): past the typed return time is red on an order, amber when
   // recorded Voluntary (D-332 item 12), never the neutral "On leave".
   if (bed.status === "leave" && bed.leaveBack?.returnPassed) return bed.leaveBack.onOrder ? "danger" : "warning";
+  // Q8: seclusion or restraint in use is amber. Red stays for things due or overdue.
+  if (bed.status === "occupied" && bed.inUse) return "warning";
   if (bed.blockReason) return "danger";
   if (bed.awayAtEdHours != null || bed.pastDate || bed.dischargeBarrier) return "warning";
   const leaving = bed.dischargeConfirmed === true || (bed.expectedDays != null && bed.expectedDays <= 0);

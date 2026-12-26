@@ -11,7 +11,7 @@ import {
   type ReactElement,
 } from "react";
 import { OverlayPortal } from "./overlay-root";
-import { cn } from "@/components/ui-primitives";
+import { cx } from "./cx";
 import styles from "./tooltip.module.css";
 
 export type TooltipProps = {
@@ -231,7 +231,7 @@ export function Tooltip({
   });
 
   return (
-    <span ref={triggerWrapRef} className={cn("inline-flex", wrapperClassName)}>
+    <span ref={triggerWrapRef} className={cx("inline-flex", wrapperClassName)}>
       {trigger}
       {visibleOpen ? (
         <OverlayPortal layer="popover" name="tooltip">
@@ -252,7 +252,7 @@ export function Tooltip({
               maxWidth: position.maxWidth ?? "min(20rem, calc(100vw - 1rem))",
               visibility: positioned ? "visible" : "hidden",
             }}
-            className={cn(styles.tip, className)}
+            className={cx(styles.tip, className)}
           >
             <span
               aria-hidden="true"

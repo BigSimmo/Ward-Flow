@@ -8,7 +8,7 @@ import { HeldDeskLoading } from "@/app/bedchart/loading-status";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import { presetWardBarPageTitle } from "../shell/ward-bar-page-tools";
 import { ROLE_SCREENS } from "../ward-role-access";
-import { SeclusionScreen } from "./seclusion-screen";
+import { SeclusionOwnPage } from "./seclusion-own-page";
 
 /** FS3: where seclusion and restraint in use now is recorded for a desk that opens Forms. */
 const SECLUSION_IN_FORMS_PATH = "/bedchart/legal-forms";
@@ -17,7 +17,7 @@ const SECLUSION_IN_FORMS_HREF = `${SECLUSION_IN_FORMS_PATH}?view=seclusion`;
 /**
  * FS3 (Josh, 3 Nov 2026, Q29): Seclusion left the sidebar and its live view moved into Forms. Old
  * links and bookmarks still land here, so a desk that opens Forms is sent to that view. A site bed
- * manager has no Forms page (D-80), so it keeps this page as it was.
+ * manager has no Forms page (D-80), so this address keeps its page and shows the same view (SA-16).
  */
 export function SeclusionRoute() {
   const access = useEffectiveWardAccess();
@@ -31,5 +31,5 @@ export function SeclusionRoute() {
     router.replace(SECLUSION_IN_FORMS_HREF);
   }, [opensForms, seesSeclusionInForms, router]);
   // Phone load audit (10 Nov 2026): the shell's placeholder while Forms loads, never a blank body.
-  return opensForms ? <HeldDeskLoading label="Opening Seclusion and restraint" /> : <SeclusionScreen />;
+  return opensForms ? <HeldDeskLoading label="Opening Seclusion and restraint" /> : <SeclusionOwnPage />;
 }

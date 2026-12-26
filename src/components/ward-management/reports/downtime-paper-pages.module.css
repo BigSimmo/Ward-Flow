@@ -1,0 +1,24 @@
+/* The downtime pack's ruled page (R2-50-08, 26 Dec 2026). Paper only. */
+.changes {
+  break-before: page;
+}
+
+.changes table {
+  table-layout: fixed;
+}
+
+.changes th:nth-child(1),
+.changes th:nth-child(5) {
+  width: 10%;
+}
+
+.changes th:nth-child(2),
+.changes th:nth-child(4) {
+  width: 20%;
+}
+
+/* The pack's print rule sets every cell to the text's height; a line to write on needs its own. */
+.changes .blank td {
+  height: 9mm !important;
+  border: 1px solid var(--wf-line-2);
+}

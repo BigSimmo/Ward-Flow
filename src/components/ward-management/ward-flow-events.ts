@@ -17,6 +17,15 @@ import type { DischargeReasonEvent } from "./ward-delayed-discharge";
 import type { PatientCarePlanEvent } from "./ward-patient-care-plan-events";
 import type { InboxWardFlowEvent } from "./ward-inbox-events";
 import type { Instant } from "@/components/ward-management/ward-clock";
+import type {
+  AlreadyLeftReason,
+  LateEntryReason,
+  NotClearedPullReason,
+} from "@/components/ward-management/ward-clinical-reasons";
+import type { Examined } from "@/components/ward-management/ward-examination-record";
+import type { AfterExaminationEvent } from "@/components/ward-management/ward-flow-after-examination-events";
+import type { EntryCorrectionEvent } from "@/components/ward-management/ward-flow-correction-events";
+import type { PlaceWishEvent } from "@/components/ward-management/ward-place-wishes";
 import type { After3EReason } from "@/components/ward-management/ward-legal-after-3e";
 import type { EdPresentation } from "./ed/ed-presentation";
 import type {
@@ -31,6 +40,7 @@ import type { UndoBedMeetingActionEvent } from "./ward-bed-meeting-undo-event-ty
 import type { Tier1UndoEvent } from "./ward-tier1-undo-event-types";
 import type {
   AmendTransportBookingEvent,
+  PatientArrivedEvent,
   PatientCollectedEvent,
   RecordOrderSightedEvent,
   RecordTransportCadEvent,
@@ -43,7 +53,7 @@ import type {
   ReferralContactTarget,
   ReferralOwnerDesk,
 } from "@/components/ward-management/referrals/referral-owner-and-calls";
-import type { WardClosureReason } from "@/components/ward-management/capacity/ward-closure";
+import type { WardClosureReason } from "@/components/ward-management/ward-closure";
 // Closing-the-loop package A (24 Oct 2026): response commitments.
 import type { ReferralCommitmentStep } from "@/components/ward-management/referrals/referral-commitments";
 import type { TentativeDiagnosisBlock } from "@/components/ward-management/ward-diagnosis";
@@ -74,6 +84,7 @@ import type {
   StopTransportReason,
   TransportWhereabouts,
   DiversionReason,
+  FoundPlace,
   UrgencyChangeReason,
   UrgentMarkReason,
   WardRequestWithdrawalReason,
@@ -84,6 +95,7 @@ import type {
   ArrivalMode,
   BedReleaseWaitingOn,
   Cohort,
+  ReferralAgeBand,
   CommunityDeclineReason,
   DeclineReason,
   ExaminationOutcome,
@@ -161,6 +173,9 @@ export type WardFlowEvent =
       expectedGeneration: number;
       expectedRevision: number;
       change: CareChange;
+      /** Q12: when a transfer really arrived, typed later. Taken only with `transfer` `arrived`. */
+      happenedAt?: Instant;
+      lateReason?: LateEntryReason;
     }
   | {
       type: "RECORD_ADMISSION_FOLLOW_UP";
@@ -184,8 +199,11 @@ export type WardFlowEvent =
       expectedRevision: number;
       leavingDestination: LeavingDestination;
       awaitingTransport?: true; // Item 18, "Left the ward": see `ward-left-ward.ts`.
-      /** D-339 item 3: when they really left, typed after a recorded outage. `now` stays the entry time. */
+      alreadyLeftReason?: AlreadyLeftReason; // Q27e (26 Dec 2026): gone already, paper not recorded.
+      receivingUnitId?: string; // MR-24 (26 Dec 2026): the psychiatric ward they moved to, when recorded.
+      /** D-339 item 3, Q12: when they really left. `now` stays the entry time. */
       happenedAt?: Instant;
+      lateReason?: LateEntryReason;
       bedReadyNow?: true; // Q5 (D-330): "Bed ready now" ticked; the bed skips "Being made ready".
     }
   | {
@@ -244,6 +262,8 @@ export type WardFlowEvent =
        * time. It never changes the record's own legal status, form or observation level.
        */
       changedOnPull?: readonly PullFormField[];
+      /** Clinical sitting 26 Dec 2026, Q27a: as `PULL_PATIENT.notClearedReason`. Only with `pullBed`. */
+      notClearedReason?: NotClearedPullReason;
       actingUnitId?: string;
       /**
        * THE FRONT-DOOR REFERRAL THIS JOURNEY IS BEING RAISED FROM, when there is one.
@@ -305,6 +325,11 @@ export type WardFlowEvent =
       now: Instant;
       movementId: string;
       outcome: ExaminationOutcome;
+      /** Q12 (clinical sitting 26 Dec 2026): when it happened, typed later. Absent means now. */
+      happenedAt?: Instant;
+      lateReason?: LateEntryReason;
+      /** Q28d: who examined, as a role, and the time of the examination. */
+      examined?: Examined;
     }
   | {
       /**
@@ -480,6 +505,8 @@ export type WardFlowEvent =
       bedNumber?: number;
       /** D-72: the extra-travel bed hold, stored as `Movement.extendedHoldAt`. `true` or absent. */
       extendedHold?: true;
+      /** FE-27: the ward's own "Bed from about", a listed whole hour, stored as `Movement.expectedBedTime`. */
+      bedFromAt?: Instant;
       /** B1: a ward answering names itself; refused when it answers for another ward. The
        *  coordinator acts for any ward and sends none. */
       actingUnitId?: string;
@@ -490,6 +517,11 @@ export type WardFlowEvent =
       now: Instant;
       movementId: string;
       unitId: string;
+      /**
+       * Clinical sitting 26 Dec 2026, Q27a: why the bed is pulled while "Not medically cleared" is
+       * recorded. Needed then, from the fixed list only, and kept on the pull's own stage change.
+       */
+      notClearedReason?: NotClearedPullReason;
       overrideReason?: OverrideReason;
       /** v10 pass 3: the second sign-off on an override (see `REFER_TO_UNITS.overrideSignOff`). */
       overrideSignOff?: OverrideSignOff;
@@ -546,20 +578,7 @@ export type WardFlowEvent =
   | AmendTransportBookingEvent
   | RecordOrderSightedEvent
   | RecordPatientUmrnEvent
-  | {
-      type: "PATIENT_ARRIVED";
-      role: WardFlowRole;
-      now: Instant;
-      movementId: string;
-      actingUnitId?: string;
-      /** Audit r1 item 4: arrived with no transport leg and fit to travel not recorded, and why. */
-      exception?: TransportExceptionInput;
-      /**
-       * D-339 item 3: when they really arrived (an admission or a ward transfer), typed after a
-       * recorded outage. `now` stays the entry time. See `ward-entered-late.ts`.
-       */
-      happenedAt?: Instant;
-    }
+  | PatientArrivedEvent
   | {
       /**
        * Physical receipt of a form this prototype owns a clock for: 1A, 3A, 3C, 3D, 6A, 6B, 6C,
@@ -580,6 +599,8 @@ export type WardFlowEvent =
        * receipt is marked now. Never later than now. Stored as typed and never used to work out a time.
        */
       receivedAt?: Instant;
+      /** Q12: why, when it was received more than 24 hours ago. */
+      lateReason?: LateEntryReason;
     }
   | {
       /**
@@ -768,6 +789,8 @@ export type WardFlowEvent =
        * until `RECORD_PATIENT_UMRN` fills it.
        */
       umrnToAllocate?: true;
+      /** Q28c (clinical sitting 26 Dec 2026): the person was shown the same name and date of birth. */
+      doubleRecordChecked?: true;
       givenName: string;
       familyName: string;
       dateOfBirth: string;
@@ -966,11 +989,16 @@ export type WardFlowEvent =
     }
   // D-72 (21 Oct 2026): seclusion, restraint and incidents, operational only.
   | RestrictivePracticeWardFlowEvent
+  | EntryCorrectionEvent
+  | AfterExaminationEvent
+  | PlaceWishEvent
   // Psychiatry review tracker and ward ready for next patient (Josh, 9 Nov 2026).
   | ReviewReadyWardFlowEvent
   // Closing the loop, package D (24 Oct 2026): cancelled-move checks, acceptance conditions,
   // restriction reviews and closure transition marks. Records only.
   | LoopCheckWardFlowEvent
+  // FE-19 (clinical sitting 26 Dec 2026): the sender raises a waiting request's urgency.
+  | import("./ward-referral-urgency-raise").RaiseReferralUrgencyEvent
   | {
       type: "CHANGE_URGENCY";
       role: WardFlowRole;
@@ -1039,6 +1067,9 @@ export type WardFlowEvent =
       movementId: string;
       legalStatus: LegalStatus;
       reason: LegalStatusChangeReason;
+      /** Q12: when it changed, typed later. Absent means now. */
+      happenedAt?: Instant;
+      lateReason?: LateEntryReason;
     }
   | {
       type: "RELEASE_PULL";
@@ -1283,6 +1314,19 @@ export type WardFlowEvent =
     }
   | {
       /**
+       * Clinical sitting 26 Dec 2026, Q13 (R2-3-1): where a person who absconded on the way is now.
+       * They stay listed by name until somebody records it. Refused unless the journey was stopped as
+       * absconded and nobody has recorded where they are yet.
+       */
+      type: "RECORD_FOUND_AFTER_TRANSPORT";
+      role: WardFlowRole;
+      now: Instant;
+      movementId: string;
+      /** From `FOUND_PLACES`, membership-checked by the reducer. Never free text. */
+      place: FoundPlace;
+    }
+  | {
+      /**
        * Build plan item 29 (T4a, 2026-09-17) / OA-29: releases a bed `RECORD_DIVERSION` left held.
        * The coordinator, the accepting ward, or the referring ED may release. Calls the same
        * `releasePulledBedAndAdmission` helper `RELEASE_HELD_BED` uses, closes the journey
@@ -1465,6 +1509,9 @@ export type WardFlowEvent =
        * exactly what the ruling denies**, so the question is gone rather than the answer defaulted.
        */
       expectedReturn: Instant;
+      /** Q12: when they left on leave, typed later. Absent means now. */
+      happenedAt?: Instant;
+      lateReason?: LateEntryReason;
       /** Off-ward leave or medical trip — both count as leave beds with a 24-hour open warning. */
       kind?: "off_ward" | "medical_trip";
       /**
@@ -1480,6 +1527,24 @@ export type WardFlowEvent =
       psychiatristAuthorised?: boolean;
       /** Item 15: the advisory tick that the carer or nominated person was told. Never a gate. */
       carerTold?: boolean;
+      /** Clinical sitting 26 Dec 2026, Q22: `expectedReturn` is a typed "Check by" time; the return is not known. */
+      returnTimeNotKnown?: true;
+      /**
+       * Clinical sitting 26 Dec 2026, Q27g: the person has already left while seclusion or restraint
+       * is still recorded as in use. A listed reason; without it the reducer refuses that start.
+       */
+      alreadyLeftReason?: AlreadyLeftReason;
+    }
+  | {
+      /**
+       * Clinical sitting 26 Dec 2026, Q23: the treating psychiatrist's authority, added to a leave
+       * that started without it. A record, never a gate. Only an unrecorded one can be added.
+       */
+      type: "RECORD_LEAVE_AUTHORITY";
+      role: WardFlowRole;
+      now: Instant;
+      leaveBedId: string;
+      actingUnitId: string;
     }
   | {
       /**
@@ -1495,6 +1560,8 @@ export type WardFlowEvent =
       actingUnitId: string;
       /** The new expected return time, as typed. Must be later than now. */
       expectedReturn: Instant;
+      /** Q22 (26 Dec 2026): the return is still not known, so `expectedReturn` is a new "Check by" time. */
+      returnTimeNotKnown?: true;
     }
   | {
       type: "END_LEAVE_BED";
@@ -1505,6 +1572,9 @@ export type WardFlowEvent =
       /** Same claim-not-proof discipline as `CONFIRM_BED_RELEASE`'s own field, compared against
        *  the found leave bed's own `unitId`. */
       actingUnitId: string;
+      /** Q12: when they came back, typed later. Absent means now. */
+      happenedAt?: Instant;
+      lateReason?: LateEntryReason;
     }
   | {
       /**
@@ -1518,6 +1588,9 @@ export type WardFlowEvent =
       admissionId: string;
       /** Same claim-not-proof discipline as `RECORD_LEAVE_BED`'s own field. */
       actingUnitId: string;
+      /** Q12: when the absence began, typed later. Absent means now. */
+      happenedAt?: Instant;
+      lateReason?: LateEntryReason;
     }
   | {
       /** One missing person step, chosen from `ABSENCE_STEPS`, recorded as done at `now`. */
@@ -1573,7 +1646,7 @@ export type WardFlowEvent =
       /** The permitted facts about the person referred, unchanged from `Referral`'s own field set
        *  (`ward-model.ts`) — see that type's own doc comment for why nothing else may ever be
        *  added here. */
-      ageBand: Cohort;
+      ageBand: ReferralAgeBand;
       /**
        * Where this referral is addressed, and the criteria that destination can answer. Carries
        * the ward arm's `sex`, `secureBedNeeded` and `involuntaryBedNeeded`, which sat flat on this
@@ -1928,6 +2001,8 @@ export type WardFlowEvent =
        */
       leavingDestination: LeavingDestination;
       awaitingTransport?: true; // Item 18, "Left the ward": see `ward-left-ward.ts`.
+      alreadyLeftReason?: AlreadyLeftReason; // Q27e (26 Dec 2026): gone already, paper not recorded.
+      receivingUnitId?: string; // MR-24 (26 Dec 2026): the psychiatric ward they moved to, when recorded.
       bedReadyNow?: true; // Q5 (D-330): "Bed ready now" ticked; the bed skips "Being made ready".
     }
   | MarkTransportCollectedEvent
@@ -2363,6 +2438,8 @@ export type WardFlowEvent =
        * (`ward-legal-after-3e.ts`). Ignored for every other role and every other form.
        */
       after3EReason?: After3EReason;
+      /** MR-08: the form panel's Change on a form recorded as ended; otherwise that form is a new one. */
+      correctsEndedForm?: boolean;
     }
   | {
       /**
@@ -2380,6 +2457,11 @@ export type WardFlowEvent =
       endedBy?: LegalFormEnding | null;
       consent?: LegalFormConsentState | null;
       reviewBy?: Instant | null;
+      /**
+       * Clinical sitting 26 Dec 2026, Q10 (REG-8): records how a form a later one replaced ended, by its
+       * place in `legalForm.earlierForms`. `formCode` is then that form's, and only `endedBy` is sent.
+       */
+      earlierFormIndex?: number;
     }
   | {
       /** Recorded country extension for Form 1A — never automatic. */
@@ -2769,6 +2851,7 @@ export type WardFlowEvent =
   | import("./site-sign-off/site-handover-sign-off").SiteHandoverSignOffEvent
   // Out of area "Flag early" (Josh, 3 Nov 2026), and its Undo.
   | import("./out-of-area/return-early").ReturnEarlyEvent
+  | import("./out-of-area/out-of-area-reason").OutOfAreaReasonEvent
   // Triage and risk (Josh's approved mock-up, built 7 Nov 2026): a signed triage on one person.
   | import("./triage/triage-record").TriageSignedEvent
   // Staff needed (feature 10, 9 Nov 2026); batch 3 items 21 and 23 (handing on own work, carer callbacks).

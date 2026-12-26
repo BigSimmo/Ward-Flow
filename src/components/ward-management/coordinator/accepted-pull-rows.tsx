@@ -10,11 +10,15 @@ import { acceptedAskedAt, acceptedDecisionAt, type PulledBed } from "@/component
 import { usePullBedStep } from "@/components/ward-management/pull-bed-step";
 import { withSendingTeam } from "@/components/ward-management/referrals/referral-sending-team";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { byOldest } from "@/components/ward-management/alerts/alerts-model";
+import { noBedReadyNote } from "@/components/ward-management/ward-act-now-items";
+import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { splitDuration, type Instant } from "@/components/ward-management/ward-clock";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { unitHref } from "@/components/ward-management/shell/ward-facade";
 import { Button, buttonClass } from "@/components/wf";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { AcceptedPullPhoneRow } from "./accepted-pull-phone-row";
 import { ACCEPTED_PULL_TONE } from "@/components/ward-management/accepted-pull-tone";
@@ -38,6 +42,25 @@ export function acceptedPullWardBoardHref(entry: AcceptedAwaitingPull) {
   return entry.startsJourney ? undefined : `${unitHref(entry.unitId)}?tab=board`;
 }
 
+/** The referral rows and the already-drawn ones in one order, the longest wait first. */
+export function mergedAccepted(
+  toPull: readonly AcceptedAwaitingPull[],
+  extra: readonly AcceptedExtraRow[],
+): (AcceptedExtraRow | { key: string; at: Instant | undefined; entry: AcceptedAwaitingPull })[] {
+  const rows = [
+    ...toPull.map((entry) => ({
+      key: entry.referral.id as string,
+      at: acceptedDecisionAt(entry) ?? acceptedAskedAt(entry),
+      entry,
+    })),
+    ...extra,
+  ];
+  return rows.sort((a, b) => byOldest(a, b));
+}
+
+/** One already-drawn row that shares this list, with when its wait began. */
+export type AcceptedExtraRow = { key: string; at: Instant | undefined; node: ReactNode };
+
 /** The "Accepted, bed not pulled" rows. The page renders the sheet from useAcceptedPull. */
 export function AcceptedPullRows({
   toPull,
@@ -49,6 +72,8 @@ export function AcceptedPullRows({
   kept = [],
   onUndo,
   grouped = false,
+  extra = [],
+  limit,
 }: {
   toPull: readonly AcceptedAwaitingPull[];
   now: Instant;
@@ -61,7 +86,12 @@ export function AcceptedPullRows({
   onUndo?: (pulled: PulledBed) => void;
   /** V1-1 (D-436 item 2): drawn under Home's "Accepted, bed not pulled" header, which carries the tag once. */
   grouped?: boolean;
+  /** Clinical sitting 26 Dec 2026, Q16: people a ward accepted on Ask wards, in the one list, longest first. */
+  extra?: readonly AcceptedExtraRow[];
+  /** How many of the merged rows to draw. */
+  limit?: number;
 }) {
+  const units = useOptionalWardFlowSelect("units")?.units ?? [];
   const patientOf = usePatientOf();
   const nameFor = usePatientNameDisplay();
   return (
@@ -71,90 +101,99 @@ export function AcceptedPullRows({
             <PulledBedRow key={`pulled-${pulled.entry.referral.id}`} pulled={pulled} phone={phone} onUndo={onUndo} />
           ))
         : null}
-      {toPull.map((entry) => {
-        const { referral } = entry;
-        const who = patientOf(referral);
-        const name = nameFor(who.formalName, who.umrn);
-        const decidedAt = acceptedDecisionAt(entry);
-        // P5: with no recorded decision time, the wait still runs from when the ward was asked.
-        const askedAt = acceptedAskedAt(entry);
-        const waitFrom = decidedAt ?? askedAt;
-        const age = waitFrom === undefined ? undefined : splitDuration(Math.max(0, now - waitFrom));
-        const ageNote =
-          decidedAt !== undefined ? "since accepted" : askedAt !== undefined ? "since asked" : "Time not recorded";
-        // Mechanism review Q1 (1 Dec 2026): a referral the engine cannot start a journey from is
-        // listed too, and its action is the link to the accepting ward's bed board, where the bed is held.
-        const holdHref = acceptedPullWardBoardHref(entry);
-        const shared = {
-          data: { "data-referral-id": referral.id, "data-pull-unit-id": entry.unitId },
-          // D-437 (MIND-10): neutral; no pull limit runs before the pull (`accepted-pull-tone.ts`).
-          tone: ACCEPTED_PULL_TONE,
-          // P22: no pull-overdue limit exists, so an accepted row is never past its limit: plain surface.
-          act: false,
-          selected: pulling?.referral.id === referral.id,
-          title: "Accepted, bed not pulled",
-          openLabel: `${holdHref ? "Open ward to pull" : "Pull the bed"} for ${name} at ${entry.unitName}`,
-          name,
-          umrn: who.umrn,
-        };
-        // FS-7: the place in words ("from Royal Perth ED"), as the referral rows say it.
-        // P22: tint and filled button agree. An accepted row is never past a limit, so its button is the plain one.
-        const from = withSendingTeam(`from ${originPlace(referral)}`, referral);
-        return phone ? (
-          <AcceptedPullPhoneRow
-            key={referral.id}
-            data={shared.data}
-            selected={shared.selected}
-            name={name}
-            umrn={who.umrn}
-            // D-14 guard: this file may not read the patient link; the name stays plain text.
-            patientId={undefined}
-            line={`${entry.unitName} · ${from}`}
-            age={age}
-            ageNote={ageNote}
-            openLabel={shared.openLabel}
-            onPull={() => setPulling(entry)}
-            holdHref={holdHref}
-            holdTitle={`Open ${entry.unitName} bed board`}
-            filled={false}
-            tag={!grouped}
-          />
-        ) : (
-          <HomeRow
-            key={referral.id}
-            {...shared}
-            {...(holdHref ? { href: holdHref } : { onOpen: () => setPulling(entry) })}
-            hideTag={grouped}
-            where={`${entry.unitName} · ${from}`}
-            age={age}
-            ageNote={ageNote}
-            action={
-              holdHref ? (
-                <Link
-                  href={holdHref}
-                  className={buttonClass({ variant: "sec", size: "sm" })}
-                  title={`Open ${entry.unitName} bed board`}
-                  aria-label={shared.openLabel}
-                  data-placement-action
-                >
-                  {/* REG-272: a link that opens the ward's board says so; the button pulls here. */}
-                  Open ward to pull
-                </Link>
-              ) : (
-                <Button
-                  size="sm"
-                  variant="sec"
-                  data-placement-action
-                  aria-label={shared.openLabel}
-                  onClick={() => setPulling(entry)}
-                >
-                  Pull the bed
-                </Button>
-              )
-            }
-          />
-        );
-      })}
+      {mergedAccepted(toPull, extra)
+        .slice(0, limit)
+        .map((row) => {
+          if ("node" in row) return row.node;
+          const { entry } = row;
+          const { referral } = entry;
+          const who = patientOf(referral);
+          const name = nameFor(who.formalName, who.umrn);
+          const decidedAt = acceptedDecisionAt(entry);
+          // P5: with no recorded decision time, the wait still runs from when the ward was asked.
+          const askedAt = acceptedAskedAt(entry);
+          const waitFrom = decidedAt ?? askedAt;
+          const age = waitFrom === undefined ? undefined : splitDuration(Math.max(0, now - waitFrom));
+          const ageNote =
+            decidedAt !== undefined ? "since accepted" : askedAt !== undefined ? "since asked" : "Time not recorded";
+          // Mechanism review Q1 (1 Dec 2026): a referral the engine cannot start a journey from is
+          // listed too, and its action is the link to the accepting ward's bed board, where the bed is held.
+          const holdHref = acceptedPullWardBoardHref(entry);
+          const shared = {
+            data: { "data-referral-id": referral.id, "data-pull-unit-id": entry.unitId },
+            // D-437 (MIND-10): neutral; no pull limit runs before the pull (`accepted-pull-tone.ts`).
+            tone: ACCEPTED_PULL_TONE,
+            // P22: no pull-overdue limit exists, so an accepted row is never past its limit: plain surface.
+            act: false,
+            selected: pulling?.referral.id === referral.id,
+            title: "Accepted, bed not pulled",
+            openLabel: `${holdHref ? "Open ward to pull" : "Pull the bed"} for ${name} at ${entry.unitName}`,
+            name,
+            umrn: who.umrn,
+          };
+          // FS-7: the place in words ("from Royal Perth ED"), as the referral rows say it.
+          // P22: tint and filled button agree. An accepted row is never past a limit, so its button is the plain one.
+          const from = [
+            withSendingTeam(`from ${originPlace(referral)}`, referral),
+            noBedReadyNote(units, entry.unitId)?.note,
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          return phone ? (
+            <AcceptedPullPhoneRow
+              key={referral.id}
+              data={shared.data}
+              selected={shared.selected}
+              name={name}
+              umrn={who.umrn}
+              // D-14 guard: this file may not read the patient link; the name stays plain text.
+              patientId={undefined}
+              line={`${entry.unitName} · ${from}`}
+              age={age}
+              ageNote={ageNote}
+              openLabel={shared.openLabel}
+              onPull={() => setPulling(entry)}
+              holdHref={holdHref}
+              holdTitle={`Open ${entry.unitName} bed board`}
+              filled={false}
+              tag={!grouped}
+            />
+          ) : (
+            <HomeRow
+              key={referral.id}
+              {...shared}
+              {...(holdHref ? { href: holdHref } : { onOpen: () => setPulling(entry) })}
+              hideTag={grouped}
+              where={`${entry.unitName} · ${from}`}
+              age={age}
+              ageNote={ageNote}
+              action={
+                holdHref ? (
+                  <Link
+                    href={holdHref}
+                    className={buttonClass({ variant: "sec", size: "sm" })}
+                    title={`Open ${entry.unitName} bed board`}
+                    aria-label={shared.openLabel}
+                    data-placement-action
+                  >
+                    {/* REG-272: a link that opens the ward's board says so; the button pulls here. */}
+                    Open ward to pull
+                  </Link>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="sec"
+                    data-placement-action
+                    aria-label={shared.openLabel}
+                    onClick={() => setPulling(entry)}
+                  >
+                    Pull the bed
+                  </Button>
+                )
+              }
+            />
+          );
+        })}
     </ul>
   );
 }

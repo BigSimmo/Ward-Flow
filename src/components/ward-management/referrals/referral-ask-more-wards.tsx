@@ -30,6 +30,7 @@ import { useWardFormSave } from "@/components/ward-management/use-ward-form-save
 import { useHoldOpenForm } from "@/components/ward-management/use-hold-open-form";
 import { referralClosedForFollowUp } from "./referral-owner-and-calls-model";
 import ph from "./referral-match-phone.module.css";
+import { readsLocked } from "@/components/ward-management/ward-choice-checks";
 
 /**
  * Fix plan item 16 (D-76, mock-up version 2 locked in by Josh on 22 Oct 2026): the coordinator asks
@@ -120,6 +121,13 @@ export function useAskMoreWards({
               fit,
               ready: readyBedsFor(unit, ready),
               ...(fit && kind === "stale_count" ? { stale: staleCountWords(unit, now) } : {}),
+              // Q27d (clinical sitting 26 Dec 2026): the one "Locked" label, as on the patient page.
+              ...(readsLocked(
+                { security: template.secureBedNeeded ? "Secure" : "Open", legalStatus: referral.intake?.legalStatus },
+                unit,
+              )
+                ? { locked: true }
+                : {}),
               ...(!fit && (kind === "not_suitable" || unit.isClosed) ? { unsuitable: true } : {}),
               // D-328 (Josh, 1 Dec 2026): a full ward the person fits can be ticked and asked.
               ...(!fit && !unit.isClosed && acceptsWaitingForBed(verdict) ? { noBed: true } : {}),

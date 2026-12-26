@@ -168,12 +168,12 @@ describe("R5: a wait past 24 hours is neutral on the Delays board (D-194 item 3)
     expect(strip.querySelectorAll('[data-tone="danger"]')).toHaveLength(0);
     const runs = [...strip.querySelectorAll("[data-tone]")].map((node) => node.getAttribute("data-tone"));
     expect(runs.filter((tone) => tone === "neutral").length).toBeGreaterThan(1);
-    // The count's wording stays for Josh to judge at the walk.
+    // Q15 (clinical sitting 26 Dec 2026): passing 8 hours is a wait, so it is neutral too.
     expect(
       within(strip)
         .getAllByText(/^pass /u)[0]!
         .closest("[data-tone]"),
-    ).toHaveAttribute("data-tone", "warning");
+    ).toHaveAttribute("data-tone", "neutral");
     expect(
       within(strip)
         .getAllByText(/^pass /u)[1]!

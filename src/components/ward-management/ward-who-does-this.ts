@@ -21,6 +21,7 @@ const DOES: Partial<Record<WardFlowEventType, string>> = {
   CONFIRM_BED_RELEASE: "confirms the discharge date",
   END_LEAVE_BED: "records the return",
   CHANGE_LEAVE_RETURN_TIME: "changes the leave return time",
+  RECORD_LEAVE_AUTHORITY: "records the psychiatrist's authority",
   RECORD_ABSENCE_STEP: "records the absence steps",
   RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT: "records the return from ED",
   HANDOVER_READY: "marks ready to move",

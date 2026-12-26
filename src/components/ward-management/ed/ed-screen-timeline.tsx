@@ -102,13 +102,14 @@ export function edDepartmentTimelineEvents({
       timelineEvents.push({
         id: `arrival-${m.id}-${arrivedAt}`,
         min: arrivedAt,
-        tone: longWait ? "warn" : "quiet",
+        // Q15 (26 Dec 2026): a wait has no colour; the words say how long.
+        tone: "quiet",
         category: "arrivals",
         categoryLabel: "Arrivals & Departures",
         patientName: patientInfo.displayName,
         movementId: m.id,
         badgeText: "Arrived",
-        badgeTone: longWait ? "warn" : "quiet",
+        badgeTone: "quiet",
         primaryText: "Arrived at Emergency Department",
         detailText: longWait ? `Waiting ${splitDuration(inEdMinutes)} (${LONG_WAIT_TEXT})` : undefined,
         by: null,

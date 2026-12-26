@@ -117,6 +117,7 @@ import * as heldUp from "./discharge-held-up-network-board";
 import { DischargeWeekendReview } from "./discharge-weekend-review-card";
 import { weekendReviewLeads } from "./discharge-weekend-review";
 import { DischargeSlippingList } from "./discharge-slipping-list";
+import { DischargeTellApart, dischargeSameNames } from "./discharge-tell-apart";
 import { DischargeChecklistTag } from "./discharge-checklist-tag";
 import { followUpWithinWindowCheck } from "./discharge-follow-up-check";
 import { useAskOverdueWards } from "./discharge-message-ward";
@@ -279,6 +280,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
   // release offers Open (on its milestones), not Confirm date (Josh, 30 Oct).
   const canChangeDate = siteName === undefined;
   // Mechanism review (1 Dec 2026), item 10: Confirm date confirms the date the row shows, with Undo.
+  const sameNames = dischargeSameNames(records);
   const { confirmDate, confirmsDate } = useConfirmReleaseDate(s, records, canChangeDate);
   const placeLine = (unit: (typeof units)[number] | undefined, unitId: string) =>
     siteName ? unitLabel(unit, unitId) : `${unitLabel(unit, unitId)} · ${healthServiceLabel(unit)}`;
@@ -468,12 +470,8 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
       detailRelease.unitId,
       destination,
       s.releaseActor.role === "coordinator" ? "coordinator" : "ward",
-      // D-339 item 3: the typed real time, when one was typed after a recorded outage.
-      {
-        awaitingTransport,
-        bedReadyNow: !awaitingTransport && departure.bedReadyNow,
-        ...(departure.happenedAt === undefined ? {} : { happenedAt: departure.happenedAt }),
-      },
+      // D-339 item 3: the typed real time, when one was typed.
+      { awaitingTransport, bedReadyNow: !awaitingTransport && departure.bedReadyNow, ...departure.late },
     );
     // The completion carries this command's accepted Undo record, including shared saves.
     offerDeparture(
@@ -501,7 +499,8 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
         departure={departure}
         onChoose={(destination) => {
           setDeparture({ releaseId: detailRelease.id, destination });
-          if (!departure.asksFor(destination) && !departure.lateBlock) recordDepartureTo(destination, false);
+          if (!departure.asksFor(destination) && !departure.needsPaperFor(destination) && !departure.lateBlock)
+            recordDepartureTo(destination, false);
         }}
         onRecord={recordDepartureTo}
       />
@@ -538,14 +537,8 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
     <DischargeWeekendPrep
       releases={weekendReleases}
       units={units}
-      nameFor={(release) => {
-        const record = records.find((candidate) => candidate.admissionId === release.admissionId);
-        return record ? recordName(record) : null;
-      }}
-      umrnFor={(release) => {
-        const record = records.find((candidate) => candidate.admissionId === release.admissionId);
-        return record?.identity.kind === "linked" ? record.identity.patient.umrn : null;
-      }}
+      nameFor={heldUp.peopleOf(records).nameOf}
+      umrnFor={heldUp.peopleOf(records).umrnOf}
       now={now}
       dayZero={dayZero}
       onOpen={(id, opener) => openReleaseOn(id, opener, "barriers")}
@@ -1164,9 +1157,10 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                               >
                                 {recordName(record)}
                               </button>
-                              <span className={pageStyles.secondaryMono}>
-                                {record.identity.kind === "linked" ? record.identity.patient.umrn : record.admissionId}
-                              </span>
+                              <DischargeTellApart
+                                {...{ record, sameNames, dayZero, now, fallback: record.admissionId }}
+                                className={pageStyles.secondaryMono}
+                              />
                               {ownWard ? null : (
                                 <span className={pageStyles.secondary}>{placeLine(unit, record.unitId)}</span>
                               )}
@@ -1309,9 +1303,10 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                     <td className={pageStyles.colPerson}>
                                       {recordButton}
                                       <span className={pageStyles.personMeta}>
-                                        {linked?.identity.kind === "linked" ? (
-                                          <span className={pageStyles.mono}>{linked.identity.patient.umrn}</span>
-                                        ) : null}
+                                        <DischargeTellApart
+                                          {...{ record: linked, sameNames, dayZero, now }}
+                                          monoClassName={pageStyles.mono}
+                                        />
                                         <span>
                                           {ownWard ? healthServiceLabel(unit) : unitLabel(unit, release.unitId)}
                                         </span>
@@ -1376,6 +1371,10 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                   <>
                                     <td data-label={ownWard ? "Patient" : "Patient / ward"}>
                                       {recordButton}
+                                      <DischargeTellApart
+                                        {...{ record: linked, sameNames, dayZero, now }}
+                                        className={pageStyles.secondary}
+                                      />
                                       {ownWard ? null : (
                                         <span className={pageStyles.secondary}>{placeLine(unit, release.unitId)}</span>
                                       )}

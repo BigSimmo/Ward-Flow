@@ -187,8 +187,8 @@ export function acceptedNotPulledNote(count: number): string {
   return `${acceptedNotPulledLead(count).slice(0, -1)}; pull the bed from Home.`;
 }
 
-/** The first half of that line. */
-function acceptedNotPulledLead(count: number): string {
+/** The first half of that line: the quiet line beside a count, away from Home (clinical sitting 26 Dec 2026, Q14). */
+export function acceptedNotPulledLead(count: number): string {
   return `Includes ${count} accepted, bed not pulled.`;
 }
 

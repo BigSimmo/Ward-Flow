@@ -19,6 +19,7 @@ import { siteByCode } from "@/components/ward-management/ward-sites";
 
 import { StatCard } from "./statistics-hero";
 import { axisMax } from "./statistics-axis";
+import type { HeldUpContext } from "./statistics-held-up-context";
 import {
   withheldBar,
   statisticsCountText,
@@ -721,6 +722,8 @@ export type SummaryModel = {
   dischargesCount: StatisticsCount;
   /** Expected to leave today (R-FIGS-12); left out of the executive report, which carries no releases. */
   expectedToLeaveCount?: number;
+  /** Due out before midnight but held up, said beside it (N-18). */
+  heldUpToLeaveCount?: number;
   arrivals: Counted<
     ReturnType<typeof import("@/components/ward-management/statistics/statistics-derivations").pullToArrival>,
     "measuredCount" | "endedCount" | "awaitingArrivalCount" | "incoherentCount"
@@ -736,6 +739,8 @@ export type SummaryModel = {
     admissionCount: StatisticsCount;
     tallies: { reason: string; count: StatisticsCount }[];
   };
+  /** Beside "held up"; left out for the executive view, whose small counts are held back. */
+  heldUpContext?: HeldUpContext;
   emergencyDepts: SummaryEd[];
   totalEdWaiting: StatisticsCount;
   networkMedianWait: number | null;

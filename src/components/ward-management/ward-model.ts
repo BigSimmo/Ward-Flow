@@ -6,7 +6,7 @@ import type {
   ReferralContactTarget,
   ReferralOwnerDesk,
 } from "@/components/ward-management/referrals/referral-owner-and-calls";
-import type { WardClosureReason } from "@/components/ward-management/capacity/ward-closure";
+import type { WardClosureReason } from "@/components/ward-management/ward-closure";
 import type { ReferralCommitmentEntry } from "@/components/ward-management/referrals/referral-commitments";
 import type { BedMeetingAction } from "@/components/ward-management/bed-meeting/bed-meeting-actions";
 import type * as LoopChecks from "@/components/ward-management/loop-checks/ward-loop-checks";
@@ -31,7 +31,10 @@ import type { Observation, ObservationChange } from "@/components/ward-managemen
  * `INBOX_CATEGORIES`) warn against elsewhere.
  */
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
+import type { WardChoiceReasons } from "@/components/ward-management/ward-choice-checks";
 import type { LegalClock } from "@/components/ward-management/ward-legal-clock";
+import type { LateEntryReason } from "@/components/ward-management/ward-clinical-reasons";
+import type { ExaminationCorrection, ExaminationRecord } from "@/components/ward-management/ward-examination-record";
 import type {
   LegalFormReceiptCorrectionReason,
   UrgentMarkReason,
@@ -43,7 +46,6 @@ import type {
 import type {
   ClinicalReassessmentEntry,
   EdOutcome,
-  ExaminationOutcome,
   PsychReview,
   GenderPlacement,
   MovementId,
@@ -75,6 +77,7 @@ import type {
   AtsCategory,
   CapacityFigure,
   Cohort,
+  ReferralAgeBand,
   HealthService,
   LegalForm,
   LegalFormExpiryMetadata,
@@ -89,6 +92,7 @@ import type {
   SexDesignation,
   UrgencyLevel,
 } from "@/components/ward-management/ward-model-vocabulary";
+import type { ReferralUrgencyRaise } from "@/components/ward-management/ward-referral-urgency-record";
 
 // Split for the line cap (18 Oct 2026): the vocabulary, the parts a movement and a referral are
 // built from, leave beds and notices live in sibling files, re-exported here so importers are unchanged.
@@ -947,6 +951,9 @@ export type Movement = MovementBase & {
   legalFormReceivedAt?: Instant;
   /** Gap list item 1: true when `legalFormReceivedAt` was typed from the paper rather than marked now. */
   legalFormReceivedTyped?: true;
+  /** Q11 and Q12 (26 Dec 2026): the desk that recorded the receipt, and why it was entered over 24 hours late. */
+  legalFormReceivedBy?: WardFlowRole;
+  legalFormReceivedLateReason?: LateEntryReason;
   /**
    * Earlier receipt records this movement has outgrown, oldest first. T4 (2026-09-17):
    * `CORRECT_LEGAL_FORM_RECEIPT` is a correction, not a silent overwrite — the ORIGINAL
@@ -1045,7 +1052,9 @@ export type Movement = MovementBase & {
    *  often do not know whether an authorised bed is needed at all. Superseded by a later
    *  examination only when this one's outcome is `"further_examination_ordered"` — see
    *  `supersededExaminations` below and `RECORD_EXAMINATION`'s own guard. */
-  examination?: { at: Instant; outcome: ExaminationOutcome };
+  examination?: ExaminationRecord;
+  /** Clinical sitting 26 Dec 2026, Q11: each correction of `examination`, oldest first, with what it said before. */
+  examinationCorrections?: ExaminationCorrection[];
   /**
    * Psychiatry review tracker (Josh, 9 Nov 2026): when the emergency department asked for a
    * psychiatric review (`REQUEST_PSYCH_REVIEW`) and when the registrar and consultant were recorded
@@ -1068,7 +1077,7 @@ export type Movement = MovementBase & {
    * allows a second examination after. `undefined` on a movement that has never had more than one
    * examination recorded, including every hand-authored fixture movement.
    */
-  supersededExaminations?: { at: Instant; outcome: ExaminationOutcome }[];
+  supersededExaminations?: ExaminationRecord[];
   /**
    * Ordered ward answers, including answers recorded in the same provider minute. This is kept
    * separately from the per-answer history below because timestamps alone cannot order a waitlist
@@ -1324,6 +1333,8 @@ export type ReferralDestination =
        * referral. Only ever with no `unitId`. Absent everywhere else.
        */
       coordinatorToPlace?: true;
+      /** Q27b and P6 (clinical sitting 26 Dec 2026): why this ward was asked although it warned. */
+      choiceReasons?: WardChoiceReasons;
     }
   | {
       kind: "emergency_department";
@@ -1559,7 +1570,7 @@ export type Referral = {
    */
   patientId?: PatientId;
   // Facts about a person, common to every destination. Nothing else may ever be added here.
-  ageBand: Cohort;
+  ageBand: ReferralAgeBand;
   /**
    * The broad area this person is from — see `HOME_REGIONS`'s own doc comment. A region, never
    * an address; membership-checked, never free text. Carries no distance, travel-time band or
@@ -1735,6 +1746,9 @@ export type Referral = {
    * one of them.
    */
   corrections?: ReferralCorrection[];
+  /** FE-19 (clinical sitting 26 Dec 2026): each time the sender raised the urgency while it waited,
+   *  with the level before. Written only by `RAISE_REFERRAL_URGENCY`. */
+  urgencyRaises?: ReferralUrgencyRaise[];
   /**
    * T15 (`docs/history/plans-2026-09/2026-09-17-build-plan-legal-clinical.md`, item 12, owner answer 12,
    * 17 September 2026): *"An admission from a referral carries the referral's broad diagnosis
@@ -1877,6 +1891,12 @@ export type Referral = {
    * when, never who they are.
    */
   inDepartmentAt?: Instant;
+
+  /**
+   * Clinical sitting 26 Dec 2026, Q13: somebody closed this referral after every asked ward declined
+   * it. The wards' answers stand. A decline recorded later opens it to the coordinator again.
+   */
+  closedAfterDeclines?: { at: Instant; by: string };
 
   /**
    * Whether this patient's medical workup is done, as recorded by the emergency department holding

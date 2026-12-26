@@ -6,7 +6,7 @@ import {
   type Instant,
   splitDuration,
 } from "@/components/ward-management/ward-clock";
-import { typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedTimePhrase } from "@/components/ward-management/ward-legal-time-as-typed";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import {
   BLOCKERS_MEANING_NOTHING_IS_BLOCKING,

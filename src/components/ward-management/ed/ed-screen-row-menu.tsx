@@ -2,19 +2,23 @@
 
 // A board row's actions: every control the row's menu offers, and the actions group the person
 // sheet shows. Split out of `ed-screen.tsx` unchanged (fix list 2.5 and 9.6, 15 Oct 2026).
+import { canDecideAfterExamination } from "@/components/ward-management/ward-after-examination";
+import { EdCorrectionItems } from "./ed-correction-items";
+import { EdEndFormItem } from "./ed-end-form";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { ignoreUnavailableActivation } from "@/components/ui-primitives";
-import { Dialog, DisabledReason } from "@/components/wf";
+import { ignoreUnavailableActivation, Dialog, DisabledReason } from "@/components/wf";
 import type { Instant } from "@/components/ward-management/ward-clock";
+import type { LateEntryReason } from "@/components/ward-management/ward-clinical-reasons";
 import { MOVEMENT_STAGES, type Movement } from "@/components/ward-management/ward-model";
 import { edShortName } from "@/components/ward-management/ward-sites";
 import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { movementReferralLink, transportNeedState } from "@/components/ward-management/ward-derivations";
 import { canSetArrivalPlan } from "@/components/ward-management/referrals/arrival-plan-read";
-import { TransportExceptionDialog } from "@/components/ward-management/transport-exception-dialog";
+import { TransportExceptionDialog } from "./ed-row-dialogs-lazy";
 import { handoverReadyGaps, type FitToTravelClearance } from "@/components/ward-management/ward-transport-checks";
 import type { EdBoardRowModel } from "./ed-screen-board-row";
 import type { EdScreenContext } from "./ed-screen-context";
+import { stillInEdAfterClosure } from "@/components/ward-management/ward-still-listed";
 import type { EdRowFacts } from "./ed-screen-row-facts";
 import { canChangeEdArrival, edArrivalActionLabel, openEdArrivalCorrection } from "./ed-arrival-correction";
 import styles from "./ed.module.css";
@@ -113,10 +117,10 @@ export function pressEdHandoverReady(
 /** REG-5: a Form 1A receipt, saved with the time typed on the receipt form. */
 export function recordEdFormReceived(
   movementId: string,
-  receivedAt: Instant,
+  received: { receivedAt: Instant; lateReason?: LateEntryReason },
   ctx: Pick<EdScreenContext, "now" | "recordEdStep">,
 ) {
-  ctx.recordEdStep({ type: "RECORD_LEGAL_FORM_RECEIVED", role: "ed", now: ctx.now, movementId, receivedAt });
+  ctx.recordEdStep({ type: "RECORD_LEGAL_FORM_RECEIVED", role: "ed", now: ctx.now, movementId, ...received });
 }
 
 /** The reason dialog for one row's Mark ready to move. Renders nothing until that row asks. */
@@ -133,9 +137,10 @@ export function EdHandoverCheck({
     () => undefined,
   );
   const gaps = handoverReadyGaps(row.movement, row.medicalClearance);
+  if (openFor !== row.movement.id || gaps.length === 0) return null;
   return (
     <TransportExceptionDialog
-      open={openFor === row.movement.id && gaps.length > 0}
+      open
       who={row.patientInfo.formalName}
       action="Mark ready to move"
       gaps={gaps}
@@ -444,6 +449,18 @@ export function renderEdRowMenuItems(row: EdBoardRowModel, ctx: EdScreenContext)
         </button>
       )}
       {!boardTable && primaryAction === "exam" ? null : note("exam", unavailable.exam)}
+      {canDecideAfterExamination(movement) && (boardTable || primaryAction !== "after_exam") ? (
+        <button
+          type="button"
+          data-testid={`ward-ed-after-exam-toggle-${movement.id}`}
+          aria-expanded={examOpen}
+          data-next-step={primaryAction === "after_exam" ? "" : undefined}
+          className={`${styles.declineButton}${primaryAction === "after_exam" ? ` ${styles.primaryActionButton}` : ""}`}
+          onClick={() => toggleExamination(movement.id)}
+        >
+          Record decision
+        </button>
+      ) : null}
       <button
         type="button"
         data-testid={`ward-ed-outcome-toggle-${movement.id}`}
@@ -631,6 +648,17 @@ export function renderEdRowMenuItems(row: EdBoardRowModel, ctx: EdScreenContext)
           {legalFormExpiryIsExtension ? "Record an extension" : "Record end time from the form"}
         </button>
       ) : null}
+      {/* Q11 (sitting, 26 Dec 2026): each shows only to the desk that recorded it, or the coordinator. */}
+      <EdCorrectionItems movement={movement} who={row.patientInfo.formalName} className={styles.declineButton} />
+      {ctx.endLegalForm ? (
+        <EdEndFormItem
+          movement={movement}
+          who={row.patientInfo.formalName}
+          umrn={row.patientInfo.umrn}
+          onSave={ctx.endLegalForm}
+          className={styles.declineButton}
+        />
+      ) : null}
       {/* L11-4 (approved 1 Dec 2026): every ward asked declined, so the coordinator decides and the
           row no longer offers Refer to a ward as its button; the ED can still refer again here. */}
       {row.referAgain ? (
@@ -702,10 +730,10 @@ export function renderEdRowNextGroup(
     facts;
   return (
     <>
-      {movement.edOutcome !== undefined && !movement.leftDepartmentAt ? (
+      {(movement.edOutcome !== undefined && !movement.leftDepartmentAt) || stillInEdAfterClosure(movement) ? (
         <div className={styles.tableActionGroup} data-unfolded="true">
           <EdConfirmedStep
-            label="Left the department"
+            label={stillInEdAfterClosure(movement) ? "Close" : "Left the department"}
             title={`${patientInfo.displayName} has left the department?`}
             consequence="This takes them off this board. Undo is offered once recorded."
             who={patientInfo.displayName}

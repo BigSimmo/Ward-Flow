@@ -3,10 +3,13 @@
 // The facts a captured audit event carries, as the governance detail panel lists them. Split out
 // of `governance-registers.tsx` (18 October 2026) to keep that file under the line cap.
 
+import { isCorrectionLine } from "./ward-record-corrections";
+import { enteredLateNote, readHappenedAt, readLateReason } from "./ward-entered-late";
+import { correctedFactText, correctionReasonLabel } from "./ward-correction-lines";
 import { observationSummary, type Observation } from "./ward-observation";
 import type { ReactNode } from "react";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import { typedClock } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedClock } from "@/components/ward-management/ward-legal-time-as-typed";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { Unit } from "@/components/ward-management/ward-model";
 import type { WardConfiguration } from "./ward-configuration";
@@ -159,20 +162,46 @@ function wardName(units: readonly Unit[], unitId: string | null): string {
   return matches.length === 1 ? matches[0]!.name : "Not recorded";
 }
 /** D-222: a History line keeps no payload, so its facts are its wording and outcome. */
-function HistoryLineFacts({ event, units }: { event: HistoryLineAuditEvent; units: readonly Unit[] }) {
+/** Q11 (sitting, 26 Dec 2026): the old and new values of a correction, with its reason. */
+function correctionRows(line: unknown, now: Instant): [string, ReactNode][] {
+  if (!isCorrectionLine(line)) return [];
+  return [
+    ...line.corrected.map((fact): [string, ReactNode] => {
+      const { label, from, to } = correctedFactText(fact, now);
+      return [label, `Was ${from}, now ${to}`];
+    }),
+    ...(line.correctionReason ? [["Reason", correctionReasonLabel(line.correctionReason)] as [string, ReactNode]] : []),
+  ];
+}
+/** Q12: when a step entered late really happened, and why it was late. */
+function lateRows(details: unknown, now: Instant): [string, ReactNode][] {
+  const at = readHappenedAt(details);
+  return at === null ? [] : [["Entered late", enteredLateNote(at, now, readLateReason(details))]];
+}
+function HistoryLineFacts({
+  event,
+  units,
+  now,
+}: {
+  event: HistoryLineAuditEvent;
+  units: readonly Unit[];
+  now: Instant;
+}) {
   const unit = (id: string) => units.find((candidate) => candidate.id === id)?.name;
   return (
     <FactList
       facts={[
         ["Change", historyLineWording(event.action, event.details.line, { unit })],
         ["Outcome", outcomeLabels[event.outcome]],
+        ...correctionRows(event.details.line, now),
+        ...lateRows(event.details.line, now),
       ]}
     />
   );
 }
 export function EventFacts({ event, units, now }: { event: AuditEvent; units: Unit[]; now: Instant }) {
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
-  if (isHistoryLine(event)) return <HistoryLineFacts event={event} units={units} />;
+  if (isHistoryLine(event)) return <HistoryLineFacts event={event} units={units} now={now} />;
   switch (event.category) {
     case "referral":
     case "override":
@@ -220,6 +249,7 @@ export function EventFacts({ event, units, now }: { event: AuditEvent; units: Un
             ["Requested", display(event.details.requested)],
             ["After", display(event.details.after)],
             ...(event.details.reason ? [["Reason", changeReasonLabels[event.details.reason]] as const] : []),
+            ...lateRows(event.details, now),
           ]}
         />
       );
@@ -266,8 +296,22 @@ export function EventFacts({ event, units, now }: { event: AuditEvent; units: Un
                 ? "Extension recorded"
                 : event.details.operation === "continuation-recorded"
                   ? "Continuation recorded"
-                  : "End time recorded",
+                  : event.details.operation === "expiry-corrected"
+                    ? "End time corrected"
+                    : "End time recorded",
             ],
+            // MR-09 (sitting, 26 Dec 2026): the old end time and why it was corrected.
+            ...(event.details.operation === "expiry-corrected"
+              ? ([
+                  [
+                    "End time before",
+                    event.details.previousDueAt == null
+                      ? "Not recorded"
+                      : typedClock(event.details.previousDueAt, now, dayZero),
+                  ],
+                  ["Reason", correctionReasonLabel(event.details.reason)],
+                ] as [string, ReactNode][])
+              : []),
             [
               "End time typed",
               event.details.dueAt === null ? "Not recorded" : typedClock(event.details.dueAt, now, dayZero),
@@ -305,7 +349,7 @@ export function EventFacts({ event, units, now }: { event: AuditEvent; units: Un
     case "discharge":
       return event.details.kind === "care" ? (
         <>
-          <FactList facts={[["Care operation", display(event.details.operation)]]} />
+          <FactList facts={[["Care operation", display(event.details.operation)], ...lateRows(event.details, now)]} />
           {event.details.recorded && (
             <dl>
               {Object.entries(event.details.recorded)
@@ -334,6 +378,7 @@ export function EventFacts({ event, units, now }: { event: AuditEvent; units: Un
             ["After", display(event.details.after)],
             ["Requested destination", destination(event.details.requestedDestination)],
             ["Recorded destination", destination(event.details.recordedDestination)],
+            ...lateRows(event.details, now),
           ]}
         />
       ) : (
@@ -399,6 +444,7 @@ export function EventFacts({ event, units, now }: { event: AuditEvent; units: Un
           facts={[
             ["Step", event.details.step === "delivered" ? "Delivered by transport" : "Arrived on the ward"],
             ["Ward", wardName(units, event.details.unitId)],
+            ...lateRows(event.details, now),
           ]}
         />
       );

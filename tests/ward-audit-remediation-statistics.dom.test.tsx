@@ -43,7 +43,7 @@ function summary(waiting: number) {
         waitingInEd={waiting}
         endedToday={0}
         wards={[]}
-        eds={[{ id: "rph-ed", name: "Synthetic ED", site: "RPH", waiting, longest: 60 }]}
+        eds={[{ id: "rph-ed", name: "Synthetic ED", site: "RPH", waiting, longest: 60, over24: 0 }]}
         referrals={{ raised: 0, accepted: 0, declined: 0, open: 0 }}
         moreFigures={figures}
         wardCount={0}

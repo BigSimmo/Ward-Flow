@@ -4,6 +4,8 @@
 // out of `officer-screen.tsx`; each helper is called during `OfficerScreen`'s render with the screen
 // state it reads, passed as `OfficerJobDetailContext`.
 
+import { formEndWords } from "@/components/ward-management/ward-recorded-facts";
+import { MovementStatusSentence } from "@/components/ward-management/movement-status-sentence";
 import { CAD_TO_FOLLOW, cadNumberToFollow, providerNeedsCadNumber } from "@/components/ward-management/ward-cad-number";
 import { TransportCadToFollow } from "@/components/ward-management/transport/transport-cad-to-follow";
 import { TransportBookingAmend } from "@/components/ward-management/transport-booking-amend";
@@ -11,7 +13,15 @@ import { amendmentLines, bookingCanBeAmended } from "@/components/ward-managemen
 import type { ReactNode } from "react";
 import { Check, ListChecks, Lock } from "lucide-react";
 
-import { Button, Icon, Select, StatusGlyph, Timeline, type TimelineItem } from "@/components/wf";
+import {
+  ignoreUnavailableActivation,
+  Button,
+  Icon,
+  Select,
+  StatusGlyph,
+  Timeline,
+  type TimelineItem,
+} from "@/components/wf";
 import { formatInstantWithDay, type ClockZoneLabel, type Instant } from "@/components/ward-management/ward-clock";
 import { transportEtaRemainingLabel } from "@/components/ward-management/ward-board-time-features";
 import { type Movement, type Unit } from "@/components/ward-management/ward-model";
@@ -22,7 +32,6 @@ import {
   referenceDistance,
   REFERENCE_DISTANCE_CAVEAT,
 } from "@/components/ward-management/reference/ward-reference-distances";
-import { ignoreUnavailableActivation } from "@/components/ui-primitives";
 import {
   DIVERSION_REASONS,
   TRANSPORT_WHEREABOUTS,
@@ -59,6 +68,7 @@ import {
   enRouteBlockedReason,
   estimatedTimeLabel,
   expectedArrival,
+  COLLECTION_IDENTITY_NEEDED,
   formRequiredLabel,
   officerLeg,
   transportLegalStatusLabel,
@@ -90,6 +100,7 @@ export type OfficerJobDetailContext = {
   identityFor: (movement: Movement) => { name: string; umrn: string; dob: string };
   isPhone: boolean;
   now: Instant;
+  dayZero: Date;
   officerPatientName: (movement: Movement) => string;
   originLabelFor: (movement: Movement) => string;
   raise: WardRaise;
@@ -115,6 +126,8 @@ export const DIVERTED_END_LINE = "Nothing more for you on this job. The coordina
 
 /** v10 phone: the job sheet's four stage buttons, pinned to its foot; the next one is primary and
  * an unavailable one is greyed with its reason (build guide: "the four stage buttons pinned"). */
+const IDENTITY_CHECK_LABEL = "Identity checked with the sending team";
+
 export function renderPhoneNextStep(movement: Movement, ctx: OfficerJobDetailContext) {
   const {
     blockedNote,
@@ -172,10 +185,24 @@ export function renderPhoneNextStep(movement: Movement, ctx: OfficerJobDetailCon
   ];
   // Device audit, 11 Oct 2026: one pinned primary for the next step, not four equal pills; the
   // Steps list above stays the record of what is done.
-  const step = steps[index];
+  // DA-092 (26 Dec 2026): on the way to collect, the one big button is the identity check, then the
+  // same button records the collection. The engine still refuses a collection without it (D-299).
+  const checkFirst = officerLeg(transport) === "En route" && !identityChecked(movement);
+  const step = checkFirst
+    ? {
+        label: IDENTITY_CHECK_LABEL,
+        button: IDENTITY_CHECK_LABEL,
+        testId: "ward-officer-identity-check",
+        run: () => ctx.toggleIdentityChecked(movement),
+        blocked: () => collectedBlockedReason(movement, patientName, true),
+      }
+    : steps[index];
   if (!step) return null;
-  // Q154: `blockedNote` also carries a desk's "Transport officer only" (`withCrewLimit`).
-  const blocked = step.blocked() ?? blockedNote(movement);
+  // Q154: `blockedNote` also carries a desk's "Transport officer only" (`withCrewLimit`). The missing
+  // check is not a reason the check itself cannot be made.
+  const note = blockedNote(movement);
+  const standingNote = checkFirst && note === COLLECTION_IDENTITY_NEEDED ? undefined : note;
+  const blocked = step.blocked() ?? standingNote;
   return (
     <div className={styles.phStageRow}>
       <Button
@@ -201,8 +228,10 @@ export function renderPhoneNextStep(movement: Movement, ctx: OfficerJobDetailCon
       {blocked ? (
         <p id={`${step.testId}-unavailable-${movement.id}`} className={styles.nextNote}>
           <Icon icon={Lock} size={14} />
-          {blockedNote(movement) ?? blocked}
+          {standingNote ?? blocked}
         </p>
+      ) : checkFirst ? (
+        <p className={styles.nextNote}>Check name and date of birth first, then collect.</p>
       ) : null}
     </div>
   );
@@ -224,6 +253,7 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
     identityChecked,
     identityFor,
     now,
+    dayZero,
     officerPatientName,
     originLabelFor,
     setDiversionPlace,
@@ -333,6 +363,8 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
             "No ETA yet"
           )}
         </p>
+        {/* REG-24 (26 Dec 2026): the one move sentence, the same on Home and Waiting. */}
+        <MovementStatusSentence movement={movement} className={styles.routeMeta} />
         {roadRoute ? <p className={styles.routeCaveat}>{REFERENCE_DISTANCE_CAVEAT}</p> : null}
       </div>
 
@@ -354,7 +386,8 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
         })}
       </ol>
 
-      {/* #236 (Josh, 27 Oct 2026): one tap before Collected, with the facts to check. Never a gate. */}
+      {/* #236 (Josh, 27 Oct 2026): the facts to check before Collected. The check is the foot's big
+          button (DA-092), and a collection waits for it (D-299). */}
       {leg === "En route" && !movement.closure
         ? (() => {
             const identity = identityFor(movement);
@@ -369,16 +402,20 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
                 <p>
                   {identity.name} · {identity.umrn} · DOB {identity.dob}
                 </p>
-                <Button
-                  size="sm"
-                  variant={checked ? "pri" : "sec"}
-                  icon={checked ? Check : undefined}
-                  aria-pressed={checked}
-                  data-testid={`ward-officer-identity-check-${movement.id}`}
-                  onClick={() => toggleIdentityChecked(movement)}
-                >
-                  Identity checked with the sending team
-                </Button>
+                {checked ? (
+                  <p data-testid={`ward-officer-identity-done-${movement.id}`}>
+                    <StatusGlyph tone="success" size={9} /> {IDENTITY_CHECK_LABEL}{" "}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label="Undo the identity check"
+                      data-testid={`ward-officer-identity-undo-${movement.id}`}
+                      onClick={() => toggleIdentityChecked(movement)}
+                    >
+                      Undo
+                    </Button>
+                  </p>
+                ) : null}
               </section>
             );
           })()
@@ -391,7 +428,7 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
           data-testid={`ward-officer-overdue-alert-${movement.id}`}
           title={OPERATIONAL_DEFAULT_LABEL}
         >
-          <StatusGlyph tone="warning" size={9} />
+          <StatusGlyph tone="danger" size={9} />
           <span>
             <strong>{lateWords.tag}.</strong> {lateWords.line} {zone}.
           </span>
@@ -510,8 +547,8 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
     <>
       <dl className={styles.factList}>
         <div>
-          <dt>Form named at booking</dt>
-          <dd>{formRequiredLabel(transport)}</dd>
+          <dt>{transport.formRequired ? "Form named at booking" : "Form on record"}</dt>
+          <dd>{formRequiredLabel(movement)}</dd>
         </div>
         {statusClash ? null : transportLoggedRow}
       </dl>
@@ -557,7 +594,8 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
         {/* Drawer review (6 Nov 2026): the legal status leads the list, out of the head. */}
         <div data-testid={`ward-officer-legal-${movement.id}`}>
           <dt>Legal now</dt>
-          <dd>{legalNowText(movement)}</dd>
+          {/* MR-15 (26 Dec 2026): the form's typed end travels with it, or that none was typed. */}
+          <dd>{[legalNowText(movement), formEndWords(movement, now, dayZero)].filter(Boolean).join(" · ")}</dd>
         </div>
         <div>
           <dt>Collect from</dt>

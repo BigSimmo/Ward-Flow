@@ -7,7 +7,7 @@
 // by time in the department; and an Enlarge button that gives the table the whole screen.
 import { ChevronDown, ChevronUp, Minimize2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Button, SearchField, StatusGlyph, FullScreenFrame, FullScreenMarkSlot, Units } from "@/components/wf";
+import { Button, SearchField, FullScreenFrame, FullScreenMarkSlot, Units } from "@/components/wf";
 import { hasOpenSheet } from "@/components/wf/sheet-focus";
 import { EdBoardChips } from "./ed-board-chips";
 import { EdTier } from "./ed-handover-cells";
@@ -20,6 +20,7 @@ import { movementUmrn } from "@/components/ward-management/ward-patient-resolver
 import { edStageLabel } from "./ed-referral-status";
 import { ListShareMenu } from "../ward-list-share-menu-lazy";
 import { renderEdBoardRow } from "./ed-screen-board-row";
+import { edBoardGroups } from "./ed-standing-groups";
 import { TierKeyTip } from "../tier-key";
 import { patientAgeText } from "@/components/ward-management/ward-patients";
 import handover from "./ed-handover.module.css";
@@ -35,7 +36,6 @@ type Band = {
   id: string;
   title: string;
   note?: string;
-  tone?: "danger" | "warning";
   test: (minutes: number | undefined) => boolean;
 };
 
@@ -46,20 +46,17 @@ export function edHandoverBands(accessTarget: number): readonly Band[] {
       id: "unrecorded",
       title: ED_ARRIVAL_NOT_RECORDED,
       note: "wait unknown",
-      tone: "warning",
       test: (minutes) => minutes === undefined,
     },
     {
       id: "over",
       title: `Over ${Math.round(accessTarget / 60)} hours`,
       note: "over the access target",
-      tone: "danger",
       test: (minutes) => minutes !== undefined && minutes >= accessTarget,
     },
     {
       id: "eight",
       title: `${ED_SEVERE_PRESSURE_WAIT_MINUTES / 60} to ${Math.round(accessTarget / 60)} hours`,
-      tone: "warning",
       test: (m) => m !== undefined && m >= ED_SEVERE_PRESSURE_WAIT_MINUTES && m < accessTarget,
     },
     {
@@ -151,12 +148,7 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
     });
 
   const isOpen = (id: string) => printing || !folded[id];
-  const bandHead = (
-    { id, title, note, tone }: Omit<Band, "test">,
-    count: number,
-    longest?: number,
-    holdsMatch = false,
-  ) => {
+  const bandHead = ({ id, title, note }: Omit<Band, "test">, count: number, longest?: number, holdsMatch = false) => {
     const open = holdsMatch || isOpen(id);
     return (
       <tr key={`band-${id}`} className={handover.bandRow} data-open={open || undefined}>
@@ -168,13 +160,12 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
             onClick={() => setFolded((current) => ({ ...current, [id]: open }))}
           >
             <ChevronDown size={14} aria-hidden="true" className={open ? undefined : handover.bandFolded} />
-            {tone ? <StatusGlyph tone={tone} size={9} /> : null}
             <span className={handover.bandTitle}>{title}</span>
             <span className={handover.bandCount}>{count}</span>
             {note ? <span className={handover.bandNote}>{note}</span> : null}
             {longest === undefined ? null : (
               <span className={handover.bandLongest}>
-                Longest{" "}
+                Longest in ED{" "}
                 <b>
                   <Units>{splitDuration(longest)}</Units>
                 </b>
@@ -187,9 +178,11 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
   };
 
   const body: ReactNode[] = [];
+  // Q13 (26 Dec 2026): the bands are waits, so only people waiting here are in them.
+  const { waiting, groups } = edBoardGroups(visiblePatients);
   if (patientSort === "longest") {
     for (const band of bands) {
-      const list = visiblePatients.filter((movement) => band.test(minutesOf(movement)));
+      const list = waiting.filter((movement) => band.test(minutesOf(movement)));
       if (list.length === 0) continue;
       // The first recorded wait in the band's order, as before; an unknown arrival is skipped.
       const bandLongest = list.map(minutesOf).find((minutes) => minutes !== undefined);
@@ -199,7 +192,7 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
       if (holdsMatch || isOpen(band.id)) body.push(...list.map(renderRow));
     }
   } else {
-    body.push(...visiblePatients.map(renderRow));
+    body.push(...waiting.map(renderRow));
   }
   // DA-064: a ward has accepted them and no bed is pulled, so no movement (and no row above) exists
   // yet. The hero counts them, so the board lists them too.
@@ -236,6 +229,17 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
           </tr>
         )),
       );
+  }
+  // Q13: "Left, on the way" is always at the foot, so these groups follow everybody still here.
+  for (const group of groups) {
+    body.push(
+      <tr key={`group-${group.id}`} className={handover.bandRow} data-testid={`ward-ed-group-${group.id}`}>
+        <th colSpan={COLUMNS.length} scope="colgroup" className={styles.standingHead}>
+          {group.title} <b>{group.people.length}</b>
+        </th>
+      </tr>,
+      ...group.people.map(renderRow),
+    );
   }
 
   const filtered = boardMatchCount !== patients.length;

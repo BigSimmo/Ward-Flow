@@ -163,6 +163,8 @@ export const CLIENTS = [
     cm: "byrne",
     dr: "hartwell",
     legal: "CTO",
+    // REG-290 (sitting, 26 Dec 2026): the form behind the order, sample data.
+    ctoForm: "5A",
     legalD: "Ends 16 Nov",
     w: "c",
     seen: 3,
@@ -310,6 +312,8 @@ export const CLIENTS = [
     cm: "byrne",
     dr: "hartwell",
     legal: "CTO",
+    // REG-290 (sitting, 26 Dec 2026): the form behind the order, sample data.
+    ctoForm: "5B",
     legalD: "Ends 2 Dec",
     w: "c",
     seen: 8,
@@ -376,6 +380,8 @@ export const CLIENTS = [
     cm: "doyle",
     dr: "ramsay",
     legal: "CTO",
+    // REG-290 (sitting, 26 Dec 2026): the form behind the order, sample data.
+    ctoForm: "5A",
     legalD: "Ends 9 Nov",
     w: "c",
     seen: 4,
@@ -469,6 +475,8 @@ export const CLIENTS = [
     cm: "byrne",
     dr: "petrov",
     legal: "CTO",
+    // REG-290 (sitting, 26 Dec 2026): the form behind the order, sample data.
+    ctoForm: "5A",
     legalD: "Ends 20 Nov",
     w: "c",
     seen: 10,

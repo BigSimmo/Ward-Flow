@@ -12,6 +12,7 @@ import {
   liveMovementForAdmission,
 } from "./ward-admissions";
 import { dayOf, MINUTES_PER_DAY } from "./ward-clock";
+import { enteredLateRefusal, happenedAtOr, lateReasonToKeep } from "./ward-entered-late";
 import { finiteInstant, type AuditDecision } from "./ward-audit";
 import { nextStepUndoSeq, withUndoRecord } from "./ward-undo";
 import { numberedBedKind } from "./ward-bed-designation";
@@ -34,6 +35,7 @@ import {
   type CapacityConfirmer,
   endedLeaveOf,
   type LeaveBed,
+  leaveOpenAdviceApplies,
   type Movement,
   type Notice,
   type Unit,
@@ -64,6 +66,7 @@ export type BedEvent = Extract<
       | "SET_BED_PREPARATION"
       | "END_LEAVE_BED"
       | "CHANGE_LEAVE_RETURN_TIME"
+      | "RECORD_LEAVE_AUTHORITY"
       | "END_COMMUNITY_TREATMENT_ORDER"
       | "REQUEST_CAPACITY_REFRESH"
       | "SET_STEP_DOWN_CANDIDATE"
@@ -733,8 +736,18 @@ export function reduceBedEvent(
       // The time joins the stay's history, so a non-finite one is refused before anything changes.
       if (finiteInstant(event.now) === null)
         return reject(state, event, `${event.type} requires a finite current time`);
+      // Q12 (clinical sitting 26 Dec 2026): the real time they came back may be typed later.
+      const lateRefusal = enteredLateRefusal(event.happenedAt, event.now, event.lateReason, {
+        at: Math.max(leaveBed.confirmedAt, leaveBed.absentWithoutLeave?.since ?? leaveBed.confirmedAt),
+        message: "The time they came back cannot be before the leave or absence started",
+      });
+      if (lateRefusal) return reject(state, event, lateRefusal);
       // P-296: the leave leaves the live list and is kept on its stay, so History can still show it.
-      const ended = endedLeaveOf(leaveBed, event.now);
+      const ended = endedLeaveOf(
+        leaveBed,
+        happenedAtOr(event),
+        event.happenedAt === undefined ? undefined : { at: event.now, ...lateReasonToKeep(event) },
+      );
       return {
         ...state,
         leaveBeds: state.leaveBeds.filter((candidate) => candidate.id !== leaveBed.id),
@@ -756,7 +769,7 @@ export function reduceBedEvent(
         );
       }
       if (leaveBed.absentWithoutLeave) {
-        return reject(state, event, "This person is recorded absent without leave. Record their return instead.");
+        return reject(state, event, "This person is recorded absent. Record their return instead.");
       }
       if (typeof event.expectedReturn !== "number" || !Number.isFinite(event.expectedReturn)) {
         return reject(state, event, "CHANGE_LEAVE_RETURN_TIME expectedReturn must be a time");
@@ -764,7 +777,9 @@ export function reduceBedEvent(
       if (event.expectedReturn <= event.now) {
         return reject(state, event, "The new return time must be later than now.");
       }
-      if (event.expectedReturn === leaveBed.expectedReturn) {
+      // Q22 (26 Dec 2026): the same minute may still change what the time means, from "Check by" to known.
+      const notKnown = event.returnTimeNotKnown === true;
+      if (event.expectedReturn === leaveBed.expectedReturn && notKnown === (leaveBed.returnTimeNotKnown === true)) {
         return reject(state, event, "That is already the recorded return time.");
       }
       const changed: LeaveBed = {
@@ -772,12 +787,46 @@ export function reduceBedEvent(
         expectedReturn: event.expectedReturn,
         earlierReturns: [
           ...(leaveBed.earlierReturns ?? []),
-          { at: event.now, by: WARD_FLOW_ROLE_LABELS[event.role], expectedReturn: leaveBed.expectedReturn },
+          {
+            at: event.now,
+            by: WARD_FLOW_ROLE_LABELS[event.role],
+            expectedReturn: leaveBed.expectedReturn,
+            ...(leaveBed.returnTimeNotKnown ? { returnTimeNotKnown: true as const } : {}),
+          },
         ],
       };
+      if (notKnown) changed.returnTimeNotKnown = true;
+      else delete changed.returnTimeNotKnown;
       return {
         ...state,
         leaveBeds: state.leaveBeds.map((candidate) => (candidate.id === leaveBed.id ? changed : candidate)),
+      };
+    }
+
+    case "RECORD_LEAVE_AUTHORITY": {
+      // Clinical sitting 26 Dec 2026, Q23: added later, beside the leave it belongs to. Never a gate.
+      const leaveBed = findLeaveBed(state, event.leaveBedId);
+      if (!leaveBed) return reject(state, event, `no leave bed found for id ${event.leaveBedId}`);
+      if (event.actingUnitId !== leaveBed.unitId) {
+        return reject(
+          state,
+          event,
+          `RECORD_LEAVE_AUTHORITY was raised acting as unit ${event.actingUnitId} but leave bed ${leaveBed.id} belongs to unit ${leaveBed.unitId}`,
+        );
+      }
+      if (leaveBed.psychiatristAuthorised === true) {
+        return reject(state, event, "The psychiatrist's authority is already recorded for this leave.");
+      }
+      if (finiteInstant(event.now) === null)
+        return reject(state, event, `${event.type} requires a finite current time`);
+      const authorised: LeaveBed = {
+        ...leaveBed,
+        psychiatristAuthorised: true,
+        authorityAdded: { at: event.now, by: WARD_FLOW_ROLE_LABELS[event.role] },
+      };
+      return {
+        ...state,
+        leaveBeds: state.leaveBeds.map((candidate) => (candidate.id === leaveBed.id ? authorised : candidate)),
       };
     }
 
@@ -1036,6 +1085,8 @@ export function reduceBedEvent(
       let changed = false;
       const leaveBeds = state.leaveBeds.map((leaveBed) => {
         if (leaveBed.openWarningAt !== undefined) return leaveBed;
+        // Clinical sitting 26 Dec 2026, Q21: never for a person who is absent or late back.
+        if (!leaveOpenAdviceApplies(leaveBed, event.now)) return leaveBed;
         if (!leaveBedNeedsOpenWarning(leaveBed.confirmedAt, leaveBed.openWarningAt, event.now)) {
           return leaveBed;
         }

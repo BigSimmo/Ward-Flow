@@ -3,6 +3,8 @@
 // The ward screen's bed drawer. Split out of `ward-screen.tsx` (18 October 2026) to keep that file under
 // the line cap. Confirm capacity figures is `ward-confirm-beds-dialog.tsx` (31 October 2026).
 
+import { heldBedLabel } from "@/components/ward-management/ward-model-leave";
+import type { DepartureEntry } from "@/components/ward-management/ward-discharge-records";
 import type { LeavingDestination } from "@/components/ward-management/ward-admissions";
 import { activeClosedBeds } from "@/components/ward-management/ward-ready-beds";
 import { bedReviewLine } from "../ward-bed-closure-review";
@@ -41,11 +43,13 @@ type WardScreenBedDrawerProps = {
     admissionId: string,
     who: string,
     awaitingTransport?: boolean,
-    happenedAt?: number,
+    late?: DepartureEntry,
     bedReadyNow?: boolean,
   ) => void;
   pathname: string;
   routeRole: WardChromeRole;
+  /** FE-30: the walk-round's Confirm discharge date, for this bed's own release. */
+  confirmBedRelease: (releaseId: string) => void;
   pendingBedReleases: BedRelease[];
   raise: WardRaise;
   unitId: string;
@@ -81,6 +85,7 @@ export function WardScreenBedDrawer({
   handleDrawerRecordLeft,
   pathname,
   routeRole,
+  confirmBedRelease,
   pendingBedReleases,
   raise,
   unitId,
@@ -113,6 +118,11 @@ export function WardScreenBedDrawer({
   // stay (D-192), so the site bed manager is not refused after pressing it.
   const moveGate = useRoleGate()("PLACE_IN_BED");
   const endLeaveGate = useRoleGate()("END_LEAVE_BED");
+  // FE-30 (questions page no. 97, 26 Dec 2026): this bed's date can be confirmed here while it is not held up.
+  const selectedStayId = bedsList.find((bed) => bed.bedNumber === selectedBed)?.admissionId;
+  const unconfirmedRelease = pendingBedReleases.find(
+    (release) => release.admissionId === selectedStayId && release.state === "expected" && release.blocker === null,
+  );
   const { run: runBedStep, runRecorded: runBedRecorded } = useUndoableStep({
     dispatch,
     rejections,
@@ -236,9 +246,12 @@ export function WardScreenBedDrawer({
             }}
             drawerLeavingDestination={drawerLeavingDestination}
             setDrawerLeavingDestination={setDrawerLeavingDestination}
-            onRecordLeft={(admissionId, who, _destination, awaitingTransport, happenedAt, bedReadyNow) => {
-              handleDrawerRecordLeft(admissionId, who, awaitingTransport, happenedAt, bedReadyNow);
+            onRecordLeft={(admissionId, who, _destination, awaitingTransport, late, bedReadyNow) => {
+              handleDrawerRecordLeft(admissionId, who, awaitingTransport, late, bedReadyNow);
             }}
+            onConfirmDate={
+              unconfirmedRelease === undefined ? undefined : () => confirmBedRelease(unconfirmedRelease.id)
+            }
             onUpdateBlocker={
               // The bed manager and coordinator record blockers from this drawer too (Josh, 26 Oct
               // 2026), each as their own role: every one of these events allows all three.
@@ -330,7 +343,7 @@ export function WardScreenBedDrawer({
               const heldBed = leaveBeds.find((bed) => bed.admissionId === selectedBedItem.admissionId);
               if (heldBed) {
                 setToastMessage({
-                  warning: `Not recorded: bed ${bedNum} patient is ${heldBed.absentWithoutLeave ? "absent without leave" : "on leave"}. Record their return first.`,
+                  warning: `Not recorded: bed ${bedNum} patient is ${heldBedLabel(heldBed, selectedBedItem.leaveBack?.voluntary).toLowerCase()}. Record their return first.`,
                 });
                 return;
               }

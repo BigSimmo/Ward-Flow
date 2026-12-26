@@ -26,7 +26,9 @@ import {
   type OverrideReason,
 } from "./ward-change-reasons";
 import type { Instant } from "./ward-clock";
-import { readHappenedAt } from "./ward-entered-late";
+import type { LateEntryReason } from "./ward-clinical-reasons";
+import { readHappenedAt, readLateReason, type LateEntry } from "./ward-entered-late";
+import { correctionFacts, lateLineDetails } from "./ward-correction-facts";
 import {
   BED_RELEASE_STATES,
   BED_RELEASE_WAITING_ON,
@@ -41,7 +43,7 @@ import {
   type SupportServiceType,
 } from "./ward-model";
 import { validateConfiguration, type WardConfiguration } from "./ward-configuration";
-import { SELECTABLE_LEGAL_FORMS, CONTINUATION_LEGAL_FORMS } from "./ward-legal-forms";
+import { LEGAL_FORM_CODES_IN_ORDER, SELECTABLE_LEGAL_FORMS } from "./ward-legal-forms";
 import { LEGAL_CLOCK_FORM_CODES } from "./ward-legal-clock";
 import { LEGACY_DECLINE_REASONS } from "./ward-decline-legacy";
 import { PAPER_EXPIRY_CORRECTION_REASONS, type LegalFormExpiryCorrectionReason } from "./ward-model-vocabulary";
@@ -89,11 +91,8 @@ import {
  * list and the legal-clock codes (5B, 3C, 6B, 6C among them), so a continuation keeps its code.
  */
 export const AUDITABLE_FORM_CODES: readonly string[] = [
-  ...new Set([
-    ...SELECTABLE_LEGAL_FORMS.map((form) => form.code),
-    ...CONTINUATION_LEGAL_FORMS.map((form) => form.code),
-    ...LEGAL_CLOCK_FORM_CODES,
-  ]),
+  // In register order (REG-139, clinical sitting 26 Dec 2026), the one shared list first.
+  ...new Set([...LEGAL_FORM_CODES_IN_ORDER, ...LEGAL_CLOCK_FORM_CODES]),
 ];
 
 type AuditReason =
@@ -232,7 +231,7 @@ export type BedReleaseAuditRequest =
   /** #398: the service a discharge support notice went to. */
   | { action: "SEND_RELEASE_SUPPORT_NOTICE"; service: SupportServiceType | null };
 type DischargeDetails =
-  | { kind: "care"; operation: CareChange["kind"] | null; recorded: CareChange | null }
+  | ({ kind: "care"; operation: CareChange["kind"] | null; recorded: CareChange | null } & LateEntry)
   | { kind: "follow-up"; before: FollowUpState | null; requested: FollowUpState | null; after: FollowUpState | null }
   | {
       kind: "departure";
@@ -242,6 +241,7 @@ type DischargeDetails =
       recordedDestination: LeavingDestination | null;
       /** D-339 item 3: the typed real time, when entered late after an outage. */
       happenedAt?: Instant;
+      lateReason?: LateEntryReason;
     }
   | {
       kind: "bed-release";
@@ -375,7 +375,7 @@ type TypedAuditEvent = AuditBase &
         category: "arrival";
         action: "PATIENT_ARRIVED";
         /** `happenedAt`: D-339 item 3, the typed real time when entered late after an outage. */
-        details: { step: "delivered" | "arrived"; unitId: string | null; happenedAt?: Instant };
+        details: { step: "delivered" | "arrived"; unitId: string | null } & LateEntry;
       }
     | {
         category: "configuration";
@@ -463,9 +463,10 @@ const declineAnswerReasons: readonly string[] = [
   ]),
 ];
 /** D-339 item 3: the typed real time of an arrival or discharge entered late, kept beside `at`. */
-function lateDetail(event: WardFlowEvent): { happenedAt?: Instant } {
+function lateDetail(event: WardFlowEvent): LateEntry {
   const happenedAt = readHappenedAt(event);
-  return happenedAt === null ? {} : { happenedAt };
+  const lateReason = readLateReason(event);
+  return happenedAt === null ? {} : { happenedAt, ...(lateReason === null ? {} : { lateReason }) };
 }
 
 function declineAnswerReason(value: unknown): string | null {
@@ -1102,6 +1103,7 @@ export function captureAuditEvent(
           requested: enumValue(legalStatuses, event.legalStatus),
           after: enumValue(legalStatuses, uniqueRecord(after.movements, event.movementId)?.legalStatus),
           reason: enumValue(LEGAL_STATUS_CHANGE_REASONS, event.reason),
+          ...lateDetail(event),
         },
       };
       break;
@@ -1195,6 +1197,7 @@ export function captureAuditEvent(
           operation: validCareChange(event.change) ? event.change.kind : null,
           recorded:
             decision.outcome === "accepted" && validCareChange(event.change) ? structuredClone(event.change) : null,
+          ...lateDetail(event),
         },
       };
       break;
@@ -1364,6 +1367,9 @@ const wholeCount = (value: unknown): number | null =>
  * Kinds, counts, minutes, a fixed answer and ward ids only; never a title, message or name.
  */
 function lineFacts(before: WardFlowState, after: WardFlowState, event: WardFlowEvent): HistoryLineDetails | null {
+  // Clinical sitting 26 Dec 2026, Q11 and Q12: what a correction changed, or a real time typed later.
+  const kept = correctionFacts(before, after, event) ?? lateLineDetails(event);
+  if (kept) return kept;
   const fields = event as { alertId?: unknown; unitId?: unknown; movementId?: unknown };
   const alertOf = (state: WardFlowState) =>
     uniqueRecord(state.broadcastAlerts ?? [], fields.alertId) ??

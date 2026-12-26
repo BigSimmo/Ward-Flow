@@ -288,48 +288,32 @@ describe("a coloured row flag is never the only carrier of its information", () 
     }
   });
 
-  it("found the severity-flagged rows that exist today, so a silent parser failure cannot pass", () => {
-    // Anti-vacuity. If the analyser stops recognising `<tr data-level={...}>`, every later assertion
-    // in this file becomes a statement about an empty set.
-    expect(findings.length).toBeGreaterThan(0);
-    expect(findings.map((f) => f.file)).toContain("statistics-ed-screen.tsx");
+  it("finds no coloured rows today: waits are never coloured (Q15, clinical sitting 26 Dec 2026)", () => {
+    // The ED wait row was the one flagged row. Josh made every wait neutral, so none is left; the case
+    // below and the fixtures further down keep the analyser itself honest.
+    expect(findings).toEqual([]);
   });
 
-  it("resolves the ED wait row's driver to the elapsed wait it prints", () => {
-    // Anchors the parser to a row whose correctness was established by reading it. If this stops
-    // holding, the analyser has changed meaning, not just verdict.
-    const edRow = findings.find((f) => f.file === "statistics-ed-screen.tsx" && f.attribute === "data-level");
-    expect(edRow).toBeDefined();
-    expect(edRow?.driverIdentifiers).toContain("waitMinutes");
-    expect(edRow?.printedIdentifiers).toContain("waitMinutes");
-    expect(edRow?.violation).toBeUndefined();
-  });
-
-  it("goes red on the real ED screen the moment that column stops printing the wait", () => {
-    // ⚠️ This is the mutation proof, kept rather than performed once and discarded.
-    //
-    // A disk mutation would have restored the file and left nothing behind; this one runs the real
-    // source through the real analyser on every future run, so the guard cannot quietly stop
-    // covering the one row it was built for. It is also the only form available while another agent
-    // owns that file — editing it to prove a point would have collided with live work.
-    // ⚠️ The mutation is scoped to the row, and the first version of it was not.
-    // `real.replace("{splitDuration(waitMinutes)}", …)` hit an IDENTICAL string ~40 lines earlier —
-    // the `<title>` of the SVG wait-chart dot — so the table cell was never touched and the guard
-    // correctly reported no violation. The failing assertion read as a broken guard; it was a
-    // broken mutation. Slice the row first, mutate inside it, put it back.
+  it("still resolves the real ED wait row if a colour is ever put back, and goes red once the wait is not printed", () => {
+    // The mutation is scoped to the row: the same wait text also appears in the chart above it.
     const real = readFileSync(`${STATISTICS_DIR}/statistics-ed-screen.tsx`, "utf8");
-    const flagAt = real.indexOf("data-level=");
-    const rowStart = real.lastIndexOf("<tr", flagAt);
-    const rowEnd = real.indexOf("</tr>", flagAt) + "</tr>".length;
-    expect(flagAt, "the ED screen must still flag its wait rows").toBeGreaterThan(0);
+    const rowStart = real.lastIndexOf("<tr", real.indexOf("ward-stat-ed-wait-row-"));
+    const rowEnd = real.indexOf("</tr>", rowStart) + "</tr>".length;
+    const flagged = real
+      .slice(rowStart, rowEnd)
+      .replace("<tr ", '<tr data-level={waitMinutes >= LONG_WAIT_MINUTES ? "warn" : undefined} ');
+    const inPlace = (row: string) => real.slice(0, rowStart) + row + real.slice(rowEnd);
+    const read = (row: string) =>
+      analyseSeverityRows("statistics-ed-screen.tsx", inPlace(row)).find((f) => f.attribute === "data-level");
 
-    const row = real.slice(rowStart, rowEnd);
-    const mutatedRow = row.replace("splitDuration(waitMinutes)", "splitDuration(0)");
-    expect(mutatedRow, "the mutation must actually change the row").not.toBe(row);
-    const mutated = real.slice(0, rowStart) + mutatedRow + real.slice(rowEnd);
+    const printed = read(flagged);
+    expect(printed?.driverIdentifiers).toContain("waitMinutes");
+    expect(printed?.printedIdentifiers).toContain("waitMinutes");
+    expect(printed?.violation).toBeUndefined();
 
-    const after = analyseSeverityRows("statistics-ed-screen.tsx", mutated).find((f) => f.attribute === "data-level");
-    expect(after?.violation).toMatch(/the colour is the only carrier/u);
+    const hidden = flagged.replace("splitDuration(waitMinutes)", "splitDuration(0)");
+    expect(hidden, "the mutation must actually change the row").not.toBe(flagged);
+    expect(read(hidden)?.violation).toMatch(/the colour is the only carrier/u);
   });
 
   it("no statistics row carries its severity in colour alone", () => {

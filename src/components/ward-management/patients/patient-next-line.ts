@@ -4,6 +4,7 @@ import { useMemo } from "react";
 
 import { activeTaskItems } from "@/components/ward-management/ward-act-now-items";
 import { movementNextStep, type MovementNextStep } from "@/components/ward-management/movements/movement-next-step";
+import { nextStepWords } from "@/components/ward-management/movement-status-sentence";
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import { useOptionalWardFlowSelect, useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
 import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
@@ -39,9 +40,7 @@ export function nextStepLine(
     )
     // The one that has waited longest, as Open next takes them.
     .sort((a, b) => (a.since ?? Number.POSITIVE_INFINITY) - (b.since ?? Number.POSITIVE_INFINITY))[0];
-  return [`Next step: ${label}`, `Waiting on: ${step?.owner ?? "not recorded"}`, urgent?.title]
-    .filter(Boolean)
-    .join(" · ");
+  return [nextStepWords({ label, owner: step?.owner ?? "not recorded" }), urgent?.title].filter(Boolean).join(" · ");
 }
 
 /** This person's next-step line, from the shared task rows. Null outside a ward provider. */

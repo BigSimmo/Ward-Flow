@@ -400,6 +400,11 @@
   font-weight: 700;
 }
 
+.compact li[data-where="not-back"] .compactNote {
+  color: var(--wf-warning-ink);
+  font-weight: 700;
+}
+
 .more {
   margin: 0.2em 0 0;
   color: var(--wf-ink-3);

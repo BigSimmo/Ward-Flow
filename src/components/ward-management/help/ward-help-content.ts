@@ -1034,7 +1034,12 @@ const WARD_FLOW_TERMS: readonly GlossaryTerm[] = [
     term: "Access target",
     meaning: "An ED performance target set in Settings, counted from when the patient's wait began.",
   },
-  { term: "Fit to travel", meaning: "The ED doctor's recorded medical clearance. It is needed before transport." },
+  {
+    // RR-07 (sitting, 26 Dec 2026): D-187 item 10 and D-211.
+    term: "Fit to travel",
+    meaning:
+      "The ED doctor's recorded medical clearance. With none recorded, BedChart asks for a reason. Only Not medically cleared stops the move.",
+  },
   {
     // The full road-distance caveat (ward-reference-distances.ts). The shortlist shows a short line
     // and links here (Josh, 3 Nov 2026). A test keeps the two in step.
@@ -1085,7 +1090,11 @@ const WARD_FLOW_TERMS: readonly GlossaryTerm[] = [
   { term: "Legal form", meaning: "The legal form a person recorded for a movement, with its end time as recorded." },
 
   { term: "Out of area", meaning: "A patient in a bed outside their home health service." },
-  { term: "AWOL", meaning: "Absent without leave: a patient who has left the ward without approved leave." },
+  {
+    term: "AWOL",
+    meaning:
+      "Absent without leave: a patient who has left the ward without approved leave. A voluntary patient reads Not back from leave instead.",
+  },
   {
     term: "CTO",
     meaning: "Community treatment order. The community team's CTO register lists the people on one.",

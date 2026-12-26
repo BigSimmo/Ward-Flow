@@ -108,6 +108,7 @@ export function subjectId(event: WardFlowEvent): string {
       return event.admissionId;
     case "END_LEAVE_BED":
     case "CHANGE_LEAVE_RETURN_TIME":
+    case "RECORD_LEAVE_AUTHORITY":
       return event.leaveBedId;
     case "RECORD_ABSENT_WITHOUT_LEAVE":
     case "RECORD_ABSENCE_STEP":
@@ -119,6 +120,7 @@ export function subjectId(event: WardFlowEvent): string {
     case "RECORD_TRIBUNAL_HEARING":
     case "RECORD_TRIBUNAL_OUTCOME":
     case "SET_CULTURAL_SUPPORT_REQUEST":
+    case "RECORD_PLACE_WISH":
       return event.patientId;
     // Triage and risk (7 Nov 2026): a signed triage is filed against its person. A malformed one
     // (no person named) is refused, and its rejection must not carry an `undefined` subject.
@@ -135,6 +137,7 @@ export function subjectId(event: WardFlowEvent): string {
     case "RECORD_REFERRER_WITHDRAWAL":
     // RB7: referral-scoped too, carrying `referralId` and no `movementId`.
     case "ADD_REFERRAL_CORRECTION":
+    case "RAISE_REFERRAL_URGENCY":
     case "FLAG_REFERRAL_TURNAROUND_PRIORITY":
     case "MARK_REFERRAL_OPENED":
     case "REQUEST_REFERRAL_INFORMATION":
@@ -157,6 +160,8 @@ export function subjectId(event: WardFlowEvent): string {
     case "RECORD_RESTRICTIVE_PRACTICE_FOLLOW_UP":
     case "RECORD_WARD_INCIDENT":
     case "SET_SECLUSION_ROOM_STATUS":
+    case "CORRECT_RESTRICTIVE_PRACTICE":
+    case "CORRECT_WARD_INCIDENT":
     // Closing the loop, package D (24 Oct 2026): ward-scoped records. The movement-scoped three
     // fall through to `movementId` below.
     case "RECORD_RESTRICTION_REVIEW":
@@ -201,6 +206,7 @@ export function subjectId(event: WardFlowEvent): string {
     // Closing-the-loop (package E).
     case "RECORD_HOME_SERVICE_RETURN":
     case "FLAG_RETURN_EARLY":
+    case "RECORD_OUT_OF_AREA_REASON":
     case "SET_DISCHARGE_BARRIER":
     case "SET_CLINICALLY_READY":
     case "SET_DISCHARGE_CRITERIA":

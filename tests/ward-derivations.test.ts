@@ -184,7 +184,14 @@ describe("buildActionInbox", () => {
   // below is what keeps that true if the fixture changes, and the injected test after it does not
   // depend on the fixture at all.
   it("emits one item per movement with transport accepted but not yet en route, not just the first", () => {
-    const expectedIds = wardMovements
+    // Clinical sitting 26 Dec 2026, Q19: a job with no arrival time is the "No arrival time" row
+    // instead (`ward-stuck-rows.ts`), so every job here is given one.
+    const withArrivalTime = wardMovements.map((movement) =>
+      movement.transport
+        ? { ...movement, transport: { ...movement.transport, estimatedAt: NOW_ANCHOR + 30 } }
+        : movement,
+    );
+    const expectedIds = withArrivalTime
       .filter(
         (movement) =>
           movement.transport?.acceptedAt !== undefined &&
@@ -196,7 +203,7 @@ describe("buildActionInbox", () => {
 
     expect(expectedIds.length, "the fixture no longer contains a stalled transport").toBeGreaterThan(1);
 
-    const items = buildActionInbox(wardMovements, NOW_ANCHOR, allUnits())
+    const items = buildActionInbox(withArrivalTime, NOW_ANCHOR, allUnits())
       .filter((item) => item.id.startsWith("transport-"))
       .map((item) => item.id)
       .sort();
@@ -294,7 +301,9 @@ describe("buildActionInbox", () => {
       (movement) =>
         movement.transport?.acceptedAt !== undefined &&
         movement.transport.enRouteAt === undefined &&
-        movement.transport.cancelledAt === undefined,
+        movement.transport.cancelledAt === undefined &&
+        // Clinical sitting 26 Dec 2026, Q19: with no arrival time it is a stuck row, built elsewhere.
+        (movement.transport.estimatedAt ?? movement.arrivalDetails?.estimatedArrivalAt) !== undefined,
     ).length;
     const expiredHoldCount = wardMovements.filter(
       (movement) =>

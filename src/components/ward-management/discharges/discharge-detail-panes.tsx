@@ -1,5 +1,6 @@
 "use client";
 
+import { LeavingDestinationWords } from "@/components/ward-management/leaving-destination-words";
 import { useStayStepUndo } from "@/components/ward-management/use-stay-step-undo";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DischargeCareJourney } from "./discharge-care-journey";
@@ -8,7 +9,6 @@ import { releaseBand, type ReleaseBand } from "@/components/ward-management/ward
 import { formatClock24 } from "@/components/ward-management/ward-clock";
 import { parseReleaseDayInstant } from "@/components/ward-management/ward/release-day";
 import { MINUTES_PER_DAY } from "@/components/ward-management/ward-clock";
-import { LEAVING_DESTINATIONS } from "@/components/ward-management/ward-admissions";
 import type { DischargeRecord } from "@/components/ward-management/ward-discharge-records";
 import { WardFreshness } from "@/components/ward-management/ward-freshness";
 import type { BedRelease } from "@/components/ward-management/ward-model";
@@ -23,6 +23,7 @@ import {
   buttonClass,
   durMinutes,
 } from "@/components/wf";
+import { DischargeDateForecastNote } from "@/components/ward-management/discharge-date-forecast-note";
 import { DischargeFollowUp } from "./discharge-follow-up";
 import { SupportNotificationChecklist } from "../movements/support-notification-checklist";
 import pageStyles from "./discharges-third-edition.module.css";
@@ -202,7 +203,7 @@ export function DischargeRecordDetail({
         <dl className={pageStyles.factList}>
           <dt>Destination</dt>
           <dd>
-            {LEAVING_DESTINATIONS.find((item) => item.id === activeRecord.leavingDestination)?.label ?? "Not recorded"}
+            <LeavingDestinationWords stay={activeRecord} />
           </dd>
         </dl>
       </div>
@@ -314,6 +315,7 @@ export function DischargeRecordDetail({
                   }
                 }}
               >
+                <DischargeDateForecastNote />
                 <Field
                   label="New expected discharge time"
                   hint="HH:MM or am/pm"
@@ -379,7 +381,7 @@ export function DischargeRecordDetail({
           <dd>{recordedMoment(activeRecord.leftAt, dayZero)}</dd>
           <dt>Destination</dt>
           <dd>
-            {LEAVING_DESTINATIONS.find((item) => item.id === activeRecord.leavingDestination)?.label ?? "Not recorded"}
+            <LeavingDestinationWords stay={activeRecord} />
           </dd>
         </dl>
         <DischargeFollowUp key={activeRecord.id} record={activeRecord} actor={s.recordActorFor(activeRecord.unitId)} />
@@ -476,8 +478,7 @@ export function DischargeReleaseDetail({
           <div className={releaseList.factWide}>
             <dt>Destination</dt>
             <dd>
-              {LEAVING_DESTINATIONS.find((item) => item.id === linkedReleaseRecord?.leavingDestination)?.label ??
-                "Not recorded"}
+              <LeavingDestinationWords stay={linkedReleaseRecord ?? undefined} />
             </dd>
           </div>
         </dl>

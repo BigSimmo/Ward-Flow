@@ -1,9 +1,10 @@
 "use client";
 
+import type { LateEntry } from "@/components/ward-management/ward-entered-late";
 import type { ReactNode } from "react";
 import { Dialog } from "@/components/wf";
 import { useOptionalWardFlowSelect, useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
-import { calendarDateOf, type Instant } from "@/components/ward-management/ward-clock";
+import { calendarDateOf } from "@/components/ward-management/ward-clock";
 import { arrivalFloor, type JourneySteps } from "@/components/ward-management/ward-entered-late";
 import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import type { Patient } from "@/components/ward-management/ward-patients";
@@ -29,6 +30,7 @@ export function ArrivalIdentityDialog({
   identity,
   wardName,
   comingFrom,
+  bed,
   onConfirm,
   onClose,
   testId = "ward-arrival-identity",
@@ -45,8 +47,10 @@ export function ArrivalIdentityDialog({
   wardName: string;
   /** Where the person is coming from, when known. */
   comingFrom?: string;
+  /** MR-21: the bed check-in puts them in ("Bed 07"), so it is never a surprise. */
+  bed?: string;
   /** D-339 item 3: `happenedAt` is the typed real time, when `enteredLate` offered it and one was typed. */
-  onConfirm: (late: { happenedAt?: Instant }) => void;
+  onConfirm: (late: LateEntry) => void;
   onClose: () => void;
   testId?: string;
   /** Why Record check-in cannot be pressed yet, drawn under it; left out, it can. */
@@ -59,7 +63,7 @@ export function ArrivalIdentityDialog({
    */
   step?: "arrival" | "collection";
   /**
-   * D-339 item 3: the journey checked in, which offers the optional "It happened at" box; a typed
+   * D-339 item 3, Q12 (26 Dec 2026): the journey checked in, which offers "When it happened" at any time; a typed
    * time cannot be before its last recorded step. Only callers that send the typed time on to `PATIENT_ARRIVED` turn it on.
    */
   enteredLate?: JourneySteps;
@@ -86,7 +90,7 @@ export function ArrivalIdentityDialog({
       secondary={[{ label: "Not yet", onAction: onClose }]}
       primary={{
         label: step === "collection" ? "Record collected" : "Record check-in",
-        onAction: () => onConfirm(offerLate && late.happenedAt !== undefined ? { happenedAt: late.happenedAt } : {}),
+        onAction: () => onConfirm(offerLate ? late.entry : {}),
         ...(disabledReason ? { disabledReason } : {}),
       }}
       data-testid={testId}
@@ -116,6 +120,12 @@ export function ArrivalIdentityDialog({
           <>
             <dt>Coming from</dt>
             <dd>{comingFrom}</dd>
+          </>
+        ) : null}
+        {bed ? (
+          <>
+            <dt>Bed</dt>
+            <dd data-testid={`${testId}-bed`}>{bed}</dd>
           </>
         ) : null}
       </dl>

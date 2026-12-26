@@ -23,8 +23,10 @@ import {
   ORDER_ENDING_FORM_CODE,
 } from "./legal-form-progression";
 export { currentLegalDueAt } from "./legal-form-progression";
+import { RECORDED_END_TIME_PASSED_SHORT } from "@/components/ward-management/ward-legal-end-time";
 import { typedClock, typedTimeLine } from "./legal-time-as-typed";
-import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-management/ward-shared-figures";
+import { ED_ARRIVAL_NOT_RECORDED, edWaitStart, leftEdLast } from "@/components/ward-management/ward-shared-figures";
+import { recordedEdDeparture } from "@/components/ward-management/ward-ed-presence";
 import { requestMadeAt } from "@/components/ward-management/ward-ed-arrival-time";
 
 /**
@@ -142,7 +144,7 @@ function legalSortKey(movement: Movement, now: Instant): number {
  *  (typically: several forms with no deadline recorded, tied at `Infinity`). Longer waits sort
  *  first, matching the drawing's own tie-break. */
 function waitedMinutes(movement: Movement, now: Instant): number {
-  return now - waitOrderStart(movement);
+  return Math.min(now, recordedEdDeparture(movement) ?? now) - waitOrderStart(movement);
 }
 
 /** Where a row's wait counts from for ordering only: the recorded ED arrival, else the request
@@ -159,7 +161,7 @@ export function legalFormOrdered(movements: Movement[], now: Instant): Movement[
       const ka = legalSortKey(a, now);
       const kb = legalSortKey(b, now);
       if (ka !== kb) return ka - kb;
-      return waitedMinutes(b, now) - waitedMinutes(a, now);
+      return leftEdLast(a, b) || waitedMinutes(b, now) - waitedMinutes(a, now);
     });
 }
 
@@ -282,7 +284,7 @@ export function legalFormRowClassification(
     throw new Error(`legalFormRowClassification called on movement ${movement.id}, which carries no legal form`);
   }
   if (isLegalDeadlineBreached(movement, now)) {
-    return { tone: "danger", chip: { level: "urgent", text: "Form end time passed" }, reasonLevel: "danger" };
+    return { tone: "danger", chip: { level: "urgent", text: RECORDED_END_TIME_PASSED_SHORT }, reasonLevel: "danger" };
   }
   const reminder = legalExpiryReminderOf(movement, now, thresholds);
   if (reminder !== undefined) {

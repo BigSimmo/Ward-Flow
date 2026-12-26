@@ -101,11 +101,15 @@ describe("community team: referrals it sent", () => {
     const projected = communitySentReferral(sentReferral(TEAM.name));
     expect(Object.keys(projected ?? {}).sort()).toEqual([
       "addressings",
+      // FE-19 (clinical sitting 26 Dec 2026): the level now, the level first sent, and whether it still waits.
+      "firstUrgency",
       "id",
       "patientId",
       "raisedAt",
       "sendingTeamName",
       "state",
+      "urgency",
+      "waiting",
       "withdrawn",
     ]);
   });

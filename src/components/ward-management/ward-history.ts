@@ -5,7 +5,7 @@ import { staffRequestReasonText } from "@/components/ward-management/staffing/st
 import type { WardFlowEvent, WardFlowRole } from "@/components/ward-management/ward-flow-events";
 import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-roles";
 import { enteredOfflineNote } from "@/components/ward-management/ward-event-log";
-import { enteredLateNote, readHappenedAt } from "@/components/ward-management/ward-entered-late";
+import { enteredLateNote, readHappenedAt, readLateReason } from "@/components/ward-management/ward-entered-late";
 
 /**
  * "both": the event changes a bed (held, occupied or freed) AND the patient's stay or movement, so
@@ -91,17 +91,20 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   RECORD_CARER_CALLBACK: { category: "patient", plainWording: "Carer asked for a call back" },
   MARK_CARER_CALLBACK_MADE: { category: "patient", plainWording: "Carer called back" },
   // Out of area "Flag early" (Josh, 3 Nov 2026).
+  RECORD_OUT_OF_AREA_REASON: { category: "patient", plainWording: "Reason for the out of area bed recorded" },
   FLAG_RETURN_EARLY: { category: "patient", plainWording: "Out of area return flagged early" },
 
   // 2.2 Front-door referrals
   ADD_PATIENT: { category: "patient", plainWording: "Patient registered in system" },
   RECORD_PATIENT_UMRN: { category: "patient", plainWording: "UMRN added to the record" },
+  RECORD_PLACE_WISH: { category: "patient", plainWording: "Where they want to be recorded" },
   ARCHIVE_PATIENT: { category: "patient", plainWording: "Patient record archived, added in error" },
   RECEIVE_REFERRAL: { category: "patient", plainWording: "New referral received" },
   ACCEPT_REFERRAL: { category: "patient", plainWording: "Referral accepted by destination service" },
   HOLD_REFERRAL_BED: { category: "both", plainWording: "Numbered bed pulled for accepted referral" },
   RELEASE_REFERRAL_BED: { category: "both", plainWording: "Bed held for accepted referral released" },
   DECLINE_REFERRAL: { category: "patient", plainWording: "Referral declined by destination service" },
+  RAISE_REFERRAL_URGENCY: { category: "patient", plainWording: "Referral urgency raised by the sender" },
   RECORD_REFERRER_WITHDRAWAL: { category: "patient", plainWording: "Referral withdrawn by referrer" },
   ADD_REFERRAL_CORRECTION: { category: "patient", plainWording: "Referral details corrected" },
   RECORD_LOCAL_BED_SOUGHT: { category: "patient", plainWording: "Local bed search logged" },
@@ -109,6 +112,8 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   // 2.3 Movement and bed pipeline
   RAISE_REFERRAL: { category: "patient", plainWording: "Inpatient bed request raised" },
   RECORD_EXAMINATION: { category: "patient", plainWording: "Psychiatric examination outcome recorded" },
+  CORRECT_EXAMINATION: { category: "patient", plainWording: "Psychiatric examination corrected" },
+  RECORD_AFTER_EXAMINATION: { category: "patient", plainWording: "What happens after the examination recorded" },
   RECORD_MEDICAL_CLEARANCE: { category: "patient", plainWording: "Medical clearance status updated" },
   RECORD_ARRIVED_IN_DEPARTMENT: { category: "patient", plainWording: "Patient arrived in department" },
   RECORD_ED_ARRIVAL_TIME: { category: "patient", plainWording: "ED arrival time recorded" },
@@ -175,7 +180,9 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   RECORD_LEAVE_BED: { category: "bed", plainWording: "Patient leave of absence bed hold recorded" },
   END_LEAVE_BED: { category: "bed", plainWording: "Leave of absence bed hold concluded" },
   CHANGE_LEAVE_RETURN_TIME: { category: "bed", plainWording: "Leave return time changed" },
-  RECORD_ABSENT_WITHOUT_LEAVE: { category: "patient", plainWording: "Absent without leave recorded, bed held" },
+  RECORD_LEAVE_AUTHORITY: { category: "bed", plainWording: "Psychiatrist's authority for leave recorded" },
+  // D-493: the line does not know the legal status, so it says neither "absent without leave" nor "not back".
+  RECORD_ABSENT_WITHOUT_LEAVE: { category: "patient", plainWording: "Absence recorded, bed held" },
   RECORD_ABSENCE_STEP: { category: "patient", plainWording: "Missing person step recorded" },
   RECORD_COMMUNITY_TREATMENT_ORDER: { category: "patient", plainWording: "Community treatment order recorded" },
   END_COMMUNITY_TREATMENT_ORDER: { category: "patient", plainWording: "Community treatment order ended" },
@@ -199,6 +206,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   // FLOW-15 (D-441 item 4): the from and to values are typed, so they stay on the record, not here.
   AMEND_TRANSPORT_BOOKING: { category: "patient", plainWording: "Transport provider, CAD number or ETA changed" },
   RELEASE_HELD_BED: { category: "both", plainWording: "Pulled bed released after stopped transport" },
+  RECORD_FOUND_AFTER_TRANSPORT: { category: "patient", plainWording: "Person lost on the way was found" },
   RECORD_DIVERSION: { category: "patient", plainWording: "Transport diverted to alternative location" },
   RELEASE_DIVERTED_BED: { category: "both", plainWording: "Pulled bed released after transport diversion" },
 
@@ -226,6 +234,8 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
     plainWording: "Seclusion or restraint follow-up marked",
   },
   RECORD_WARD_INCIDENT: { category: "bed", plainWording: "Ward incident recorded" },
+  CORRECT_RESTRICTIVE_PRACTICE: { category: "both", plainWording: "Seclusion or restraint entry corrected" },
+  CORRECT_WARD_INCIDENT: { category: "bed", plainWording: "Ward incident corrected" },
   SET_SECLUSION_ROOM_STATUS: { category: "bed", plainWording: "Seclusion room status recorded" },
   // Closing the loop, package D (24 Oct 2026).
   MARK_CANCELLED_MOVE_CHECK: { category: "patient", plainWording: "Cancelled move check marked" },
@@ -296,7 +306,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   UNDO_ED_STEP: { category: "patient", plainWording: "Emergency department step undone" },
   UNDO_TRANSPORT_STEP: { category: "both", plainWording: "Transport step undone" },
   UNDO_DEPARTURE: { category: "neither", plainWording: "Departure undone" },
-  UNDO_ABSENT_WITHOUT_LEAVE: { category: "patient", plainWording: "Absent without leave record undone" },
+  UNDO_ABSENT_WITHOUT_LEAVE: { category: "patient", plainWording: "Absence record undone" },
   UNDO_BED_MEETING_ACTION: { category: "both", plainWording: "Bed meeting action done undone" },
   UNDO_BED_STEP: {
     category: "bed",
@@ -384,7 +394,8 @@ export function buildHistoryEntry(event: WardFlowEvent, now: Instant): WardHisto
   const offline = Number.isSafeInteger(sentAt) ? `${wording} (${enteredOfflineNote(sentAt as number, now)})` : wording;
   // D-339 item 3: a step typed in after an outage shows when it really happened beside its entry time.
   const happenedAt = readHappenedAt(event);
-  const summary = happenedAt === null ? offline : `${offline}. ${enteredLateNote(happenedAt, now)}`;
+  const summary =
+    happenedAt === null ? offline : `${offline}. ${enteredLateNote(happenedAt, now, readLateReason(event))}`;
 
   const time =
     event.now !== undefined && typeof event.now === "number" && Number.isFinite(event.now)

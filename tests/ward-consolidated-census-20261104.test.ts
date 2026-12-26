@@ -77,7 +77,8 @@ describe("consolidated census contracts", () => {
     const state = occupiedFixture();
     const stay = state.admissions[0]!;
     const template = seedWardFlowState().leaveBeds[0]!;
-    state.leaveBeds = [{ ...template, admissionId: stay.id, absentWithoutLeave: undefined }];
+    // MR-05 (D-493 item 1): "On leave" only while the return time is still ahead.
+    state.leaveBeds = [{ ...template, admissionId: stay.id, absentWithoutLeave: undefined, expectedReturn: now + 60 }];
     const row = census(state).rows.find((r) => r.kind === "admission")!;
     expect(row.where).toBe("On leave");
     expect(row.whereSub).toContain("bed kept");

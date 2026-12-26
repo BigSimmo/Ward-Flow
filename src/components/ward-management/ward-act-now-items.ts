@@ -50,17 +50,22 @@ import {
   leaveBedReminderDue,
   silentWardReminderWait,
 } from "@/components/ward-management/ward-timed-reminders";
-import {
-  SILENT_WARD_ANOTHER_WARD_SUGGESTION,
-  SILENT_WARD_SECOND_REMINDER_MINUTES,
-} from "@/components/ward-management/ward-operational-defaults";
+import { SILENT_WARD_ANOTHER_WARD_SUGGESTION } from "@/components/ward-management/ward-operational-defaults";
 import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-awaiting-pull";
 import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
+import { deskCanReadRow, withAlertOwners, type AlertDesk } from "@/components/ward-management/ward-alert-owners";
+import { searchWait } from "@/components/ward-management/ward-stuck-facts";
+import { stuckRowItems } from "@/components/ward-management/ward-stuck-rows";
 import { partitionSnoozed } from "@/components/ward-management/ward-inbox-snooze";
+import { leaveBedLabels } from "@/components/ward-management/leave/leave-tracker";
 import { rememberLastCall } from "@/components/ward-management/ward-last-call";
 import { admittedLegalExpiryPassed } from "@/components/ward-management/ward-legal-admitted";
+import { legalEndInboxItems } from "@/components/ward-management/ward-legal-end-alerts";
+import { RECORDED_END_TIME_PASSED } from "@/components/ward-management/ward-legal-end-time";
 import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 import { formTimeAsTyped } from "@/components/ward-management/ward-legal-time-as-typed";
+import { nurseInChargeItems } from "@/components/ward-management/ward-nurse-in-charge-rows";
+import { noReplyPastSecondAsk } from "@/components/ward-management/referrals/referral-no-reply";
 
 /**
  * What the task list reads. The records (admissions, patients, referrals, notifications, planned
@@ -77,6 +82,9 @@ export type TaskSource = Pick<WardFlowState, "movements" | "units" | "configurat
      * (`scopeBroadcastAlerts`), so a ward desk's row is about its own unanswered ask.
      */
     broadcastAlerts?: readonly WardFlowState["broadcastAlerts"][number][];
+    /** REG-31 and BL-31: the wards a ward desk runs, for its own reminders. Left out on every other desk. */
+    ownWardIds?: readonly string[];
+    morningRollupConfirmations?: WardFlowState["morningRollupConfirmations"];
   };
 
 /**
@@ -103,6 +111,8 @@ export const taskItems = rememberLastCall(
     source.broadcastAlerts,
     source.stuckHandoverMinutes,
     source.dayZero,
+    source.ownWardIds,
+    source.morningRollupConfirmations,
     now,
   ],
   4,
@@ -110,7 +120,17 @@ export const taskItems = rememberLastCall(
 
 function deriveTaskItems(source: TaskSource, now: Instant): InboxItem[] {
   const open = source.movements.filter(isOpen);
-  return [
+  // SA-24 (Q18, one row per person): the accepted row says a person is waiting for their bed. Its
+  // running countdown is not a second row, and once the pull is late the overdue row stands alone.
+  const targets = decisionTargetInboxItems(open, now, source.configuration).filter(
+    (item) => !item.id.startsWith(INBOX_CATEGORIES.target_pending_transfer_acceptance.idPrefix),
+  );
+  const latePulls = new Set(
+    targets.flatMap((item) =>
+      item.id.startsWith(INBOX_CATEGORIES.target_transfer_acceptance.idPrefix) ? [item.movementId] : [],
+    ),
+  );
+  const rows = [
     // Audit A3-1: absent without leave on an order sits first; it is the most urgent row there is.
     ...absenceInboxItems(source, now),
     // Item 3 (30 Nov 2026 rulings): a typed leave return time passed for a person on an order.
@@ -126,15 +146,35 @@ function deriveTaskItems(source: TaskSource, now: Instant): InboxItem[] {
       dayZero: source.dayZero,
     }),
     ...admittedLegalInboxItems(source, now),
-    ...decisionTargetInboxItems(open, now, source.configuration),
+    // Clinical sitting 26 Dec 2026, Q9 and Q10: a typed end time near, and a replaced form's own line.
+    ...legalEndInboxItems(source, now),
+    ...targets,
     ...overduePullNowInboxItems(source, now),
-    ...bedAgreedPullInboxItems(source),
+    ...bedAgreedPullInboxItems(source).filter((item) => !latePulls.has(item.movementId)),
     ...duplicateBedRequestInboxItems(source),
     ...heldBedElsewhereInboxItems(source),
     ...bedMeetingActionInboxItems(source, now),
     ...silentWardReminderInboxItems(source, now),
     ...leaveBedReminderInboxItems(source, now),
+    // Clinical sitting 26 Dec 2026, Q19: no ward asked, no crew accepted, no arrival time.
+    ...stuckRowItems(source, now),
+    // REG-31, BL-31 and PJ-13: the nurse in charge of the ward's own rows.
+    ...nurseInChargeItems(source, now),
   ];
+  // Q18: one owner for each kind of alert, from one table, and one key for each person.
+  return withAlertOwners(source, withPersonKeys(source, rows), now);
+}
+
+/** Names the person each row is about, by their patient record where one is linked. */
+function withPersonKeys(source: TaskSource, rows: readonly InboxItem[]): InboxItem[] {
+  const movements = new Map<string, WardFlowState["movements"][number]>(source.movements.map((row) => [row.id, row]));
+  return rows.map((item) => {
+    const movement = movements.get(item.movementId);
+    // Through the one resolver, so a record a desk may not read never joins two rows (D-14).
+    const patient = movement && resolveSubjectPatient(movement, source).patient;
+    const personKey = item.personKey ?? item.personId ?? patient?.id ?? (item.movementId || undefined);
+    return personKey === undefined ? item : { ...item, personKey };
+  });
 }
 
 /** The ward's own owner words, so `inboxOwnerRoles` places an admitted person's row on the ward too. */
@@ -157,10 +197,11 @@ export function admittedLegalInboxItems(
       kind: INBOX_CATEGORIES.legal_timing_breached.kind,
       tone: "danger",
       icon: CircleAlert,
-      title: "Legal form end time passed",
+      title: RECORDED_END_TIME_PASSED,
       detail: `${movement.id} · admitted · ${formTimeAsTyped(movement.legalForm!, now, source.dayZero)}`,
       owner: ADMITTED_LEGAL_OWNER,
       movementId: movement.id,
+      formWords: `Form ${movement.legalForm!.code}`,
       dueAt,
       since: dueAt,
     };
@@ -169,7 +210,7 @@ export function admittedLegalInboxItems(
 
 /**
  * K9 (Josh, 5 Dec 2026, "Yes, add an Act now row"): a ward's yes to Ask wards is a movement-level
- * answer. One Act now row (the same tone as "Accepted, bed not pulled": act now is the danger tone, `tests/ward-shared-figures.test.ts`) per open movement at "bed agreed" with no bed pulled, for the
+ * answer. One neutral row (clinical sitting 26 Dec 2026, Q16: never Act now, no phone alert) per open movement at "bed agreed" with no bed pulled, for the
  * coordinator, who pulls it (as Home's Flow card says). Not "past limit": there is no time on it. A
  * movement whose referral already has the "Accepted, bed not pulled" row (a pull that was undone)
  * gets no second row. It leaves when the bed is pulled, the journey closes or the ward is changed.
@@ -190,15 +231,25 @@ export function bedAgreedPullInboxItems(source: Pick<TaskSource, "movements" | "
       return {
         id: `${INBOX_CATEGORIES.bed_agreed_pull.idPrefix}${movement.id}`,
         kind: INBOX_CATEGORIES.bed_agreed_pull.kind,
-        tone: "danger" as const,
+        tone: "neutral" as const,
         icon: BedSingle,
         title: "Accepted, bed not pulled",
         detail: `${ward} said yes. Pull the bed.`,
         owner: PULL_NOW_OWNER,
         movementId: movement.id,
+        ...(noBedReadyNote(source.units, movement.acceptedUnitId) ?? {}),
+        ...(movement.acceptedAt === undefined
+          ? searchWait(movement)
+          : { waitClock: "since accepted", waitFrom: movement.acceptedAt }),
         since: movement.acceptedAt ?? movement.stageChanges.at(-1)?.at ?? movement.openedAt,
       };
     });
+}
+
+/** Clinical sitting 26 Dec 2026 (R2-7-16): a full ward's yes says there is no bed to pull yet. */
+export function noBedReadyNote(units: TaskSource["units"], unitId: string | undefined): { note: string } | undefined {
+  const unit = units.find((candidate) => candidate.id === unitId);
+  return unit && unit.allocatable.value <= 0 ? { note: "No bed ready on this ward" } : undefined;
 }
 
 /** The bed coordinator's words for an overdue Pull now: `inboxOwnerRoles` places them on the coordinator. */
@@ -342,31 +393,40 @@ export function heldBedElsewhereInboxItems(
 }
 
 /**
- * R-HOME-10: the 4 hour no-reply reminder as one amber row per referral (the longest-silent place),
+ * R-HOME-10: the no-reply reminder as one row per referral (the longest-silent place). Clinical sitting
+ * 26 Dec 2026, Q18: act now from the answer target, as for a request the coordinator sent,
  * so it reaches the bell, Home and Alerts as well as the Waiting board. The wording is the board's
  * (`noReplyLine`). Words only: nothing is moved or reallocated. It opens the referral on its board.
  */
 export function silentWardReminderInboxItems(
-  source: Pick<TaskSource, "units" | "referrals" | "configuration">,
+  source: Pick<TaskSource, "units" | "referrals" | "configuration" | "dayZero">,
   now: Instant,
 ): InboxItem[] {
   const rows: InboxItem[] = [];
   for (const referral of source.referrals ?? []) {
-    const wait = silentWardReminderWait(referral, now, source.configuration, source.units);
+    const wait = silentWardReminderWait(referral, now, source.configuration, source.units, source.dayZero);
     if (!wait) continue;
+    const patient = resolveSubjectPatient(referral, source).patient;
     rows.push({
       id: `${INBOX_CATEGORIES.silent_ward_reminder.idPrefix}${referral.id}`,
       kind: INBOX_CATEGORIES.silent_ward_reminder.kind,
-      tone: "warning",
+      tone: "danger",
       icon: BellRing,
       // REG-133: the row's own age says how long since asked, so the title carries no second clock.
       title: `No reply from ${wait.place}`,
-      detail: `Asked ${formatInstantWithDay(wait.askedAt, now)}. ${SILENT_WARD_ANOTHER_WARD_SUGGESTION} Clears when they reply.`,
+      // Q26: a community team's wait counts open hours only, which the row's age does not.
+      detail: `Asked ${formatInstantWithDay(wait.askedAt, now)}. ${
+        wait.openHoursOnly ? `${splitDuration(wait.waitedMinutes)} in open hours. ` : ""
+      }${noReplyPastSecondAsk(wait) ? `${SILENT_WARD_ANOTHER_WARD_SUGGESTION} ` : ""}Clears when they reply.`,
+      waitClock: "since asked",
+      waitFrom: wait.askedAt,
       owner: DUPLICATE_OWNER,
       movementId: "",
+      // R2-7-02: the row names the person it is about.
+      ...(patient ? { personId: patient.id } : { personKey: referral.id }),
       href: referralBoardHref(referral.id),
-      dueAt: wait.askedAt + SILENT_WARD_SECOND_REMINDER_MINUTES,
-      since: wait.askedAt + SILENT_WARD_SECOND_REMINDER_MINUTES,
+      dueAt: wait.dueAt,
+      since: wait.dueAt,
     });
   }
   return rows;
@@ -377,18 +437,35 @@ export function silentWardReminderInboxItems(
  * time, so it reaches the bell, Home and Alerts. A person still opens the bed; nothing opens itself.
  * It opens the Leave board. Absence without leave has its own red row and is left out here.
  */
-export function leaveBedReminderInboxItems(source: Pick<TaskSource, "units" | "leaveBeds">, now: Instant): InboxItem[] {
+export function leaveBedReminderInboxItems(
+  source: Pick<TaskSource, "units" | "leaveBeds"> &
+    Partial<Pick<TaskSource, "admissions" | "patients" | "referrals" | "movements">>,
+  now: Instant,
+): InboxItem[] {
+  const admissions = source.admissions ?? [];
+  const lookup = {
+    patients: source.patients ?? [],
+    referrals: source.referrals ?? [],
+    movements: source.movements ?? [],
+  };
   return (source.leaveBeds ?? [])
     .filter((leaveBed) => leaveBedReminderDue(leaveBed, now))
     .map((leaveBed) => {
-      const ward = source.units.find((unit) => unit.id === leaveBed.unitId)?.name ?? "the ward";
+      const unit = source.units.find((candidate) => candidate.id === leaveBed.unitId);
+      const ward = unit?.name ?? "the ward";
       const at = leaveBedReminderAt(leaveBed);
+      // REG-304: the row names its person and bed, from the stay the leave belongs to.
+      const stay = admissions.find((candidate) => candidate.id === leaveBed.admissionId);
+      const personId = stay ? resolveSubjectPatient(stay, lookup).patient?.id : undefined;
+      const bed = unit && stay ? leaveBedLabels(unit, [leaveBed], admissions).get(leaveBed.id) : undefined;
       return {
         id: `${INBOX_CATEGORIES.leave_bed_reminder.idPrefix}${leaveBed.id}`,
         kind: INBOX_CATEGORIES.leave_bed_reminder.kind,
         tone: "warning" as const,
         icon: ClipboardList,
         title: `Leave bed away ${splitDuration(now - leaveBed.confirmedAt)}`,
+        ...(personId ? { personId } : {}),
+        ...(unit ? { place: [unit.name, bed].filter(Boolean).join(", ") } : {}),
         detail: `${ward} bed held since ${formatInstantWithDay(leaveBed.confirmedAt, now)}. Open it if the person is not coming back soon. Clears when the bed is opened.`,
         owner: "Nurse in charge",
         movementId: "",
@@ -461,6 +538,10 @@ export function bedMeetingActionInboxItems(
         detail:
           action.dueAt < now ? `Agreed at the bed meeting. Was due ${due}.` : `Agreed at the bed meeting. Due ${due}.`,
         owner,
+        ownerDesk: meetingActionDesk(
+          action,
+          source.movements.find((movement) => movement.id === subject.id)?.originEdId,
+        ),
         movementId: subject.kind === "movement" ? subject.id : "",
         ...(personId ? { personId } : {}),
         ...(href ? { href } : {}),
@@ -468,6 +549,14 @@ export function bedMeetingActionInboxItems(
         since: action.recordedAt,
       };
     });
+}
+
+/** The desk the bed meeting named, for the shared owner table (Q18). */
+function meetingActionDesk(action: BedMeetingAction, edId: string | undefined): AlertDesk {
+  if (action.owner === "ward")
+    return { role: "ward", ...(action.ownerUnitId ? { unitIds: [action.ownerUnitId] } : {}) };
+  if (action.owner === "ed") return { role: "ed", ...(edId ? { edId } : {}) };
+  return { role: action.owner };
 }
 
 /** The active (not snoozed) task rows at `now`: the header's Tasks badge and Home's Exceptions. */
@@ -518,7 +607,12 @@ export function inboxItemsForRole(
         !item.id.startsWith(INBOX_CATEGORIES.duplicate_bed_request.idPrefix) &&
         !item.id.startsWith(INBOX_CATEGORIES.bed_held_elsewhere.idPrefix) &&
         // K9: the coordinator pulls the agreed bed, so this row stays with the coordinator.
-        !item.id.startsWith(INBOX_CATEGORIES.bed_agreed_pull.idPrefix),
+        !item.id.startsWith(INBOX_CATEGORIES.bed_agreed_pull.idPrefix) &&
+        // Its copy does not show the other wards asked (FD-23), so it cannot say nobody was asked.
+        deskCanReadRow(item, "bed_manager"),
     );
-  return items.filter((item) => inboxOwnerRoles(item.owner, wardNames).includes(role));
+  // Clinical sitting 26 Dec 2026, Q18: the owner table decides. The words are read only for a row without a desk.
+  return items.filter((item) =>
+    item.ownerDesk ? item.ownerDesk.role === role : inboxOwnerRoles(item.owner, wardNames).includes(role),
+  );
 }

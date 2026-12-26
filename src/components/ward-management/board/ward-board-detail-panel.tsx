@@ -5,6 +5,7 @@
 // one scroll. A sheet rising from the foot on a phone. The drawer is titled with the person, not
 // "Who is in this bed"; the one main action ("Record that they have left") is the foot's primary.
 // Split out of ward-board.tsx to keep that file under the line cap; WardBoard still owns every value.
+import { absenceWords } from "@/components/ward-management/ward-absence-words";
 import type { ComponentProps } from "react";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import {
@@ -49,9 +50,11 @@ import Link from "next/link";
 import { WardStepDownRequest } from "@/components/ward-management/referrals/step-down-request";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
+import { DischargeDateForecastNote } from "@/components/ward-management/discharge-date-forecast-note";
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 import { usePermitFor } from "@/components/ward-management/shell/use-permit";
 import type { Change } from "@/components/ward-management/ward-permit";
+import { asksReceivingWard } from "@/components/ward-management/ward-departure-choice";
 // Batch 3 item 23: a carer call back, from the ward's bed record. Loaded with the open drawer.
 const CarerCallbackCard = dynamic(
   withLoadRetry(() => import("@/components/ward-management/carer-callback-card").then((m) => m.CarerCallbackCard)),
@@ -322,7 +325,8 @@ export function WardBoardDetailPanel({
 
               // Audit CS3-07: with no destination chosen yet, the confirmation asks for one.
               // Item 18: with transport still pending, it always asks whether they are waiting for it.
-              if (!requireConfirmation && leavingDestination !== "" && !transportPending) {
+              const settled = leavingDestination !== "" && !asksReceivingWard(leavingDestination);
+              if (!requireConfirmation && settled && !transportPending) {
                 executeLeaving(leavingDestination);
                 return;
               }
@@ -409,7 +413,10 @@ export function WardBoardDetailPanel({
               )}
               {selectedOccupant?.absentWithoutLeave && (
                 <p className={styles.personLine} data-testid="ward-board-selected-awol">
-                  <StatusPill tone="danger">Absent without leave</StatusPill> Their bed is held for them.
+                  <StatusPill tone={absenceWords(selectedOccupant.absenceVoluntary === true).tone}>
+                    {absenceWords(selectedOccupant.absenceVoluntary === true).words}
+                  </StatusPill>{" "}
+                  Their bed is held for them.
                 </p>
               )}
               {occupied !== null && (
@@ -459,6 +466,7 @@ export function WardBoardDetailPanel({
                         setDateEdit(null);
                       }}
                     >
+                      <DischargeDateForecastNote />
                       <Field label="Discharge day">
                         <Select
                           aria-label="Discharge day"

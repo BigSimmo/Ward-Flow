@@ -45,8 +45,14 @@ import { setServiceScope, useServiceScope } from "../shell/ward-service-store";
 import type { Admission } from "../ward-admissions";
 import type { Movement } from "../ward-model";
 import { HEALTH_SERVICES, type HealthService } from "../ward-model-vocabulary";
-import { referralQueueOrder } from "../ward-referrals";
-import { healthServiceAcronym, movementBelongsToService, unitHealthService } from "../ward-service-scope";
+import { coordinatorReferralQueue, referralQueueOrder } from "../ward-referrals";
+import { acceptedWaitingInEd } from "../ward-accepted-awaiting-pull";
+import {
+  healthServiceAcronym,
+  movementBelongsToService,
+  referralBelongsToService,
+  unitHealthService,
+} from "../ward-service-scope";
 import { siteByCode } from "../ward-sites";
 import { unitHref } from "../shell/ward-facade";
 import { useCanOpenHref, useDeskInScope } from "../shell/ward-access";
@@ -141,7 +147,8 @@ const CARD_TITLES: Record<string, string> = {
 /** Services shown as tabs on a phone before More (as Home's three tabs). */
 const PHONE_SERVICE_TABS = 3;
 
-const ED_WAITS_QUALIFIER = " (excl. accepted, bed not pulled)";
+/** Clinical sitting 26 Dec 2026, Q14: the count includes people accepted with no bed pulled, and says how many. */
+const edWaitsQualifier = (accepted: number) => (accepted > 0 ? ` (includes ${accepted} accepted, bed not pulled)` : "");
 
 const SHORT_TITLES: Record<string, string> = {
   "ed-waits": "ED waits",
@@ -161,16 +168,18 @@ const ROWS_SHOWN = 5;
 const SEARCH_MIN = 2;
 
 function BedMeetingAgenda() {
-  const { movements, admissions, bedReleases, units, leaveBeds, referrals, configuration, now } = useWardFlowSelect(
-    "movements",
-    "admissions",
-    "bedReleases",
-    "units",
-    "leaveBeds",
-    "referrals",
-    "configuration",
-    "now",
-  );
+  const { movements, admissions, bedReleases, units, leaveBeds, referrals, configuration, now, dayZero } =
+    useWardFlowSelect(
+      "movements",
+      "admissions",
+      "bedReleases",
+      "units",
+      "leaveBeds",
+      "referrals",
+      "configuration",
+      "now",
+      "dayZero",
+    );
   const patientOf = usePatientOf();
   const thresholds = useDueSoonThresholds();
   // Decision 46 (Josh, 31 Oct 2026): the site bed manager reads its own site's agenda only, so the
@@ -212,10 +221,12 @@ function BedMeetingAgenda() {
   }, [admissions, service, units]);
   const serviceQueue = useMemo(
     () =>
-      referralQueueOrder([...referrals]).filter(
-        (referral) => service === null || siteByCode(referral.originSiteCode)?.service === service,
-      ),
-    [referrals, service],
+      // N-11 (26 Dec 2026): the coordinator's agenda lists what Home, the menu and Waiting count, so
+      // someone every asked ward declined is on it. A ward's or site's desk lists only what it can answer.
+      (access.role === "ward" || access.role === "bed_manager" ? referralQueueOrder : coordinatorReferralQueue)([
+        ...referrals,
+      ]).filter((referral) => service === null || referralBelongsToService(referral, service, units)),
+    [access.role, referrals, service, units],
   );
   // A referral has a tier but no ward, legal status or age group recorded yet, so only the tier
   // filter keeps it; any other group filter leaves the referral list out.
@@ -241,6 +252,8 @@ function BedMeetingAgenda() {
       nameOf: (movement) => sheetPatientLabel(patientOf(movement)),
       referrals,
       referralLimitMinutes: configuration.referralDecisionTargetMinutes,
+      communityTeamHours: configuration.communityTeamHours,
+      dayZero,
       // WF-FIG-017: named holds from the whole lists, so a group filter never frees a held bed.
       namedHolds: [...movements, ...referrals],
       // B1 extended (Josh, 4 Nov 2026): the printout matches the room. Bed figures stay whole.
@@ -268,6 +281,15 @@ function BedMeetingAgenda() {
         return { ...section, items, total: items.length };
       })
     : allSections;
+  // Clinical sitting 26 Dec 2026, Q14: people accepted with no bed pulled wait in an ED too, as the menu counts them.
+  const acceptedInEd = acceptedWaitingInEd(
+    referrals,
+    units,
+    movements,
+    (referral) =>
+      (service === null || referralBelongsToService(referral, service, units)) &&
+      (!grouped || referralInAgendaGroups(referral, groups)),
+  );
   const fullSummary = meetingActionSummary(scopedMovements, scopedAdmissions, now);
   // Item 6 (10 Nov 2026): beds, not people, so only the unfiltered agenda lists them. Decision 46: a
   // site bed manager's agenda is its own site's, so another site's beds are left out; a listed ward the
@@ -484,14 +506,14 @@ function BedMeetingAgenda() {
                   const id = section.id as ListChip;
                   return {
                     id: section.id,
-                    value: section.total,
+                    value: section.id === "ed-waits" ? section.total + acceptedInEd : section.total,
                     // Lower case like every page's figures; "ED" keeps its capitals.
                     // The ED figure's qualifier would push the third figure off a phone; there it is read aloud only.
                     label:
                       section.id === "ed-waits" ? (
                         <>
                           {short}
-                          {isPhone ? <SrOnly>{ED_WAITS_QUALIFIER}</SrOnly> : ED_WAITS_QUALIFIER}
+                          {isPhone ? <SrOnly>{edWaitsQualifier(acceptedInEd)}</SrOnly> : edWaitsQualifier(acceptedInEd)}
                         </>
                       ) : short.startsWith("ED") ? (
                         short
@@ -870,6 +892,11 @@ function BedMeetingAgenda() {
               title={CARD_TITLES[section.id] ?? section.title}
               count={section.items.length}
               meta={urgentMeta(section.id, section.items, now)}
+              note={
+                section.id === "ed-waits" && acceptedInEd > 0
+                  ? `ED waits also counts ${acceptedInEd} accepted, bed not pulled.`
+                  : undefined
+              }
             >
               {(limit) =>
                 section.items
@@ -969,6 +996,7 @@ function AgendaList({
   title,
   count,
   meta,
+  note,
   action,
   className,
   children,
@@ -976,6 +1004,8 @@ function AgendaList({
   id: string;
   title: string;
   count: number;
+  /** One quiet line under the list: who the page's figure counts that this list does not name. */
+  note?: string;
   /** The card head's count line, when it says more than the count. */
   meta?: string;
   /** A control at the card head's end (Copy list on Referrals). */
@@ -1006,6 +1036,7 @@ function AgendaList({
             ) : null}
           </>
         )}
+        {note ? <p className={styles.note}>{note}</p> : null}
       </CardBody>
     </Card>
   );

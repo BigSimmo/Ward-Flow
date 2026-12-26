@@ -4,7 +4,7 @@ import { Fragment, useMemo, useState } from "react";
 import Link from "next/link";
 import { BedSingle, ChevronDown, ChevronRight } from "lucide-react";
 
-import { Card, CardHead, StatusGlyph } from "@/components/wf";
+import { Badge, Card, CardHead, StatusGlyph } from "@/components/wf";
 import { bedKindGaps, bedKindTotals } from "@/components/ward-management/capacity/capacity-derivations";
 import { bedsFitWords, gapRangeWord, gapWord } from "@/components/ward-management/capacity/capacity-gap-words";
 import { forecastByKind, type KindForecast } from "@/components/ward-management/forecast/forecast-by-kind";
@@ -46,7 +46,16 @@ function shortNeed(need: string): string {
  * the column instead of under the four-row table. The line
  * keeps the totals ("23 short now · 14 short tomorrow"); the table opens in place.
  */
-export function BedsGapCard({ now }: { now: Instant; bedsReady?: number; condensed?: boolean }) {
+export function BedsGapCard({
+  now,
+  statewide = false,
+}: {
+  now: Instant;
+  bedsReady?: number;
+  condensed?: boolean;
+  /** DA-038: a service is chosen on Home and this card still covers every service. */
+  statewide?: boolean;
+}) {
   const { movements, units, admissions, bedReleases, plannedAdmissions, referrals } = useWardFlowSelect(
     "movements",
     "units",
@@ -91,6 +100,7 @@ export function BedsGapCard({ now }: { now: Instant; bedsReady?: number; condens
         // Audit two #85 (T12): the "N short" figure takes the warning ink it has on Capacity.
         meta={
           <>
+            {statewide ? <Badge size="sm">Statewide</Badge> : null}
             <span className={totals.gap < 0 ? styles.warnInk : undefined}>{`${gapRangeWord(totals.gap)} now`}</span>
             {` · ${gapRangeWord(tomorrow.total.likely)} tomorrow`}
           </>

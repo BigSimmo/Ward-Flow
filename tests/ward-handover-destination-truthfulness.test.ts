@@ -29,6 +29,7 @@ import { destinationText, toHandoverRow } from "../src/components/ward-managemen
 import { handoverSnapshot, isOpen } from "../src/components/ward-management/ward-derivations";
 import { seedWardFlowState } from "../src/components/ward-management/ward-flow-reducer";
 import { NOW_ANCHOR } from "../src/components/ward-management/ward-sites";
+import { waitlistStands } from "../src/components/ward-management/ward-waitlist";
 import type { Movement, Unit } from "../src/components/ward-management/ward-model";
 
 const { movements, units, patients, referrals } = seedWardFlowState();
@@ -96,7 +97,8 @@ describe("the handover page's Destination column", () => {
     for (const movement of askedButUnaccepted) {
       const cell = destinationCell(movement, units);
       const stillAsked = movement.referredUnitIds.filter(
-        (id) => !movement.declines.some((decline) => decline.unitId === id),
+        // R2-7-05: a ward that put the person on its wait list has answered, so it is not still asked.
+        (id) => !movement.declines.some((decline) => decline.unitId === id) && !waitlistStands(movement, id),
       ).length;
       if (stillAsked > 1) {
         expect(
@@ -105,7 +107,9 @@ describe("the handover page's Destination column", () => {
             `when none has been, so the cell must carry the count that tells those apart`,
         ).toContain(`${stillAsked} wards reviewing`);
       } else if (stillAsked === 1) {
-        expect(cell).toMatch(/ reviewing$/);
+        expect(cell).toMatch(/ reviewing(?:, on the wait list at [^,]+|, on \d+ wait lists)?$/);
+      } else if (movement.referredUnitIds.some((id) => waitlistStands(movement, id))) {
+        expect(cell).toMatch(/on the wait list at |on \d+ wait lists/iu);
       } else {
         expect(cell).toMatch(/declined, none asked$/);
       }

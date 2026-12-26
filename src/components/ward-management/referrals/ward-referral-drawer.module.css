@@ -1921,6 +1921,48 @@ html .footLink[aria-disabled="true"] {
   gap: 2px;
 }
 
+/* DA-054 (clinical sitting 26 Dec 2026): the person takes the whole row, and a safety fact wraps. */
+.factGrid > .confirmPatient {
+  grid-column: 1 / -1;
+}
+
+.factGrid dd.confirmFact,
+.factGrid dd.confirmPatientIds {
+  overflow: visible;
+  white-space: normal;
+}
+
+.factGrid dd.confirmPatientIds {
+  color: var(--wf-ink-2);
+  font-weight: 400;
+}
+
+/* Q27b, Q27d and P6: what a chosen ward warns about, under its row. */
+.choiceCheck {
+  display: grid;
+  gap: var(--wf-s-2);
+  margin: var(--wf-s-2) var(--wf-s-4) var(--wf-s-3);
+  padding: var(--wf-s-3);
+  border: 1px solid var(--wf-line);
+  border-radius: var(--wf-r-md);
+  background: var(--wf-surface);
+}
+
+.choiceCheck p,
+.choiceReminder {
+  margin: 0;
+  color: var(--wf-ink-1);
+  font-size: var(--wf-fs-13);
+  line-height: 1.4;
+}
+
+.choiceReminder {
+  display: flex;
+  align-items: baseline;
+  gap: var(--wf-s-2);
+  padding: var(--wf-s-2) var(--wf-s-4);
+}
+
 .factGrid dt {
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);

@@ -253,7 +253,7 @@ export function useAskOverdueWards({
         ? "Asked"
         : pending.length === 1
           ? "Ask the ward"
-          : `Ask ${pending.length} wards`,
+          : `Ask ${pending.length} wards for dates`,
     disabled: sending || allAsked,
     allAsked,
     ariaLabel: allAsked

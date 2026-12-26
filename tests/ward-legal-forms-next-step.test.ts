@@ -32,11 +32,12 @@ describe("nextStep", () => {
     expect(step.detail).toBe("On Form 1A at arrival.");
   });
 
-  it("offers extend or the next form when the typed end time has gone by, repeating it only as typed", () => {
+  // Clinical sitting 26 Dec 2026, Q10: the one sentence every page says, and that the form still counts.
+  it("says to check the paper form once the typed end time has gone by", () => {
     const step = nextStep(move({ legalForm: { code: "1A", dueAt: NOW - 10 }, formedAt: undefined }), NOW);
     expect(step.action).toBe("extend");
-    expect(step.title).toBe("Extend or record the next form");
-    expect(step.detail).toMatch(/^Form 1A ended \d{1,2}:\d{2} [ap]m\.$/); // D-218: no "as typed"
+    expect(step.title).toBe("Recorded end time passed. Check the paper form.");
+    expect(step.detail).toBe("Form 1A still counts as current until someone records how it ended.");
   });
 
   it("asks for the time written before anything else still to record", () => {

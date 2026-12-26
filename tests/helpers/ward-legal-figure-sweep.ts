@@ -1,3 +1,5 @@
+// A stay counts as out of area only with a travel band, and the app shows no unchecked travel time.
+import "./ward-test-travel-bands";
 // Closing the loop, package D (24 Oct 2026).
 import { PULL_HOLD_EXTENSION_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
@@ -40,6 +42,9 @@ import {
   LEGAL_STATUS_CHANGE_REASONS,
   RELEASE_PULL_REASONS,
   STOP_TRANSPORT_REASONS,
+  ABSCONDED_IN_TRANSIT,
+  BACK_AT_SENDING_ED,
+  FOUND_PLACES,
   TRANSPORT_WHEREABOUTS,
   DIVERSION_REASONS,
   URGENCY_CHANGE_REASONS,
@@ -383,6 +388,64 @@ function candidatesForMovements(
         category: "fall" as const,
         at: now - 10,
       }));
+    // Clinical sitting 26 Dec 2026, Q11 and Q28g: every entry there is to correct, and every patient.
+    case "CORRECT_EXAMINATION":
+      return state.movements.flatMap((movement) =>
+        movement.examination
+          ? (["inpatient_order", "community_order", "revoked"] as const).map((outcome) => ({
+              type,
+              role,
+              now,
+              movementId: movement.id,
+              expectedAt: movement.examination!.at,
+              expectedOutcome: movement.examination!.outcome,
+              outcome,
+              at: movement.examination!.at - 1,
+              reason: "Typing mistake" as const,
+            }))
+          : [],
+      );
+    case "CORRECT_RESTRICTIVE_PRACTICE":
+      return state.units.flatMap((unit) =>
+        (unit.restrictivePractice?.episodes ?? []).map((episode) => ({
+          type,
+          role,
+          now,
+          unitId: unit.id,
+          actingUnitId: unit.id,
+          episodeId: episode.id,
+          expectedStartedAt: episode.startedAt,
+          expectedEndedAt: episode.endedAt ?? null,
+          practice: episode.practice,
+          startedAt: episode.startedAt - 1,
+          ...(episode.endedAt === undefined ? {} : { endedAt: episode.endedAt }),
+          reason: "Typing mistake" as const,
+        })),
+      );
+    case "CORRECT_WARD_INCIDENT":
+      return state.units.flatMap((unit) =>
+        (unit.restrictivePractice?.incidents ?? []).map((incident) => ({
+          type,
+          role,
+          now,
+          unitId: unit.id,
+          actingUnitId: unit.id,
+          incidentId: incident.id,
+          expectedAt: incident.at,
+          category: incident.category,
+          at: incident.at - 1,
+          reason: "Typing mistake" as const,
+        })),
+      );
+    case "RECORD_PLACE_WISH":
+      return state.patients.map((patient) => ({
+        type,
+        role,
+        now,
+        patientId: patient.id,
+        side: "person" as const,
+        choice: "close_to_home" as const,
+      }));
     case "SET_SECLUSION_ROOM_STATUS":
       return unitIds.slice(-1).map((unitId) => ({
         type,
@@ -721,6 +784,16 @@ function candidatesForMovements(
     // exactly the shape the two comments above refuse.
     case "RECORD_REFERRER_WITHDRAWAL":
       return state.referrals.map((referral) => ({ type, role, now, referralId: referral.id }));
+    // FE-19 (clinical sitting 26 Dec 2026): referral-scoped too, driven from every referral. The
+    // coordinator raises it here because few seeded referrals name the community team that sent them.
+    case "RAISE_REFERRAL_URGENCY":
+      return state.referrals.map((referral) => ({
+        type,
+        role: "coordinator" as const,
+        now,
+        referralId: referral.id,
+        urgency: 1 as const,
+      }));
     // RB7 (build plan item 27, 2026-09-17). Referral-scoped for the same reason as
     // RECORD_REFERRER_WITHDRAWAL directly above, and driven from every referral: a note is refused
     // only for a referral id that does not resolve, blank text, or over-limit text, none of which
@@ -741,6 +814,17 @@ function candidatesForMovements(
           now,
           movementId,
           outcome,
+        })),
+      );
+    // Josh, 26 Dec 2026: what happens after "No treatment order made".
+    case "RECORD_AFTER_EXAMINATION":
+      return movementIds.flatMap((movementId) =>
+        (["going_ahead_voluntary", "not_going_ahead"] as const).map((decision) => ({
+          type,
+          role,
+          now,
+          movementId,
+          decision,
         })),
       );
     case "RECORD_LEGAL_FORM_WRITTEN":
@@ -1292,6 +1376,11 @@ function candidatesForMovements(
         leaveBedId: leaveBed.id,
         actingUnitId: leaveBed.unitId,
       }));
+    case "RECORD_LEAVE_AUTHORITY":
+      // Q23 (26 Dec 2026): for every leave with no authority recorded.
+      return state.leaveBeds
+        .filter((leaveBed) => leaveBed.psychiatristAuthorised !== true)
+        .map((leaveBed) => ({ type, role, now, leaveBedId: leaveBed.id, actingUnitId: leaveBed.unitId }));
     case "CHANGE_LEAVE_RETURN_TIME":
       // D-332 item 12: a typed new return time an hour on, for every held leave bed not recorded
       // absent; the leave bed's own unit acts, as END_LEAVE_BED does.
@@ -1931,6 +2020,11 @@ function candidatesForMovements(
         .filter((admission) => admission.state !== "departed")
         .map((admission) => ({ type, role, now, admissionId: admission.id, step: "requested", homeHospital: "RPH" }));
     // Out of area "Flag early" (3 Nov 2026): a record only, against a current stay.
+    // R2-39-03 (26 Dec 2026): a listed reason on a current stay; no legal figure.
+    case "RECORD_OUT_OF_AREA_REASON":
+      return state.admissions
+        .filter((admission) => admission.state === "occupied")
+        .map((admission) => ({ type, role, now, admissionId: admission.id, reason: "No local bed" }));
     case "FLAG_RETURN_EARLY":
       return state.admissions
         .filter((admission) => admission.state !== "departed")
@@ -2060,6 +2154,8 @@ function candidatesForMovements(
 /** Event types that act on one named movement. The rest act on a unit, or on the whole scenario. */
 export const MOVEMENT_TARGETED_EVENTS: ReadonlySet<WardFlowEvent["type"]> = new Set([
   "RECORD_EXAMINATION",
+  "CORRECT_EXAMINATION",
+  "RECORD_AFTER_EXAMINATION",
   // D-34 targets one movement and claims its originating ED; it is not a whole-state command.
   "RECORD_ED_MEDICAL_DETERIORATION",
   "REFER_TO_UNITS",
@@ -2088,6 +2184,8 @@ export const MOVEMENT_TARGETED_EVENTS: ReadonlySet<WardFlowEvent["type"]> = new 
   // Build plan item 29 (T4a). Forced per code in the same block as STOP_TRANSPORT — needs a
   // collected movement; RELEASE_DIVERTED_BED needs the diversion that follows.
   "RECORD_DIVERSION",
+  // Clinical sitting 26 Dec 2026, Q13. Forced per code off a job stopped because the person absconded.
+  "RECORD_FOUND_AFTER_TRANSPORT",
   "RELEASE_DIVERTED_BED",
   "RECORD_MOVEMENT_BLOCKER",
   "CLEAR_MOVEMENT_BLOCKER",
@@ -2607,9 +2705,12 @@ export function undoOf(
     ...(undoType === "UNDO_BED_STEP"
       ? fields.leaveBedId !== undefined
         ? { leaveBedId: fields.leaveBedId }
-        : STAY_STEP_KIND[event.type] !== undefined
-          ? { stayStep: STAY_STEP_KIND[event.type] }
-          : { unitId: fields.unitId, bedNumber: fields.bedNumber }
+        : event.type === "RECORD_RESTRICTIVE_PRACTICE_END"
+          ? // Clinical sitting 26 Dec 2026, Q8: an end comes back by its own episode.
+            { stayStep: "seclusion-end", episodeId: event.episodeId }
+          : STAY_STEP_KIND[event.type] !== undefined
+            ? { stayStep: STAY_STEP_KIND[event.type] }
+            : { unitId: fields.unitId, bedNumber: fields.bedNumber }
       : {}),
     ...(undoType === "UNDO_RELEASE_STEP" && fields.plannedAdmissionId !== undefined
       ? { plannedAdmissionId: fields.plannedAdmissionId }
@@ -3137,6 +3238,29 @@ export function runDueAtSweep(supplyDueAt: boolean, codes: readonly string[]): v
     accepted.add("WITHDRAW_WARD_REQUEST");
     offenders.push(...offendingFormsIn(wardRequestWithdrawn, `WITHDRAW_WARD_REQUEST(${code})`));
 
+    // 26 Dec 2026: DECLINE shares that precondition. The sitting's new events moved the round-robin's
+    // order, so some codes no longer reached it; the same referred movement forces it here.
+    const declineEvent: WardFlowEvent = {
+      type: "DECLINE",
+      role: EVENT_ROLE.DECLINE[0],
+      now: NOW_ANCHOR,
+      movementId: forWithdrawWardRequest.movementId,
+      unitId: forWithdrawWardRequest.unitId,
+      actingUnitId: forWithdrawWardRequest.unitId,
+      reason: DECLINE_REASONS[0],
+    };
+    const wardDeclined = wardFlowReducer(forWithdrawWardRequest.state, declineEvent);
+    expect(
+      wardDeclined.rejections,
+      `DECLINE for Form ${code} was refused: ${wardDeclined.rejections.at(-1)?.reason}`,
+    ).toEqual([]);
+    accepted.add("DECLINE");
+    offenders.push(...offendingFormsIn(wardDeclined, `DECLINE(${code})`));
+    const declineUndone = undoOf(declineEvent, wardDeclined, NOW_ANCHOR);
+    expect(declineUndone, `UNDO_WARD_DECLINE after DECLINE refused (${code})`).toBeDefined();
+    accepted.add("UNDO_WARD_DECLINE");
+    offenders.push(...offendingFormsIn(declineUndone!.state, `UNDO_WARD_DECLINE(${code})`));
+
     const forFormReceived = buildHeldMovementFor(code, NOW_ANCHOR);
     if (supplyDueAt) {
       forFormReceived.state = wardFlowReducer(forFormReceived.state, {
@@ -3502,6 +3626,29 @@ export function runDueAtSweep(supplyDueAt: boolean, codes: readonly string[]): v
     accepted.add("RELEASE_DIVERTED_BED");
     offenders.push(...offendingFormsIn(divertedReleased, `RELEASE_DIVERTED_BED(${code})`));
 
+    // Clinical sitting 26 Dec 2026, Q13: a person lost on the way is recorded as found, a separate branch.
+    const lost = wardFlowReducer(stopCollected, {
+      type: "STOP_TRANSPORT",
+      role: EVENT_ROLE.STOP_TRANSPORT[0],
+      now: NOW_ANCHOR,
+      movementId: forCancel.movementId,
+      reason: ABSCONDED_IN_TRANSIT,
+      whereabouts: TRANSPORT_WHEREABOUTS.find((place) => place !== BACK_AT_SENDING_ED)!,
+    });
+    const found = wardFlowReducer(lost, {
+      type: "RECORD_FOUND_AFTER_TRANSPORT",
+      role: EVENT_ROLE.RECORD_FOUND_AFTER_TRANSPORT[0],
+      now: NOW_ANCHOR,
+      movementId: forCancel.movementId,
+      place: FOUND_PLACES[0],
+    });
+    expect(
+      found.rejections,
+      `RECORD_FOUND_AFTER_TRANSPORT for Form ${code} was refused: ${found.rejections.at(-1)?.reason}`,
+    ).toEqual([]);
+    accepted.add("RECORD_FOUND_AFTER_TRANSPORT");
+    offenders.push(...offendingFormsIn(found, `RECORD_FOUND_AFTER_TRANSPORT(${code})`));
+
     const stopped = wardFlowReducer(stopCollected, {
       type: "STOP_TRANSPORT",
       role: EVENT_ROLE.STOP_TRANSPORT[0],
@@ -3546,6 +3693,33 @@ export function runDueAtSweep(supplyDueAt: boolean, codes: readonly string[]): v
     expect(heldBedUndone, `UNDO_RELEASE_STEP after RELEASE_HELD_BED refused (${code})`).toBeDefined();
     accepted.add("UNDO_RELEASE_STEP");
     offenders.push(...offendingFormsIn(heldBedUndone!.state, `UNDO_RELEASE_STEP(${code})`));
+
+    // 26 Dec 2026 (replacing D-170 item 3): what happens next is recorded after an examination that made
+    // no treatment order. A record can hold that outcome under any later form, so it starts on the record.
+    const forDecision = buildHeldMovementFor(code, NOW_ANCHOR);
+    const decided = wardFlowReducer(
+      {
+        ...forDecision.state,
+        movements: forDecision.state.movements.map((movement) =>
+          movement.id === forDecision.movementId
+            ? { ...movement, examination: { outcome: "revoked" as const, recordedAt: NOW_ANCHOR } as never }
+            : movement,
+        ),
+      },
+      {
+        type: "RECORD_AFTER_EXAMINATION",
+        role: EVENT_ROLE.RECORD_AFTER_EXAMINATION[0],
+        now: NOW_ANCHOR,
+        movementId: forDecision.movementId,
+        decision: "going_ahead_voluntary",
+      },
+    );
+    expect(
+      decided.rejections,
+      `RECORD_AFTER_EXAMINATION for Form ${code} was refused: ${decided.rejections.at(-1)?.reason}`,
+    ).toEqual([]);
+    accepted.add("RECORD_AFTER_EXAMINATION");
+    offenders.push(...offendingFormsIn(decided, `RECORD_AFTER_EXAMINATION(${code})`));
 
     /*
      * 🔴 PATIENT_ARRIVED, NOW ALSO FORCED EXPLICITLY — a regression STOP_TRANSPORT's own

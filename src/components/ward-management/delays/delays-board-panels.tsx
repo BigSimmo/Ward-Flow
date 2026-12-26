@@ -11,7 +11,15 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Ban, CircleCheck, Flag, Hospital, MoonStar, ChevronRight, Stethoscope, TriangleAlert } from "lucide-react";
-import { DrawerFootRow, PanelDrawer, ShowMoreRow, buttonClass, type DrawerPagerProps, Units } from "@/components/wf";
+import {
+  ignoreUnavailableActivation,
+  DrawerFootRow,
+  PanelDrawer,
+  ShowMoreRow,
+  buttonClass,
+  type DrawerPagerProps,
+  Units,
+} from "@/components/wf";
 import { formatInstantWithDay, type Instant, splitDuration } from "@/components/ward-management/ward-clock";
 import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 import { stageCopy } from "@/components/ward-management/ward-derivations";
@@ -31,16 +39,15 @@ import { rowReason } from "./delays-board-stores";
 import { useWaitingDeskWords } from "./waiting-desk-words";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import { askWardsHref, movementNextStep } from "@/components/ward-management/movements/movement-next-step";
+import { MovementStatusSentence } from "@/components/ward-management/movement-status-sentence";
 import {
   SILENT_MINUTES,
   hoursWord,
   catchmentName,
   wardLines,
   candidateWards,
-  waitTone,
   type BoardRow,
 } from "./delays-board-model";
-import { ignoreUnavailableActivation } from "@/components/ui-primitives";
 import { seesNetworkBedFigures } from "@/components/ward-management/ward-role-access";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";
@@ -51,10 +58,10 @@ import styles from "./delays-board.module.css";
 import { RowTimeline, ago, originLabel } from "./delays-board-rows";
 import { CoordinatorFootMenu, EdBoardFootPeek, MovementRecordLink } from "./delays-board-foot";
 import { typedTimeStanding } from "@/components/ward-management/legal-forms/legal-forms-view";
-import { typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedTimePhrase } from "@/components/ward-management/ward-legal-time-as-typed";
 import redesign from "./waiting.module.css";
 import polish from "./waiting-polish.module.css";
-import { ED_ARRIVAL_NOT_RECORDED, edWaitStart, inEdWaitText } from "@/components/ward-management/ward-shared-figures";
+import { ED_ARRIVAL_NOT_RECORDED, edWaitStart, edWaitWords } from "@/components/ward-management/ward-shared-figures";
 import {
   escalationHistory,
   escalationNextLabel,
@@ -62,6 +69,7 @@ import {
   escalationRecords,
 } from "@/components/ward-management/movements/escalation-history";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
+import { LOCKED_WARD_LABEL } from "@/components/ward-management/ward-choice-checks";
 import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** Round 7: candidate wards shown before Show more. */
@@ -315,10 +323,9 @@ export function PersonPanel({
             {row.arrivalNotRecorded ? (
               ED_ARRIVAL_NOT_RECORDED
             ) : (
-              <>
-                <Glyph tone={waitTone(row.waited)} />
-                <Units>{`${splitDuration(row.waited)} in ED`}</Units>
-              </>
+              <Units>
+                {edWaitWords(row.movement, now, splitDuration, (minutes) => `${splitDuration(minutes)} in ED`)}
+              </Units>
             )}
           </span>
         </div>
@@ -436,6 +443,7 @@ export function PersonPanel({
             {/* Drawer review (6 Nov 2026): the row's timeline moved here from under the table row. */}
             <section className={polish.pTimeline} aria-label="Timeline">
               <h3 className={styles.h4r}>Timeline</h3>
+              <MovementStatusSentence movement={row.movement} className={styles.mute} />
               <RowTimeline row={row} units={units} now={now} />
             </section>
             {/* Q-12: delays with no named person are never dropped, so the note stays while a person is open. */}
@@ -558,6 +566,11 @@ export function WaitingCandidates({
                 <span className={styles.ell}>{candidate.name}</span>
               </span>
               <small>
+                {candidate.locked ? (
+                  <>
+                    <Glyph tone="warning" /> {LOCKED_WARD_LABEL}.{" "}
+                  </>
+                ) : null}
                 {candidate.text}
                 {candidate.waitlist ? ". In catchment, waiting list for a locked bed" : ""}
               </small>
@@ -701,6 +714,7 @@ export function WaitingDrawerLead({ row, units, now }: { row: BoardRow; units: U
       </p>
       <section className={polish.pTimeline} aria-label="Timeline">
         <h3 className={styles.h4r}>Timeline</h3>
+        <MovementStatusSentence movement={row.movement} className={styles.mute} />
         <RowTimeline row={row} units={units} now={now} />
       </section>
     </div>
@@ -969,7 +983,7 @@ export function Registers({
                   </small>
                 </span>
                 <span className={styles.num}>
-                  <Units>{inEdWaitText(movement, now, splitDuration)}</Units>
+                  <Units>{edWaitWords(movement, now, splitDuration)}</Units>
                 </span>
               </RegisterItem>
             ))

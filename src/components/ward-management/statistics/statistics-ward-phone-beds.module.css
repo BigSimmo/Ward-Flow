@@ -35,6 +35,13 @@
   background: light-dark(var(--wf-data-1), color-mix(in srgb, var(--wf-data-1) 40%, var(--wf-surface)));
 }
 
+/* On leave: the small leaving mark, in a light ink on the used fill (clinical sitting 26 Dec 2026, DA-112). */
+.bed[data-kind="leave"] {
+  display: grid;
+  place-items: center;
+  color: light-dark(var(--wf-surface), var(--wf-ink-1));
+}
+
 /* Pulled for a person on the way: the used colour in stripes, so it reads as held and not yet in,
    in both themes (a flat info fill sat too close to the used fill in dark). */
 .bed[data-kind="pulled"],

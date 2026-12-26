@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 
 import {
+  ignoreUnavailableActivation,
   BarList,
   Button,
   Card,
@@ -65,7 +66,6 @@ import {
   type CommunityNameCollision,
 } from "@/components/ward-management/community/community-vocabulary";
 import { createBrowserStore } from "@/lib/client-store-factory";
-import { ignoreUnavailableActivation } from "@/components/ui-primitives";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { mapClinicToServiceAndHospital } from "@/components/ward-management/tools/ward-catchment-mapping";
 import { S2015_CATCHMENT_ROWS, parseFollowUpClinicSet } from "@/components/ward-management/ward-catchment";

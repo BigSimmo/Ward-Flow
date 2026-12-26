@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seedWardFlowState, wardFlowReducer } from "@/components/ward-management/ward-flow-reducer";
+import { isOnOrder, stayLegalStatus } from "@/components/ward-management/ward-stay-legal";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 /**
@@ -11,6 +12,8 @@ const stay = seed.admissions.find(
   (a) =>
     a.state === "occupied" &&
     a.awayAtEmergencyDepartmentSince === null &&
+    // On an order: a voluntary patient's absence reads "not back from leave" (D-493).
+    isOnOrder(stayLegalStatus(a, seed)) &&
     !seed.leaveBeds.some((bed) => bed.admissionId === a.id),
 )!;
 const base = { role: "ward" as const, now: NOW_ANCHOR, actingUnitId: stay.unitId };

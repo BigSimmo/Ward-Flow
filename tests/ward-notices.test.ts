@@ -318,7 +318,7 @@ describe("assertion 1 — each decision in §1.3's table raises the notice(s) it
     expect(after.notices.at(-1)!.to).toEqual({ role: "ed", placeId: "scgh-ed" });
   });
 
-  it("CANCEL_TRANSPORT notifies BOTH the officer and the receiving ward", () => {
+  it("CANCEL_TRANSPORT notifies the officer, the receiving ward and, since PJ-04 (Josh, 26 Dec 2026), the ED", () => {
     let state = transportBooked(pulled(acceptedInPrinciple(referred(seeded()))));
     // D-221: the booking estimate scheduled a late pair, unraised; cancelling the job withdraws it.
     expect(lateNotices(state.notices)).toHaveLength(2);
@@ -332,7 +332,7 @@ describe("assertion 1 — each decision in §1.3's table raises the notice(s) it
     });
     expect(state.rejections).toEqual([]);
     expect(lateNotices(state.notices)).toEqual([]);
-    expect(otherNotices(state.notices)).toHaveLength(before + 2);
+    expect(otherNotices(state.notices)).toHaveLength(before + 3);
     const raised = otherNotices(state.notices).slice(before);
     const toOfficer = raised.find((notice) => notice.kind === "transport_cancelled_officer");
     const toWard = raised.find((notice) => notice.kind === "transport_cancelled_ward");
@@ -343,6 +343,8 @@ describe("assertion 1 — each decision in §1.3's table raises the notice(s) it
     });
     expect(toWard?.to).toEqual({ role: "ward", placeId: ACCEPTED_UNIT_ID });
     expect(toWard?.about).toEqual({ movementId: MOVEMENT_ID, unitId: ACCEPTED_UNIT_ID });
+    const toEd = raised.find((notice) => notice.kind === "transport_cancelled_ed");
+    expect(toEd?.to).toEqual({ role: "ed", placeId: "arm-ed" });
   });
 });
 
@@ -631,9 +633,9 @@ describe("assertion 7 — reducer purity: the same (state, event) twice produces
     expect(second.notices.map((notice) => notice.id)).toEqual(first.notices.map((notice) => notice.id));
   });
 
-  it("dispatching one identical CANCEL_TRANSPORT event (two notices raised) against the same starting state twice mints the same ids", () => {
+  it("dispatching one identical CANCEL_TRANSPORT event (three notices raised) against the same starting state twice mints the same ids", () => {
     // The walk to a booked transport already raises one notice of its own (ACCEPT_IN_PRINCIPLE) —
-    // `before` isolates the two CANCEL_TRANSPORT raises from that earlier one.
+    // `before` isolates the three CANCEL_TRANSPORT raises (PJ-04 added the ED's) from that earlier one.
     const state = transportBooked(pulled(acceptedInPrinciple(referred(seeded()))));
     const before = otherNotices(state.notices).length;
     const event = {
@@ -645,7 +647,7 @@ describe("assertion 7 — reducer purity: the same (state, event) twice produces
     };
     const first = wardFlowReducer(state, event);
     const second = wardFlowReducer(state, event);
-    expect(otherNotices(first.notices)).toHaveLength(before + 2);
+    expect(otherNotices(first.notices)).toHaveLength(before + 3);
     expect(second.notices).toEqual(first.notices);
   });
 });
@@ -924,7 +926,7 @@ describe("Item 48, Q3 — WITHDRAW_ACCEPTANCE and a revoked examination each not
     expect(notice.to).toEqual({ role: "ward", placeId: "fre-adult-open" });
     expect(notice.about).toEqual({ movementId: "WF-005", unitId: "fre-adult-open" });
     expect(notice.sentence).toBe(
-      "The examination for WF-005 made no order after transport was booked. The bed stays pulled until a person decides whether to release it.",
+      "The examination for WF-005 made no treatment order after transport was booked. The bed stays pulled until a person decides whether to release it.",
     );
   });
 
@@ -952,7 +954,7 @@ describe("Item 48, Q3 — WITHDRAW_ACCEPTANCE and a revoked examination each not
     expect(notice.to).toEqual({ role: "ward", placeId: ACCEPTED_UNIT_ID });
     expect(notice.about).toEqual({ movementId: MOVEMENT_ID, unitId: ACCEPTED_UNIT_ID });
     expect(notice.sentence).toBe(
-      `The examination for ${MOVEMENT_ID} made no order. The bed stays pulled until a person decides whether to release it.`,
+      `The examination for ${MOVEMENT_ID} made no treatment order. The bed stays pulled until a person decides whether to release it.`,
     );
   });
 
@@ -988,16 +990,25 @@ describe("Item 48, Q3 — WITHDRAW_ACCEPTANCE and a revoked examination each not
     expect(after.notices.some((notice) => notice.kind === "examination_revoked_ward")).toBe(false);
   });
 
-  it("a revoked examination notifies referred wards of withdrawal but sends no examination_revoked notice without an accepting ward", () => {
+  it("a revoked examination not going ahead notifies referred wards of withdrawal but sends no examination_revoked notice without an accepting ward", () => {
     const state = referred(seeded()); // destination_review: referred, never accepted
     expect(state.movements.find((candidate) => candidate.id === MOVEMENT_ID)?.acceptedUnitId).toBeUndefined();
     const before = state.notices.length;
-    const after = wardFlowReducer(state, {
+    const examined = wardFlowReducer(state, {
       type: "RECORD_EXAMINATION",
       role: "ed",
       now: NOW,
       movementId: MOVEMENT_ID,
       outcome: "revoked",
+    });
+    // Josh, 26 Dec 2026 (replaces D-170 item 3): nobody is told until staff record "Not going ahead".
+    expect(examined.notices).toHaveLength(before);
+    const after = wardFlowReducer(examined, {
+      type: "RECORD_AFTER_EXAMINATION",
+      role: "ed",
+      now: NOW,
+      movementId: MOVEMENT_ID,
+      decision: "not_going_ahead",
     });
     expect(after.rejections).toEqual([]);
     expect(after.notices).toHaveLength(before + 2);

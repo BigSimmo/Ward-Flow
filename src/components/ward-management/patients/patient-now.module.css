@@ -2946,7 +2946,7 @@
 }
 
 .ptGrid.ptGrid > :first-child:not(.ptFigures) > * {
-  flex-direction: column-reverse;
+  flex-direction: column;
   align-items: flex-start;
   gap: 1px;
   padding: 0 24px 0 18px;
@@ -2961,7 +2961,9 @@
   border-left: 0;
 }
 
+/* Each fact, then where it was recorded, then the next source's (Q3, 26 Dec 2026); the label is last. */
 .ptGrid.ptGrid > :first-child:not(.ptFigures) > * > :first-child {
+  order: 1;
   align-self: flex-start;
   font-size: var(--wf-fs-13);
   line-height: var(--wf-lh-16);
@@ -2994,47 +2996,14 @@
     border-left: 0;
   }
 
-  .ptGrid.ptGrid > :first-child:not(.ptFigures) > * {
-    flex-direction: row;
-    align-items: baseline;
-    gap: var(--wf-s-2);
-    padding: 7px 14px;
-  }
-
-  .ptGrid > :first-child:not(.ptFigures) > :first-child {
-    flex: 1 0 100%;
-    padding: 0 0 7px;
-    border-bottom: 1px solid var(--wf-on-hero-div);
-  }
-
-  .ptGrid > :first-child:not(.ptFigures) > :nth-child(2) {
-    padding-left: 0;
-    border-left: 0;
-  }
-
-  /* Approved mock-up: Legal, Obs and Risk are small caps band labels before the value, no icons. */
-  .ptGrid.ptGrid.ptGrid > :first-child:not(.ptFigures) > * > :first-child {
-    align-self: baseline;
-    color: var(--wf-hero-ink-3);
-    font: 500 var(--wf-fs-12) / 16px var(--wf-font);
-  }
-
-  .ptGrid.ptGrid.ptGrid > :first-child:not(.ptFigures) > * > :first-child svg {
-    display: none;
-  }
-
-  .ptGrid.ptGrid.ptGrid > :first-child:not(.ptFigures) > * > :nth-child(2) {
-    font-size: var(--wf-fs-14);
-    line-height: 20px;
-  }
-
-  .ptGrid.ptGrid.ptGrid > :first-child:not(.ptFigures) > * {
-    gap: var(--wf-s-3);
-    padding-block: 6px;
-  }
-
-  .ptGrid.ptGrid.ptGrid > :first-child:not(.ptFigures) > :first-child {
-    padding-top: 0;
+  /* DA-072, DA-099 (Josh, 26 Dec 2026): on a phone the glance facts are their own rows
+     (patient-glance.module.css), and the wait shares a row with the band's chips. */
+  .phFigRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--wf-s-2) var(--wf-s-3);
   }
 
   /* No eyebrow: the title shares its line with the Live pill, as on the other page tops. */

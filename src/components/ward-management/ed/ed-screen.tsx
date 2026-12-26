@@ -23,6 +23,7 @@ import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { referralDraftBlockedReason } from "./ed-blocked-reasons";
 import { readEdArrival } from "@/components/ward-management/ward-ed-arrival-time";
 import { usePrinting } from "@/components/ward-management/use-printing";
+import { legalFormStepAbout } from "@/components/ward-management/ward-undo-journey-toasts";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { allEmergencyDepartments, edById, siteByCode } from "@/components/ward-management/ward-sites";
 import dynamic from "next/dynamic";
@@ -41,6 +42,7 @@ import { useRouter } from "next/navigation";
 import { edScreenActions } from "./ed-screen-actions";
 import { EdBoardSection } from "./ed-screen-board";
 import { EdAccessRiskCard } from "@/components/ward-management/forecast/forecast-lazy";
+import type { EndLegalForm } from "./ed-end-form";
 import type { EdScreenContext } from "./ed-screen-context";
 import { deriveEdScreen } from "./ed-screen-derivations";
 import { EdMyList } from "./ed-my-list";
@@ -173,17 +175,11 @@ export function EdScreen({ edId }: EdScreenProps) {
   const { run: runStep, offer: offerStep } = useUndoableStep({ dispatch, rejections, now, routeRole: "ed", toast });
   // Each step's toast names its person (surname first), so stacked toasts never Undo the wrong one.
   const patientOf = usePatientOf();
-  // FE-33: the two saves with no Undo say they saved, in the words Forms and Transport use.
+  // FE-33: a save with no Undo says it saved, in the words Forms and Transport use.
   const sayRecorded = (what: string) => (movementId: string) =>
     toast?.push({ tone: "success", title: `${what} recorded for ${patientOf({ movementId }).formalName}` });
-  const expirySave = useEdExpirySave({
-    dispatch,
-    now,
-    dayZero,
-    panels: rowPanels,
-    onSaved: sayRecorded("End time"),
-  });
   const referralSave = useEdReferralSave(referralDraft, edId);
+  const expirySave = useEdExpirySave({ dispatch, now, dayZero, panels: rowPanels, offerStep });
   const examinationSave = useEdExaminationSave({ dispatch, movements, rejections, now, panels: rowPanels, offerStep });
   function recordEdStep(event: EdStepEvent) {
     const subject = "referralId" in event ? { referralId: event.referralId } : { movementId: event.movementId };
@@ -238,6 +234,7 @@ export function EdScreen({ edId }: EdScreenProps) {
       offerStep(
         {
           success: `Form ${input.formCode} recorded for ${who}`,
+          refusalAbout: legalFormStepAbout("written", input.movementId, input.formCode),
           undo: (at) => ({
             type: "UNDO_LEGAL_FORM_RECORD",
             role: ED_ROUTE_ROLE,
@@ -256,6 +253,27 @@ export function EdScreen({ edId }: EdScreenProps) {
     const unconfirmed = () => accepted({ commandId: "", status: "failed", message: SAVE_NOT_CONFIRMED });
     return completion && "then" in completion ? completion.then(accepted, unconfirmed) : accepted(completion);
   }
+  // REG-139 (sitting, 26 Dec 2026): End this form, and how an earlier form ended, with the same Undo.
+  const endLegalForm: EndLegalForm = (input) => {
+    const who = patientOf({ movementId: input.movementId }).formalName;
+    const form = `${input.earlierFormIndex === undefined ? "" : "Earlier "}Form ${input.formCode}`;
+    const completion = raise("RECORD_LEGAL_FORM_DETAILS", input);
+    offerStep(
+      {
+        success: `${form} ended`,
+        who,
+        undo: (at) => ({
+          type: "UNDO_LEGAL_FORM_RECORD",
+          role: ED_ROUTE_ROLE,
+          now: at,
+          movementId: input.movementId,
+        }),
+        undone: `${form} no longer ended for ${who}`,
+      },
+      { completion },
+    );
+    return completion;
+  };
   /** Phone: Board and My list are one tap apart (v10 ED page, phone; Lists joined My list 26 Nov 2026). */
   const isPhone = useIsPhone();
   // DA-09: an ED desk cannot open Capacity or Governance, so those links are offered only to a desk that can.
@@ -381,6 +399,7 @@ export function EdScreen({ edId }: EdScreenProps) {
     leavingForWard,
     heroChips,
     needsYouItems,
+    formsPassed,
     activeHeroChip,
     arrivalPlanMovement,
   } = derived;
@@ -498,6 +517,7 @@ export function EdScreen({ edId }: EdScreenProps) {
     recordEdEnding,
     recordEdOutcome,
     saveWrittenForm,
+    endLegalForm,
     openPatientPage: (patientId) => router?.push(patientHref(patientId)),
     submitReferral,
     referralFieldsDisabled: referralSave.referralFieldsDisabled,
@@ -573,6 +593,8 @@ export function EdScreen({ edId }: EdScreenProps) {
             inTransit: boardSplit.notWaiting.in_transit,
           }}
           onOpenNext={nextOverTarget ? () => setPhoneSheetFor(nextOverTarget.id) : undefined}
+          formsPassed={formsPassed.length}
+          onOpenPassedForm={formsPassed[0] ? () => setPhoneSheetFor(formsPassed[0]!.id) : undefined}
           chips={heroChips}
           // Page tops (Josh, 9 Nov 2026): Board, My list (and Lists on a phone) are the page tabs.
           tabs={<EdBoardTabs ctx={ctx} />}
@@ -591,7 +613,6 @@ export function EdScreen({ edId }: EdScreenProps) {
               id: "longest",
               label: "Longest here",
               value: longestHere === undefined ? "—" : splitDuration(longestHere),
-              tone: longestHere !== undefined && longestHere >= accessTarget ? "danger" : undefined,
             },
             { id: "held", label: "Accepted", value: waitingForBed },
             { id: "leaving", label: "Leaving for a ward", value: leavingForWard },

@@ -3,12 +3,18 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 
-import { WARD_SHELL_ROLE, wardTasksAreActionableForRole } from "@/components/ward-management/ward-chrome-role";
+import { WARD_SHELL_ROLE } from "@/components/ward-management/ward-chrome-role";
 import { useAccessShellRole, useEffectiveWardAccess } from "./ward-access-store";
-import { acceptedPullTaskRows } from "@/components/ward-management/ward-alerts-figures";
-import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-awaiting-pull";
+import {
+  alertMayPush,
+  alertPushId,
+  deskCountsAlert,
+  deskOwnsAlerts,
+} from "@/components/ward-management/ward-alert-owners";
+import { isRunningAlert, alertPersonKey } from "@/components/ward-management/ward-alerts-figures";
 import { useCanOpenHref } from "./ward-access";
 import { movementHref, unitHref } from "./ward-facade";
+import { ownWardIdsOf } from "@/components/ward-management/ward-own-reminders";
 import { alertsToShow, deskSeesStaffRequests, extraAlertAllowed, useAlertPreferences } from "./ward-alert-preferences";
 import { openStaffRequests, staffRequestReasonText } from "@/components/ward-management/staffing/staff-requests";
 
@@ -26,9 +32,6 @@ import {
   useActNowNotificationPreference,
 } from "./ward-act-now-notifications";
 
-/** Desks other than the coordinator whose own red rows are notified in an open tab (L17-4). */
-const NOTIFIER_DESKS: ReadonlySet<string> = new Set(["ward", "ed", "bed_manager"]);
-
 /**
  * Sends a browser notification when a new act-now (red) alert appears in this tab, including an
  * overdue decision target. Renders nothing. The first reading is taken as the baseline, so opening
@@ -40,14 +43,9 @@ export function WardActNowNotifier() {
   const router = useRouter();
   // Same gate as the Tasks drawer (shell/ward-bar.tsx): the signed-in person's list, on every page.
   const shellRole = useAccessShellRole(WARD_SHELL_ROLE);
-  // L17-4 (approved 1 Dec 2026): the ward, ED and bed manager desks hear their own red rows here too,
-  // the ones their Alerts screen lists. The bell's gate (`ward-bar-state.ts`) is unchanged.
-  const actionable = wardTasksAreActionableForRole(shellRole) || NOTIFIER_DESKS.has(shellRole);
+  // L17-4 (approved 1 Dec 2026): every desk that owns alerts hears its own, the ones its bell counts.
+  const actionable = deskOwnsAlerts(shellRole);
   const access = useEffectiveWardAccess();
-  const ownPullUnitIds = useMemo(
-    () => (access.role === "ward" && access.scope.kind === "ward" ? access.scope.unitIds : undefined),
-    [access],
-  );
   // Item 20 (9 Nov 2026): this desk's choices on this device, and where a tap on one alert goes.
   const [preferences] = useAlertPreferences(shellRole);
   const {
@@ -60,6 +58,7 @@ export function WardActNowNotifier() {
     units,
     configuration,
     inboxSnoozes,
+    inboxOwnership,
     sessionAdopted,
     worldGeneration,
     leaveBeds,
@@ -70,11 +69,14 @@ export function WardActNowNotifier() {
     plannedAdmissions,
     broadcastAlerts,
     staffRequests,
+    dayZero,
+    morningRollupConfirmations,
   } = useWardFlowSelect(
     "movements",
     "units",
     "configuration",
     "inboxSnoozes",
+    "inboxOwnership",
     "sessionAdopted",
     "worldGeneration",
     "leaveBeds",
@@ -85,7 +87,10 @@ export function WardActNowNotifier() {
     "plannedAdmissions",
     "broadcastAlerts",
     "staffRequests",
+    "dayZero",
+    "morningRollupConfirmations",
   );
+  const ownWardIds = ownWardIdsOf(access);
   const now = useWardFlowClock();
   const [enabled] = useActNowNotificationPreference();
   // The baseline belongs to one adopted world: the seed shown before a saved session is restored,
@@ -97,16 +102,6 @@ export function WardActNowNotifier() {
     // Audit A3-1: with the stays and leave beds, so an absence on an order is pushed too. The bar's
     // task source exactly, so this reuses the bar's list rather than building another on every page
     // load (F-11); the extra records add only warning rows, which the act-now filter drops.
-    // L17-1: a ward's acceptance with no bed pulled is red on Alerts, so it is notified and counted
-    // on the icon too: every one for the coordinator, the ward's own for a ward desk (D-197 item 7).
-    const toPull =
-      shellRole === "coordinator"
-        ? acceptedReferralsAwaitingPull(referrals, units, movements)
-        : ownPullUnitIds === undefined
-          ? []
-          : acceptedReferralsAwaitingPull(referrals, units, movements).filter((entry) =>
-              ownPullUnitIds.includes(entry.unitId),
-            );
     const rows = activeTaskItems(
       {
         movements,
@@ -121,14 +116,21 @@ export function WardActNowNotifier() {
         plannedAdmissions,
         broadcastAlerts,
         stuckHandoverMinutes: configuration.transportBookedTargetMinutes,
+        dayZero,
+        ownWardIds,
+        morningRollupConfirmations,
       },
       now,
     );
-    return [...rows, ...acceptedPullTaskRows(toPull, now)];
+    // Clinical sitting 26 Dec 2026, Q17 and Q18: a desk is told only about the alerts it owns. Q16 and
+    // Q19: an accepted bed and the amber rows for a stuck person never send one.
+    return rows.filter(
+      (item) => alertMayPush(item) && !isRunningAlert(item) && deskCountsAlert(item, access, inboxOwnership),
+    );
   }, [
     actionable,
-    shellRole,
-    ownPullUnitIds,
+    access,
+    inboxOwnership,
     movements,
     units,
     configuration,
@@ -140,6 +142,9 @@ export function WardActNowNotifier() {
     supportNotifications,
     plannedAdmissions,
     broadcastAlerts,
+    dayZero,
+    ownWardIds,
+    morningRollupConfirmations,
     now,
   ]);
   const actNow = useMemo(() => active.filter((item) => item.tone === "danger"), [active]);
@@ -150,14 +155,14 @@ export function WardActNowNotifier() {
       return;
     }
     const prior = previous.current;
-    const ids = new Set(active.map((item) => item.id));
+    const ids = new Set(active.map(alertPushId));
     previous.current = { generation: worldGeneration, ids };
     if (prior === null || prior.generation !== worldGeneration || !enabled) return;
-    const fresh = active.filter((item) => !prior.ids.has(item.id));
+    const fresh = active.filter((item) => !prior.ids.has(alertPushId(item)));
     const quiet = { on: quietOn, start: quietStart, end: quietEnd };
     const shown = alertsToShow(fresh, { dueSoon: wantsDueSoon, staffRequests: false, quiet }, minuteOfDay(now));
     // Quiet hours hold due-soon alerts rather than drop them: left unseen, they come through after.
-    if (shown.held > 0) for (const item of fresh) if (item.tone === "warning") ids.delete(item.id);
+    if (shown.held > 0) for (const item of fresh) if (item.tone === "warning") ids.delete(alertPushId(item));
     // One tap opens the one alert's own page where this desk may open it; a batch opens Alerts.
     const open = (only: InboxItem | undefined) => {
       const target = only?.href ?? (only?.movementId ? movementHref(only.movementId) : undefined);
@@ -244,7 +249,8 @@ export function WardActNowNotifier() {
   ]);
 
   // PWA plan item 8: the same act-now count on the Home Screen icon. A count only, never names.
-  const actNowCount = actNow.length;
+  // One for each person, as the bell and Act now count them (Q18).
+  const actNowCount = new Set(actNow.map(alertPersonKey)).size;
   useEffect(() => {
     if (sessionAdopted) setActNowAppBadge(actNowCount);
   }, [actNowCount, sessionAdopted]);

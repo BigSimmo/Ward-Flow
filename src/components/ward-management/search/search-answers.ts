@@ -125,7 +125,8 @@ const QUESTIONS: readonly QuestionDefinition[] = [
   },
   {
     id: "awol",
-    heading: "Absent without leave",
+    // D-493: everyone recorded absent; each row says which words apply to that person.
+    heading: "Recorded absent",
     phrases: /^(?:awol|a\.w\.o\.l|absent without leave|absconded)$/,
     test: (row) => row.absentWithoutLeave === true,
     needs: "leave",

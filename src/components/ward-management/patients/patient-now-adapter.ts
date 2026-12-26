@@ -1,3 +1,4 @@
+import { AFTER_EXAMINATION_LABEL, examinationStopsMove } from "@/components/ward-management/ward-after-examination";
 import {
   clockZoneLabel,
   formatInstant,
@@ -268,6 +269,16 @@ function movementNextSteps(
       },
     ];
   }
+
+  // MR-12 (26 Dec 2026): no order was made, so nothing here asks for the move to go ahead.
+  if (movement.examination?.outcome === "revoked" && examinationStopsMove(movement))
+    return [
+      {
+        w: "No treatment order made at the examination",
+        d: `Record "${AFTER_EXAMINATION_LABEL.going_ahead_voluntary}" or "${AFTER_EXAMINATION_LABEL.not_going_ahead}".`,
+        tone: "warn" as const,
+      },
+    ];
 
   if (movement.stage === "handover_ready") {
     return [

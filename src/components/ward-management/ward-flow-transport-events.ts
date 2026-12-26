@@ -1,3 +1,6 @@
+import { stayAbsenceVoluntary } from "./ward-stay-legal";
+import { classifyLegalStatus } from "./ward-legal-status";
+import { examinationStopsMove } from "@/components/ward-management/ward-after-examination";
 import { INBOX_CATEGORIES } from "./ward-inbox-reducer";
 import { cancelRetainedTransport, officerTransportCancellationAbout } from "./ward-transport-cancellation";
 import { WARD_FLOW_ROLE_LABELS } from "./ward-flow-roles";
@@ -175,10 +178,7 @@ export function reduceTransportEvent(
       // WLQ-4: do not advance the transport pathway while a revoked or community_order examination
       // still holds a bed. PATIENT_ARRIVED stays reachable (owner answer 5).
       {
-        const examinationOutcome = movement.examination?.outcome;
-        const examinationRevokedHoldingBed =
-          (examinationOutcome === "community_order" || examinationOutcome === "revoked") &&
-          movementHoldsBedByStage(movement);
+        const examinationRevokedHoldingBed = examinationStopsMove(movement) && movementHoldsBedByStage(movement);
         const awaitingRelease = isExaminationAwaitingReleaseBlocker(movement.blocker);
         if (examinationRevokedHoldingBed || awaitingRelease) {
           return reject(
@@ -225,10 +225,7 @@ export function reduceTransportEvent(
       // WLQ-4: do not advance the transport pathway while a revoked or community_order examination
       // still holds a bed. PATIENT_ARRIVED stays reachable (owner answer 5).
       {
-        const examinationOutcome = movement.examination?.outcome;
-        const examinationRevokedHoldingBed =
-          (examinationOutcome === "community_order" || examinationOutcome === "revoked") &&
-          movementHoldsBedByStage(movement);
+        const examinationRevokedHoldingBed = examinationStopsMove(movement) && movementHoldsBedByStage(movement);
         const awaitingRelease = isExaminationAwaitingReleaseBlocker(movement.blocker);
         if (examinationRevokedHoldingBed || awaitingRelease) {
           return reject(
@@ -276,10 +273,7 @@ export function reduceTransportEvent(
       // collection is refused until someone releases the bed or records a repeat examination.
       // `PATIENT_ARRIVED` must stay reachable. Inlines `examinationRevokedWhileBedHeld`
       // (`ward-derivations.ts`) to avoid a circular import.
-      const examinationOutcome = movement.examination?.outcome;
-      const examinationRevokedHoldingBed =
-        (examinationOutcome === "community_order" || examinationOutcome === "revoked") &&
-        movementHoldsBedByStage(movement);
+      const examinationRevokedHoldingBed = examinationStopsMove(movement) && movementHoldsBedByStage(movement);
       const awaitingRelease = isExaminationAwaitingReleaseBlocker(movement.blocker);
       if (examinationRevokedHoldingBed || awaitingRelease) {
         return reject(
@@ -433,7 +427,7 @@ export function reduceTransportEvent(
       // D-339 item 3: an arrival entered late may carry its real time. It
       // is the arrival's timeline fact; `event.now` stays the entry time.
       const floor = arrivalFloor(movement, movementSourceAdmission(state, movement)?.arrivedAt);
-      const lateRefusal = enteredLateRefusal(state, event.happenedAt, event.now, floor);
+      const lateRefusal = enteredLateRefusal(event.happenedAt, event.now, event.lateReason, floor, state);
       if (lateRefusal) return reject(state, event, lateRefusal);
       // MECH-11 (30 Nov 2026 audit): the entry time itself may not run back past the journey's last step.
       if (event.happenedAt === undefined && typeof floor.at === "number" && event.now < floor.at) {
@@ -578,6 +572,19 @@ export function reduceTransportEvent(
       else
         unpulledBedKind =
           unpulled && !hasFreeNumber(securityBedKind) && hasFreeNumber(otherBedKind) ? otherBedKind : securityBedKind;
+      // MR-21: the bed the ward chose at check-in for someone who travelled with none pulled.
+      if (event.bedNumber !== undefined) {
+        const chosenKind = numberedBedKind(unit, event.bedNumber);
+        const chosenRefusal = !unpulled
+          ? "A bed is already pulled for this person"
+          : (bedNumberRefusal(state, unit, event.bedNumber, undefined) ??
+            heldBedRefusal(state, unit, event.bedNumber, movement.id, movement.referralId) ??
+            (readyBedForUnpulled && (chosenKind === "locked" ? freeLocked : freeOpen) > 0
+              ? null
+              : `Bed ${event.bedNumber} on ${unit.name} is not ready. Choose another bed`));
+        if (chosenRefusal) return reject(state, event, chosenRefusal);
+        if (chosenKind) unpulledBedKind = chosenKind;
+      }
       const isBedTurnaround = !bedAlreadyCounted && (unit.empty.value <= 0 || (unpulled && !readyBedForUnpulled));
 
       // Owner ruling 2026-09-25: occupant counts follow gender (recorded sex for a non-binary person).
@@ -747,12 +754,13 @@ export function reduceTransportEvent(
         // H10, D-210 (Josh, 14 Nov 2026): the stay takes a real bed of the kind it takes, the reserved
         // bed when that is still free and of that kind, recorded with the kind as a pull's is.
         const unpulledBedNumber =
-          reservedBedFree !== undefined && numberedBedKind(unit, reservedBedFree) === unpulledBedKind
+          event.bedNumber ??
+          (reservedBedFree !== undefined && numberedBedKind(unit, reservedBedFree) === unpulledBedKind
             ? reservedBedFree
             : chooseBedNumber(unit, state, unpulledBedKind, {
                 movementId: movement.id,
                 referralId: movement.referralId,
-              });
+              }));
         const referral = movement.referralId ? findReferral(withUnit, movement.referralId) : undefined;
         const arrivedStay: Admission = {
           id: unpulledStayId ?? `AD-ARR-${String(withUnit.admissionSequence + 1).padStart(2, "0")}`,
@@ -823,6 +831,10 @@ export function reduceTransportEvent(
           arrivedAt,
           "transferred-to-another-psychiatric-ward",
           event.role,
+          false,
+          false,
+          undefined,
+          movement.acceptedUnitId,
         );
       }
       if (heldReferral && movement.referralId) {
@@ -1228,6 +1240,22 @@ export function reduceTransportEvent(
           ),
         );
       }
+      // PJ-04 (clinical sitting 26 Dec 2026, Q98): the ED still holding the patient books again, so it
+      // is told too, unless it cancelled the job itself.
+      if (movement.originEdId !== undefined && event.role !== "ed") {
+        transportNotices.push(
+          makeNotice(
+            event.now,
+            state.notices.length,
+            "transport_cancelled_ed",
+            { role: "ed", placeId: movement.originEdId },
+            { movementId: movement.id },
+            bedIsHeld
+              ? `Transport for ${movement.id} was cancelled (${event.reason.replace(/_/g, " ")}). Record a new booking.`
+              : `Transport for ${movement.id} was cancelled (${event.reason.replace(/_/g, " ")}); ${cancelledNote}`,
+          ),
+        );
+      }
       return appendNotices(next, transportNotices);
     }
 
@@ -1338,7 +1366,10 @@ export function reduceTransportEvent(
             "transport_stopped_ward",
             { role: "ward", placeId: sendingStay.unitId },
             { movementId: movement.id, unitId: sendingStay.unitId },
-            `Your patient for ${movement.id} went absent without leave in transit and their whereabouts are unknown. Record them absent without leave.`,
+            // D-493: never "absent without leave" for a patient recorded Voluntary on both the stay and the journey.
+            classifyLegalStatus(movement.legalStatus) === "voluntary" && stayAbsenceVoluntary(sendingStay, state)
+              ? `Your patient for ${movement.id} left while in transit and their whereabouts are unknown. Mark them absent.`
+              : `Your patient for ${movement.id} went absent without leave in transit and their whereabouts are unknown. Record them absent without leave.`,
           ),
         );
       }

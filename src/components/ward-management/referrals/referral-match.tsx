@@ -2,6 +2,7 @@
 // Copied from src/components/ward-management/referrals/referral-match.tsx (Referrals redesign).
 // Final round (31 Oct 2026): reason and recipient choices use the kit Select, same options, nothing pre-chosen (D-71).
 
+import { LegalNotRecordedNote } from "./legal-not-recorded-note";
 import {
   acceptedReferralIdsAt,
   readyBedsAllPromised,
@@ -11,7 +12,6 @@ import { ReferralIntakeSummary } from "./referral-intake-summary";
 import { ReferralAlternativesFacts } from "./referral-alternatives-facts";
 import { Fragment, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ignoreUnavailableActivation } from "@/components/ui-primitives";
 import {
   WARD_REQUEST_WITHDRAWAL_REASONS,
   wardRequestWithdrawalReasonLabels,
@@ -72,7 +72,7 @@ import notes from "./referral-match-notes.module.css";
 import rs from "./referral-match.module.css";
 import tabs from "./referral-tabs.module.css";
 import { Check, Info, X } from "lucide-react";
-import { Button, RadioGroup, Select, ShowMoreRow, StatusGlyph } from "@/components/wf";
+import { ignoreUnavailableActivation, Button, RadioGroup, Select, ShowMoreRow, StatusGlyph } from "@/components/wf";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
 import {
   GATE_LABELS,
@@ -110,9 +110,11 @@ import {
 import { useSharedReadyLookup } from "@/components/ward-management/use-shared-ready";
 import { readyPartition } from "@/components/ward-management/ward-shared-ready";
 import { wardRaise } from "@/components/ward-management/ward-flow-raise";
+import { UNDER_18_ADULT_WARD_NOTICE } from "@/components/ward-management/ward-under-18-adult-ward";
 import { outcomeLabel } from "./referral-board-model";
 import { destinationWords, outcomeDetail } from "./referral-ward-names";
 import { ReferralInformationNeedsPanel } from "./referral-information-needs-lazy";
+import { LOCKED_WARD_LABEL, readsLocked } from "@/components/ward-management/ward-choice-checks";
 
 type ReferralMatchViewProps = {
   referral: Referral;
@@ -1010,6 +1012,16 @@ export function ReferralMatchView({
                 ? // REG-242: the same check the label names, never another that also fails.
                   (decided?.detail ?? candidateReason(c.verdict))
                 : `${readyBedsFor(c.unit, ready)} ready`}
+            {/* Q27d (clinical sitting 26 Dec 2026): the same "Locked" label as the patient page. */}
+            {readsLocked(
+              {
+                security: ward?.destination.secureBedNeeded ? "Secure" : "Open",
+                legalStatus: referral.intake?.legalStatus,
+              },
+              c.unit,
+            )
+              ? ` · ${LOCKED_WARD_LABEL}`
+              : ""}
           </span>
         </span>
         <span className={ph.lab}>
@@ -1026,6 +1038,13 @@ export function ReferralMatchView({
     );
   };
 
+  // REG-26, Q27c (clinical sitting 26 Dec 2026): the approved under 18 notice, before the choice.
+  const under18Notice =
+    pick && referral.ageBand === "Youth" && pick.unit.cohort !== "Youth" ? (
+      <p className={ph.note} data-testid="ward-referral-match-under-18">
+        {UNDER_18_ADULT_WARD_NOTICE}
+      </p>
+    ) : null;
   const pickForm =
     pick && (pickGenderForm || overrideOpen) ? (
       <ul className={ph.pickForm}>
@@ -1058,6 +1077,7 @@ export function ReferralMatchView({
             <Fragment key={c.unit.id}>
               {candRow(c, kind)}
               {/* The reason form sits under the ward it is for, as in Home's placement sheet. */}
+              {c === pick ? under18Notice : null}
               {c === pick ? pickForm : null}
             </Fragment>
           ))}
@@ -1496,6 +1516,7 @@ export function ReferralMatchView({
                                 `Accept at ${pick.unit.name}, wait for a bed`}
                   </span>
                 </Button>
+                <LegalNotRecordedNote legalStatus={referral.intake?.legalStatus} />
               </>
             )}
           </div>

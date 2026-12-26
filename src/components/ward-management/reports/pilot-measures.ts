@@ -28,6 +28,10 @@ import type { ReportWeek } from "./weekly-report";
  *      keeps only each ward's latest confirmation, so this is today's figure, not a week's.
  *   4. Wrong-patient and lost-change events — counted on paper through the incident route.
  *
+ * R2-39-04 (Josh, 26 Dec 2026): a pilot also reports readmission within 28 days
+ * (`readmissionsArrivedIn`) and delayed discharge days (`delayedBedDaysByReason`), both already on the
+ * weekly report. A comparison ward is chosen when a pilot is planned.
+ *
  * Everything else here (request to bed pulled, missed requests, pulls, transport, completeness)
  * is a supporting figure.
  *

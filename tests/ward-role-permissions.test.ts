@@ -55,7 +55,8 @@ describe("canDispatch", () => {
 
   it("lets the coordinator take every action apart from the demonstration controls (Josh, 10 Oct 2026)", () => {
     // Q75 (Josh, 31 Oct 2026): the coordinator may sign a site sign-off as cover but never undo one.
-    const NOT_THE_COORDINATORS = new Set<string>(["UNDO_SITE_HANDOVER_SIGN_OFF"]);
+    // RR-21 (clinical sitting 26 Dec 2026): sighting a paper order belongs to whoever holds the paper.
+    const NOT_THE_COORDINATORS = new Set<string>(["UNDO_SITE_HANDOVER_SIGN_OFF", "RECORD_ORDER_SIGHTED"]);
     for (const type of EVENT_TYPES) {
       const expected = !EVENT_ROLE[type].includes("demo") && !NOT_THE_COORDINATORS.has(type);
       expect(EVENT_ROLE[type].includes("coordinator"), type).toBe(expected);

@@ -8,7 +8,7 @@
  * - Wards (`allUnits` from `ward-sites.ts`) - name, siteCode, site name, ready bed count
  * - Emergency Departments (`allEmergencyDepartments` from `ward-sites.ts`) - name, siteCode
  * - Community Teams (`COMMUNITY_TEAM_PAGES` from `community/community-derivations.ts`) - name
- * - Legal Forms (`SELECTABLE_LEGAL_FORMS` from `ward-legal-forms.ts`) - code, official title via `legalFormName`
+ * - Legal Forms (`SEARCHABLE_LEGAL_FORMS` from `ward-legal-forms.ts`) - code, official title via `legalFormName`
  * - Core Views/Tools (`CORE_SEARCH_VIEWS`) - navigation routes and tool pages
  * - Action Inbox Tasks (`buildActionInbox(movements.filter(isOpen), now ?? 0, units)`) - task summary, title, keyword "task"
  * - Queued referrals still awaiting an answer - the patient's name and UMRN, referral id, origin and region
@@ -32,7 +32,11 @@ import {
   type InboxItem,
   type MovementSearchQuery,
 } from "@/components/ward-management/ward-derivations";
-import { SELECTABLE_LEGAL_FORMS, legalFormName } from "@/components/ward-management/ward-legal-forms";
+import {
+  LEGAL_FORM_SHORT_WORDS,
+  SEARCHABLE_LEGAL_FORMS,
+  legalFormName,
+} from "@/components/ward-management/ward-legal-forms";
 import { readyBedsNow, type ReservationReferral } from "@/components/ward-management/ward-bed-states";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type {
@@ -245,7 +249,8 @@ function searchCommunityTeams(
 }
 
 /**
- * Matches legal forms by code (e.g. "1A", "3A", "Form 1A") or official register title.
+ * Matches legal forms by code (e.g. "1A", "3A", "Form 1A"), official register title, or the two
+ * short words staff say, "CTO" and "ITO" (R2-30-8).
  */
 function searchLegalForms(query: string, nearly: boolean): LegalFormSearchResult[] {
   const needle = query.trim().toLowerCase();
@@ -259,7 +264,11 @@ function searchLegalForms(query: string, nearly: boolean): LegalFormSearchResult
     needle === "legal form" ||
     needle === "legal forms";
 
-  const exact = SELECTABLE_LEGAL_FORMS.filter((form) => {
+  const shortWord = Object.hasOwn(LEGAL_FORM_SHORT_WORDS, strippedCode)
+    ? LEGAL_FORM_SHORT_WORDS[strippedCode]
+    : undefined;
+  const exact = SEARCHABLE_LEGAL_FORMS.filter((form) => {
+    if (shortWord !== undefined) return form.code === shortWord;
     if (isFormKeyword) return true;
     const code = form.code.toLowerCase();
     const formTitle = legalFormName(form).toLowerCase();
@@ -276,7 +285,7 @@ function searchLegalForms(query: string, nearly: boolean): LegalFormSearchResult
       matchesSearchWords(query, [code, formTitle], ["form", "forms"])
     );
   });
-  return withNearSpellings(nearly, SELECTABLE_LEGAL_FORMS, exact, query, (form) => [legalFormName(form)], [
+  return withNearSpellings(nearly, SEARCHABLE_LEGAL_FORMS, exact, query, (form) => [legalFormName(form)], [
     "form",
     "forms",
   ]).map((form) => ({

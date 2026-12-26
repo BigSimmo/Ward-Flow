@@ -78,7 +78,8 @@ export function bedMeetingAgenda(
         record: movement,
         ...(movement.acceptedUnitId !== undefined ? { unitId: movement.acceptedUnitId } : {}),
         // Polish (Josh, 3 Nov 2026): the wait is the row's figure, so the line names where they wait.
-        detail: edLine(movement.originEdId),
+        // REG-134 (26 Dec 2026): somebody a ward has accepted, but with no bed pulled, says so.
+        detail: `${edLine(movement.originEdId)}${movement.stage === "accepted_awaiting_bed" ? ", accepted, bed not pulled" : ""}`,
         // Item 2c (D-296): no recorded ED arrival shows the words, without the "waiting" caption, as a
         // pull with no limit recorded does.
         ...(start === undefined

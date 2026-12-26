@@ -25,6 +25,8 @@ function renderPanel() {
 function openInvoluntaryBooking(unitId: string) {
   fireEvent.click(screen.getByTestId("ward-planned-book"));
   fireEvent.change(screen.getByTestId("ward-planned-who"), { target: { value: "initials" } });
+  // RR-25 (clinical sitting 26 Dec 2026): the age group starts blank and must be chosen.
+  fireEvent.change(screen.getByTestId("ward-planned-age"), { target: { value: "Adult" } });
   fireEvent.change(screen.getByTestId("ward-planned-initials"), { target: { value: "cd" } });
   // The reason list opens blank (WT-13), so the first listed reason is chosen here.
   fireEvent.change(screen.getByTestId("ward-planned-reason"), { target: { value: PLANNED_ADMISSION_REASONS[0] } });

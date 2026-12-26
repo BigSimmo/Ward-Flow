@@ -3,10 +3,9 @@
 import { ChevronDown, Eye, ListChecks, Lock, Send } from "lucide-react";
 import Link from "next/link";
 import { referralBoardHref } from "../ed/ed-bed-search-step";
-import { ignoreUnavailableActivation } from "@/components/ui-primitives";
 import styles from "./ward-referral-drawer.module.css";
 import { referralDraftAgeText } from "./referral-draft-store";
-import { DisabledReason, StatusGlyph } from "@/components/wf";
+import { ignoreUnavailableActivation, DisabledReason, StatusGlyph } from "@/components/wf";
 import { sectionLabel } from "./ward-referral-drawer-model";
 import { drawerRailHeading } from "./referral-drawer-foot-status";
 import { sendWarningsLine } from "./referral-send-warnings";
@@ -356,7 +355,8 @@ export function ReferralDrawerFoot({ s }: { s: WardReferralDrawerState }) {
               type="button"
               className={styles.btnSendReferral}
               data-testid="ward-referral-phone-next"
-              disabled={sendPending}
+              // Q27b and P6: off until the chosen ward has its reason; the foot line says which ward.
+              disabled={sendPending || (activeSection === "placement" && s.choiceError !== null)}
               onClick={activeSection === "placement" ? handleDispatch : () => goNext(activeSection)}
             >
               {activeSection === "placement" ? (
@@ -508,7 +508,7 @@ export function ReferralDrawerFoot({ s }: { s: WardReferralDrawerState }) {
                 }
                 type={confirmationOpen ? "submit" : "button"}
                 form={confirmationOpen ? "referralConfirmForm" : undefined}
-                disabled={sendPending}
+                disabled={sendPending || (activeSection === "placement" && s.choiceError !== null)}
               >
                 {sendPending
                   ? "Sending…"

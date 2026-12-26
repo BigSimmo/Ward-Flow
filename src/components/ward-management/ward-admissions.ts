@@ -1,5 +1,7 @@
+import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import type { BedMeetingAction } from "./bed-meeting/bed-meeting-actions";
 import type { CareJourney } from "./ward-care-journey";
+import type { AlreadyLeftReason, OutOfAreaReason } from "./ward-clinical-reasons";
 import type { DischargeDateTrail } from "./ward-discharge-date-trail";
 import type { DischargeChecks, FollowUpReply } from "./ward-discharge-checklist";
 import {
@@ -143,9 +145,9 @@ export type StayBand = {
  * replaces them.
  */
 export const STAY_BANDS: readonly StayBand[] = [
-  { id: "under-2-weeks", label: "Under 2 weeks", upToDays: 14 },
-  { id: "2-weeks-1-month", label: "2 weeks – 1 month", upToDays: 30 },
-  { id: "1-3-months", label: "1–3 months", upToDays: 90 },
+  { id: "under-2-weeks", label: "Under 2 weeks", upToDays: CLINICAL_VALUES.stayBandFirst.value },
+  { id: "2-weeks-1-month", label: "2 weeks – 1 month", upToDays: CLINICAL_VALUES.stayBandSecond.value },
+  { id: "1-3-months", label: "1–3 months", upToDays: CLINICAL_VALUES.stayBandThird.value },
   { id: "over-3-months", label: "Over 3 months", upToDays: null },
 ];
 
@@ -835,6 +837,8 @@ export type Admission = {
     readonly at: Instant;
     readonly by: WardFlowRole;
   };
+  /** R2-39-03 (26 Dec 2026): why this stay is out of area. A listed reason, a time and a role. Absent until recorded. */
+  outOfAreaReason?: { readonly reason: OutOfAreaReason; readonly at: Instant; readonly by: WardFlowRole };
   /** Where this person went, once they have gone. `null` until then. */
   leavingDestination: LeavingDestination | null;
   /** When they went. `null` until then. */
@@ -847,6 +851,13 @@ export type Admission = {
    * a name or typed text. Absent on every other stay and on older saves.
    */
   waitingForTransport?: { readonly since: Instant; readonly by: WardFlowRole };
+  /**
+   * Q27e (26 Dec 2026): why an involuntary person who had already left was recorded with no paper.
+   * Chosen, never typed. Absent on every other stay and on older saves.
+   */
+  alreadyLeftReason?: AlreadyLeftReason;
+  /** MR-24 (26 Dec 2026): the psychiatric ward this stay moved to. Absent when not recorded and on older saves. */
+  receivingUnitId?: string;
   /**
    * WHETHER ANYBODY ARRANGED FOLLOW-UP, AND WHETHER ANYBODY SAID.
    *
@@ -949,9 +960,12 @@ const ADMISSION_FIELD_PRESENCE: Record<keyof Admission, true> = {
   stayEscalations: true,
   endedLeaves: true,
   chiefPsychiatristNotice: true,
+  outOfAreaReason: true,
   leavingDestination: true,
   leftAt: true,
   waitingForTransport: true,
+  alreadyLeftReason: true,
+  receivingUnitId: true,
   followUp: true,
   careJourney: true,
   dischargeChecks: true,
@@ -1265,6 +1279,8 @@ export const PLANNED_ADMISSION_CANCEL_REASONS = [
   "admitted_elsewhere",
   "rebooked",
   "booked_in_error",
+  // REG-62 (clinical sitting 26 Dec 2026).
+  "did_not_arrive",
 ] as const;
 export type PlannedAdmissionCancelReason = (typeof PLANNED_ADMISSION_CANCEL_REASONS)[number];
 
@@ -1273,6 +1289,7 @@ export const PLANNED_ADMISSION_CANCEL_REASON_LABELS: Record<PlannedAdmissionCanc
   admitted_elsewhere: "Admitted elsewhere",
   rebooked: "Rebooked",
   booked_in_error: "Booked in error",
+  did_not_arrive: "Did not arrive",
 };
 
 export function isPlannedAdmissionCancelReason(value: unknown): value is PlannedAdmissionCancelReason {

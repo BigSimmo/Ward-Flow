@@ -72,6 +72,7 @@ import { SHOW_WARDS_EVENT } from "./statistics-browse-slot";
 import { BrowseInitial, StatisticsBrowse, type BrowseSegment } from "./statistics-browse";
 import { arrivalBandsFor } from "./statistics-bands";
 import { median, shortSiteName, type EdSortKey } from "./statistics-screen-parts";
+import { HeldUpContextLine, heldUpContext } from "./statistics-held-up-context";
 import {
   HeldBackLine,
   ReasonCounts,
@@ -86,11 +87,13 @@ import { StatisticsSampleFigures } from "./statistics-sample-figures-lazy";
 import { useStatisticsSamples } from "./statistics-samples";
 import { windowLine } from "@/components/ward-management/figures/figure-windows";
 import {
-  EXPECTED_TO_LEAVE_TODAY_LABEL,
+  EXPECTED_TO_LEAVE_BY_MIDNIGHT_LABEL,
   expectedToLeaveToday,
+  heldUpBeforeMidnight,
   LEFT_SINCE_MIDNIGHT_LABEL,
   leftSinceMidnight,
 } from "@/components/ward-management/ward-leaving-today";
+import { heldUpBeside } from "@/components/ward-management/ward-releases-expected-to-free";
 
 function StatisticsViewLoading({ view }: { view: "journey" | "map" }) {
   // The loading card stands first in its view, so it carries the view switch until the view arrives.
@@ -394,7 +397,10 @@ function OperationalStatisticsScreen({
   const pendingPreparation = siteUnits.reduce((sum, u) => sum + bedsPendingPreparationToOffer(u, sourceBedReleases), 0);
   // Open ED-origin journeys retain accountability through transit; Still open also includes other origins.
   // FLOW-1: accepted, bed-not-pulled people in an ED count as on Home (same helper).
-  const acceptedPulls = acceptedReferralsAwaitingPull(sourceReferrals, units, sourceMovements);
+  const acceptedPulls = useMemo(
+    () => acceptedReferralsAwaitingPull(sourceReferrals, units, sourceMovements),
+    [sourceReferrals, units, sourceMovements],
+  );
   const waitingCount = openEdJourneys(sourceMovements, now, acceptedPulls).total;
   // ...and Movements' Open count includes them too.
   const stillOpenCount = refused.openMovementCount + acceptedNotPulled(acceptedPulls).length;
@@ -405,6 +411,7 @@ function OperationalStatisticsScreen({
   // R-FIGS-12: what happened (Left since midnight) and what is still expected today, each by its one rule.
   const dischargesCount = leftSinceMidnight(sourceAdmissions, now).length;
   const expectedToLeaveCount = expectedToLeaveToday(sourceBedReleases, now).length;
+  const heldUpToLeaveCount = heldUpBeforeMidnight(sourceBedReleases, now).length;
 
   // Emergency departments
   const emergencyDepts = useMemo(() => {
@@ -413,7 +420,7 @@ function OperationalStatisticsScreen({
         // Bed manager: its own site's ED only. Another ED's row would count only journeys to this site.
         .filter((ed) => siteCode === undefined || ed.siteCode === siteCode)
         .map((ed) => {
-          const figures = edStatisticsFigures(sourceMovements, ed.id, now);
+          const figures = edStatisticsFigures(sourceMovements, ed.id, now, acceptedPulls);
           const waits = figures.waitingMovements.map((w) => w.waitMinutes);
           return {
             id: ed.id,
@@ -429,7 +436,7 @@ function OperationalStatisticsScreen({
         })
         .sort((a, b) => b.waiting - a.waiting || (b.longest ?? 0) - (a.longest ?? 0))
     );
-  }, [sourceMovements, now, siteCode]);
+  }, [sourceMovements, now, siteCode, acceptedPulls]);
 
   const totalEdWaiting = emergencyDepts.reduce((s, d) => s + d.waiting, 0);
   const networkMedianWait = median(emergencyDepts.flatMap((d) => d.waits));
@@ -510,6 +517,7 @@ function OperationalStatisticsScreen({
         arrivals,
         declinesReadout,
         blocked,
+        heldUpContext: heldUpContext(sourceAdmissions, now),
         totalBeds,
         occupiedCount,
         inUseCount,
@@ -526,6 +534,7 @@ function OperationalStatisticsScreen({
         admissionsCount,
         dischargesCount,
         expectedToLeaveCount,
+        heldUpToLeaveCount,
         emergencyDepts: emergencyDepts.map(({ id, name, site, waiting, longest, median, over8, over24 }) => ({
           id,
           name,
@@ -629,6 +638,7 @@ function StatisticsSummaryView({
     arrivals,
     declinesReadout,
     blocked,
+    heldUpContext: besideHeldUp,
     totalBeds,
     occupiedCount,
     inUseCount,
@@ -640,6 +650,7 @@ function StatisticsSummaryView({
     stillOpenCount,
     dischargesCount,
     expectedToLeaveCount,
+    heldUpToLeaveCount = 0,
     emergencyDepts,
     totalEdWaiting,
     networkMedianWait,
@@ -691,7 +702,7 @@ function StatisticsSummaryView({
       [LEFT_SINCE_MIDNIGHT_LABEL, small(dischargesCount)],
       ...(expectedToLeaveCount === undefined
         ? []
-        : ([[EXPECTED_TO_LEAVE_TODAY_LABEL, expectedToLeaveCount]] as [string, number][])),
+        : ([[EXPECTED_TO_LEAVE_BY_MIDNIGHT_LABEL, expectedToLeaveCount]] as [string, number][])),
       ["Open ED movements", small(waitingCount)],
       ["Still open", small(stillOpenCount)],
     ],
@@ -887,6 +898,7 @@ function StatisticsSummaryView({
             </span>{" "}
             blocker categories.
           </span>
+          {besideHeldUp ? <HeldUpContextLine context={besideHeldUp} className={styles.muted} /> : null}
         </div>
       )}
     </StatCardR>
@@ -1021,6 +1033,7 @@ function StatisticsSummaryView({
             site: ed.site,
             waiting: ed.waiting,
             longest: ed.longest,
+            over24: ed.over24,
           }))}
           referrals={{ raised: refRaised, accepted: refAccepted, declined: refDeclined, open: refOpen }}
           moreFigures={{
@@ -1028,6 +1041,7 @@ function StatisticsSummaryView({
               total: blocked.totalCount,
               admissions: blocked.admissionCount,
               tallies: blocked.tallies.map((tally) => ({ id: tally.reason, label: tally.reason, count: tally.count })),
+              context: besideHeldUp,
             },
             declines: declinesReadout.ok
               ? {
@@ -1119,7 +1133,7 @@ function StatisticsSummaryView({
                               ),
                               label: (
                                 <>
-                                  left today
+                                  left since midnight
                                   <span
                                     className={styles.srOnly}
                                     data-testid="ward-statistics-discharges-today-caption"
@@ -1140,7 +1154,8 @@ function StatisticsSummaryView({
                                   {expectedToLeaveCount}
                                 </span>
                               ),
-                              label: "expected to leave today",
+                              label: "expected to leave by midnight",
+                              sub: heldUpBeside(heldUpToLeaveCount),
                             },
                           ]),
                     ]}

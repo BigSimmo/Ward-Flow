@@ -34,7 +34,8 @@ describe("Home and Movements print one Tier 1 count (P002)", () => {
         <CoordinatorScreen />
       </WardFlowProvider>,
     );
-    expect(screen.queryByText(/Tier 1/u)).not.toBeInTheDocument();
+    // Clinical sitting 26 Dec 2026, Q19: a stuck row names its person's tier, which is not a count.
+    expect(screen.queryByText(/\d+ (?:at )?Tier 1|Tier 1:? \d+/u)).not.toBeInTheDocument();
     home.unmount();
 
     const tierOneOpen = seedWardFlowState().movements.filter(isTierOneOpen).length;

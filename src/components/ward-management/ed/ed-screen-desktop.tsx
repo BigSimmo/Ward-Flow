@@ -3,11 +3,11 @@
 // The ED screen's wider-screen board row: one row of the full board table, read-only, with one Next
 // button and every edit in the person sheet. Split out of `ed-screen.tsx` unchanged (fix list 2.5
 // and 9.6, 15 Oct 2026).
+import { leftForWardWords } from "@/components/ward-management/ward-stage-copy";
 import { currentExpectedBedTime, expectedBedTimeLine } from "@/components/ward-management/ward-expected-bed-time";
 import { holdLiveRowPress } from "../ward-live-row-press";
 import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-management/ward-shared-figures";
 import type { ReactNode } from "react";
-import { ignoreUnavailableActivation } from "@/components/ui-primitives";
 import {
   clockState,
   formatInstantWithDay,
@@ -15,8 +15,10 @@ import {
   splitDuration,
 } from "@/components/ward-management/ward-clock";
 import { targetHoursText } from "@/components/ward-management/ward-target-hours";
-import { typedClock, typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedClock, typedTimePhrase } from "@/components/ward-management/ward-legal-time-as-typed";
 import { NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
+import { EarlierFormLines } from "@/components/ward-management/ward-earlier-form-lines";
+import { formWrittenWords } from "@/components/ward-management/ward-legal-end-time";
 import {
   currentLegalPosition,
   FORM_RECORDED_ENDED,
@@ -36,16 +38,17 @@ import {
   EscalationStepCall,
   InterimPlanInPlace,
 } from "@/components/ward-management/escalation-step-call";
-import { buttonClass, StatusGlyph, Units } from "@/components/wf";
+import { ignoreUnavailableActivation, buttonClass, StatusGlyph, Units } from "@/components/wf";
 import { CardSafetyTagsLazy as CardSafetyTags } from "@/components/ward-management/patients/card-safety-tags-lazy";
 import { EdActionsMenu } from "./ed-board-controls";
-import { edJourneyState, edJourneyWords } from "./ed-bed-search-step";
+import { edJourneyState, edJourneyWords, EVERY_WARD_DECLINED, wardReferralAllDeclined } from "./ed-bed-search-step";
 import { PULL_EXPIRED_SENDER_STEP } from "@/components/ward-management/ward-bed-hold";
 import type { EdBoardRowModel } from "./ed-screen-board-row";
 import type { EdScreenContext } from "./ed-screen-context";
 import { edRowReferralStatus } from "./ed-referral-status";
-import { edWaitTone } from "./ed-screen-model";
 import type { EdRowFacts } from "./ed-screen-row-facts";
+import { SameNameTag } from "./ed-standing-groups";
+import { moveLateWords } from "@/components/ward-management/ward-wait-colour";
 import { EdFormLine } from "./ed-form-line";
 import styles from "./ed.module.css";
 import handover from "./ed-handover.module.css";
@@ -73,6 +76,7 @@ export function renderEdBoardTableRow(
     acceptedUnit,
     bedSearch,
     nextAction,
+    readyAction,
     pullExpired,
     openWardReferral,
   } = row;
@@ -106,16 +110,17 @@ export function renderEdBoardTableRow(
   // 3.1 (K6, Josh 13 Nov 2026): the step reads the journey too, from the same reading as "Waiting on
   // a ward", so an accepted, pulled or booked person is never told "Ask wards". Thresholds unchanged.
   const journey = edJourneyState(movement, openWardReferral !== undefined);
-  const waitStep = edWaitStep(minutesInDepartment, journey);
+  const waitStep = row.standing === undefined ? edWaitStep(minutesInDepartment, journey) : null;
   const journeyWords = edJourneyWords(journey);
-  const waitTone = edWaitTone(movement.urgency, minutesInDepartment, accessTarget);
+  // Q15 and DA-067: the wait itself is plain; amber stands only beside words saying what is late.
+  const moveLate = moveLateWords(movement, now);
   const openSheet = () => {
     setPhoneSheetReason(undefined);
     setPhoneSheetFor(movement.id);
   };
   // CS-14 (Audit 1, Josh 20 Oct 2026): no form is "None" only for a voluntary patient; for anyone
   // else nothing is recorded, which is not the same as no form.
-  const noFormWords = movement.legalStatus === "Voluntary" ? "None" : "Not recorded";
+  const noFormWords = movement.legalStatus === "Voluntary" ? "Legal form: none" : "Not recorded";
   // 1.1 (K1) and A1: the one current legal position, so this row reads as every other screen: the
   // form as recorded until a person records that it ended.
   const legal = currentLegalPosition(movement);
@@ -202,18 +207,34 @@ export function renderEdBoardTableRow(
       <div className={styles.a2Next}>{nextGroupBody}</div>
     ) : (
       <span className={styles.a2Next}>
-        {nextAction && !movement.closure ? (
-          <button
-            type="button"
-            data-testid={`ward-ed-next-${movement.id}`}
-            className={buttonClass({ variant: "sec", size: "sm" })}
-            aria-disabled={nextAction.blocked ? "true" : undefined}
-            title={nextAction.blocked ?? undefined}
-            aria-expanded={nextAction.expanded}
-            onClick={nextAction.blocked ? ignoreUnavailableActivation : nextAction.run}
-          >
-            {nextAction.label}
-          </button>
+        {row.standing === "left" ? (
+          <span className={styles.a2Quiet}>{leftForWardWords(movement)}</span>
+        ) : nextAction && !movement.closure ? (
+          <>
+            <button
+              type="button"
+              data-testid={`ward-ed-next-${movement.id}`}
+              className={buttonClass({ variant: "sec", size: "sm" })}
+              aria-disabled={nextAction.blocked ? "true" : undefined}
+              title={nextAction.blocked ?? undefined}
+              aria-expanded={nextAction.expanded}
+              onClick={nextAction.blocked ? ignoreUnavailableActivation : nextAction.run}
+            >
+              {nextAction.label}
+            </button>
+            {readyAction ? (
+              <button
+                type="button"
+                data-testid={`ward-ed-next-ready-${movement.id}`}
+                className={buttonClass({ variant: "sec", size: "sm" })}
+                aria-disabled={readyAction.blocked ? "true" : undefined}
+                title={readyAction.blocked ?? undefined}
+                onClick={readyAction.blocked ? ignoreUnavailableActivation : readyAction.run}
+              >
+                {readyAction.label}
+              </button>
+            ) : null}
+          </>
         ) : pullExpired && !movement.closure ? (
           // Live ED review (20 Dec 2026): a lapsed pull says so in danger, and who can act on it.
           <span
@@ -263,7 +284,7 @@ export function renderEdBoardTableRow(
       data-testid={`ward-ed-patient-${movement.id}`}
       data-origin-ed={movement.originEdId}
       data-minutes-in-department={minutesInDepartment}
-      data-act-now={overTarget || formActNow ? "true" : undefined}
+      data-act-now={formActNow || (pullExpired && !movement.closure) ? "true" : undefined}
       data-dim={isBoardRowDim(movement) ? "true" : undefined}
       data-selected={sheetOpen ? "true" : undefined}
     >
@@ -288,6 +309,7 @@ export function renderEdBoardTableRow(
             {patientInfo.formalName}
           </button>
         </span>
+        <SameNameTag show={ctx.sameNames.has(movement.id)} testId={`ward-ed-same-name-${movement.id}`} />
         {/* CS-16 (Audit 1, Josh 20 Oct 2026): the UMRN leads this line at every width, so a row
             never rests on the name alone. */}
         <span className={styles.a2Sub}>
@@ -333,13 +355,22 @@ export function renderEdBoardTableRow(
       </td>
       <td className={styles.a2Wait}>
         <span className={styles.a2Value}>
-          {waitTone ? <StatusGlyph tone={waitTone} size={8} /> : null}
           <b className={styles.a2Mono}>
             <Units>
               {minutesInDepartment === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(minutesInDepartment)}
             </Units>
           </b>
         </span>
+        {moveLate ? (
+          <span className={styles.a2Sub} data-testid={`ward-ed-move-late-${movement.id}`}>
+            <StatusGlyph tone="warning" size={8} /> {moveLate}
+          </span>
+        ) : null}
+        {journey === "not_asked" ? (
+          <span className={styles.a2Sub} data-testid={`ward-ed-not-asked-${movement.id}`}>
+            {wardReferralAllDeclined(patientInfo.patient?.id, referrals) ? EVERY_WARD_DECLINED : journeyWords}
+          </span>
+        ) : null}
         {waitStep ? (
           <span className={styles.a2Sub} data-testid={`ward-ed-wait-step-${movement.id}`} title={waitStep.label}>
             Step {waitStep.step}
@@ -424,6 +455,7 @@ export function renderEdBoardTableRow(
               now={now}
               movement={movement}
               onSaveWritten={ctx.saveWrittenForm}
+              onEndForm={ctx.endLegalForm}
               expiryWords={formExpiryFullWords}
             >
               {/* H11 (Josh, 3 Nov 2026): the short line on the row, the time exactly as typed; the full
@@ -447,7 +479,28 @@ export function renderEdBoardTableRow(
                   <NoEndTimeRecorded />
                 </span>
               ) : null}
+              {/* REG-6 (sitting, 26 Dec 2026): the date written on the form, so an old one is seen. */}
+              {formWrittenWords(movement, now, dayZero) ? (
+                <span className={handover.formNote} data-testid={`ward-ed-form-written-${movement.id}`}>
+                  {formWrittenWords(movement, now, dayZero)}
+                </span>
+              ) : null}
             </FormCell>
+            <EarlierFormLines
+              movement={movement}
+              now={now}
+              dayZero={dayZero}
+              thresholds={thresholds}
+              who={patientInfo.formalName}
+              onSave={(form, endedBy) =>
+                ctx.endLegalForm?.({
+                  movementId: movement.id,
+                  formCode: form.formCode,
+                  endedBy,
+                  earlierFormIndex: form.index,
+                })
+              }
+            />
             {formFacts}
           </td>
           <td className={handover.pickCell}>{checksCell}</td>

@@ -1,3 +1,4 @@
+import { examinationHoldsBed } from "@/components/ward-management/ward-examination-hold-lifted";
 import { referralReferrer } from "./ward-referral-addressee";
 import { holdPullBedNumber, journeyHalfOf } from "./ward-flow-pull-bed-number";
 import type { ClinicalFollowUp } from "./ward-clinical-follow-up";
@@ -31,6 +32,7 @@ export {
 };
 // Closing-the-loop (package E): return requested vs home service agreed.
 import { reduceHomeServiceReturn, type HomeServiceReturnRecord } from "./out-of-area/home-service-return";
+import { reduceOutOfAreaReason } from "./out-of-area/out-of-area-reason";
 import { reduceFlagReturnEarly, type ReturnEarlyFlagRecord, type ReturnEarlyNotice } from "./out-of-area/return-early";
 import { withDischargeMoveDemo } from "./coordinator/since-last-look-seed";
 import { reduceDirectoryCheck, type DirectoryCheckRecord } from "./on-call/on-call-checks";
@@ -45,10 +47,10 @@ import { authorisationBlocksPlacement } from "@/components/ward-management/ward-
 import {
   EXAMINATION_COMMUNITY_ORDER_AWAITING_RELEASE,
   EXAMINATION_NO_ORDER_AWAITING_RELEASE,
-  isExaminationAwaitingReleaseBlocker,
 } from "@/components/ward-management/ward-examination-hold-up";
 import { appendRefreshRequest } from "./ward/ward-buzz-keys";
 import { referralState } from "./ward-referrals";
+import { UNLISTED_TEAM_HOURS, unlistedTeamHours } from "@/components/ward-management/referrals/listed-team-hours";
 import { endedBedSearch, withdrawAllLiveRequestsForReferrer } from "./ward-flow-movement-close";
 import {
   movementHasOpenTurnaroundRequest,
@@ -1566,6 +1568,7 @@ function raiseAndPullBed(state: WardFlowState, event: Extract<WardFlowEvent, { t
       now: event.now,
       movementId: journey.id,
       unitId: event.acceptedUnitId,
+      ...(event.notClearedReason === undefined ? {} : { notClearedReason: event.notClearedReason }),
       ...(event.actingUnitId === undefined ? {} : { actingUnitId: event.actingUnitId }),
       ...("desk" in event ? { desk: event.desk } : {}),
     } as Extract<WardFlowEvent, { type: "PULL_PATIENT" }>),
@@ -1725,6 +1728,7 @@ export function reduceClinicalEvent(
     case "SET_BED_PREPARATION":
     case "END_LEAVE_BED":
     case "CHANGE_LEAVE_RETURN_TIME":
+    case "RECORD_LEAVE_AUTHORITY":
     case "END_COMMUNITY_TREATMENT_ORDER":
     case "REQUEST_CAPACITY_REFRESH":
     case "SET_STEP_DOWN_CANDIDATE":
@@ -1781,9 +1785,9 @@ export function reduceClinicalEvent(
     // only door: an invalid payload is refused naming the field, never partially applied.
     case "SET_CONFIGURATION": {
       const requested = validateConfiguration(event.payload);
-      if (!requested) {
+      if (!requested || unlistedTeamHours(requested)) {
         decision.reasonCode = "invalid-payload";
-        return reject(state, event, describeInvalidConfiguration(event.payload));
+        return reject(state, event, requested ? UNLISTED_TEAM_HOURS : describeInvalidConfiguration(event.payload));
       }
       const merge =
         event.baseConfiguration === undefined
@@ -1810,6 +1814,7 @@ export function reduceClinicalEvent(
     case "WITHDRAW_REFERRAL":
     case "WITHDRAW_WARD_REQUEST":
     case "ADD_REFERRAL_CORRECTION":
+    case "RAISE_REFERRAL_URGENCY":
     case "CHANGE_URGENCY":
     case "CHANGE_LEGAL_STATUS":
     case "RECORD_ED_ARRIVAL_TIME":
@@ -1825,6 +1830,9 @@ export function reduceClinicalEvent(
     case "RECORD_MOVEMENT_GENDER":
     case "RECORD_LEFT_DEPARTMENT":
     case "RECORD_EXAMINATION":
+    case "CORRECT_EXAMINATION":
+    case "RECORD_AFTER_EXAMINATION":
+    case "RECORD_PLACE_WISH":
     case "RECORD_LEAVING":
     case "MARK_TRANSPORT_COLLECTED":
     case "RECORD_MOVEMENT_BLOCKER":
@@ -1840,6 +1848,7 @@ export function reduceClinicalEvent(
     case "RECORD_LOCAL_BED_SOUGHT":
     case "RECORD_ESCALATION":
     case "RECORD_DIVERSION":
+    case "RECORD_FOUND_AFTER_TRANSPORT":
     case "RECORD_ED_MEDICAL_DETERIORATION":
     case "RECORD_MOVEMENT_MEDICAL_CLEARANCE":
     case "RECORD_LEGAL_FORM_WRITTEN":
@@ -1916,6 +1925,8 @@ export function reduceClinicalEvent(
     case "RECORD_RESTRICTIVE_PRACTICE_FOLLOW_UP":
     case "RECORD_WARD_INCIDENT":
     case "SET_SECLUSION_ROOM_STATUS":
+    case "CORRECT_RESTRICTIVE_PRACTICE":
+    case "CORRECT_WARD_INCIDENT":
       return reducerSlices().reduceRestrictivePracticeEvent(state, event, decision, { findUnit, reject, replaceUnit });
     case "SEND_RELEASE_SUPPORT_NOTICE":
       return reducerSlices().reduceReleaseNoticeEvent(state, event, decision, BED_EVENT_HELPERS);
@@ -2094,12 +2105,7 @@ export function reduceClinicalEvent(
       if (movement.closure) {
         return reject(state, event, `cannot clear the blocker on a closed movement (${movement.closure.reason})`);
       }
-      const examinationOutcome = movement.examination?.outcome;
-      const examinationRevokedHoldingBed =
-        (examinationOutcome === "community_order" || examinationOutcome === "revoked") &&
-        movementHoldsBedByStage(movement);
-      const awaitingRelease = isExaminationAwaitingReleaseBlocker(movement.blocker);
-      if (examinationRevokedHoldingBed || awaitingRelease) {
+      if (examinationHoldsBed(movement, movementHoldsBedByStage(movement))) {
         return reject(
           state,
           event,
@@ -2121,11 +2127,7 @@ export function reduceClinicalEvent(
       if (BLOCKERS_MEANING_NOTHING_IS_BLOCKING.some((inactive) => inactive === movement.blocker.trim())) {
         return reject(state, event, `movement ${movement.id} already records that nothing is holding it up`);
       }
-      return replaceMovement(state, movement.id, {
-        ...movement,
-        blocker: "None — cleared",
-        examRevoked: movement.examRevoked,
-      });
+      return replaceMovement(state, movement.id, { ...movement, blocker: "None — cleared" });
     }
 
     /**
@@ -2348,6 +2350,8 @@ export function reduceClinicalEvent(
     // Out of area "Flag early" (3 Nov 2026); its Undo is a step undo above.
     case "FLAG_RETURN_EARLY":
       return reduceFlagReturnEarly(state, event, reject);
+    case "RECORD_OUT_OF_AREA_REASON":
+      return reduceOutOfAreaReason(state, event, reject);
     // Q61 (31 Oct 2026): a site handover sign-off; its Undo is a step undo above.
     case "RECORD_SITE_HANDOVER_SIGN_OFF":
       return reducerSlices().reduceSiteHandoverSignOff(state, event, reject);

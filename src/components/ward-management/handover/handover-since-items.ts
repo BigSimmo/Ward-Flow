@@ -1,4 +1,4 @@
-import type { Admission } from "@/components/ward-management/ward-admissions";
+import { endedInWardTransfer, type Admission } from "@/components/ward-management/ward-admissions";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Unit } from "@/components/ward-management/ward-model";
 import type { SinceItem } from "@/components/wf";
@@ -44,7 +44,10 @@ export function handoverSinceItems({
   // but name their broader population on screen and in copied handover text.
   const wardPopulation = scopeKind === "ed" || scopeKind === "team" ? " across accessible wards" : "";
   const admitted = admissions.filter((admission) => inScopeUnit(admission.unitId) && within(admission.arrivedAt));
-  const discharged = admissions.filter((admission) => inScopeUnit(admission.unitId) && within(admission.leftAt));
+  const discharged = admissions.filter(
+    // N-21 (26 Dec 2026): a move to another ward is counted under transfers, never as discharged too.
+    (admission) => inScopeUnit(admission.unitId) && within(admission.leftAt) && !endedInWardTransfer(admission),
+  );
   // Item 2 (D-296): new is when the request was made, not when the person reached the ED.
   const opened = rows.filter((row) => (row.requestedAt ?? row.openedAt) >= newSince);
   const newAct = opened.filter((row) => isActNow(row, now));

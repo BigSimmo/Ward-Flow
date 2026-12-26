@@ -4,6 +4,7 @@
 // shared shell's first load carries only the cheap "is there a live alert for this desk" check.
 // It is server-rendered and preloaded when idle, so a live alert paints as before.
 
+import { twoClocksText } from "@/components/ward-management/ward-two-clocks";
 import { useState } from "react";
 import Link from "next/link";
 import { Check, ChevronRight } from "lucide-react";
@@ -41,7 +42,6 @@ import {
 import { DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referrals";
 import { WARD_ALERTS_HREF } from "@/components/ward-management/ward-nav";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
-import { ED_ARRIVAL_NOT_RECORDED, inEdWaitText, minutesInEd } from "@/components/ward-management/ward-shared-figures";
 import styles from "./ward-broadcast-banner.module.css";
 
 const TONE_GLYPH: Record<BannerTone, WfTone> = {
@@ -266,13 +266,7 @@ export function BannerBody({
               {movement ? (
                 <span className={styles.meta}>
                   {/* Item 2c (D-296): no recorded ED arrival says so, without "waiting". */}
-                  {minutesInEd(movement, now) === undefined ? (
-                    ED_ARRIVAL_NOT_RECORDED
-                  ) : (
-                    <>
-                      waiting <span className={styles.mono}>{inEdWaitText(movement, now, durMinutes)}</span>
-                    </>
-                  )}
+                  <span className={styles.mono}>{twoClocksText(movement, now, durMinutes)}</span>
                 </span>
               ) : null}
             </>

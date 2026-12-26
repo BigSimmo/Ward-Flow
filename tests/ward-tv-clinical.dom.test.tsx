@@ -140,8 +140,16 @@ describe("ward clinical rows", () => {
     const leave = state.leaveBeds.find((record) => record.unitId === unit.id);
     if (!leave) throw new Error("expected a leave record");
     const missing = { ...leave, absentWithoutLeave: { since: NOW_ANCHOR - 30, steps: [] } };
+    const stay = state.admissions.find((admission) => admission.id === leave.admissionId)!;
     const rows = wardClinicalRows({
       ...records,
+      // On an order: a voluntary patient's absence reads "Not back from leave" (D-493).
+      movements: records.movements.filter(
+        (movement) => movement.id !== stay.movementId && movement.admissionId !== stay.id,
+      ),
+      patients: records.patients.map((patient) =>
+        patient.id === stay.patientId ? { ...patient, legalStatus: "Involuntary inpatient" } : patient,
+      ),
       unit,
       admissions: state.admissions,
       leaveBeds: state.leaveBeds.map((record) => (record === leave ? missing : record)),
@@ -320,9 +328,10 @@ describe("TV time in ED counts from ED arrival (item 2c)", () => {
     expect(arrived?.waitMinutes).toBe(ARRIVED_MINUTES_AGO);
     expect(arrived?.band).toBe("eight");
     expect(unrecorded?.waitMinutes).toBeNull();
-    // Never banded as under 8 hours, never over the target: its own group, after every timed row.
+    // Never banded as under 8 hours, never over the target: its own group, before every timed row
+    // (R2-10-04, Josh, 26 Dec 2026, as on Waiting).
     expect(unrecorded?.band).toBe("unrecorded");
-    expect(rows.at(-1)?.id).toBe(unrecordedId);
+    expect(rows[0]?.id).toBe(unrecordedId);
   });
 
   it("gives the ED TV's waiting list the arrival-based time, and the not-recorded words otherwise", () => {
@@ -348,8 +357,8 @@ describe("TV time in ED counts from ED arrival (item 2c)", () => {
     expect(arrived?.waitNote).toBeUndefined();
     expect(unrecorded?.waitMinutes).toBeNull();
     expect(unrecorded?.waitNote).toBe(ED_ARRIVAL_NOT_RECORDED);
-    // The longest recorded wait leads; an unknown arrival is never ranked as the longest.
-    expect(people.at(-1)?.id).toBe(unrecordedId);
+    // R2-10-04 (Josh, 26 Dec 2026): an unknown arrival leads, marked as such, as on Waiting.
+    expect(people[0]?.id).toBe(unrecordedId);
   });
 
   it("prints the in-ED time from arrival on the ED clinical, Bed search and bed flow boards", () => {
@@ -527,6 +536,7 @@ describe("clinical TV paging can be stopped (WCAG 2.2.2)", () => {
       obs: { text: "General obs" },
       constantObs: false,
       risks: [],
+      noRisks: "None ticked on the referral",
       legal: null,
       whereabouts: null,
       plan: null,

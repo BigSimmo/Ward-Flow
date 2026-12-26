@@ -1,5 +1,7 @@
 "use client";
 
+import { arrivalBedWords } from "@/components/ward-management/arrival-bed-words";
+import type { LateEntry } from "@/components/ward-management/ward-entered-late";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import type { WardCommandDispatch, WardCommandOutcome } from "@/components/ward-management/ward-shared-client";
 import { WardUnresolvedBody } from "@/components/ward-management/ward-unresolved-body";
@@ -49,6 +51,8 @@ import styles from "./board.module.css";
 import { useActionToast, useTaggedToast } from "@/components/ward-management/use-action-toast";
 import { TransportExceptionDialog } from "@/components/ward-management/transport-exception-dialog";
 import { ArrivalIdentityDialog } from "@/components/ward-management/arrival-identity-dialog";
+import { PAPER_FIRST_ELSEWHERE } from "@/components/ward-management/ward-already-left-choice";
+import { asksReceivingWard, useDepartureChoice } from "@/components/ward-management/ward-departure-choice";
 import { departureFloor } from "@/components/ward-management/ward-entered-late";
 import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import { originPlaceLabel } from "@/components/ward-management/ward-movement-origin";
@@ -86,6 +90,9 @@ import { wardDischargesDueToday } from "@/components/ward-management/ward/ward-h
 import { clearedReadyStep } from "../use-stay-step-undo";
 import { LeavingDestinationField, TransportWaitField, WardBoardDetailPanel } from "./ward-board-detail-panel";
 import { WardBoardWorkBand } from "./ward-board-work-band";
+import { leaveShiftTiles } from "./ward-board-leave-tiles";
+import { awayStayCountsAsOnOrder } from "@/components/ward-management/ward-stay-legal";
+import { voluntaryAbsenceIds } from "@/components/ward-management/ward-absence-words";
 import {
   collectedStep,
   transportConfirm,
@@ -199,6 +206,7 @@ export function WardBoard({
     dayZero,
     dispatch,
     wardReferralInbox,
+    plannedAdmissions,
   } = useWardFlowSelect(
     "units",
     "admissions",
@@ -212,6 +220,7 @@ export function WardBoard({
     "dayZero",
     "dispatch",
     "wardReferralInbox",
+    "plannedAdmissions",
   );
   const now = useWardFlowClock();
   // D-80: a site bed manager blocks a release in its own name; the scope check keeps it to its wards.
@@ -321,6 +330,13 @@ export function WardBoard({
   );
   const destinationFor = (admissionId: string | undefined): LeavingDestination | "" =>
     leavingChoice !== null && leavingChoice.admissionId === admissionId ? leavingChoice.destination : "";
+  const confirmAdmissionId = pendingConfirm?.admissionId || pendingConfirm?.item?.selectableKey;
+  // Q27e (26 Dec 2026): an involuntary stay waits for its paper, or a reason when they have already left.
+  const leaving = useDepartureChoice(
+    pendingConfirm?.kind === "leaving" ? admissions.find((stay) => stay.id === confirmAdmissionId) : undefined,
+    destinationFor(confirmAdmissionId) || null,
+    "ward-board-confirm",
+  );
   /*
    * Which of the two outgoing figures the "Going out today" list is built from. The toggle changes
    * what the board EMPHASISES; it hides no figure — all ten stay on the ward band in every state,
@@ -419,8 +435,8 @@ export function WardBoard({
     movementId: string,
     who: string,
     reason?: TransportExceptionReason,
-    /** D-339 item 3: the typed real time of an arrival done on paper during a recorded outage. */
-    happenedAt?: number,
+    /** D-339 item 3: the typed real time of an arrival, when one was typed. */
+    late: LateEntry = {},
   ) => {
     const movement = movements.find((candidate) => candidate.id === movementId);
     dispatchAndReport(
@@ -429,7 +445,7 @@ export function WardBoard({
           movementId,
           actingUnitId: unit.id,
           ...(reason && movement ? { exception: { gaps: arrivalGaps(movement), reason } } : {}),
-          ...(happenedAt === undefined ? {} : { happenedAt }),
+          ...late,
         }),
       `Patient arrived: ${who} confirmed on the ward.`,
       who,
@@ -552,7 +568,8 @@ export function WardBoard({
   const readyReleases = liveBedReleases ? [...liveBedReleases] : bedReleases;
   const available = headlineAvailable(unit, admissions, readyReleases, [...leaveBeds], now, namedHolds);
   const constraint = constraintSentence(unit, admissions, readyReleases, [...leaveBeds], now, namedHolds);
-  const tiles = buildTiles(unit, admissions, readyReleases, now, { leaveBeds, holds: namedHolds });
+  const voluntaryIds = voluntaryAbsenceIds(leaveBeds, { admissions, movements, patients });
+  const tiles = buildTiles(unit, admissions, readyReleases, now, { leaveBeds, holds: namedHolds, voluntaryIds });
   // Read straight back out, purely to say how many closed tiles are on screen in the footnote below
   // — never re-derived. `buildTiles` already clamped this into the physically-empty pool; the
   // footnote must describe exactly what got drawn, not a second, unclamped copy of the figure.
@@ -572,7 +589,7 @@ export function WardBoard({
   const targets = arrowTargets(admissionsForUnit(admissions, unit.id), now);
   /* Scoped inside `buildOccupants` with the same `admissionsForUnit(...)` + `bedIsOccupied` pair
    * `buildTiles` uses — see that function's own comment for the defect this prevents. */
-  const occupants = buildOccupants(unit, admissions, now, leaveBeds);
+  const occupants = buildOccupants(unit, admissions, now, leaveBeds, voluntaryIds);
   // Feature 29 (Josh, 9 Nov 2026): the 28 day readmission flag on each inpatient's tile, as the
   // ward's own copy (discharge time only). Referrals stay out: a ward screen never reads them, so
   // identity goes through the provider's projection, as names do, and a referral-linked stay resolves.
@@ -894,10 +911,24 @@ export function WardBoard({
     panel.querySelector<HTMLElement>("summary")?.focus({ preventScroll: true });
   };
 
-  const shiftTiles: ShiftTileItem[] = [];
+  // Clinical sitting 26 Dec 2026, Q28a: absent and late people lead, leave running to time comes last.
+  const leaveTiles = leaveShiftTiles(unit, leaveBeds, now, {
+    voluntaryIds,
+    subjectOf: (admissionId) => cardNameByKey.get(admissionId) ?? nameFor(admissionId),
+    onOrder: (admissionId) => {
+      const stay = admissions.find((candidate) => candidate.id === admissionId);
+      return (
+        !stay || awayStayCountsAsOnOrder(stay, { movements, patients, plannedAdmissions: plannedAdmissions ?? [] })
+      );
+    },
+  });
+  const shiftTiles: ShiftTileItem[] = [...leaveTiles.first];
+  const onLeaveRow = new Set([...leaveTiles.first, ...leaveTiles.last].map((tile) => tile.selectableKey));
 
   // 1. Confirmed or Expected discharges past their expected time or due today
   for (const occupant of occupants) {
+    // A person off the ward has the one leave row, never "still here" as well.
+    if (onLeaveRow.has(occupant.key)) continue;
     if (occupant.pastDate || (occupant.expectedDays !== null && occupant.expectedDays <= 0)) {
       const isConfirmed = occupant.confirmed;
       const daysPast =
@@ -989,12 +1020,13 @@ export function WardBoard({
     });
   }
 
+  shiftTiles.push(...leaveTiles.last);
+
   // The ED-transfer confirm is opened from the detail panel with the admission only, so its second
   // identifier is looked up here, the same way as the departure confirm's (design audit DA-08).
   const confirmIdentity = pendingConfirm
     ? (pendingConfirm.identity ?? identityFor(pendingConfirm.admissionId))
     : undefined;
-  const confirmAdmissionId = pendingConfirm?.admissionId || pendingConfirm?.item?.selectableKey;
   const confirmDestination = LEAVING_DESTINATIONS.find(
     (destination) => destination.id === destinationFor(confirmAdmissionId),
   )?.label;
@@ -1011,15 +1043,15 @@ export function WardBoard({
       const awaitingTransport = ask.awaiting === true;
       // Q5 (D-330): the tick only matters when the bed would otherwise go to Being made ready.
       const bedReadyNow = !awaitingTransport && pendingConfirm.bedReadyNow === true;
-      if (leavingLate?.block) return;
-      const happenedAt = leavingLate?.happenedAt;
+      if (leavingLate?.block || leaving.held) return;
+      const leftLate = { ...leavingLate?.entry, ...leaving.entry };
       recordDepartureAndReport(
         () =>
           recordWardDeparture
             ? recordWardDeparture(admissionId, unit.id, leavingDestination, "ward", {
                 awaitingTransport,
                 bedReadyNow,
-                ...(happenedAt === undefined ? {} : { happenedAt }),
+                ...leftLate,
               })
             : raise("RECORD_LEAVING", {
                 admissionId: admissionId,
@@ -1027,7 +1059,7 @@ export function WardBoard({
                 leavingDestination,
                 ...(awaitingTransport ? { awaitingTransport: true as const } : {}),
                 ...(bedReadyNow ? { bedReadyNow: true as const } : {}),
-                ...(happenedAt === undefined ? {} : { happenedAt }),
+                ...leftLate,
               }),
         awaitingTransport
           ? `Recorded: ${pendingConfirm.who} has left the ward and is waiting for transport. The bed is ready.`
@@ -1088,7 +1120,7 @@ export function WardBoard({
       };
 
       // Audit CS3-07: with no destination chosen yet, the confirmation asks for one.
-      if (!requireConfirmation && leavingDestination !== "") {
+      if (!requireConfirmation && leavingDestination !== "" && !asksReceivingWard(leavingDestination)) {
         executeLeaving(leavingDestination);
         return;
       }
@@ -1525,7 +1557,9 @@ export function WardBoard({
                   ? "Choose where they went first."
                   : ask.unanswered
                     ? "Say whether their transport has come first."
-                    : leavingLate?.block,
+                    : leaving.held
+                      ? PAPER_FIRST_ELSEWHERE
+                      : leavingLate?.block,
             }}
             data-testid="ward-board-confirm-dialog"
           >
@@ -1589,6 +1623,7 @@ export function WardBoard({
                 </p>
               </div>
             ) : null}
+            {leaving.field}
             {pendingConfirm.kind === "leaving" ? (
               <WardLeavingOpenNotes admission={admissions.find((admission) => admission.id === confirmAdmissionId)} />
             ) : null}
@@ -1606,10 +1641,10 @@ export function WardBoard({
         })()}
         onClose={() => setArriveCheck(null)}
         enteredLate={arriveCheck ? movements.find((candidate) => candidate.id === arriveCheck.movementId) : undefined}
-        onConfirm={(reason, happenedAt) => {
+        onConfirm={(reason, lateArrival) => {
           const pending = arriveCheck;
           setArriveCheck(null);
-          if (pending) confirmBoardArrival(pending.movementId, pending.who, reason, happenedAt);
+          if (pending) confirmBoardArrival(pending.movementId, pending.who, reason, lateArrival);
         }}
         testId="ward-board-arrive-check"
       />
@@ -1626,11 +1661,12 @@ export function WardBoard({
             identity={patientIdentityLine(identity)}
             wardName={unit.name}
             comingFrom={originPlaceLabel(movement)}
+            bed={arrivalBedWords(movement, admissions)}
             onClose={() => setArriveConfirm(null)}
             enteredLate={movement}
             onConfirm={(lateArrival) => {
               setArriveConfirm(null);
-              confirmBoardArrival(movement.id, arriveConfirm.who, undefined, lateArrival.happenedAt);
+              confirmBoardArrival(movement.id, arriveConfirm.who, undefined, lateArrival);
             }}
             testId="ward-board-arrival-identity"
           />

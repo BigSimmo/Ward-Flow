@@ -11,8 +11,8 @@ import {
   type InboxItem,
 } from "@/components/ward-management/ward-derivations";
 import { INBOX_CATEGORIES, seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
-import { activeTaskItems, bedAgreedPullInboxItems, taskItems } from "@/components/ward-management/ward-act-now-items";
-import { wardPlannedAdmissions } from "@/components/ward-management/ward-admissions-seed";
+import { activeTaskItems, taskItems } from "@/components/ward-management/ward-act-now-items";
+import { GENDER_PLACEMENT_REASONS } from "@/components/ward-management/ward-change-reasons";
 import { wardMovements } from "@/components/ward-management/ward-movements";
 import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { acceptedPullTaskRows, alertsNowFigures } from "@/components/ward-management/ward-alerts-figures";
@@ -69,7 +69,7 @@ function countInCategory(category: keyof typeof INBOX_CATEGORIES): number {
 
 /** Every condition this screen claims to watch, by its name in the hero's Checking list. */
 const CONDITIONS = [
-  "Legal form end time passed",
+  "Recorded end time passed", // Clinical sitting 26 Dec 2026, Q10
   "Multiple wards declined",
   "Unsuitable destination",
   "Pull expired",
@@ -221,40 +221,15 @@ describe("the Alerts screen reports on every condition it watches, firing or not
    * way that discriminates a category.
    */
   it("actually rendered the fixture's rows, so the assertions above are not over an empty page", () => {
-    const rows =
-      countInCategory("bed_pull_expired") +
-      // Mechanism review item 6: the sample day's closed ward flags each person it accepted.
-      (() => {
-        const seed = seedWardFlowState();
-        return buildActionInbox(seed.movements.filter(isOpen), NOW, seed.units).filter((item) =>
-          item.id.startsWith(INBOX_CATEGORIES.accepted_ward_closed.idPrefix),
-        ).length;
-      })() +
-      countInCategory("destinations_declined") +
-      countInCategory("transport_awaiting_departure") +
-      // Clinical owner ruling (14 Oct 2026): no eligible bed notifies the bed coordinator.
-      countInCategory("no_eligible_bed") +
-      // P068: a booked job past its booking estimate (WF-015 since feature 25's Delayed demo, 9 Nov 2026).
-      countInCategory("transport_booking_estimate_passed") +
-      // D-221: a late arrival (WF-015 on the seed) and a diverted journey are act now rows.
-      countInCategory("arrival_late") +
-      countInCategory("transport_diverted") +
-      // K9 (Josh, 5 Dec 2026): a ward's yes to Ask wards with no bed pulled is an act now row.
-      bedAgreedPullInboxItems(seedWardFlowState()).length +
-      // Planned admissions past their expected arrival (stream D) also draw a row.
-      buildActionInbox([], NOW, allUnits(), { plannedAdmissions: wardPlannedAdmissions }).length +
-      // L1 (site review, 12 Oct 2026): the arrival and discharge notification rows the Tasks badge
-      // counts are on Alerts too, so the two agree.
-      taskItems(seedWardFlowState(), NOW).filter(
-        (item) =>
-          item.id.startsWith(INBOX_CATEGORIES.support_notification_arrival.idPrefix) ||
-          item.id.startsWith(INBOX_CATEGORIES.support_notification_discharge.idPrefix),
-      ).length;
+    // Clinical sitting 26 Dec 2026, Q19: the list also holds the stuck rows and the form times, so the
+    // expected rows are the whole shared task list, one row for each alert.
+    const rows = taskItems(seedWardFlowState(), NOW).length;
     expect(rows, "no inbox row in the fixture — every assertion in this file would be vacuous").toBeGreaterThan(0);
 
     const { container } = renderScreen();
     // Alerts redesign (point 17): runs of one kind are group rows; each alert keeps its own row inside.
     openAlertKindGroups(container);
+    fireEvent.click(screen.getByRole("button", { name: /^Show all \d+ with no ward asked yet$/u }));
     /*
      * 🔴 THIS USED TO ASSERT THE FIXTURE HAD ROWS AND THEN CHECK ONLY THAT THE PAGE EXISTED.
      * Deleting the row-rendering branch from `Condition` left every test in this file green — the
@@ -416,7 +391,8 @@ describe("Alerts counts agree (remaining-pages audit ops-3, 13 Oct 2026)", () =>
         <Probe />
       </WardFlowProvider>,
     );
-    // Releasing the lapsed bed starts a running transfer-acceptance target: the case that split them.
+    // Releasing the bed used to start a running transfer-acceptance countdown. Clinical sitting 26 Dec
+    // 2026, Q16: that wait is now the person's one accepted row, so asking a ward starts the countdown.
     act(() => {
       world!.dispatch({
         type: "RELEASE_PULL",
@@ -426,6 +402,22 @@ describe("Alerts counts agree (remaining-pages audit ops-3, 13 Oct 2026)", () =>
         reason: "patient_no_longer_coming",
       });
     });
+    const unasked = world!.movements.find((movement) => movement.id === "WF-302")!;
+    const ward = eligibleCandidatesAmong(unasked, world!.units, NOW, world!.units.length).find(
+      (candidate) => candidate.verdict.eligible,
+    )!.unit;
+    act(() => {
+      world!.dispatch({
+        type: "REFER_TO_UNITS",
+        role: "coordinator",
+        now: NOW,
+        movementId: unasked.id,
+        unitIds: [ward.id],
+        genderPlacementReason: GENDER_PLACEMENT_REASONS[0],
+        genderPlacementChecked: true,
+      });
+    });
+    expect(world!.rejections).toEqual([]);
     const active = activeTaskItems(world!, NOW);
     expect(active.some((item) => alertKindOf(item.id) === "running")).toBe(true);
     // Q260 (2 Nov 2026): the Tasks list the bell counts is these rows plus one row for each accepted

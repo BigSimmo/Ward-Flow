@@ -500,6 +500,8 @@ describe("front-door contract — an ED may close to all admissions, never refus
     // is turning the person away. It is a clarification added on top of whatever has already
     // happened, and carries no reason field that could hold one.
     ADD_REFERRAL_CORRECTION: false,
+    // FE-19 (clinical sitting 26 Dec 2026): raises a waiting referral's urgency; no bed, no state.
+    RAISE_REFERRAL_URGENCY: false,
     // A ward recording that one of its own occupants has gone out to an emergency department,
     // and that they are back. Neither refuses anybody: no referral or placement is being decided
     // on, and the bed is held throughout — nothing is turned away by either.
@@ -583,6 +585,12 @@ describe("front-door contract — an ED may close to all admissions, never refus
     RECORD_RESTRICTIVE_PRACTICE_START: false,
     RECORD_RESTRICTIVE_PRACTICE_END: false,
     RECORD_WARD_INCIDENT: false,
+    // Clinical sitting 26 Dec 2026, Q11 and Q28g: corrections to an entry, and a stated wish.
+    CORRECT_EXAMINATION: false,
+    RECORD_AFTER_EXAMINATION: false,
+    CORRECT_RESTRICTIVE_PRACTICE: false,
+    CORRECT_WARD_INCIDENT: false,
+    RECORD_PLACE_WISH: false,
     SET_SECLUSION_ROOM_STATUS: false,
     // Closing the loop, package D (24 Oct 2026): records about what people did or agreed, never a
     // refusal of a named referral or placement.
@@ -628,6 +636,8 @@ describe("front-door contract — an ED may close to all admissions, never refus
     // Build plan item 29 (T4a): diversion / release of a diverted bed — same "own journey unwind"
     // shape as STOP_TRANSPORT / RELEASE_HELD_BED above, not a front-door refusal of another person.
     RECORD_DIVERSION: false,
+    // Clinical sitting 26 Dec 2026, Q13: where a person lost on the way was found. Refuses nobody.
+    RECORD_FOUND_AFTER_TRANSPORT: false,
     RELEASE_DIVERTED_BED: false,
     FLAG_BED_RELEASE: false,
     CONFIRM_BED_RELEASE: false,
@@ -644,6 +654,8 @@ describe("front-door contract — an ED may close to all admissions, never refus
     END_COMMUNITY_TREATMENT_ORDER: false,
     END_LEAVE_BED: false,
     CHANGE_LEAVE_RETURN_TIME: false,
+    // Q23 (26 Dec 2026): a record on a leave, never an answer to a referral.
+    RECORD_LEAVE_AUTHORITY: false,
     REQUEST_CAPACITY_REFRESH: false,
     RECEIVE_REFERRAL: false,
     ACCEPT_REFERRAL: false,
@@ -718,6 +730,8 @@ describe("front-door contract — an ED may close to all admissions, never refus
     MARK_CARER_CALLBACK_MADE: false,
     // Out of area "Flag early" (3 Nov 2026): records that a return may come sooner. Not a refusal.
     FLAG_RETURN_EARLY: false,
+    // R2-39-03 (26 Dec 2026): records why a stay is out of area. Not a refusal.
+    RECORD_OUT_OF_AREA_REASON: false,
     SET_DISCHARGE_BARRIER: false,
     SET_CLINICALLY_READY: false,
     SET_DISCHARGE_CRITERIA: false,
@@ -1291,6 +1305,8 @@ describe("Referral privacy — structural", () => {
      * unguarded object behind one permitted key.
      */
     "corrections",
+    // FE-19 (clinical sitting 26 Dec 2026): a time, a role, two levels and a listed reason.
+    "urgencyRaises",
     // 2026-09-17, T15 (item 12, owner answer 17 September 2026): "An admission from a referral
     // carries the referral's broad diagnosis category, marked tentative." A GOVERNANCE decision,
     // stated explicitly rather than left to be inferred — this list's own prose elsewhere still
@@ -1318,6 +1334,8 @@ describe("Referral privacy — structural", () => {
     // Feature 26 (Josh, 9 Nov 2026): alternatives to admission marked before a bed request. Each
     // entry is a listed option and a listed outcome only (`alternativesConsideredError`); nothing typed.
     "alternativesConsidered",
+    // Clinical sitting 26 Dec 2026, Q13: the time and role that closed a referral every ward declined.
+    "closedAfterDeclines",
   ].sort();
   const ALLOWED_OWNER_ENTRY_FIELDS = ["at", "by", "owner"];
   const ALLOWED_CONTACT_ENTRY_FIELDS = ["at", "by", "contact", "outcome"];
@@ -1394,6 +1412,8 @@ describe("Referral privacy — structural", () => {
       "highAcuityNursingNeeded",
       // Item 28 (D-305): a fact about where the REQUEST goes, never about the person.
       "coordinatorToPlace",
+      // Clinical sitting 26 Dec 2026, Q27b and P6: why this ward was asked, from a list.
+      "choiceReasons",
     ].sort(),
     emergency_department: ["kind", "edId", "purpose"].sort(),
     // D-74: what the arm is for, follow-up or assess for admission. A fixed list, never typed.
@@ -1424,6 +1444,7 @@ describe("Referral privacy — structural", () => {
       involuntaryBedNeeded: false,
       highAcuityNursingNeeded: false,
       coordinatorToPlace: true,
+      choiceReasons: { otherSex: "The ward agreed to consider it" },
     };
     const canonicalEd: Required<Extract<ReferralDestination, { kind: "emergency_department" }>> = {
       kind: "emergency_department",
@@ -1520,6 +1541,8 @@ describe("Referral privacy — structural", () => {
             highAcuityNursingNeeded: false,
             // Item 28 (D-305): set only on an arm naming no ward; here only so every field is present.
             coordinatorToPlace: true,
+            // Clinical sitting 26 Dec 2026, Q27b and P6: the listed reasons a warned ward carries.
+            choiceReasons: { otherSex: "The ward agreed to consider it" },
           },
           state: "accepted",
           acceptedUnitId: "rph-adult-secure",
@@ -1554,6 +1577,8 @@ describe("Referral privacy — structural", () => {
       // Present because `Required<Referral>` demands every optional field. On a REAL referral its
       // absence means no sending team was recorded -- a police or ambulance referral legitimately
       // has none -- so this literal is another place the field appears without that distinction.
+      // Clinical sitting 26 Dec 2026, Q13: set only when the sender closes a referral every ward declined.
+      closedAfterDeclines: { at: NOW_ANCHOR + 12, by: "ED clinician" },
       sendingTeamName: "Armadale Community Mental Health Service",
       raisedAt: NOW_ANCHOR,
       urgency: 2,
@@ -1578,6 +1603,7 @@ describe("Referral privacy — structural", () => {
       // RB7 (build plan item 27, 2026-09-17). Present because `Required<Referral>` demands every
       // optional field; on a REAL referral its absence means nobody has ever added a correction.
       corrections: [{ at: NOW_ANCHOR + 10, by: "coordinator", note: "A canonical correction note." }],
+      urgencyRaises: [{ at: NOW_ANCHOR + 12, by: "community", from: 3, to: 2, reason: "not_given" }],
       // T15 (item 12): present because `Required<Referral>` demands every optional field — a real
       // block code from `TENTATIVE_DIAGNOSIS_BLOCKS`, never a fictional one, for the same reason
       // `suburb` above is real.

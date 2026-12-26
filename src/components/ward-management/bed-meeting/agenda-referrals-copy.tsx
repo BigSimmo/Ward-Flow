@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Button } from "@/components/wf";
 
 import { askingForShort, needWords, waitWords } from "../referrals/referral-board-parts";
+import { askedWardsDeclinedLine } from "../referral-asked-words";
 import { copyTextToClipboard } from "../ward-clipboard";
 import type { Instant } from "../ward-clock";
 import type { Referral } from "../ward-model";
@@ -27,7 +28,7 @@ export function agendaReferralsText(
         `${index + 1}. T${referral.urgency} ${nameOf(referral)}`,
         `waiting ${waited}, ${due}`,
         `from ${referral.originSiteCode ?? ORIGIN_NOT_RECORDED}`,
-        `asking for ${askingForShort(referral)}`,
+        askedWardsDeclinedLine(referral) ?? `asking for ${askingForShort(referral)}`,
         needWords(referral).join(", ") || "no bed needs recorded",
       ].join(" | ");
     }),

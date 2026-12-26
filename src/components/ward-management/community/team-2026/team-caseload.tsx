@@ -17,7 +17,7 @@ import { useMidlandLiveFigures } from "./midland-live-figures";
 import { useMidlandDemo, useMidlandDischarged } from "./use-midland-demo";
 import { setMidlandCaseloadFilter, useMidlandCaseloadFilter } from "./midland-caseload-filter";
 import { setMidlandFollowUpTarget } from "./midland-follow-up-target";
-import { CaseManagerCell, Initials, Person, SeenCell, Tag } from "./parts";
+import { CaseManagerCell, CtoEnd, Initials, NOT_SEEN_WORDS, Person, SeenCell, Tag } from "./parts";
 import wt from "@/components/ward-management/ward-table/ward-table.module.css";
 import t from "./team-2026.module.css";
 
@@ -67,7 +67,7 @@ export function TeamCaseload({
             { id: "hosp", label: "In hospital", count: f.inHospital },
             { id: "cto", label: "On a CTO", count: f.onCto },
             { id: "ctoDue", label: "CTO review due", count: f.ctoReviewsDue },
-            { id: "notSeen", label: "Not seen in 4 weeks", count: f.notSeen4Weeks },
+            { id: "notSeen", label: NOT_SEEN_WORDS, count: f.notSeen4Weeks },
             { id: "unalloc", label: "No case manager", count: f.unallocated },
           ]}
         />
@@ -111,7 +111,13 @@ export function TeamCaseload({
                   <Person name={c.n} umrn={c.u} sub={c.a} />
                   {/* r10 (820): Legal folds under the client, so Where now and Last seen keep their room. */}
                   <span className={t.legalFold}>
-                    {c.legal === "CTO" ? `CTO${c.legalD ? ` · ${c.legalD}` : ""}` : c.legal}
+                    {c.legal === "CTO" ? (
+                      <>
+                        CTO · <CtoEnd client={c} />
+                      </>
+                    ) : (
+                      c.legal
+                    )}
                   </span>
                 </td>
                 <td>
@@ -125,7 +131,9 @@ export function TeamCaseload({
                   {c.legal === "CTO" ? (
                     <>
                       <span className={t.strong}>CTO</span>
-                      <span className={t.sub}>{c.legalD}</span>
+                      <span className={t.sub}>
+                        <CtoEnd client={c} />
+                      </span>
                     </>
                   ) : (
                     <span>{c.legal}</span>

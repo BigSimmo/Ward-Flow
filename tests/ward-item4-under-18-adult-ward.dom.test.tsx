@@ -17,7 +17,7 @@ import {
 } from "@/components/ward-management/ward-under-18-adult-ward";
 
 const NOTICE =
-  "Under 18 on an adult ward. Check the Mental Health Act 2014 requirements for a child on an adult ward, including notifying the Chief Psychiatrist.";
+  "Under 18 on an adult ward. Check the Mental Health Act 2014 requirements for a child on an adult ward, including giving the parent or guardian a written report and notifying the Chief Psychiatrist.";
 const DAY = new Date("2026-11-11T02:00:00Z");
 const adultWard = { cohort: "Adult" as const };
 const youthWard = { cohort: "Youth" as const };

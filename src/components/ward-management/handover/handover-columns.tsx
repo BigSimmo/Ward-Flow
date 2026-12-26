@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { durMinutes, StatusGlyph, TierTile, type WfTone, Units } from "@/components/wf";
 import { formatInstantWithDay, type DueSoonThresholds, type Instant } from "@/components/ward-management/ward-clock";
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
-import { edWaitStart, inEdWaitText } from "@/components/ward-management/ward-shared-figures";
+import { edWaitStart, edWaitWords } from "@/components/ward-management/ward-shared-figures";
 import type { LegalClockFace } from "@/components/ward-management/ward-legal-time-as-typed";
 import { LEGAL_MISMATCH_WARNING } from "@/components/ward-management/ward-stay-legal";
 import {
@@ -117,7 +117,7 @@ export const HANDOVER_COLUMNS: HandoverColumn[] = [
       return (
         <span className={styles.two}>
           <b className={styles.mono}>
-            <Units>{inEdWaitText(row, ctx.now, durMinutes)}</Units>
+            <Units>{edWaitWords(row.movement, ctx.now, durMinutes)}</Units>
           </b>
           {start === undefined ? null : (
             <span
@@ -130,7 +130,7 @@ export const HANDOVER_COLUMNS: HandoverColumn[] = [
         </span>
       );
     },
-    paper: (row, ctx) => inEdWaitText(row, ctx.now, durMinutes),
+    paper: (row, ctx) => edWaitWords(row.movement, ctx.now, durMinutes),
   },
   {
     id: "route",
@@ -276,6 +276,24 @@ export const DENSITY_COLUMNS: Record<HandoverDensity, HandoverColumnId[]> = {
   std: ["pt", "st", "wait", "route", "lo", "due", "next"],
   full: ["pt", "st", "wait", "route", "legal", "obs", "due", "next", "dec", "tr"],
 };
+
+/**
+ * REG-293 (26 Dec 2026): the fitted Standard table drops the "Legal and obs" column, so the patient
+ * cell carries both as one short line under the name.
+ */
+export function patientCellWithLegal(column: HandoverColumn): HandoverColumn {
+  return {
+    ...column,
+    cell: (row, ctx) => (
+      <>
+        {column.cell(row, ctx)}
+        <span className={styles.sub} data-testid="ward-handover-legal-obs">
+          {legalShort(row)} · {obsLong(row)}
+        </span>
+      </>
+    ),
+  };
+}
 
 export function columnsFor(ids: HandoverColumnId[]): HandoverColumn[] {
   return HANDOVER_COLUMNS.filter((column) => ids.includes(column.id));

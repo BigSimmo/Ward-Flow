@@ -1,5 +1,7 @@
 import { isAlternativeMarks } from "./referral-alternatives";
+import { isWardChoiceReasons } from "../ward-choice-checks";
 import {
+  AGE_NOT_KNOWN,
   ATS_CATEGORIES,
   COHORTS,
   HEALTH_SERVICES,
@@ -57,6 +59,7 @@ export function isRecoverableReferralDraft(value: unknown): value is KeptDraft {
       "activeSection",
       "ageBand",
       "selectedUnitIds",
+      "choiceReasons",
       "documentation",
       "contact",
       "catchmentService",
@@ -87,7 +90,8 @@ export function isRecoverableReferralDraft(value: unknown): value is KeptDraft {
     ) ||
     !oneOf(value.destType, ["ward", "ed", "community"]) ||
     !oneOf(value.activeSection, ["patient", "referral", "documentation", "placement"]) ||
-    !oneOf(value.ageBand, ["", ...COHORTS]) ||
+    !oneOf(value.ageBand, ["", AGE_NOT_KNOWN, ...COHORTS]) ||
+    !optional(value.choiceReasons, (item) => isRecord(item) && Object.values(item).every(isWardChoiceReasons)) ||
     !oneOf(value.catchmentService, ["", ...HEALTH_SERVICES]) ||
     !oneOf(value.homeRegion, ["", ...HOME_REGIONS]) ||
     !oneOf(value.sourceKind, ["", "ed", "community"]) ||

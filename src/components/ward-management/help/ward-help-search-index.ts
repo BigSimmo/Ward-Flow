@@ -328,6 +328,9 @@ function twinEntry(index: readonly Entry[], item: Entry, role: WardTourRole): En
   return index.find((candidate) => candidate.key === `howto:${own.id}`);
 }
 
+/** Words nearly every answer holds, so alone they say nothing about what was asked. */
+const LOOSE_WORDS: ReadonlySet<string> = new Set(questionWords("patient person people form record ward ED bed page"));
+
 /** Each group and title once, keeping its first (best-ranked) place. */
 function onceByTitle(results: readonly HelpSearchResult[]): HelpSearchResult[] {
   const seen = new Set<string>();
@@ -406,7 +409,15 @@ export function searchHelp(
     return [{ item, hits, score: score + (mine ? 1 : 0), order }];
   });
   scored.sort((a, b) => b.hits - a.hits || b.score - a.score || a.order - b.order);
-  const matched = scored.filter((candidate) => candidate.hits >= needed);
+  // Q28o (sitting, 26 Dec 2026): an answer sharing only a loose word ("patient", "form") with a
+  // question that says something more is never offered as a match, only as a closest topic.
+  const telling = words.filter((stems) => !stems.every((word) => LOOSE_WORDS.has(word)));
+  const matched = scored.filter(
+    ({ item, hits }) =>
+      hits >= needed &&
+      (telling.length === 0 ||
+        telling.some((stems) => stems.some((word) => item.strong.has(word) || item.weak.has(word)))),
+  );
   if (matched.length === 0) {
     const closest = onceByTitle(scored.map(({ item }) => strip(item))).slice(0, 3);
     return {

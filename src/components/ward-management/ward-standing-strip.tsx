@@ -1,5 +1,7 @@
 "use client";
 
+import { isLeavingToday } from "@/components/ward-management/ward-releases-expected-to-free";
+import { RECORDED_END_TIME_PASSED_SHORT } from "@/components/ward-management/ward-legal-end-time";
 import { bedCountMarker, oldestBedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
@@ -103,7 +105,7 @@ function longestOpen(open: Movement[], now: Instant): StandingFigure {
   );
   return {
     key: "longest",
-    label: "Longest wait",
+    label: "Longest in ED",
     value: worst === undefined ? "—" : elapsedLabel(worst, now),
     sub: worst?.id,
   };
@@ -178,7 +180,7 @@ export function standingFigures(
   const urgentWindow =
     thresholds.urgentMinutes % 60 === 0 ? `${thresholds.urgentMinutes / 60} h` : durMinutes(thresholds.urgentMinutes);
   const legalFigures: StandingFigure[] = [
-    { key: "passed", label: "End time passed", value: String(legal.passed), flagged: legal.passed > 0 },
+    { key: "passed", label: RECORDED_END_TIME_PASSED_SHORT, value: String(legal.passed), flagged: legal.passed > 0 },
     {
       key: "within-hour",
       // The window the count above uses, so a changed urgent warning in Settings changes both.
@@ -187,6 +189,11 @@ export function standingFigures(
       flagged: legal.withinHour > 0,
     },
   ];
+
+  // N-03 (26 Dec 2026): "Out today" is the shared due-today rule, confirmed or not.
+  const leavingTodayAt = (wards: readonly Unit[]) =>
+    bedReleases.filter((release) => wards.some((ward) => ward.id === release.unitId) && isLeavingToday(release, now))
+      .length;
 
   if (chromeRole === "ed") {
     const departments = edPressure(now, movements);
@@ -242,7 +249,7 @@ export function standingFigures(
             unit.allocatable ? bedCountMarker(unit.allocatable.confirmedAt, now) : undefined,
           ),
         },
-        { key: "out-today", label: "Out today", value: String(breakdown.expectedToday) },
+        { key: "out-today", label: "Out today", value: String(leavingTodayAt([unit])) },
         /*
          * ⚠️ **"FREE OF STAFFED", never "staffed" alone.** A bare "2" beside a bed figure reads as
          * headroom; `remainingSpeciallingCapacity` is the only derivation that can answer it, and it
@@ -293,7 +300,7 @@ export function standingFigures(
       value: String(rollup.service.availableNow),
       sub: withSub(withSub(undefined, preparationNote(pendingEverywhere)), countAgeEverywhere),
     },
-    { key: "out-today", label: "Out today", value: String(rollup.service.expectedToday) },
+    { key: "out-today", label: "Out today", value: String(leavingTodayAt(units)) },
     { key: "waiting", label: "Waiting", value: String(open.length) },
     /*
      * "From ED", not "In ED": `edPressure` buckets on `originEdId`, which is where a patient came

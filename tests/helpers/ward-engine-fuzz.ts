@@ -7,6 +7,8 @@
  * sent under a role the event does not permit, or with a stale or invented id, so the refusal
  * paths are exercised as well as the success paths. Synthetic seeded worlds only.
  */
+import { OUT_OF_AREA_REASONS } from "@/components/ward-management/ward-clinical-reasons";
+import { stayIsOutOfArea } from "@/components/ward-management/out-of-area/out-of-area-reason";
 import { PULL_HOLD_EXTENSION_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { upcomingWeekendWindow } from "@/components/ward-management/discharges/discharge-weekend-review";
 import { perthMidnight } from "@/components/ward-management/ward-clock";
@@ -18,6 +20,7 @@ import {
   OVERRIDE_REASONS,
   RELEASE_PULL_REASONS,
   STOP_TRANSPORT_REASONS,
+  FOUND_PLACES,
   TRANSPORT_WHEREABOUTS,
   URGENCY_CHANGE_REASONS,
   URGENT_MARK_REASONS,
@@ -82,7 +85,7 @@ import {
   BED_MEETING_ACTION_KIND_IDS,
   BED_MEETING_ACTION_OWNERS,
 } from "@/components/ward-management/bed-meeting/bed-meeting-actions";
-import { WARD_CLOSURE_REASON_IDS, WARD_REOPEN_AFTER_HOURS } from "@/components/ward-management/capacity/ward-closure";
+import { WARD_CLOSURE_REASON_IDS, WARD_REOPEN_AFTER_HOURS } from "@/components/ward-management/ward-closure";
 import {
   admissionBelongsToTeam,
   COMMUNITY_TEAM_PAGES,
@@ -671,6 +674,12 @@ const BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = [
     movementEvent("RECORD_DIVERSION", ["moving"], (_state, random) => ({
       reason: pick(random, DIVERSION_REASONS),
       place: pick(random, TRANSPORT_WHEREABOUTS),
+    })),
+  ],
+  [
+    1,
+    movementEvent("RECORD_FOUND_AFTER_TRANSPORT", undefined, (_state, random) => ({
+      place: pick(random, FOUND_PLACES),
     })),
   ],
   [1, movementEvent("RELEASE_DIVERTED_BED", ["moving", "pulled"])],
@@ -1740,6 +1749,75 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
     },
   ],
   // The ED front door: examination, clearance, deterioration, legal forms.
+  // Clinical sitting 26 Dec 2026, Q11 and Q28g: correct an entry that is there, and record a wish.
+  [
+    1,
+    (state, random) => {
+      const movement = prefer(random, state.movements, (candidate) => candidate.examination !== undefined);
+      return {
+        type: "CORRECT_EXAMINATION",
+        movementId: id(movement),
+        expectedAt: movement?.examination?.at ?? currentNow,
+        expectedOutcome: movement?.examination?.outcome ?? "revoked",
+        outcome: pick(random, EXAMINATION_OUTCOMES),
+        at: currentNow - pick(random, [1, 60, 2000, -5])!,
+        reason: pick(random, ["Typing mistake", "not a reason" as never] as const),
+      };
+    },
+  ],
+  [
+    0.5,
+    (state, random) => {
+      const unit = prefer(random, state.units, (candidate) => !!candidate.restrictivePractice?.episodes.length);
+      const episode = pick(random, unit?.restrictivePractice?.episodes ?? []);
+      return {
+        type: "CORRECT_RESTRICTIVE_PRACTICE",
+        unitId: id(unit),
+        actingUnitId: id(unit),
+        episodeId: episode?.id ?? MISSING_ID,
+        expectedStartedAt: episode?.startedAt ?? currentNow,
+        expectedEndedAt: episode?.endedAt ?? null,
+        practice: episode?.practice ?? "seclusion",
+        startedAt: (episode?.startedAt ?? currentNow) - pick(random, [1, 30, -5000])!,
+        ...(episode?.endedAt === undefined ? {} : { endedAt: episode.endedAt }),
+        reason: "Typing mistake",
+      };
+    },
+  ],
+  [
+    0.5,
+    (state, random) => {
+      const unit = prefer(random, state.units, (candidate) => !!candidate.restrictivePractice?.incidents.length);
+      const incident = pick(random, unit?.restrictivePractice?.incidents ?? []);
+      return {
+        type: "CORRECT_WARD_INCIDENT",
+        unitId: id(unit),
+        actingUnitId: id(unit),
+        incidentId: incident?.id ?? MISSING_ID,
+        expectedAt: incident?.at ?? currentNow,
+        category: pick(random, WARD_INCIDENT_CATEGORY_IDS),
+        at: currentNow - pick(random, [0, 60, -5])!,
+        reason: "Wrong option chosen",
+      };
+    },
+  ],
+  [
+    0.5,
+    (state, random) => ({
+      type: "RECORD_PLACE_WISH",
+      patientId: id(pick(random, state.patients)),
+      side: pick(random, ["person", "family"] as const),
+      choice: pick(random, ["close_to_home", "any_suitable_bed", "not a place" as never] as const),
+    }),
+  ],
+  [
+    1,
+    (state, random) => ({
+      type: "RECORD_AFTER_EXAMINATION",
+      movementId: id(prefer(random, state.movements, (candidate) => candidate.examination?.outcome === "revoked")),
+      decision: pick(random, ["going_ahead_voluntary", "not_going_ahead"] as const),
+    }),
+  ],
   [
     1,
     movementEvent("RECORD_EXAMINATION", ["placement_requested", "destination_review"], (_state, random) => ({
@@ -2228,6 +2306,14 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
   [
     0.5,
     (state, random) => ({
+      type: "RAISE_REFERRAL_URGENCY",
+      referralId: id(pick(random, state.referrals)),
+      urgency: pick(random, [1, 2, 3] as const),
+    }),
+  ],
+  [
+    0.5,
+    (state, random) => ({
       type: "ADD_REFERRAL_CORRECTION",
       referralId: id(pick(random, state.referrals)),
       note: SYNTHETIC_NOTE,
@@ -2468,6 +2554,15 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
       type: "FLAG_RETURN_EARLY",
       admissionId: id(stayFor(state, random, occupied)),
       homeHospital: chance(random, 0.95) ? pick(random, SITE_CODES) : MISSING_ID,
+    }),
+  ],
+  // R2-39-03 (26 Dec 2026): a current stay and a listed reason.
+  [
+    0.5,
+    (state, random) => ({
+      type: "RECORD_OUT_OF_AREA_REASON",
+      admissionId: id(stayFor(state, random, (stay) => occupied(stay) && stayIsOutOfArea(stay, state.units))),
+      reason: pick(random, OUT_OF_AREA_REASONS)!,
     }),
   ],
   [
@@ -2837,6 +2932,17 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
             actingUnitId: leaveBed.unitId,
             expectedReturn: currentNow + int(random, -60, 2880),
           }
+        : null;
+    },
+  ],
+  // Q23 (26 Dec 2026): authority added to a leave, refused when already recorded. Weight 0, so only
+  // the coverage sweep sends it.
+  [
+    0,
+    (state, random) => {
+      const leaveBed = pick(random, state.leaveBeds);
+      return leaveBed
+        ? { type: "RECORD_LEAVE_AUTHORITY", leaveBedId: leaveBed.id, actingUnitId: leaveBed.unitId }
         : null;
     },
   ],

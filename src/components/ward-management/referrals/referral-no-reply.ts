@@ -1,4 +1,9 @@
 import { splitDuration, type Instant } from "@/components/ward-management/ward-clock";
+import {
+  nextOpening,
+  openMinutesBetween,
+  openMinutesReachedAt,
+} from "@/components/ward-management/community-team-hours";
 import type { WardConfiguration } from "@/components/ward-management/ward-configuration";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 import {
@@ -42,15 +47,31 @@ export type NoReplyWait = {
   askedAt: Instant;
   waitedMinutes: number;
   limitMinutes: number;
+  /** The place is a community team, so another ward is never suggested (Q26). */
+  communityTeam?: true;
+  /** Q26: the wait counts a community team's open hours only. Absent when plain minutes are counted. */
+  openHoursOnly?: true;
+  /** Q26: the team is closed now. The next opening, or `null` when none is in sight. */
+  closedUntil?: Instant | null;
+  /** When the limit is reached: the asked time plus the limit, in open hours where those count. */
+  dueAt: Instant;
   /** True once `waitedMinutes` passes the limit: the referral is stuck at this place. */
   pastLimit: boolean;
 };
 
+export type NoReplyRules = Pick<WardConfiguration, "referralDecisionTargetMinutes" | "communityTeamHours">;
+
+/**
+ * Q26 (clinical sitting 26 Dec 2026): a community team with entered hours is counted in open hours
+ * only, which needs the board's `dayZero` to know the weekday. A team with none entered, or a caller
+ * with no `dayZero`, counts plain minutes as before. Wards always count plain minutes.
+ */
 export function referralNoReplyWaits(
   referral: Referral,
   now: Instant,
-  configuration: Pick<WardConfiguration, "referralDecisionTargetMinutes">,
+  configuration: NoReplyRules,
   units: readonly Pick<Unit, "id" | "name">[],
+  dayZero?: Date,
 ): NoReplyWait[] {
   // Read per arm, not per referral: a community team still owes its own reply after a ward accepts.
   const limitMinutes = configuration.referralDecisionTargetMinutes;
@@ -61,7 +82,12 @@ export function referralNoReplyWaits(
     if (!isAwaitingAnswer(arm) || arm.destination.kind === "emergency_department") continue;
     const askedAt = arm.referredAt ?? referral.raisedAt;
     if (!Number.isFinite(askedAt)) continue;
-    const waitedMinutes = Math.max(0, now - askedAt);
+    const hours =
+      arm.destination.kind === "community_team" && dayZero !== undefined
+        ? configuration.communityTeamHours?.[arm.destination.teamName]
+        : undefined;
+    const waitedMinutes = hours ? openMinutesBetween(hours, askedAt, now, dayZero!) : Math.max(0, now - askedAt);
+    const closedUntil = hours ? nextOpening(hours, now, dayZero!) : undefined;
     const unitId = arm.destination.kind === "psychiatric_ward" ? arm.destination.unitId : undefined;
     waits.push({
       referralId: referral.id,
@@ -74,6 +100,10 @@ export function referralNoReplyWaits(
       askedAt,
       waitedMinutes,
       limitMinutes,
+      ...(arm.destination.kind === "community_team" ? { communityTeam: true as const } : {}),
+      ...(hours ? { openHoursOnly: true as const } : {}),
+      ...(closedUntil === undefined ? {} : { closedUntil }),
+      dueAt: (hours && openMinutesReachedAt(hours, askedAt, limitMinutes, dayZero!)) ?? askedAt + limitMinutes,
       pastLimit: waitedMinutes > limitMinutes,
     });
   }
@@ -109,6 +139,7 @@ export function movementOfferNoReplyWaits(
       askedAt,
       waitedMinutes,
       limitMinutes,
+      dueAt: askedAt + limitMinutes,
       pastLimit: waitedMinutes > limitMinutes,
     }));
 }
@@ -120,6 +151,11 @@ export function movementOfferNoReplyWaits(
 export function noReplyTimeLabel(wait: Pick<NoReplyWait, "waitedMinutes" | "limitMinutes">): string {
   const remaining = wait.limitMinutes - wait.waitedMinutes;
   return remaining >= 0 ? `${splitDuration(remaining)} left` : `Overdue ${splitDuration(-remaining)}`;
+}
+
+/** Whether the "ask another ward" line belongs beside this wait: a ward, silent for 4 hours. */
+export function noReplyPastSecondAsk(wait: Pick<NoReplyWait, "communityTeam" | "waitedMinutes">): boolean {
+  return !wait.communityTeam && wait.waitedMinutes >= SILENT_WARD_SECOND_REMINDER_MINUTES;
 }
 
 /** "No reply from Ward 4B for 2h 10m (limit 2h)", or `undefined` while every wait is inside it. */
@@ -137,11 +173,10 @@ export function noReplyLine(waits: readonly NoReplyWait[]): string | undefined {
   const named = places.length === 1 ? places[0]! : `${places.slice(0, -1).join(", ")} and ${places.at(-1)!}`;
   // With more than one place named, the time is the longest of their waits, and says so.
   const waited = `${places.length === 1 ? "" : "longest "}${splitDuration(longest.waitedMinutes)}`;
-  const line = `No reply from ${named} for ${waited} (limit ${splitDuration(longest.limitMinutes)})`;
+  const line = `No reply from ${named} for ${waited} ${longest.openHoursOnly ? "in open hours " : ""}(limit ${splitDuration(longest.limitMinutes)})`;
   // The second reminder (4 hours), as on the Waiting board: words only, nothing moves.
-  return longest.waitedMinutes >= SILENT_WARD_SECOND_REMINDER_MINUTES
-    ? `${line}. ${SILENT_WARD_ANOTHER_WARD_SUGGESTION}`
-    : line;
+  // Q26: never for a community team, whose follow-up another ward cannot give.
+  return stuck.some((wait) => noReplyPastSecondAsk(wait)) ? `${line}. ${SILENT_WARD_ANOTHER_WARD_SUGGESTION}` : line;
 }
 
 export type NoReplyByPlace = {
@@ -158,13 +193,14 @@ export type NoReplyByPlace = {
 export function stuckReferralsByPlace(
   referrals: readonly Referral[],
   now: Instant,
-  configuration: Pick<WardConfiguration, "referralDecisionTargetMinutes">,
+  configuration: NoReplyRules,
   units: readonly Pick<Unit, "id" | "name">[],
   keep: (wait: NoReplyWait) => boolean = () => true,
+  dayZero?: Date,
 ): NoReplyByPlace[] {
   const byPlace = new Map<string, NoReplyByPlace>();
   for (const referral of referrals) {
-    for (const wait of referralNoReplyWaits(referral, now, configuration, units)) {
+    for (const wait of referralNoReplyWaits(referral, now, configuration, units, dayZero)) {
       if (!wait.pastLimit || !keep(wait)) continue;
       const row = byPlace.get(wait.place) ?? { place: wait.place, referrals: 0, longestMinutes: 0 };
       row.referrals += 1;

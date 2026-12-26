@@ -8,6 +8,7 @@ import {
 } from "@/components/ward-management/ward-ed-presence";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import { isDetained } from "@/components/ward-management/ward-legal-meaning";
+import { stageCopy } from "@/components/ward-management/ward-stage-copy";
 import { ED_TREND_SPAN_MINUTES, ED_TREND_STEP_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import {
   type EmergencyDepartment,
@@ -108,8 +109,9 @@ export const ED_STAGE_LABELS: Record<MovementStage, string> = {
   destination_review: "No bed yet, ward reviewing",
   accepted_awaiting_bed: "Accepted, no bed yet",
   pulled: "Bed pulled",
-  handover_ready: "Ready to move",
-  moving: "In transit",
+  // REG-24 (26 Dec 2026): the shared stage words, so one move reads the same on every desk.
+  handover_ready: stageCopy.handover_ready.label,
+  moving: stageCopy.moving.label,
   arrived: "Arrived",
 };
 /** Audit 24-4 NA2-04 (Josh, 24 Oct 2026): "Bed held" splits into these two, in Movements' words. */

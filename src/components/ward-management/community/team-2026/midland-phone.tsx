@@ -18,6 +18,7 @@ import {
   StatusGlyph,
   EmptyState,
 } from "@/components/wf";
+import { perthClockTime } from "@/components/ward-management/ward-clock";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
 import phone from "../community-team-phone.module.css";
 import type { CommunityTeamSection } from "../community-screen-hero";
@@ -30,10 +31,12 @@ import {
   type MidlandCaseloadFilter,
 } from "./midland-caseload-filter";
 import { setMidlandFollowUpTarget } from "./midland-follow-up-target";
+import { ctoWords, NOT_SEEN_WORDS } from "./parts";
 import { ReferralPage, useAnswer } from "./team-referrals";
 import { useAllocateDialog, useAnsweredRows } from "./team-answered";
 import { openReferrals, useMidlandDecisions } from "./midland-decisions";
 import { useRegisterWardBarPlaceSwitch } from "@/components/ward-management/shell/ward-bar-place-switch";
+import { useRecordFollowUpContact } from "./use-record-follow-up-contact";
 import p from "./midland-phone.module.css";
 import { MIDLAND_ACT_NOW_ATTR, MIDLAND_ACT_NOW_STEP_ATTR, MidlandTop } from "./midland-top";
 
@@ -105,7 +108,9 @@ function More({
   );
 }
 
-function HomeSection({ go, onRecord }: { go: (s: CommunityTeamSection) => void; onRecord: () => void }) {
+function HomeSection({ go }: { go: (s: CommunityTeamSection) => void }) {
+  // Q25 (clinical sitting 26 Dec 2026): Record saves against this person, as on a computer.
+  const followUp = useRecordFollowUpContact();
   const [week, setWeek] = useState(false);
   const [allCms, setAllCms] = useState(false);
   const { STAFF, REFERRALS } = useMidlandDemo();
@@ -118,14 +123,19 @@ function HomeSection({ go, onRecord }: { go: (s: CommunityTeamSection) => void; 
   const actNow = [
     {
       id: "fu",
-      what: "7-day follow-up due today",
+      what: followUp.contact
+        ? `Contact recorded at ${perthClockTime(new Date(followUp.contact.at))}`
+        : followUp.result
+          ? `7-day follow-up: ${followUp.result.label}`
+          : "7-day follow-up due today",
       n: MIDLAND_SAMPLE_PEOPLE.thornbury,
       u: "UM200288",
       meta: "left RGH Adult Secure · Byrne, Tom",
       when: "Day 7",
-      action: "Record",
-      act: true,
-      run: onRecord,
+      action: followUp.cleared ? "Open" : "Record",
+      act: !followUp.cleared,
+      done: followUp.cleared,
+      run: followUp.cleared ? () => go("hospital") : followUp.record,
     },
     ...(sallowfieldOpen
       ? [
@@ -172,7 +182,7 @@ function HomeSection({ go, onRecord }: { go: (s: CommunityTeamSection) => void; 
     },
     {
       id: "seen",
-      what: "Not seen in 4 weeks",
+      what: NOT_SEEN_WORDS,
       n: MIDLAND_SAMPLE_PEOPLE.dunmore,
       u: "UM200140",
       meta: "+1 more · Mallard, Jodie",
@@ -191,8 +201,16 @@ function HomeSection({ go, onRecord }: { go: (s: CommunityTeamSection) => void; 
   ];
   return (
     <>
-      <Card title="Team list" aside={<span className={p.tag}>To do {actNow.length + thisWeek.length}</span>}>
-        <GroupHead title={`Act now ${actNow.length}`} hint="needs someone today" danger actNow />
+      <Card
+        title="Team list"
+        aside={<span className={p.tag}>To do {actNow.length - (followUp.cleared ? 1 : 0) + thisWeek.length}</span>}
+      >
+        <GroupHead
+          title={`Act now ${actNow.length - (followUp.cleared ? 1 : 0)}`}
+          hint="needs someone today"
+          danger
+          actNow
+        />
         <ul className={p.rows}>
           {actNow.map((r) => (
             <PhoneListRow
@@ -201,7 +219,7 @@ function HomeSection({ go, onRecord }: { go: (s: CommunityTeamSection) => void; 
               actNow={r.act}
               // Open next presses this row's one action, its step (audit four #56).
               {...(r.run ? { [MIDLAND_ACT_NOW_STEP_ATTR]: "" } : {})}
-              leading={<StatusGlyph tone={r.act ? "danger" : "warning"} size={12} />}
+              leading={<StatusGlyph tone={r.done ? "success" : r.act ? "danger" : "warning"} size={12} />}
               name={r.what}
               meta={
                 <>
@@ -285,7 +303,7 @@ function CaseloadSection() {
     { id: "hosp", label: "In hospital", n: f.inHospital },
     { id: "cto", label: "On a CTO", n: f.onCto },
     { id: "ctoDue", label: "CTO review due", n: f.ctoReviewsDue },
-    { id: "notSeen", label: "Not seen in 4 weeks", n: f.notSeen4Weeks },
+    { id: "notSeen", label: NOT_SEEN_WORDS, n: f.notSeen4Weeks },
     { id: "unalloc", label: "No case manager", n: f.unallocated },
   ];
   return (
@@ -339,7 +357,8 @@ function CaseloadSection() {
         />
         <ul className={p.rows}>
           {(all ? rows : rows.slice(0, SHOWN)).map((c) => {
-            const warn = (c.flags ?? []).includes("notSeen") || (!c.cm && !c.psychOnly);
+            const warn =
+              (c.flags ?? []).some((flag) => flag === "notSeen" || flag === "ctoDue") || (!c.cm && !c.psychOnly);
             const who = c.cm ? staffName(c.cm) : c.psychOnly ? "Psychiatrist only" : "No case manager yet";
             return (
               <PhoneListRow
@@ -347,7 +366,7 @@ function CaseloadSection() {
                 as="li"
                 leading={<StatusGlyph tone={warn ? "warning" : "neutral"} size={12} />}
                 name={<Name n={c.n} u={c.u} />}
-                meta={`${c.a} · ${who} · ${c.w === "h" ? `In ${c.where}` : c.legal === "CTO" ? `On a CTO, ${c.legalD?.replace(/^Ends/u, "ends")}` : c.legal}`}
+                meta={`${c.a} · ${who} · ${c.w === "h" ? `In ${c.where}` : c.legal === "CTO" ? `On a CTO, ${ctoWords(c)}` : c.legal}`}
                 value={c.seen == null ? "Not yet" : `${c.seen}d`}
                 time={c.nextD ? `Next ${c.nextD}` : c.next}
               />
@@ -745,7 +764,7 @@ export function MidlandPhone({
         // Switch team stays on the bar's place line on a phone (Q158), so the top has no second one.
       />
       <div className={phone.body}>
-        {section === "home" ? <HomeSection go={open} onRecord={onRecordContact} /> : null}
+        {section === "home" ? <HomeSection go={open} /> : null}
         {section === "caseload" ? <CaseloadSection /> : null}
         {section === "hospital" ? <HospitalSection onRecord={onRecordContact} /> : null}
         {section === "referrals" ? <ReferralsSection open={setSheet} /> : null}

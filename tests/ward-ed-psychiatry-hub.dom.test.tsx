@@ -1135,7 +1135,7 @@ describe("an inbox row, once one exists", () => {
    * wrong — `P9-D7` is explicit that `undefined` is not zero, because "0m in department" reads as
    * "just triaged", the opposite of the truth for somebody who is not there at all.
    */
-  it("⚠️ carries both clocks, and says the department clock does not exist yet rather than printing a zero", () => {
+  it("⚠️ carries both clocks, and counts the department clock from the recorded arrival (Q28e, 26 Dec 2026)", () => {
     renderHubWithHarness("jhc-ed");
     fireEvent.click(screen.getByTestId("harness-raise-expect"));
 
@@ -1174,8 +1174,11 @@ describe("an inbox row, once one exists", () => {
     ).toBeNull();
 
     const department = screen.getByTestId(`ward-ed-inbox-department-clock-${id}`);
-    expect(department.textContent).toContain("Not in department yet");
-    expect(department.textContent, "a number was printed for somebody who is not in the department").not.toMatch(/\d/);
+    // Q28e (clinical sitting 26 Dec 2026): the clock starts at the recorded arrival, not at triage, so a
+    // person marked arrived and not yet triaged has a running department clock that says so.
+    expect(department.textContent).toContain("In department");
+    expect(department.textContent).toContain("Marked arrived");
+    expect(department.textContent).not.toContain("Not in department yet");
     expect(department.textContent, "an em dash reads as a duration that is nil, not as an absent clock").not.toContain(
       "—",
     );
@@ -1190,7 +1193,11 @@ describe("an inbox row, once one exists", () => {
     // waits, and is triaged some time later; triage is a proxy and is only honest while labelled
     // as one. The same guard `REFERRAL_CLOCK_TERMS` carries in the model, applied to the screen.
     const inbox = screen.getByTestId("ward-ed-inbox").textContent ?? "";
-    expect(inbox.toLowerCase(), "the inbox words a triage time as an arrival").not.toContain("arriv");
+    // Q28e (26 Dec 2026): "Marked arrived" is the recorded arrival itself, so that one phrase is honest.
+    expect(
+      inbox.toLowerCase().replaceAll("marked arrived", ""),
+      "the inbox words a triage time as an arrival",
+    ).not.toContain("arriv");
     expect(inbox, "the false absence prose survived beside a real figure").not.toContain("Not recorded");
   });
 });

@@ -37,7 +37,7 @@ describe("referralFit", () => {
     // D-187 item 9: the four recorded facts are named as to check, never counted. The fixture's
     // authorisation gate marks a need, so go question 3 (Josh, 13 Nov 2026) adds its label.
     expect(patientFitLine(fit)).toBe(
-      "Passes the 6 patient checks. To check: recorded risk, escort need, observation level and medical clearance. Involuntary admissions: not stated.",
+      "Passes the 6 patient checks. Escort need: not recorded. Involuntary admissions: not stated.",
     );
     // Root-cause 6.1 guard: never claim a full fit the check did not make.
     expect(patientFitLine(fit)).not.toMatch(/fits this ward/iu);

@@ -4,12 +4,12 @@
  * The referral board's on-demand sheets (bed meeting list, ISBAR summary, keyboard shortcuts). They
  * open only from a button or a key, so the board loads them after first render.
  */
-import { riskFlagLabel } from "@/components/ward-management/referral-risk-flags";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ORIGIN_NOT_RECORDED } from "@/components/ward-management/ward-model";
 import { ClipboardCopy } from "lucide-react";
 
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { riskFlagsWords } from "@/components/ward-management/referral-risk-flags";
 import type { Referral } from "@/components/ward-management/ward-model";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { shortcutSectionsForDesk } from "@/components/ward-management/help/ward-help-content";
@@ -105,7 +105,7 @@ export function BedMeetingSheet({
       open={open}
       onClose={onClose}
       title="Bed meeting list"
-      description="Queue order, longest wait first. Tier breaks ties."
+      description="Queue order, longest wait first."
       contentClassName={styles.meetingSheet}
       footer={
         <div className={styles.sheetFoot}>
@@ -230,14 +230,17 @@ function isbarSections(
   const clearance = recorded.clearance;
   const clearanceWords = clearance
     ? `${clearance.cleared ? "cleared" : "not cleared"}, recorded ${formatInstantWithDay(clearance.at, now)}`
-    : "not recorded";
+    : intake
+      ? // MR-25: the referral's own answer, never "not recorded" when the sender gave one.
+        `${intake.medicalClearance.cleared ? "cleared" : "pending"} on the referral letter`
+      : "not recorded";
   const background = [
     reason ? `On the referral letter, ${reason.replace(/\.$/, "")}.` : "Reason for referral not recorded.",
     story ? `Patient story: ${story.replace(/\.$/, "")}.` : "Patient story not recorded.",
     `Legal status ${legal || "not recorded"}${letterLegal ? ` (on the referral letter: ${letterLegal})` : ""}.`,
   ];
   const flags = intake
-    ? intake.riskFlags.map(riskFlagLabel).join(", ") || "none selected"
+    ? riskFlagsWords(intake.riskFlags, intake.noKnownRisks)
     : "not recorded (raised before the referral form)";
   return [
     { heading: "Identify", paragraphs: [`${name}, ${umrn}, ${demographics}.`] },

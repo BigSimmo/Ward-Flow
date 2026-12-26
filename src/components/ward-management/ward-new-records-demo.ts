@@ -65,7 +65,8 @@ function openedReferral(now: Instant): Referral {
 const REFERRED_BY: Record<string, ReferredByKind> = {
   "WF-003": "gp",
   "WF-022": "police",
-  "WF-312": "court",
+  // REG-142 (sitting, 26 Dec 2026): on a Form 1A, so a GP referred, not a court.
+  "WF-312": "gp",
   "WF-009": "police",
   "WF-017": "prison",
 };

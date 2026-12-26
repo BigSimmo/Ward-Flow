@@ -6,6 +6,7 @@ import type { Unit } from "@/components/ward-management/ward-model";
 import { CountBubble, Dialog, Icon, StatusGlyph, buttonClass, cx, useIsPhone, type WfTone } from "@/components/wf";
 import bulkStyles from "./ward-decisions-bulk-confirm.module.css";
 import styles from "./ward-decisions-cockpit.module.css";
+import { SIGN_OFF_ALONE } from "@/components/ward-management/ward-sign-off-alone";
 import { openDecisionCount } from "./ward-decision-count";
 import { isSecondRowTap, onRowTap } from "../row-tap-guard";
 import { UNDO_WINDOW_TOAST_MS } from "../ward-operational-defaults";
@@ -27,6 +28,10 @@ export interface DepartureDecision {
   badge: "Ready" | "Blocked" | "Done";
   /** UMRN and date of birth, shown under the name before a bulk sign-off (Q93). */
   identity?: string;
+  /** The recorded leaving day and time, in words. */
+  leaving?: string;
+  /** Why this person is left out of the group sign-off (Q27h, 26 Dec 2026); they can be signed off alone. */
+  alone?: string;
   onConfirm?: (report?: DecisionReport) => void;
   onClear?: (report?: DecisionReport) => void;
 }
@@ -83,6 +88,8 @@ interface DecisionItem {
   actions?: ReactNode;
   /** Shown for awareness only. Nothing here can be decided, so it never counts as open. */
   info?: boolean;
+  /** A full line under the row's words, never cut short. */
+  note?: string;
   /** Phone list (v10): the kind of decision leads the title ("Held up · name"). */
   kind?: string;
   /** Phone list: the second line without the kind repeated. */
@@ -299,9 +306,12 @@ function Queue({
   const readyRows = departures.filter((row) => row.badge === "Ready");
   const heldRows = departures.filter((row) => row.badge === "Blocked");
   const doneRows = departures.filter((row) => row.badge === "Done");
+  // Q27h (26 Dec 2026): on leave, past their date or criteria not met is signed off alone.
   const signable = readyRows.filter(
-    (row): row is DepartureDecision & { onConfirm: NonNullable<DepartureDecision["onConfirm"]> } => !!row.onConfirm,
+    (row): row is DepartureDecision & { onConfirm: NonNullable<DepartureDecision["onConfirm"]> } =>
+      !!row.onConfirm && !row.alone,
   );
+  const signableWords = signable.length > 1 ? "can be signed off together" : "ready to sign off";
 
   const doneHere = (kind: ActionKind) =>
     history.filter(
@@ -354,7 +364,7 @@ function Queue({
       title: `Morning discharge and bed numbers confirmed (due ${rollupTimeLabel})`,
       sub: joinSub(
         rollupConfirmedAtLabel ? `Recorded ${rollupConfirmedAtLabel}` : undefined,
-        `${plannedDischarges} ${plannedDischarges === 1 ? "discharge" : "discharges"} planned today`,
+        `${plannedDischarges} ${plannedDischarges === 1 ? "discharge" : "discharges"} due today`,
       ),
       testId: "ward-morning-rollup-confirmed-banner",
     });
@@ -444,9 +454,10 @@ function Queue({
       group: "ready",
       tone: "warning",
       title: name,
-      sub: detail ?? "Ready to sign off",
+      sub: joinSub(detail, row.leaving) ?? "Ready to sign off",
       kind: "Ready to sign off",
-      detail,
+      detail: joinSub(detail, row.leaving),
+      note: row.alone ? `${row.alone}. ${SIGN_OFF_ALONE}` : undefined,
       phoneTone: "info",
       actions: onConfirm ? (
         <button
@@ -701,6 +712,7 @@ function Queue({
           <li key={row.id} className={bulkStyles.person}>
             <span className={bulkStyles.name}>{splitTitle(row.title).name}</span>
             {row.identity ? <span className={bulkStyles.identity}>{row.identity}</span> : null}
+            {row.leaving ? <span className={bulkStyles.identity}>Leaving {row.leaving}</span> : null}
           </li>
         ))}
       </ul>
@@ -759,7 +771,7 @@ function Queue({
                 {section.id === "departures" && signable.length > 1 ? (
                   <div className={styles.phoneBulk}>
                     <span className={styles.bulkMeta}>
-                      <b>{signable.length}</b> ready to sign off
+                      <b>{signable.length}</b> {signableWords}
                     </span>
                     <button
                       type="button"
@@ -915,7 +927,7 @@ function Queue({
         {showBulk ? (
           <div className={styles.bulk} data-wf-foot-bar="">
             <span className={styles.bulkMeta}>
-              <b>{signable.length}</b> ready to sign off
+              <b>{signable.length}</b> {signableWords}
             </span>
             <button
               type="button"
@@ -963,6 +975,7 @@ function DecisionRow({
       <span className={styles.rowText}>
         <span className={styles.rowTitle}>{title}</span>
         {sub ? <span className={styles.rowSub}>{sub}</span> : null}
+        {item.note ? <span className={bulkStyles.alone}>{item.note}</span> : null}
         {joinId ? <span ref={lineRef} className={cx(styles.rowSub, styles.joinedLine)} /> : null}
       </span>
       {item.actions ? <span className={styles.rowActions}>{item.actions}</span> : null}

@@ -85,7 +85,10 @@ describe("discharge prep on the ward screen", () => {
     // always counts as one until confirmed, so the due stay is reached from its bed card on Ward home.
     fireEvent.click(document.querySelector<HTMLElement>(`[data-admission-id="${admissionId}"]`)!);
     fireEvent.click(screen.getByRole("tab", { name: "Leaving" }));
-    expect(screen.getByTestId("ward-drawer-discharge-prep")).toHaveTextContent(/Discharge due within 24 hours/);
+    // Clinical sitting 26 Dec 2026, Q24: the reminder names the time and every job still open.
+    expect(screen.getByTestId("ward-drawer-discharge-prep")).toHaveTextContent(
+      /Leaving today, .+\. Record any hold-up now\.Not recorded as done: Community follow-up booked; /,
+    );
     // A2 / CP 23a (5 Dec 2026): one "Why are they not leaving?" list; a long-stay word saves as the barrier.
     const drawerEl = screen.getByTestId("bed-telemetry-drawer");
     fireEvent.click(getBedStep(/^(Record|Change) why not leaving$/, drawerEl));

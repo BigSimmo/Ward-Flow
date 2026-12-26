@@ -40,6 +40,8 @@ import { LiveDot } from "./referral-panel-parts";
 import redesign from "./referral-page.module.css";
 import s from "./referral-tabs.module.css";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
+import { triageAndRampWords } from "./triage-and-ramp-words";
+import { wardChoiceReasonLines } from "@/components/ward-management/ward-choice-checks";
 
 function Block({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (
@@ -75,9 +77,11 @@ export function needTags(referral: Referral): string[] {
   const ward = wardArm(referral)?.destination;
   return [
     ward?.secureBedNeeded ? "Locked bed" : undefined,
-    ward?.involuntaryBedNeeded ? "Involuntary bed" : undefined,
+    ward?.involuntaryBedNeeded ? "Involuntary bed requested" : undefined,
     ward?.highAcuityNursingNeeded ? "High acuity nursing" : undefined,
     referral.transportNeeded ? "Transport" : undefined,
+    // Q27b and P6: why the sender chose a ward that warned.
+    ...wardChoiceReasonLines(ward?.choiceReasons).map(({ label, reason }) => `${label}: ${reason}`),
   ].filter((word): word is string => word !== undefined);
 }
 
@@ -199,7 +203,7 @@ export function PatientTab({
             <li>
               <StatusGlyph tone={intake.triageAndRampCompleted ? "success" : "neutral"} size={9} />
               <span>Triage and RAMP</span>
-              <span className={s.checkState}>{intake.triageAndRampCompleted ? "Done" : "Not completed"}</span>
+              <span className={s.checkState}>{triageAndRampWords(intake)}</span>
             </li>
           </ul>
         </Block>

@@ -1,0 +1,55 @@
+.card {
+  display: grid;
+  gap: var(--wf-s-3);
+}
+
+.note {
+  margin: 0;
+  color: var(--wf-ink-2);
+  font-size: var(--wf-fs-13);
+}
+
+.note:empty {
+  display: none;
+}
+
+.days {
+  display: grid;
+  gap: var(--wf-s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day,
+.times,
+.dates,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wf-s-2);
+}
+
+.dates {
+  align-items: end;
+}
+
+.actions {
+  justify-content: flex-end;
+}
+
+.dayName {
+  min-width: 6.5rem;
+  color: var(--wf-ink-1);
+}
+
+.times input {
+  width: 7rem;
+}
+
+.error {
+  margin: 0;
+  color: var(--wf-ink-1);
+  font-size: var(--wf-fs-13);
+}

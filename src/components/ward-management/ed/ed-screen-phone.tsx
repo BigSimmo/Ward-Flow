@@ -2,6 +2,7 @@
 
 // The ED screen's phone-only pieces: the Board, Needs you and Lists switch, and a board row as a
 // phone list row. Split out of `ed-screen.tsx` unchanged (fix list 2.5 and 9.6, 15 Oct 2026).
+import { leftForWardWords } from "@/components/ward-management/ward-stage-copy";
 import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import { Fragment, type ReactNode } from "react";
 import { splitDuration } from "@/components/ward-management/ward-clock";
@@ -16,11 +17,15 @@ import {
   Units,
 } from "@/components/wf";
 import type { EdBoardRowModel } from "./ed-screen-board-row";
+import { edJourneyState, edJourneyWords, EVERY_WARD_DECLINED, wardReferralAllDeclined } from "./ed-bed-search-step";
 import { EdBoardChips } from "./ed-board-chips";
 import { edMyListCount } from "./ed-lists-desktop";
 import { edRowReferralStatus } from "./ed-referral-status";
 import type { EdScreenContext } from "./ed-screen-context";
-import { edWaitTone } from "./ed-screen-model";
+import { SameNameTag } from "./ed-standing-groups";
+import { moveLateWords } from "@/components/ward-management/ward-wait-colour";
+import { stillInEdAfterClosure } from "@/components/ward-management/ward-still-listed";
+import { legalEndMissing } from "@/components/ward-management/ward-legal-form-progression";
 import { EdFormLine } from "./ed-form-line";
 import { noFormWords } from "@/components/ward-management/ward-legal-status";
 import { legalFormNowWords } from "@/components/ward-management/ward-legal-form-progression";
@@ -136,25 +141,35 @@ export function renderEdBoardPhoneRow(
   { personSheet }: { personSheet: ReactNode },
 ): ReactNode {
   const { movement, minutesInDepartment, medicalClearance, patientInfo, nextAction, formExpiryTone, pullExpired } = row;
-  const { accessTarget, isBoardRowDim, isPhone, setPhoneSheetReason, setPhoneSheetFor } = ctx;
+  const { accessTarget, isBoardRowDim, isPhone, now, setPhoneSheetReason, setPhoneSheetFor } = ctx;
   // At or over, never strictly over: the one ED long-wait rule (ward-pressure.ts, ops-16, 13 Oct
   // 2026) is red "once the longest wait reaches the ED access target".
   const phoneOverTarget = minutesInDepartment !== undefined && minutesInDepartment >= accessTarget;
-  const phoneWaitTone = edWaitTone(movement.urgency, minutesInDepartment, accessTarget);
-  const phoneNextLabel =
-    movement.edOutcome !== undefined && !movement.leftDepartmentAt
-      ? "Left the department"
-      : movement.closure
-        ? "Withdrawn"
-        : pullExpired
-          ? "Pull expired"
-          : nextAction?.label;
+  // Q15 and DA-067: the wait itself is plain; amber stands only beside words saying what is late.
+  const moveLate = moveLateWords(movement, now);
+  const journey = edJourneyState(movement, row.openWardReferral !== undefined);
+  const phoneNextLabel = stillInEdAfterClosure(movement)
+    ? "Close"
+    : row.standing === "left"
+      ? leftForWardWords(movement)
+      : movement.edOutcome !== undefined && !movement.leftDepartmentAt
+        ? "Left the department"
+        : movement.closure
+          ? "Withdrawn"
+          : pullExpired
+            ? "Pull expired"
+            : [nextAction?.label, row.readyAction?.label].filter(Boolean).join(" · ") || undefined;
   const metaWords = [
     // No em-dash and no truncated destination; the form lives in the sheet. Change 2 (D-77):
     // the second line says where the referral stands, the same words as the board.
     // R2-23-5: "Pull expired" takes the next-step slot, so the booking still owed is said here.
     pullExpired && movement.transportNeed?.needed !== false ? "No transport is booked" : undefined,
     edRowReferralStatus(row, ctx).phone,
+    journey !== "not_asked"
+      ? undefined
+      : wardReferralAllDeclined(row.patientInfo.patient?.id, ctx.referrals)
+        ? EVERY_WARD_DECLINED
+        : edJourneyWords(journey),
     ...(isPhone
       ? []
       : [
@@ -177,25 +192,36 @@ export function renderEdBoardPhoneRow(
         // Master stress test RV1a-1: a typed form expiry within the urgent warning, or passed, is act
         // now too, as on Forms and Delays (D-210 ruling 3).
         // Live ED review (20 Dec 2026): a pull past its limit with no transport booked is act now too.
-        actNow={phoneOverTarget || formExpiryTone === "danger" || pullExpired}
+        data-no-end={legalEndMissing(movement) ? "true" : undefined}
+        actNow={formExpiryTone === "danger" || (pullExpired && !movement.closure)}
         leading={<EdTier urgency={movement.urgency} testId={`ward-ed-tier-${movement.id}`} />}
         // Audit CS3-09: the UMRN under the name, so two look-alike names on
         // a phone are told apart by a second identifier before a row is opened.
         name={
           <>
             <span>{patientInfo.formalName}</span>
-            <span className={styles.phoneUmrn}>{patientInfo.umrn}</span>
+            {/* DA-055: the hospital number on its own line, with the same-name tag beside it. */}
+            <span className={styles.phoneUmrnLine}>
+              <span className={styles.phoneUmrn}>{patientInfo.umrn}</span>
+              <SameNameTag show={ctx.sameNames.has(movement.id)} testId={`ward-ed-same-name-${movement.id}`} />
+            </span>
           </>
         }
         meta={
           <>
+            {/* DA-067: "Move late" leads the line under the time, with its amber mark. */}
+            {moveLate ? (
+              <span data-testid={`ward-ed-move-late-${movement.id}`}>
+                <StatusGlyph tone="warning" size={8} /> {moveLate}
+                {" · "}
+              </span>
+            ) : null}
             <EdFormLine movement={movement} ctx={ctx} />
             {metaWords}
           </>
         }
         value={
           <>
-            {phoneWaitTone ? <StatusGlyph tone={phoneWaitTone} size={8} /> : null}{" "}
             <Units>
               {minutesInDepartment === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(minutesInDepartment)}
             </Units>

@@ -1,10 +1,11 @@
 import type { WardFlowState } from "../ward-flow-reducer";
 import { wardStatistics } from "../ward-statistics";
-import { bedIsOccupied, daysInBed, endedInWardTransfer, STAY_BANDS, stayBand } from "../ward-admissions";
+import { bedIsOccupied, daysInBed, STAY_BANDS, stayBand } from "../ward-admissions";
 import { dayOf, MINUTES_PER_DAY, isClockBreached } from "../ward-clock";
 import { currentLegalDueAt } from "../ward-legal-form-progression";
 import { bedsPendingPreparation, bedsPendingPreparationToOffer, openBedsNow } from "../ward-bed-availability";
 import { dischargeDateCoverage } from "./statistics-ward-discharge-dates";
+import { pastAbsences } from "./past-absences";
 import { readyNotYetGone } from "./statistics-ward-ready";
 import {
   acceptedInEdAt,
@@ -21,6 +22,8 @@ import { reportWeek, weeklyOperationsReport, type WeeklyReportInput } from "../r
 import { ExecutiveCountRelease, type ReportingCount } from "./executive-statistics-release";
 import type { ExecutiveBedCounts } from "./executive-statistics-contract";
 import { DECLINE_REASONS } from "../ward-model";
+import { delayedBedDaysByReason } from "../ward-delayed-discharge";
+import { createReadmissionIndex, readmissionsArrivedIn } from "../ward-readmission";
 import { OVERRIDE_REASONS } from "../ward-change-reasons";
 import { DECLINE_REASON_LABELS } from "../ward-referrals";
 import { UNKNOWN_DECLINE_REASON_LABEL } from "../reports/weekly-report";
@@ -39,6 +42,7 @@ import { siteByCode } from "../ward-sites";
 import { BED_ALERT_THRESHOLD_PERCENT } from "../shell/ward-service-bed-alerts";
 import { blockedDischargesByReason } from "./statistics-derivations";
 import { isOpen } from "../ward-derivations";
+import { splitAbsences } from "../ward-absence-words";
 import { LONG_WAIT_MINUTES, ED_SEVERE_PRESSURE_WAIT_MINUTES } from "../ward-operational-defaults";
 import { edWaitPast } from "../ward-shared-figures";
 import { stageCopy } from "../ward-stage-copy";
@@ -239,12 +243,8 @@ export function executiveWardSummary(ward: PublicWard, input: ExecutivePrivateIn
     dischargedToday: c(
       "dischargedToday",
       input.admissions.filter(
-        // M35 (Josh, 10 Nov 2026): a transfer to another psychiatric ward is a move, not a discharge.
-        (row) =>
-          row.unitId === ward.id &&
-          row.leftAt !== null &&
-          dayOf(row.leftAt) === dayOf(now) &&
-          !endedInWardTransfer(row),
+        // N-21 (26 Dec 2026): everyone who left the ward has left, a move to another ward included.
+        (row) => row.unitId === ward.id && row.leftAt !== null && dayOf(row.leftAt) === dayOf(now),
       ).length,
     ),
     dueToday: dueByDay[0]!.count,
@@ -386,12 +386,22 @@ function durationSummary(summary: DurationSummary, key: string, release: Executi
   return { median: summary.median ?? null, p90: summary.p90 ?? null, sampleSize, population };
 }
 
+/** R2-40-01: once the counts are settled, a delay reason whose stays are held back loses its bed days too. */
+export function withholdDelayedDays(dto: unknown): unknown {
+  type Row = { stays: { kind: string }; bedDays: number | null };
+  const bundle = dto as { weeks: { report: { delayedReasons: { byReason: Row[] } } }[] };
+  for (const week of bundle.weeks)
+    for (const row of week.report.delayedReasons.byReason) if (row.stays.kind !== "exact") row.bedDays = null;
+  return dto;
+}
+
 /** Current selectors run privately. Rows, subject IDs, source errors and typed reasons stop here. */
 export function executiveWeeklySummaries(
   input: ExecutivePrivateInput,
   dayZero: string,
   release: ExecutiveCountRelease,
 ) {
+  const readmissionIndex = createReadmissionIndex(input);
   return [-1, 0, 1, 2, 3, 4, 5, 6, 7].map((offset) => {
     const week = reportWeek(offset, input.now, new Date(dayZero));
     const report = weeklyOperationsReport(input, week);
@@ -438,6 +448,37 @@ export function executiveWeeklySummaries(
     release.partition(
       c("overrides:total", report.overrides.placement + report.overrides.referral),
       overrides.byReason.map((entry) => entry.count),
+    );
+    // R2-40-01 (Josh, 26 Dec 2026): the coordinator's own two weekly figures, under the small number rule.
+    const readmitted = readmissionsArrivedIn(
+      input.admissions.filter((admission) => input.units.some((unit) => unit.id === admission.unitId)),
+      input.movements,
+      readmissionIndex,
+      week.start,
+      week.countedEnd,
+    );
+    const readmissions = {
+      arrivals: c("readmissions:arrivals", readmitted.arrivals),
+      readmitted: c("readmissions:readmitted", readmitted.readmitted),
+    };
+    release.subset(readmissions.arrivals, readmissions.readmitted);
+    const delays = delayedBedDaysByReason(
+      input.admissions,
+      input.units.map((unit) => unit.id),
+      { from: week.start, to: week.countedEnd },
+    ).network;
+    const delayedReasons = {
+      stays: c("delayedReasons:stays", delays.stays),
+      byReason: delays.rows.map((row) => ({
+        reason: row.reason,
+        stays: c(`delayedReasons:${row.reason}`, row.stays),
+        // Held back with its count once the release is settled (`withholdDelayedDays`).
+        bedDays: row.bedDays as number | null,
+      })),
+    };
+    release.partition(
+      delayedReasons.stays,
+      delayedReasons.byReason.map((row) => row.stays),
     );
     const requests = {
       raised: c("requests:raised", pilot.requests.raised),
@@ -492,6 +533,8 @@ export function executiveWeeklySummaries(
         },
         declines,
         overrides,
+        readmissions,
+        delayedReasons,
         occupancy: { ...report.occupancy, now: { ...report.occupancy.now } },
       },
       pilot: {
@@ -783,8 +826,7 @@ export function executiveSites(
     const c = (suffix: string, value: number) => release.count(`site:${code}:${suffix}`, value);
     const dischargedToday = c(
       "dischargedToday",
-      onSite.filter((row) => row.leftAt !== null && dayOf(row.leftAt) === dayOf(input.now) && !endedInWardTransfer(row))
-        .length,
+      onSite.filter((row) => row.leftAt !== null && dayOf(row.leftAt) === dayOf(input.now)).length,
     );
     const dueToday = c(
       "dueToday",
@@ -818,6 +860,7 @@ export function executiveSites(
       dueToday,
       blocked,
       longStays: c("longStays", stats.longStays),
+      pastAbsences: c("pastAbsences", pastAbsences(onSite, input.now)),
       meanStay: stats.averageCompletedStayDays,
     };
   });
@@ -925,23 +968,32 @@ export function executiveJourney(
   // D-115 item 6: held beds split into approved leave and absent without leave (D-38). `beds.onLeave`
   // is the approved leave alone (D-332 item 10), so the held total is the two added. Absences are
   // people, so they follow the small-number line: the two parts are released as one partition of the
-  // held total and a small absent count hides the approved count too, never one alone. With nobody
+  // held total and a small absence count hides the approved count too, never one alone. With nobody
   // absent, On leave stays the exact bed figure it always was.
   const scopedUnitIds = new Set(input.units.map((unit) => unit.id));
-  const absentHeld = Math.min(
-    beds.occupied - beds.onLeave,
-    input.leaveBeds.filter((bed) => bed.absentWithoutLeave && scopedUnitIds.has(bed.unitId)).length,
+  // D-493: people on an order (or not known) and voluntary patients are two parts of the same total.
+  const absences = splitAbsences(
+    input.leaveBeds.filter((bed) => scopedUnitIds.has(bed.unitId)),
+    input,
   );
+  const absentHeld = Math.min(beds.occupied - beds.onLeave, absences.absent);
+  const notBackHeld = Math.min(beds.occupied - beds.onLeave - absentHeld, absences.notBack);
   let leaveRows: { label: string; figure: { kind: "bed"; value: number } | ReturnType<typeof countFigure> }[] = [
     { label: "On leave", figure: { kind: "bed" as const, value: beds.onLeave } },
     { label: "Absent without leave", figure: { kind: "bed" as const, value: 0 } },
+    { label: "Not back from leave", figure: { kind: "bed" as const, value: 0 } },
   ];
-  if (absentHeld > 0) {
-    const heldTotal = c("held", beds.onLeave + absentHeld);
+  if (absentHeld + notBackHeld > 0) {
+    const heldTotal = c("held", beds.onLeave + absentHeld + notBackHeld);
     const heldApproved = c("held:approved", beds.onLeave);
     const heldAbsent = c("held:absent-without-leave", absentHeld);
-    release.partition(heldTotal, [heldApproved, heldAbsent]);
-    leaveRows = [breakdown("On leave", heldApproved), breakdown("Absent without leave", heldAbsent)];
+    const heldNotBack = c("held:not-back-from-leave", notBackHeld);
+    release.partition(heldTotal, [heldApproved, heldAbsent, heldNotBack]);
+    leaveRows = [
+      breakdown("On leave", heldApproved),
+      breakdown("Absent without leave", heldAbsent),
+      breakdown("Not back from leave", heldNotBack),
+    ];
   }
   const planned = input.admissions.filter(
     (row) =>

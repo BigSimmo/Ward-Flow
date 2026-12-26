@@ -39,8 +39,8 @@ import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward
 import { totalReadyBedsNow } from "@/components/ward-management/ward-bed-states";
 import { wardServiceOrder } from "@/components/ward-management/ward-derivations";
 import { OUT_OF_AREA_BANDS, TRAVEL_BAND_LABELS } from "@/components/ward-management/ward-distance";
+import { acceptedReferralsAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { HEALTH_SERVICES, type HealthService, type Referral, type Unit } from "@/components/ward-management/ward-model";
-import { LONG_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { outOfAreaLedger } from "@/components/ward-management/ward-referrals";
 import { edShortName, siteByCode } from "@/components/ward-management/ward-sites";
 import { useWardNetwork } from "@/components/ward-management/ward-flow-provider";
@@ -94,7 +94,6 @@ type ServiceModel = {
   outOfAreaNotBanded: StatisticsCount;
   bandCounts: Map<string, StatisticsCount>;
   edWaiting: StatisticsCount;
-  longEdWait: boolean;
   countsOnly: boolean;
   now: number;
   paused: boolean;
@@ -144,7 +143,6 @@ function ExecutiveServiceScreen({ serviceId }: { serviceId: string }) {
     outOfAreaNotBanded: selected.farFromHome.notBanded,
     bandCounts: new Map(selected.farFromHome.bands.map((row, index) => [OUT_OF_AREA_BANDS[index]!, row.count])),
     edWaiting: selected.waiting,
-    longEdWait: positive(selected.over24h),
     countsOnly: true,
     now: data.network.asAt.now,
     paused: control.paused,
@@ -333,22 +331,35 @@ function OperationalServiceScreen({ serviceId }: { serviceId: string }) {
     return { outOfAreaEntries, outOfAreaNotBanded, bandCounts };
   }, [admissions, serviceUnits, now]);
 
+  // FLOW-1 (clinical sitting 26 Dec 2026, Q14): accepted, bed not pulled, count in their ED here too.
+  const acceptedPulls = useMemo(
+    () => acceptedReferralsAwaitingPull(referrals, liveUnits, movements),
+    [referrals, liveUnits, movements],
+  );
   // Everyone waiting in this service's emergency departments, read through the ED screens' own helper.
   const edSwarmRows = useMemo(
     () =>
-      serviceEds.map((department) => ({
-        id: department.id,
-        name: edShortName(department),
-        href: edStatisticsHref(department.id),
-        entries: edStatisticsFigures(movements, department.id, now).waitingMovements,
-      })),
-    [serviceEds, movements, now],
+      serviceEds.map((department) => {
+        const figures = edStatisticsFigures(movements, department.id, now, acceptedPulls);
+        return {
+          id: department.id,
+          name: edShortName(department),
+          href: edStatisticsHref(department.id),
+          entries: figures.waitingMovements,
+          acceptedNotPulled: figures.acceptedNotPulled,
+        };
+      }),
+    [serviceEds, movements, now, acceptedPulls],
   );
   // D-220: the hero's figure is open ED movements (people in transit included); the marks are the
   // people still waiting in ED.
   const edWaiting = useMemo(
-    () => serviceEds.reduce((sum, department) => sum + edStatisticsFigures(movements, department.id, now).onTheList, 0),
-    [serviceEds, movements, now],
+    () =>
+      serviceEds.reduce(
+        (sum, department) => sum + edStatisticsFigures(movements, department.id, now, acceptedPulls).onTheList,
+        0,
+      ),
+    [serviceEds, movements, now, acceptedPulls],
   );
 
   if (!service) {
@@ -411,7 +422,6 @@ function OperationalServiceScreen({ serviceId }: { serviceId: string }) {
         outOfAreaNotBanded,
         bandCounts,
         edWaiting,
-        longEdWait: edSwarmRows.some((row) => row.entries.some((entry) => entry.waitMinutes >= LONG_WAIT_MINUTES)),
         countsOnly,
         now,
         paused: live.paused,
@@ -434,7 +444,7 @@ function OperationalServiceScreen({ serviceId }: { serviceId: string }) {
               id: department.id,
               name: edShortName(department),
               figures: (() => {
-                const figures = edStatisticsFigures(movements, department.id, now);
+                const figures = edStatisticsFigures(movements, department.id, now, acceptedPulls);
                 return {
                   onTheList: figures.onTheList,
                   unplaced: figures.unplaced,
@@ -504,7 +514,6 @@ function ServiceView({ model, slots }: { model: ServiceModel; slots: ServiceSlot
     outOfAreaNotBanded,
     bandCounts,
     edWaiting,
-    longEdWait,
     countsOnly,
     now,
     paused,
@@ -595,7 +604,6 @@ function ServiceView({ model, slots }: { model: ServiceModel; slots: ServiceSlot
                 id: "ed",
                 value: small(edWaiting),
                 label: "open ED movements",
-                tone: longEdWait ? "warning" : undefined,
               },
             ]}
           />

@@ -506,9 +506,6 @@ export function CommunityScreenPhone({ view }: { view: CommunityScreenView }) {
                 </p>
                 <ReferralIntakeSummary intake={phoneReferral.intake} />
                 <div className={phoneCss.sheetActions}>
-                  <Button size="sm" onClick={() => handleActionClick("Contacted", phoneReferral)}>
-                    Record team contact
-                  </Button>
                   <Button
                     size="sm"
                     onClick={() => {

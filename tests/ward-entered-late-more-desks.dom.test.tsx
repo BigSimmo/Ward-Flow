@@ -29,8 +29,11 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 /*
  * D-339 item 3 (Josh, 1 Dec 2026), the desks #1765 left out: the ward board's "Patient arrived" now
  * goes through the one wristband check (audit four #45), and that check and the board's leave
- * confirm offer "It happened at". The typed time is
+ * confirm offer "When it happened". The typed time is
  * sent as `happenedAt`; the entry time stays `now`. Synthetic seed only.
+ *
+ * Clinical sitting 26 Dec 2026, Q12: the time is offered every time, with or without an outage, and
+ * may fall outside one in the last 24 hours. A time the box cannot read is still never sent as now.
  */
 const NOW = WARD_ADMISSIONS_ANCHOR;
 const OUTAGE = { from: NOW - 120, to: NOW - 30 };
@@ -101,7 +104,7 @@ it("sends the typed time of a paper arrival from the board's wristband check", (
   expect(arrival).toMatchObject({ type: "PATIENT_ARRIVED", now: NOW, happenedAt: PAPER_TIME });
 });
 
-it("offers the time with no outage recorded, and records the board arrival now when it is blank", () => {
+it("offers the real time with no outage recorded, and records now when it is left blank", () => {
   const dialog = openArrivalCheck(false);
   expect(within(dialog).getByText(ENTERED_LATE_FIELD_LABEL)).toBeInTheDocument();
   fireEvent.click(within(dialog).getByRole("button", { name: "Record check-in" }));
@@ -297,5 +300,5 @@ it("sends the typed time of a paper discharge from the ward page's bed drawer", 
   });
   fireEvent.click(within(dialog).getByRole("button", { name: "Record discharge" }));
   expect(onRecordLeft).toHaveBeenCalledTimes(1);
-  expect(onRecordLeft.mock.calls[0][4]).toBe(PAPER_TIME);
+  expect(onRecordLeft.mock.calls[0][4]).toEqual({ happenedAt: PAPER_TIME });
 });

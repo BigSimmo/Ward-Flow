@@ -6,6 +6,7 @@
 import { WardIntakeWindowControl } from "./ward-intake-window-control";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { useAcceptThenPull } from "./use-accept-pull-offer";
+import { useRecordLeaveReturn } from "./use-record-leave-return";
 import type { FormEvent } from "react";
 import { absentOnOrder } from "@/components/ward-management/ward-absence-tasks";
 import { formatInstant } from "@/components/ward-management/ward-clock";
@@ -35,6 +36,7 @@ import type { WardCommandDispatch } from "@/components/ward-management/ward-shar
 import type { CapacityBreakdown } from "@/components/ward-management/ward-bed-availability";
 import { wardLiveFormAlerts, type WardScreenBed } from "./ward-screen-derivations";
 import type { ComingRowUndo } from "./ward-coming-and-going";
+import { acceptedNeedsBedCount } from "./ward-home-tab-props";
 import { ReturnEarlyAlerts } from "@/components/ward-management/out-of-area/return-early-alerts";
 
 /** The Home tab section (Worth your attention), drawn from the ward screen's own state. */
@@ -59,6 +61,7 @@ type WardScreenHomeSectionProps = {
     unitId: string,
     extendedHold?: boolean,
     report?: (recorded?: boolean) => void,
+    bedFromAt?: number,
   ) => void;
   answerBlockedReason?: string;
   units: Unit[];
@@ -231,6 +234,15 @@ export function WardScreenHomeSection({
   const inboxWaiting = (wardReferralInbox?.(unit.id) ?? []).filter(
     (entry) => entry.state === "queued" && entry.withdrawnAt === undefined,
   ).length;
+  // REG-99 (D-497 item 1; clinical sitting 26 Dec 2026, Q14): accepted here, no bed pulled, move not started.
+  const acceptedNeedsBed = acceptedNeedsBedCount(wardReferralInbox?.(unit.id) ?? [], movements);
+  const onRecordReturn = useRecordLeaveReturn({
+    leaveBeds: unitLeaveBeds,
+    unitId: unit.id,
+    dispatch,
+    rejections,
+    now,
+  });
   const handleAcceptAndPull = useAcceptThenPull(
     movements,
     (movementId) => handlePullPatient(movementId, unit.id),
@@ -289,7 +301,9 @@ export function WardScreenHomeSection({
         checksSummary={wardChecksSummary}
         phoneFind={isPhone ? <WardPhoneFind value={bedQuery} onChange={setBedQuery} /> : undefined}
         unit={unit}
-        onAcceptInPrinciple={handleAcceptInPrinciple}
+        onAcceptInPrinciple={(movementId, unitId, extendedHold, bedFromAt) =>
+          handleAcceptInPrinciple(movementId, unitId, extendedHold, undefined, bedFromAt)
+        }
         onAcceptAndPull={handleAcceptAndPull}
         answerBlockedReason={answerBlockedReason}
         units={units}
@@ -298,6 +312,7 @@ export function WardScreenHomeSection({
         heldAfterStop={heldAfterStop}
         incoming={incoming}
         inboxWaiting={inboxWaiting}
+        acceptedNeedsBed={acceptedNeedsBed}
         withdrawn={withdrawn}
         overridesHere={overridesHere}
         now={now}
@@ -407,6 +422,7 @@ export function WardScreenHomeSection({
           </>
         }
         undoPullFor={undoPullFor}
+        onRecordReturn={onRecordReturn}
         // Ruling 11 (D-191, review F-2): the ward screen's pull step asks which ready bed, pulls, then
         // opens the arrival. Without it, Confirm arrival opens the arrival as before.
         onPullThenArrive={onPullThenArrive}

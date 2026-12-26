@@ -118,6 +118,8 @@ export function CapacityHero({
   const { totals, gapTotals, gapRows, tomorrowByKind, occupancy, live, now, site } = model;
   const { movements } = useWardFlowSelect("movements");
   const patientOf = usePatientOf();
+  // The executive desk reads no count of people this small.
+  const acceptedNoBed = executive ? 0 : model.acceptedNoBed;
   const place = site ? site.name : "Modelled network";
   // The wards the page counts, against the signed bed count time: the same rule as "Count old" on the map.
   const countedUnits = model.networkRows.map((row) => row.unit);
@@ -333,12 +335,19 @@ export function CapacityHero({
                     {/* Review (390): the comma rides with Ready, and a phone sets the rest on its own line. */}
                     {/* Audit four item 28: a phone reads "Ready" and sets the beds being made ready as the
                         figure's quiet second line, so the label never wraps to three lines. */}
-                    Ready{totals.pendingPreparation && !isPhone ? "," : null}
+                    Ready{(totals.pendingPreparation || acceptedNoBed) && !isPhone ? "," : null}
                     {totals.pendingPreparation ? (
                       <span
                         className={styles.readySub}
                         data-testid="capacity-hero-being-made-ready"
-                      >{` ${totals.pendingPreparation} being made ready`}</span>
+                      >{` ${totals.pendingPreparation} being made ready${acceptedNoBed && !isPhone ? "," : ""}`}</span>
+                    ) : null}
+                    {/* FE-65 (26 Dec 2026): a ready bed may already be promised to someone accepted. */}
+                    {acceptedNoBed ? (
+                      <span
+                        className={styles.readySub}
+                        data-testid="capacity-hero-accepted-not-pulled"
+                      >{` ${acceptedNoBed} accepted, bed not pulled`}</span>
                     ) : null}
                   </span>
                 ),

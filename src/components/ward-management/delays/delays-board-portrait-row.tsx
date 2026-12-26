@@ -1,8 +1,10 @@
 import type { PortraitGroup } from "@/components/wf";
-import { splitDuration, type Instant } from "@/components/ward-management/ward-clock";
+import { splitDuration, type DueSoonThresholds, type Instant } from "@/components/ward-management/ward-clock";
 import type { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { patientAgeText } from "@/components/ward-management/ward-patients";
-import { OVER_24H, waitText, waitTone, type BoardRow } from "./delays-board-model";
+import { SAME_NAME_WORDS } from "@/components/ward-management/ward-same-name";
+import { edWaitWords } from "@/components/ward-management/ward-shared-figures";
+import { hasSomethingDue, type BoardRow } from "./delays-board-model";
 import { phoneUpdate } from "./delays-board-rows";
 import { rowReason, transitNoteBeside } from "./delays-board-stores";
 import { originCode } from "./wait-bands";
@@ -18,13 +20,19 @@ export function waitingPortraitRow(
     edDesk: boolean;
     causeTitle: Parameters<typeof rowReason>[2];
     selectedId: string | null;
+    /** Who shares a surname with someone else on the list. */
+    sameNames: ReadonlySet<string>;
+    thresholds: DueSoonThresholds;
   },
 ): PortraitGroup["rows"][number] {
-  const { patientOf, now, dayZero, edDesk, causeTitle, selectedId } = view;
+  const { patientOf, now, dayZero, edDesk, causeTitle, selectedId, sameNames, thresholds } = view;
   const patient = patientOf(row.movement);
+  const inEd = edWaitWords(row.movement, now, splitDuration, (minutes) => `${splitDuration(minutes)} in ED`);
   return {
     id: row.movement.id,
-    name: patient.formalName,
+    name: sameNames.has(row.movement.id)
+      ? `${patient.formalName} (${SAME_NAME_WORDS.toLowerCase()})`
+      : patient.formalName,
     // Audit two B15 (T18): at 820 "In transit since …" leads the line, so the end that a narrow
     // column cuts is the UMRN, which the person's panel repeats, never the transit words.
     sub: [
@@ -41,18 +49,16 @@ export function waitingPortraitRow(
     figure:
       row.sinceReferral !== undefined ? (
         <>
-          <span className={polish.figLine}>{waitText(row, " in ED")}</span>
+          <span className={polish.figLine}>{inEd}</span>
           <span className={polish.figLine}>{`${splitDuration(row.sinceReferral)} since referral`}</span>
         </>
       ) : (
-        waitText(row, " in ED")
+        inEd
       ),
     figureNote: phoneUpdate(row),
-    tone: waitTone(row.waited),
     next: rowReason(row, now, causeTitle),
-    actNow:
-      row.owner === "yours" &&
-      (row.cause === "legal_expiring" || row.cause === "legal_breached" || row.waited > OVER_24H),
+    // DA-068: something due or overdue only, never the length of a wait.
+    actNow: hasSomethingDue(row, now, thresholds),
     selected: selectedId === row.movement.id,
   };
 }

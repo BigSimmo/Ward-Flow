@@ -1,5 +1,6 @@
 "use client";
 
+import { twoClocksText } from "@/components/ward-management/ward-two-clocks";
 import { UmrnOrGap } from "@/components/ward-management/patient-umrn";
 import { X, ChevronRight } from "lucide-react";
 import { HOME_REGION_NOT_RECORDED, ORIGIN_NOT_RECORDED } from "@/components/ward-management/ward-model";
@@ -8,8 +9,7 @@ import { hasOpenSheet } from "@/components/wf/sheet-focus";
 import { formTitleForCode } from "@/lib/form-register";
 import Link from "next/link";
 
-import { elapsedLabel, isOpen, referralForMovement, stageCopy } from "@/components/ward-management/ward-derivations";
-import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-management/ward-shared-figures";
+import { isOpen, referralForMovement, stageCopy } from "@/components/ward-management/ward-derivations";
 import { MOVEMENT_STAGES } from "@/components/ward-management/ward-model";
 import { escortText } from "@/components/ward-management/ward-model-movement-parts";
 import type { Movement, Referral, ReferralState, Unit } from "@/components/ward-management/ward-model";
@@ -90,7 +90,7 @@ export function buildMovementSummary(movement: Movement, units: Unit[], now: num
     departmentText: originDepartmentText(movement),
     destinationCell,
     // Item 2c (D-296): no recorded ED arrival says so, never a raise-time wait.
-    elapsedText: edWaitStart(movement) === undefined ? ED_ARRIVAL_NOT_RECORDED : elapsedLabel(movement, now),
+    elapsedText: twoClocksText(movement, movement.closure?.at ?? now),
   };
 }
 

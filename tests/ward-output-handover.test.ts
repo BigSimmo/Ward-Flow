@@ -177,10 +177,11 @@ describe("Handover output audit repairs", () => {
       transport: { ...base.transport!, collectedAt: 550, arrivedAt: 590, cancelledAt: undefined },
     });
     const row = rowOf(record);
-    expect(handoverStatusLabel(row)).toBe("Arrived at ward, awaiting ward confirmation");
-    expect(situationState(row, 600)).toBe("Arrived at ward, awaiting ward confirmation");
+    expect(handoverStatusLabel(row)).toBe("Arrived, ward to check in");
+    expect(situationState(row, 600)).toBe("Arrived, ward to check in");
     expect(nextStep(row, 600, 700, () => 0).text).toContain("Confirm ward arrival");
-    expect(printField("st", row)).toContain("Arrived at ward");
+    // One wording for a delivered person awaiting check in, on screen and on paper.
+    expect(printField("st", row)).toContain("Arrived, ward to check in");
   });
 
   it("keeps stopped transport distinct from live movement in print and recommendations", () => {

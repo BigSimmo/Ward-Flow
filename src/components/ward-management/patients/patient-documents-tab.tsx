@@ -34,7 +34,14 @@ import {
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import type { ReferralChart } from "@/components/ward-management/referrals/referral-submission";
 import { formTitleForCode } from "@/lib/form-register";
-import { currentLegalPosition, formProgression, NEXT_FORM_TO_RECORD } from "../ward-legal-form-progression";
+import {
+  currentLegalPosition,
+  formProgression,
+  NEXT_FORM_TO_RECORD,
+  NO_END_TIME_RECORDED,
+} from "../ward-legal-form-progression";
+import { formEndWords } from "../ward-recorded-facts";
+import { RECORDED_END_TIME_PASSED_SHORT } from "../ward-legal-end-time";
 import { clockStanding, standingWord, STANDING_TONE } from "../legal-forms/legal-forms-view";
 import { fieldsMatchEveryWord } from "../search/search-text";
 import {
@@ -372,6 +379,7 @@ export function PatientDocumentsTab({
 
   // ── At a glance ──
   const inForce = live.find((r) => r.category === "Legal" && r.status === "In force" && r.code);
+  const inForceEnd = inForce && inForce.code === legalForm?.code ? formEndWords(movement, now, dayZero) : undefined;
   const toRecord = live.find((r) => r.status === "To record");
   const typedStatus =
     (movementInForce ? movement?.legalStatus : undefined) ?? patient?.legalStatus ?? (undefined as string | undefined);
@@ -442,11 +450,17 @@ export function PatientDocumentsTab({
       r.typedEndAt !== undefined
         ? `${isClockBreached(r.typedEndAt, now) ? "Ended" : "Ends"} ${at(r.typedEndAt)}`
         : undefined;
+    // MR-15 (26 Dec 2026): never "In force" beside a typed end that has passed.
+    const endPassed =
+      r.status === "In force" && r.standing && r.typedEndAt !== undefined && isClockBreached(r.typedEndAt, now);
     return (
       <span className={styles.statusCell}>
-        <span className={cx(styles.status, strong && styles.statusStrong)} data-tone={STATUS_TONE[r.status]}>
-          <StatusGlyph tone={STATUS_TONE[r.status]} size={9} />
-          {r.status}
+        <span
+          className={cx(styles.status, strong && styles.statusStrong)}
+          data-tone={endPassed ? "danger" : STATUS_TONE[r.status]}
+        >
+          <StatusGlyph tone={endPassed ? "danger" : STATUS_TONE[r.status]} size={9} />
+          {endPassed ? RECORDED_END_TIME_PASSED_SHORT : r.status}
         </span>
         {r.statusNote ? <span className={styles.note}>{r.statusNote}</span> : null}
         {typed && r.standing ? (
@@ -462,7 +476,7 @@ export function PatientDocumentsTab({
         ) : typed ? (
           <span className={styles.note}>{typed}</span>
         ) : r.standing && r.status === "In force" ? (
-          <span className={styles.note}>No end time typed</span>
+          <span className={styles.note}>{NO_END_TIME_RECORDED}</span>
         ) : null}
       </span>
     );
@@ -503,14 +517,16 @@ export function PatientDocumentsTab({
             <dd>{legalStatus ?? <span className={styles.quiet}>Not recorded</span>}</dd>
           </div>
           <div className={styles.fact}>
-            <dt>Form in force</dt>
+            {/* MR-15 (26 Dec 2026): named current, with its typed end, so a passed one never reads as in force. */}
+            <dt>Current form</dt>
             <dd>
               {inForce ? (
                 <span className={styles.inForce}>
-                  <StatusGlyph tone="success" size={9} />
+                  <StatusGlyph tone={standing === "passed" ? "danger" : "success"} size={9} />
                   <span>
                     Form {inForce.code}
                     <span className={styles.formTitle}> {inForce.title}</span>
+                    {inForceEnd ? <span className={styles.formTitle}> · {inForceEnd}</span> : null}
                   </span>
                 </span>
               ) : toRecord ? (

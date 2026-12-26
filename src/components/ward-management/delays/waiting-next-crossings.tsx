@@ -21,7 +21,7 @@ import { H24, H8, OVER_24H, OVER_8H, RUNWAY_WINDOW, waitText, type BoardRow } fr
 import { rowReason } from "./delays-board-stores";
 import { ShowMoreRow } from "@/components/wf";
 import { useWaitingDeskWords } from "./waiting-desk-words";
-import { typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedTimePhrase } from "@/components/ward-management/ward-legal-time-as-typed";
 import { legalEndMissing, NO_END_TIME_RECORDED } from "@/components/ward-management/ward-legal-form-progression";
 import styles from "./waiting-polish.module.css";
 import { useShowAll } from "@/components/ward-management/use-printing";
@@ -53,7 +53,8 @@ function nextCrossings(rows: readonly BoardRow[], window = RUNWAY_WINDOW): Cross
 }
 
 // D-194 item 3 (review R5): reaching 24 hours is neutral, never act-now red. The count's words stay for the walk.
-const TONE = { "8h": "warning", "24h": "neutral", form: "info" } as const;
+// Q15 (26 Dec 2026): nor is reaching 8 hours amber.
+const TONE = { "8h": "neutral", "24h": "neutral", form: "info" } as const;
 
 export function NextCrossings({
   rows,
@@ -93,7 +94,7 @@ export function NextCrossings({
     <div className={styles.nx} data-testid="delays-next-crossings">
       {/* Round 6 (Josh, 31 Oct 2026): one quiet summary row, each figure with its own icon. */}
       <div className={styles.nxSum} role="group" aria-label={`Next ${RUNWAY_WINDOW / 60} hours, if nobody moves`}>
-        <span className={styles.nxStat} data-tone="warning">
+        <span className={styles.nxStat} data-tone="neutral">
           <span className={styles.nxStatIcon} aria-hidden="true">
             <Clock8 size={15} aria-hidden="true" />
           </span>

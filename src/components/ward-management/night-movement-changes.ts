@@ -22,12 +22,16 @@ export type NightMovementChange = {
   at: Instant;
   /** What happened, with a ward or destination but never a person. */
   text: string;
+  /** D-493: an absence of a patient recorded Voluntary, worded and counted as "Not back from leave". */
+  voluntary?: true;
 };
 
 type NightMovementWorld = {
   admissions: readonly Pick<Admission, "id" | "unitId" | "state" | "leftAt" | "leavingDestination" | "careJourney">[];
   leaveBeds: readonly Pick<LeaveBed, "admissionId" | "unitId" | "absentWithoutLeave">[];
   units?: readonly Pick<Unit, "id" | "name">[];
+  /** Stays absent and recorded Voluntary (`voluntaryAbsenceIds`). Left out, the stronger words stay. */
+  voluntaryIds?: ReadonlySet<string>;
 };
 
 /** Absences recorded and transfers out in `since` to `now`, oldest first. */
@@ -38,12 +42,16 @@ export function nightMovementChanges(world: NightMovementWorld, since: Instant, 
   for (const bed of world.leaveBeds) {
     const absence = bed.absentWithoutLeave;
     if (!absence || !within(absence.since)) continue;
+    const voluntary = world.voluntaryIds?.has(bed.admissionId) ?? false;
     changes.push({
       kind: "absence",
       admissionId: bed.admissionId,
       unitId: bed.unitId,
       at: absence.since,
-      text: `absent without leave from ${wardName(bed.unitId)}`,
+      text: voluntary
+        ? `not back from leave, ${wardName(bed.unitId)}`
+        : `absent without leave from ${wardName(bed.unitId)}`,
+      ...(voluntary ? { voluntary } : {}),
     });
   }
   for (const admission of world.admissions) {

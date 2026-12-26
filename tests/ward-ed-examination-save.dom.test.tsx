@@ -225,6 +225,8 @@ describe("ED examination save confirmation", () => {
     expect(recordedB.movements.find((row) => row.id === ID)?.supersededExaminations).toContainEqual({
       at: NOW_ANCHOR,
       outcome: "further_examination_ordered",
+      // Clinical sitting 26 Dec 2026, Q11: the desk that recorded it is kept.
+      enteredBy: { by: "ed", placeId: "arm-ed" },
     });
     shared = { ...shared, status: "unavailable", unconfirmedSave: true };
     await act(async () =>

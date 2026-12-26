@@ -377,12 +377,21 @@ describe("Option B: Flow & Capacity Discrepancy Safeguards", () => {
       expect(mvBefore.stage).toBe("destination_review");
 
       const beforeNoticesCount = withTwoReferrals.notices.length;
-      const next = wardFlowReducer(withTwoReferrals, {
+      const examined = wardFlowReducer(withTwoReferrals, {
         type: "RECORD_EXAMINATION",
         role: "ed",
         now: NOW + 10,
         movementId: "WF-001",
         outcome: "revoked",
+      });
+      // Josh, 26 Dec 2026 (replaces D-170 item 3): "Not going ahead" ends the search, not the outcome alone.
+      expect(examined.movements.find((m) => m.id === "WF-001")!.closure).toBeUndefined();
+      const next = wardFlowReducer(examined, {
+        type: "RECORD_AFTER_EXAMINATION",
+        role: "ed",
+        now: NOW + 10,
+        movementId: "WF-001",
+        decision: "not_going_ahead",
       });
 
       expect(next.rejections).toHaveLength(withTwoReferrals.rejections.length);
@@ -390,7 +399,7 @@ describe("Option B: Flow & Capacity Discrepancy Safeguards", () => {
 
       // 1. Stage transition and closure
       expect(mvAfter.closure?.outcome).toBe("did_not_proceed");
-      expect(mvAfter.closure?.reason).toBe("Examination recorded (no order made)");
+      expect(mvAfter.closure?.reason).toBe("Examination recorded (no treatment order made)");
 
       // 2. referredUnitIds and acceptedUnitId cleared (S1-5)
       expect(mvAfter.referredUnitIds).toEqual([]);

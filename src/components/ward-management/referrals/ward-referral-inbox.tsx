@@ -11,6 +11,10 @@ import { DECLINE_REASON_LABELS, wardTransferNeedsCoordinator } from "../ward-ref
 import { wardRouteUnitId } from "../ward-chrome-role";
 import { useRouteRole } from "../ward-role-gate";
 import { rolesOnlyReason } from "../ward-role-permissions";
+import { urgencyTierLabel } from "../ward-priority";
+import { acceptFacts, clearanceWords, referralLegalWords } from "../accept-facts";
+import { AcceptFactsList } from "../accept-facts-list";
+import { ReferralCorrected } from "../referral-corrected";
 import { referralInboxName } from "./referral-inbox";
 import { ReferralIntakeSummary } from "./referral-intake-summary";
 import { ReferralAlternativesFacts } from "./referral-alternatives-facts";
@@ -172,6 +176,35 @@ export function WardReferralInbox({ unitId, embedded = false }: { unitId: string
               ? "Patient story not recorded. The reason for referral is below."
               : "Patient story not recorded")}
         </p>
+        <ReferralCorrected corrections={entry.corrections} now={now} className={styles.patientStory} />
+        {/* Clinical sitting 26 Dec 2026, Q4: who this is and the five accept facts, before one-press Accept. */}
+        {live ? (
+          <>
+            <p className={styles.refCardSubtitle} data-testid={`ward-referral-inbox-needs-${entry.id}`}>
+              {[
+                entry.ageBand,
+                entry.destination.sex,
+                urgencyTierLabel(entry.urgency),
+                entry.destination.secureBedNeeded ? "Locked bed needed" : undefined,
+                entry.destination.highAcuityNursingNeeded ? "High acuity" : undefined,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+            <AcceptFactsList
+              boxed
+              testId={`ward-referral-inbox-facts-${entry.id}`}
+              facts={acceptFacts({
+                dateOfBirth: patient.patient?.dateOfBirth,
+                legal: referralLegalWords(entry.intake?.legalStatus),
+                risk: entry.intake
+                  ? { flags: entry.intake.riskFlags, noKnownRisks: entry.intake.noKnownRisks }
+                  : undefined,
+                clearance: clearanceWords(entry.medicalClearance, entry.intake?.medicalClearance),
+              })}
+            />
+          </>
+        ) : null}
         <ReferralIntakeSummary intake={entry.intake} />
         <ReferralAlternativesFacts list={entry.alternativesConsidered} />
         {/* Finding 80: a refused answer shows on the card that was answered, not atop the inbox. */}

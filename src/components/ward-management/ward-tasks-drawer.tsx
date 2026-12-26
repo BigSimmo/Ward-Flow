@@ -27,10 +27,9 @@ import type { WardCommandDispatch, WardCommandOutcome } from "./ward-shared-clie
 import { WARD_ALERTS_HREF } from "@/components/ward-management/ward-nav";
 import { acceptedPullReferralId, isAcceptedPullRow } from "@/components/ward-management/ward-alerts-figures";
 
-import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, isClockBreached, type Instant } from "@/components/ward-management/ward-clock";
 import { StatusGlyph, buttonClass, durMinutes, useOptionalToast, type WfTone, Units } from "@/components/wf";
-import { typedClock } from "@/components/ward-management/legal-forms/legal-time-as-typed";
-import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
+import { typedClock } from "@/components/ward-management/ward-legal-time-as-typed";
 import { callRows, type CallRow, type CallTarget } from "./patients/patient-call-list";
 import { edHealthService } from "./ward-service-scope";
 import { resolveSubjectPatient } from "./ward-patient-resolver";
@@ -58,12 +57,13 @@ import {
   admissionIdOfInboxId,
   alertGroupOf,
   deskActionFor,
+  namedWait,
   resolveAlertSubject,
-  silentWardAskedAt,
 } from "./alerts/alerts-model";
 import { useCanUseAlertAction } from "./alerts/use-can-use-alert-action";
+import { bellSections } from "./ward-tasks-drawer-sections";
 import { DUE_SORT_OPTIONS, sortDueFirst, type DueSortMode } from "./ward-due-sort";
-import { inboxItemIsActNow, inboxItemSnoozeCapsAtShiftEnd } from "./ward-inbox-reducer";
+import { inboxItemIsActNow, inboxItemSnoozeCapsAtShiftEnd, wardReminderUnitId } from "./ward-inbox-reducer";
 import {
   activeSnooze,
   currentInboxOwner,
@@ -114,6 +114,8 @@ type WardTasksDrawerProps = {
   /** One Alerts queue: false for a desk that is not the bed coordinator (its task list is empty), so
    *  the drawer keeps its Tasks words and "Bed coordinator's list" empty state. */
   alertsQueueForDesk?: boolean;
+  /** People with an open alert on this desk's Alerts page that is another desk's to act on. */
+  elsewhereCount?: number;
 };
 
 type AckFilter = "all" | "open" | "unacknowledged" | "acknowledged" | "completed";
@@ -199,9 +201,21 @@ const ROLE_LABELS: Partial<Record<WardFlowRole, string>> = {
   community: "Community team",
 };
 
+/** Alerts this desk can read and another desk owns: never left unsaid, so a short bell is not the whole list. */
+function elsewhereLine(count: number): string {
+  return count === 1
+    ? "1 more person on Alerts, with another desk"
+    : `${count} more people on Alerts, with other desks`;
+}
+
+/** REG-31 and BL-31: a row about a ward, with nobody behind it, shows the ward in the name's place. */
+function placeOnlyName(item: InboxItem): string | undefined {
+  return wardReminderUnitId(item.id) === undefined ? undefined : item.place;
+}
+
 function rowIcon(item: InboxItem) {
   if (/transport/i.test(item.title)) return item.icon;
-  if (/legal/i.test(item.title)) return FileText;
+  if (item.formWords !== undefined) return FileText;
   if (/bed pull|pulls? expired/i.test(item.title)) return BedSingle;
   if (/destination/i.test(item.title)) return TriangleAlert;
   return item.icon;
@@ -220,6 +234,15 @@ function rowTiming(
   waitWord: string,
   dayZero: Date | undefined,
 ): { value?: string; word?: string; state: string; tone: WfTone; stateTone?: WfTone } {
+  // Clinical sitting 26 Dec 2026 (F64): a wait names its clock, in grey once a ward has accepted (Q16).
+  const named = namedWait(item, now);
+  if (named)
+    return {
+      value: named.age,
+      word: named.age ? named.note : undefined,
+      state: named.age ? "" : named.note,
+      tone: item.tone === "neutral" ? "neutral" : "warning",
+    };
   if (movement && /bed pull|pulls? expired/i.test(item.title) && movement.pullExpiresAt !== undefined) {
     // pop-alerts (Josh, 31 Oct 2026): never "overdue", which means form times. U28 (30 Nov 2026): the
     // one name the Alerts row uses, "Pull expired".
@@ -230,15 +253,15 @@ function rowTiming(
       stateTone: "danger",
     };
   }
-  // 1.1 (K1): the typed end still in force, from the one current legal position.
-  const legalDueAt = movement ? currentLegalPosition(movement).dueAt : undefined;
-  if (movement && /legal/i.test(item.title) && legalDueAt !== undefined) {
+  // The row's own typed end (clinical sitting 26 Dec 2026, Q9 and Q10: near, passed, or a replaced form's).
+  if (item.formWords !== undefined && item.dueAt !== undefined) {
     // Legal times only as typed (31 Oct 2026): the typed clock time, never a count past it.
+    const tone = item.tone === "danger" ? ("danger" as const) : ("warning" as const);
     return {
-      value: typedClock(legalDueAt, now, dayZero),
-      state: "Ended",
-      tone: "danger",
-      stateTone: "danger",
+      value: typedClock(item.dueAt, now, dayZero),
+      state: isClockBreached(item.dueAt, now) ? "Ended" : "Ends",
+      tone,
+      stateTone: tone,
     };
   }
   if (movement && /transport/i.test(item.title) && movement.transport?.acceptedAt !== undefined) {
@@ -262,14 +285,10 @@ function rowTiming(
   // arrival not yet recorded) shows how long it has waited, the figure the phone list sorts by.
   if (item.tone !== "danger" && item.since !== undefined && item.since <= now) {
     // pop-alerts: the figure already says "waiting"; the row's meta line names its group.
-    const askedAt = silentWardAskedAt(item);
-    if (askedAt !== undefined)
-      return { value: durMinutes(now - askedAt), word: "since asked", state: "", tone: "warning" };
     return { value: durMinutes(now - item.since), word: "waiting", state: "", tone: "warning" };
   }
-  return item.tone === "danger"
-    ? { state: "Act now", tone: "danger", stateTone: "danger" }
-    : { state: waitWord, tone: "warning" };
+  // DA-037: no red "Act now" at the right of a row; the section heading says it.
+  return { state: item.tone === "danger" ? "" : waitWord, tone: item.tone === "danger" ? "danger" : "warning" };
 }
 
 /** The row's one sentence, from the movement's own recorded times where it holds them. */
@@ -284,9 +303,8 @@ function rowDetail(
     const unit = units?.find((candidate) => candidate.id === movement.acceptedUnitId);
     return `${unit?.name ?? "The pulled bed"}: the pull time limit passed at ${formatInstantWithDay(movement.pullExpiresAt, now)}`;
   }
-  const legal = movement ? currentLegalPosition(movement) : undefined;
-  if (movement && legal && /legal/i.test(item.title) && legal.dueAt !== undefined) {
-    return `${legal.formWords} recorded end time ${typedClock(legal.dueAt, now, dayZero)} has passed`;
+  if (item.formWords !== undefined && item.dueAt !== undefined && isClockBreached(item.dueAt, now)) {
+    return `${item.formWords} recorded end time ${typedClock(item.dueAt, now, dayZero)} has passed`;
   }
   return item.detail.replace(`${item.movementId} · `, "");
 }
@@ -309,6 +327,7 @@ export function WardTasksDrawer({
   withBackdrop = false,
   alertsScreenOpen = true,
   alertsQueueForDesk = true,
+  elsewhereCount = 0,
 }: WardTasksDrawerProps) {
   const drawerRef = useRef<HTMLElement>(null);
   const toast = useOptionalToast();
@@ -478,11 +497,16 @@ export function WardTasksDrawer({
   const isComplete = (item: InboxItem) =>
     item.kind === "commitment" && inboxItemCompletionState(completions[item.id]) === "complete";
   // Q260 review (#1296): as the bell counts, a running countdown (not yet late) is listed, not counted.
-  const openCount = items.filter(
-    (item) => !isComplete(item) && !(words === ALERTS_WORDS && alertGroupOf(item) === "running"),
-  ).length;
-
   const alertsQueue = words === ALERTS_WORDS;
+  const bell = bellSections(alertsQueue ? items : [], {
+    movements: [...(records?.movements ?? [])],
+    inboxOwnership: ownership,
+    inboxAcknowledgements: acknowledgements,
+  });
+  const openCount = alertsQueue
+    ? bell.act.length + bell.wait.length + bell.accepted.length
+    : items.filter((item) => !isComplete(item)).length;
+
   // Change 7: the Alerts drawer gives each row one action. Josh, 4 Nov 2026: the phone opens the same
   // drawer, with the same rows and actions, so it is no longer a separate compact list.
   const oneAction = alertsQueue;
@@ -499,22 +523,53 @@ export function WardTasksDrawer({
     if (ackFilter === "open" && completed) return false;
     return true;
   });
-  const filteredFacts = filteredItems.filter((item) => item.kind === "fact");
-  const filteredCommitments = filteredItems.filter((item) => item.kind === "commitment");
+  const filteredFacts = alertsQueue ? bell.act : filteredItems.filter((item) => item.kind === "fact");
+  const filteredCommitments = alertsQueue ? bell.meeting : filteredItems.filter((item) => item.kind === "commitment");
   // Ops-9 (remaining-pages audit, 13 Oct 2026): act-now rows are never acknowledged in bulk; each
   // one is opened and acknowledged on its own.
-  const visibleUnacknowledged = filteredFacts.filter(
-    (item) => item.tone !== "danger" && !acknowledgements[item.id]?.length,
+  // Only the coordinator may acknowledge, and an accepted referral is not an inbox row.
+  const visibleUnacknowledged = (
+    role === "coordinator" ? (alertsQueue ? [...bell.wait, ...bell.accepted] : filteredFacts) : []
+  ).filter(
+    (item) =>
+      item.kind === "fact" &&
+      item.tone !== "danger" &&
+      !isAcceptedPullRow(item.id) &&
+      !acknowledgements[item.id]?.length,
   );
   // One row at a time shows its full detail; the first visible row until someone picks another.
   const expanded = filteredItems.some((item) => item.id === expandedId) ? expandedId : (filteredItems[0]?.id ?? null);
 
   // pop-alerts (Josh, 31 Oct 2026): the drawer's one filled button belongs to its most urgent row,
   // the first one shown.
-  const urgentId = (filteredFacts[0] ?? filteredCommitments[0])?.id;
+  const urgentId = (filteredFacts[0] ?? bell.wait[0] ?? bell.accepted[0] ?? filteredCommitments[0])?.id;
   // Audit two (#49): a section that is the only one showing drops its count; the head pill carries it.
   const loneSection =
-    [filteredFacts.length, filteredCommitments.length, snoozedItems.length].filter((length) => length > 0).length === 1;
+    [
+      filteredFacts.length,
+      bell.wait.length,
+      bell.accepted.length,
+      filteredCommitments.length,
+      snoozedItems.length,
+    ].filter((length) => length > 0).length === 1;
+
+  /** The group a row sits in, in the drawer's words. */
+  function groupWordOf(item: InboxItem): string {
+    const group = alertsQueue ? alertGroupOf(item) : undefined;
+    if (group === "accepted") return "Accepted";
+    return item.tone === "danger" ? words.act : words.wait;
+  }
+
+  /** The person's other open alerts, which share their one row (Q18). */
+  function moreLine(item: InboxItem) {
+    const more = bell.more.get(item.id);
+    return more ? (
+      <>
+        <span aria-hidden="true">·</span>
+        <span>+{more} more on this person</span>
+      </>
+    ) : null;
+  }
 
   /** pop-alerts: alerts of the same kind share one row ("Transport awaiting departure"), one line per person. */
   function renderRows(rows: readonly InboxItem[]) {
@@ -522,12 +577,7 @@ export function WardTasksDrawer({
     return groupByTitle(rows).map((group) => {
       const first = group.items[0]!;
       if (group.items.length === 1) return renderRow(first);
-      const groupWord =
-        alertGroupOf(first) === "running"
-          ? (words.running ?? words.wait)
-          : first.tone === "danger"
-            ? words.act
-            : words.wait;
+      const groupWord = groupWordOf(first);
       return (
         <AlertKindGroupRow
           key={group.key}
@@ -565,7 +615,7 @@ export function WardTasksDrawer({
     const timing = isComplete(item)
       ? { value: undefined, word: undefined, state: "Done", tone: "success" as WfTone, stateTone: undefined }
       : rowTiming(item, movement, now, words.wait, dayZero);
-    const name = patient?.formalName ?? "Patient not linked";
+    const name = placeOnlyName(item) ?? patient?.formalName ?? "Patient not linked";
     // A grouped alert keeps its own acknowledgement line, worded as a single row's, so staff can
     // still tell seen from unseen after "Acknowledge visible".
     const ackHistory = acknowledgements[item.id] ?? [];
@@ -587,6 +637,7 @@ export function WardTasksDrawer({
               {name}
             </button>
             {patient?.patient ? <span className={styles.mono}>{patient.umrn}</span> : null}
+            {moreLine(item)}
           </span>
           <span className={styles.memberWhen}>
             {timing.value ? (
@@ -813,6 +864,7 @@ export function WardTasksDrawer({
       item.plannedAdmission ? { planned: item.plannedAdmission, personLabel: item.personLabel } : undefined,
       admission,
       item.personId,
+      item.place,
     );
     const action = deskActionFor(item, subject, access, movement);
     if (!canUseAction(action, movement)) return null;
@@ -863,10 +915,13 @@ export function WardTasksDrawer({
         }
       : rowTiming(item, movement, now, words.wait, dayZero);
     const isExpanded = expanded === item.id;
-    const shownName = patient
-      ? nameFor(patient.formalName, patient.patient ? patient.umrn : null)
-      : "Patient not linked";
-    const severity: WfTone = item.tone === "danger" ? "danger" : "warning";
+    const placeOnly = placeOnlyName(item);
+    const shownName = placeOnly
+      ? placeOnly
+      : patient
+        ? nameFor(patient.formalName, patient.patient ? patient.umrn : null)
+        : "Patient not linked";
+    const severity: WfTone = item.tone === "danger" ? "danger" : item.tone === "neutral" ? "neutral" : "warning";
     const detail = rowDetail(item, movement, records?.units, now, dayZero);
 
     return (
@@ -902,22 +957,17 @@ export function WardTasksDrawer({
             </button>
             <p className={styles.rowMeta}>
               <StatusGlyph tone={severity} size={9} />
-              <span>
-                {alertsQueue && alertGroupOf(item) === "running"
-                  ? words.running
-                  : item.tone === "danger"
-                    ? words.act
-                    : words.wait}
-              </span>
+              <span>{groupWordOf(item)}</span>
               <span aria-hidden="true">·</span>
               {/* A2-20: the name follows Discreet names (initials plus UMRN), which already carry the UMRN. */}
               <strong>{shownName}</strong>
-              {patient?.patient && shownName === patient.formalName ? (
+              {patient?.patient && patient.umrn && shownName === patient.formalName ? (
                 <>
                   <span aria-hidden="true">·</span>
                   <span className={styles.mono}>{patient.umrn}</span>
                 </>
               ) : null}
+              {moreLine(item)}
             </p>
           </div>
           <div className={styles.rowWhen}>
@@ -1218,18 +1268,22 @@ export function WardTasksDrawer({
                 <ListChecks aria-hidden="true" />
               </span>
               <h3>
-                {role !== "coordinator"
-                  ? `Nothing for ${deskRoleLabel}`
-                  : snoozedItems.length > 0
-                    ? "Nothing active"
-                    : "No outstanding work"}
+                {alertsQueue && elsewhereCount > 0
+                  ? "Nothing for you to act on"
+                  : role !== "coordinator"
+                    ? `Nothing for ${deskRoleLabel}`
+                    : snoozedItems.length > 0
+                      ? "Nothing active"
+                      : "No outstanding work"}
               </h3>
               <p>
-                {role === "coordinator"
-                  ? `New ${words.plural} appear here`
-                  : access.role === "admin"
-                    ? "Alerts are not part of your role."
-                    : `The bed coordinator works the ${words.plural} here.`}
+                {alertsQueue && elsewhereCount > 0
+                  ? elsewhereLine(elsewhereCount)
+                  : role === "coordinator" || alertsQueue
+                    ? `New ${words.plural} appear here`
+                    : access.role === "admin"
+                      ? "Alerts are not part of your role."
+                      : `The bed coordinator works the ${words.plural} here.`}
               </p>
             </div>
           ) : filteredItems.length === 0 ? (
@@ -1272,6 +1326,28 @@ export function WardTasksDrawer({
                   <ul className={styles.list}>{renderRows(filteredFacts)}</ul>
                 </section>
               ) : null}
+              {[
+                { key: "waiting", title: words.wait, rows: bell.wait },
+                { key: "accepted", title: "Accepted, bed not pulled", rows: bell.accepted },
+              ].map(({ key, title, rows }) =>
+                rows.length > 0 ? (
+                  <section
+                    key={key}
+                    className={styles.section}
+                    aria-labelledby={`${sectionId}-${key}`}
+                    data-testid={`ward-tasks-${key}`}
+                  >
+                    <div className={styles.sectionHead}>
+                      <Clock aria-hidden="true" />
+                      <h3 id={`${sectionId}-${key}`} className={styles.sectionTitle}>
+                        {title}
+                      </h3>
+                      {loneSection ? null : <span className={styles.count}>{rows.length}</span>}
+                    </div>
+                    <ul className={styles.list}>{renderRows(rows)}</ul>
+                  </section>
+                ) : null,
+              )}
 
               {filteredCommitments.length > 0 ? (
                 <section className={styles.section} aria-labelledby={`${sectionId}-commitments`}>
@@ -1288,6 +1364,11 @@ export function WardTasksDrawer({
               ) : null}
             </>
           )}
+          {alertsQueue && elsewhereCount > 0 && items.length > 0 ? (
+            <p className={styles.detailLine} data-testid="ward-tasks-elsewhere">
+              {elsewhereLine(elsewhereCount)}
+            </p>
+          ) : null}
           {snoozedItems.length > 0 ? (
             <section
               className={styles.section}
@@ -1332,7 +1413,7 @@ export function WardTasksDrawer({
                             {item.title}
                           </button>
                           <p className={styles.rowMeta}>
-                            <strong>{patient?.formalName ?? "Patient not linked"}</strong>
+                            <strong>{placeOnlyName(item) ?? patient?.formalName ?? "Patient not linked"}</strong>
                             {patient?.patient ? (
                               <>
                                 <span aria-hidden="true">·</span>

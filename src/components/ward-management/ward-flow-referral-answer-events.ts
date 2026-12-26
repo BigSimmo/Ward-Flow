@@ -1,6 +1,6 @@
 import { referrerAnswerSentence } from "./ward-referral-addressee";
 import { numberedBedPlacementRefusal } from "./ward-bed-numbers";
-import { closedToAdmissionsRefusal } from "./capacity/ward-closure";
+import { closedToAdmissionsRefusal } from "./ward-closure";
 import { RISK_ANSWER_REFUSED } from "./referral-risk-flags";
 import { referralIntakeError, referrerPhoneError } from "./referrals/referral-submission";
 import { alternativeListPosition, alternativesConsideredError } from "./referrals/referral-alternatives";
@@ -12,6 +12,7 @@ import { type Instant } from "@/components/ward-management/ward-clock";
 import { isTentativeDiagnosisBlock } from "@/components/ward-management/ward-diagnosis";
 import { isCommunityReferralPurpose } from "@/components/ward-management/ward-model-referral-parts";
 import { eligibility, movementWaitsForBed } from "@/components/ward-management/ward-eligibility";
+import { BED_TIME_NOT_LISTED, expectedBedTimeAllowed } from "@/components/ward-management/ward-expected-bed-time";
 import { sharedReadyLookup } from "@/components/ward-management/ward-shared-ready";
 import {
   WARD_FLOW_ROLE_LABELS,
@@ -24,6 +25,7 @@ import {
 } from "@/components/ward-management/ward-legal-clock";
 import { LEGACY_DECLINE_REASONS } from "@/components/ward-management/ward-decline-legacy";
 import {
+  AGE_NOT_KNOWN,
   COHORTS,
   COMMUNITY_DECLINE_REASONS,
   DECLINE_REASONS,
@@ -51,6 +53,12 @@ import {
   type ReferralHistoryField,
   type WardReferralDestination,
 } from "@/components/ward-management/ward-model";
+import {
+  isWardChoiceReasons,
+  wardChoiceAnswered,
+  wardChoiceChecks,
+  wardChoiceReasonNeeded,
+} from "@/components/ward-management/ward-choice-checks";
 import {
   awaitsCoordinatorPlacement,
   bedPlacementAccepted,
@@ -185,6 +193,9 @@ export function reduceReferralAnswerEvent(
           });
         if (bedRefusal) return reject(state, event, bedRefusal);
       }
+      // FE-27: the same listed hours as "Bed from about" on the acceptance later (item 119).
+      if (event.bedFromAt !== undefined && !expectedBedTimeAllowed(event.bedFromAt, event.now))
+        return reject(state, event, BED_TIME_NOT_LISTED);
       // An override is filed only when it is new: a gate genuinely fails for this unit and no
       // override already on the movement covers it (tests/ward-audit.test.ts).
       const overrideApplied =
@@ -227,6 +238,17 @@ export function reduceReferralAnswerEvent(
         acceptedAt: event.now,
         // D-72: the extra-travel bed hold belongs to this acceptance only. See `Movement.extendedHoldAt`.
         extendedHoldAt: event.extendedHold === true ? event.now : undefined,
+        ...(event.bedFromAt === undefined
+          ? {}
+          : {
+              expectedBedTime: {
+                at: event.bedFromAt,
+                saidAt: event.now,
+                unitId: event.unitId,
+                acceptedAt: event.now,
+                by: WARD_FLOW_ROLE_LABELS[event.role],
+              },
+            }),
         stage: "accepted_awaiting_bed",
         referredUnitIds: [],
         withdrawnReferrals: [...movement.withdrawnReferrals, ...withdrawn],
@@ -414,7 +436,11 @@ export function reduceReferralAnswerEvent(
       // … → refused with a visible `Rejection`. Never silently queued, never defaulted." Every
       // check below is a membership check or a resolution against the real site list, and each
       // names what was wrong.
-      if (!COHORTS.includes(event.ageBand)) {
+      if (event.ageBand === AGE_NOT_KNOWN) {
+        // Q28b (clinical sitting 26 Dec 2026): only for somebody not yet identified.
+        if (event.patientId !== undefined)
+          return reject(state, event, "Age not known is only for a person not yet identified. Choose the age band.");
+      } else if (!COHORTS.includes(event.ageBand)) {
         return reject(state, event, `RECEIVE_REFERRAL ageBand must be chosen from COHORTS`);
       }
       // `sex` is membership-checked on the ward arm (review finding M1): an off-list value would
@@ -500,6 +526,14 @@ export function reduceReferralAnswerEvent(
           ].some((value) => typeof value !== "boolean")
         )
           return reject(state, event, "RECEIVE_REFERRAL bed criteria must be answered");
+        // Q27b and P6 (clinical sitting 26 Dec 2026): a ward that warned carries a listed reason.
+        if (wardDestination.choiceReasons !== undefined && !isWardChoiceReasons(wardDestination.choiceReasons))
+          return reject(state, event, "RECEIVE_REFERRAL ward reasons must be chosen from the list");
+        if (
+          namedWard &&
+          !wardChoiceAnswered(wardChoiceChecks(namedWard, wardDestination), wardDestination.choiceReasons)
+        )
+          return reject(state, event, wardChoiceReasonNeeded(namedWard.name));
         const coordinatorRefusal = coordinatorToPlaceRefusal(state, event, wardDestination);
         if (coordinatorRefusal) return reject(state, event, coordinatorRefusal);
       }

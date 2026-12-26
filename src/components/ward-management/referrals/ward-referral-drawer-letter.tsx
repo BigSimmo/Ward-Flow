@@ -15,8 +15,14 @@ import { ReferralLetterDocument } from "./referral-letter-document";
 import { useState } from "react";
 import { cx, StatusGlyph } from "@/components/wf";
 import { countOf, DESTINATION_LABELS } from "./ward-referral-drawer-model";
-import { referralCatchmentWords, referrerContactWords, transportLabel } from "./referral-submission";
+import {
+  referralCatchmentWords,
+  referrerContactWords,
+  transportLabel,
+  triageAndRampWords,
+} from "./referral-submission";
 import { CardHead } from "./ward-referral-drawer-fields";
+import { ReferralConfirmSafetyFacts } from "./ward-referral-confirm-facts";
 import type { WardReferralDrawerState } from "./use-ward-referral-drawer-state";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 
@@ -75,7 +81,6 @@ export function ReferralConfirmation({ s }: { s: WardReferralDrawerState }) {
     sentAt,
     confirmationHeadingRef,
     documentation,
-    isMedicalCleared,
     contact,
     setContact,
     catchmentTeam,
@@ -83,9 +88,6 @@ export function ReferralConfirmation({ s }: { s: WardReferralDrawerState }) {
     sourceKind,
     sendingWard,
     destType,
-    legalStatus,
-    currentPatient,
-    unidentifiedName,
     recipientLabels,
     confirmAndSend,
     tier,
@@ -205,7 +207,7 @@ export function ReferralConfirmation({ s }: { s: WardReferralDrawerState }) {
                   </div>
                   <div>
                     <dt>Triage and RAMP</dt>
-                    <dd>{sentDetails.triageAndRampCompleted ? "Completed" : "Not completed"}</dd>
+                    <dd>{triageAndRampWords(sentDetails)}</dd>
                   </div>
                   <div>
                     <dt>Referrer</dt>
@@ -271,20 +273,17 @@ export function ReferralConfirmation({ s }: { s: WardReferralDrawerState }) {
               </h3>
             </div>
             <div className={styles.cardBody}>
-              <dl className={styles.factGrid}>
+              <dl className={styles.factGrid} data-testid="ward-referral-confirm-facts">
+                {/* DA-054 (clinical sitting 26 Dec 2026): who it is, then the safety facts, then the rest. */}
+                <ReferralConfirmSafetyFacts s={s} />
                 <div>
-                  <dt>Patient</dt>
-                  {/* The side rail's words: a person not yet identified is named by the description. */}
-                  <dd>{unidentifiedName || currentPatient.name}</dd>
+                  <dt>Urgency</dt>
+                  <dd>{tier === undefined ? TIER_NOT_RECORDED : `Tier ${tier}`}</dd>
                 </div>
                 <div>
                   <dt>Catchment</dt>
                   {/* C13: the side rail's words, never a blank line. */}
                   <dd>{catchmentNotKnown ? "Catchment not known" : catchmentTeam.trim() || "To confirm"}</dd>
-                </div>
-                <div>
-                  <dt>Clearance</dt>
-                  <dd>{isMedicalCleared ? "Cleared" : "Pending"}</dd>
                 </div>
                 <div>
                   <dt>Charts</dt>
@@ -294,14 +293,6 @@ export function ReferralConfirmation({ s }: { s: WardReferralDrawerState }) {
                       ? "Not needed"
                       : chartsCountText(documentation.charts.length, documentation.toFollow?.length ?? 0)}
                   </dd>
-                </div>
-                <div>
-                  <dt>Urgency</dt>
-                  <dd>{tier === undefined ? TIER_NOT_RECORDED : `Tier ${tier}`}</dd>
-                </div>
-                <div>
-                  <dt>Legal status</dt>
-                  <dd>{legalStatus}</dd>
                 </div>
                 <div>
                   <dt>Source</dt>

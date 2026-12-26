@@ -1,7 +1,8 @@
 import type { Admission } from "../ward-admissions";
 import { calendarDateOf, perthDateText, type Instant } from "../ward-clock";
 import { typedClock } from "../ward-legal-time-as-typed";
-import type { Cohort, Movement, Referral } from "../ward-model";
+import { AGE_NOT_KNOWN, type Cohort } from "../ward-model-vocabulary";
+import type { Movement, Referral } from "../ward-model";
 import type { Patient } from "../ward-patients";
 import { resolveSubjectPatient } from "../ward-patient-resolver";
 import { stayLegalStatus } from "../ward-stay-legal";
@@ -154,7 +155,8 @@ export function referralCarryOver(
   else if (stayMovement) out.security = fromStay(stayMovement.security);
   // Age band: the stay's ward cohort is the current one; else the referral's.
   if (stayUnit && !referralIsNewer) out.ageBand = fromStay(stayUnit.cohort);
-  else if (referral) out.ageBand = fromReferral(referral.ageBand);
+  // Q28b: an unknown age is not a fact to carry on.
+  else if (referral && referral.ageBand !== AGE_NOT_KNOWN) out.ageBand = fromReferral(referral.ageBand);
   if (needs?.interpreter !== undefined) out.interpreter = fromReferral(needs.interpreter);
   if (needs?.carerContact !== undefined) out.carerContact = fromReferral(needs.carerContact);
   return out;

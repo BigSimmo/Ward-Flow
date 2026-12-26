@@ -3,6 +3,7 @@ import { CalendarDays, DoorOpen } from "lucide-react";
 import type { WfTone } from "@/components/wf";
 import { isPastExpectedDischarge, stayDayNumber, type Admission } from "@/components/ward-management/ward-admissions";
 import { ABSENCE_STEP_BAR_LABELS, ABSENCE_STEP_LABELS, absenceStepsFor } from "@/components/ward-management/ward-model";
+import { leaveTimeLabel } from "@/components/ward-management/ward-model-leave";
 import {
   dayOf,
   daysBetween,
@@ -105,6 +106,31 @@ export function patientNextStep(
             }
           : undefined,
       };
+    // SA-27 and MR-24 (26 Dec 2026): a confirmed date can pass, or be held up. Whole days, as the
+    // ward's own lists count them, so nothing reads as passed on the day itself.
+    const heldUp = admission.blockReason ? `Held up: ${admission.blockReason}. ` : "";
+    if (dayOf(now) > dayOf(admission.expectedDischargeAt))
+      return {
+        key: "discharge-passed",
+        title: heldUp ? "Discharge held up" : "Discharge date has passed",
+        detail: `${heldUp}Discharge was confirmed for ${day}.`,
+        tone: "warning",
+        action: ctx.onDischargeDate
+          ? {
+              label: "Update the discharge date",
+              icon: CalendarDays,
+              event: "UPDATE_EXPECTED_DISCHARGE",
+              onClick: ctx.onDischargeDate,
+            }
+          : undefined,
+      };
+    if (heldUp)
+      return {
+        key: "discharge-held-up",
+        title: "Discharge held up",
+        detail: `${heldUp}Discharge confirmed for ${day}.`,
+        tone: "warning",
+      };
     return {
       key: "nothing",
       title: "Nothing due now",
@@ -119,7 +145,7 @@ export function patientNextStep(
       key: "leave-return",
       title: "Record return",
       // A9-15 (Audit 9, 13 Nov 2026): the time may be chosen from a list or typed, so not "typed".
-      detail: `Due back ${formatInstantWithDay(bed.expectedReturn, now)}, recorded by the ward.${
+      detail: `${leaveTimeLabel(bed)} ${formatInstantWithDay(bed.expectedReturn, now)}, recorded by the ward.${
         overdue ? " That time has passed." : ""
       }`,
       tone: overdue ? "warning" : "neutral",
@@ -136,7 +162,7 @@ export function patientNextStep(
         key: `awol-${next}`,
         title: ABSENCE_STEP_LABELS[next],
         detail: `Missing person steps: ${done} of ${steps.length} recorded. This one is next on the list.`,
-        tone: "danger",
+        tone: options.voluntary ? "warning" : "danger",
         action: {
           label: ABSENCE_STEP_BAR_LABELS[next],
           event: "RECORD_ABSENCE_STEP",

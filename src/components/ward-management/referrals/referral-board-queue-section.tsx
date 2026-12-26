@@ -179,7 +179,9 @@ export function QueuedSection({
                 // Redesign (Josh, 30 Oct 2026): short words, not icons alone; "Locked" is the app's word (F-24).
                 const needs = [
                   ward?.secureBedNeeded ? { word: "Locked", label: "Locked bed requested" } : undefined,
-                  ward?.involuntaryBedNeeded ? { word: "Involuntary", label: "Involuntary bed requested" } : undefined,
+                  ward?.involuntaryBedNeeded
+                    ? { word: "Involuntary bed requested", label: "Involuntary bed requested" }
+                    : undefined,
                   ward?.highAcuityNursingNeeded
                     ? { word: "High acuity", label: "High acuity nursing requested" }
                     : undefined,

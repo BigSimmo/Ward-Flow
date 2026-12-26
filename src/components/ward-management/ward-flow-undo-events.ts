@@ -1,4 +1,5 @@
 import { liveMovementForAdmission } from "./ward-admissions";
+import { restoredEpisodeConflicts } from "./seclusion-in-use";
 import { stepUndoSubjectId } from "./ward-flow-subject-id";
 import type { AuditDecision } from "./ward-audit";
 import type {
@@ -341,6 +342,14 @@ export function reduceUndoEvent(
         reopenedJourneyDuplicatesPatient(state, undone)
       )
         return reject(state, event, "This has changed since, so it cannot be undone");
+      // Clinical sitting 26 Dec 2026, Q8 and Q27g: a restored seclusion must not contradict a later leave,
+      // departure or newer entry of the same kind for that person.
+      if (
+        event.type === "UNDO_BED_STEP" &&
+        event.stayStep === "seclusion-end" &&
+        restoredEpisodeConflicts(undone, event.episodeId)
+      )
+        return reject(state, event, "A later step conflicts with this one, so it cannot be undone");
       // A later leave or absence is a separate record, so the original step's snapshots cannot
       // detect it. Check the complete inverse before writing any of it: a leave must still name
       // an occupied stay on its ward, and a stay can have only one active leave.

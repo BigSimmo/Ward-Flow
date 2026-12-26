@@ -419,18 +419,25 @@ describe("Phone act-now row for an accepted referral (wave 4 H10)", () => {
   });
 });
 
+/** Clinical sitting 26 Dec 2026, Q16: one accepted list, longest first, so Home folds more of it. */
+function showEveryAccepted() {
+  const more = within(screen.getByTestId("home-accepted-group")).queryByRole("button", { name: /^Show all/u });
+  if (more) fireEvent.click(more);
+}
+
 describe("Home keeps the pulled row (ruling item 3)", () => {
   beforeEach(() => {
     window.sessionStorage.clear();
     current = undefined;
   });
 
-  it("shows the pulled row in Act now with Undo pull until HH:MM", async () => {
+  it("shows the pulled row with the accepted people (Q16, 26 Dec 2026) with Undo pull until HH:MM", async () => {
     renderWith(<CoordinatorScreen />);
     const toPull = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements).filter(
       (entry) => entry.startsJourney,
     );
     const first = toPull[0]!;
+    showEveryAccepted();
     const rows = screen.getByTestId("home-accepted-to-pull");
     const row = rows.querySelector(`[data-referral-id="${first.referral.id}"]`) as HTMLElement;
     fireEvent.click(
@@ -449,6 +456,6 @@ describe("Home keeps the pulled row (ruling item 3)", () => {
     expect(screen.getByTestId("home-accepted-group")).not.toContainElement(kept);
     expect(kept).toHaveTextContent(/^Undo pull · until \d{1,2}:\d\d [ap]m$/u);
     expect(kept.closest("li")).toHaveAttribute("data-pulled-referral-id", first.referral.id);
-    expect(kept.closest("section")).toHaveAccessibleName("Act now");
+    expect(kept.closest("section")).toHaveAccessibleName("Accepted, bed not pulled");
   });
 });

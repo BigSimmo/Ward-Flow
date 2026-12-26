@@ -11,7 +11,9 @@ import { useMemo } from "react";
 import { ChevronRight } from "lucide-react";
 
 import { Card, CardHead, StatusGlyph } from "@/components/wf";
+import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import { activeTaskItems, inboxItemsForRole } from "@/components/ward-management/ward-act-now-items";
+import { legalTypedEnd } from "@/components/ward-management/alerts/alert-kinds";
 import { admissionIdOfInboxId } from "@/components/ward-management/ward-inbox-row-admission";
 import { edArrivalElapsedMinutes, edHomeSummaries } from "@/components/ward-management/ed/ed-home-derivations";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
@@ -51,9 +53,14 @@ export function CapacityNeedsMe({ now, edWaiting }: { now: Instant; edWaiting: S
       ),
     [state, configuration.transportBookedTargetMinutes, now],
   );
-  // Act now (red) first, then the rest in the list's own order.
+  // REG-85 (Josh, 26 Dec 2026): act now (red) first, then the most overdue; a row with no due time keeps its place last.
   const ranked = useMemo(
-    () => [...mine].sort((a, b) => Number(b.tone === "danger") - Number(a.tone === "danger")),
+    () =>
+      [...mine].sort(
+        (a, b) =>
+          Number(b.tone === "danger") - Number(a.tone === "danger") ||
+          (a.dueAt ?? Number.MAX_SAFE_INTEGER) - (b.dueAt ?? Number.MAX_SAFE_INTEGER),
+      ),
     [mine],
   );
   const shown = ranked.slice(0, NEEDS_ROWS);
@@ -72,7 +79,6 @@ export function CapacityNeedsMe({ now, edWaiting }: { now: Instant; edWaiting: S
     return best;
   }, [edWaiting, movements, now, configuration.edAccessTargetMinutes]);
   const longestMovement = longest ? movements.find((m) => m.id === longest.movementId) : undefined;
-  const pastTarget = longest !== undefined && longest.minutes >= configuration.edAccessTargetMinutes;
   const longestHref = longest ? `/bedchart/movements/${longest.movementId}` : undefined;
   const waitingLink = waitingHref(undefined, edWaiting?.edId);
 
@@ -110,10 +116,18 @@ export function CapacityNeedsMe({ now, edWaiting }: { now: Instant; edWaiting: S
                     </span>
                     <span className={styles.railSub}>
                       {person?.patient ? `${person.formalName} · ` : ""}
-                      {item.detail}
+                      {detailWithoutLate(item)}
                     </span>
                   </span>
-                  {href ? <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" /> : null}
+                  <span className={styles.railRowEnd}>
+                    {/* A legal time stays as typed in the line, never counted (D-93). */}
+                    {item.dueAt !== undefined && item.dueAt < now && legalTypedEnd(item) === undefined ? (
+                      <span className={styles.railDue} data-late="">
+                        {splitDuration(now - item.dueAt)} overdue
+                      </span>
+                    ) : null}
+                    {href ? <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" /> : null}
+                  </span>
                 </>
               );
               return (
@@ -154,7 +168,6 @@ export function CapacityNeedsMe({ now, edWaiting }: { now: Instant; edWaiting: S
                       name={patientOf(longestMovement).formalName}
                       ed={edWaiting?.short}
                       minutes={longest.minutes}
-                      late={pastTarget}
                     />
                   </Link>
                 ) : (
@@ -163,7 +176,6 @@ export function CapacityNeedsMe({ now, edWaiting }: { now: Instant; edWaiting: S
                       name={patientOf(longestMovement).formalName}
                       ed={edWaiting?.short}
                       minutes={longest.minutes}
-                      late={pastTarget}
                     />
                   </span>
                 )}
@@ -184,7 +196,15 @@ export function CapacityNeedsMe({ now, edWaiting }: { now: Instant; edWaiting: S
   );
 }
 
-function LongestBody({ name, ed, minutes, late }: { name: string; ed?: string; minutes: number; late: boolean }) {
+/** REG-85: the overdue time is said once, at the end of the row, and a row names its person, never a journey id. */
+function detailWithoutLate(item: InboxItem): string {
+  return item.detail
+    .split(" · ")
+    .filter((part) => part !== item.movementId && !/^\d[^·]* overdue$/u.test(part))
+    .join(" · ");
+}
+
+function LongestBody({ name, ed, minutes }: { name: string; ed?: string; minutes: number }) {
   return (
     <>
       <span className={styles.railRowMain}>
@@ -192,9 +212,8 @@ function LongestBody({ name, ed, minutes, late }: { name: string; ed?: string; m
         <span className={styles.railSub}>Waiting in {ed} for an inpatient bed</span>
       </span>
       <span className={styles.railRowEnd}>
-        <span className={styles.railDue} data-late={late ? "" : undefined}>
-          {splitDuration(minutes)}
-        </span>
+        {/* Clinical sitting 26 Dec 2026, Q15: a wait carries no colour. */}
+        <span className={styles.railDue}>{splitDuration(minutes)} in ED</span>
         <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" />
       </span>
     </>

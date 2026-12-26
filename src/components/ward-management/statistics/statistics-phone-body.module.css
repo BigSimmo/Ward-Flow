@@ -393,7 +393,10 @@
 }
 
 .bed[data-kind="leave"] {
+  display: grid;
+  place-items: center;
   background: var(--wf-surface);
+  color: var(--wf-ink-1);
 }
 
 .bed[data-kind="pulled"] {

@@ -177,7 +177,8 @@ export function WardOffersTable({
             // so it reads as "Wait list", never as a decline.
             const listed = waitlistStands(movement, unitId);
             const no = declined.has(unitId) && !listed;
-            const ahead = listed ? waitListAhead(movements, unitId, movement.id) : undefined;
+            // MR-23: a desk that cannot see everyone on the list is never told a place in it.
+            const ahead = listed && role === "coordinator" ? waitListAhead(movements, unitId, movement.id) : undefined;
             const wait = waits.find((entry) => entry.unitId === unitId);
             return (
               <span key={unitId} className={styles.answer}>

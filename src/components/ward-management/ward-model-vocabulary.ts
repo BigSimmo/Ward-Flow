@@ -3,6 +3,7 @@
 // of `ward-model.ts` unchanged; that file re-exports all of it and keeps the configured figures.
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
+import { ENTRY_CORRECTION_REASONS } from "@/components/ward-management/ward-clinical-reasons";
 
 /**
  * The health services, as a runtime array with the type derived from it — the same shape as
@@ -47,6 +48,13 @@ export type HealthService = (typeof HEALTH_SERVICES)[number];
  */
 export const COHORTS = ["Adult", "Older adult", "Youth"] as const;
 export type Cohort = (typeof COHORTS)[number];
+
+/**
+ * Q28b (clinical sitting 26 Dec 2026): a referral for somebody not yet identified may say this, so
+ * nobody guesses. Only a referral may hold it; a bed journey and a ward always have a real age group.
+ */
+export const AGE_NOT_KNOWN = "Age not known";
+export type ReferralAgeBand = Cohort | typeof AGE_NOT_KNOWN;
 export type Security = "Open" | "Secure";
 
 /** Q261 (Josh, 2 Nov 2026): the screen word for a `Secure` bed is "Locked" (F-24). "Secure" stays
@@ -393,7 +401,12 @@ export type LegalStatus =
   "Voluntary" | "Referred for psychiatric examination" | "Detained awaiting examination" | "Involuntary inpatient";
 
 /** Fixed reasons for correcting a transcribed paper expiry; no narrative is stored. */
-export const PAPER_EXPIRY_CORRECTION_REASONS = ["transcription_error", "paper_rechecked"] as const;
+export const PAPER_EXPIRY_CORRECTION_REASONS = [
+  // Kept so an older correction still reads; a new one is chosen from the shared list (Q11, 26 Dec 2026).
+  "transcription_error",
+  "paper_rechecked",
+  ...ENTRY_CORRECTION_REASONS,
+] as const;
 export type LegalFormExpiryCorrectionReason = (typeof PAPER_EXPIRY_CORRECTION_REASONS)[number];
 
 /** Paper-expiry facts carried by a movement, kept here with the legal vocabulary. */
@@ -421,6 +434,8 @@ export type LegalFormExpiryMetadata = {
     basis: "written_on_form" | "extension" | "correction";
     /** Zero-based recorded form instance (earlierForms.length), independent of minute/expiry ties. */
     formInstance?: number;
+    /** The ward or ED that typed it (Q11, 26 Dec 2026), so only that desk or the coordinator corrects it. */
+    placeId?: string;
   }[];
   /** Checked paper corrections preserve both recorded values separately from extensions. */
   legalFormExpiryCorrections?: {

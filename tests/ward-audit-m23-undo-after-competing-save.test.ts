@@ -42,6 +42,8 @@ const PREREQUISITES: Partial<Record<WardFlowEvent["type"], readonly WardFlowEven
   RELEASE_DIVERTED_BED: ["TRANSPORT_EN_ROUTE", "PATIENT_COLLECTED", "RECORD_DIVERSION"],
   COMPLETE_BED_MEETING_ACTION: ["RECORD_BED_MEETING_ACTION"],
   END_COMMUNITY_TREATMENT_ORDER: ["RECORD_COMMUNITY_TREATMENT_ORDER"],
+  // Clinical sitting 26 Dec 2026, Q8: an end needs a seclusion in use, and its Undo names that record.
+  RECORD_RESTRICTIVE_PRACTICE_END: ["RECORD_RESTRICTIVE_PRACTICE_START"],
 };
 
 function undoEventFor(event: WardFlowEvent, undoType: UndoStepType, role: WardFlowRole, recordSeq?: number) {
@@ -69,7 +71,9 @@ function undoEventFor(event: WardFlowEvent, undoType: UndoStepType, role: WardFl
         ? { leaveBedId: fields.leaveBedId }
         : STAY_STEP_KIND[event.type]
           ? { stayStep: STAY_STEP_KIND[event.type] }
-          : { unitId: fields.unitId, bedNumber: fields.bedNumber }
+          : event.type === "RECORD_RESTRICTIVE_PRACTICE_END"
+            ? { stayStep: "seclusion-end", episodeId: event.episodeId, unitId: event.unitId }
+            : { unitId: fields.unitId, bedNumber: fields.bedNumber }
       : {}),
     ...(undoType === "UNDO_RELEASE_STEP" && fields.plannedAdmissionId
       ? { plannedAdmissionId: fields.plannedAdmissionId }
@@ -157,6 +161,18 @@ const CASES = UNDO_STEP_TYPES.flatMap((undoType) =>
     .map((type) => [undoType, type] as const),
 );
 
+/** RECORD_AFTER_EXAMINATION needs an examination that made no treatment order, as in ward-undo-steps.test.ts. */
+const seedFor = (type: WardFlowEvent["type"]): WardFlowState =>
+  type === "RECORD_AFTER_EXAMINATION"
+    ? wardFlowReducer(seedWardFlowState(), {
+        type: "RECORD_EXAMINATION",
+        role: "ed",
+        now: NOW,
+        movementId: "WF-001",
+        outcome: "revoked",
+      })
+    : seedWardFlowState();
+
 describe("M23: every step undo is refused after a colleague's later save, and never erases it", () => {
   it("covers every undo kind in the undo-kinds list", () => {
     // UNDO_SUPPORT_NOTIFICATION needs a hand-built Tell record and has its own case below.
@@ -165,10 +181,7 @@ describe("M23: every step undo is refused after a colleague's later save, and ne
   });
 
   it.each(CASES)("%s after a competing save on %s", (undoType, type) => {
-    const before = (PREREQUISITES[type] ?? []).reduce(
-      (state, prior) => step(state, prior).applied,
-      seedWardFlowState(),
-    );
+    const before = (PREREQUISITES[type] ?? []).reduce((state, prior) => step(state, prior).applied, seedFor(type));
     const { applied, event } = step(before, type);
     const record = (applied.undoRecords ?? []).findLast(
       (candidate): candidate is StepUndo => candidate.kind === "step" && candidate.undoType === undoType,

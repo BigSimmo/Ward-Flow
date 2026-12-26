@@ -423,7 +423,8 @@ describe("PR15 discharge and referral provenance", () => {
     // D-77 change 5: the Board now rail is gone; the passed form says so in its own row.
     const hud = screen.getByTestId("ward-legal-hud-island");
     const row = document.querySelector(`[data-record-key="${movement.id}"]`) as HTMLElement;
-    expect(within(row).getByText("Passed")).toBeInTheDocument();
+    // Clinical sitting 26 Dec 2026, Q10: one instruction for a passed end time on every page.
+    expect(within(row).getByText("Recorded end time passed. Check the paper form.")).toBeInTheDocument();
     // Page tops (9 Nov 2026): the top's first figure counts the open movements on a form.
     expect(hud.textContent).toContain("on a form");
     expect(hud.textContent).not.toContain("statutory deadline");

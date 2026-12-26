@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { decisionTargetInboxItems } from "../src/components/ward-management/ward-decision-targets";
 import { buildActionInbox, isOpen } from "../src/components/ward-management/ward-derivations";
+import { stuckRowItems } from "../src/components/ward-management/ward-stuck-rows";
 import {
   INBOX_CATEGORIES,
   inboxItemIsActNow,
@@ -40,7 +41,11 @@ import { NOW_ANCHOR } from "../src/components/ward-management/ward-sites";
 const NOW = NOW_ANCHOR;
 
 function inbox(state: WardFlowState, now = NOW) {
-  return buildActionInbox(state.movements.filter(isOpen), now, state.units);
+  return [
+    ...buildActionInbox(state.movements.filter(isOpen), now, state.units),
+    // Clinical sitting 26 Dec 2026, Q19: the three stuck rows are built beside it.
+    ...stuckRowItems(state, now),
+  ];
 }
 
 function rowOfTone(state: WardFlowState, tone: "danger" | "warning") {
@@ -377,7 +382,19 @@ describe("snooze helpers", () => {
  */
 describe("a new occurrence of a row on the same movement", () => {
   const MOVEMENT = "WF-005";
+  // Clinical sitting 26 Dec 2026, Q19: a job with no arrival time is its own row, so this fixture has one.
   const ROW = `${INBOX_CATEGORIES.transport_awaiting_departure.idPrefix}${MOVEMENT}`;
+  function seededWithArrivalTime(): WardFlowState {
+    const seeded = seedWardFlowState();
+    return {
+      ...seeded,
+      movements: seeded.movements.map((movement) =>
+        movement.id === MOVEMENT && movement.transport
+          ? { ...movement, transport: { ...movement.transport, estimatedAt: NOW + 60 } }
+          : movement,
+      ),
+    };
+  }
 
   function step(state: WardFlowState, event: Parameters<typeof wardFlowReducer>[1]): WardFlowState {
     const next = wardFlowReducer(state, event);
@@ -392,7 +409,7 @@ describe("a new occurrence of a row on the same movement", () => {
   }
 
   it("does not stay snoozed or owned after transport is cancelled, rebooked and accepted", () => {
-    let state = seedWardFlowState();
+    let state = seededWithArrivalTime();
     const first = inbox(state).find((item) => item.id === ROW);
     expect(first, "the fixture's accepted, undeparted transport row").toBeDefined();
 

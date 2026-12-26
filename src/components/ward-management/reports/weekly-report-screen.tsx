@@ -14,10 +14,14 @@ import {
 import { printPage, usePrinting } from "@/components/ward-management/use-printing";
 import { originName } from "@/components/ward-management/ward-movement-origin";
 import { edById, edShortName } from "@/components/ward-management/ward-sites";
-import { LONG_WAIT_MINUTES, VERY_LONG_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
+import { LONG_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { ShortLabel } from "@/components/ward-management/statistics/redesign/statistics-redesign-parts";
 import { WeeklyBody } from "@/components/ward-management/statistics/redesign/statistics-redesign-weekly";
-import { DelayedReasonsCard } from "@/components/ward-management/statistics/redesign/statistics-redesign-delayed-reasons";
+import {
+  DelayedReasonsCard,
+  ReleasedDelayedReasonsCard,
+} from "@/components/ward-management/statistics/redesign/statistics-redesign-delayed-reasons";
+import { OutOfAreaReasonsCard } from "@/components/ward-management/statistics/redesign/statistics-redesign-out-of-area-reasons";
 import { delayedBedDaysByReason } from "@/components/ward-management/ward-delayed-discharge";
 import { dateOf } from "../statistics/statistics-dates";
 import { StatisticsHero, useStatisticsLive } from "../statistics/statistics-hero";
@@ -53,6 +57,7 @@ import {
 } from "@/components/ward-management/shell/local-settings-note";
 import type { WardConfiguration } from "@/components/ward-management/ward-configuration";
 import styles from "./reports.module.css";
+import phoneHero from "./weekly-hero-phone.module.css";
 import weekly from "./weekly-report.module.css";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 
@@ -141,7 +146,7 @@ type WeeklyViewReport = {
     rows?: WeeklyReport["edWaits"]["rows"];
     longestMinutes: number | null;
   };
-  outOfArea: Omit<WeeklyReport["outOfArea"], "people"> & { people: number | string };
+  outOfArea: Omit<WeeklyReport["outOfArea"], "people" | "byReason"> & { people: number | string };
   delayedDischarge: Omit<WeeklyReport["delayedDischarge"], "people" | "unmeasuredStays"> & {
     people: number | string;
     unmeasuredStays: number | string;
@@ -197,6 +202,18 @@ function ExecutiveWeeklyReport({ offset, setOffset }: WeekPicker) {
     );
   return (
     <WeeklyReportView
+      // R2-40-01 (Josh, 26 Dec 2026): readmissions and delayed days by reason, small numbers still hidden.
+      readmissions={
+        selected.report.readmissions && {
+          arrivals: reportCount(selected.report.readmissions.arrivals),
+          readmitted: reportCount(selected.report.readmissions.readmitted),
+        }
+      }
+      delayedReasons={
+        selected.report.delayedReasons ? (
+          <ReleasedDelayedReasonsCard data={selected.report.delayedReasons} />
+        ) : undefined
+      }
       offset={offset}
       setOffset={setOffset}
       week={selected.week}
@@ -412,10 +429,13 @@ function OperationalWeeklyReport({ offset, setOffset }: WeekPicker) {
       }
       pilot={pilot}
       delayedReasons={
-        <DelayedReasonsCard
-          data={delayedReasons}
-          wardName={(unitId) => units.find((unit) => unit.id === unitId)?.name ?? unitId}
-        />
+        <>
+          <OutOfAreaReasonsCard outOfArea={report.outOfArea} />
+          <DelayedReasonsCard
+            data={delayedReasons}
+            wardName={(unitId) => units.find((unit) => unit.id === unitId)?.name ?? unitId}
+          />
+        </>
       }
     />
   );
@@ -455,8 +475,8 @@ function WeeklyReportView({
   togglePause: (() => void) | null;
   admissionLabel?: (movementId: string) => string;
   scopeLabel?: string;
-  /** Operational desks only: the executive weekly carries neither (features 29 and 42). */
-  readmissions?: { arrivals: number; readmitted: number };
+  /** Feature 29. R2-40-01: the executive's counts arrive with small numbers already hidden. */
+  readmissions?: { arrivals: number | string; readmitted: number | string };
   /** 42a: operational desks only. */
   turnaround?: BedTurnaround;
   heatmap?: (isPhone: boolean) => ReactNode;
@@ -697,22 +717,32 @@ function WeeklyReportView({
                   items={[
                     {
                       id: "ed-waits",
-                      value: report.edWaits.count,
+                      // Clinical sitting 26 Dec 2026 (DA-118, Q15): plain, and words set small enough to fit.
+                      value:
+                        typeof report.edWaits.count === "string" ? (
+                          <span className={phoneHero.phoneWords}>{report.edWaits.count}</span>
+                        ) : (
+                          report.edWaits.count
+                        ),
+                      word: typeof report.edWaits.count === "string",
                       label: <ShortLabel short={`${hoursText}+ waits`} full={`New ED waits ${hoursText}+`} />,
-                      tone: report.edWaits.count === 0 ? undefined : "danger",
                       sub: withLast(waitingNow, lastWeek?.edWaits),
                     },
                     // Phone review F-26 and F-33: each figure names its unit and what it averages.
                     {
                       id: "out-of-area",
                       value: report.outOfArea.bedDays,
-                      label: <ShortLabel short="Out-of-area days" full="Out of area bed days" />,
+                      label: (
+                        <span className={phoneHero.phoneLabel}>
+                          <ShortLabel short="Out-of-area days" full="Out of area bed days" />
+                        </span>
+                      ),
                       sub: withLast(undefined, lastWeek?.outOfAreaDays, daysUnit(lastWeek?.outOfAreaDays)),
                     },
                     {
                       id: "occupancy",
                       value: occupancyText,
-                      label: "Occupied bed time",
+                      label: <span className={phoneHero.phoneLabel}>Occupied bed time</span>,
                       sub: withLast(undefined, lastWeek?.occupancy),
                     },
                   ]}
@@ -729,7 +759,6 @@ function WeeklyReportView({
                     id: "ed-waits",
                     value: <span data-testid="ward-weekly-ed-count">{report.edWaits.count}</span>,
                     label: `new ED waits over ${hoursText}`,
-                    tone: report.edWaits.count === 0 ? undefined : "danger",
                     sub: withLast(waitingNow, lastWeek?.edWaits),
                   },
                   {
@@ -794,7 +823,6 @@ function WeeklyReportView({
                   ? formatSheetMoment(row.movement.openedAt, dayZero)
                   : formatDatedMoment(row.movement.openedAt, dayZero),
                 waited: splitDuration(row.waitedMinutes),
-                veryLong: row.waitedMinutes >= VERY_LONG_WAIT_MINUTES,
                 stillWaiting: row.stillWaiting,
               })),
             }}

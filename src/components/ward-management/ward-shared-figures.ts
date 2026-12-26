@@ -18,6 +18,7 @@
  * - beds ready now: `wardNavCounts(...).capacity` (`ward-nav-counts.ts`);
  * - since you looked: `changesSinceLastLook` / `changesSinceInstant` (`coordinator/since-last-look.ts`).
  */
+import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { edJourneySummaries, edOpenSummaries } from "@/components/ward-management/ed/ed-home-derivations";
 import {
@@ -160,23 +161,51 @@ export function minutesInEdToDeparture(
 /**
  * The in-ED wait as words, formatted by the screen's own duration style, or
  * `ED_ARRIVAL_NOT_RECORDED` when no ED arrival time is recorded. Never "0 min" for an unknown
- * arrival (item 2c, D-296).
+ * arrival (item 2c, D-296). It stops at the recorded departure (N-10, 26 Dec 2026).
  */
 export function inEdWaitText(
-  movement: Pick<Movement, "openedAt" | "edArrivalNotRecorded">,
+  movement: Parameters<typeof minutesInEdToDeparture>[0],
   end: Instant,
   format: (minutes: number) => string,
 ): string {
-  const minutes = minutesInEdUntil(movement, end);
+  const minutes = minutesInEdToDeparture(movement, end);
   return minutes === undefined ? ED_ARRIVAL_NOT_RECORDED : format(minutes);
 }
 
-/** The longest recorded in-ED wait among `movements`, leaving out any with no arrival recorded. */
+/**
+ * Register item REG-18: the wait as words on Waiting, Legal forms and Handover. It stops at the
+ * recorded departure, as the ED board does, and then says the person has left the ED.
+ */
+export function edWaitWords(
+  movement: Movement,
+  now: Instant,
+  format: (minutes: number) => string,
+  inEd: (minutes: number) => string = format,
+): string {
+  const minutes = minutesInEdToDeparture(movement, now);
+  if (minutes === undefined) return ED_ARRIVAL_NOT_RECORDED;
+  return recordedEdDeparture(movement) === undefined ? inEd(minutes) : `${LEFT_ED_WAIT} ${format(minutes)}`;
+}
+
+/** The words before a wait that stopped when the person left the ED. */
+export const LEFT_ED_WAIT = "In transit, was in ED";
+
+/** Whether a handover row's figure is a wait still running, so it may say "waiting". */
+export function isWaitingFigure({ movement }: { movement: Movement }): boolean {
+  return edWaitStart(movement) !== undefined && recordedEdDeparture(movement) === undefined;
+}
+
+/** Sorts people still in an ED ahead of those already on their way (REG-18). */
+export function leftEdLast(a: Movement, b: Movement): number {
+  return Number(recordedEdDeparture(a) !== undefined) - Number(recordedEdDeparture(b) !== undefined);
+}
+
+/** The longest recorded in-ED wait among `movements`, each stopped at its departure (N-10). No arrival is left out. */
 export function longestInEd(
-  movements: readonly Pick<Movement, "openedAt" | "edArrivalNotRecorded">[],
+  movements: readonly Parameters<typeof minutesInEdToDeparture>[0][],
   now: Instant,
 ): number | undefined {
-  const waits = movements.map((movement) => minutesInEd(movement, now)).filter((wait) => wait !== undefined);
+  const waits = movements.map((movement) => minutesInEdToDeparture(movement, now)).filter((wait) => wait !== undefined);
   return waits.length === 0 ? undefined : Math.max(...waits);
 }
 
@@ -383,7 +412,7 @@ export function isTierOneOpen(movement: Movement): boolean {
 /** When a tier's window starts to show "due soon": an hour before it ends, or halfway for a short window. */
 export function tierDueSoonAfterMinutes(urgency: number | undefined): number {
   const overdue = tierOverdueAfterMinutes(urgency);
-  return overdue - Math.min(60, overdue / 2);
+  return overdue - Math.min(CLINICAL_VALUES.tierDueSoonLead.value, overdue / 2);
 }
 
 /** The words for a journey with no referral time, where its tier wait would show (audit M5). */
@@ -472,6 +501,8 @@ export const BEDS_READY_SCOPED_TITLE = "Beds ready statewide (your desk's admiss
 export {
   isExpectedToFree,
   isFreeingToday,
+  isHeldUpToday,
+  isLeavingToday,
   releasesExpectedToFree,
 } from "@/components/ward-management/ward-releases-expected-to-free";
 

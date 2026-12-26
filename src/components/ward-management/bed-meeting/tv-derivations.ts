@@ -114,8 +114,10 @@ type TvInputs = {
   referrals?: readonly Referral[];
 };
 
+/** Longest wait first. R2-10-04 (Josh, 26 Dec 2026): no recorded arrival goes first, as on Waiting. */
 function byWaitThenId(a: TvJourneyRow, b: TvJourneyRow): number {
-  return (b.waitMinutes ?? -1) - (a.waitMinutes ?? -1) || a.id.localeCompare(b.id);
+  const ranked = (row: TvJourneyRow) => row.waitMinutes ?? Number.MAX_SAFE_INTEGER;
+  return ranked(b) - ranked(a) || a.id.localeCompare(b.id);
 }
 
 /**
@@ -423,7 +425,7 @@ export function edTvSheet(input: TvInputs & { edId: string; accessTargetMinutes:
         waitNote: waitMinutes === null ? ED_ARRIVAL_NOT_RECORDED : undefined,
       };
     })
-    // No arrival recorded sorts last (`byWaitThenId`), as on the bed meeting board.
+    // No arrival recorded sorts first (`byWaitThenId`), as on the bed meeting board.
     .sort(byWaitThenId);
   const trend = edWaitingSeries(movements, edId, now);
   // The last point is now: the same open count as the tiles, as the ED index does.

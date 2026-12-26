@@ -144,6 +144,10 @@ const rel = (path: string) => relative(ROOT, path).replaceAll("\\", "/");
  */
 const DECLARED_UNREACHABLE: readonly { module: string; why: string }[] = [
   {
+    module: "src/components/ward-management/restrictive-practice/seclusion-screen.tsx",
+    why: "clinical sitting 26 Dec 2026 (MR-22): the seclusion page is now one page with forms, in use and ended today (seclusion-own-page.tsx), so the old screen is drawn only by the approved mock-up copy. Kept with its tests until Josh decides whether to delete it",
+  },
+  {
     module: "src/components/ward-management/statistics/statistics-compare-screen.tsx",
     why: "G-01 (Josh, 5 Dec 2026, D-375): Statistics is one page with a scope picker; Compare was the Wards table sorted by one measure, so /bedchart/statistics/compare opens Browse, Wards. Kept with its tests until Josh decides whether to delete it",
   },

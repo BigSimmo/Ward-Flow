@@ -27,6 +27,7 @@ function renderWith(eta: number, now: number) {
       originShortFor: () => "Test ED",
       umrnFor: () => "U0000000",
       upcoming: 0,
+      noEta: 0,
     }),
   );
 }

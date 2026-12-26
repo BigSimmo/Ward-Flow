@@ -1,0 +1,42 @@
+/* Clinical sitting 26 Dec 2026, Q8: one short row, dot, words, link. */
+.line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--wf-s-2) var(--wf-s-3);
+  padding: var(--wf-s-3) var(--wf-s-4);
+  border-top: 1px solid var(--wf-line);
+}
+
+.card {
+  border: 1px solid var(--wf-line);
+  border-radius: var(--wf-r-md);
+  background: var(--wf-surface);
+}
+
+.words {
+  display: grid;
+  flex: 1 1 10rem;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  color: var(--wf-ink-1);
+  font: 500 var(--wf-fs-14) / var(--wf-lh-14, 1.4) var(--wf-font);
+}
+
+.words strong {
+  font-weight: 600;
+}
+
+.detail {
+  color: var(--wf-ink-2);
+  font: 400 var(--wf-fs-13) / 1.4 var(--wf-font);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ward-tap, 44px);
+  color: var(--wf-accent-ink);
+  font: 600 var(--wf-fs-13) / 1.2 var(--wf-font);
+}

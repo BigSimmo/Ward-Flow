@@ -3,6 +3,8 @@
 // The Movements worklist row (StageRow) and the small pieces the screen draws beside it: the hero
 // highlight stat, the phone group heading and the tier pill. Split out of movements-screen.tsx to
 // keep that file under the line cap.
+import { ageSexText, SameNameTag } from "@/components/ward-management/ward-tell-apart";
+import { isEdOriginJourney, recordedEdDeparture } from "@/components/ward-management/ward-ed-presence";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import { currentLegalPosition, FORM_RECORDED_ENDED } from "@/components/ward-management/ward-legal-form-progression";
 import Link from "next/link";
@@ -15,7 +17,7 @@ import {
   transportNeedState,
 } from "@/components/ward-management/ward-derivations";
 import { legalStatusFull, legalStatusShort } from "@/components/ward-management/ward-legal-forms";
-import { typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedTimePhrase } from "@/components/ward-management/ward-legal-time-as-typed";
 import { standingSuffix, typedTimeStanding } from "@/components/ward-management/legal-forms/legal-forms-view";
 import {
   LegalMismatchBadge,
@@ -32,7 +34,6 @@ import { escortBadge } from "@/components/ward-management/ward-model-movement-pa
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
-import { ED_SEVERE_PRESSURE_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { type MovementLegState } from "./movements-derivations";
 import { nextStepWord } from "./movements-transport-now";
 import { ArrowRight, Check, ChevronRight, Lock, Scale, X } from "lucide-react";
@@ -65,13 +66,11 @@ import {
 } from "./movements-screen-helpers";
 import { isConstantObservation, observationSummary } from "@/components/ward-management/ward-observation";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
+import { Tooltip } from "@/components/wf/tooltip";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 import { arrivalTiming } from "@/components/ward-management/ward-arrival-timing";
-import { ED_ARRIVAL_NOT_RECORDED, minutesInEdUntil } from "@/components/ward-management/ward-shared-figures";
-
-/** The ED wait cue's words on a Movements row (P099): wait time, never a form deadline. */
-const WAIT_FLAG_WORDS = { soon: "Long wait", over: "Over target" };
+import { ED_ARRIVAL_NOT_RECORDED, minutesInEdToDeparture } from "@/components/ward-management/ward-shared-figures";
 
 export function HighlightStat({
   label,
@@ -184,6 +183,7 @@ export function StageRow({
   onFocusMovement,
   marked,
   selected,
+  sameName = false,
   outlined = false,
   onCheckIn,
 }: {
@@ -203,6 +203,8 @@ export function StageRow({
   /** Matched by the search or the hero highlight. Marked rows are tinted, never filtered. */
   marked: boolean;
   selected: boolean;
+  /** RR-03: somebody else on this list shares the surname. */
+  sameName?: boolean;
   /** LE-11: only the first row waiting on the coordinator keeps an outlined button; the rest are quiet text. */
   outlined?: boolean;
   /** Item 77: the transport leg's next step on the row, opening the Check in drawer. */
@@ -308,32 +310,14 @@ export function StageRow({
 
   // Item 2c (D-296): undefined when no ED arrival is recorded; the row shows the words, with no
   // timer, tone or meter past a limit.
-  const waitedMinutes = minutesInEdUntil(movement, clockEnd);
+  // N-10 (26 Dec 2026): it stops at the recorded departure, as the ED board does.
+  const edClockEnd = Math.min(clockEnd, recordedEdDeparture(movement) ?? clockEnd);
+  const waitedMinutes = minutesInEdToDeparture(movement, clockEnd);
+  // N-09: the clock is named. A ward transfer or a community request has no ED clock.
+  const clockWords = isEdOriginJourney(movement) ? "in ED" : "since the request";
   if (progressText && !movement.acceptedUnitId && !leg) routeSub = progressText;
-  // ED wait cue, not a form deadline (P099, Josh 27 Oct 2026): "Long wait" from the named ED
-  // severe-pressure default, "Over target" past the configured ED access target. No tier-specific
-  // window is invented here.
-  const waitThresholds = { dueSoon: ED_SEVERE_PRESSURE_WAIT_MINUTES, overdue: accessTargetMinutes };
-  // Items 21, 25 and 48 (30 Nov 2026 rulings): a wait past the ED target is drawn in strong neutral,
-  // as the Wait legend's Over 24h swatch is; red stays for legal-time alerts and expired pulls.
-  const waitTone: "over" | "warning" | undefined =
-    closure || waitedMinutes === undefined
-      ? undefined
-      : waitedMinutes >= waitThresholds.overdue
-        ? "over"
-        : waitedMinutes >= waitThresholds.dueSoon
-          ? "warning"
-          : undefined;
-  const waitWord =
-    waitedMinutes === undefined
-      ? ""
-      : closure
-        ? "in journey before it ended"
-        : waitTone === "over"
-          ? WAIT_FLAG_WORDS.over
-          : waitTone === "warning"
-            ? WAIT_FLAG_WORDS.soon
-            : "waited";
+  // Q15 and N-09 (clinical sitting, 26 Dec 2026): a long wait has no colour, dot or flag word here. The
+  // time, its named clock and the meter say it; amber and red stay for forms, checks and pulls.
   const barrierText = closure ? closure.reason : (blocker ?? stageCopy[movement.stage].label);
   const barrierTone: WfTone = closure
     ? "closed"
@@ -465,13 +449,26 @@ export function StageRow({
           >
             <FormalName name={patientInfo.formalName} />
           </button>
+          <SameNameTag show={sameName} testId={`movement-row-same-name-${movement.id}`} />
           {movement.security === "Secure" ? (
-            <Lock size={13} className={flow.lock} aria-label="Needs a locked bed" />
+            // FE-71 (26 Dec 2026): pointing at or tapping the padlock says what it means.
+            <Tooltip content="Needs a locked bed" placement="top" presentationOnly>
+              <button
+                type="button"
+                className={flow.lockTip}
+                aria-label="Needs a locked bed"
+                // The tap only opens the tip, never the row behind it.
+                onClick={(event) => event.stopPropagation()}
+              >
+                <Lock size={13} className={flow.lock} aria-hidden="true" />
+              </button>
+            </Tooltip>
           ) : null}
         </span>
         <span className={flow.sub}>
           <span className="sr-only">UMRN </span>
-          <span className={flow.mono}>{patientInfo.umrn}</span> · {movement.cohort}
+          <span className={flow.mono}>{patientInfo.umrn}</span>
+          {ageSexText(patientInfo.patient, dayZero, now)} · {movement.cohort}
           {!movement.owner.trim() ? " · No owner" : ""}
         </span>
       </span>
@@ -581,24 +578,15 @@ export function StageRow({
         ) : (
           <Timer
             at={movement.openedAt * MS_PER_MINUTE}
-            now={clockEnd * MS_PER_MINUTE}
+            now={edClockEnd * MS_PER_MINUTE}
             wholeMinutes
             direction="waiting"
-            thresholds={
-              closure
-                ? undefined
-                : { dueSoon: waitThresholds.dueSoon * MS_PER_MINUTE, overdue: waitThresholds.overdue * MS_PER_MINUTE }
-            }
-            hideFlagWord
-            flagWords={WAIT_FLAG_WORDS}
             hideDirection
-            overTone="neutral"
           />
         )}
         {/* Task 6 (2026-09-16): the meter reads the configured ED access target, never 24h. */}
         <span
           className={flow.meter}
-          data-tone={waitTone}
           aria-hidden="true"
           title={
             waitedMinutes === undefined
@@ -608,7 +596,8 @@ export function StageRow({
         >
           <i style={{ width: `${Math.min(100, ((waitedMinutes ?? 0) / accessTargetMinutes) * 100).toFixed(0)}%` }} />
         </span>
-        <span className="sr-only">{waitWord}</span>
+        {waitedMinutes === undefined ? null : <span className={flow.sub}>{clockWords}</span>}
+        {closure ? <span className="sr-only">in journey before it ended</span> : null}
       </span>
       <span className={flow.next}>
         {checkInWord ? (

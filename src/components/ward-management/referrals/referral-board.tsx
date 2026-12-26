@@ -39,7 +39,11 @@ import { ReadmissionFlag, useReadmissionFlagVisible } from "@/components/ward-ma
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { siteByCode } from "@/components/ward-management/ward-sites";
-import { acceptedAddressing, referralClocks } from "@/components/ward-management/ward-referrals";
+import {
+  acceptedAddressing,
+  RECENTLY_DECIDED_DISPLAY_LIMIT,
+  referralClocks,
+} from "@/components/ward-management/ward-referrals";
 import {
   Button,
   Card,
@@ -99,6 +103,7 @@ import { LiveDecisionClock, personLine } from "./referral-panel-parts";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { WardDeskEmptyQueue, useWardDeskPlace, wardDeskTitle } from "./referral-ward-desk";
 import { referralDeskCount, wardOffersOutsideQueue } from "./home-ward-offers";
+import { tier1OverdueWords, wardAnswersOverdue } from "./ward-answers-overdue";
 import { movementOfferNoReplyWaits } from "./referral-no-reply";
 import desk from "./referral-desk.module.css";
 import panel from "./referral-panel.module.css";
@@ -453,7 +458,11 @@ export function ReferralBoard({
       },
     );
 
-  const decided = presentationLists.recentlyDecided.filter((referral) => !declinedStayIds.has(referral.id));
+  // Clinical sitting 26 Dec 2026, Q13: rows kept in the queue come out before the cap, so History
+  // still shows its ten most recent.
+  const decided = presentationLists.decidedNewestFirst
+    .filter((referral) => !declinedStayIds.has(referral.id))
+    .slice(0, RECENTLY_DECIDED_DISPLAY_LIMIT);
   // The DENOMINATOR, uncapped. `decided` above is already truncated to the display limit, so its
   // length names how many rows are shown and cannot name how many have been decided.
   const allDecided = presentationLists.decided.filter((referral) => !declinedStayIds.has(referral.id));
@@ -598,7 +607,9 @@ export function ReferralBoard({
     lastDecisionAtRef.current = Date.now();
     setSelectedReferralId(referral.id);
     setDecidedHereId(referral.id);
-    watchDecision(referral.id, `${title} · ${nameOf(referral)}`, completion);
+    // RR-03: the message names the person by UMRN too, so two people of one name are not confused.
+    const { formalName, umrn } = resolveSubjectPatient(referral, resolverState);
+    watchDecision(referral.id, `${title} · ${formalName} · ${umrn}`, completion);
     // BA-1: the pressed Accept or Decline is gone, so focus moves to the next referral or the outcome.
     focusAfterDecision(
       nextQueuedId(
@@ -848,6 +859,14 @@ export function ReferralBoard({
       : undefined;
   const deskOverdue = overdueQueued.length + deskOverdueOffers;
   // Highlights dim queue rows; the ward and community desks keep none (Josh, 31 Oct 2026).
+  // REG-13: a separate figure, so an overdue Tier 1 request sitting with a ward is never unseen.
+  const lateAnswers = coordinatorTop
+    ? wardAnswersOverdue(movements, referrals, now, configuration, units)
+    : { count: 0, tier1: [] };
+  const wardAnswers = {
+    count: lateAnswers.count,
+    tier1: tier1OverdueWords(lateAnswers.tier1, (subject) => resolveSubjectPatient(subject, resolverState).formalName),
+  };
   const deskHighlights = (edDesk && !edQueueEmpty) || (siteManager && !siteEmpty);
   const deskTitle = edDesk
     ? edDeskView.heroTitle(queued.length)
@@ -892,7 +911,7 @@ export function ReferralBoard({
           {
             id: "oldest",
             value: deskOldest,
-            label: edDesk ? "Longest in ED" : "Longest referral wait",
+            label: edDesk ? "Longest since referral" : "Longest referral wait",
             testId: "ward-referral-figure-oldest",
           },
         ]
@@ -1018,13 +1037,8 @@ export function ReferralBoard({
       ) : view === "queue" && !siteEmpty && !emptyWardQueue && !edQueueEmpty ? (
         // Redesign (Josh, 30 Oct 2026): History is newest decision first, so the queue's
         // order note shows on the queue only. ROLE BRANCH (ward): none on an empty ward queue.
-        <span
-          className={a.orderNote}
-          data-testid="ward-referral-board-order-note"
-          title="Longest wait first, tier breaks ties"
-        >
+        <span className={a.orderNote} data-testid="ward-referral-board-order-note">
           Longest wait first
-          <span className={a.orderTie}> · tier breaks ties</span>
         </span>
       ) : null}
     </span>
@@ -1091,6 +1105,7 @@ export function ReferralBoard({
             )}
             overdueCount={overdueQueued.length}
             overdueHighlighted={highlight === "overdue"}
+            wardAnswers={wardAnswers}
             onOverdueFigure={() => setHighlight((current) => (current === "overdue" ? null : "overdue"))}
             nextOverdue={
               nextOverdueReferral
@@ -1285,7 +1300,7 @@ export function ReferralBoard({
                   {/* v10 phone: the order note sits under the queue instead of in the toolbar. */}
                   {view === "queue" && !siteEmpty ? (
                     <span className={a.phoneFootNote} aria-hidden="true">
-                      Longest wait first · tier breaks ties
+                      Longest wait first
                     </span>
                   ) : null}
                 </div>

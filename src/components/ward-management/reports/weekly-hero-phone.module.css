@@ -1,0 +1,15 @@
+/* Clinical sitting 26 Dec 2026 (DA-118): three week figures fit a phone, "Fewer than 5" included. */
+.phoneWords {
+  font-size: var(--wf-fs-16);
+  white-space: nowrap;
+}
+
+.phoneWords::first-letter {
+  text-transform: uppercase;
+}
+
+.phoneLabel {
+  display: block;
+  max-width: 5.75rem;
+  white-space: normal;
+}

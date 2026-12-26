@@ -3,8 +3,7 @@
 // "Referrals": psychiatry review requests addressed to this department whose patient is here, with
 // both clocks, medical clearance, raise and decline. Split out of `ed-screen.tsx` unchanged (fix
 // list 2.5 and 9.6, 15 Oct 2026).
-import { ignoreUnavailableActivation } from "@/components/ui-primitives";
-import { InfoTip } from "@/components/wf";
+import { ignoreUnavailableActivation, InfoTip } from "@/components/wf";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { ED_DECLINE_REASONS, type ReferralDeclineReason } from "@/components/ward-management/ward-model";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
@@ -63,7 +62,7 @@ export function EdInboxReferrals({ ctx }: { ctx: EdScreenContext }) {
         <ul className={styles.inboxList}>
           {inbox.map(({ referral, destination, addressing }) => {
             const clocks = referralClocks(referral, now);
-            const lines = edReferralClockLines(clocks);
+            const lines = edReferralClockLines(clocks, now);
             const hasLinkedMovement = movements.some((movement) => movement.referralId === referral.id);
             const referralPatient = resolveSubjectPatient(referral, {
               patients: registryPatients,
@@ -95,6 +94,7 @@ export function EdInboxReferrals({ ctx }: { ctx: EdScreenContext }) {
                   <div className={styles.inboxClockRow} data-testid={`ward-ed-inbox-department-clock-${referral.id}`}>
                     <dt>{lines.department.term}</dt>
                     <dd>{lines.department.value}</dd>
+                    {lines.department.note ? <dd>{lines.department.note}</dd> : null}
                   </div>
                   <div className={styles.inboxClockRow} data-testid={`ward-ed-inbox-referral-clock-${referral.id}`}>
                     <dt>{lines.referral.term}</dt>

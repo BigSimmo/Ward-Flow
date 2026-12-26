@@ -651,7 +651,8 @@ describe("examination", () => {
       });
       expect(next.rejections).toEqual([]);
       const target = movement(next, "WF-001");
-      expect(target.examination).toEqual({ at: NOW, outcome });
+      // Clinical sitting 26 Dec 2026, Q11: the desk that recorded it is kept, so only that desk corrects it.
+      expect(target.examination).toEqual({ at: NOW, outcome, enteredBy: { by: "ed", placeId: target.originEdId } });
       // Unchanged: still a 1A, still no 3B, still not cleared — and still no deadline.
       expect(target.legalForm).toEqual(formBefore);
       expect(target.legalForm?.dueAt).toBeUndefined();
@@ -680,7 +681,8 @@ describe("examination", () => {
     expect(twice.rejections).toHaveLength(1);
     expect(twice.rejections[0].reason).toContain("already examined");
     // The first examination stands unchanged; the refused second one wrote nothing.
-    expect(movement(twice, "WF-001").examination).toEqual({ at: NOW, outcome: "inpatient_order" });
+    expect(movement(twice, "WF-001").examination).toEqual(movement(once, "WF-001").examination);
+    expect(movement(twice, "WF-001").examination).toMatchObject({ at: NOW, outcome: "inpatient_order" });
   });
 
   it("refuses an examination against a movement that has already closed", () => {
@@ -752,13 +754,22 @@ describe("examination", () => {
     expect(movement(after, TARGET).examination).toBeUndefined();
   });
 
-  it("still closes the movement without an inpatient bed when the examination is revoked", () => {
-    const next = wardFlowReducer(seeded(), {
+  // Josh, 26 Dec 2026 (replaces D-170 item 3): the outcome alone no longer ends the search; "Not going ahead" does.
+  it("closes the movement without an inpatient bed once a revoked examination is not going ahead", () => {
+    const examined = wardFlowReducer(seeded(), {
       type: "RECORD_EXAMINATION",
       role: "ed",
       now: NOW,
       movementId: "WF-001",
       outcome: "revoked",
+    });
+    expect(movement(examined, "WF-001").closure).toBeUndefined();
+    const next = wardFlowReducer(examined, {
+      type: "RECORD_AFTER_EXAMINATION",
+      role: "ed",
+      now: NOW,
+      movementId: "WF-001",
+      decision: "not_going_ahead",
     });
     const target = movement(next, "WF-001");
     expect(target.closure?.outcome).toBe("did_not_proceed");
@@ -800,7 +811,8 @@ describe("examination", () => {
     });
     expect(next.rejections).toEqual([]);
     const target = movement(next, created.id);
-    expect(target.examination).toEqual({ at: NOW + 1, outcome: "inpatient_order" });
+    expect(target.examination).toMatchObject({ at: NOW + 1, outcome: "inpatient_order" });
+    expect(target.examination?.enteredBy).toEqual({ by: "ed", placeId: target.originEdId });
     // Recorded, and the form is still exactly what the clinician selected.
     expect(target.legalForm).toEqual(created.legalForm);
   });
@@ -846,7 +858,11 @@ describe("examination", () => {
     const target = movement(next, "WF-005");
 
     // The clinical fact is still recorded...
-    expect(target.examination).toEqual({ at: NOW, outcome: "revoked" });
+    expect(target.examination).toEqual({
+      at: NOW,
+      outcome: "revoked",
+      enteredBy: { by: "ed", placeId: target.originEdId },
+    });
     // ...but the movement stays OPEN. Closing it here is what would make the release path below
     // unreachable — `STEP_BACK_STAGE` and `RELEASE_PULL` both refuse a closed movement outright.
     expect(
@@ -868,8 +884,8 @@ describe("examination", () => {
     expect(target.admissionId).toBe(movement(before, "WF-005").admissionId);
     // The exception is visible on the movement itself, in the same field every other stage
     // transition already uses to say what is holding a movement up.
-    // F-15, D-170 item 3: the hold-up says the examination made no order, never "revoked".
-    expect(target.blocker).toContain("the examination made no order");
+    // F-15, D-170 item 3: the hold-up says the examination made no treatment order, never "revoked".
+    expect(target.blocker).toContain("the examination made no treatment order");
 
     // WLQ-4 close-out (2026-09-20): while examination is revoked and bed is held, transport
     // cannot be advanced.
@@ -2313,7 +2329,7 @@ describe("bed release privacy", () => {
       expect(releasedM.admissionId).toBeUndefined();
       expect(releasedM.blocker).toBe(STAGE_TRANSITION_BLOCKERS.didNotProceed);
       expect(releasedM.closure?.outcome).toBe("did_not_proceed");
-      expect(releasedM.closure?.reason).toBe("Pulled bed released after the examination (no order made)");
+      expect(releasedM.closure?.reason).toBe("Pulled bed released after the examination (no treatment order made)");
     });
 
     it("DEC-L5-02: refuses SET_ARRIVAL_DETAILS, BOOK_TRANSPORT, RECORD_TRANSPORT_NEED when ward authority does not match", () => {

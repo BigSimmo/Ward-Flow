@@ -51,6 +51,7 @@ import styles from "./out-of-area-board.module.css";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
 import { CAD_TO_FOLLOW, cadNumberProblem, CAD_INPUT_PROPS } from "@/components/ward-management/ward-cad-number";
 import { HomeServiceReturnPanel } from "./home-service-return-panel-lazy";
+import { OutOfAreaReasonPanel } from "./out-of-area-reason-panel-lazy";
 import type { ReturnEarlyFlagRecord } from "./return-early";
 import { UNDO_WINDOW_MINUTES } from "@/components/ward-management/ward-undo";
 import { OfficerBookingContacts } from "@/components/ward-management/officer/officer-booking-contacts";
@@ -355,6 +356,8 @@ export function ReturnPlan({
           />
         </div>
       ) : null}
+
+      <OutOfAreaReasonPanel key={`reason:${entry.admission.id}`} admission={entry.admission} />
 
       {/* Closing-the-loop (package E): return requested vs home service agreed, recorded apart. */}
       <HomeServiceReturnPanel

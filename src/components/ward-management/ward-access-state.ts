@@ -693,7 +693,11 @@ const COMMAND_RECORD_FIELDS = {
   handedItemId: "handedItems",
   callbackId: "carerCallbacks",
 } as const;
-type CommandRecordCollection = (typeof COMMAND_RECORD_FIELDS)[keyof typeof COMMAND_RECORD_FIELDS] | "invalid";
+type CommandRecordCollection =
+  | (typeof COMMAND_RECORD_FIELDS)[keyof typeof COMMAND_RECORD_FIELDS]
+  // REG-31 and BL-31: a ward reminder row names a ward.
+  | "units"
+  | "invalid";
 type CommandRecordReference = { collection: CommandRecordCollection; id: string };
 
 function inboxRecordReference(rowId: string): CommandRecordReference | null {
@@ -726,6 +730,9 @@ function inboxRecordReference(rowId: string): CommandRecordReference | null {
       return { collection: "referrals", id };
     case "leave_bed_reminder":
       return { collection: "leaveBeds", id };
+    case "morning_numbers_late":
+    case "discharge_date_prompt":
+      return { collection: "units", id };
     default:
       return { collection: "movements", id };
   }

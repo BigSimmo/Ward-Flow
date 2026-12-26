@@ -4,7 +4,9 @@ import { PATIENT_KEY_PREFIX } from "./referral-patient-key";
 import { useMemo } from "react";
 import { formTitleForCode } from "@/lib/form-register";
 import { useOptionalWardFlow } from "@/components/ward-management/ward-flow-provider";
-import { unitHasOpenBeds } from "@/components/ward-management/ward-bed-designation";
+import { unitHasLockedBeds, unitHasOpenBeds } from "@/components/ward-management/ward-bed-designation";
+import type { ReferralAgeBand } from "@/components/ward-management/ward-model-vocabulary";
+import type { WardChoiceReasons } from "@/components/ward-management/ward-choice-checks";
 import { involuntaryBedNeededForLegalStatus } from "@/components/ward-management/ward-eligibility";
 import { SELECTABLE_LEGAL_FORMS } from "@/components/ward-management/ward-legal-forms";
 import { calendarDateOf, type Instant } from "@/components/ward-management/ward-clock";
@@ -146,6 +148,10 @@ export type MockPatientProfile = {
     vulnerable: boolean;
     suicide: boolean;
     securityEscort: boolean;
+    fallsRisk: boolean;
+    cognitiveImpairment: boolean;
+    needsHelpToMove: boolean;
+    guardianAppointed: boolean;
   };
 };
 
@@ -263,6 +269,10 @@ const NO_RISK_FLAGS: MockPatientProfile["riskFlags"] = {
   vulnerable: false,
   suicide: false,
   securityEscort: false,
+  fallsRisk: false,
+  cognitiveImpairment: false,
+  needsHelpToMove: false,
+  guardianAppointed: false,
 };
 
 export function sampleProfile(
@@ -407,6 +417,9 @@ export type WardCapacityRecord = {
   healthService: HealthService | undefined;
   cohort: Cohort;
   security: "Open" | "Secure";
+  /** REG-179: a ward with both kinds of bed is offered for either need. */
+  hasLockedBeds: boolean;
+  hasOpenBeds: boolean;
   readyBeds: number;
   /** `bedStates().pulled` — allocated to a named patient who has not arrived yet. */
   pulledBeds: number;
@@ -449,6 +462,8 @@ export function useWardCapacity(): WardCapacityRecord[] {
         healthService: unitHealthService(unit),
         cohort: unit.cohort,
         security: unitHasOpenBeds(unit) ? "Open" : "Secure",
+        hasLockedBeds: unitHasLockedBeds(unit),
+        hasOpenBeds: unitHasOpenBeds(unit),
         readyBeds: states.ready,
         pulledBeds: states.pulled,
         closedBeds: states.closed,
@@ -611,8 +626,10 @@ export type KeptDraft = {
   activePatientKey: string;
   destType: DrawerCategory;
   activeSection: DrawerSection;
-  ageBand: Cohort | "";
+  ageBand: ReferralAgeBand | "";
   selectedUnitIds: string[];
+  /** Q27b and P6: the listed reason given for each chosen ward that warned. */
+  choiceReasons?: Record<string, WardChoiceReasons>;
   selectedRecipient: string;
   /** D-74: what a community referral is for. Omitted until chosen. */
   communityPurpose?: CommunityReferralPurpose;

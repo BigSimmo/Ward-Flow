@@ -6,6 +6,7 @@ import { WardComingAndGoing, tomorrowLine } from "@/components/ward-management/w
 import type { ComingRow } from "@/components/ward-management/ward/ward-coming-and-going-rows";
 import { WardDeclineReasons, DECLINE_LOCK_LINE } from "@/components/ward-management/ward/ward-decline-reasons";
 import { bedSquareFor, squareCounts } from "@/components/ward-management/ward/ward-every-bed-squares";
+import { acceptedNeedsBedCount } from "@/components/ward-management/ward/ward-home-tab-props";
 import type { BedItem } from "@/components/ward-management/ward/ward-bed-tone";
 import type { WardTomorrowOutlook } from "@/components/ward-management/ward/ward-home-outlook";
 import { WardScreen } from "@/components/ward-management/ward/ward-screen";
@@ -128,6 +129,18 @@ describe("Coming and going (wave 4)", () => {
     expect(props.onConfirmArrival).toHaveBeenCalledWith(expect.objectContaining({ key: "m2" }));
     fireEvent.click(within(part).getByRole("button", { name: "Ferrowmoor, Alaric" }));
     expect(props.onOpenBed).toHaveBeenCalledWith(8);
+  });
+
+  it("heads an absence on an order Absent without leave, apart from Not back from leave (D-561)", () => {
+    renderPart({
+      backFromLeave: [
+        row({ key: "l1", name: "Order, Test", notBack: true, absentWithoutLeave: true, tone: "danger" }),
+        row({ key: "l2", name: "Voluntary, Test", notBack: true, tone: "warning" }),
+      ],
+    });
+    expect(screen.getByTestId("ward-coming-absent")).toHaveTextContent(/1 Absent without leave.*Order, Test/u);
+    expect(screen.getByTestId("ward-coming-absent")).not.toHaveTextContent("Voluntary, Test");
+    expect(screen.getByTestId("ward-coming-not-back")).toHaveTextContent(/1 Not back from leave.*Voluntary, Test/u);
   });
 
   it("fills Pull the bed on the coordinator's panel, where no row offers Confirm arrival", () => {
@@ -317,5 +330,25 @@ describe("phone find button (review EH-4)", () => {
     render(<WardPhoneFind value="" onChange={vi.fn()} />);
     const open = screen.getByRole("button", { name: "Find a bed or person on this ward" });
     expect(open.className).toBe(buttonClass({ variant: "ghost", size: "sm", iconOnly: true }));
+  });
+});
+
+describe("accepted people who still need a bed (REG-99; clinical sitting 26 Dec 2026, Q14)", () => {
+  it("counts them on one line with a link, and says nothing when there are none", () => {
+    renderPart({ acceptedNeedsBed: { count: 1, href: "/bedchart/ward/u1?tab=referrals" } });
+    const link = screen.getByTestId("ward-coming-needs-bed");
+    expect(link).toHaveTextContent("1 accepted, needs a bed");
+    expect(link).toHaveAttribute("href", "/bedchart/ward/u1?tab=referrals");
+  });
+
+  it("leaves out anyone withdrawn, holding a bed or already on their way", () => {
+    const entry = { id: "r1", state: "accepted" };
+    expect(acceptedNeedsBedCount([entry, { id: "r2", state: "queued" }], [])).toBe(1);
+    expect(acceptedNeedsBedCount([{ ...entry, withdrawnAt: 1 }], [])).toBe(0);
+    expect(acceptedNeedsBedCount([{ ...entry, heldBedNumber: 4 }], [])).toBe(0);
+    expect(acceptedNeedsBedCount([entry], [{ referralId: "r1" }])).toBe(0);
+    expect(
+      acceptedNeedsBedCount([entry], [{ referralId: "r1", closure: { outcome: "did_not_proceed" } as never }]),
+    ).toBe(1);
   });
 });

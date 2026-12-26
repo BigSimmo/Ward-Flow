@@ -3,11 +3,11 @@
 // The ward drawer on Capacity (October 2026 redesign): one ward's beds as a picture, whether its
 // count is fresh, its facts, closing the ward behind its own button, and its discharge records.
 
+import { LeavingDestinationWords } from "@/components/ward-management/leaving-destination-words";
 import { useWardFormSave } from "../use-ward-form-save";
 import { capacityConfirmer } from "./capacity-confirmer";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { LEAVING_DESTINATIONS } from "@/components/ward-management/ward-admissions";
 import { dayOf, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { DischargeOpenHandle, DischargeRecord } from "@/components/ward-management/ward-discharge-records";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -683,8 +683,7 @@ function DischargeRecordFacts({ record, now }: { record: DischargeRecord; now: I
           <div>
             <dt>Destination</dt>
             <dd>
-              {LEAVING_DESTINATIONS.find((destination) => destination.id === record.leavingDestination)?.label ??
-                "Not recorded"}
+              <LeavingDestinationWords stay={record} />
             </dd>
           </div>
         </>

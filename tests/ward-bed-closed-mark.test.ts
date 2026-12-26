@@ -7,7 +7,7 @@ import { seedWardFlowState, wardFlowReducer, type WardFlowState } from "@/compon
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { wardStaySeats } from "@/components/ward-management/ward/ward-bed-layout";
 import type { Unit } from "@/components/ward-management/ward-model";
-import { WARD_CLOSURE_REASONS } from "@/components/ward-management/capacity/ward-closure";
+import { WARD_CLOSURE_REASONS } from "@/components/ward-management/ward-closure";
 
 /**
  * H-0978 / WS-15 (Josh 26 Oct 2026, "Close the exact bed"): `SET_BED_CLOSED` records a closed mark

@@ -28,6 +28,7 @@ import { useId, type ReactNode } from "react";
 import { cx, SearchField, ShowMoreRow, StatusGlyph, EmptyState } from "@/components/wf";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { LOCKED_WARD_LABEL } from "@/components/ward-management/ward-choice-checks";
 import { bedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { fieldsMatchEveryWord, queryWords } from "@/components/ward-management/search/search-text";
@@ -247,6 +248,8 @@ export function FindAWard({
             {[
               site,
               fit ? (stale ?? `${ready} ready${ageOf(unit)}`) : noBed ? `${ready} ready${ageOf(unit)}` : reason,
+              // Q27d: a locked ward that is full or does not fit still says so.
+              !fit && locked ? LOCKED_WARD_LABEL : undefined,
               fact === reason ? undefined : fact,
             ]
               .filter(Boolean)

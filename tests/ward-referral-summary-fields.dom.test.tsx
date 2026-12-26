@@ -75,7 +75,7 @@ describe("Referral summary (ISBAR) reads what the referral form wrote (#836)", (
     expect(text).not.toContain(UNIDENTIFIED_REFERRAL_PREFIX);
   });
 
-  it("says none were selected when the form recorded no risk flags", () => {
+  it("says none were ticked when the form recorded no risk flags", () => {
     render(
       <IsbarSheet
         open
@@ -88,7 +88,7 @@ describe("Referral summary (ISBAR) reads what the referral form wrote (#836)", (
       />,
     );
     expect(screen.getByText("Assessment").nextElementSibling).toHaveTextContent(
-      "Risk flags on the referral letter none selected",
+      "Risk flags on the referral letter None ticked on the referral",
     );
   });
 

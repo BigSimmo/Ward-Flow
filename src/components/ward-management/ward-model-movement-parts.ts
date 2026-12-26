@@ -8,6 +8,7 @@ import type {
   OverrideReason,
   RecordedUrgencyChangeReason,
 } from "@/components/ward-management/ward-change-reasons";
+import type { LateEntryReason } from "@/components/ward-management/ward-clinical-reasons";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 import {
@@ -126,6 +127,10 @@ export type StatusChange = {
   to: LegalStatus;
   by: string;
   reason: LegalStatusChangeReason;
+  /** Clinical sitting 26 Dec 2026, Q12: when it was entered, kept when `at` is a real time typed later. */
+  recordedAt?: Instant;
+  /** Why it was entered more than 24 hours late. */
+  lateReason?: LateEntryReason;
 };
 
 /** The urgency-tier counterpart of `StatusChange` — same shape, same discipline: who made the
@@ -378,6 +383,11 @@ export type TransportJob = {
    * and the reducer's own membership check is what actually enforces the closed list.
    */
   stoppedWhereabouts?: string;
+  /**
+   * Clinical sitting 26 Dec 2026, Q13: where a person who absconded on the way was found, from
+   * `FOUND_PLACES`. Written only by `RECORD_FOUND_AFTER_TRANSPORT`; until then they stay listed.
+   */
+  found?: { at: Instant; by: WardFlowRole; place: string };
   /**
    * Build plan item 29 (T4a, 2026-09-17) / R2-7: a collected journey diverted to a place other
    * than the accepting ward. Written only by `RECORD_DIVERSION`, all four fields together or

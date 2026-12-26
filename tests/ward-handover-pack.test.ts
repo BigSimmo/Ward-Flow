@@ -66,6 +66,8 @@ describe("handover pack model", () => {
   it("carries every section in order", () => {
     expect(handoverPackModel(input()).sections.map((item) => item.id)).toEqual([
       "patient",
+      // R2-13-10 (sitting Q1, 26 Dec 2026): reason, story and diagnosis already held.
+      "referral",
       "legal",
       "risks",
       "clearance",

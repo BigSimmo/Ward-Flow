@@ -7,6 +7,7 @@ import {
 import type { BedReleaseBlocker } from "@/components/ward-management/ward-change-reasons";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import { clinicallyReadyOf } from "@/components/ward-management/ward-delayed-discharge";
+import { needsExpectedDatePrompt } from "@/components/ward-management/ward-expected-date-prompt";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { BedRelease } from "@/components/ward-management/ward-model";
 
@@ -34,11 +35,10 @@ import type { BedRelease } from "@/components/ward-management/ward-model";
  */
 export const LONG_STAY_PROMPT_DAYS = CLINICAL_VALUES.longStayPrompt.value;
 
-/**
- * D-339 item 4 (Josh, 1 Dec 2026): a stay with no expected discharge date is prompted once it is
- * this many hours old. A prompt only: nothing is blocked. Instants are minutes.
- */
-export const NO_EXPECTED_DATE_PROMPT_HOURS = CLINICAL_VALUES.noExpectedDatePrompt.value;
+export {
+  needsExpectedDatePrompt,
+  NO_EXPECTED_DATE_PROMPT_HOURS,
+} from "@/components/ward-management/ward-expected-date-prompt";
 
 /** 22a (Josh approved 4 Dec 2026): the 21 day long-stay band. Display only: a count, never a target. */
 export const LONG_STAY_BAND_DAYS = CLINICAL_VALUES.longStayBand.value;
@@ -60,20 +60,6 @@ export function expectedDatePassedNoPlan(admission: Admission, now: Instant): bo
   const expected = admission.expectedDischargeAt;
   if (expected === null || expected === undefined || !Number.isFinite(expected) || !Number.isFinite(now)) return false;
   return now - expected >= PASSED_DATE_NOT_A_PLAN_HOURS * 60;
-}
-
-/**
- * True when this admission is an occupied stay at least `NO_EXPECTED_DATE_PROMPT_HOURS` old with no
- * expected discharge date. The ward board, Home, the bed meeting agenda and the TV "No date set"
- * list all read this one rule.
- */
-export function needsExpectedDatePrompt(admission: Admission, now: Instant): boolean {
-  if (admission.state !== "occupied") return false;
-  const expected = admission.expectedDischargeAt;
-  if (expected !== null && expected !== undefined && Number.isFinite(expected)) return false;
-  const arrivedAt = admission.arrivedAt;
-  if (arrivedAt === null || !Number.isFinite(arrivedAt) || !Number.isFinite(now)) return false;
-  return now - arrivedAt >= NO_EXPECTED_DATE_PROMPT_HOURS * 60;
 }
 
 export const STRANDED_WAITING_BLOCKERS = [

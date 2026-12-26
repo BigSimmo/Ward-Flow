@@ -25,6 +25,9 @@ import {
   wardFlowReducer,
   type InboxItemKind,
 } from "../src/components/ward-management/ward-flow-reducer";
+import { legalEndInboxItems } from "../src/components/ward-management/ward-legal-end-alerts";
+import { nurseInChargeItems } from "../src/components/ward-management/ward-nurse-in-charge-rows";
+import { stuckRowItems } from "../src/components/ward-management/ward-stuck-rows";
 import { type Decline, type Movement } from "../src/components/ward-management/ward-model";
 import { wardMovements } from "../src/components/ward-management/ward-movements";
 import { allUnits, NOW_ANCHOR } from "../src/components/ward-management/ward-sites";
@@ -51,6 +54,12 @@ const HELD_ELSEWHERE_CATEGORIES = 1;
 const BED_AGREED_CATEGORIES = 1;
 /** R-HOME-10: `silentWardReminderInboxItems` and `leaveBedReminderInboxItems` emit one category each. */
 const TIMED_REMINDER_CATEGORIES = 2;
+/** Clinical sitting 26 Dec 2026, Q19: `stuckRowItems` (`ward-stuck-rows.ts`) emits three categories. */
+const STUCK_ROW_CATEGORIES = 3;
+/** REG-31, BL-31 and PJ-13 (26 Dec 2026): `nurseInChargeItems` (`ward-nurse-in-charge-rows.ts`) emits three. */
+const NURSE_IN_CHARGE_CATEGORIES = 3;
+/** Same sitting, Q9 and Q10: `legalEndInboxItems` (`ward-legal-end-alerts.ts`) emits five categories. */
+const FORM_END_CATEGORIES = 5;
 /**
  * Overall review (20 Oct 2026): the daily check is a commitment the coordinator ticks off once a
  * day (`dailyCheckId`). It names a day, not a row, so no list ever emits it.
@@ -104,8 +113,11 @@ function movementsCoveringEveryCategory(): Movement[] {
     // no_eligible_bed — the real fixture movement for which no ward in its cohort can take or be referred
     // to (WF-009 has a ward that failed only a prior decline, so it does not raise this row).
     wardMovements.find((movement) => movement.id === "WF-308")!,
-    // transport_awaiting_departure — the real fixture movement whose transport has not set off.
-    wardMovements.find((movement) => movement.id === "WF-005")!,
+    // transport_awaiting_departure — a transport that has not set off, with an arrival time (26 Dec 2026, Q19).
+    (() => {
+      const base = wardMovements.find((movement) => movement.id === "WF-005")!;
+      return { ...base, id: "WF-T14", transport: { ...base.transport!, estimatedAt: NOW + 30 } };
+    })(),
     // transport_booking_estimate_passed (P068): a booked job whose booking estimate passed 13 minutes ago.
     (() => {
       const base = wardMovements.find((movement) => movement.id === "WF-005")!;
@@ -218,6 +230,45 @@ function allInboxRows(movements: Movement[]): InboxItem[] {
       },
       NOW,
     ),
+    // Clinical sitting 26 Dec 2026, Q19: no ward asked and no arrival time in the seed, and a booking no crew took.
+    ...stuckRowItems({ movements: stuckMovements(), units: allUnits() }, NOW),
+    // REG-31, BL-31 and PJ-13: every ward's reminders from the seed, and a delivered person not checked in.
+    ...nurseInChargeItems(nurseInChargeRecords(), NOW),
+    // Same sitting, Q9 and Q10: a typed end time soon and near, for the form on file and a replaced one.
+    ...legalEndInboxItems({ movements: formEndMovements(), configuration: defaultWardConfiguration() }, NOW),
+  ];
+}
+
+function stuckMovements(): Movement[] {
+  const booked = wardMovements.find((movement) => movement.id === "WF-005")!;
+  return [
+    ...seedWardFlowState().movements,
+    { ...booked, id: "WF-T15", transport: { ...booked.transport!, bookedAt: NOW - 24 * 60, acceptedAt: undefined } },
+  ];
+}
+
+function nurseInChargeRecords() {
+  const seed = seedWardFlowState();
+  const collected = seed.movements.find((movement) => movement.stage === "moving" && movement.transport)!;
+  return {
+    ...seed,
+    movements: [{ ...collected, transport: { ...collected.transport!, arrivedAt: NOW - 5, diversion: undefined } }],
+    ownWardIds: allUnits().map((unit) => unit.id),
+  };
+}
+
+function formEndMovements(): Movement[] {
+  const form = (dueAt: number) => ({ code: "4A" as const, kind: "transport" as const, dueAt });
+  const replaced = (id: string, dueAt: number) =>
+    movementFrom(id, {
+      legalForm: { ...form(NOW + 24 * 60), code: "4C", earlierForms: [{ ...form(dueAt), at: NOW - 60, by: "ed" }] },
+    });
+  return [
+    movementFrom("WF-T16", { legalForm: form(NOW + 120) }),
+    movementFrom("WF-T17", { legalForm: form(NOW + 30) }),
+    replaced("WF-T18", NOW + 120),
+    replaced("WF-T19", NOW + 30),
+    replaced("WF-T20", NOW - 30),
   ];
 }
 
@@ -464,7 +515,10 @@ describe("every action-inbox category is classified as a fact or a commitment", 
         PULL_NOW_CATEGORIES -
         HELD_ELSEWHERE_CATEGORIES -
         BED_AGREED_CATEGORIES -
-        TIMED_REMINDER_CATEGORIES,
+        TIMED_REMINDER_CATEGORIES -
+        STUCK_ROW_CATEGORIES -
+        FORM_END_CATEGORIES -
+        NURSE_IN_CHARGE_CATEGORIES,
     );
   });
 

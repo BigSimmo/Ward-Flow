@@ -14,6 +14,7 @@ function renderChecklist(props: Parameters<typeof SupportNotificationChecklist>[
   );
 }
 
+// Clinical sitting 26 Dec 2026, Q28l: who was told is chosen from three buttons, never typed.
 describe("carer, PSP and MHAS checklist", () => {
   it("shows three outstanding parties for an involuntary discharge, advisory, with no legal deadline", () => {
     renderChecklist({ admissionId: "AD-LEFT-01", role: "coordinator" });
@@ -39,23 +40,21 @@ describe("carer, PSP and MHAS checklist", () => {
     fireEvent.click(screen.getByRole("button", { name: "Record Carer" }));
     const carer = screen.getByRole("form", { name: "Record Carer" });
     fireEvent.click(within(carer).getByRole("radio", { name: "Told" }));
-    fireEvent.change(within(carer).getByLabelText("Who was told"), { target: { value: "Synthetic carer" } });
+    fireEvent.click(within(carer).getByRole("radio", { name: "Carer" }));
     fireEvent.click(within(carer).getByRole("radio", { name: "Yesterday" }));
     fireEvent.change(within(carer).getByLabelText(/Time told/), { target: { value: "09:00" } });
     fireEvent.click(within(carer).getByRole("button", { name: "Save" }));
-    expect(screen.getByTestId("ward-support-notification-carer")).toHaveTextContent(
-      "Told Synthetic carer · 9:00 am yesterday",
-    );
+    expect(screen.getByTestId("ward-support-notification-carer")).toHaveTextContent("Told Carer · 9:00 am yesterday");
 
     fireEvent.click(screen.getByRole("button", { name: "Record Personal support person" }));
     const psp = screen.getByRole("form", { name: "Record Personal support person" });
     fireEvent.click(within(psp).getByRole("radio", { name: "Told" }));
-    fireEvent.change(within(psp).getByLabelText("Who was told"), { target: { value: "Synthetic PSP" } });
+    fireEvent.click(within(psp).getByRole("radio", { name: "Support person" }));
     fireEvent.click(within(psp).getByRole("radio", { name: "2 days ago" }));
     fireEvent.change(within(psp).getByLabelText(/Time told/), { target: { value: "08:30" } });
     fireEvent.click(within(psp).getByRole("button", { name: "Save" }));
     expect(screen.getByTestId("ward-support-notification-personal_support_person")).toHaveTextContent(
-      "Told Synthetic PSP · 8:30 am, 2 days ago",
+      "Told Support person · 8:30 am, 2 days ago",
     );
   });
 
@@ -71,11 +70,11 @@ describe("carer, PSP and MHAS checklist", () => {
     fireEvent.click(within(form).getByRole("button", { name: "Save" }));
     expect(screen.getByRole("form", { name: "Record Carer" })).toBeInTheDocument();
     fireEvent.click(within(form).getByRole("radio", { name: "Told" }));
-    fireEvent.change(within(form).getByLabelText("Who was told"), { target: { value: "Synthetic carer" } });
+    fireEvent.click(within(form).getByRole("radio", { name: "Carer" }));
     fireEvent.change(within(form).getByLabelText(/Time told/), { target: { value: "09:15" } });
     fireEvent.click(within(form).getByRole("button", { name: "Save" }));
     expect(screen.queryByRole("form", { name: "Record Carer" })).not.toBeInTheDocument();
-    expect(screen.getByTestId("ward-support-notification-carer")).toHaveTextContent("Told Synthetic carer · 9:15 am");
+    expect(screen.getByTestId("ward-support-notification-carer")).toHaveTextContent("Told Carer · 9:15 am");
 
     fireEvent.click(screen.getByRole("button", { name: "Record Mental Health Advocacy Service" }));
     const mhas = screen.getByRole("form", { name: "Record Mental Health Advocacy Service" });
@@ -92,7 +91,7 @@ describe("carer, PSP and MHAS checklist", () => {
     fireEvent.click(screen.getByRole("button", { name: "Record Personal support person" }));
     const form = screen.getByRole("form", { name: "Record Personal support person" });
     fireEvent.click(within(form).getByRole("radio", { name: "Told" }));
-    fireEvent.change(within(form).getByLabelText("Who was told"), { target: { value: "Synthetic PSP" } });
+    fireEvent.click(within(form).getByRole("radio", { name: "Support person" }));
     fireEvent.change(within(form).getByLabelText(/Time told/), { target: { value: "25:00" } });
     fireEvent.click(within(form).getByRole("button", { name: "Save" }));
     expect(screen.getByRole("form", { name: "Record Personal support person" })).toBeInTheDocument();
@@ -139,7 +138,7 @@ describe("clock time on a chosen day", () => {
     fireEvent.click(screen.getByRole("button", { name: "Record Carer" }));
     const form = screen.getByRole("form", { name: "Record Carer" });
     fireEvent.click(within(form).getByRole("radio", { name: "Told" }));
-    fireEvent.change(within(form).getByLabelText("Who was told"), { target: { value: "Synthetic carer" } });
+    fireEvent.click(within(form).getByRole("radio", { name: "Carer" }));
     fireEvent.change(within(form).getByLabelText(/Time told/), { target: { value: "23:59" } });
     fireEvent.click(within(form).getByRole("button", { name: "Save" }));
     expect(screen.getByRole("form", { name: "Record Carer" })).toBeInTheDocument();

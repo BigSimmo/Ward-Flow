@@ -23,6 +23,7 @@ import { useId, useState } from "react";
 
 import { ownerShort, type QueueEntry } from "@/components/ward-management/alerts/alerts-queue";
 import d from "@/components/ward-management/movements/movement-drawer.module.css";
+import { MovementStatusSentence } from "@/components/ward-management/movement-status-sentence";
 import { movementHref, patientHref, wardBoardHref } from "@/components/ward-management/shell/ward-facade";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { formatInstantWithDay, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
@@ -230,7 +231,9 @@ export function HomePlacementDrawer({
         <div
           className={p.summary}
           data-testid="home-placement-summary"
-          data-tone={entry ? (entry.group === "act" ? "danger" : "warning") : undefined}
+          data-tone={
+            entry ? (entry.group === "act" ? "danger" : entry.group === "accepted" ? "neutral" : "warning") : undefined
+          }
         >
           {entry ? <ChosenAlertCard entry={entry} now={now} /> : null}
           {movement ? <WaitStatus movement={movement} now={now} /> : null}
@@ -329,7 +332,6 @@ function WaitStatus({ movement, now }: { movement: Movement; now: Instant }) {
 
 function Journey({ movement }: { movement: Movement }) {
   const current = STEPS.findIndex((step) => step.stage === movement.stage);
-  const next = current >= 0 ? STEPS[current + 1] : undefined;
   return (
     <div className={p.stage}>
       <ol className={p.stageBars} aria-label="Journey stage">
@@ -350,8 +352,9 @@ function Journey({ movement }: { movement: Movement }) {
             Step {current + 1} of {STEPS.length}
           </span>
         ) : null}
-        {next ? <span>Next: {next.label}</span> : null}
       </p>
+      {/* REG-24 (26 Dec 2026): the one move sentence, the same on Waiting and Transport. */}
+      <MovementStatusSentence movement={movement} className={p.stageLine} />
     </div>
   );
 }

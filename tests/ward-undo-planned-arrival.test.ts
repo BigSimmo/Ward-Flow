@@ -7,7 +7,7 @@ import type { WardFlowEvent } from "@/components/ward-management/ward-flow-event
 import { seedWardFlowState, wardFlowReducer, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { isValidStoredWardFlowState } from "@/components/ward-management/ward-flow-storage-validation";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
-import { WARD_CLOSURE_REASON_IDS } from "@/components/ward-management/capacity/ward-closure";
+import { WARD_CLOSURE_REASON_IDS } from "@/components/ward-management/ward-closure";
 import { wardStaySeats } from "@/components/ward-management/ward/ward-bed-layout";
 import { undoRecordSeqFor, undoStepSubjectId } from "@/components/ward-management/ward-undo";
 

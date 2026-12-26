@@ -3,11 +3,13 @@
  * Record contact sheet and kept, optional, on the contact record itself (`RECORD_CLINICAL_CONTACT`).
  * One closed list and the person's UMRN; never a typed note. Nothing is pre-picked (D-71).
  */
-export const CLINICAL_FOLLOW_UP_RESULTS = ["seen", "dna", "rebooked"] as const;
+export const CLINICAL_FOLLOW_UP_RESULTS = ["seen", "phone", "dna", "rebooked"] as const;
 export type ClinicalFollowUpResult = (typeof CLINICAL_FOLLOW_UP_RESULTS)[number];
 
 export const CLINICAL_FOLLOW_UP_WORDS: Record<ClinicalFollowUpResult, string> = {
   seen: "Seen",
+  // Q25 (clinical sitting 26 Dec 2026): a phone call counts, as its own answer.
+  phone: "Spoke by phone",
   dna: "Did not attend",
   rebooked: "Rebooked",
 };

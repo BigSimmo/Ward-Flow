@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  acceptedNotPulled,
+  acceptedNotPulledInEd,
+  acceptedReferralsAwaitingPull,
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
+import {
+  acceptedInEdNote,
+  BED_NOT_PULLED_STAGE,
   downtimePack,
   forgetDowntimePack,
   lastDowntimePack,
@@ -109,7 +116,21 @@ describe("downtimePack", () => {
   it("lists pending moves only for open, accepted movements", () => {
     const { state, pack } = packFor();
     const accepted = state.movements.filter((movement) => isOpen(movement) && movement.acceptedUnitId !== undefined);
-    expect(pack.pendingMoves.map((line) => line.movementId).sort()).toEqual(accepted.map((m) => m.id).sort());
+    // N-06 (Josh, 26 Dec 2026): people accepted with no bed pulled are listed too, first and marked.
+    const pulled = pack.pendingMoves.filter((line) => line.stage !== BED_NOT_PULLED_STAGE);
+    expect(pulled.map((line) => line.movementId).sort()).toEqual(accepted.map((m) => m.id).sort());
+  });
+
+  it("N-06: lists everyone accepted with no bed pulled, and says how many are in ED", () => {
+    const { state, pack } = packFor();
+    const waiting = acceptedNotPulled(acceptedReferralsAwaitingPull(state.referrals, state.units, state.movements));
+    const rows = pack.pendingMoves.filter((line) => line.stage === BED_NOT_PULLED_STAGE);
+    expect(waiting.length).toBeGreaterThan(0);
+    expect(rows).toHaveLength(waiting.length);
+    expect(pack.pendingMoves.slice(0, rows.length)).toEqual(rows);
+    expect(pack.acceptedInEd).toBe(acceptedNotPulledInEd(waiting).length);
+    expect(acceptedInEdNote(1)).toBe("1 more person is accepted, bed not pulled. See Pending movements.");
+    expect(acceptedInEdNote(0)).toBeNull();
   });
 
   it.each<[{ level: Observation["level"]; intervalMinutes: number | null }, string]>([
@@ -137,12 +158,14 @@ describe("downtimePack", () => {
       now: NOW_ANCHOR,
       identify: () => "Synthetic person",
     });
+    // N-06: people accepted with no bed pulled are listed first, so the journey is found by its own id.
+    const move = pack.pendingMoves.find((line) => line.movementId === movement.id)!;
     expect(pack.edQueue[0].observation).toBe(expected);
-    expect(pack.pendingMoves[0].observation).toBe(expected);
+    expect(move.observation).toBe(expected);
     // A later change in the live record must not alter a pack already taken.
     movement.observation.level = recorded.level === "general" ? "two_staff" : "general";
     expect(pack.edQueue[0].observation).toBe(expected);
-    expect(pack.pendingMoves[0].observation).toBe(expected);
+    expect(move.observation).toBe(expected);
   });
 
   it("carries legal forms with recorded or typed times only, in the legal forms screen's order", () => {

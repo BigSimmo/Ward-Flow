@@ -10,6 +10,11 @@ import { PARALLEL_REFERRAL_CAP } from "../../src/components/ward-management/ward
 import { REFERRAL_INFORMATION_NEED_IDS } from "../../src/components/ward-management/referrals/referral-information-needs";
 import { PATIENT_ARCHIVE_REASONS } from "../../src/components/ward-management/ward-patient-archive";
 import { ON_BEHALF_REASON_IDS } from "../../src/components/ward-management/ward-on-behalf-reason";
+import {
+  ALREADY_LEFT_REASONS,
+  LATE_ENTRY_REASONS,
+  OUT_OF_AREA_REASONS,
+} from "../../src/components/ward-management/ward-clinical-reasons";
 import { STEP_BACK_REASONS } from "../../src/components/ward-management/ward-model-vocabulary";
 
 /**
@@ -129,11 +134,23 @@ const SCHEMAS: Partial<Record<WardFlowEvent["type"], z.ZodType>> = {
     admissionId: id,
     psychiatristAuthorised: z.boolean().optional(),
     carerTold: z.boolean().optional(),
+    // Clinical sitting 26 Dec 2026: Q22 "Check by" in place of a return time, Q27g already left.
+    returnTimeNotKnown: z.literal(true).optional(),
+    alreadyLeftReason: z.enum(ALREADY_LEFT_REASONS).optional(),
+    happenedAt: instant.optional(),
+    lateReason: z.enum(LATE_ENTRY_REASONS).optional(),
   }),
+  // Q23 (26 Dec 2026): the psychiatrist's authority added to a leave that started without it.
+  RECORD_LEAVE_AUTHORITY: z.looseObject({ leaveBedId: id, actingUnitId: id }),
   // D-332 item 13: a CTO's typed end time from the form, when given; the reducer checks it.
   RECORD_COMMUNITY_TREATMENT_ORDER: z.looseObject({ patientId: id, dueAt: instant.optional() }),
   // D-332 item 12: a typed new leave return time; the reducer checks it is later than now.
-  CHANGE_LEAVE_RETURN_TIME: z.looseObject({ leaveBedId: id, actingUnitId: id, expectedReturn: instant }),
+  CHANGE_LEAVE_RETURN_TIME: z.looseObject({
+    leaveBedId: id,
+    actingUnitId: id,
+    expectedReturn: instant,
+    returnTimeNotKnown: z.literal(true).optional(),
+  }),
   // #177 (Josh, 27 Oct 2026): an involuntary return's Form 4C and escort answers, when given.
   RECORD_REPATRIATION: z.looseObject({
     admissionId: id,
@@ -142,6 +159,8 @@ const SCHEMAS: Partial<Record<WardFlowEvent["type"], z.ZodType>> = {
   }),
   // Out of area "Flag early" (Josh, 3 Nov 2026): a stay and a site code; the reducer checks the site.
   FLAG_RETURN_EARLY: z.looseObject({ admissionId: id, homeHospital: id }),
+  // R2-39-03 (26 Dec 2026): why a stay is out of area, from the list.
+  RECORD_OUT_OF_AREA_REASON: z.looseObject({ admissionId: id, reason: z.enum(OUT_OF_AREA_REASONS) }),
   RECORD_MEDICAL_CLEARANCE: z.looseObject({ referralId: id, cleared: z.boolean() }),
   REQUEST_CAPACITY_REFRESH: z.looseObject({ unitId: id }),
   // Staff needed: the shift start the desk chose, when sent. The reducer checks it against now.
@@ -160,6 +179,7 @@ const SCHEMAS: Partial<Record<WardFlowEvent["type"], z.ZodType>> = {
     overrideReason: z.union([label, record]).optional(),
     overrideSignOff: z.union([label, record]).optional(),
     numConsulted: z.literal(true).optional(),
+    notClearedReason: label.optional(),
     patientId: id.optional(),
     actingUnitId: id.optional(),
   }),
@@ -173,7 +193,10 @@ const SCHEMAS: Partial<Record<WardFlowEvent["type"], z.ZodType>> = {
     movementId: id,
     actingUnitId: id.optional(),
     exception: record.optional(),
+    // MR-21: the bed the ward chose at check-in.
+    bedNumber: count.optional(),
     happenedAt: instant.optional(),
+    lateReason: z.enum(LATE_ENTRY_REASONS).optional(),
   }),
   RECORD_ESCALATION: z.looseObject({ movementId: id, triedUnitIds: ids, contact: text }),
   CHANGE_URGENCY: z.looseObject({

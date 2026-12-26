@@ -12,6 +12,9 @@ import { AcceptedPullRows } from "./coordinator/accepted-pull-rows";
 import { ACCEPTED_PULL_TONE } from "./accepted-pull-tone";
 import styles from "./coordinator/home-list.module.css";
 
+/** The group's order, behind its ⓘ on Home and Alerts alike. */
+export const ACCEPTED_ORDER_LINE = "Order: longest first.";
+
 /** How many accepted rows show before "Show all" (D-436 item 2). */
 const ACCEPTED_PULL_SHOWN = 5;
 
@@ -24,43 +27,44 @@ export function acceptedPullShown<T>(rows: readonly T[], all: boolean): readonly
 }
 
 export function AcceptedPullGroup({ ...props }: Parameters<typeof AcceptedPullRows>[0]) {
-  const { toPull, phone, kept = [], testId } = props;
+  const { toPull, phone, kept = [], testId, extra = [] } = props;
+  const total = toPull.length + extra.length;
   // D-446 (Josh, 14 Dec 2026): a bed just pulled is no longer "Accepted, bed not pulled", so with
   // unpulled rows present its kept row (with Undo) is drawn after the group, not inside it. With no
   // unpulled rows it renders as before, in the group's body, where there is no header to mislead.
-  const keptAfter = toPull.length > 0 && kept.length > 0;
+  const keptAfter = total > 0 && kept.length > 0;
   const [all, setAll] = useState(false);
   const headId = useId();
   const rowsId = `${headId}-rows`;
-  const hidden = foldHidden(toPull.length, ACCEPTED_PULL_SHOWN);
+  const hidden = foldHidden(total, ACCEPTED_PULL_SHOWN);
   return (
     <>
-      <div role="group" aria-labelledby={toPull.length > 0 ? headId : undefined} data-testid="home-accepted-group">
-        {toPull.length > 0 ? (
+      <div role="group" aria-labelledby={total > 0 ? headId : undefined} data-testid="home-accepted-group">
+        {total > 0 ? (
           <h3 className={styles.pullHead} id={headId} data-phone={phone ? "true" : undefined}>
             <span className={styles.pullHeadGlyph}>
               <StatusGlyph tone={ACCEPTED_PULL_TONE} />
             </span>
             <Badge size="sm">Accepted, bed not pulled</Badge>
-            <Count n={toPull.length} />
+            <Count n={total} />
             <span className={styles.pullHeadAside}>
-              <InfoTip about="this order">Order: oldest first.</InfoTip>
+              <InfoTip about="this order">{ACCEPTED_ORDER_LINE}</InfoTip>
             </span>
           </h3>
         ) : null}
         <div id={rowsId}>
           <AcceptedPullRows
             {...props}
-            toPull={acceptedPullShown(toPull, all)}
+            limit={acceptedPullShown([...toPull, ...extra], all).length}
             {...(keptAfter ? { kept: [] } : {})}
             grouped
           />
         </div>
         {hidden > 0 ? (
-          <ShowMoreRow expanded={all} controls={rowsId} total={toPull.length} onClick={() => setAll((open) => !open)} />
+          <ShowMoreRow expanded={all} controls={rowsId} total={total} onClick={() => setAll((open) => !open)} />
         ) : null}
       </div>
-      {keptAfter ? <AcceptedPullRows {...props} toPull={[]} testId={`${testId}-kept`} /> : null}
+      {keptAfter ? <AcceptedPullRows {...props} toPull={[]} extra={[]} testId={`${testId}-kept`} /> : null}
     </>
   );
 }

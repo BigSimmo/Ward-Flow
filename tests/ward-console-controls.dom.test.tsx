@@ -490,7 +490,7 @@ describe("finding 3 — a statutory deadline must carry its day and its breach s
     expect(within(legalPanel).queryByText(/overdue/i)).toBeNull();
     // And the breach reaches the reader who is scanning rather than reading: the attention rail
     // carries the typed time, and Readiness says the deadline has passed and where to read it.
-    expect(within(readiness).getByText("Recorded. End time passed.")).toBeInTheDocument();
+    expect(within(readiness).getByText("Recorded end time passed. Check the paper form.")).toBeInTheDocument();
     const rail = screen.getByTestId("ward-console-attention");
     expect(within(rail).getByText(/ended 3:42 pm/)).toBeInTheDocument();
     expect(within(rail).queryByText(/50 min overdue/)).toBeNull();

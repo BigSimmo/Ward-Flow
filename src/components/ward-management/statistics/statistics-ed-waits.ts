@@ -8,7 +8,13 @@ import {
   LONG_WAIT_MINUTES,
   VERY_LONG_WAIT_MINUTES,
 } from "@/components/ward-management/ward-operational-defaults";
+import {
+  acceptedInEdAt,
+  acceptedNotPulledInEd,
+  type AcceptedAwaitingPull,
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
 import type { Movement } from "@/components/ward-management/ward-model";
+import { edById } from "@/components/ward-management/ward-sites";
 import { inEdOver, minutesInEd } from "@/components/ward-management/ward-shared-figures";
 
 /**
@@ -123,14 +129,29 @@ export type EdStatisticsFigures = EdWaitFigures & {
   readonly waitingInEd: number;
   /** Of the people waiting in ED, those in the department for 8 hours or more. */
   readonly over8h: number;
+  /**
+   * FLOW-1 (clinical sitting 26 Dec 2026, Q14): people a ward accepted with no bed pulled, still in
+   * this ED. In `onTheList` and `waitingInEd`, never in the lists or waits: they have no movement.
+   */
+  readonly acceptedNotPulled: number;
 };
 
-export function edStatisticsFigures(movements: readonly Movement[], edId: string, now: Instant): EdStatisticsFigures {
+/** `accepted` is `acceptedReferralsAwaitingPull`; a caller that leaves it out adds those people itself. */
+export function edStatisticsFigures(
+  movements: readonly Movement[],
+  edId: string,
+  now: Instant,
+  accepted: readonly AcceptedAwaitingPull[] = [],
+): EdStatisticsFigures {
+  const siteCode = edById(edId)?.siteCode;
+  const acceptedHere = siteCode === undefined ? 0 : acceptedInEdAt(acceptedNotPulledInEd(accepted), siteCode);
   const journeys = edJourneyWaitFigures(movements, edId, now);
   const waiting = edWaitFigures(movements, edId, now);
   return {
     ...journeys,
-    waitingInEd: waiting.onTheList,
+    onTheList: journeys.onTheList + acceptedHere,
+    waitingInEd: waiting.onTheList + acceptedHere,
+    acceptedNotPulled: acceptedHere,
     waitingMovements: waiting.waitingMovements,
     arrivalNotRecorded: waiting.arrivalNotRecorded,
     // Waiting's own "Over 8h" rule (`inEdOver`), so Statistics and Waiting cannot drift.

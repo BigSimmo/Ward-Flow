@@ -34,6 +34,7 @@
  * - Deliberately not a `<form>`: Enter inside a field must not submit a half-answered booking.
  * - The host keeps the answers until its save is accepted, and passes `pending` and `error` back.
  */
+import { CLINICAL_VALUES, formatClinicalFigure } from "@/components/ward-management/ward-clinical-values";
 import { transportProviderHoursLine } from "../ward-transport-provider-hours";
 import {
   useEffect,
@@ -630,7 +631,8 @@ export function TransportBookingForm({
       {quotedEtaNeedsReview(estimatedAt, now) ? (
         <p className={styles.warn} role="status">
           <StatusGlyph tone="warning" size={9} />
-          Estimated arrival is more than 90 minutes away. Check the quoted time with the transport provider.
+          Estimated arrival is more than {formatClinicalFigure(CLINICAL_VALUES.quotedEtaReview.value, "minutes")} away.
+          Check the quoted time with the transport provider.
         </p>
       ) : null}
       {/* F-106 (A14-P2): with a pull time limit the warning can come and go as the time is picked

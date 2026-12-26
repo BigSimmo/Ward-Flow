@@ -8,39 +8,19 @@
 
 import { useState } from "react";
 import { ArrowLeftRight, List, Phone, Users } from "lucide-react";
-import {
-  Button,
-  Card,
-  CardHead,
-  Count,
-  Segmented,
-  SrOnly,
-  StatusGlyph,
-  useOptionalToast,
-  type WfTone,
-} from "@/components/wf";
+import { Button, Card, CardHead, Count, Segmented, SrOnly, StatusGlyph, type WfTone } from "@/components/wf";
 import home from "@/components/ward-management/ward/ward-home-tab.module.css";
 import { DEMO_FIGURES, MIDLAND_SAMPLE_PEOPLE, SENT, staffName } from "./midland-demo";
 import { useMidlandLiveFigures } from "./midland-live-figures";
 import { useMidlandDay, useMidlandDemo } from "./use-midland-demo";
 import { formatInstant, perthClockTime } from "@/components/ward-management/ward-clock";
-import {
-  midlandClearCount,
-  onNextMidlandClear,
-  openReferrals,
-  recordMidlandContact,
-  todaysMidlandContacts,
-  undoMidlandDecision,
-  useMidlandDecisions,
-} from "./midland-decisions";
-import { useWardClock } from "@/components/ward-management/ward-flow-provider";
-import { undoWindowUntil } from "@/components/ward-management/ward-undo-until";
-import { UNDO_WINDOW_TOAST_MS } from "@/components/ward-management/ward-operational-defaults";
+import { openReferrals, todaysMidlandContacts, useMidlandDecisions } from "./midland-decisions";
 // The team desk's rail badge reads the same figure (R-STRUCT-24, D-220).
 import { setMidlandCaseloadFilter } from "./midland-caseload-filter";
 import { teamReferralsToAnswer } from "./team-referral-count";
+import { useRecordFollowUpContact } from "./use-record-follow-up-contact";
 import { useMidlandBoardMoment } from "./use-midland-board-moment";
-import { Initials } from "./parts";
+import { NOT_SEEN_WORDS, Initials } from "./parts";
 import { MIDLAND_ACT_NOW_ATTR, MIDLAND_ACT_NOW_STEP_ATTR } from "./midland-top";
 import t from "./team-2026.module.css";
 import { referenceTeamDetail } from "@/components/ward-management/reference/ward-reference-teams";
@@ -177,7 +157,6 @@ export function TeamHome({ go, now }: { go: TeamGo; now: string }) {
   // The board's day, not the device's (time audit C5): a demo board on another day counts its own.
   const boardMoment = useMidlandBoardMoment();
   const contacts = todaysMidlandContacts(decisions, boardMoment);
-  const cleoContact = contacts.find((c) => c.about === "a");
   // One open-referral set for the task list, the flow count and Awaiting your answer.
   const open = openReferrals(REFERRALS, decisions);
   const sallowfieldOpen = open.some(({ r }) => r.id === "r1");
@@ -192,27 +171,7 @@ export function TeamHome({ go, now }: { go: TeamGo; now: string }) {
     ),
     ...TODAY_LOG,
   ];
-  // D-278 keeps this one tap (it records at once, with no dialog); D-421's standard Undo toast
-  // follows it, so a slip of Open next or Record contact is taken back in place.
-  const toast = useOptionalToast();
-  const clock = useWardClock(Number.NaN);
-  const recordContactWithUndo = () => {
-    const id = recordMidlandContact("a", boardMoment);
-    const offeredAt = midlandClearCount();
-    const pushed = toast?.push({
-      tone: "success",
-      title: "Contact recorded",
-      undo: {
-        ...(Number.isFinite(clock) ? { until: undoWindowUntil(clock) } : {}),
-        durationMs: UNDO_WINDOW_TOAST_MS,
-        onUndo: () => {
-          // Nothing to take back once Reset demo has cleared the record since it was offered.
-          if (midlandClearCount() === offeredAt) undoMidlandDecision(id);
-        },
-      },
-    });
-    if (pushed && toast) onNextMidlandClear(() => toast.dismiss(pushed));
-  };
+  const followUp = useRecordFollowUpContact();
   const [list, setList] = useState<"todo" | "log">("todo");
   const [flow, setFlow] = useState<"ref" | "adm" | "dis">("ref");
   const f = DEMO_FIGURES;
@@ -231,7 +190,7 @@ export function TeamHome({ go, now }: { go: TeamGo; now: string }) {
                   value={list}
                   onChange={setList}
                   items={[
-                    { id: "todo", label: "To do", count: 7 - (cleoContact ? 1 : 0) - (sallowfieldOpen ? 0 : 1) },
+                    { id: "todo", label: "To do", count: 7 - (followUp.cleared ? 1 : 0) - (sallowfieldOpen ? 0 : 1) },
                     { id: "log", label: "Today's log", count: log.length },
                   ]}
                 />
@@ -244,20 +203,22 @@ export function TeamHome({ go, now }: { go: TeamGo; now: string }) {
                     <ListRow
                       actNowStep
                       key="a"
-                      tone={cleoContact ? "success" : "danger"}
+                      tone={followUp.cleared ? "success" : "danger"}
                       title={
-                        cleoContact
-                          ? `Contact recorded at ${perthClockTime(new Date(cleoContact.at))}`
-                          : "7-day follow-up due today"
+                        followUp.contact
+                          ? `Contact recorded at ${perthClockTime(new Date(followUp.contact.at))}`
+                          : followUp.result
+                            ? `7-day follow-up: ${followUp.result.label}`
+                            : "7-day follow-up due today"
                       }
                       name={MIDLAND_SAMPLE_PEOPLE.thornbury}
                       umrn="UM200288"
                       detail="left RGH Adult Secure · Byrne, Tom"
                       when="Day 7"
                       whenSub="of 7"
-                      action={cleoContact ? "Open" : "Record contact"}
-                      primary={!cleoContact}
-                      go={() => (cleoContact ? go("hospital") : recordContactWithUndo())}
+                      action={followUp.cleared ? "Open" : "Record contact"}
+                      primary={!followUp.cleared}
+                      go={() => (followUp.cleared ? go("hospital") : followUp.record())}
                     />,
                     // An answered referral leaves the task list, as it leaves Awaiting your answer.
                     ...(sallowfieldOpen
@@ -324,7 +285,7 @@ export function TeamHome({ go, now }: { go: TeamGo; now: string }) {
                     <ListRow
                       key="f"
                       tone="neutral"
-                      title="Not seen in 4 weeks"
+                      title={NOT_SEEN_WORDS}
                       name={MIDLAND_SAMPLE_PEOPLE.dunmore}
                       umrn="UM200140"
                       detail="+1 more · Mallard, Jodie"

@@ -1,5 +1,5 @@
 import * as z from "zod/mini";
-import { WARD_CLOSURE_REASONS, type WardClosureReason } from "./capacity/ward-closure";
+import { WARD_CLOSURE_REASONS, type WardClosureReason } from "./ward-closure";
 
 const finite = z.number();
 

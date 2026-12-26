@@ -244,7 +244,8 @@ describe("a past expiry only ever warns — it never blocks a clinical control",
 
     const warning = screen.getByTestId(`ward-ed-form-expiry-warning-${breached.id}`);
     expect(warning.textContent, "the breach must actually be showing, or this test proves nothing").toBe(
-      "Warning: past the end time written on the form. Check the form.",
+      // Q10 (clinical sitting 26 Dec 2026): one wording for a passed end time everywhere.
+      "Recorded end time passed. Check the paper form.",
     );
 
     // Movement B: no legal form at all, otherwise identical.
