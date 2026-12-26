@@ -73,7 +73,7 @@ export type WardConfiguration = {
 };
 
 /** The numbered rules: everything but the community teams' opening hours. */
-export type WardRuleKey = Exclude<keyof WardConfiguration, "communityTeamHours">;
+type WardRuleKey = Exclude<keyof WardConfiguration, "communityTeamHours">;
 
 /** The keys `WardConfiguration` carries, and no others — the same list `validateConfiguration`
  *  checks a payload against. */

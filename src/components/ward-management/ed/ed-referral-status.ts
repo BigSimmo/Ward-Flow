@@ -223,7 +223,7 @@ export function edWardsAskedLine(
 }
 
 /** PJ-04 (clinical sitting 26 Dec 2026, Q98): Josh's words for a cancelled booking on the ED row. */
-export const TRANSPORT_CANCELLED_REBOOK = "Transport cancelled, record a new booking";
+const TRANSPORT_CANCELLED_REBOOK = "Transport cancelled, record a new booking";
 
 /** MR-17: a booking was cancelled and nobody has booked again, though the stage stays where it was. */
 export function transportCancelledAwaitingRebook(movement: Movement): boolean {

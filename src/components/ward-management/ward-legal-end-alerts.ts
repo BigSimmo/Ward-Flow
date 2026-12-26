@@ -37,7 +37,7 @@ function categoryOf(mark: LegalEndMark): keyof typeof INBOX_CATEGORIES | undefin
  * Who can act on it, in the owner words `inboxOwnerRoles` reads (Q18): the ward for a person in its
  * bed, otherwise the team sending them, who also keep it while the person travels.
  */
-export function legalEndOwner(movement: Movement, admitted: boolean): string {
+function legalEndOwner(movement: Movement, admitted: boolean): string {
   if (admitted) return "Nurse in charge";
   return movement.originEdId === undefined ? "Community team" : "Sending team";
 }

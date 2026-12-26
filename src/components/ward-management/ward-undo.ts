@@ -188,7 +188,7 @@ export const STAY_STEP_KIND: Readonly<Record<string, string>> = {
   SET_CLINICALLY_READY: "clinically-ready",
 };
 /** The end of a seclusion or restraint under `UNDO_BED_STEP`, filed by episode and not by stay. */
-export const SECLUSION_END_STEP = "seclusion-end";
+const SECLUSION_END_STEP = "seclusion-end";
 const STAY_STEP_KINDS: readonly string[] = [...new Set(Object.values(STAY_STEP_KIND))];
 /** Steps filed against the patient record they change; see `stepUndoSubjectId` (archived D-14 allowlisted). */
 export const PATIENT_RECORD_UNDO_TYPES: ReadonlySet<string> = new Set([

@@ -10,7 +10,7 @@ import {
   wardIncidentLabel,
 } from "@/components/ward-management/restrictive-practice/restrictive-practice-view";
 
-export const CORRECTED_FIELD_LABEL: Record<CorrectedField, string> = {
+const CORRECTED_FIELD_LABEL: Record<CorrectedField, string> = {
   outcome: "Outcome",
   happened: "When it happened",
   examined_at: "Time of the examination",

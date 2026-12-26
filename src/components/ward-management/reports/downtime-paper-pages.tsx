@@ -47,7 +47,7 @@ function numbersOf(entry: DirectoryEntry): string {
  * the On-call directory: its own wards and hospitals first, then the bed desks. A line with no
  * number recorded says so.
  */
-export function downtimePhoneLines(
+function downtimePhoneLines(
   unitIds: readonly string[],
   edSiteCode: string | undefined,
   sites?: readonly Site[],

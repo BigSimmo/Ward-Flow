@@ -22,7 +22,7 @@ import {
 import type { Unit, WardReferralDestination } from "@/components/ward-management/ward-model";
 
 /** The app holds made-up data only. Turning this on needs the pre-pilot sign-off (D-313). */
-export const HOLDS_REAL_DATA: boolean = false;
+const HOLDS_REAL_DATA: boolean = false;
 
 /** The reasons kept on one ward's request. Each is absent when it was not needed. */
 export type WardChoiceReasons = { otherSex?: OtherSexWardReason; notAuthorised?: UnauthorisedWardReason };

@@ -9,7 +9,7 @@ import type { Tier } from "./triage-record";
 
 // The closed lists a signed triage records are kept with the record (`triage-record.ts`), so the
 // reducer, the stored-state check and the patient record read them without this file.
-export { AREAS, AREA_NAME, FACTOR_NAME, type RiskArea } from "./triage-risk-areas";
+export { AREAS, AREA_NAME, FACTOR_NAME } from "./triage-risk-areas";
 export { LEGAL, OUTCOMES, REVIEW, TIER_LONG, TIER_SHORT, TIERS, type Tier } from "./triage-record";
 
 /** A guide heading for a free-text box: the heading typed into the box, and what it should cover. */

@@ -56,7 +56,7 @@ export function leaveBedLabels(
 
 export type LeaveStatus = "absent" | "overdue" | "due_today" | "on_leave";
 
-export const LEAVE_STATUS_LABEL: Record<LeaveStatus, string> = {
+const LEAVE_STATUS_LABEL: Record<LeaveStatus, string> = {
   absent: "Absent without leave",
   // MR-05 (26 Dec 2026): one name everywhere.
   overdue: NOT_BACK_FROM_LEAVE,

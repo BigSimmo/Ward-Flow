@@ -84,7 +84,7 @@ export type RestrictivePracticeEpisode = {
 };
 
 /** One correction of a seclusion, restraint or incident entry. Listed reason only, never typed text. */
-export type RestrictivePracticeCorrection<Previous> = {
+type RestrictivePracticeCorrection<Previous> = {
   at: Instant;
   by: WardFlowRole;
   reason: EntryCorrectionReason;

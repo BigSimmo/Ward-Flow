@@ -17,7 +17,7 @@ import { MIDLAND_SAMPLE_PEOPLE } from "./midland-demo";
 import { useMidlandDischarged } from "./use-midland-demo";
 
 /** The person on the home page's 7-day follow-up row. */
-export const FOLLOW_UP_ROW_UMRN = "UM200288";
+const FOLLOW_UP_ROW_UMRN = "UM200288";
 
 /**
  * The home page's 7-day follow-up row, the same on a computer and a phone (clinical sitting 26 Dec

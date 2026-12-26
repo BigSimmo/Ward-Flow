@@ -1792,7 +1792,7 @@
       {
         "path": "src/components/ward-management/ward-configuration.ts",
         "line": 39,
-        "sha256": "67980ee8fb6e7e0b8f7b7fa4fdc0c2db9ddb94b4b49073e458fe5767b8534ede"
+        "sha256": "6ebf0c24cc244db81b925206a2391ffd3314d677d3c5fd20f06fb9c2479ef716"
       },
       {
         "path": "src/components/ward-management/ward-derivations-transport.ts",
@@ -1927,7 +1927,7 @@
       {
         "path": "src/components/ward-management/ward-undo.ts",
         "line": 1,
-        "sha256": "eb45e3167489303fbcfe17758fb569d5c9dfd3ef3907d32a8cc9dc6d9d0e9233"
+        "sha256": "573de5783ba3aff3e7826d95557ab6c898b2c1f81b2a9221468e586c645a45cf"
       },
       {
         "path": "src/components/ward-management/ward-observation.ts",

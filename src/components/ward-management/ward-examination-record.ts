@@ -12,7 +12,7 @@ export const EXAMINER_ROLES = ["psychiatrist", "medical_practitioner", "amhp"] a
 export type ExaminerRole = (typeof EXAMINER_ROLES)[number];
 
 /** The facts a correction may change. */
-export type ExaminationFacts = {
+type ExaminationFacts = {
   /** When the outcome was decided: typed when it was given, else when it was saved. */
   at: Instant;
   outcome: ExaminationOutcome;

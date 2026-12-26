@@ -28,7 +28,7 @@ import type { HandoverRow } from "./handover-model";
  * from every recorded stay as well as the open journeys. Handover, its print, its copied text and
  * the sign-off all read this one list. Times are the typed ones; nothing here works out a legal limit.
  */
-export type WatchKind = "absent" | "late" | "form" | "practice" | "constant" | "ed";
+type WatchKind = "absent" | "late" | "form" | "practice" | "constant" | "ed";
 const RANK: Record<WatchKind, number> = { absent: 0, late: 1, form: 2, practice: 3, constant: 4, ed: 5 };
 
 export type WatchReason = {

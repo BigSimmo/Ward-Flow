@@ -20,7 +20,7 @@ export const trendStepHours = ED_TREND_STEP_MINUTES / 60;
  */
 export const ED_INDEX_ACCEPTED_STAGES: readonly MovementStage[] = [...ED_HELD_STAGES, "handover_ready"];
 
-export type WaitClock = "past" | "severe" | "in";
+type WaitClock = "past" | "severe" | "in";
 
 export type EdPerson = {
   movement: Movement;

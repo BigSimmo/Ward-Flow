@@ -68,7 +68,7 @@ function leavingWords(at: Instant, now: Instant): string {
 }
 
 /** The same facts in one line, for the ward's own list. */
-export function lastDayReminderSummary(reminder: LastDayReminder, now: Instant): string[] {
+function lastDayReminderSummary(reminder: LastDayReminder, now: Instant): string[] {
   const { openJobs, criteriaReviewDue, leavingAt } = reminder;
   return [
     ...(openJobs.length > 0 ? [`${plural(openJobs.length, "job", "jobs")} not recorded as done`] : []),

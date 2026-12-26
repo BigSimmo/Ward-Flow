@@ -23,7 +23,7 @@ export const RISK_FLAG_LABELS: Record<ReferralIntakeDetails["riskFlags"][number]
 type RiskFlag = ReferralIntakeDetails["riskFlags"][number];
 
 /** Q28f: asked for an older adult only, so no other referral gains a question. */
-export const OLDER_ADULT_MARKERS = [
+const OLDER_ADULT_MARKERS = [
   "fallsRisk",
   "cognitiveImpairment",
   "needsHelpToMove",

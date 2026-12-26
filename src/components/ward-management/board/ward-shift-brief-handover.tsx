@@ -17,7 +17,7 @@ import { Card, CardHead, buttonClass } from "@/components/wf";
 import styles from "./ward-shift-summary.module.css";
 
 /** People in this ward's beds on constant observation, and on a legal form in force. Counts only. */
-export function shiftBriefHandoverCounts(
+function shiftBriefHandoverCounts(
   unitId: string,
   admissions: readonly Admission[],
   movements: readonly Movement[],

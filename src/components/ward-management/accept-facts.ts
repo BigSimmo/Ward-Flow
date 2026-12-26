@@ -42,7 +42,7 @@ export type AcceptFactsSource = {
 };
 
 /** "27/06/1988" from the patient record's "1988-06-27". */
-export function bornWords(dateOfBirth: string | undefined): string | undefined {
+function bornWords(dateOfBirth: string | undefined): string | undefined {
   const parts = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateOfBirth ?? "");
   return parts ? `${parts[3]}/${parts[2]}/${parts[1]}` : undefined;
 }

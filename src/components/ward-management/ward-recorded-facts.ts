@@ -16,18 +16,17 @@ import {
   currentLegalPosition,
   FORM_RECORDED_ENDED,
   legalEndMissing,
-  legalFormNowWords,
   NO_END_TIME_RECORDED,
 } from "@/components/ward-management/ward-legal-form-progression";
 import { typedTimeLine } from "@/components/ward-management/ward-legal-time-as-typed";
-import { classifyLegalStatus, noFormWords } from "@/components/ward-management/ward-legal-status";
+import { classifyLegalStatus } from "@/components/ward-management/ward-legal-status";
 import type { Movement } from "@/components/ward-management/ward-model";
 
 export const FACT_NOT_RECORDED = "Not recorded";
 /** Nothing is open and no community order is on file. The app cannot tell that none exists. */
 export const NO_CURRENT_ORDER_RECORDED = "No current order recorded";
 
-export type RecordedFactSource = "referral" | "triage";
+type RecordedFactSource = "referral" | "triage";
 
 export type RecordedFact = {
   source: RecordedFactSource;
@@ -75,24 +74,6 @@ export function referralLegalFact(
     present: true,
     ...(formWords && !words.includes(formWords) ? { detail: formWords } : {}),
   };
-}
-
-export type CurrentLegalWords = {
-  /** "Involuntary inpatient", or "Not recorded". */
-  status: string;
-  /** "Form 3B", "Form 3B ended", "No form" (voluntary only) or "Form not recorded". */
-  form: string;
-  /** Both on one line: "Involuntary inpatient · Form 3B". */
-  line: string;
-};
-
-/** The current legal status and form in words, for any desk's row or card. */
-export function currentLegalWords(
-  movement: Pick<Movement, "legalForm" | "legalStatus"> | undefined,
-): CurrentLegalWords {
-  const status = movement?.legalStatus ?? FACT_NOT_RECORDED;
-  const form = legalFormNowWords(movement) ?? noFormWords(movement?.legalStatus);
-  return { status, form, line: `${status} · ${form}` };
 }
 
 /**

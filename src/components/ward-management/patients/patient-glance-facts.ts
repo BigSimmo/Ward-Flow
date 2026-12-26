@@ -31,10 +31,7 @@ export function triageGlanceFacts(
 }
 
 /** The referral's legal status, when it recorded one and this desk can see it. */
-export function referralLegalGlance(
-  facts: ReferralSafetyFacts,
-  dayZero: Date,
-): (GlanceFact & { open?: boolean }) | undefined {
+function referralLegalGlance(facts: ReferralSafetyFacts, dayZero: Date): (GlanceFact & { open?: boolean }) | undefined {
   if (facts.kind !== "shown" || !facts.legal) return undefined;
   return { ...glanceFact(facts.legal, dayZero, false), open: facts.openReferral };
 }

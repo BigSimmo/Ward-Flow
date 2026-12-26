@@ -22,7 +22,7 @@ export type MorningDischargeCounts = {
 };
 
 /** "today", "overdue" or "tomorrow" for one open release, or null when it is later than that. */
-export function morningDischargeGroup(release: BedRelease, now: Instant): "today" | "overdue" | "tomorrow" | null {
+function morningDischargeGroup(release: BedRelease, now: Instant): "today" | "overdue" | "tomorrow" | null {
   if (release.state === "discharged" || releaseBand(release, now) === "beyond-today") return null;
   if (release.expectedAt < now) return "overdue";
   return isFreeingToday(release, now) ? "today" : "tomorrow";

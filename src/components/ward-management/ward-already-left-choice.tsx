@@ -16,7 +16,7 @@ export const PAPER_FIRST_ELSEWHERE =
   "Record the paper on the bed's panel in My ward, under Going to, or say they have already left";
 
 /** Whether this stay must have its paper recorded before it is recorded as having left (WT-02). */
-export function useLeaveNeedsPaperAuthority(
+function useLeaveNeedsPaperAuthority(
   admission: Admission | undefined,
   destination: Admission["leavingDestination"],
 ): boolean {

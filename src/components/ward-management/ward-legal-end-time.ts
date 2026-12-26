@@ -34,7 +34,7 @@ export function formEndsWithinWords(standing: "urgent" | "soon", thresholds: Due
   return `Form ends within ${splitDuration(standing === "urgent" ? thresholds.urgentMinutes : thresholds.soonMinutes)}`;
 }
 
-export type LegalEndStanding = "passed" | "urgent" | "soon";
+type LegalEndStanding = "passed" | "urgent" | "soon";
 
 export type LegalEndMark = {
   movement: Movement;

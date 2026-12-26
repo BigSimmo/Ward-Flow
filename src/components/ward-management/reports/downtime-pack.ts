@@ -382,8 +382,6 @@ export {
   lastDowntimePack,
   markDowntimePackHandled,
   markDowntimePackPrinted,
-  heldDowntimePackUnprinted,
-  downtimePackHandled,
   subscribeDowntimePack,
   forgetDowntimePack,
 } from "./downtime-pack-store";

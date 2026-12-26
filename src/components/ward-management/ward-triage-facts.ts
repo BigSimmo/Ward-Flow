@@ -9,7 +9,7 @@ import type { TriageSignedRecord } from "@/components/ward-management/triage/tri
 import { FACTOR_NAME } from "@/components/ward-management/triage/triage-risk-areas";
 
 /** The risks a signed triage marked present, by name; past ones are said to be past. */
-export function triageRiskWords(record: Pick<TriageSignedRecord, "riskFlags">): string {
+function triageRiskWords(record: Pick<TriageSignedRecord, "riskFlags">): string {
   const names = (part: string) =>
     record.riskFlags.filter((key) => key.includes(part)).map((key) => FACTOR_NAME[key] ?? key);
   const current = names(".now.");
