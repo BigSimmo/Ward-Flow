@@ -1157,8 +1157,10 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
   let anonymise = false;
   let officer = false;
   let officerAwaitingBooking: number | undefined;
-  // PJ-25: a journey that starts at a ward is that ward's own, whatever became of the stay.
-  const startsIn = (movement: Movement) => movement.originUnitId !== undefined && unitIn(movement.originUnitId);
+  // PJ-25: a journey that starts at a ward is that ward's own. One that names its sending stay
+  // follows that stay, so the sending ward loses sight of it when the handoff window ends.
+  const startsIn = (movement: Movement) =>
+    movement.originUnitId !== undefined && movement.sourceAdmissionId === undefined && unitIn(movement.originUnitId);
 
   switch (access.role) {
     case "coordinator":
