@@ -230,6 +230,14 @@ describe("kit chip strips fade at the start once scrolled", () => {
     expect(chips).toMatch(/scroll-padding-inline: 24px;/u);
   });
 
+  it("F54: a kit chip row that slides on a phone fades at its edges, like tabs and segments", () => {
+    const choice = kitCss("choice.module.css");
+    const rows = choice.match(/\.seg,\s*\.tabs,\s*\.chips \{([^}]*)\}/u)?.[1] ?? "";
+    expect(rows).toMatch(/mask-image: linear-gradient\(/u);
+    expect(rows).toMatch(/animation-name: wfSegFadeStart, wfSegFadeEnd;/u);
+    expect(rows).toMatch(/animation-timeline: scroll\(self inline\);/u);
+  });
+
   it("adds a start fade to the hero chips and cells, with the snap stop clear of it", () => {
     const hero = kitCss("hero-top.module.css");
     expect(hero).toMatch(startFadeProperty);
