@@ -29,6 +29,7 @@ vi.mock("@/components/ward-management/ward-flow-provider", () => ({
   }),
 }));
 vi.mock("@/components/ward-management/ward-patients", () => ({
+  formatUmrn: (umrn: string) => `UMRN ${umrn}`,
   patientListName: (patient: { givenName: string; familyName: string }) =>
     `${patient.familyName}, ${patient.givenName}`,
 }));
