@@ -172,25 +172,23 @@ Added on 22 December 2026:
 Re-checked on 10 November. D-108 settled the legal times and ED next-step questions, so they are
 gone. The 16 November date for the sign-in test was dropped (Q390). Two asks are done and removed
 (audit A8-08): `Ward Flow hold` has been a required check in the "Protections" ruleset since
-3 November (Q384), and Dependabot security updates are on. Items 4 to 12 are carried from
-3 November and not re-checked.
+3 November (Q384), and Dependabot security updates are on. The items below are carried
+from 3 November and not re-checked.
 
-1. Protect the `live` branch in GitHub so only the release workflow can update it, with no
-   force-push or deletion (D-121 item 1).
-2. If not done yet, add the Actions event policy for `pull_request_target` before GitHub's second
-   brownout on 16 November 2026 (D-114). GitHub blocks it by default from 2 December.
-3. Check the merged clinical audit fixes for D-122 (#1599, #1609, #1621) and the D-170 wording audit.
-4. Sign-in renewal test (Q390): sign in with a test account in the morning, and make one save after
-   lunch without signing in again.
-5. In Supabase: turn off the organisation's AI SQL, log and data options (Q391). Open sign-up is off
-   since 14 November 2026 (D-173).
-6. Choose the Sentry organisation for server error reporting (PR #686).
-7. Turn on Remote Control for the backup-restore drill and the hosted two-person run.
-8. Set limits on who can grant administrator access.
-9. Name the privacy officer and the clinical safety owner.
-10. Arrange the clinician trial.
-11. Keep or strike the decision entries marked "Source unverified" (D-28 and D-30 to D-35).
-12. Before any real data (deferred): the [real-data go/no-go checklist](governance/REAL-DATA-GO-NO-GO.md).
+1. If not done yet, add the Actions event policy for `pull_request_target` (D-114). GitHub blocks it by
+   default from 2 December.
+2. Set limits on who can grant administrator access.
+3. Arrange the clinician trial.
+
+Put off until before a pilot, by Josh's decisions of 26 December 2026: the `live` branch lock
+(D-780), Supabase's AI and data options (D-782), the backup restore, shift-long sign-in and
+two-person tests (D-783), and where server error reports go (D-784); D-787 records the delay. Naming
+the privacy officer and the clinical safety owner was put off the same evening.
+
+Closed on 26 December 2026: the merged November clinical changes are reviewed (D-641), and the older
+decisions marked "Source unverified" are kept (D-785).
+
+Before any real data (deferred): the [real-data go/no-go checklist](governance/REAL-DATA-GO-NO-GO.md).
 
 ### Keeping this page true
 

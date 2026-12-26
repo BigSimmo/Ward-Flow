@@ -303,11 +303,7 @@ export function WardHomeTab({
   }
 
   // Wave 4: Ward flow's list switch is gone, so a "referrals" pick only scrolls to the part.
-  const setFlowTab = (next: WardFlowTab) => {
-    startTransition(() => {
-      onFlowTabChange?.(next);
-    });
-  };
+  const setFlowTab = (next: WardFlowTab) => startTransition(() => onFlowTabChange?.(next));
   const [innerShiftView, setInnerShiftView] = useState<WardShiftView>("todo");
   const shiftView = shiftViewProp ?? innerShiftView;
   const setShiftView = (next: WardShiftView) => startTransition(() => (onShiftViewChange ?? setInnerShiftView)(next));

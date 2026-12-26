@@ -612,10 +612,10 @@ export function PatientTransitOperations({
           asked={{
             count: askedRows.length,
             rows: askedRows.map(({ unit, verdict }) => {
+              const accepted = destination?.id === unit.id;
               const acceptGate = gate("ACCEPT_IN_PRINCIPLE", unit.id);
               // RR-02 (D-328): a full ward that fits can say yes and wait for a bed; a closed ward cannot.
               const waitsForBed = !unit.isClosed && acceptsWaitingForBed(verdict);
-              const canAccept = acceptGate.allowed && (waitsForBed || fitsNow(verdict));
               return (
                 <div key={unit.id} role="listitem" className={styles.askedRow} data-testid={`ward-ask-ward-${unit.id}`}>
                   <div className={ph.cand} data-kind={verdict.eligible ? "yes" : "review"}>
