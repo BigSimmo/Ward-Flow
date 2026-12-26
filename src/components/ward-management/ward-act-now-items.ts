@@ -14,6 +14,7 @@
  */
 import { BedSingle, BellRing, CircleAlert, ClipboardList } from "lucide-react";
 
+import { ESCALATION_RECORDED_ONLY } from "@/components/ward-management/ward-change-reasons";
 import { formatInstantWithDay, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
 import {
   BED_MEETING_AGENDA_HREF,
@@ -443,6 +444,9 @@ export function bedMeetingActionInboxItems(
       const owner =
         action.owner === "ward" ? (unitName(action.ownerUnitId) ?? "Ward") : MEETING_OWNER_WORDS[action.owner];
       const due = formatInstantWithDay(action.dueAt, now);
+      // R2-7-08: a coordinator's Escalate is a record, not something the meeting agreed.
+      const escalated = action.kind === "escalate_ward_answer";
+      const source = escalated ? ESCALATION_RECORDED_ONLY : "Agreed at the bed meeting.";
       const href =
         action.owner === "coordinator"
           ? BED_MEETING_AGENDA_HREF
@@ -456,9 +460,8 @@ export function bedMeetingActionInboxItems(
         kind: INBOX_CATEGORIES.bed_meeting_action.kind,
         tone: "warning" as const,
         icon: ClipboardList,
-        title: `Bed meeting action: ${bedMeetingActionLabel(action.kind)}`,
-        detail:
-          action.dueAt < now ? `Agreed at the bed meeting. Was due ${due}.` : `Agreed at the bed meeting. Due ${due}.`,
+        title: `${escalated ? "" : "Bed meeting action: "}${bedMeetingActionLabel(action.kind)}`,
+        detail: `${source} ${action.dueAt < now ? "Was due" : "Due"} ${due}.`,
         owner,
         movementId: subject.kind === "movement" ? subject.id : "",
         ...(personId ? { personId } : {}),

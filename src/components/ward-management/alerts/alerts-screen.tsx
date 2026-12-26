@@ -31,7 +31,7 @@ import { ACCESS_ROLE_LABELS } from "@/components/ward-management/ward-role-acces
 import { CHROME_ROLE_LABELS } from "@/components/ward-management/ward-chrome-role";
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import type { Movement } from "@/components/ward-management/ward-model";
-import { ESCALATION_CONTACTS } from "@/components/ward-management/ward-change-reasons";
+import { ESCALATION_CONTACTS, ESCALATION_RECORDED_ONLY } from "@/components/ward-management/ward-change-reasons";
 import { HomeReleaseSheet } from "@/components/ward-management/coordinator/home-release-sheet";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { useOptionalSearchParams } from "@/components/ward-management/ward/ward-screen-helpers";
@@ -759,7 +759,7 @@ function AlertsWorkspace() {
         const completion = track(
           {
             type: "RECORD_ESCALATION",
-            ok: `Escalated "${item.title}" for ${nameOf(item)} to ${ESCALATION_CONTACTS[0]}.`,
+            ok: `${nameOf(item)}: ${ESCALATION_RECORDED_ONLY}`,
             refused: "Escalation was not accepted.",
           },
           () =>
@@ -774,7 +774,7 @@ function AlertsWorkspace() {
             if (outcome?.status !== "accepted" || outcome.isCurrent?.() === false) return;
             offerStep(
               {
-                success: `Escalated to ${ESCALATION_CONTACTS[0]}`,
+                success: ESCALATION_RECORDED_ONLY,
                 who: nameOf(item),
                 undo: (at) => ({ type: "UNDO_ED_STEP", role: routeRole, now: at, movementId }),
                 undone: `Escalation to ${ESCALATION_CONTACTS[0]} undone for ${nameOf(item)}`,

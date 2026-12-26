@@ -156,6 +156,13 @@ export const ESCALATION_CONTACTS = [
 export function escalationContactLabel(contact: string): string {
   return contact === "State bed coordination desk" ? "State bed desk" : contact;
 }
+
+/**
+ * R2-7-08 (Josh, 26 Dec 2026): Escalate only saves a record; nobody is told. Every place that shows
+ * one just pressed says so in these words.
+ */
+export const ESCALATION_RECORDED_ONLY = "Recorded only. Someone still needs to ring.";
+
 export type EscalationContact = (typeof ESCALATION_CONTACTS)[number];
 
 /**

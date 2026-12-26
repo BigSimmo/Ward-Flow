@@ -10,6 +10,7 @@ import { Check, ChevronRight, UserRound } from "lucide-react";
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
 import type { WardConfiguration } from "@/components/ward-management/ward-configuration";
+import { ESCALATION_RECORDED_ONLY } from "@/components/ward-management/ward-change-reasons";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { PLANNED_ADMISSION_REASON_LABELS } from "@/components/ward-management/ward-admissions";
 import { decisionTargetReading } from "@/components/ward-management/ward-decision-targets";
@@ -179,7 +180,9 @@ export function AlertDetail({
     : kind === "hold"
       ? "Release needs a reason. Pull again keeps the bed for another pull limit."
       : kind === "nobed"
-        ? "Escalate when the bed search is exhausted. It records that the state desk was rung."
+        ? isEscalated
+          ? ESCALATION_RECORDED_ONLY
+          : "Escalate when the bed search is exhausted. It is a record only, so someone still needs to ring."
         : kind === "planned"
           ? "Record the arrival, or open the booking to change the time or cancel it."
           : kind === "transport"
