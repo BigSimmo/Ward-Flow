@@ -71,9 +71,9 @@ export type TourFacts = {
 
 export const TOUR_ROLE_LABELS: Record<TourRole, string> = { ...CHROME_ROLE_LABELS, admin: "Access admin" };
 
-/** How the card greets them: the rail's person, or the role for a desk with no drawn person. */
-export function tourGreeting(role: TourRole): string {
-  return role === "admin" ? TOUR_ROLE_LABELS.admin : DESK_PERSONAS[role].greeting;
+/** How the card greets them: the rail's person, or the role when signed in or with no drawn person. */
+export function tourGreeting(role: TourRole, signedIn = false): string {
+  return signedIn || role === "admin" ? TOUR_ROLE_LABELS[role] : DESK_PERSONAS[role].greeting;
 }
 
 const PERSONA: TourTarget = { sel: '[data-testid="ward-rail-persona-trigger"]' };

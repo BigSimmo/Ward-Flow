@@ -80,7 +80,7 @@ import { type ReferralTextInput } from "./referral-letter";
 import { TIME_FIELD_ERROR, useIsPhone, useModalFocus, useOptionalToast } from "@/components/wf";
 import { usePathname } from "next/navigation";
 import { wardChromeRole } from "@/components/ward-management/ward-chrome-role";
-import { profileForChromeRole } from "@/components/ward-management/settings/settings-profile";
+import { useReferrerProfile } from "./use-referrer-profile";
 import { createReadmissionIndex, priorDischargeWithinWindow } from "@/components/ward-management/ward-readmission";
 import {
   CLEARANCE_CHECKS,
@@ -175,7 +175,7 @@ export function useWardReferralDrawerState({
   const accessEnabled = useWardAccessEnabled();
   const pathname = usePathname() ?? "";
   const deskRole = access.role === "coordinator" || access.role === "admin" ? wardChromeRole(pathname) : access.role;
-  const myProfile = profileForChromeRole(deskRole); // Live audit 8 Nov 2026: a desk names itself.
+  const myProfile = useReferrerProfile(deskRole); // Live audit 8 Nov 2026: a desk names itself.
   const addPatientGate = gate("ADD_PATIENT");
   const {
     movements,
