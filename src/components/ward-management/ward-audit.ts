@@ -238,10 +238,6 @@ export type BedReleaseAuditRequest =
   | { action: "CONFIRM_BED_RELEASE" | "CLEAR_BED_RELEASE_BLOCK" | "RELEASE_BED" }
   /** #398: the service a discharge support notice went to. */
   | { action: "SEND_RELEASE_SUPPORT_NOTICE"; service: SupportServiceType | null };
-/** FE-66: the engine keeps "Ward rang" only on an accepted answer the coordinator recorded for a ward. */
-function rangWithAnswer(event: WardFlowEvent, accepted: boolean): boolean {
-  return accepted && event.role === "coordinator" && "wardRang" in event && event.wardRang === true;
-}
 type DischargeDetails =
   | { kind: "care"; operation: CareChange["kind"] | null; recorded: CareChange | null }
   | { kind: "follow-up"; before: FollowUpState | null; requested: FollowUpState | null; after: FollowUpState | null }

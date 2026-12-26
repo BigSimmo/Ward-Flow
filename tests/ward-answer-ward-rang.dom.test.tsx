@@ -143,6 +143,7 @@ describe("Ward rang on the handover, the copied notes and the audit log", () => 
           referralAcceptanceNotesText(referral, {
             patientName: "Synthetic, Person",
             units: state.units,
+            movements: state.movements,
             now: NOW,
           })!.includes("Ward rang"),
         ).toBe(shown);

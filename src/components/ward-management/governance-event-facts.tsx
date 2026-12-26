@@ -20,7 +20,6 @@ import {
 } from "./ward-audit";
 import { historyLineWording } from "./ward-history-lines";
 import { historyFactsText, lineFactsOf } from "./ward-history-facts";
-import { WARD_RANG_LABEL } from "./ward-rang";
 import { transportExceptionText } from "./ward-transport-checks";
 import { changeReasonLabels, legalFormReceiptCorrectionReasonLabels } from "./ward-change-reasons";
 import { snoozeReasonLabel } from "./ward-inbox-snooze";

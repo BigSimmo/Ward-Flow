@@ -9,7 +9,7 @@ import { readyBedKinds } from "@/components/ward-management/ward-shared-ready";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import Link from "next/link";
 
-import { type Instant } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { Referral, Unit } from "@/components/ward-management/ward-model";
 import type { BedRelease } from "@/components/ward-management/ward-model";
 import { siteByCode } from "@/components/ward-management/ward-sites";

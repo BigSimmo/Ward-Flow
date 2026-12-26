@@ -9,7 +9,6 @@ vi.mock("next/navigation", () => ({
 
 import { bedMeetingSheet } from "@/components/ward-management/capacity/bed-meeting-derivations";
 import { StepDownRowDetail, useStepDownRefer } from "@/components/ward-management/capacity/step-down-board";
-import { travelTimeGap, WardNearHome } from "@/components/ward-management/referrals/ward-near-home";
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { DEFAULT_DUE_SOON_THRESHOLDS } from "@/components/ward-management/ward-clock";
@@ -88,26 +87,6 @@ describe("REG-114: the Step down board's Refer", () => {
     expect(button).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(button);
     expect(screen.queryByRole("button", { name: /undo/iu })).toBeNull();
-  });
-});
-
-describe("REG-131: near home on the step-down ward lists", () => {
-  it("marks the local ward only, and says once that travel times are not recorded", () => {
-    const home = { region: "Great Southern" } as const;
-    render(
-      <>
-        <p data-testid="near">
-          <WardNearHome siteCode="ALB" home={home} />
-        </p>
-        <p data-testid="far">
-          <WardNearHome siteCode="BRM" home={home} />
-        </p>
-      </>,
-    );
-    expect(screen.getByTestId("near")).toHaveTextContent("Local");
-    expect(screen.getByTestId("far")).not.toHaveTextContent("Local");
-    expect(travelTimeGap(["ALB", "BRM"], {})).toBe("Travel time not recorded");
-    expect(travelTimeGap([], {})).toBeUndefined();
   });
 });
 

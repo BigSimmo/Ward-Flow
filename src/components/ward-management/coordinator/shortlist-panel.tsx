@@ -24,7 +24,6 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormE
 import { holdOpenForm } from "@/components/wf/sheet-focus";
 import { useDirtyStateGuard } from "@/components/ward-management/use-dirty-state-guard";
 import {
-  Badge,
   Button,
   DisabledReason,
   SrOnly,
@@ -55,7 +54,6 @@ import {
   WARD_REQUEST_WITHDRAWAL_REASONS,
   wardRequestWithdrawalReasonLabels,
   type WardRequestWithdrawalReason,
-  ESCALATION_RECORDED_ONLY,
 } from "@/components/ward-management/ward-change-reasons";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { capacityBreakdown } from "@/components/ward-management/ward-bed-availability";
@@ -690,8 +688,6 @@ export function ShortlistPanel({
   // Owner, 26 Sept 2026: the patient's name, not the WF journey number.
   const patientIdentity = resolvePatientIdentity(movement);
   const patientWho = patientIdentity.displayName;
-  // REG-131: the "Local" mark beside a ward. A fact only; the order does not change.
-  const home = movementHomeCatchment(movement, referrals, patientIdentity.patient);
   const patientUmrn = patientIdentity.umrn;
   // The tier wait, as the queue reads it: from the referral (audit M5, D-210 (Josh, 14 Nov 2026)).
   const tierWait = tierWaitFromReferral(movement, now);

@@ -111,11 +111,6 @@ export function StepDownRequestButton({
       : undefined;
   const { home, noTravel, travelWords } = useStepDownTravel(row);
   const wardIds = row.wards.map((ward) => ward.unit.id);
-  const home = useStayHome(row.admission);
-  const travelGap = travelTimeGap(
-    row.wards.map((ward) => ward.unit.siteCode),
-    home,
-  );
   const preselected = wardIds.length > 0 && wardIds.length <= configuration.parallelReferralCap;
   const button = (
     <Button

@@ -8,6 +8,7 @@
  */
 
 "use client";
+import { diversionDestinationWords } from "@/components/ward-management/ward-diversion-destination";
 import {
   DiversionDestinationEdit,
   DiversionDestinationField,
@@ -144,7 +145,6 @@ export function MovementWorkspaceCockpit({
       ].some((draft) => draft !== undefined) ||
       releaseConfirm !== null,
   );
-
 
   if (!patient) {
     return null;

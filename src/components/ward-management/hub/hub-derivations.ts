@@ -1,3 +1,4 @@
+import { capacityConfirmer } from "@/components/ward-management/ward-capacity-confirmer";
 import { allEmergencyDepartments, siteByCode } from "@/components/ward-management/ward-sites";
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
 import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";

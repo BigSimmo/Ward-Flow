@@ -622,7 +622,7 @@ export function WardBedDossierDrawer({
   const checklistCard =
     checklistRows && admission ? (
       <WardDischargeChecklistCard
-        key={admission.id}
+        key={`checklist-${admission.id}`}
         rows={checklistRows}
         onRecord={
           onRecordDischargeCheck ? (item, state) => onRecordDischargeCheck(admission.id, item, state) : undefined

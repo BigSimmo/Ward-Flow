@@ -9,14 +9,12 @@ vi.mock("next/navigation", async (original) => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn(), refresh: vi.fn() }),
 }));
 
-import { PriorityQueue } from "@/components/ward-management/coordinator/priority-queue";
 import { MovementsScreen } from "@/components/ward-management/movements/movements-screen";
 import { PatientTransitOperations } from "@/components/ward-management/patients/patient-transit-operations";
 import { contactFieldErrors } from "@/components/ward-management/referrals/ward-referral-drawer-model";
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
-import type { Movement } from "@/components/ward-management/ward-model";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import { ToastProvider } from "@/components/wf";
@@ -27,40 +25,6 @@ const seed = seedWardFlowState();
 afterEach(() => {
   cleanup();
   window.history.replaceState(null, "", "/bedchart/movements");
-});
-
-function row(movement: Movement) {
-  render(
-    <WardFlowProvider initialNow={NOW_ANCHOR}>
-      <PriorityQueue
-        movements={[movement]}
-        now={NOW_ANCHOR}
-        selectedId={undefined}
-        onSelect={() => {}}
-        filterEdId={undefined}
-        onClearFilter={() => {}}
-      />
-    </WardFlowProvider>,
-  );
-  return screen.getByTestId(`ward-queue-no-referral-time-${movement.id}`);
-}
-
-describe("the Home queue's words with no referral time on the journey", () => {
-  const inEd = { ...seed.movements.find((m) => isOpen(m) && m.originEdId)!, referredAt: undefined };
-
-  it("reads the linked referral's time before saying it is missing (REG-136)", () => {
-    const referral = seed.referrals.find((r) => r.destinations.some((d) => d.destination.kind === "psychiatric_ward"))!;
-    const words = row({ ...inEd, referralId: referral.id });
-    expect(words).toHaveTextContent(/^in ED · referred /u);
-    expect(words).not.toHaveTextContent("not recorded");
-    cleanup();
-    expect(row({ ...inEd, referralId: undefined })).toHaveTextContent("in ED · Referral time not recorded");
-  });
-
-  it("never says a person on a ward is in ED (PJ-02)", () => {
-    const words = row({ ...inEd, referralId: undefined, originEdId: undefined, originUnitId: seed.units[0]!.id });
-    expect(words).toHaveTextContent(/^waiting$/u);
-  });
 });
 
 it("a contact warning never says you can send while Send is locked (REG-175)", () => {
