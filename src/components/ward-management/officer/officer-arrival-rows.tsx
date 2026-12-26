@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, SrOnly, StatusGlyph, cx, durMinutes } from "@/components/wf";
+import { Button, SrOnly, StatusGlyph, Units, cx, durMinutes } from "@/components/wf";
 import { formatInstantWithDay, splitDuration } from "@/components/ward-management/ward-clock";
 import { transportEtaRemainingLabel } from "@/components/ward-management/ward-board-time-features";
 
@@ -42,13 +42,17 @@ export function ArrivalRows({ ctx }: { ctx: OfficerArrivalsContext }) {
                 <b>{formatInstantWithDay(eta, now)}</b>
               </span>
               <span className={isLate ? styles.warnText : undefined}>
-                {isLate
-                  ? `${durMinutes(Math.max(0, now - eta))} late`
-                  : booked
-                    ? eta < now
-                      ? `Booking estimate passed ${splitDuration(now - eta)} ago`
-                      : `Booking estimate · ${transportEtaRemainingLabel(eta, now)}`
-                    : transportEtaRemainingLabel(eta, now)}
+                {isLate ? (
+                  <Units>{`${durMinutes(Math.max(0, now - eta))} late`}</Units>
+                ) : booked ? (
+                  eta < now ? (
+                    `Booking estimate passed ${splitDuration(now - eta)} ago`
+                  ) : (
+                    `Booking estimate · ${transportEtaRemainingLabel(eta, now)}`
+                  )
+                ) : (
+                  transportEtaRemainingLabel(eta, now)
+                )}
               </span>
             </span>
             {isPhone ? null : (

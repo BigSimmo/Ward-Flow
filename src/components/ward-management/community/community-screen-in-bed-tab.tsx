@@ -8,6 +8,7 @@
  * demo branch is unchanged.
  */
 
+import { communitySexLabel } from "@/components/ward-management/community/community-sex-label";
 import { daysInBed, type Admission } from "@/components/ward-management/ward-admissions";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { Button, SrOnly, StatusGlyph, buttonClass } from "@/components/wf";
@@ -304,7 +305,7 @@ export function CommunityScreenInBedTab({ view }: { view: CommunityScreenView })
                             )}
                             <span className={styles.personMeta}>
                               <span className={styles.personUmrn}>{person.umrn}</span>
-                              {pt ? ` · ${pt.sex === "Male" ? "M" : "F"}` : ""}
+                              {communitySexLabel(pt?.sex) ? ` · ${communitySexLabel(pt?.sex)}` : ""}
                             </span>
                           </td>
                           <td className={styles.n}>{stayDays === null ? "Not arrived" : `${stayDays}d`}</td>

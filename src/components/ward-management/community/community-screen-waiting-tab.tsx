@@ -7,6 +7,7 @@
  * "this file" or "this screen" in them still means the community team screen as a whole.
  */
 
+import { communitySexLabel } from "@/components/ward-management/community/community-sex-label";
 import { Inbox } from "lucide-react";
 import { ReferralIntakeSummary } from "../referrals/referral-intake-summary";
 import { HOME_REGION_NOT_RECORDED } from "@/components/ward-management/ward-model";
@@ -336,16 +337,8 @@ export function CommunityScreenWaitingTab({ view }: { view: CommunityScreenView 
                         </div>
                         {(() => {
                           const pt = patients.find((p) => p.id === referral.patientId);
-                          // The recorded sex as recorded: M or F only for Male or Female, the
-                          // other recorded term in full, and nothing when none is recorded.
-                          const sexShown =
-                            pt === undefined || pt.sex === "Not recorded"
-                              ? ""
-                              : pt.sex === "Male"
-                                ? "(M)"
-                                : pt.sex === "Female"
-                                  ? "(F)"
-                                  : `(${pt.sex})`;
+                          const sex = communitySexLabel(pt?.sex);
+                          const sexShown = sex ? `(${sex})` : "";
                           // The referral's own intake answer first, as the drawer and ED read it,
                           // then the person's record.
                           const intakeLegalStatus = referral.intake?.legalStatus?.trim();

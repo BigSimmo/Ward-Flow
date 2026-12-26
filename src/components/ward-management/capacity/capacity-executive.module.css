@@ -26,7 +26,7 @@
 
 @media (max-width: 46.4375rem) {
   .main {
-    padding: var(--wf-s-3);
+    padding: var(--wf-s-3) var(--wf-s-4);
     padding-bottom: calc(var(--wf-s-8) + var(--wf-s-8));
   }
 }

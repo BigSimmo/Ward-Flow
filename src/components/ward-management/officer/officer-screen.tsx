@@ -48,6 +48,7 @@ import {
   durMinutes,
   tableClasses,
   useIsPhone,
+  Units,
 } from "@/components/wf";
 import { agoMinutes } from "@/components/ward-management/ward-ago-text";
 import { transportLegWord } from "@/components/ward-management/ward-derivations";
@@ -1402,11 +1403,13 @@ export function OfficerScreen() {
                                     {isLate ? <StatusGlyph tone="warning" size={9} /> : null}
                                     <b>{formatInstantWithDay(expected.at, now)}</b>
                                     <span className={isLate ? styles.warnText : styles.etaNote}>
-                                      {isLate
-                                        ? `${durMinutes(Math.max(0, now - expected.at))} late`
-                                        : expected.booked
-                                          ? "est."
-                                          : transportEtaRemainingLabel(expected.at, now)}
+                                      {isLate ? (
+                                        <Units>{`${durMinutes(Math.max(0, now - expected.at))} late`}</Units>
+                                      ) : expected.booked ? (
+                                        "est."
+                                      ) : (
+                                        transportEtaRemainingLabel(expected.at, now)
+                                      )}
                                     </span>
                                   </span>
                                 ) : // V5-36: an empty ETA is a quiet dash in the desktop column, so "No ETA" does not
