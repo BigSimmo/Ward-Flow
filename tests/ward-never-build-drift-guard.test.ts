@@ -171,7 +171,9 @@ describe("never-build drift guard", () => {
     for (const pattern of patterns) expect(copyHits(pattern), String(pattern)).toEqual([]);
   });
 
-  it("no copy suggests a clinical answer from what was typed (D-351, TGA every-feature test)", () => {
+  // These exact words only. The form itself, answered and drawn, is checked for any suggestion in
+  // ward-clinical-triage-wording.dom.test.tsx.
+  it("the triage suggestion wording D-351 removed has not come back", () => {
     const patterns = [
       /Suggested from (mental state|risk flags)/iu,
       /\bConsider [A-G] or [A-G]\b/u,
