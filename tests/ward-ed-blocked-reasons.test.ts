@@ -359,7 +359,7 @@ describe("transportAnswersBlockedReason (shared by ED and community)", () => {
       "Before booking, choose who is collecting the patient, answer the escort question, state whether the transport is voluntary or involuntary.",
     );
     expect(transportAnswersBlockedReason({ ...answered, estimatedTime: "14:3" }, NOW)).toBe(
-      "Before booking, enter the estimated time.",
+      "Before booking, enter the estimated arrival.",
     );
   });
   it("allows a fully answered booking", () => {

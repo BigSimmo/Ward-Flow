@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -13,6 +13,7 @@ import {
 import { MINUTES_PER_DAY } from "@/components/ward-management/ward-clock";
 import type { Movement, TransportExceptionReason } from "@/components/ward-management/ward-model";
 import type { TransportBookingAnswers } from "@/components/ward-management/ward-transport-checks";
+import { setDeskRole } from "@/components/ward-management/ward-role-gate";
 import { chooseTransportLegal } from "./helpers/transport-legal-choice";
 
 /*
@@ -130,7 +131,7 @@ describe("the one transport booking form", () => {
     chooseTransportLegal(id("legal", "involuntary"));
     expect(screen.getByTestId(id("time"))).toHaveValue("");
     expect(screen.getByTestId(id("left"))).toHaveTextContent("Every required answer given. Check them, then save.");
-    expect(screen.getByTestId(`${id("left")}-warnings`)).toHaveTextContent("Not recorded: estimated time.");
+    expect(screen.getByTestId(`${id("left")}-warnings`)).toHaveTextContent("Not recorded: estimated arrival.");
     fireEvent.click(screen.getByTestId(id("confirm")));
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit.mock.calls[0]![0]).not.toHaveProperty("estimatedAt");
@@ -303,6 +304,25 @@ describe("the one transport booking form", () => {
     expect(screen.queryByTestId(id("hold"))).toBeNull();
     fireEvent.change(screen.getByTestId(id("time")), { target: { value: "12:30" } });
     expect(screen.getByTestId(id("hold"))).toHaveTextContent("Arrives after the pull time limit ends at 11:42");
+  });
+
+  it("tells a desk that may extend the pull to, and tells the ED who can (FE-32)", () => {
+    render(<Harness record={INVOLUNTARY} onSubmit={vi.fn()} />);
+    fireEvent.change(screen.getByTestId(id("time")), { target: { value: "12:30" } });
+    expect(screen.getByTestId(id("hold"))).toHaveTextContent(/Extend the pull or rebook\.$/);
+    act(() => setDeskRole("ed", ""));
+    try {
+      expect(screen.getByTestId(id("hold"))).toHaveTextContent(
+        /Ask the ward or bed coordinator to extend the pull, or rebook\.$/,
+      );
+    } finally {
+      act(() => setDeskRole("coordinator", ""));
+    }
+  });
+
+  it("asks for the arrival at the ward, so a pick-up time is not typed (FE-04)", () => {
+    render(<Harness record={INVOLUNTARY} onSubmit={vi.fn()} />);
+    expect(screen.getByLabelText(/^Estimated arrival at the ward/)).toBe(screen.getByTestId(id("time")));
   });
 
   it("a quick time past midnight is tomorrow", () => {

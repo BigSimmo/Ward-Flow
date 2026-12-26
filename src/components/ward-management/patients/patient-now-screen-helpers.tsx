@@ -71,7 +71,7 @@ export type TabKey = "now" | "history" | "community" | "details" | "documents";
 
 /**
  * R-MOVE-8 (REG2-6): the header's one movement figure after the wait. The stage rail is the page's
- * one progress count, so this says the ward ETA (when one exists) and the next step, never a count
+ * one progress count, so this says the ward ETA (or else the booking estimate) and the next step, never a count
  * that changes meaning between "clear to move" and "steps done".
  */
 export function etaAndNext(
@@ -80,7 +80,10 @@ export function etaAndNext(
 ): { value: string; label: string; next: string } {
   const movement = context.movement;
   const job = movement?.transport && movement.transport.cancelledAt === undefined ? movement.transport : undefined;
-  const etaAt = movement?.arrivalDetails?.estimatedArrivalAt ?? job?.estimatedAt;
+  const wardEtaAt = movement?.arrivalDetails?.estimatedArrivalAt;
+  const etaAt = wardEtaAt ?? job?.estimatedAt;
+  // D-221 item 1: until the ward has its own ETA the figure is the booking estimate, and says so.
+  const etaName = wardEtaAt !== undefined ? "ward ETA" : "booking estimate";
   let next: string;
   if (job?.diversion !== undefined) {
     next = "review the bed";
@@ -100,7 +103,7 @@ export function etaAndNext(
     next = job?.collectedAt === undefined ? "collection" : "arrival";
   }
   if (job?.diversion !== undefined || etaAt === undefined) return { value: next, label: "next step", next };
-  return { value: clockOn(etaAt, context.now), label: `ward ETA · next: ${next}`, next };
+  return { value: clockOn(etaAt, context.now), label: `${etaName} · next: ${next}`, next };
 }
 
 /**
