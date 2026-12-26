@@ -13,6 +13,7 @@
     "typecheck": "node ../../node_modules/typescript/bin/tsc -p tsconfig.json",
     "migrate:postgres": "node --env-file-if-exists=.env migrate-postgres.mjs",
     "migrate:supabase": "node --env-file-if-exists=.env migrate-supabase.mjs",
+    "update:ward-details": "node --env-file-if-exists=.env update-ward-details.mjs",
     "prune:receipts:postgres": "node --env-file-if-exists=.env prune-receipts.mjs postgres",
     "prune:receipts:supabase": "node --env-file-if-exists=.env prune-receipts.mjs supabase",
     "prune:receipts:supabase-pruner": "node --env-file-if-exists=.env prune-receipts.mjs supabase-pruner",

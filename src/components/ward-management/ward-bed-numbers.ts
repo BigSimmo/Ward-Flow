@@ -188,7 +188,7 @@ export function endPreparationForSeatedBed<R extends BedRelease>(
 }
 
 /** The empty numbers of each kind (nobody in them, not closed by number), held beds included. */
-function emptyBedNumbersByKind(unit: Unit, admissions: readonly Admission[]): Record<BedKind, number> {
+export function emptyBedNumbersByKind(unit: Unit, admissions: readonly Admission[]): Record<BedKind, number> {
   return {
     locked: freeBedNumbers(unit, admissions, "locked").length,
     open: freeBedNumbers(unit, admissions, "open").length,

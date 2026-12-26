@@ -741,6 +741,23 @@ export function accessStore({
     async takesRequests() {
       return (await schemaVersion()) >= ACCESS_COVER_MIGRATION;
     },
+    /**
+     * D-688: whether this account, which holds no role now, held one before. Read from the roles
+     * already kept (removed and ended ones stay), so nothing new is stored. False while any role is
+     * still in force, such as one this server cannot read, because that role has not ended.
+     * @param {string} actorId
+     */
+    async roleEnded(actorId) {
+      const version = await schemaVersion();
+      if (version < ROLE_ACCESS_MIGRATION) return false;
+      const at = clock();
+      const covers = version >= ACCESS_COVER_MIGRATION;
+      const { rows } = await pool.query(
+        `SELECT coalesce(bool_and(revoked_at IS NOT NULL OR expires_at <= $3 OR granted_at <= $3::timestamptz - ${MAX_TERM}${covers ? " OR (kind <> 'cover' AND coalesce(last_used_at, granted_at) <= $4)" : ""}), false) AS ended FROM ward_flow.memberships WHERE workspace_id=$1 AND data_mode='prototype' AND actor_id=$2`,
+        [workspaceId, actorId, at, ...(covers ? [unusedBefore(at)] : [])],
+      );
+      return rows[0]?.ended === true;
+    },
     async requestAccess(actorId, request) {
       if ((await schemaVersion()) < ACCESS_COVER_MIGRATION)
         return refused(409, "Asking for access is not set up on this database yet.");
