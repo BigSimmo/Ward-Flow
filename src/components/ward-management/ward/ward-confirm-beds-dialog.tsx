@@ -97,9 +97,10 @@ export function WardConfirmBedsDialog({
     setCapacityValue(toOffered(next));
   };
   const openVacant = Math.max(0, unit.beds - capacity.occupied - states.closed);
-  const parsedValue = parseInt(shownValue, 10);
+  const parsedValue = shownValue.trim() === "" ? NaN : Number(shownValue);
+  const validValue = inRange(parsedValue);
   const change = (() => {
-    if (isNaN(parsedValue)) return "Not recorded";
+    if (!validValue) return "Not recorded";
     const delta = parsedValue - states.ready;
     const word = Math.abs(delta) === 1 ? "bed" : "beds";
     return delta > 0 ? `+${delta} ${word}` : delta < 0 ? `${delta} ${word}` : "No change";
@@ -109,7 +110,7 @@ export function WardConfirmBedsDialog({
   // refuses that with its own message and "Use current count" is on the sheet).
   const closesAfter = (confirm: () => void) => () => {
     // REG-262: a figure that cannot be saved is said under the box, and nothing is sent.
-    const refused = shownValue.trim() === "" || !inRange(Number(shownValue));
+    const refused = !validValue;
     setTriedBadFigure(refused);
     if (refused) return;
     confirm();
@@ -118,7 +119,7 @@ export function WardConfirmBedsDialog({
   const confirmBeds = closesAfter(() => onConfirmBeds(parsedValue));
   const confirmBedsAndRollup = closesAfter(onConfirmBedsAndRollup);
   const step = (by: number) => {
-    const base = isNaN(parsedValue) ? states.ready : parsedValue;
+    const base = !validValue ? states.ready : parsedValue;
     setShownValue(String(Math.min(unit.beds, Math.max(0, base + by))));
   };
   // One filled button. With the morning numbers still due, it confirms both together; once they are
@@ -181,7 +182,7 @@ export function WardConfirmBedsDialog({
               icon={Minus}
               aria-label="One bed fewer"
               reasonDisplay="tooltip"
-              disabledReason={!isNaN(parsedValue) && parsedValue <= 0 ? "Already 0 beds." : undefined}
+              disabledReason={validValue && parsedValue <= 0 ? "Already 0 beds." : undefined}
               onClick={() => step(-1)}
             />
             <input
@@ -209,7 +210,7 @@ export function WardConfirmBedsDialog({
               icon={Plus}
               aria-label="One bed more"
               reasonDisplay="tooltip"
-              disabledReason={!isNaN(parsedValue) && parsedValue >= unit.beds ? `All ${unit.beds} beds.` : undefined}
+              disabledReason={validValue && parsedValue >= unit.beds ? `All ${unit.beds} beds.` : undefined}
               onClick={() => step(1)}
             />
             <span className={styles.change} aria-live="polite">
