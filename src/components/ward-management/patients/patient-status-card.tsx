@@ -167,6 +167,8 @@ export interface PatientStatusContext {
   /** K37 / F-101: takes back a recorded "no transport needed" (records needed), so booking returns. */
   onTransportNeeded?: () => void;
   onArrivalTime: () => void;
+  /** F47: the crew's next step, given only when this desk may take it on Movements and it is due. */
+  onEnRoute?: () => void;
   /** Phone: the booking is updated from the Moving to card, as no separate transport block shows. */
   bookingInCard?: boolean;
   /** D-38: the stay's held bed when on leave or absent, and the actions on it. */
@@ -752,7 +754,12 @@ function statusFor(
     const timing = arrivalTiming(movement, now);
     const timingWords = arrivalTimingWords(timing, now);
     const late = timing.state === "late";
+    // F47: the same step Movements offers. A phone keeps Update booking on the row and pins this one.
+    const enRoute: StatusAction | undefined = ctx.onEnRoute
+      ? { kind: "button", label: "Mark en route", icon: Ambulance, onClick: ctx.onEnRoute }
+      : undefined;
     return {
+      ...(enRoute && ctx.bookingInCard ? { next: enRoute } : {}),
       tone: late ? "danger" : "info",
       verdict: ctx.acceptedUnitName ? `Moving to ${ctx.acceptedUnitName}` : "Moving",
       meta: movement.stage === "moving" ? "Collected and on the way" : "Awaiting collection",
@@ -781,7 +788,7 @@ function statusFor(
                   },
                   event: "BOOK_TRANSPORT",
                 }
-              : undefined
+              : enRoute
             : movement.stage === "handover_ready"
               ? {
                   kind: "button",
@@ -813,6 +820,7 @@ function statusFor(
           action: {
             kind: "button",
             label: etaAt === undefined ? "Set arrival time" : "Update arrival",
+            secondary: enRoute !== undefined,
             onClick: () => {
               ctx.onArrivalTime();
             },
@@ -1412,7 +1420,7 @@ export function PatientStatusCard({
               data-clear={cell.clear || undefined}
               // Redesign (1 Nov 2026): the one most urgent gate takes a soft tint over its whole
               // tile, in place of the card's old red side edge (no coloured side edges, Josh 31 Oct).
-              data-hot={(cell.key === primaryKey && cell.tone === "danger") || undefined}
+              data-hot={((cell.key === primaryKey || cell.key === "arrival") && cell.tone === "danger") || undefined}
             >
               {isPhone ? (
                 <>

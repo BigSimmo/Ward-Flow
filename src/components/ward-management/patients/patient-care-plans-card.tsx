@@ -265,6 +265,20 @@ export function PatientCarePlansCard({
     );
   }
 
+  // V3-25: the frequent presenter chip already says "No care plan", so it is not said twice.
+  const noPlanRow = form !== "plan" && !plan && !presenter;
+  const addPlanButton = (
+    <GatedButton
+      permit={permitFromRoleGate(planGate)}
+      size="sm"
+      variant="sec"
+      onPress={() => open("plan")}
+      data-testid="ward-patient-add-care-plan"
+    >
+      Add care plan
+    </GatedButton>
+  );
+
   return (
     <Card data-testid="ward-patient-care-plan-card">
       <CardHead
@@ -272,17 +286,8 @@ export function PatientCarePlansCard({
         title="Care and safety"
         level={3}
         action={
-          form === "plan" ? null : (
-            <GatedButton
-              permit={permitFromRoleGate(planGate)}
-              size="sm"
-              variant="sec"
-              onPress={() => open("plan")}
-              data-testid="ward-patient-add-care-plan"
-            >
-              Add care plan
-            </GatedButton>
-          )
+          // A-20: with no plan yet the button sits on the Care plan row, beside what it changes.
+          form === "plan" || noPlanRow ? null : addPlanButton
         }
       />
       <CardBody flush>
@@ -482,12 +487,17 @@ export function PatientCarePlansCard({
               </p>
             ) : null}
           </>
-        ) : // V3-25: the frequent presenter chip already says "No care plan", so it is not said twice.
-        presenter ? null : (
-          <p className={styles.quiet}>No care plan recorded.</p>
-        )}
+        ) : null}
 
-        <dl className={styles.facts}>
+        {/* A-20: one row for each item: label, value, then its button. */}
+        <dl className={`${styles.facts} ${styles.factRows}`}>
+          {noPlanRow ? (
+            <div data-testid="ward-patient-care-plan-none">
+              <dt>Care plan</dt>
+              <dd>None recorded</dd>
+              <dd className={styles.factAction}>{addPlanButton}</dd>
+            </div>
+          ) : null}
           <div data-testid="ward-patient-tribunal-hearing">
             <dt>Tribunal hearing</dt>
             <dd>
@@ -528,35 +538,37 @@ export function PatientCarePlansCard({
                     Cancel
                   </Button>
                 </span>
-              ) : (
-                <span className={`${styles.inline} ${styles.ghostFlush}`}>
-                  <GatedButton
-                    permit={permitFromRoleGate(hearingGate)}
-                    size="sm"
-                    variant="ghost"
-                    onPress={() => open("hearing")}
-                  >
-                    {hearing ? "New hearing date" : "Record hearing date"}
-                  </GatedButton>
-                  {hearing && !hearing.outcome && !outcomeGate.never ? (
-                    <span className={styles.outcomeGroup}>
-                      <span className={styles.quietInline}>Outcome</span>
-                      {TRIBUNAL_OUTCOMES.map((outcome) => (
-                        <Button
-                          key={outcome}
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => saveOutcome(outcome)}
-                          disabledReason={outcomeGate.allowed ? undefined : outcomeGate.reason}
-                        >
-                          {outcome}
-                        </Button>
-                      ))}
-                    </span>
-                  ) : null}
+              ) : hearing && !hearing.outcome && !outcomeGate.never ? (
+                <span className={styles.inline}>
+                  <span className={styles.outcomeGroup}>
+                    <span className={styles.quietInline}>Outcome</span>
+                    {TRIBUNAL_OUTCOMES.map((outcome) => (
+                      <Button
+                        key={outcome}
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => saveOutcome(outcome)}
+                        disabledReason={outcomeGate.allowed ? undefined : outcomeGate.reason}
+                      >
+                        {outcome}
+                      </Button>
+                    ))}
+                  </span>
                 </span>
-              )}
+              ) : null}
             </dd>
+            {form === "hearing" ? null : (
+              <dd className={styles.factAction}>
+                <GatedButton
+                  permit={permitFromRoleGate(hearingGate)}
+                  size="sm"
+                  variant="sec"
+                  onPress={() => open("hearing")}
+                >
+                  {hearing ? "New hearing date" : "Record date"}
+                </GatedButton>
+              </dd>
+            )}
           </div>
 
           <div data-testid="ward-patient-carer-told">
@@ -595,13 +607,14 @@ export function PatientCarePlansCard({
 
           <div data-testid="ward-patient-cultural-support">
             <dt>Cultural support</dt>
-            <dd>
-              {culturalGate.never ? (
-                // F-54 (A9-35): a desk that can never record it reads the answer, with no picker.
-                <span data-testid="ward-patient-cultural-support-value">
-                  {patient.culturalSupportRequested ? `${patient.culturalSupportRequested} requested` : "Not requested"}
-                </span>
-              ) : (
+            {culturalGate.never ? (
+              // F-54 (A9-35): a desk that can never record it reads the answer, with no picker.
+              <dd data-testid="ward-patient-cultural-support-value">
+                {patient.culturalSupportRequested ? `${patient.culturalSupportRequested} requested` : "Not requested"}
+              </dd>
+            ) : (
+              // The picker's own label is the row's middle words, and its box the row's action.
+              <dd className={styles.factPicker}>
                 <ListPicker
                   label="Asked for by the person or family"
                   value={patient.culturalSupportRequested ?? "none"}
@@ -616,8 +629,8 @@ export function PatientCarePlansCard({
                   disabledReason={culturalGate.allowed ? undefined : culturalGate.reason}
                   testId="ward-patient-cultural-support-picker"
                 />
-              )}
-            </dd>
+              </dd>
+            )}
           </div>
         </dl>
         {whoDoesThis ? <WhoDoesThis className={styles.whoFoot}>{whoDoesThis}</WhoDoesThis> : null}

@@ -178,6 +178,9 @@ import { referralSafetyFacts } from "./patient-referral-safety";
 import { patientCareJourney } from "./patient-care-journey";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { MeetingActionsDue } from "@/components/ward-management/bed-meeting/meeting-actions-due";
+import { usePermitFor } from "@/components/ward-management/shell/use-permit";
+import { crewLimitFor } from "@/components/ward-management/officer/officer-crew-only";
+import { enRouteBlockedReason } from "@/components/ward-management/officer/officer-screen-helpers";
 import { useCanOpenHref, useIsDatesOnlyStay } from "@/components/ward-management/shell/ward-access";
 import { useWardFeatureFlag } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { Dialog, PhoneSheet, StateLine, cx, folderTabClasses, requestConfirm, useIsPhone } from "@/components/wf";
@@ -259,6 +262,7 @@ export function PatientNowScreen({
   const routeRole = useRouteRole();
   // Access audit (31 Oct 2026): a link this desk cannot open is left off, never a dead end.
   const canOpenHref = useCanOpenHref();
+  const permitFor = usePermitFor();
   const openable = (href: string | undefined) => (href !== undefined && canOpenHref(href) ? href : undefined);
   const pathname = usePathname() ?? "";
   const router = useOptionalRouter();
@@ -884,6 +888,17 @@ export function PatientNowScreen({
   const openReferral = acceptedWardFor ? undefined : openReferralFor(livePatient?.id, referrals);
   const plannedBooking = bookedPlannedAdmissionFor(livePatient?.id, plannedAdmissions);
   const waitingForTriage = referralWaitingForTriage(livePatient?.id, referrals, triages);
+  // F47: Mark en route shows only for a desk that can take it on Movements, and only while it is due.
+  const enRoutePermit = permitFor({ type: "TRANSPORT_EN_ROUTE", role: routeRole, movementId: liveMovement?.id ?? "" });
+  const enRouteMovementId =
+    liveMovement?.transport &&
+    liveMovement.transport.cancelledAt === undefined &&
+    enRoutePermit.kind === "allow" &&
+    crewLimitFor(access) === undefined &&
+    canOpenHref("/bedchart/transport/officer") &&
+    enRouteBlockedReason(liveMovement) === undefined
+      ? liveMovement.id
+      : undefined;
   const statusContext: PatientStatusContext = {
     thresholds,
     awolHoldReview,
@@ -982,6 +997,20 @@ export function PatientNowScreen({
     onArrivalTime: () => {
       setShowArrivalTimeModal(true);
     },
+    onEnRoute: enRouteMovementId
+      ? () => {
+          const movementId = enRouteMovementId;
+          runStep(
+            { type: "TRANSPORT_EN_ROUTE", role: routeRole, now, movementId },
+            {
+              success: `Transport en route for ${displayName}`,
+              who: displayName,
+              undo: (at) => ({ type: "UNDO_TRANSPORT_STEP", role: routeRole, now: at, movementId }),
+            },
+          );
+          focusAfterAction(() => statusCardFocusTargets(null));
+        }
+      : undefined,
     leaveBed: stayLeaveBed,
     stayUnitName: stayUnit?.name,
     onRecordReturn: recordReturn,

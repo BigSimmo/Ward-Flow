@@ -80,7 +80,8 @@ export function PatientWhyCard({
   const isPhone = useIsPhone();
   const [expanded, setExpanded] = useState(false);
   const text = history?.trim() ? history : fallback;
-  const long = text.length > 165;
+  // A-19: only a phone folds it; a wider screen has the room to show the reason in full.
+  const long = isPhone && text.length > 165;
   const showNeeds = movement !== undefined && isPhone;
   const catchmentFromReferral = !patient?.catchmentCommunityTeam && referralCatchment ? referralCatchment : undefined;
   return (
