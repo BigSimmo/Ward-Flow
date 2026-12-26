@@ -799,10 +799,11 @@ export function OfficerScreen() {
   const officerAwaiting = useOfficerAwaitingBooking();
   const awaitingOnly = officerDesk && needing.length === 0;
   const needCount = awaitingOnly ? (officerAwaiting ?? booking.waitingCount) : needing.length;
-  // REG-285: signed in, the server sends this desk its own jobs only and never the count of beds with
-  // no transport, so a 0 recounted here is not an all-clear. It is left out rather than said wrongly.
+  // REG-285: signed in, this desk is sent its own jobs only, so a 0 recounted here is not an all-clear.
+  // The server sends the count itself; if it did not, the figure is left out rather than said wrongly.
+  const { officerAwaitingBooking: countSent } = useWardFlowSelect("officerAwaitingBooking");
   const signedIn = useContext(SharedSessionContext) !== null || process.env.NEXT_PUBLIC_WARD_SHARED_ENABLED === "true";
-  const needUnknown = signedIn && awaitingOnly && needCount === 0;
+  const needUnknown = signedIn && awaitingOnly && countSent === undefined && needCount === 0;
   const escortCount = jobs.filter((job) => job.transport?.escortRequired).length;
   const involuntaryCount = jobs.filter(jobIsInvoluntary).length;
   // Audit two #108: the provider highlights join Escort and Involuntary in the tab row.

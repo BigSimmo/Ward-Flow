@@ -469,6 +469,9 @@ export type WardFlowState = WardAuditAndPilotState & {
    *  (Josh, 4 Nov 2026), and a community desk's returns to ED after a diversion (D-152). */
   returnEarlyNotices?: ReturnEarlyNotice[];
   diversionReturns?: import("@/components/ward-management/community/diversion-return-review").DiversionReturnRecord[];
+  /** Shared mode only, on Transport's copy: how many pulled beds in its service have no transport booked (D-285,
+   *  REG-285). A number, never the journeys. */
+  officerAwaitingBooking?: number;
   /** Handover sign-offs — role and time only. `RECORD_HANDOVER_SIGN_OFF` appends here. */
   handoverSignOffs: HandoverSignOffRecord[];
   /**
