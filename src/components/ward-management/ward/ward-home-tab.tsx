@@ -54,6 +54,7 @@ import {
   dischargeTodayRows,
   lastFreedToday,
   leaveRows as comingLeaveRows,
+  leavingTomorrow,
   needsALookRows,
   shortDateLabel,
   type ComingRow,
@@ -288,11 +289,7 @@ export function WardHomeTab({
   };
   const [innerShiftView, setInnerShiftView] = useState<WardShiftView>("todo");
   const shiftView = shiftViewProp ?? innerShiftView;
-  const setShiftView = (next: WardShiftView) => {
-    startTransition(() => {
-      (onShiftViewChange ?? setInnerShiftView)(next);
-    });
-  };
+  const setShiftView = (next: WardShiftView) => startTransition(() => (onShiftViewChange ?? setInnerShiftView)(next));
   const [innerShiftSheetOpen, setInnerShiftSheetOpen] = useState(false);
   const shiftSheetOpen = shiftSheetOpenProp ?? innerShiftSheetOpen;
   const setShiftSheetOpen = onShiftSheetOpenChange ?? setInnerShiftSheetOpen;
@@ -1274,6 +1271,7 @@ export function WardHomeTab({
         }
         needsALook={needsALook}
         dischargesToday={dischargesToday}
+        leavingTomorrow={leavingTomorrow(pendingBedReleases, admissions, bedsList ?? [], now)}
         lastFreed={lastFreedToday(dischargedBedReleases, bedsList ?? [], now)}
         outlook={outlook}
         openReleases={pendingBedReleases.length}
@@ -1310,6 +1308,7 @@ export function WardHomeTab({
         onOpenBed={(bedNumber) => onSelectBed?.(bedNumber)}
         onOpenArrivals={onOpenArrivals}
         onOpenDischarges={onOpenDischarges}
+        onOpenShift={() => (phoneSheets ? onPhonePanelChange?.("shift") : setShiftSheetOpen(true))}
       />
     );
   }

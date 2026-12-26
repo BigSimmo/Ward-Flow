@@ -1125,7 +1125,7 @@ const AROUND: readonly Around[] = [
       }),
       step(id("ward-coming-and-going"), {
         title: "Movements",
-        body: "Arrivals today and the patients due to leave, past their date first.",
+        body: "Arrivals today and the patients due to leave, past their date first. From midday it names who leaves tomorrow. This shift at its foot opens the to do list.",
       }),
       step(id("ward-walk-round"), {
         device: "phone",
