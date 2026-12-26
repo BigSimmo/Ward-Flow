@@ -15,7 +15,12 @@ import { ReferralLetterDocument } from "./referral-letter-document";
 import { useState } from "react";
 import { cx, StatusGlyph } from "@/components/wf";
 import { countOf, DESTINATION_LABELS } from "./ward-referral-drawer-model";
-import { referralCatchmentWords, referrerContactWords, transportLabel, triageAndRampWords } from "./referral-submission";
+import {
+  referralCatchmentWords,
+  referrerContactWords,
+  transportLabel,
+  triageAndRampWords,
+} from "./referral-submission";
 import { CardHead } from "./ward-referral-drawer-fields";
 import { ReferralConfirmSafetyFacts } from "./ward-referral-confirm-facts";
 import type { WardReferralDrawerState } from "./use-ward-referral-drawer-state";

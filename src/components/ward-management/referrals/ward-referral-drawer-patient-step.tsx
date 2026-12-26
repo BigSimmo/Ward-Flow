@@ -126,7 +126,11 @@ export function ReferralPatientStep({
   // 24d: the age the date of birth gives, beside the chosen band.
   const ageCheck =
     patientRecord && s.dayZero instanceof Date
-      ? ageBandCheck(patientRecord.dateOfBirth, calendarDateOf(s.now, s.dayZero), ageBand === AGE_NOT_KNOWN ? "" : ageBand)
+      ? ageBandCheck(
+          patientRecord.dateOfBirth,
+          calendarDateOf(s.now, s.dayZero),
+          ageBand === AGE_NOT_KNOWN ? "" : ageBand,
+        )
       : null;
   const derivedBand = !!ageCheck && !ageCheck.mismatch && ageBand !== "" && !ageBandOpen;
   // H-0731: choosing a person to refer opens their record, which shows its recorded address. In the

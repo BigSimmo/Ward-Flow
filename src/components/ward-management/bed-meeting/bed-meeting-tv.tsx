@@ -1375,6 +1375,7 @@ export function BedMeetingTvScreen({
     dayZero,
     board,
     configuration.referralDecisionTargetMinutes,
+    configuration.communityTeamHours,
     shownNow,
     service,
     patientOf,
