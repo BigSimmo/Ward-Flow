@@ -21,6 +21,7 @@ import {
   HeroQuickChips,
   HeroTop,
   Spinner,
+  SrOnly,
   cx,
   useIsPhone,
 } from "@/components/wf";
@@ -1033,7 +1034,13 @@ function StatisticsSummaryView({
                       {
                         id: "in-use",
                         value: inUseCount,
-                        unit: <> / {totalBeds}</>,
+                        unit: (
+                          <>
+                            <span aria-hidden="true"> / </span>
+                            <SrOnly> of </SrOnly>
+                            {totalBeds}
+                          </>
+                        ),
                         label: `in use, ${occupancyShare(occupiedPct)}`,
                       },
                       {

@@ -495,13 +495,16 @@ export function WardHomeTab({
     // Fable fix C: beside a status glyph a ready tag shows "CLD" alone, so the name reads that word in
     // its place and says the full words at the end (axe label-content-name-mismatch keeps the order).
     const bareTag = criteriaTag !== null && glyph != null && criteriaTag.tone === "success";
+    const stateLine = tileStateLine(shownNote, days);
+    const saidOnTile = stateLine.split(" · ");
     const tileName = [
       bed.bedLabel,
       bareTag ? (criteriaTag?.short.split(" ")[0] ?? "") : (criteriaTag?.label ?? ""),
       pulledFor ? `For ${name}` : name,
-      tileStateLine(shownNote, days),
+      stateLine,
       // A pulled tile's shown line already says "Pulled · …": don't read the state twice.
-      ...(pulledFor ? [] : spokenState),
+      // REG-163: nor a length of stay or "Past date" the tile's own line already says.
+      ...(pulledFor ? [] : spokenState.filter((word) => !saidOnTile.includes(word))),
       bareTag ? (criteriaTag?.label ?? "") : "",
     ]
       .filter(Boolean)
@@ -1611,54 +1614,65 @@ export function WardHomeTab({
               }}
             />
           ) : (
-            <ul className={styles.bedTiles} aria-label={`Beds at ${unit.name}`} {...bedGrid.listProps}>
-              {bedRows.map((row) => (
-                <li key={row.bed.bedNumber}>
-                  <button
-                    type="button"
-                    ref={(element) => registerBedTrigger?.(Number(row.bed.bedNumber), element)}
-                    className={styles.bedTile}
-                    {...bedGrid.tileProps(String(row.bed.bedNumber))}
-                    data-status={String(row.bed.status)}
-                    data-look={row.look ? "true" : undefined}
-                    data-act={row.glyph === "danger" ? "true" : undefined}
-                    data-lit={highlighting && isLit(row) ? "true" : undefined}
-                    data-dim={isLit(row) ? undefined : "true"}
-                    aria-haspopup="dialog"
-                    aria-label={outageTags ? `${row.tileName}, ${NOT_CONFIRMED_SINCE_OUTAGE}` : row.tileName}
-                    title={row.accessibleName}
-                    onClick={() => onSelectBed?.(Number(row.bed.bedNumber))}
-                  >
-                    <span className={styles.bedTileTop} aria-hidden="true">
-                      <span className={styles.bedTileNum}>
-                        <BedSquare state={squareOf(row.bed)} className={styles.bedTileSquare} />
-                        <b>{row.number}</b>
-                      </span>
-                      {row.criteriaTag ? " " : null}
-                      {row.criteriaTag ? (
-                        <CriteriaLedTag
-                          chip={row.criteriaTag}
-                          // Fable fix C (30 Nov 2026): beside a status glyph a ready tag reads
-                          // "CLD" with its tick, so it fits whole; the title keeps the words and the count.
-                          bare={row.bareTag}
-                          title={`${row.criteriaTag.label} (${row.criteriaTag.short})`}
-                          className={styles.bedTileTag}
-                        />
-                      ) : null}
-                      {row.glyph ? <StatusGlyph tone={row.glyph} size={10} /> : null}
-                    </span>{" "}
-                    <WardHomeTileText
-                      name={row.bed.patientAlias || row.pulledFor ? row.name : null}
-                      label={row.name}
-                      note={row.shownNote}
-                      days={row.days}
-                      outage={outageTags}
-                      pulledFor={row.pulledFor}
-                    />
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <>
+              {/* REG-163: the grid is one Tab stop, so its keys are said to a screen reader. */}
+              <span id={`ward-bed-tiles-keys-${unit.id}`} hidden>
+                Arrow keys move between beds
+              </span>
+              <ul
+                className={styles.bedTiles}
+                aria-label={`Beds at ${unit.name}`}
+                aria-describedby={`ward-bed-tiles-keys-${unit.id}`}
+                {...bedGrid.listProps}
+              >
+                {bedRows.map((row) => (
+                  <li key={row.bed.bedNumber}>
+                    <button
+                      type="button"
+                      ref={(element) => registerBedTrigger?.(Number(row.bed.bedNumber), element)}
+                      className={styles.bedTile}
+                      {...bedGrid.tileProps(String(row.bed.bedNumber))}
+                      data-status={String(row.bed.status)}
+                      data-look={row.look ? "true" : undefined}
+                      data-act={row.glyph === "danger" ? "true" : undefined}
+                      data-lit={highlighting && isLit(row) ? "true" : undefined}
+                      data-dim={isLit(row) ? undefined : "true"}
+                      aria-haspopup="dialog"
+                      aria-label={outageTags ? `${row.tileName}, ${NOT_CONFIRMED_SINCE_OUTAGE}` : row.tileName}
+                      title={row.accessibleName}
+                      onClick={() => onSelectBed?.(Number(row.bed.bedNumber))}
+                    >
+                      <span className={styles.bedTileTop} aria-hidden="true">
+                        <span className={styles.bedTileNum}>
+                          <BedSquare state={squareOf(row.bed)} className={styles.bedTileSquare} />
+                          <b>{row.number}</b>
+                        </span>
+                        {row.criteriaTag ? " " : null}
+                        {row.criteriaTag ? (
+                          <CriteriaLedTag
+                            chip={row.criteriaTag}
+                            // Fable fix C (30 Nov 2026): beside a status glyph a ready tag reads
+                            // "CLD" with its tick, so it fits whole; the title keeps the words and the count.
+                            bare={row.bareTag}
+                            title={`${row.criteriaTag.label} (${row.criteriaTag.short})`}
+                            className={styles.bedTileTag}
+                          />
+                        ) : null}
+                        {row.glyph ? <StatusGlyph tone={row.glyph} size={10} /> : null}
+                      </span>{" "}
+                      <WardHomeTileText
+                        name={row.bed.patientAlias || row.pulledFor ? row.name : null}
+                        label={row.name}
+                        note={row.shownNote}
+                        days={row.days}
+                        outage={outageTags}
+                        pulledFor={row.pulledFor}
+                      />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
           {phoneSheets || bedView === "grid" ? null : bedKeyBlock}
           {phoneSheets || bedView === "grid" ? null : (

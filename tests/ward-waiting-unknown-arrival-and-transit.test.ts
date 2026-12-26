@@ -16,11 +16,11 @@ const groupsOf = (movements = seed.movements) =>
 const rows = boardRows(groupsOf(), NOW_ANCHOR);
 
 describe("N-08: a wait with no arrival time is never shown as zero", () => {
-  it("says so, and leads its group rather than sitting at the foot", () => {
+  it("says so, and keeps the place it has always had, last in its group (R2-10-04 is open)", () => {
     const [longest] = [...rows].sort(byWait);
     const unknown = { ...rows[0]!, waited: 0, arrivalNotRecorded: true as const };
     expect(waitText(unknown)).toBe(ED_ARRIVAL_NOT_RECORDED);
-    expect([longest!, unknown].sort(byWait)[0]).toBe(unknown);
+    expect([longest!, unknown].sort(byWait).at(-1)).toBe(unknown);
   });
 });
 

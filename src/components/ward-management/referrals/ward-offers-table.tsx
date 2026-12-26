@@ -249,7 +249,10 @@ export function WardOffersTable({
                   Chase
                   {toAnswer ? (
                     <>
-                      <span className={styles.offerChaseCode}> {wardCode(toAnswer)}</span>
+                      <span className={styles.offerChaseCode} aria-hidden="true">
+                        {" "}
+                        {wardCode(toAnswer)}
+                      </span>
                       <span className={styles.offerChaseWard}> {wardName(toAnswer)}</span>
                     </>
                   ) : null}

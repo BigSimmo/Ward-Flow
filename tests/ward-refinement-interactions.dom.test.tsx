@@ -132,7 +132,7 @@ describe("Q004 refinement interaction regressions", () => {
     expect(screen.queryByTestId("home-placement-prompt")).toBeNull();
     const shortlist = screen.getByTestId("home-placement-drawer");
     expect(shortlist).toBeInTheDocument();
-    fireEvent.click(within(shortlist).getByRole("button", { name: "Close placement and clear selection" }));
+    fireEvent.click(within(shortlist).getByRole("button", { name: "Close placement" }));
 
     expect(screen.queryByTestId("home-placement-prompt")).toBeNull(); // notes 4: no at-rest prompt
     expect(screen.queryByTestId("home-placement-drawer")).toBeNull();

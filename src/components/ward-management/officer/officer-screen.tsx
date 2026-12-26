@@ -15,6 +15,7 @@ import { useTransportCommandFeedback } from "./use-transport-command-feedback";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Circle, ClipboardList, Lock, MapPin, Search, ShieldCheck, X } from "lucide-react";
 
+import { useSteadyJobOrder } from "./use-steady-job-order";
 import {
   Button,
   Card,
@@ -370,6 +371,7 @@ export function OfficerScreen() {
   const showProviders = !officerDesk || activeProviders.length >= 2;
   // 179: on a phone the Next job card is job 1, so the list below it starts at job 2 and the person is
   // listed once. A highlight or search lights rows, so it keeps the whole list (the card does not light).
+  const pagerJobs = useSteadyJobOrder(sortedJobs, selectedJob !== undefined);
   const nextCardShown = isPhone && sortedJobs[0]?.transport !== undefined && !anyHighlight;
   const tableJobs = nextCardShown ? sortedJobs.slice(1) : sortedJobs;
   const listedJobs =
@@ -1496,14 +1498,14 @@ export function OfficerScreen() {
               context={detailContext}
               tools={<>{detailExtraActions(selectedJob)}</>}
               onClose={closeJob}
-              // Audit four #31: step through the jobs in the list's own order.
+              // Audit four #31: step through the jobs in the list's own order, held while the panel is open.
               pager={{
-                index: sortedJobs.findIndex((job) => job.id === selectedJob.id),
-                total: sortedJobs.length,
+                index: pagerJobs.findIndex((job) => job.id === selectedJob.id),
+                total: pagerJobs.length,
                 noun: "job",
                 onStep: (delta) => {
-                  const at = sortedJobs.findIndex((job) => job.id === selectedJob.id);
-                  const next = sortedJobs[(at + delta + sortedJobs.length) % sortedJobs.length];
+                  const at = pagerJobs.findIndex((job) => job.id === selectedJob.id);
+                  const next = pagerJobs[(at + delta + pagerJobs.length) % pagerJobs.length];
                   if (next) setSelectedId(next.id);
                 },
               }}

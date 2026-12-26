@@ -106,7 +106,7 @@ function ListGroup(props: {
     <section className={t.lg}>
       <div className={t.lgHead}>
         <StatusGlyph tone={props.tone} size={12} />
-        <h3 {...(props.actNow ? { [MIDLAND_ACT_NOW_ATTR]: "", tabIndex: -1 } : {})}>{props.title}</h3>
+        <h2 {...(props.actNow ? { [MIDLAND_ACT_NOW_ATTR]: "", tabIndex: -1 } : {})}>{props.title}</h2>
         <Count n={props.children.length} />
         <span className={t.lgHint}>{props.hint}</span>
       </div>
@@ -151,7 +151,7 @@ function FlowGroup({ title, children }: { title: string; children: React.ReactNo
   return (
     <section className={home.flowGroup}>
       <div className={home.groupHead}>
-        <h3 className={home.groupTitle}>{title}</h3>
+        <h2 className={home.groupTitle}>{title}</h2>
         <Count n={children.length} />
       </div>
       <ul className={home.flowList}>{children}</ul>

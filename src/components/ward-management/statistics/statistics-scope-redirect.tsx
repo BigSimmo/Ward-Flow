@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
+import { HeldDeskLoading } from "@/app/bedchart/loading-status";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { statisticsHeldToOwnPlace } from "@/components/ward-management/ward-role-access";
 import { statisticsScopeHref, type StatisticsScope } from "./statistics-scope";
@@ -29,5 +30,6 @@ export function StatisticsScopeRedirect({
   useEffect(() => {
     if (!held) router.replace(href);
   }, [held, href, router]);
-  return held ? <>{children}</> : null;
+  // DA-122: the loading picture stays up until the one Statistics page opens, never an empty page.
+  return held ? <>{children}</> : <HeldDeskLoading label="Opening Statistics" />;
 }

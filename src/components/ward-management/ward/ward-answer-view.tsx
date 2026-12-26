@@ -128,10 +128,8 @@ export interface WardAnswerViewProps {
    * dialog and the tab's "This ward's answers" rail carry those); Previous and Next sit in the head.
    */
   embedded?: boolean;
-  /**
-   * FE-16: the tab's own accept step. Accepting the last request takes this panel away, so the message
-   * and Undo (D-192 item 3) are raised by the tab, which stays. Left out, this view raises them.
-   */
+  /** FE-16: the tab's own accept step, so its message and Undo (D-192 item 3) outlast this panel, which
+   * goes with the last request. Left out, this view raises them. */
   acceptStep?: ReturnType<typeof useUndoableStep>["run"];
 }
 

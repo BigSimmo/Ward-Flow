@@ -305,11 +305,9 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
     dayExtra.length > 0 ? { ...releaseGroups, expected: [...releaseGroups.expected, ...dayExtra] } : releaseGroups;
   const shownHighlighted = highlightedCount + dayExtra.length;
   // N-42: the rows the highlight is counted among. "Discharged" lights rows that are not work left to do.
-  const highlightPool = !nowView
-    ? shown
-    : highlight?.kind === "status" && highlight.status === "departed"
-      ? toWorkCount + groups["discharged-today"].length
-      : toWorkCount + dayExtra.length;
+  const departedLit = highlight?.kind === "status" && highlight.status === "departed";
+  const highlightExtra = departedLit ? groups["discharged-today"].length : dayExtra.length;
+  const highlightPool = nowView ? toWorkCount + highlightExtra : shown;
   // A highlight shows every lit row of a group before its Show more row.
   const groupCap = (key: (typeof GROUP_ORDER)[number]) =>
     Math.max(GROUP_CAP, highlight === null ? 0 : shownGroups[key].filter(releaseLit).length);

@@ -159,11 +159,11 @@ export function waitText(row: Pick<BoardRow, "waited" | "arrivalNotRecorded">, s
 }
 
 /**
- * Longest wait first. N-08: a person with no arrival time recorded may have waited longest, so they lead
- * their group rather than dropping to its foot as a wait of zero.
+ * Longest wait first. A person with no arrival time recorded sorts last, as on the bed meeting board;
+ * where they belong is an open clinical question (R2-10-04).
  */
 export function byWait(a: BoardRow, b: BoardRow): number {
-  return Number(b.arrivalNotRecorded ?? false) - Number(a.arrivalNotRecorded ?? false) || b.waited - a.waited;
+  return b.waited - a.waited;
 }
 
 export function bandCounts(rows: readonly BoardRow[]): BandCounts {

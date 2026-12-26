@@ -285,7 +285,7 @@ test("Community referral: a community team refers from its own desk, the ward it
   // The drawer sits over the page on every screen size; close it, as a coordinator would.
   // Item 182 (D-483): under 40rem the placement drawer opens as a page, and its labelled way out is Back.
   if (isPhoneLayout(page)) await page.getByTestId("wf-sheet-page-back").last().click();
-  else await page.getByRole("button", { name: "Close placement and clear selection" }).click();
+  else await page.getByRole("button", { name: "Close placement" }).click();
   await expect(placement).toHaveCount(0);
 
   // --- The Referral board: queued, no transport asked for, and the asked ward accepts it. ---

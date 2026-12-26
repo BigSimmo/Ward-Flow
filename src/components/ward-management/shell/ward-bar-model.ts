@@ -299,6 +299,8 @@ export function fixedServiceFor(
   // service's ward) never puts that ward's service beside this desk's place.
   const own = deskScope ? deskScopeService(deskScope, units) : undefined;
   if (own) return own;
+  // R2-24-19: a ward desk holding wards in two services names no service, whichever ward is open.
+  if (deskScope?.kind === "ward" && deskScope.unitIds.length > 1) return undefined;
   if (place) {
     if (place.kind === "ward") {
       const unitMatch = /^\/bedchart\/ward\/([^/]+)/.exec(pathname) ?? /^\/bedchart\/board\/([^/]+)/.exec(pathname);
