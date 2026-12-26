@@ -40,6 +40,7 @@ import { ABSENCE_STEP_LABELS, returnTimeChanges, type LeaveBed, type Movement } 
 import { LEAVING_DESTINATIONS, type Admission } from "../ward-admissions";
 import type { Patient } from "../ward-patients";
 import type { PatientRegistrationScope } from "../ward-patient-registration";
+import { arrivalTimeCheckWords } from "@/components/ward-management/ward-crew-arrival-time";
 import { calendarDateOf, perthDateLabel, perthDayLabel } from "../ward-clock";
 import { MONTH_SHORT, monthIndexOfShort } from "@/components/ward-management/ward-month-names";
 import { CLINICAL_VALUES } from "../ward-clinical-values";
@@ -301,6 +302,13 @@ function movementEvents(movement: Movement, unitName: (id: string) => string | u
   if (job?.collectedAt !== undefined) events.push({ at: job.collectedAt, tone: "info", text: "Collected" });
   for (const entry of diversionHistory(job)) events.push({ at: entry.at, tone: "warning", text: entry.text });
   if (job?.arrivedAt !== undefined) events.push({ at: job.arrivedAt, tone: "success", text: "Arrived" });
+  // R2-7-17: when the ward checked in and which arrival time it confirmed.
+  if (movement.arrivalTimeCheck)
+    events.push({
+      at: movement.arrivalTimeCheck.at,
+      tone: "info",
+      text: `${arrivalTimeCheckWords(movement.arrivalTimeCheck)}, by ${movement.arrivalTimeCheck.by}`,
+    });
   if (movement.closure)
     events.push({
       at: movement.closure.at,

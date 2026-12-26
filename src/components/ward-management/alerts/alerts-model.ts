@@ -91,6 +91,8 @@ const KIND_PREFIXES: [AlertKind, string][] = [
   // that reach Alerts and Home as the bell counts them. Their remainder is a referral or a leave bed.
   ["reminder", INBOX_CATEGORIES.silent_ward_reminder.idPrefix],
   ["reminder", INBOX_CATEGORIES.leave_bed_reminder.idPrefix],
+  // R2-3-8: a home service review day that has ended. Its remainder is a stay.
+  ["reminder", INBOX_CATEGORIES.home_return_review.idPrefix],
 ];
 
 export function alertKindOf(id: string): AlertKind | undefined {
@@ -165,6 +167,7 @@ export function admissionIdOfInboxId(id: string): string | undefined {
     INBOX_CATEGORIES.support_notification_discharge.idPrefix,
     INBOX_CATEGORIES.absent_without_leave.idPrefix,
     INBOX_CATEGORIES.leave_return_passed.idPrefix,
+    INBOX_CATEGORIES.home_return_review.idPrefix,
   ])
     if (id.startsWith(prefix)) return id.slice(prefix.length) || undefined;
   return undefined;
@@ -229,6 +232,7 @@ export function alertKindLabel(id: string): string | undefined {
   if (id.startsWith(INBOX_CATEGORIES.arrival_late.idPrefix)) return "Late arrival";
   if (id.startsWith(INBOX_CATEGORIES.transport_diverted.idPrefix)) return "Transport diverted";
   if (id.startsWith(INBOX_CATEGORIES.leave_bed_reminder.idPrefix)) return "Leave bed still held";
+  if (id.startsWith(INBOX_CATEGORIES.home_return_review.idPrefix)) return "Return review date passed";
   if (id.startsWith(INBOX_CATEGORIES.leave_return_passed.idPrefix)) return "Return time has passed";
   return ALERT_KIND_LABELS[kind];
 }
@@ -366,6 +370,8 @@ export function alertActionFor(item: InboxItem, subject: AlertSubject): AlertAct
     case "duplicate":
       return { kind: "link", label: "Open oldest request", href: item.href ?? "/bedchart/referrals" };
     case "reminder":
+      if (item.id.startsWith(INBOX_CATEGORIES.home_return_review.idPrefix))
+        return { kind: "link", label: "Open return plan", href: item.href ?? "/bedchart/out-of-area" };
       // R-HOME-10: the referral to chase, or the Leave board where the bed is opened.
       return item.id.startsWith(INBOX_CATEGORIES.leave_bed_reminder.idPrefix)
         ? { kind: "link", label: "Open leave", href: item.href ?? "/bedchart/leave" }

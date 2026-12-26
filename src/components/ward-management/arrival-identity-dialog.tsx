@@ -1,14 +1,21 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Dialog } from "@/components/wf";
 import { useOptionalWardFlowSelect, useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
-import { calendarDateOf, type Instant } from "@/components/ward-management/ward-clock";
+import { calendarDateOf, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { crewArrivalDiffers, crewArrivalWords } from "@/components/ward-management/ward-crew-arrival-time";
 import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { formatDateOfBirth, patientAgeYears } from "@/components/ward-management/ward-patients";
 import { UMRN_NOT_RECORDED } from "@/components/ward-management/ward-patient-resolver";
 import styles from "./arrival-identity-dialog.module.css";
+
+/**
+ * The arrival's time, when it is not simply now: D-339 item 3's typed outage time, or which time the
+ * ward confirmed when the crew had recorded an earlier arrival (R2-7-17). Never both.
+ */
+export type ArrivalTimes = { happenedAt?: Instant; arrivalTime?: "crew" | "now" };
 
 /** The person the check names: the record's own fields, read for display only. */
 export type ArrivalIdentityPerson = Pick<Patient, "familyName" | "givenName" | "umrn" | "dateOfBirth">;
@@ -35,6 +42,7 @@ export function ArrivalIdentityDialog({
   children,
   step = "arrival",
   enteredLate = false,
+  crewArrivedAt,
 }: {
   open: boolean;
   /** The linked person, when there is one; otherwise the check reads `identity`. */
@@ -45,7 +53,7 @@ export function ArrivalIdentityDialog({
   /** Where the person is coming from, when known. */
   comingFrom?: string;
   /** D-339 item 3: `happenedAt` is the typed real time, when `enteredLate` offered it and one was typed. */
-  onConfirm: (late: { happenedAt?: Instant }) => void;
+  onConfirm: (late: ArrivalTimes) => void;
   onClose: () => void;
   testId?: string;
   /** Why Record check-in cannot be pressed yet, drawn under it; left out, it can. */
@@ -62,11 +70,31 @@ export function ArrivalIdentityDialog({
    * the last 24 hours. Only callers that send the typed time on to `PATIENT_ARRIVED` turn it on.
    */
   enteredLate?: boolean;
+  /**
+   * R2-7-17: the time the crew recorded reaching the ward. When it is more than a few minutes before
+   * now, the ward sees both times and picks one; otherwise nothing more is asked.
+   */
+  crewArrivedAt?: Instant;
 }) {
   const late = useEnteredLateField(`${testId}-happened-at`, open);
   const offerLate = enteredLate && step === "arrival" && late.field !== null;
-  const disabledReason = confirmDisabledReason ?? (offerLate ? late.block : undefined);
   const now = useWardFlowClock(0);
+  const timeGroup = useId();
+  const [arrivalTime, setArrivalTime] = useState<"crew" | "now" | null>(null);
+  // A choice never carries to the next person or the next opening.
+  const timeKey = `${open}:${crewArrivedAt}`;
+  const [lastTimeKey, setLastTimeKey] = useState(timeKey);
+  if (timeKey !== lastTimeKey) {
+    setLastTimeKey(timeKey);
+    setArrivalTime(null);
+  }
+  const typedLate = offerLate ? late.happenedAt : undefined;
+  // A typed outage time settles it, so the two times are then not asked about.
+  const askTime = step === "arrival" && typedLate === undefined && crewArrivalDiffers(crewArrivedAt, now);
+  const disabledReason =
+    confirmDisabledReason ??
+    (offerLate ? late.block : undefined) ??
+    (askTime && arrivalTime === null ? "Choose the arrival time." : undefined);
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   const age =
     person?.dateOfBirth && dayZero !== undefined ? patientAgeYears(person, calendarDateOf(now, dayZero)) : undefined;
@@ -85,7 +113,14 @@ export function ArrivalIdentityDialog({
       secondary={[{ label: "Not yet", onAction: onClose }]}
       primary={{
         label: step === "collection" ? "Identity checked · collected" : "Record check-in",
-        onAction: () => onConfirm(offerLate && late.happenedAt !== undefined ? { happenedAt: late.happenedAt } : {}),
+        onAction: () =>
+          onConfirm(
+            typedLate !== undefined
+              ? { happenedAt: typedLate }
+              : askTime && arrivalTime !== null
+                ? { arrivalTime }
+                : {},
+          ),
         ...(disabledReason ? { disabledReason } : {}),
       }}
       data-testid={testId}
@@ -118,6 +153,28 @@ export function ArrivalIdentityDialog({
           </>
         ) : null}
       </dl>
+      {askTime ? (
+        <fieldset className={styles.times} data-testid={`${testId}-times`}>
+          <legend>Which arrival time is right?</legend>
+          {(
+            [
+              ["crew", crewArrivalWords(crewArrivedAt, now)],
+              ["now", `Checking in now ${formatInstantWithDay(now, now)}`],
+            ] as const
+          ).map(([value, words]) => (
+            <label key={value}>
+              <input
+                type="radio"
+                name={timeGroup}
+                value={value}
+                checked={arrivalTime === value}
+                onChange={() => setArrivalTime(value)}
+              />
+              {words}
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
       {children}
       {offerLate ? late.field : null}
     </Dialog>

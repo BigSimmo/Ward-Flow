@@ -1,3 +1,5 @@
+import type { Admission } from "@/components/ward-management/ward-admissions";
+import { encodeRecordAddress } from "@/components/ward-management/shell/ward-record-address";
 import { dayOf, MINUTES_PER_DAY, type Instant } from "@/components/ward-management/ward-clock";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import type { WardFlowState } from "@/components/ward-management/ward-flow-reducer";
@@ -102,6 +104,33 @@ export function reviewDayText(at: Instant, now: Instant): string {
   return `Review date passed ${-offset} ${offset === -1 ? "day" : "days"} ago`;
 }
 
+/** The review day has ended, midnight to midnight on the app's own Perth day, so today is not passed. */
+export function reviewDayPassed(record: Pick<HomeServiceReturnRecord, "nextReviewAt"> | undefined, now: Instant) {
+  return record?.nextReviewAt !== undefined && dayOf(record.nextReviewAt) < dayOf(now);
+}
+
+/** When a review day ends: the start of the next Perth day. The alert's start time. */
+export function reviewDayEndsAt(reviewAt: Instant): Instant {
+  return (dayOf(reviewAt) + 1) * MINUTES_PER_DAY;
+}
+
+/** R2-3-8: the records whose stay is still current and whose review day has ended, longest passed first. */
+export function homeReturnReviewsPassed(
+  records: readonly HomeServiceReturnRecord[] | undefined,
+  admissions: readonly Pick<Admission, "id" | "state">[],
+  now: Instant,
+): (HomeServiceReturnRecord & { nextReviewAt: Instant })[] {
+  return (records ?? [])
+    .filter((record): record is HomeServiceReturnRecord & { nextReviewAt: Instant } => reviewDayPassed(record, now))
+    .filter((record) => admissions.some((stay) => stay.id === record.admissionId && stay.state !== "departed"))
+    .sort((a, b) => a.nextReviewAt - b.nextReviewAt);
+}
+
+/** One person's home service step on Out of area. It opens there even when the list holds nobody (D-193). */
+export function homeServiceReturnHref(admissionId: string): string {
+  return `/bedchart/out-of-area?admissionId=${encodeURIComponent(encodeRecordAddress(admissionId))}`;
+}
+
 export function homeServiceReturnOf(
   records: readonly HomeServiceReturnRecord[] | undefined,
   admissionId: string,
@@ -157,14 +186,20 @@ export function reduceHomeServiceReturn(
     if (event.answer === "declined" && prerequisites.length > 0) {
       return reject(state, event, "RECORD_HOME_SERVICE_RETURN a declined answer carries no agreed prerequisites");
     }
+    // R2-3-8: agreed or declined ends the earlier wait, and so does any answer once its review day has
+    // ended. "Not yet agreed" keeps a review day still to come. A new day given here always stands.
+    const { nextReviewAt: earlierReviewAt, ...kept } = existing;
+    const nextReviewAt =
+      event.nextReviewAt ??
+      (event.answer === "not_yet_agreed" && !reviewDayPassed(existing, event.now) ? earlierReviewAt : undefined);
     next = {
-      ...existing,
+      ...kept,
       answer: event.answer,
       answeredAt: event.now,
       answeredBy: event.role,
       // Listed order, one of each, never the order they were ticked in.
       prerequisites: RETURN_PREREQUISITES.filter((item) => prerequisites.includes(item)),
-      ...(event.nextReviewAt !== undefined ? { nextReviewAt: event.nextReviewAt } : {}),
+      ...(nextReviewAt !== undefined ? { nextReviewAt } : {}),
     };
   } else {
     return reject(state, event, "RECORD_HOME_SERVICE_RETURN step must be requested or answered");

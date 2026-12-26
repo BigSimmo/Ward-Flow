@@ -150,6 +150,12 @@ const EXCLUSIONS: readonly Exclusion[] = [
 /** Rule 4 only: constants that are not limits. */
 const CONSTANT_EXCLUSIONS: ReadonlyArray<{ id: string; why: string; file?: RegExp; name?: RegExp }> = [
   {
+    id: "crew-arrival-ask-gap",
+    why: "R2-7-17 (26 Dec 2026): how far the crew's recorded arrival and the check-in may differ before the check-in box asks which is right. The item asked for more than a few minutes; 5 was the build's choice, for Josh to change. Decides whether a question is asked, never shown, not a limit.",
+    file: /^ward-crew-arrival-time\.ts$/,
+    name: /^CREW_ARRIVAL_ASK_MINUTES$/,
+  },
+  {
     id: "staff-request-clock-slack",
     why: "How many minutes a staff request may lag the shift start it names before the save falls back to the current shift (D-145); clock slack for a form, never shown, not a limit.",
     file: /^staffing\/staff-requests\.ts$/,

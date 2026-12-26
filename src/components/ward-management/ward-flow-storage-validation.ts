@@ -204,6 +204,8 @@ const NESTED_KEY_RULES = new Map<string, z.ZodMiniType>([
   ...["crewArrivedAt", "crewHandedOverAt", "crewReleasedAt"].map((key) => [key, maybeAt] as const), // Never null.
   ["escalationCalls", storedEscalationCalls], // Escalation calls (D-133): fixed lists, a time and a desk.
   ["closure", closureRule],
+  // R2-7-17: both arrival times and the ward's choice.
+  ["arrivalTimeCheck", z.strictObject({ crewArrivedAt: finite, at: finite, used: z.enum(["crew", "now"]), by: text })],
   ...[
     "legalClock",
     "transport",

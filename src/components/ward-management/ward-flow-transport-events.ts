@@ -29,6 +29,7 @@ import {
   type MovementArrivalDetails,
   type Notice,
   type Unit,
+  type ArrivalTimeCheck,
 } from "@/components/ward-management/ward-model";
 import { BED_STILL_HELD_REQUIRED_REASON } from "@/components/ward-management/ward-bed-hold";
 import { stageCopy } from "@/components/ward-management/ward-stage-copy";
@@ -41,6 +42,7 @@ import { openRestrictivePracticeRefusal } from "./restrictive-practice/ward-rest
 import { sameObservation, journeyObservationWins } from "./ward-observation";
 import type { TransportEventHelpers, WardFlowState } from "./ward-flow-reducer";
 import { isExaminationAwaitingReleaseBlocker } from "@/components/ward-management/ward-examination-hold-up";
+import { crewArrivalTime } from "./ward-crew-arrival-time";
 import { enteredLateRefusal, happenedAtOr } from "./ward-entered-late";
 
 /**
@@ -450,7 +452,26 @@ export function reduceTransportEvent(
       if (event.happenedAt === undefined && Number.isFinite(lastStepAt) && event.now < lastStepAt) {
         return reject(state, event, "The time they arrived cannot be before the last recorded step of this journey");
       }
-      const arrivedAt = happenedAtOr(event);
+      // R2-7-17: the crew's recorded arrival is used only when the ward chose it. A typed outage time
+      // (D-339 item 3) comes first, and the choice is then not kept.
+      const arrivalTime: unknown = event.arrivalTime;
+      if (arrivalTime !== undefined && arrivalTime !== "crew" && arrivalTime !== "now")
+        return reject(state, event, "The arrival time must be the crew's time or now");
+      if (arrivalTime !== undefined && event.role === "officer")
+        return reject(state, event, "The receiving ward confirms which arrival time to use");
+      const crewArrivedAt = crewArrivalTime(movement);
+      const useCrewTime = arrivalTime === "crew" && event.happenedAt === undefined;
+      if (useCrewTime) {
+        if (crewArrivedAt === undefined) return reject(state, event, "The crew has not recorded an arrival time");
+        if (crewArrivedAt > event.now) return reject(state, event, "The time they arrived cannot be later than now");
+        if (crewArrivedAt < lastStepAt)
+          return reject(state, event, "The time they arrived cannot be before the last recorded step of this journey");
+      }
+      const arrivedAt = useCrewTime && crewArrivedAt !== undefined ? crewArrivedAt : happenedAtOr(event);
+      const arrivalTimeCheck: ArrivalTimeCheck | undefined =
+        arrivalTime === undefined || crewArrivedAt === undefined || event.happenedAt !== undefined
+          ? undefined
+          : { crewArrivedAt, at: event.now, used: arrivalTime, by: event.role };
 
       /**
        * A4-16 (Josh): the receiving ward closes the transfer on arrival and handover. The officer's
@@ -674,6 +695,7 @@ export function reduceTransportEvent(
             ? movement.transport
             : { ...movement.transport, arrivedAt: movement.transport.arrivedAt ?? arrivedAt },
         ...(arrivalException ? { arrivalException } : {}),
+        ...(arrivalTimeCheck ? { arrivalTimeCheck } : {}),
         closure: {
           at: arrivedAt,
           outcome: "arrived",

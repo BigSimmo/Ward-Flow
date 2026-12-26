@@ -174,6 +174,8 @@ const SCHEMAS: Partial<Record<WardFlowEvent["type"], z.ZodType>> = {
     actingUnitId: id.optional(),
     exception: record.optional(),
     happenedAt: instant.optional(),
+    // R2-7-17: which arrival time the ward confirmed.
+    arrivalTime: z.enum(["crew", "now"]).optional(),
   }),
   RECORD_ESCALATION: z.looseObject({ movementId: id, triedUnitIds: ids, contact: text }),
   CHANGE_URGENCY: z.looseObject({

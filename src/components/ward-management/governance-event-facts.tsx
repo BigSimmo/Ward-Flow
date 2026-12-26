@@ -399,6 +399,16 @@ export function EventFacts({ event, units, now }: { event: AuditEvent; units: Un
           facts={[
             ["Step", event.details.step === "delivered" ? "Delivered by transport" : "Arrived on the ward"],
             ["Ward", wardName(units, event.details.unitId)],
+            ...(event.details.timeCheck
+              ? ([
+                  [
+                    "Crew recorded arrival",
+                    formatInstantWithDay(event.details.timeCheck.crewArrivedAt, event.details.timeCheck.at),
+                  ],
+                  ["Checked in", formatInstantWithDay(event.details.timeCheck.at, event.details.timeCheck.at)],
+                  ["Arrival time used", event.details.timeCheck.used === "crew" ? "Crew's time" : "Check-in time"],
+                ] as [string, string][])
+              : []),
           ]}
         />
       );

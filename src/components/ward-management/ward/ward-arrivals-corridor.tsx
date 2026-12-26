@@ -59,7 +59,8 @@ import { observationSummary } from "@/components/ward-management/ward-observatio
 import { originPlaceLabel } from "@/components/ward-management/ward-movement-origin";
 import { ReadmissionFlag } from "@/components/ward-management/ward-readmission-flag";
 import { wardCopyReadmission } from "@/components/ward-management/ward-readmission-copy";
-import { ArrivalIdentityDialog } from "@/components/ward-management/arrival-identity-dialog";
+import { ArrivalIdentityDialog, type ArrivalTimes } from "@/components/ward-management/arrival-identity-dialog";
+import { crewArrivalTime } from "@/components/ward-management/ward-crew-arrival-time";
 
 export { pullBlockedReason };
 
@@ -171,6 +172,7 @@ export function WardArrivalsCorridor({
     exception?: { gaps: TransportExceptionGap[]; reason: TransportExceptionReason },
     /** D-339 item 3: the typed real time of an arrival done on paper during a recorded outage. */
     happenedAt?: number,
+    arrivalTime?: ArrivalTimes["arrivalTime"],
   ) => {
     priorRejectionCountRef.current = rejections.length;
     const unitId = unit.id;
@@ -183,6 +185,7 @@ export function WardArrivalsCorridor({
         actingUnitId: unitId,
         ...(exception ? { exception } : {}),
         ...(happenedAt === undefined ? {} : { happenedAt }),
+        ...(arrivalTime === undefined ? {} : { arrivalTime }),
       },
       {
         success: arrivalRecordedWords(resolvePatientIdentity(movement).displayName, movement, beds),
@@ -684,9 +687,11 @@ export function WardArrivalsCorridor({
         comingFrom={arriveConfirmMovement ? originPlaceLabel(arriveConfirmMovement) : undefined}
         onClose={() => setArriveConfirmId(null)}
         enteredLate
+        crewArrivedAt={crewArrivalTime(arriveConfirmMovement)}
         onConfirm={(late) => {
           setArriveConfirmId(null);
-          if (arriveConfirmMovement) confirmArrival(arriveConfirmMovement, undefined, late.happenedAt);
+          if (arriveConfirmMovement)
+            confirmArrival(arriveConfirmMovement, undefined, late.happenedAt, late.arrivalTime);
         }}
       />
     </section>

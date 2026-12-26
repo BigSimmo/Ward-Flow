@@ -559,6 +559,11 @@ export type WardFlowEvent =
        * recorded outage. `now` stays the entry time. See `ward-entered-late.ts`.
        */
       happenedAt?: Instant;
+      /**
+       * R2-7-17: which time the ward confirmed when shown the crew's recorded arrival beside the
+       * check-in time. Absent when the ward was not asked, and the arrival is then `now`.
+       */
+      arrivalTime?: "crew" | "now";
     }
   | {
       /**
