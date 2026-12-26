@@ -25,6 +25,7 @@ import type { BedRelease, LeaveBed, Movement, Unit } from "@/components/ward-man
 import type { PatientResolutionSubject, ResolvedPatientInfo } from "@/components/ward-management/ward-patient-resolver";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import type { WardScreenBed } from "./ward-screen-derivations";
+import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { DepartureDecision, IntakeDecision } from "./ward-decisions-cockpit";
 import type { MorningNumbersState } from "./ward-shift-decisions";
 
@@ -48,6 +49,9 @@ type WardScreenTabSectionsProps = {
   setActiveTab: Dispatch<SetStateAction<"attn" | "board" | "coming" | "out" | "beds" | "referrals" | "return">>;
   handlePullPatient: (movementId: string, unitId: string) => void;
   accepted: Movement[];
+  /** D-704: every stay and journey, so Coming in can name people waiting with no journey. */
+  admissions: Admission[];
+  movements: Movement[];
   heldAfterStop: Movement[];
   resolvePatientIdentity: (subject: PatientResolutionSubject) => ResolvedPatientInfo;
   releaseOpenFor: string | undefined;
@@ -94,6 +98,8 @@ export function WardScreenTabSections({
   setActiveTab,
   handlePullPatient,
   accepted,
+  admissions,
+  movements,
   heldAfterStop,
   resolvePatientIdentity,
   releaseOpenFor,
@@ -216,13 +222,16 @@ export function WardScreenTabSections({
             }}
           >
             {/* Simplification 26 Nov 2026 (REPAIR 3): it opens placement, not the Bed board page. */}
-            Place accepted referrals
+            {/* D-705: the page also lists referrals not yet decided. */}
+            Bed placement board
           </button>
         </div>
         <WardArrivalsCorridor
           unit={unit}
           onPullPatient={handlePullPatient}
           accepted={accepted}
+          admissions={admissions}
+          movements={movements}
           heldAfterStop={heldAfterStop}
           now={now}
           resolvePatientIdentity={resolvePatientIdentity}
@@ -262,17 +271,6 @@ export function WardScreenTabSections({
             Back to Ward home
           </button>
           <h2 className={styles.subViewTitle}>All discharges</h2>
-          <button
-            type="button"
-            className={buttonClass({ variant: "sec", size: "sm" })}
-            data-testid="ward-subview-open-board-btn"
-            onClick={() => {
-              setActiveTab("board");
-            }}
-          >
-            {/* Simplification 26 Nov 2026 (REPAIR 3): it opens placement, not the Bed board page. */}
-            Place accepted referrals
-          </button>
         </div>
         <WardDischargesMatrix
           unit={unit}
@@ -316,7 +314,8 @@ export function WardScreenTabSections({
             }}
           >
             {/* Simplification 26 Nov 2026 (REPAIR 3): it opens placement, not the Bed board page. */}
-            Place accepted referrals
+            {/* D-705: the page also lists referrals not yet decided. */}
+            Bed placement board
           </button>
         </div>
         <WardBedsMatrix

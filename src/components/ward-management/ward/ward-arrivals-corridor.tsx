@@ -8,6 +8,7 @@ import { Clock, ArrowRight } from "lucide-react";
 import React from "react";
 import { Button } from "@/components/wf";
 import styles from "./ward-arrivals-corridor.module.css";
+import type { Admission } from "@/components/ward-management/ward-admissions";
 import { wardSafeRejectionReason } from "./ward-rejection-text";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import type {
@@ -46,6 +47,7 @@ import {
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { pullBlockedReason } from "./ward-pull-blocked";
+import { waitingWithNoJourney } from "./ward-waiting-no-journey";
 import { arrivalRecordedWords } from "./ward-coming-and-going-rows";
 import type { BedItem } from "./ward-bed-tone";
 import { ExtendHoldControl } from "@/components/ward-management/ward-extend-hold";
@@ -74,6 +76,9 @@ function tapNow(): number {
 interface WardArrivalsCorridorProps {
   unit: Unit;
   accepted: Movement[];
+  /** D-704: every stay and journey, to name people waiting for a bed here with no journey. */
+  admissions?: readonly Admission[];
+  movements?: readonly Movement[];
   heldAfterStop?: Movement[];
   now: Instant;
   resolvePatientIdentity: (movementOrAdmission: Parameters<typeof resolveSubjectPatient>[0]) => ResolvedPatientInfo;
@@ -98,6 +103,8 @@ interface WardArrivalsCorridorProps {
 export function WardArrivalsCorridor({
   unit,
   accepted,
+  admissions = [],
+  movements = [],
   heldAfterStop = [],
   now,
   resolvePatientIdentity,
@@ -115,6 +122,7 @@ export function WardArrivalsCorridor({
   onPullPatient,
   beds = [],
 }: WardArrivalsCorridorProps) {
+  const waitingNoJourney = waitingWithNoJourney(unit.id, admissions, movements, resolvePatientIdentity);
   // Audit r1 item 4: the journey whose arrival is waiting on the fit to travel warning.
   const [arriveCheckId, setArriveCheckId] = React.useState<string | null>(null);
   // Walk-through WT-11: an arrival with nothing open still checks the name and UMRN first.
@@ -201,11 +209,11 @@ export function WardArrivalsCorridor({
           <h2 className={styles.title}>Coming in</h2>
         </div>
         <span className={`${styles.statusTag} ${styles.modeTagCompact}`} data-type="mode">
-          {accepted.length} coming in
+          {accepted.length + waitingNoJourney.length} coming in
         </span>
       </div>
 
-      {accepted.length === 0 ? (
+      {accepted.length + waitingNoJourney.length === 0 ? (
         <p className={styles.placeholder}>Nobody accepted, pulled or en route to {unit.name}.</p>
       ) : (
         <div className={styles.inboundStream}>
@@ -571,6 +579,30 @@ export function WardArrivalsCorridor({
                       bed coordinator.
                     </p>
                   ) : null}
+                </div>
+              </article>
+            );
+          })}
+          {waitingNoJourney.map((stay) => {
+            const patient = resolvePatientIdentity(stay);
+            return (
+              <article key={stay.id} className={styles.inboundCard} data-testid={`ward-waiting-no-journey-${stay.id}`}>
+                <div className={styles.patientMeta}>
+                  <div className={styles.patientHeaderRow}>
+                    <span className={styles.patientName}>{patient.formalName}</span>
+                    {patient.umrn ? <span className={styles.patientUmrn}>UMRN: {patient.umrn}</span> : null}
+                  </div>
+                </div>
+                <div className={styles.stepperWrap}>
+                  <div className={styles.stepperLabelRow}>
+                    <span>
+                      Stage: <strong>Waiting for a bed</strong>
+                    </span>
+                  </div>
+                  <div className={styles.corridorSubtext}>
+                    <Clock size={12} strokeWidth={1.75} aria-hidden="true" />
+                    <span>Start time not recorded</span>
+                  </div>
                 </div>
               </article>
             );

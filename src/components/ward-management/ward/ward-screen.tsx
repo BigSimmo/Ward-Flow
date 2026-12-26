@@ -2419,6 +2419,8 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
           // Review P4-2 (D-188, every pull): the All arrivals pull asks for a level when none is recorded.
           handlePullPatient={(movementId) => pullThenArrive.pullAndKeep(movementId)}
           accepted={accepted}
+          admissions={admissions}
+          movements={movements}
           heldAfterStop={heldAfterStop}
           resolvePatientIdentity={resolvePatientIdentity}
           releaseOpenFor={releaseOpenFor}

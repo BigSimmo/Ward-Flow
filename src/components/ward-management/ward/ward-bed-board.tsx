@@ -23,6 +23,7 @@ import {
 import { BED_BOARD_CHIP_WAIT_WARNING_MINUTES } from "../ward-operational-defaults";
 import { bedGlyphTone, NOT_BACK_FROM_LEAVE, type BedItem } from "./ward-bed-tone";
 import { CriteriaLedTag } from "./ward-criteria-led-tag";
+import { useRovingTileGrid } from "./use-roving-tile-grid";
 import styles from "./ward-bed-board.module.css";
 
 /** Shown in place of the pick control when a bed manager looks at the board. */
@@ -448,6 +449,7 @@ export function WardBedBoard({
   // Escape inside the confirm closes only the question; the pick stays up (the screen's own Escape
   // puts it down, and skips an event already handled here).
   const planRef = useRef<HTMLDivElement>(null);
+  const bedGrid = useRovingTileGrid(pods.flatMap((pod) => pod.beds.map((bed) => String(bed.bedNumber))));
   const closeConfirm = () => {
     const bedNumber = confirming === null ? null : String(confirming.bedNumber);
     setConfirm(null);
@@ -517,8 +519,10 @@ export function WardBedBoard({
   );
 
   const plan = (
+    // F16: the whole plan is one Tab stop; the arrow keys move between beds, across both pods.
     <div
       ref={planRef}
+      {...bedGrid.listProps}
       className={cx(styles.plan, pods.length > 1 && styles.planTwo)}
       data-picking={picked ? "true" : undefined}
       data-testid="ward-bed-board-plan"
@@ -561,6 +565,7 @@ export function WardBedBoard({
                       key={bed.bedNumber}
                       type="button"
                       className={styles.cell}
+                      {...bedGrid.tileProps(String(bed.bedNumber))}
                       data-state={bed.heldFor ? "held" : bed.preparing ? "preparing" : String(bed.status)}
                       data-fits={fits ? "true" : undefined}
                       data-chosen={chosen ? "true" : undefined}
