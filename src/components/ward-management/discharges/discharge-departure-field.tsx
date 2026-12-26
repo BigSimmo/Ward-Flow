@@ -7,8 +7,8 @@
 // transport list. Nothing is chosen until the person answers; someone who did not return is not
 // on site, so it is never asked for them.
 import { departureNeedsPaperAuthority, type DepartureEntry } from "@/components/ward-management/ward-discharge-records";
-import { PAPER_FIRST_ELSEWHERE } from "@/components/ward-management/ward/ward-already-left-choice";
-import { asksReceivingWard, useDepartureChoice } from "@/components/ward-management/ward/ward-departure-choice";
+import { PAPER_FIRST_ELSEWHERE } from "@/components/ward-management/ward-already-left-choice";
+import { asksReceivingWard, useDepartureChoice } from "@/components/ward-management/ward-departure-choice";
 import { useState } from "react";
 import { Button, Checkbox, Field, Menu, Segmented, Select } from "@/components/wf";
 import { LEAVING_DESTINATIONS, type LeavingDestination } from "@/components/ward-management/ward-admissions";

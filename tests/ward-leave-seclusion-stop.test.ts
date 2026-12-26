@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import { leaveShiftTiles } from "@/components/ward-management/board/ward-board-leave-tiles";
-import { restrictivePracticeInUse } from "@/components/ward-management/restrictive-practice/seclusion-in-use";
+import { restrictivePracticeInUse } from "@/components/ward-management/seclusion-in-use";
 import { seedWardFlowState, wardFlowReducer, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { isValidStoredWardFlowState } from "@/components/ward-management/ward-flow-storage-validation";
 import { leaveTimeWords } from "@/components/ward-management/ward-model-leave";

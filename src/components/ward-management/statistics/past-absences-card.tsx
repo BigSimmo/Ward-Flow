@@ -7,7 +7,8 @@ import { StatCard } from "./statistics-hero";
 export function PastAbsencesCard({ rows }: { rows: readonly PastAbsenceRow[] }) {
   return (
     <StatCard
-      title="Past absences without leave"
+      // D-493: counts voluntary patients too, and an ended absence keeps no legal status to split by.
+      title="Past absences"
       aside={`Ended in the last ${PAST_ABSENCE_DAYS} days`}
       data-testid="ward-statistics-past-absences"
     >

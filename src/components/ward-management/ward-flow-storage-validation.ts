@@ -57,7 +57,7 @@ import {
 import { isWardChoiceReasons, type WardChoiceReasons } from "./ward-choice-checks";
 import { BROADCAST_ANSWER_LABELS } from "./alerts/ward-broadcast-model";
 import { validateConfiguration } from "./ward-configuration";
-import { WARD_CLOSURE_REASONS, type WardClosureReason } from "./capacity/ward-closure";
+import { WARD_CLOSURE_REASONS, type WardClosureReason } from "./ward-closure";
 import { unitBedFields } from "./ward-flow-storage-bed-fields";
 import { storedTriageRecords } from "./triage/triage-record-schema";
 import {

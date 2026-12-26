@@ -4,9 +4,9 @@ import Link from "next/link";
 
 import { StatusGlyph, cx } from "@/components/wf";
 
-import { useEffectiveWardAccess } from "../shell/ward-access-store";
-import { formatInstantWithDay, type Instant } from "../ward-clock";
-import { ROLE_SCREENS } from "../ward-role-access";
+import { useEffectiveWardAccess } from "./shell/ward-access-store";
+import { formatInstantWithDay, type Instant } from "./ward-clock";
+import { ROLE_SCREENS } from "./ward-role-access";
 import type { RestrictivePracticeInUse } from "./seclusion-in-use";
 import styles from "./seclusion-in-use-line.module.css";
 

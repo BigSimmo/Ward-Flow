@@ -65,7 +65,7 @@ import { RECORDED_END_TIME_PASSED } from "@/components/ward-management/ward-lega
 import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 import { formTimeAsTyped } from "@/components/ward-management/ward-legal-time-as-typed";
 import { nurseInChargeItems } from "@/components/ward-management/ward-nurse-in-charge-rows";
-import { suggestsAnotherWard } from "@/components/ward-management/referrals/referral-no-reply";
+import { noReplyPastSecondAsk } from "@/components/ward-management/referrals/referral-no-reply";
 
 /**
  * What the task list reads. The records (admissions, patients, referrals, notifications, planned
@@ -417,7 +417,7 @@ export function silentWardReminderInboxItems(
       // Q26: a community team's wait counts open hours only, which the row's age does not.
       detail: `Asked ${formatInstantWithDay(wait.askedAt, now)}. ${
         wait.openHoursOnly ? `${splitDuration(wait.waitedMinutes)} in open hours. ` : ""
-      }${suggestsAnotherWard(wait) ? `${SILENT_WARD_ANOTHER_WARD_SUGGESTION} ` : ""}Clears when they reply.`,
+      }${noReplyPastSecondAsk(wait) ? `${SILENT_WARD_ANOTHER_WARD_SUGGESTION} ` : ""}Clears when they reply.`,
       waitClock: "since asked",
       waitFrom: wait.askedAt,
       owner: DUPLICATE_OWNER,

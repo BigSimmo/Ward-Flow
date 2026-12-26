@@ -6,7 +6,7 @@ import type {
   ReferralContactTarget,
   ReferralOwnerDesk,
 } from "@/components/ward-management/referrals/referral-owner-and-calls";
-import type { WardClosureReason } from "@/components/ward-management/capacity/ward-closure";
+import type { WardClosureReason } from "@/components/ward-management/ward-closure";
 import type { ReferralCommitmentEntry } from "@/components/ward-management/referrals/referral-commitments";
 import type { BedMeetingAction } from "@/components/ward-management/bed-meeting/bed-meeting-actions";
 import type * as LoopChecks from "@/components/ward-management/loop-checks/ward-loop-checks";

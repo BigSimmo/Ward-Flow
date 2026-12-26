@@ -526,7 +526,7 @@ export function PatientWardChangeCard({
                   type="button"
                   className={styles.kindChoice}
                   aria-pressed={parsed !== undefined && parsed === typedTimeToInstant(option.time, option.day, now)}
-                  disabled={pending}
+                  aria-disabled={pending || undefined}
                   onClick={() => {
                     if (pending) return;
                     setDay(option.day);
@@ -623,7 +623,7 @@ export function PatientWardChangeCard({
           type="button"
           className={cx(styles.kindChoice, styles.notKnown)}
           aria-pressed={notKnown}
-          disabled={pending}
+          aria-disabled={pending || undefined}
           onClick={() => {
             if (pending) return;
             setNotKnown(!notKnown);

@@ -23,7 +23,7 @@ import { useId, useState } from "react";
 
 import { ownerShort, type QueueEntry } from "@/components/ward-management/alerts/alerts-queue";
 import d from "@/components/ward-management/movements/movement-drawer.module.css";
-import { MovementStatusSentence } from "@/components/ward-management/movements/movement-status-sentence";
+import { MovementStatusSentence } from "@/components/ward-management/movement-status-sentence";
 import { movementHref, patientHref, wardBoardHref } from "@/components/ward-management/shell/ward-facade";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { formatInstantWithDay, splitDuration, type Instant } from "@/components/ward-management/ward-clock";

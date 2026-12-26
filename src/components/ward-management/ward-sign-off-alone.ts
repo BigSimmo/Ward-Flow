@@ -7,6 +7,7 @@ import {
 import { admissionCriteriaEligibility } from "@/components/ward-management/ward-discharge-records";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { BedRelease } from "@/components/ward-management/ward-model";
+import { voluntaryAbsence } from "@/components/ward-management/ward-absence-words";
 import { leaveStateWords, type LeaveBed } from "@/components/ward-management/ward-model-leave";
 
 export const SIGN_OFF_ALONE = "Sign this person off alone.";
@@ -18,19 +19,22 @@ export const SIGN_OFF_ALONE = "Sign this person off alone.";
  */
 export function signOffAloneReason({
   leave,
+  voluntary = false,
   expectedAt,
   criteria,
   eligibility,
   now,
 }: {
   leave: Pick<LeaveBed, "expectedReturn" | "absentWithoutLeave"> | undefined;
+  /** D-493: the absence is a voluntary patient's (`voluntaryAbsence`), so it reads "Not back from leave". */
+  voluntary?: boolean;
   expectedAt: Instant | null;
   criteria: DischargeCriteriaRecord | null | undefined;
   eligibility: CriteriaEligibility;
   now: Instant;
 }): string | null {
   const reasons: string[] = [];
-  if (leave) reasons.push(leaveStateWords(leave, now));
+  if (leave) reasons.push(leaveStateWords(leave, now, voluntary));
   if (expectedAt !== null && expectedAt < now) reasons.push("Past their date");
   const status = dischargeCriteriaStatus(criteria, eligibility, now);
   if (status.kind === "in_progress") reasons.push(`Criteria ${status.met} of ${status.total} met`);
@@ -52,9 +56,11 @@ export function staySignOffAloneReason(
 ): string | undefined {
   const stay = records.admissions.find((admission) => admission.id === release.admissionId);
   if (!stay) return undefined;
+  const leave = records.leaveBeds.find((leaveBed) => leaveBed.admissionId === stay.id);
   return (
     signOffAloneReason({
-      leave: records.leaveBeds.find((leaveBed) => leaveBed.admissionId === stay.id),
+      leave,
+      voluntary: leave !== undefined && voluntaryAbsence(leave, records),
       expectedAt: release.expectedAt,
       criteria: stay.dischargeCriteria,
       eligibility: admissionCriteriaEligibility(records, stay),

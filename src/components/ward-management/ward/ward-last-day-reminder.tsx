@@ -1,7 +1,7 @@
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { admissionCriteriaEligibility } from "@/components/ward-management/ward-discharge-records";
 import type { BedRelease } from "@/components/ward-management/ward-model";
-import { dayOf, formatInstant, type Instant } from "@/components/ward-management/ward-clock";
+import { dayOf, formatInstant, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { deriveAfternoonDischarges } from "@/components/ward-management/ward-derivations";
 import {
   DISCHARGE_DEPENDENCY_KIND_LABELS,
@@ -68,16 +68,16 @@ function leavingWords(at: Instant, now: Instant): string {
 }
 
 /** The same facts in one line, for the ward's own list. */
-export function lastDayReminderSummary(reminder: LastDayReminder): string[] {
+export function lastDayReminderSummary(reminder: LastDayReminder, now: Instant): string[] {
   const { openJobs, criteriaReviewDue, leavingAt } = reminder;
   return [
     ...(openJobs.length > 0 ? [`${plural(openJobs.length, "job", "jobs")} not recorded as done`] : []),
-    ...(criteriaReviewDue ? [`Criteria review due before ${formatInstant(leavingAt)}`] : []),
+    ...(criteriaReviewDue ? [`Criteria review due before ${formatInstantWithDay(leavingAt, now)}`] : []),
   ];
 }
 
 export function WardLastDayReminder({ reminder, now }: { reminder: LastDayReminder; now: Instant }) {
-  const time = formatInstant(reminder.leavingAt);
+  const time = formatInstantWithDay(reminder.leavingAt, now);
   return (
     <div className={styles.reminder} data-testid="ward-drawer-discharge-prep">
       <p className={styles.lead}>Leaving {leavingWords(reminder.leavingAt, now)}. Record any hold-up now.</p>
@@ -110,5 +110,5 @@ export function stayLastDaySummary(
     eligibility: admissionCriteriaEligibility(records, admission),
     now,
   });
-  return reminder ? lastDayReminderSummary(reminder) : [];
+  return reminder ? lastDayReminderSummary(reminder, now) : [];
 }

@@ -23,7 +23,7 @@ import {
 } from "@/components/ward-management/ward-derivations";
 import { changeReasonLabels, escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { legalFormNameLabelFirst } from "@/components/ward-management/ward-legal-forms";
-import { typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedTimePhrase } from "@/components/ward-management/ward-legal-time-as-typed";
 import { DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referrals";
 import {
   MOVEMENT_STAGES,

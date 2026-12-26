@@ -3,7 +3,7 @@ import { officerTransportCancellationAbout } from "./ward-transport-cancellation
 import { EVENT_ROLE } from "@/components/ward-management/ward-flow-event-roles";
 import { movementWaitsForBed } from "@/components/ward-management/ward-eligibility";
 import { sharedReadyLookup } from "@/components/ward-management/ward-shared-ready";
-import { closedToAdmissionsRefusal } from "./capacity/ward-closure";
+import { closedToAdmissionsRefusal } from "./ward-closure";
 import { raisedReferral } from "@/components/ward-management/ward-referral-urgency-raise";
 import { journeySentByKind } from "@/components/ward-management/ward-journey-sender";
 import { type AuditDecision } from "./ward-audit";

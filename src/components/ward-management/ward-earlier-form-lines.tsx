@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Badge, Button, ListPicker } from "@/components/wf";
+import { Badge, Button, ListPicker, StateLine } from "@/components/wf";
 import { clockState, type DueSoonThresholds, type Instant } from "@/components/ward-management/ward-clock";
 import {
   openEarlierForms,
@@ -140,7 +140,7 @@ function EarlierFormEnd({
       >
         Save
       </Button>
-      {command.error ? <p role="alert">{command.error}</p> : null}
+      {command.error ? <StateLine kind="error" compact title={command.error} /> : null}
     </div>
   );
 }

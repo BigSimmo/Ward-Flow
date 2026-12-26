@@ -1,6 +1,6 @@
 import type { Movement } from "@/components/ward-management/ward-model";
 import { divertedAwaitingRelease, movementStatusLabel } from "@/components/ward-management/ward-stage-copy";
-import { movementNextStep, type MovementNextStep } from "./movement-next-step";
+import { movementNextStep, type MovementNextStep } from "./movements/movement-next-step";
 
 /** Item 51's approved words, for one step: "Next step: Collect · Waiting on: Transport". */
 export function nextStepWords(step: Pick<MovementNextStep, "label" | "owner">): string {

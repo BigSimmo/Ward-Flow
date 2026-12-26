@@ -25,6 +25,7 @@ import {
   NEXT_FORM_TO_RECORD,
   NO_END_TIME_RECORDED,
 } from "@/components/ward-management/ward-legal-form-progression";
+import { absenceWords } from "@/components/ward-management/ward-absence-words";
 import type { PatientMode } from "./patient-mode";
 import { patientLegalNow, type PatientLegalNow } from "./patient-now-adapter";
 import { interpreterRequired } from "./patient-flight-header";
@@ -50,6 +51,7 @@ export function patientStateTag({
   communityActive,
   openWork,
   waitingForTriage = false,
+  voluntary = false,
 }: {
   mode: PatientMode;
   movement?: Movement;
@@ -62,6 +64,8 @@ export function patientStateTag({
   openWork?: "bed" | "planned" | "community";
   /** A9-20(a): a referral for this person is queued and not yet triaged (`referralWaitingForTriage`). */
   waitingForTriage?: boolean;
+  /** D-493: recorded Voluntary, so an absence is amber, not red. */
+  voluntary?: boolean;
 }): { tag: PatientStateTag; tone: WfTone } {
   if (mode === "find" || mode === "held") {
     // Still waiting at the emergency department until the bed is pulled and they move.
@@ -71,7 +75,7 @@ export function patientStateTag({
   }
   if (mode === "transit") return { tag: "In placement", tone: "info" };
   if (mode === "ward" || mode === "leave" || mode === "awol" || mode === "ed") {
-    return { tag: "Inpatient", tone: mode === "awol" ? "danger" : "success" };
+    return { tag: "Inpatient", tone: mode === "awol" ? absenceWords(voluntary).tone : "success" };
   }
   // A person with an open referral or booking is never "Not active" (A16-11). A bed being sought
   // leads; a community team caring for them comes before a community referral awaiting an answer.
@@ -115,6 +119,8 @@ export type PatientGlanceProps = {
   legalNow?: PatientLegalNow;
   admission?: Admission;
   leaveBed?: LeaveBed;
+  /** D-493: recorded Voluntary, so an absence reads "Not back from leave". */
+  voluntary?: boolean;
   /** The stay is shown with ward and dates only to this desk (H-0096). */
   stayWithheld?: boolean;
   /** The form's typed expiry, when one is in force ("Ends 15:42 as typed"). */
@@ -316,9 +322,19 @@ function riskTile({
   };
 }
 
-function alertsTile({ mode, patient, leaveBed, healthAlerts, onOpenDetails }: PatientGlanceProps): GlanceTile | null {
+function alertsTile({
+  mode,
+  patient,
+  leaveBed,
+  voluntary = false,
+  healthAlerts,
+  onOpenDetails,
+}: PatientGlanceProps): GlanceTile | null {
   const alerts: { text: string; tone: WfTone }[] = [];
-  if (mode === "awol" && leaveBed?.absentWithoutLeave) alerts.push({ text: "Absent without leave", tone: "danger" });
+  if (mode === "awol" && leaveBed?.absentWithoutLeave) {
+    const { words, tone } = absenceWords(voluntary);
+    alerts.push({ text: words, tone });
+  }
   for (const alert of healthAlerts ?? []) alerts.push({ text: alert, tone: "warning" });
   const interpreter = interpreterRequired(patient);
   if (interpreter) alerts.push({ text: `${interpreter} interpreter`, tone: "info" });

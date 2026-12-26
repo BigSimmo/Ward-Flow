@@ -1,6 +1,8 @@
 // The RECORD_* events about a person's stay on the ward: leaving, trips to an emergency department,
 // discharge blockers, leave, absence, handover, repatriation, clinical contact and support
 // notifications. Moved out of `ward-flow-record-events.ts` unchanged, which hands these events here.
+import { voluntaryAbsence } from "./ward-absence-words";
+import { heldBedLabel } from "./ward-model-leave";
 import { isClinicalFollowUp } from "./ward-clinical-follow-up";
 import {
   plannedAdmissionLegalStatus,
@@ -9,7 +11,7 @@ import {
   receivingWardRefusal,
 } from "./ward-discharge-records";
 import { classifyLegalStatus } from "./ward-legal-status";
-import { leaveStoppedByRestrictivePractice, restrictivePracticeInUse } from "./restrictive-practice/seclusion-in-use";
+import { leaveStoppedByRestrictivePractice, restrictivePracticeInUse } from "./seclusion-in-use";
 import { openRestrictivePracticeRefusal } from "./restrictive-practice/ward-restrictive-practice";
 import { ALREADY_LEFT_REASONS } from "./ward-clinical-reasons";
 import { enteredLateRefusal, happenedAtOr, lateReasonToKeep, type LateEntry } from "./ward-entered-late";
@@ -335,7 +337,7 @@ export function reduceRecordedStayEvent(
         return reject(
           state,
           event,
-          `admission ${admission.id} is ${heldBed.absentWithoutLeave ? "absent without leave" : "on leave"} (${heldBed.id}); record the return first`,
+          `admission ${admission.id} is ${heldBedLabel(heldBed, voluntaryAbsence(heldBed, state)).toLowerCase()} (${heldBed.id}); record the return first`,
         );
       }
       return replaceAdmission(state, admission.id, { ...admission, awayAtEmergencyDepartmentSince: event.now });
@@ -488,7 +490,11 @@ export function reduceRecordedStayEvent(
       }
       const current = state.leaveBeds.find((bed) => bed.admissionId === stay.id);
       if (current?.absentWithoutLeave) {
-        return reject(state, event, `admission ${stay.id} is already recorded absent without leave (${current.id})`);
+        return reject(
+          state,
+          event,
+          `admission ${stay.id} is already recorded ${heldBedLabel(current, voluntaryAbsence(current, state)).toLowerCase()} (${current.id})`,
+        );
       }
       if (stay.awayAtEmergencyDepartmentSince !== null) {
         return reject(state, event, `admission ${stay.id} is away at an emergency department; record the return first`);

@@ -38,6 +38,11 @@ export function alertGroupOfId(id: string): AlertGroup {
   return inboxItemIsActNow(id) ? "act" : "wait";
 }
 
+/** Whether a row is one of the running target clocks, which no bell or push counts. */
+export function isRunningAlert(item: { id: string }): boolean {
+  return alertGroupOfId(item.id) === "running";
+}
+
 export type AlertsNowFigures = {
   /** People with an act-now row: the Act now figure everywhere. One person counts once (Q18). */
   actNow: number;

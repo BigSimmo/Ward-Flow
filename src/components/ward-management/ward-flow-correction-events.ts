@@ -110,7 +110,8 @@ export function reduceExaminationCorrection(
   if (!EXAMINATION_OUTCOMES.includes(event.outcome)) return reject(state, event, "Choose the outcome from the list.");
   if (typeof event.at !== "number" || !Number.isSafeInteger(event.at))
     return reject(state, event, "Type the time it happened.");
-  if (event.at > event.now) return reject(state, event, "The time it happened cannot be later than now.");
+  if (event.at > event.now)
+    return reject(state, event, "The time it happened cannot be later than now. Check the date and time.");
   const examinedProblem = examinedRefusal(event.examined, event.now);
   if (examinedProblem) return reject(state, event, examinedProblem);
   if (
@@ -174,7 +175,8 @@ export function reduceExaminationCorrection(
       decision,
     );
     const after = findMovement(applied, movement.id);
-    if (!after?.examination) return reject(state, event, "The corrected outcome could not be recorded.");
+    if (!after?.examination)
+      return reject(state, event, "The corrected outcome could not be recorded. Reload the page and try again.");
     return accept(replaceMovement(applied, movement.id, { ...after, examination: corrected, examinationCorrections }));
   }
 
@@ -241,7 +243,8 @@ export function reduceRestrictivePracticeCorrection(
     if (!WARD_INCIDENT_CATEGORY_IDS.includes(event.category))
       return reject(state, event, "Choose the kind of incident from the list.");
     if (!Number.isFinite(event.at)) return reject(state, event, "Type the time it happened.");
-    if (event.at > event.now) return reject(state, event, "The time cannot be later than now");
+    if (event.at > event.now)
+      return reject(state, event, "The time cannot be later than now. Check the date and time.");
     if (event.at === incident.at && event.category === incident.category)
       return reject(state, event, CORRECTION_SAME_REFUSAL);
     return accept({
@@ -287,7 +290,7 @@ export function reduceRestrictivePracticeCorrection(
   for (const at of [event.startedAt, event.endedAt]) {
     if (at === undefined) continue;
     if (!Number.isFinite(at)) return reject(state, event, "The time could not be read");
-    if (at > event.now) return reject(state, event, "The time cannot be later than now");
+    if (at > event.now) return reject(state, event, "The time cannot be later than now. Check the date and time.");
   }
   if (event.endedAt !== undefined && event.endedAt < event.startedAt)
     return reject(state, event, "The end time cannot be before the start time");

@@ -1,6 +1,7 @@
 "use client";
 
 import { CLINICAL_VALUES, isBedCountStale } from "@/components/ward-management/ward-clinical-values";
+import { absenceWords } from "@/components/ward-management/ward-absence-words";
 import { holdWardPrintRevision } from "@/components/ward-management/ward-export-log";
 import {
   Fragment,
@@ -813,8 +814,8 @@ export function DowntimePackScreen() {
             <ul className={styles.cardNote} data-testid="ward-downtime-awol">
               {missing.map(({ ward, line }) => (
                 <li key={line.admissionId}>
-                  <StatusGlyph tone="danger" size={9} /> Absent without leave, {ward}: {line.person}, since{" "}
-                  {at(line.since)}
+                  <StatusGlyph tone={absenceWords(line.voluntary === true).tone} size={9} />{" "}
+                  {absenceWords(line.voluntary === true).words}, {ward}: {line.person}, since {at(line.since)}
                 </li>
               ))}
             </ul>

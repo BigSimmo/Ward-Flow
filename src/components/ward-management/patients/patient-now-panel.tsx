@@ -2,11 +2,8 @@
 
 // The patient page's Now tab: the status card and the one next step for the patient's mode. Split
 // out of `patient-now-screen.tsx`, which renders it with the values and handlers it has derived.
-import {
-  leaveStoppedByRestrictivePractice,
-  type RestrictivePracticeInUse,
-} from "../restrictive-practice/seclusion-in-use";
-import { SeclusionInUseLine } from "../restrictive-practice/seclusion-in-use-line";
+import { leaveStoppedByRestrictivePractice, type RestrictivePracticeInUse } from "../seclusion-in-use";
+import { SeclusionInUseLine } from "../seclusion-in-use-line";
 import { cadNumberLine } from "@/components/ward-management/ward-cad-number";
 import { scrollWardPageToTop } from "@/components/ward-management/ward-scroll";
 import Link from "next/link";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Dialog, ListPicker } from "@/components/wf";
+import { Dialog, ListPicker, StateLine } from "@/components/wf";
 import { useWardFormSave } from "../use-ward-form-save";
 import type { useWardRaise } from "../ward-flow-raise";
 import { ENTRY_CORRECTION_REASONS, type EntryCorrectionReason } from "../ward-clinical-reasons";
@@ -82,11 +82,7 @@ export function CorrectEntryDialog({
         {children}
         {note ? <p className={styles.note}>{note}</p> : null}
         <p className={styles.note}>The old entry stays on view, marked Corrected.</p>
-        {save.error ? (
-          <p className={styles.note} role="alert" data-testid={`${testId}-failure`}>
-            {save.error}
-          </p>
-        ) : null}
+        {save.error ? <StateLine kind="error" compact data-testid={`${testId}-failure`} title={save.error} /> : null}
       </fieldset>
     </Dialog>
   );

@@ -11,7 +11,7 @@ import {
   deskCountsAlert,
   deskOwnsAlerts,
 } from "@/components/ward-management/ward-alert-owners";
-import { alertGroupOfId, alertPersonKey } from "@/components/ward-management/ward-alerts-figures";
+import { isRunningAlert, alertPersonKey } from "@/components/ward-management/ward-alerts-figures";
 import { useCanOpenHref } from "./ward-access";
 import { movementHref, unitHref } from "./ward-facade";
 import { ownWardIdsOf } from "@/components/ward-management/ward-own-reminders";
@@ -125,8 +125,7 @@ export function WardActNowNotifier() {
     // Clinical sitting 26 Dec 2026, Q17 and Q18: a desk is told only about the alerts it owns. Q16 and
     // Q19: an accepted bed and the amber rows for a stuck person never send one.
     return rows.filter(
-      (item) =>
-        alertMayPush(item) && alertGroupOfId(item.id) !== "running" && deskCountsAlert(item, access, inboxOwnership),
+      (item) => alertMayPush(item) && !isRunningAlert(item) && deskCountsAlert(item, access, inboxOwnership),
     );
   }, [
     actionable,

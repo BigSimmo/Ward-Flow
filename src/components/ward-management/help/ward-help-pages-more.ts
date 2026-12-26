@@ -29,7 +29,7 @@ export const MORE_PAGE_HELP: readonly (ScreenHelp & { id: string; path: RegExp }
       {
         question: "When is someone overdue?",
         answer:
-          "Once the expected return recorded with their leave has passed. Absent without leave shows while the ward's absence record stands.",
+          "Once the expected return recorded with their leave has passed. Absent without leave shows while the ward's absence record stands. A voluntary patient marked absent shows as Not back from leave.",
       },
     ],
   },

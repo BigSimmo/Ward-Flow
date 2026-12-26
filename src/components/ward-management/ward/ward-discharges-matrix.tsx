@@ -16,7 +16,7 @@ import { undoWindowUntil } from "@/components/ward-management/ward-undo-until";
 import type { BedItem } from "./ward-bed-tone";
 import type { DecisionReport } from "./ward-decisions-cockpit";
 import { undoableToast } from "./ward-undo-toast";
-import { morningDischargeCounts, notDueTodayWords } from "./ward-morning-discharges";
+import { morningDischargeCounts, notDueTodayWords } from "../ward-morning-discharges";
 import { SuburbTeamPanel } from "./suburb-team-panel";
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 import { onRowTap } from "@/components/ward-management/row-tap-guard";
@@ -128,7 +128,7 @@ export function WardDischargesMatrix({
           data-active={subTab === "leave"}
           onClick={() => startTransition(() => setSubTab("leave"))}
         >
-          Leave and absent without leave ({unitLeaveBeds.length})
+          Leave, not back and absent without leave ({unitLeaveBeds.length})
         </button>
         <button
           type="button"

@@ -206,8 +206,12 @@ export function absenceVoluntary(record: Movement | undefined, patient: Patient 
   return /^voluntary\b/i.test(status.trim()) && !isDetained(patient?.legalStatus);
 }
 
-/** `absenceVoluntary` for a stay: its own movement and its patient record. */
+/**
+ * `absenceVoluntary` for a stay: its own movement and its patient record. A stay whose booking says
+ * anything but Voluntary counts as on an order (D-332), so it never reads as voluntary here.
+ */
 export function stayAbsenceVoluntary(admission: Admission, source: StayLegalSource): boolean {
+  if (awayStayCountsAsOnOrder(admission, source)) return false;
   return absenceVoluntary(stayMovement(admission, source), resolveSubjectPatient(admission, source).patient);
 }
 

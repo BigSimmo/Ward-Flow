@@ -9,7 +9,7 @@ import { correctedFactText, correctionReasonLabel } from "./ward-correction-line
 import { observationSummary, type Observation } from "./ward-observation";
 import type { ReactNode } from "react";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import { typedClock } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedClock } from "@/components/ward-management/ward-legal-time-as-typed";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { Unit } from "@/components/ward-management/ward-model";
 import type { WardConfiguration } from "./ward-configuration";

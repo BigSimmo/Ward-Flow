@@ -44,7 +44,7 @@ import {
   Units,
 } from "@/components/wf";
 import { heldUpBeside, isHeldUpToday } from "@/components/ward-management/ward-releases-expected-to-free";
-import { morningDischargeCounts } from "@/components/ward-management/ward/ward-morning-discharges";
+import { morningDischargeCounts } from "@/components/ward-management/ward-morning-discharges";
 import { absentBeds, bedStates, networkNamedHolds } from "@/components/ward-management/ward-bed-states";
 import {
   designationSummary,

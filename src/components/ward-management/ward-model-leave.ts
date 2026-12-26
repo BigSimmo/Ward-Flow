@@ -181,8 +181,13 @@ export function returnTimeChanges(
  * D-38: where the person whose bed is held is, in the words every list uses. An absence without
  * leave is never shown as approved leave. The Patients census and the statistics rosters read this.
  */
-export function heldBedLabel(bed: Pick<LeaveBed, "absentWithoutLeave">): "Absent without leave" | "On leave" {
-  return bed.absentWithoutLeave ? "Absent without leave" : "On leave";
+export function heldBedLabel(
+  bed: Pick<LeaveBed, "absentWithoutLeave">,
+  /** D-493: a voluntary patient's absence reads "Not back from leave". */
+  voluntary = false,
+): "Absent without leave" | "Not back from leave" | "On leave" {
+  if (!bed.absentWithoutLeave) return "On leave";
+  return voluntary ? "Not back from leave" : "Absent without leave";
 }
 
 /**

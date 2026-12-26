@@ -12,12 +12,18 @@ export function leaveShiftTiles(
   unit: { id: string; name: string },
   leaveBeds: readonly LeaveBed[],
   now: Instant,
-  deps: { subjectOf: (admissionId: string) => string; onOrder: (admissionId: string) => boolean },
+  deps: {
+    subjectOf: (admissionId: string) => string;
+    onOrder: (admissionId: string) => boolean;
+    /** D-493: stays absent and recorded Voluntary (`voluntaryAbsenceIds`). */
+    voluntaryIds?: ReadonlySet<string>;
+  },
 ): { first: ShiftTileItem[]; last: ShiftTileItem[] } {
   const rows = leaveBeds
     .filter((leave) => leave.unitId === unit.id)
     .map((leave) => {
-      const label = leaveStateWords(leave, now);
+      const voluntary = deps.voluntaryIds?.has(leave.admissionId) ?? false;
+      const label = leaveStateWords(leave, now, voluntary);
       const at = formatInstantWithDay(leave.expectedReturn, now);
       const absent = leave.absentWithoutLeave !== undefined;
       const late = !absent && label !== "On leave";
@@ -26,8 +32,9 @@ export function leaveShiftTiles(
         selectableKey: leave.admissionId,
         subject: deps.subjectOf(leave.admissionId),
         label,
+        // An absence is red unless recorded Voluntary (D-493).
         // Late back is red for a person on an order and amber when recorded Voluntary (D-332 item 12).
-        tone: absent || (late && deps.onOrder(leave.admissionId)) ? "danger" : "warn",
+        tone: (absent && !voluntary) || (late && deps.onOrder(leave.admissionId)) ? "danger" : "warn",
         when: "",
         chip: leave.absentWithoutLeave
           ? `since ${formatInstantWithDay(leave.absentWithoutLeave.since, now)}`

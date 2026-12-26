@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 
-import { Button, Radio, StatusGlyph } from "@/components/wf";
+import { Button, Radio, StatusGlyph, StateLine } from "@/components/wf";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { OUT_OF_AREA_REASONS, type OutOfAreaReason } from "@/components/ward-management/ward-clinical-reasons";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
@@ -34,11 +34,7 @@ export function OutOfAreaReasonPanel({ admission }: { admission: Pick<Admission,
         <StatusGlyph tone="neutral" size={9} /> {current}
         {recorded ? ` · ${formatInstantWithDay(recorded.at, now)} by ${WARD_FLOW_ROLE_LABELS[recorded.by]}` : null}
       </p>
-      {save.error ? (
-        <p className={styles.status} role="alert">
-          {save.error}
-        </p>
-      ) : null}
+      {save.error ? <StateLine kind="error" compact title={save.error} /> : null}
       <form
         className={styles.form}
         onSubmit={(event) => {

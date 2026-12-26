@@ -181,7 +181,8 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   END_LEAVE_BED: { category: "bed", plainWording: "Leave of absence bed hold concluded" },
   CHANGE_LEAVE_RETURN_TIME: { category: "bed", plainWording: "Leave return time changed" },
   RECORD_LEAVE_AUTHORITY: { category: "bed", plainWording: "Psychiatrist's authority for leave recorded" },
-  RECORD_ABSENT_WITHOUT_LEAVE: { category: "patient", plainWording: "Absent without leave recorded, bed held" },
+  // D-493: the line does not know the legal status, so it says neither "absent without leave" nor "not back".
+  RECORD_ABSENT_WITHOUT_LEAVE: { category: "patient", plainWording: "Absence recorded, bed held" },
   RECORD_ABSENCE_STEP: { category: "patient", plainWording: "Missing person step recorded" },
   RECORD_COMMUNITY_TREATMENT_ORDER: { category: "patient", plainWording: "Community treatment order recorded" },
   END_COMMUNITY_TREATMENT_ORDER: { category: "patient", plainWording: "Community treatment order ended" },
@@ -305,7 +306,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   UNDO_ED_STEP: { category: "patient", plainWording: "Emergency department step undone" },
   UNDO_TRANSPORT_STEP: { category: "both", plainWording: "Transport step undone" },
   UNDO_DEPARTURE: { category: "neither", plainWording: "Departure undone" },
-  UNDO_ABSENT_WITHOUT_LEAVE: { category: "patient", plainWording: "Absent without leave record undone" },
+  UNDO_ABSENT_WITHOUT_LEAVE: { category: "patient", plainWording: "Absence record undone" },
   UNDO_BED_MEETING_ACTION: { category: "both", plainWording: "Bed meeting action done undone" },
   UNDO_BED_STEP: {
     category: "bed",

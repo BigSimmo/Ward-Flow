@@ -16,6 +16,7 @@ vi.mock("next/link", () => ({
 
 import { wardAdmissions } from "@/components/ward-management/ward-admissions-seed";
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
+import { isOnOrder, stayLegalStatus } from "@/components/ward-management/ward-stay-legal";
 import { bedReleases, leaveBeds } from "@/components/ward-management/ward-movements";
 import { wardPatients } from "@/components/ward-management/ward-patients-seed";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -146,9 +147,11 @@ describe("a bed held for an absence without leave never reads as approved leave 
       (admission) =>
         admission.state === "occupied" &&
         admission.patientId &&
+        // On an order: a voluntary patient's absence reads "Not back from leave" (D-493).
+        isOnOrder(stayLegalStatus(admission, { patients: wardPatients })) &&
         !leaveBeds.some((leaveBed) => leaveBed.admissionId === admission.id),
     );
-    expect(occupied, "an occupied stay with no leave bed").toBeDefined();
+    expect(occupied, "an occupied stay on an order with no leave bed").toBeDefined();
     function AbsenceProbe() {
       const { dispatch, leaveBeds: live } = useWardFlow();
       const held = live.find((leaveBed) => leaveBed.admissionId === occupied!.id);

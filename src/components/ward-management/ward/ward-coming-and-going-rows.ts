@@ -280,14 +280,14 @@ export function leaveRows(leave: readonly LeaveBed[], beds: readonly BedItem[], 
       notBack: Boolean(leaveBed.absentWithoutLeave) || leaveReturnPassed(leaveBed, now),
       // MR-05: "on approved leave" only while that is true; never for a person absent or late back.
       lines: [
-        [bedWord(bed), state === "On leave" ? "on approved leave" : state].filter(Boolean).join(" · "),
+        [bedWord(bed), state === "On leave" ? "on approved leave" : state.toLowerCase()].filter(Boolean).join(" · "),
         leaveBed.returnTimeNotKnown && !leaveBed.absentWithoutLeave ? "Return time not known, check by" : undefined,
         leaveOpenWarning(leaveBed, now),
       ].filter((line): line is string => Boolean(line)),
       when: leaveBed.absentWithoutLeave
         ? `since ${formatInstantWithDay(leaveBed.absentWithoutLeave.since, now)}`
         : formatInstantWithDay(leaveBed.expectedReturn, now),
-      tone: leaveBed.absentWithoutLeave ? "danger" : state === "On leave" ? "neutral" : "warning",
+      tone: state === "Absent without leave" ? "danger" : state === "On leave" ? "neutral" : "warning",
       // FE-28: the return is recorded from the row.
       action: "record-return",
     };

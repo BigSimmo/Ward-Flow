@@ -133,7 +133,7 @@ import { useUndoableStep } from "../use-undoable-step";
 import { absentUndo, edStepUndo, returnFromLeaveUndo, useStayStepUndo } from "../use-stay-step-undo";
 import { resolvePatientNowRecord } from "./patient-now-adapter";
 import { finishedStaysNotListed } from "./patient-history-count";
-import { PATIENT_MODES, patientMode } from "./patient-mode";
+import { PATIENT_MODES, VOLUNTARY_ABSENCE_MODE, patientMode } from "./patient-mode";
 import {
   dayLabel,
   referralWaitingForTriage,
@@ -211,7 +211,7 @@ import { Dialog, PhoneSheet, StateLine, cx, folderTabClasses, useIsPhone } from 
 import { useSheetRestore } from "@/components/wf";
 import type { ClearanceDraft } from "./patient-clearance-dialog";
 import { isOnOrder } from "../ward-stay-legal";
-import { stayRestrictivePracticeInUse } from "../restrictive-practice/seclusion-in-use";
+import { stayRestrictivePracticeInUse } from "../seclusion-in-use";
 import { TIER_NOT_RECORDED } from "../ward-priority";
 import { legalStatusTextIsInvoluntary } from "../ward-support-notifications";
 import { movementHref, unitHref } from "@/components/ward-management/shell/ward-facade";
@@ -496,7 +496,7 @@ export function PatientNowScreen({
   const waitlistUnit = waitlistStay ? units.find((u) => u.id === waitlistStay.unitId) : undefined;
   const modeMeta =
     mode === "awol" && voluntaryNow
-      ? { ...PATIENT_MODES.awol, label: "Not back from leave", pill: "Not back from leave" }
+      ? VOLUNTARY_ABSENCE_MODE
       : waitlistUnit
         ? { ...PATIENT_MODES.idle, label: "Waiting for a bed", pill: "Waiting for a bed", tone: "info" as const }
         : PATIENT_MODES[mode];
@@ -787,7 +787,7 @@ export function PatientNowScreen({
     // A12-02 (Josh, 18 Nov 2026, D-263): one short question first, so a stray press does not start
     // the missing person steps. Cancel (or Escape) changes nothing; Undo still follows the record.
     setLateStep({
-      title: "Mark absent without leave?",
+      title: voluntaryNow ? "Mark as not back from leave?" : "Mark absent without leave?",
       description: "This starts the missing person steps. You can undo it straight after.",
       confirmLabel: "Mark absent",
       onSave: (late) =>
@@ -801,7 +801,7 @@ export function PatientNowScreen({
             ...late,
           },
           {
-            success: "Marked absent without leave",
+            success: voluntaryNow ? "Marked not back from leave" : "Marked absent without leave",
             who: displayName,
             undo: (at) => absentUndo(routeRole, at, stay),
             undone: fromLeave ? "Undone: Back on leave" : "Undone: Back on the ward",
@@ -1209,6 +1209,7 @@ export function PatientNowScreen({
     communityActive: Boolean(ctoInForce || activeCommunityEpisode),
     openWork: openWorkKind(Boolean(acceptedWardFor || waitlistUnit), openReferral, plannedBooking),
     waitingForTriage,
+    voluntary: voluntaryNow,
   });
   // PT1 round 3 (Josh, 3 Nov 22:29Z): the patient's journey in six plain steps, from the record.
   const careSteps = patientCareJourney({
@@ -1234,6 +1235,7 @@ export function PatientNowScreen({
       legalNow={legalNow}
       admission={stayCurrent ? resolved.liveAdmission : undefined}
       leaveBed={stayLeaveBed}
+      voluntary={voluntaryNow}
       stayWithheld={statusContext.stayWithheld}
       formTimeLeft={bandTimeLeft}
       riskFlagsWhen={referralWhen}

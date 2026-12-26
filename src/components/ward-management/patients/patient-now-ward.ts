@@ -162,7 +162,7 @@ export function patientNextStep(
         key: `awol-${next}`,
         title: ABSENCE_STEP_LABELS[next],
         detail: `Missing person steps: ${done} of ${steps.length} recorded. This one is next on the list.`,
-        tone: "danger",
+        tone: options.voluntary ? "warning" : "danger",
         action: {
           label: ABSENCE_STEP_BAR_LABELS[next],
           event: "RECORD_ABSENCE_STEP",

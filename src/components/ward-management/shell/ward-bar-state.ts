@@ -7,7 +7,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import { taskItems } from "@/components/ward-management/ward-act-now-items";
 import {
   acceptedPullTaskRows,
-  alertGroupOfId,
+  isRunningAlert,
   alertsNowFigures,
 } from "@/components/ward-management/ward-alerts-figures";
 import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-awaiting-pull";
@@ -155,10 +155,7 @@ export function useWardBarTasks({
     leaveBeds,
   ]);
   const tasksItems = useMemo(
-    () =>
-      everyItem.filter(
-        (item) => alertGroupOfId(item.id) !== "running" && deskCountsAlert(item, access, inboxOwnership),
-      ),
+    () => everyItem.filter((item) => !isRunningAlert(item) && deskCountsAlert(item, access, inboxOwnership)),
     [everyItem, access, inboxOwnership],
   );
   // Snoozed rows stay in the drawer's own Snoozed section and leave the badge until they return.

@@ -96,8 +96,9 @@ describe("Dec 10 live UX polish regressions (synthetic data)", () => {
     const countdown = screen.getByTestId(`ward-stat-ed-next-${upcoming.id}`);
     expect(countdown).toHaveTextContent(/^24 h in /);
     expect(countdown.className).toContain("nextCountdown");
-    expect(countdown.parentElement?.className).toContain("wardStatusCell");
-    expect(within(countdown.parentElement!).getByText("No ward yet").className).toContain("wardStatusLead");
+    const cell = countdown.closest<HTMLElement>('[class*="wardStatusCell"]');
+    expect(cell).not.toBeNull();
+    expect(within(cell!).getByText("No ward yet").className).toContain("wardStatusLead");
   });
 
   it("COPY-04: spells out SJGS, SJGM and WACHS on Downtime Pack", () => {

@@ -23,7 +23,7 @@ import {
   wardClosureReasonLabel,
   wardReopeningDue,
   type WardClosureReason,
-} from "./ward-closure";
+} from "../ward-closure";
 import { ClosureChoice } from "../ward-closure-choice";
 import styles from "./ward-closure-panel.module.css";
 // Closing the loop, package D (24 Oct 2026): restriction reviews and the closure transition list.

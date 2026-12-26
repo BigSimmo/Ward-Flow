@@ -6,7 +6,7 @@
 //
 // A booking holds no bed. Only `CONVERT_PLANNED_ADMISSION` moves a capacity figure, and it refuses
 // when the ward has no empty, allocatable bed: no booking creates a bed.
-import { closedToAdmissionsRefusal } from "./ward-closure";
+import { closedToAdmissionsRefusal } from "../ward-closure";
 import { bedsPendingPreparation } from "../ward-bed-availability";
 import { lockedBedsFree, openBedsFree } from "../ward-bed-designation";
 import { chooseBedNumber, endPreparationForSeatedBed } from "../ward-bed-numbers";

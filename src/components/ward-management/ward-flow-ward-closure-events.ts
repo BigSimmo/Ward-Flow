@@ -1,5 +1,5 @@
 import type { AuditDecision } from "./ward-audit";
-import { WARD_CLOSURE_REASON_IDS, WARD_REOPEN_AFTER_HOURS } from "./capacity/ward-closure";
+import { WARD_CLOSURE_REASON_IDS, WARD_REOPEN_AFTER_HOURS } from "./ward-closure";
 import type { WardFlowEvent } from "./ward-flow-events";
 import type { findUnit, reject, replaceUnit, WardFlowState } from "./ward-flow-reducer";
 import { WARD_FLOW_ROLE_LABELS } from "./ward-flow-roles";

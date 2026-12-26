@@ -1,5 +1,5 @@
 import { liveMovementForAdmission } from "./ward-admissions";
-import { restoredEpisodeConflicts } from "./restrictive-practice/seclusion-in-use";
+import { restoredEpisodeConflicts } from "./seclusion-in-use";
 import { stepUndoSubjectId } from "./ward-flow-subject-id";
 import type { AuditDecision } from "./ward-audit";
 import type {

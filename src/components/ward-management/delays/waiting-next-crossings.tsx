@@ -21,7 +21,7 @@ import { H24, H8, OVER_24H, OVER_8H, RUNWAY_WINDOW, waitText, type BoardRow } fr
 import { rowReason } from "./delays-board-stores";
 import { ShowMoreRow } from "@/components/wf";
 import { useWaitingDeskWords } from "./waiting-desk-words";
-import { typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedTimePhrase } from "@/components/ward-management/ward-legal-time-as-typed";
 import { legalEndMissing, NO_END_TIME_RECORDED } from "@/components/ward-management/ward-legal-form-progression";
 import styles from "./waiting-polish.module.css";
 import { useShowAll } from "@/components/ward-management/use-printing";

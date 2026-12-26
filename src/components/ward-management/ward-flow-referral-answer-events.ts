@@ -1,6 +1,6 @@
 import { referrerAnswerSentence } from "./ward-referral-addressee";
 import { numberedBedPlacementRefusal } from "./ward-bed-numbers";
-import { closedToAdmissionsRefusal } from "./capacity/ward-closure";
+import { closedToAdmissionsRefusal } from "./ward-closure";
 import { RISK_ANSWER_REFUSED } from "./referral-risk-flags";
 import { referralIntakeError, referrerPhoneError } from "./referrals/referral-submission";
 import { alternativeListPosition, alternativesConsideredError } from "./referrals/referral-alternatives";

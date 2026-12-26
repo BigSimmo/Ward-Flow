@@ -21,7 +21,7 @@ import {
   acceptedWardOf,
 } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { bedHold, pullLapsedBeforeBooking, PULL_EXPIRED_SENDER_STEP } from "@/components/ward-management/ward-bed-hold";
-import { typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedTimePhrase } from "@/components/ward-management/ward-legal-time-as-typed";
 import type { WardFlowContextValue } from "@/components/ward-management/ward-flow-provider";
 import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-roles";
 import type { Movement } from "@/components/ward-management/ward-model";

@@ -1,5 +1,6 @@
 "use client";
 
+import { voluntaryAbsence } from "@/components/ward-management/ward-absence-words";
 import { Check } from "lucide-react";
 import { perthDateLabel, perthDayLabel, type Instant } from "@/components/ward-management/ward-clock";
 import { usePrintClock } from "@/components/ward-management/use-print-clock";
@@ -100,17 +101,20 @@ export function DischargeWeekendReview({
     const actor = actorFor(unitId);
     return actor.role === "coordinator" || (actor.role === "ward" && actor.actingUnitId === unitId);
   };
-  const flow = useOptionalWardFlowSelect("rejections", "leaveBeds");
+  const flow = useOptionalWardFlowSelect("rejections", "leaveBeds", "admissions", "movements", "patients");
   const rejections = flow?.rejections ?? NO_REJECTIONS;
   // Clinical sitting 26 Dec 2026, Q27h: these people are marked one at a time.
-  const aloneFor = (stay: DischargeRecord) =>
-    signOffAloneReason({
-      leave: flow?.leaveBeds?.find((leave) => leave.admissionId === stay.admissionId),
+  const aloneFor = (stay: DischargeRecord) => {
+    const leave = flow?.leaveBeds?.find((held) => held.admissionId === stay.admissionId);
+    return signOffAloneReason({
+      leave,
+      voluntary: leave !== undefined && voluntaryAbsence(leave, flow ?? undefined),
       expectedAt: stay.expectedDischargeAt,
       criteria: stay.dischargeCriteria,
       eligibility: stay.criteriaEligibility,
       now,
     });
+  };
   const toast = useOptionalToast();
   const { markOne, markAll } = useWeekendReviewMarks({
     dispatch,

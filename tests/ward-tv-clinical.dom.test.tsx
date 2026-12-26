@@ -140,8 +140,16 @@ describe("ward clinical rows", () => {
     const leave = state.leaveBeds.find((record) => record.unitId === unit.id);
     if (!leave) throw new Error("expected a leave record");
     const missing = { ...leave, absentWithoutLeave: { since: NOW_ANCHOR - 30, steps: [] } };
+    const stay = state.admissions.find((admission) => admission.id === leave.admissionId)!;
     const rows = wardClinicalRows({
       ...records,
+      // On an order: a voluntary patient's absence reads "Not back from leave" (D-493).
+      movements: records.movements.filter(
+        (movement) => movement.id !== stay.movementId && movement.admissionId !== stay.id,
+      ),
+      patients: records.patients.map((patient) =>
+        patient.id === stay.patientId ? { ...patient, legalStatus: "Involuntary inpatient" } : patient,
+      ),
       unit,
       admissions: state.admissions,
       leaveBeds: state.leaveBeds.map((record) => (record === leave ? missing : record)),

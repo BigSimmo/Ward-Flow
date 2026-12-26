@@ -42,9 +42,11 @@ const ADMISSION_STATE_LABELS: Record<Admission["state"], string> = {
 export function rosterStatus(
   admission: Pick<Admission, "id" | "state">,
   leaveBeds: readonly Pick<LeaveBed, "admissionId" | "absentWithoutLeave">[],
+  /** D-493: stays absent and recorded Voluntary (`voluntaryAbsenceIds`). */
+  voluntaryIds?: ReadonlySet<string>,
 ): string {
   const held = leaveBeds.find((bed) => bed.admissionId === admission.id);
-  return held ? heldBedLabel(held) : ADMISSION_STATE_LABELS[admission.state];
+  return held ? heldBedLabel(held, voluntaryIds?.has(admission.id)) : ADMISSION_STATE_LABELS[admission.state];
 }
 
 /** Whole days since arrival, or null when the person has not arrived (or the record says later). */
@@ -65,6 +67,7 @@ export function WardPhone({
   now,
   dayZero,
   leaveBeds,
+  voluntaryIds,
   stay,
 }: {
   unit: Unit;
@@ -73,6 +76,7 @@ export function WardPhone({
   now: number;
   dayZero: Date;
   leaveBeds: readonly Pick<LeaveBed, "admissionId" | "absentWithoutLeave">[];
+  voluntaryIds: ReadonlySet<string>;
   /** The Length of stay card (`#ward-stay`), after the lists, so the ward page's link lands here too. */
   stay?: ReactNode;
 }) {
@@ -138,7 +142,7 @@ export function WardPhone({
             >
               {(expanded ? shown : shown.slice(0, ROSTER_FIRST_ROWS)).map((admission) => {
                 const days = stayDaysOf(admission, now);
-                const status = rosterStatus(admission, leaveBeds);
+                const status = rosterStatus(admission, leaveBeds, voluntaryIds);
                 return (
                   <PhoneListRow
                     key={admission.id}

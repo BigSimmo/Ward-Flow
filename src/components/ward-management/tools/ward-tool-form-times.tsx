@@ -16,7 +16,7 @@ import {
   type DueSoonThresholds,
   type Instant,
 } from "@/components/ward-management/ward-clock";
-import { typedClockParts } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedClockParts } from "@/components/ward-management/ward-legal-time-as-typed";
 import { formatReminderHours } from "@/components/ward-management/legal-forms/legal-forms-derivations";
 import { parseDateTimeInput } from "@/components/ward-management/tools/ward-form-time-input";
 import {

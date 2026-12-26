@@ -578,7 +578,7 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
                           key: "absent",
                           value: formatSince(stayLeaveBed.absentWithoutLeave.since, now),
                           label: "Absent",
-                          tone: "danger" as const,
+                          tone: voluntaryNow ? ("warning" as const) : ("danger" as const),
                         },
                         {
                           key: "steps",

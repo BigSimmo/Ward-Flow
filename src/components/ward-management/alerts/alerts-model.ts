@@ -8,7 +8,7 @@ import {
 } from "@/components/ward-management/ward-alerts-figures";
 import { eligibleCandidatesAmong, isOpen, type InboxItem } from "@/components/ward-management/ward-derivations";
 import { splitDuration, type Instant } from "@/components/ward-management/ward-clock";
-import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedTimeLine } from "@/components/ward-management/ward-legal-time-as-typed";
 import { RECORDED_END_TIME_PASSED_SHORT } from "@/components/ward-management/ward-legal-end-time";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 import { ARRIVED_TO_CHECK_IN } from "@/components/ward-management/ward-stage-copy";

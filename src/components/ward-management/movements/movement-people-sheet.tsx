@@ -32,7 +32,7 @@ import type { Patient } from "@/components/ward-management/ward-patients";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { edById } from "@/components/ward-management/ward-sites";
 import { transportRouteLabels } from "./movements-screen-helpers";
-import { OVER_24H, WAIT_BANDS } from "@/components/ward-management/delays/delays-board-model";
+import { OVER_24H, WAIT_BANDS, waitBand } from "@/components/ward-management/delays/delays-board-model";
 import {
   ED_ARRIVAL_NOT_RECORDED,
   edWaitStart,
@@ -98,7 +98,7 @@ export function MovementPeopleSheet({
   // Item 2c: an unknown ED arrival sorts from when the request was made, never last.
   const allRows = [...list.movements].sort((a, b) => waitSortKey(a) - waitSortKey(b) || a.id.localeCompare(b.id));
   const isMine = (movement: Movement) => !movement.closure && isCoordinatorStep(movementNextStep(movement));
-  const isOverDay = (movement: Movement) => (minutesInEdToDeparture(movement, now) ?? 0) >= OVER_24H;
+  const isOverDay = (movement: Movement) => waitBand(minutesInEdToDeparture(movement, now) ?? 0) === 3;
   const rows = allRows.filter((movement) =>
     filter === "mine" ? isMine(movement) : filter === "overDay" ? isOverDay(movement) : true,
   );

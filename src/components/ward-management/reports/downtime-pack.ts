@@ -1,3 +1,5 @@
+import { voluntaryAbsence } from "@/components/ward-management/ward-absence-words";
+import type { Patient } from "@/components/ward-management/ward-patients";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { wardAdmissionRules } from "@/components/ward-management/ward-admission-rules";
 import { bedStates, networkNamedHolds, type BedStateCounts } from "@/components/ward-management/ward-bed-states";
@@ -59,7 +61,7 @@ export type DowntimeWard = {
    * pack's own `identify`, oldest absence first. Their bed stays held in `counts.occupied`
    * (D-38) and is never in `counts.onLeave` (D-332 item 10); this line is where the pack says who.
    */
-  absentWithoutLeave?: { admissionId: string; person: string; since: Instant }[];
+  absentWithoutLeave?: { admissionId: string; person: string; since: Instant; voluntary?: true }[];
   /**
    * D-339 item 7: who is in each bed, as the ward's printed bed list shows it (`bedListRow`), so the
    * paper can say who is in each bed. Only the desk's own wards are in `wards` (issue #628); an ED
@@ -160,6 +162,8 @@ export type DowntimePackInput = {
   movements: Movement[];
   /** Referrals that may hold a named bed, so the pack's Ready is Capacity's (A16-25, 3.4). */
   referrals: readonly Referral[];
+  /** For the recorded legal status behind an absence's words (D-493). */
+  patients?: readonly Patient[];
   now: Instant;
   /** One identity line for a journey, an accepted referral, or a ward stay (an absence without leave names a stay). */
   identify: (subject: Movement | Admission | Referral) => string;
@@ -226,7 +230,15 @@ export function downtimePack(input: DowntimePackInput): DowntimePack {
           .flatMap((bed) => {
             const stay = admissions.find((admission) => admission.id === bed.admissionId);
             if (!stay || stay.state === "departed") return [];
-            return [{ admissionId: stay.id, person: identify(stay), since: bed.absentWithoutLeave!.since }];
+            return [
+              {
+                admissionId: stay.id,
+                person: identify(stay),
+                since: bed.absentWithoutLeave!.since,
+                // D-493: a voluntary patient reads "Not back from leave" on paper too.
+                ...(voluntaryAbsence(bed, input) ? { voluntary: true as const } : {}),
+              },
+            ];
           })
           .sort((a, b) => a.since - b.since),
         ...(bedList ? { bedList: bedList(unit) } : {}),

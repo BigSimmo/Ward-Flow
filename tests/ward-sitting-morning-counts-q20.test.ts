@@ -4,10 +4,7 @@ import { MINUTES_PER_DAY } from "../src/components/ward-management/ward-clock";
 import { seedWardFlowState } from "../src/components/ward-management/ward-flow-reducer";
 import type { BedRelease } from "../src/components/ward-management/ward-model";
 import { NOW_ANCHOR } from "../src/components/ward-management/ward-sites";
-import {
-  heldUpCountLabel,
-  morningDischargeCounts,
-} from "../src/components/ward-management/ward/ward-morning-discharges";
+import { heldUpCountLabel, morningDischargeCounts } from "../src/components/ward-management/ward-morning-discharges";
 
 /** Clinical sitting 26 Dec 2026, Q20: discharges today are due today only; the rest have their own number. */
 describe("morning discharge counts", () => {

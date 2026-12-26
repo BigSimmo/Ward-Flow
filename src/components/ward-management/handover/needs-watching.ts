@@ -1,3 +1,4 @@
+import { absenceWords } from "@/components/ward-management/ward-absence-words";
 import { admittedStayForArrival, type Admission, type PlannedAdmission } from "../ward-admissions";
 import {
   formatClock24WithDay,
@@ -15,9 +16,9 @@ import { leaveStateWords, leaveTimeWords } from "../ward-model-leave";
 import { isConstantObservation } from "../ward-observation";
 import { resolveSubjectPatient } from "../ward-patient-resolver";
 import type { Patient } from "../ward-patients";
-import { awayStayCountsAsOnOrder } from "../ward-stay-legal";
+import { awayStayCountsAsOnOrder, stayAbsenceVoluntary } from "../ward-stay-legal";
 import { wardStaySeats } from "../ward/ward-bed-layout";
-import { restrictivePracticeInUse } from "../restrictive-practice/seclusion-in-use";
+import { restrictivePracticeInUse } from "../seclusion-in-use";
 import type { HandoverRow } from "./handover-model";
 
 /**
@@ -42,7 +43,8 @@ export type WatchRow = {
   key: string;
   name: string;
   umrn: string;
-  patientId?: string;
+  /** The resolved patient record: one row per person, and the page the row opens. */
+  personId?: string;
   /** The open journey, when they have one. */
   movementId?: string;
   /** "Bed 03", "Dabakarn, Bed 03" or "FSH ED". */
@@ -83,7 +85,7 @@ export function needsWatching({
     face === "sheet" ? formatClock24WithDay(instant, now) : formatInstantWithDay(instant, now);
   const add = (row: Omit<WatchRow, "key" | "reasons">, id: string, reasons: WatchReason[]) => {
     if (reasons.length === 0) return;
-    const key = row.patientId ?? id;
+    const key = row.personId ?? id;
     const known = found.get(key);
     if (!known) {
       found.set(key, { ...row, key, reasons });
@@ -123,8 +125,8 @@ export function needsWatching({
       const since = at(leave.absentWithoutLeave.since);
       reasons.push({
         kind: "absent",
-        words: "Absent without leave",
-        tone: "danger",
+        // D-493: a patient recorded Voluntary is "Not back from leave", amber.
+        ...absenceWords(stayAbsenceVoluntary(stay, { movements, patients })),
         detail: (face) => `since ${since(face)}`,
       });
     } else if (leave && leaveStateWords(leave, now) !== "On leave") {
@@ -173,7 +175,7 @@ export function needsWatching({
       {
         name: info.formalName,
         umrn: info.umrn,
-        patientId: info.patient?.id,
+        personId: info.patient?.id,
         place: manyWards ? `${unit?.name ?? "Ward not recorded"}, ${bedWords}` : bedWords,
       },
       stay.id,
@@ -186,7 +188,13 @@ export function needsWatching({
     if (isConstantObservation(row.movement.observation))
       reasons.push({ kind: "constant", words: "Constant observation", tone: "neutral", detail: () => "" });
     add(
-      { name: row.name, umrn: row.umrn, patientId: row.patientId, movementId: row.id, place: row.edShort },
+      {
+        name: row.name,
+        umrn: row.umrn,
+        personId: resolveSubjectPatient(row.movement, { patients, referrals, movements }).patient?.id,
+        movementId: row.id,
+        place: row.edShort,
+      },
       row.id,
       reasons,
     );

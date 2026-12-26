@@ -15,6 +15,7 @@
  * page's own cause ranking (`delayGroups` and `ownerOf`), so the two pages never disagree about why
  * somebody is waiting. Nothing here ranks people by need; the sort is wait, tier or name only.
  */
+import { voluntaryAbsence } from "@/components/ward-management/ward-absence-words";
 import { RECORDED_END_TIME_PASSED_SHORT } from "@/components/ward-management/ward-legal-end-time";
 import { ORIGIN_NOT_RECORDED, leaveStateWords } from "@/components/ward-management/ward-model";
 import {
@@ -300,6 +301,9 @@ export function buildCensus(state: {
       searchText: foldPatientSearchHaystack(`${info.displayName} ${info.formalName} ${info.umrn}`),
     };
   };
+  // D-493: a voluntary patient's absence reads "Not back from leave".
+  const leaveWords = (leave: LeaveBed) =>
+    leaveStateWords(leave, now, voluntaryAbsence(leave, { admissions, movements, patients }));
   const legalOnRecord = (subject: Admission) => resolve(subject).patient?.legalStatus;
 
   for (const movement of movements) {
@@ -369,13 +373,11 @@ export function buildCensus(state: {
           ? "Location not recorded"
           : sourceAway
             ? "At ED"
-            : sourceAbsent
-              ? "Absent without leave"
-              : sourceOnLeave && sourceLeave
-                ? leaveStateWords(sourceLeave, now)
-                : source
-                  ? source.name
-                  : edText,
+            : sourceLeave
+              ? leaveWords(sourceLeave)
+              : source
+                ? source.name
+                : edText,
       whereSub: moving
         ? `From ${edText}`
         : lost
@@ -476,13 +478,11 @@ export function buildCensus(state: {
             : `${referral.originSiteCode}, not arrived`;
     const where = away
       ? "At ED"
-      : absent
-        ? "Absent without leave"
-        : onLeave && leave
-          ? leaveStateWords(leave, now)
-          : occupied
-            ? (occupiedUnit?.name ?? "Ward not recorded")
-            : referralOrigin;
+      : leave
+        ? leaveWords(leave)
+        : occupied
+          ? (occupiedUnit?.name ?? "Ward not recorded")
+          : referralOrigin;
     const waited = Math.max(0, now - referral.raisedAt);
     const wards = awaiting.filter((arm) => arm.destination.kind === "psychiatric_ward").length;
     const others = awaiting.length - wards;
@@ -613,7 +613,7 @@ export function buildCensus(state: {
       transport: null,
       escort: false,
       // At ED for review the person is in ED while the ward keeps their bed.
-      where: away ? "At ED" : leave ? leaveStateWords(leave, now) : (unit?.name ?? "Ward not recorded"),
+      where: away ? "At ED" : leave ? leaveWords(leave) : (unit?.name ?? "Ward not recorded"),
       whereSub: away || leave ? `${unit?.name ?? "Ward"} bed kept` : siteName(unit?.siteCode),
       to:
         edd === null

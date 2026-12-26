@@ -107,7 +107,7 @@ export function EdAccessRiskCard({ edId, now }: { edId?: string; now: Instant })
           {/* Mock-up U12 (30 Nov 2026): no "0" over "1 already past" on one card. */}
           <h2 id="forecast-ed-risk-title">
             {rows.length === 0 ? (
-              `No one else forecast to pass ${hours} if every fitting bed is used`
+              `Nobody else forecast to pass ${hours} if every fitting bed is used`
             ) : (
               <>
                 May pass {hours} in ED <span className={handover.handoverCount}>{rows.length}</span>

@@ -39,7 +39,8 @@ export function examinedRefusal(examined: unknown, now: Instant): string | null 
     return "Choose who examined from the list.";
   if (at !== undefined && (typeof at !== "number" || !Number.isSafeInteger(at)))
     return "Type the time of the examination.";
-  if (typeof at === "number" && at > now) return "The time of the examination cannot be later than now.";
+  if (typeof at === "number" && at > now)
+    return "The time of the examination cannot be later than now. Check the date and time.";
   return null;
 }
 

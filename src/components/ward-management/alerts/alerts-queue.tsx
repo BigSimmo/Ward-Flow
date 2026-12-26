@@ -14,7 +14,7 @@ import type { InboxSnoozeEntry } from "@/components/ward-management/ward-inbox-s
 import { snoozedLine } from "@/components/ward-management/inbox-snooze-control";
 import { InfoTip, Badge, Button, Count, RowEnd, SrOnly, StatusGlyph, buttonClass, type WfTone } from "@/components/wf";
 
-import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedTimeLine } from "@/components/ward-management/ward-legal-time-as-typed";
 import {
   extractOverdue,
   isFormEndingRow,

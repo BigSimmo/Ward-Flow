@@ -120,15 +120,36 @@ export function dailySheetGroups(
  * away line is: a fact the handover must hear, not a new group. Words only, no duration (D-93), and
  * like the rest of the sheet it names nobody. Oldest return time first.
  */
-export function notBackFromLeaveLine(leaveBeds: readonly LeaveBed[], unitId: string, now: Instant): string {
+export function notBackFromLeaveLine(
+  leaveBeds: readonly LeaveBed[],
+  unitId: string,
+  now: Instant,
+  voluntaryIds?: ReadonlySet<string>,
+): string {
+  const joined = (times: readonly string[]) =>
+    times.length === 1 ? times[0] : `${times.slice(0, -1).join(", ")} and ${times.at(-1)}`;
+  // D-493: a voluntary patient recorded absent is "Not back from leave" too, so they are in this count.
+  const absent = leaveBeds
+    .flatMap((leave) =>
+      leave.unitId === unitId && leave.absentWithoutLeave && voluntaryIds?.has(leave.admissionId)
+        ? [leave.absentWithoutLeave.since]
+        : [],
+    )
+    .sort((a, b) => a - b)
+    .map((at) => formatInstantWithDay(at, now));
   const times = leaveBeds
     .filter((leave) => leave.unitId === unitId && leaveReturnPassed(leave, now))
     .map((leave) => leave.expectedReturn)
     .sort((a, b) => a - b)
     .map((at) => formatInstantWithDay(at, now));
-  if (times.length === 0) return "none.";
-  const list = times.length === 1 ? times[0] : `${times.slice(0, -1).join(", ")} and ${times.at(-1)}`;
-  return `${times.length} ${times.length === 1 ? "person" : "people"}, due back ${list} as typed by the ward. No return recorded.`;
+  const total = times.length + absent.length;
+  if (total === 0) return "none.";
+  const people = `${total} ${total === 1 ? "person" : "people"}`;
+  if (times.length === 0) return `${people}, marked absent since ${joined(absent)}. No return recorded.`;
+  const list = joined(times);
+  if (absent.length > 0)
+    return `${people}: ${times.length} due back ${list} as typed by the ward, ${absent.length} marked absent since ${joined(absent)}. No return recorded.`;
+  return `${people}, due back ${list} as typed by the ward. No return recorded.`;
 }
 
 /**

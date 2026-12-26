@@ -32,11 +32,7 @@ import { agoText } from "@/components/ward-management/ward-ago-text";
 import { Glyph } from "./delays-board-parts";
 import { OVER_24H, OVER_8H, rowEvents, waitText, type BoardRow } from "./delays-board-model";
 import { standingSuffix, typedTimeStanding } from "@/components/ward-management/legal-forms/legal-forms-view";
-import {
-  typedClock,
-  typedTimeLine,
-  typedTimePhrase,
-} from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedClock, typedTimeLine, typedTimePhrase } from "@/components/ward-management/ward-legal-time-as-typed";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import { classifyLegalStatus } from "@/components/ward-management/ward-legal-status";
 import styles from "./delays-board.module.css";

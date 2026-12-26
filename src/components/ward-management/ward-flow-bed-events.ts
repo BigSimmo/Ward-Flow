@@ -769,7 +769,7 @@ export function reduceBedEvent(
         );
       }
       if (leaveBed.absentWithoutLeave) {
-        return reject(state, event, "This person is recorded absent without leave. Record their return instead.");
+        return reject(state, event, "This person is recorded absent. Record their return instead.");
       }
       if (typeof event.expectedReturn !== "number" || !Number.isFinite(event.expectedReturn)) {
         return reject(state, event, "CHANGE_LEAVE_RETURN_TIME expectedReturn must be a time");

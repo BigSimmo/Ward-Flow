@@ -6,7 +6,7 @@ import {
   leavingTodayLine,
   morningDischargeCounts,
   notDueTodayWords,
-} from "@/components/ward-management/ward/ward-morning-discharges";
+} from "@/components/ward-management/ward-morning-discharges";
 import { expectedToLeaveToday, heldUpBeforeMidnight } from "@/components/ward-management/ward-leaving-today";
 import type { BedRelease, LeaveBed } from "@/components/ward-management/ward-model";
 import {

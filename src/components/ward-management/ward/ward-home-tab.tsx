@@ -1,6 +1,6 @@
 "use client";
 
-import { wardClosedLine } from "@/components/ward-management/capacity/ward-closure";
+import { wardClosedLine } from "@/components/ward-management/ward-closure";
 import { WardStaysWithoutBed } from "./ward-stays-without-bed";
 import { arrivedEvent, type LateEntry } from "@/components/ward-management/ward-entered-late";
 import { ReleasePulledBedSheet } from "@/components/ward-management/release-pulled-bed-sheet-lazy";
@@ -21,10 +21,11 @@ import React, { useEffect, useMemo, useRef, useState, useTransition } from "reac
 import styles from "./ward-home-tab.module.css";
 import { leaveLogRows, pendingDepartureLogRows, type WardShiftLogRow } from "./ward-departure-log";
 import { wardSafeRejectionReason } from "./ward-rejection-text";
+import { WardPhoneFigures } from "./ward-phone-figures";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { EXTRA_TRAVEL_HOLD_MINUTES } from "@/components/ward-management/ward-model";
 import { withdrawalReasonLabels } from "@/components/ward-management/ward-change-reasons";
-import { formatInstant, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { overduePullNowActNowForWard } from "@/components/ward-management/ward-act-now-items";
 import { currentShiftStartInstant, releasesDueByShiftEnd } from "@/components/ward-management/ward-board-time-features";
 import { pullHoldText } from "@/components/ward-management/ward-bed-hold";
@@ -276,8 +277,7 @@ export function WardHomeTab({
 
   const [referralDetailFor, setReferralDetailFor] = useState<string | null>(null);
 
-  // Q93 (Josh, 1 Nov 2026): no referral is accepted in one tap. Accept opens the named accept
-  // dialog, with its pull time limit, and nothing is recorded until it is confirmed.
+  // Q93 (Josh, 1 Nov 2026): Accept opens the named dialog with its pull limit; nothing is recorded in one tap.
   const [acceptFor, setAcceptFor] = useState<string | null>(null);
   const [acceptExtended, setAcceptExtended] = useState(false);
   const acceptDialogRef = useRef<HTMLDivElement | null>(null);
@@ -360,8 +360,7 @@ export function WardHomeTab({
   // Done only when the figures were confirmed during this shift; an older confirmation is not.
   const capacityConfirmedThisShift = capacityConfirmed && unit.allocatable.confirmedAt >= currentShiftStartInstant(now);
   const referralsClear = referralsAreClear(incoming.length, inboxWaiting);
-  // UX audit 21 Oct 2026: the three local ticks are reminders kept on this screen only, so they are
-  // not counted as shift checks done. Only recorded facts count.
+  // UX audit 21 Oct 2026: the three local ticks are this screen's reminders, never counted as checks done.
   const shiftChecks = [capacityConfirmedThisShift, morningRollupConfirmed, referralsClear];
   const checksDone = shiftChecks.filter(Boolean).length;
 
@@ -510,8 +509,7 @@ export function WardHomeTab({
   const [innerBedFilter, setInnerBedFilter] = useState<WardBedFilter>("all");
   const bedFilter = bedFilterProp ?? innerBedFilter;
   const setBedFilter = onBedFilterChange ?? setInnerBedFilter;
-  // v10: a filter or a search highlights the beds it matches and dims the rest by colour. No bed
-  // is ever hidden, so the board keeps its shape and every tile stays focusable.
+  // v10: a filter or search highlights matching beds and dims the rest by colour; no bed is ever hidden.
   const matchesFilter = (row: (typeof bedRows)[number]) => {
     switch (bedFilter) {
       case "look":
@@ -1642,7 +1640,9 @@ export function WardHomeTab({
                           <b>{row.number}</b>
                         </span>
                         {row.bed.status === "occupied" && row.bed.inUse ? (
-                          <span className={styles.bedTileStart}>{formatInstant(row.bed.inUse.startedAt)}</span>
+                          <span className={styles.bedTileStart}>
+                            {formatInstantWithDay(row.bed.inUse.startedAt, now)}
+                          </span>
                         ) : null}
                         {row.criteriaTag ? " " : null}
                         {row.criteriaTag ? (
@@ -1708,16 +1708,7 @@ export function WardHomeTab({
         {phoneSheets && !bedArea && !walkingOnPhone ? renderFlowCard() : null}
         {phoneBoardHint !== null && boardWaitingCount === 0 ? phoneBoardHint : null}
         {phoneSheets && !bedArea && !walkingOnPhone ? (
-          <details className={styles.phoneFigures} data-testid="ward-phone-figures">
-            <summary>
-              {/* Audit 11 Oct 2026: no bed counts here; the hero and group headings have them. */}
-              <span className={styles.phoneFiguresTitle}>Checks and ward details</span>
-              {phoneFiguresSummary ? <span className={styles.phoneFiguresLine}>{phoneFiguresSummary}</span> : null}
-            </summary>
-            <div className={styles.phoneFiguresBody}>
-              {phoneHeroFoot ? <div className={styles.phoneFiguresFoot}>{phoneHeroFoot}</div> : null}
-            </div>
-          </details>
+          <WardPhoneFigures summary={phoneFiguresSummary} foot={phoneHeroFoot} />
         ) : null}
 
         {phoneSheets ? null : <div className={styles.flowWrap}>{renderFlowCard()}</div>}

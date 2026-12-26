@@ -8,7 +8,7 @@
 // inference, no risk scoring, no diagnoses. Forked from `PatientHistoryTab` in
 // `patient-dossier-tabs.tsx` (removed 1 November 2026, Q141).
 
-import { leavingDestinationWords } from "@/components/ward-management/discharges/leaving-destination-words";
+import { leavingDestinationWords } from "@/components/ward-management/leaving-destination-words";
 import { AFTER_EXAMINATION_LABEL } from "@/components/ward-management/ward-after-examination";
 import Link from "next/link";
 import { examinationOutcomeInSentence } from "@/components/ward-management/ward-legal-forms";

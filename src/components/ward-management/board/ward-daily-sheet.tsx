@@ -1,3 +1,4 @@
+import { voluntaryAbsenceIds } from "@/components/ward-management/ward-absence-words";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Copy, FileText, Printer, X, Inbox } from "lucide-react";
@@ -24,7 +25,7 @@ import { admissionsForUnit } from "@/components/ward-management/ward-admissions"
 import { arrowTargets, sinceYesterday } from "@/components/ward-management/ward-board-derivations";
 import { releaseBand } from "@/components/ward-management/ward-bed-availability";
 import { derivedBedReleases } from "@/components/ward-management/ward-discharge-dates";
-import { leavingTodayLine, morningDischargeCounts } from "@/components/ward-management/ward/ward-morning-discharges";
+import { leavingTodayLine, morningDischargeCounts } from "@/components/ward-management/ward-morning-discharges";
 import { HELD_UP_WINDOW } from "@/components/ward-management/ward-held-up";
 import { CAPACITY_FIGURE_LABELS } from "@/components/ward-management/ward-morning-rollup";
 
@@ -320,7 +321,14 @@ export function WardDailySheet({
     now !== undefined && Number.isFinite(now) ? now : Number.isFinite(clockNow) ? clockNow : WARD_ADMISSIONS_ANCHOR;
   // Prefer the provider's live admissions when this sheet is opened from ward-screen's unit-only
   // path; the frozen seed is only a last resort for isolated renders without a provider.
-  const liveFlow = useOptionalWardFlowSelect("admissions", "bedReleases", "dayZero", "leaveBeds");
+  const liveFlow = useOptionalWardFlowSelect(
+    "admissions",
+    "bedReleases",
+    "dayZero",
+    "leaveBeds",
+    "movements",
+    "patients",
+  );
   const zone = useClockZoneLabel();
   const liveAdmissions = liveFlow?.admissions;
   const liveBedReleases = liveFlow?.bedReleases;
@@ -632,7 +640,13 @@ export function WardDailySheet({
             rule Tools > Due back reads. A line, not a group, as the away line above. */}
         {unit && liveFlow?.leaveBeds ? (
           <p className={styles.awayCard} data-testid="ward-daily-sheet-not-back-from-leave">
-            <strong>Not back from leave:</strong> {notBackFromLeaveLine(liveFlow.leaveBeds, unit.id, currentNow)}
+            <strong>Not back from leave:</strong>{" "}
+            {notBackFromLeaveLine(
+              liveFlow.leaveBeds,
+              unit.id,
+              currentNow,
+              voluntaryAbsenceIds(liveFlow.leaveBeds, liveFlow),
+            )}
           </p>
         ) : null}
       </div>

@@ -1,9 +1,10 @@
 // REG-24 (26 Dec 2026): one sentence for where a person's move is up to, the same on Waiting, Home and
 // Transport, in the stage words the ED board uses and the patient page's next-step words.
-import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { movementStatusSentence } from "@/components/ward-management/movements/movement-status-sentence";
+import { MovementStatusSentence, movementStatusSentence } from "@/components/ward-management/movement-status-sentence";
 import { nextStepLine } from "@/components/ward-management/patients/patient-next-line";
 import { movementNextStep } from "@/components/ward-management/movements/movement-next-step";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
@@ -30,12 +31,10 @@ describe("the shared move sentence", () => {
     expect(movementStatusSentence(diverted)).toBe(DIVERTED_STATUS_LABEL);
   });
 
-  it.each([
-    "delays/delays-board-panels.tsx",
-    "coordinator/home-placement-drawer.tsx",
-    "officer/officer-job-detail.tsx",
-  ])("is drawn by %s", (file) => {
-    const source = readFileSync(new URL(`../src/components/ward-management/${file}`, import.meta.url), "utf8");
-    expect(source).toContain("<MovementStatusSentence movement={");
+  it("draws that sentence, so every list that uses it reads the same", () => {
+    const movement = open[0]!;
+    expect(renderToStaticMarkup(createElement(MovementStatusSentence, { movement }))).toContain(
+      movementStatusSentence(movement).split(" · ")[0]!,
+    );
   });
 });

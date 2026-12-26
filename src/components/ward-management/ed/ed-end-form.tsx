@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Dialog, ListPicker } from "@/components/wf";
+import { Dialog, ListPicker, StateLine } from "@/components/wf";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 import { FORM_ENDING_CHOICES } from "@/components/ward-management/ward-earlier-form-lines";
 import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
@@ -76,7 +76,7 @@ export function EdEndFormDialog({
         onChange={setEndedBy}
         options={FORM_ENDING_CHOICES}
       />
-      {command.error ? <p role="alert">{command.error}</p> : null}
+      {command.error ? <StateLine kind="error" compact title={command.error} /> : null}
     </Dialog>
   );
 }

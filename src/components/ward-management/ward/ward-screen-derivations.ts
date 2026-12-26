@@ -1,7 +1,7 @@
 // The ward screen's pure derivations: the alerts its Home tab lists and the bed roster its board
 // draws. Split out of `ward-screen.tsx` (18 October 2026) to keep that file under the line cap.
 
-import { restrictivePracticeInUse } from "../restrictive-practice/seclusion-in-use";
+import { restrictivePracticeInUse } from "../seclusion-in-use";
 import { RECORDED_END_TIME_PASSED } from "@/components/ward-management/ward-legal-end-time";
 import { CLINICAL_VALUES, formatClinicalFigure } from "@/components/ward-management/ward-clinical-values";
 import { bedIsOccupied, type PlannedAdmission } from "@/components/ward-management/ward-admissions";
@@ -14,7 +14,7 @@ import {
   legalFormNowWords,
   NEXT_FORM_TO_RECORD,
 } from "@/components/ward-management/ward-legal-form-progression";
-import { typedTimeLine, typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedTimeLine, typedTimePhrase } from "@/components/ward-management/ward-legal-time-as-typed";
 import { criteriaLedTileChip, dischargeCriteriaStatus } from "@/components/ward-management/ward-discharge-criteria";
 import {
   daysInBed as admissionStayDays,
@@ -693,7 +693,7 @@ export function wardLiveFormAlerts({
       // Elapsed time on a leave bed, not a deadline: never the countdown formatter ("5h 10m left").
       countdown: `Open ${splitDuration(Math.max(now - leaveBed.confirmedAt, 0))}`,
       text: leaveBed.absentWithoutLeave
-        ? `A bed held for an absence without leave at ${unit.name} is still recorded. Absent since ${formatInstantWithDay(leaveBed.absentWithoutLeave.since, now)}.`
+        ? `A bed held for a person marked absent at ${unit.name} is still recorded. Absent since ${formatInstantWithDay(leaveBed.absentWithoutLeave.since, now)}.`
         : // Time audit T-9 (D-210, Josh, 14 Nov 2026): a return from leave is often days away, so it names the day.
           `A bed on leave at ${unit.name} is still recorded. Expected return ${formatInstantWithDay(leaveBed.expectedReturn, now)}.`,
       actionLabel: "Open discharges",

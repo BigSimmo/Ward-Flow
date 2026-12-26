@@ -6,7 +6,7 @@ import { boxesFor, onPerthDate } from "../ward-entered-late-field";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
 import { useWardRaise } from "../ward-flow-raise";
 import type { WardFlowRole } from "../ward-flow-roles";
-import { typedClock } from "../legal-forms/legal-time-as-typed";
+import { typedClock } from "@/components/ward-management/ward-legal-time-as-typed";
 import { currentLegalPosition } from "../ward-legal-form-progression";
 import type { Movement } from "../ward-model";
 import { CorrectEntryDialog } from "./correct-entry-dialog";

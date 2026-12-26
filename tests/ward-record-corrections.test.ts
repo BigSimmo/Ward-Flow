@@ -168,7 +168,7 @@ describe("correcting an examination outcome", () => {
     for (const [change, reason] of [
       [{ reason: "because" }, CORRECTION_REASON_REFUSAL],
       [{ outcome: "inpatient_order" }, CORRECTION_SAME_REFUSAL],
-      [{ at: LATER + 1 }, "The time it happened cannot be later than now."],
+      [{ at: LATER + 1 }, "The time it happened cannot be later than now. Check the date and time."],
       [{ expectedAt: NOW - 1 }, CORRECTION_CHANGED_REFUSAL],
     ] as const) {
       const { next, refused } = apply(state, { ...event, ...change });

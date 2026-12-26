@@ -1,7 +1,7 @@
 import { standingFigures } from "../ward-standing-strip";
 import { bedsPendingPreparationToOffer, capacityBreakdown } from "../ward-bed-availability";
 import { readyBedsNow } from "../ward-bed-states";
-import { leavingTodayLine, morningDischargeCounts } from "../ward/ward-morning-discharges";
+import { leavingTodayLine, morningDischargeCounts } from "../ward-morning-discharges";
 import { unitHealthService } from "../ward-service-scope";
 import { acceptedReferralsAwaitingPull } from "../ward-accepted-awaiting-pull";
 import { openEdJourneys } from "../ward-shared-figures";

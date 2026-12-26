@@ -120,6 +120,8 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
   {
     file: "statistics/statistics-summary-phone.tsx",
     match: "(a, b) => a.name.localeCompare(b.name)",
+    // The second call is the emergency departments sheet, also A to Z (clinical sitting 26 Dec 2026, Q15).
+    occurrences: 2,
     list: "wards",
     key: "ward name, A to Z",
     order: "fixed order",
@@ -763,5 +765,30 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
     key: "time raised, oldest first, then id",
     order: "wait order",
     reason: "Referral list first in first out; the coordinator's queue (R-BEDS-13) keeps the same wait order.",
+  },
+  {
+    file: "handover/needs-watching.ts",
+    match: "(a, b) => RANK[a.kind] - RANK[b.kind]",
+    list: "patients",
+    key: "kind of reason, in a fixed order",
+    order: "fixed order",
+    reason: "Handover's Needs watching: one person's reasons in a fixed order (absent, late, form, practice).",
+  },
+  {
+    file: "handover/needs-watching.ts",
+    match: "(a, b) => RANK[a.reasons[0]!.kind] - RANK[b.reasons[0]!.kind] || a.name.localeCompare(b.name)",
+    list: "patients",
+    key: "kind of first reason, then name A to Z",
+    order: "fixed order",
+    reason:
+      "Handover's Needs watching: people grouped by a fixed order of reasons, then A to Z. No ward or bed is ranked.",
+  },
+  {
+    file: "bed-meeting/tv-function-views.tsx",
+    match: "(left, right) => rank(left) - rank(right)",
+    list: "patients",
+    key: "absent without leave, then not back from leave, then the others away, soonest back first",
+    order: "fixed order",
+    reason: "Obs and leave wall TV, Off the ward: people away in a fixed order. No ward or bed is ranked.",
   },
 ];

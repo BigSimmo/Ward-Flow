@@ -25,7 +25,7 @@ import { BED_BOARD_CHIP_WAIT_WARNING_MINUTES } from "../ward-operational-default
 import { bedGlyphTone, leaveStateWord, stayWord, type BedItem } from "./ward-bed-tone";
 import { isLeavingToday } from "@/components/ward-management/ward-releases-expected-to-free";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
-import { morningDischargeCounts, notDueTodayWords } from "./ward-morning-discharges";
+import { morningDischargeCounts, notDueTodayWords } from "../ward-morning-discharges";
 import { CriteriaLedTag } from "./ward-criteria-led-tag";
 import styles from "./ward-bed-board.module.css";
 

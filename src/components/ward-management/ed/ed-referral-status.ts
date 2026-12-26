@@ -1,4 +1,4 @@
-import { TRANSPORT_DELAY_LABEL, transportDelay } from "@/components/ward-management/transport/transport-delay";
+import { TRANSPORT_DELAY_LABEL, transportDelay } from "@/components/ward-management/transport-delay";
 import { STAGE_TRANSITION_BLOCKERS } from "@/components/ward-management/ward-flow-reducer";
 import { bedHold, PULL_NO_LIMIT_RECORDED, type BedHold } from "@/components/ward-management/ward-bed-hold";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";

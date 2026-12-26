@@ -31,7 +31,7 @@ import {
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { HELD_UP_BY_TOMORROW_LABEL, isHeldUpDueByTomorrow } from "@/components/ward-management/ward-held-up";
 import { legalFormName } from "@/components/ward-management/ward-legal-forms";
-import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedTimeLine } from "@/components/ward-management/ward-legal-time-as-typed";
 import { riskFlagLabel, withRecordedGuardian } from "@/components/ward-management/referral-risk-flags";
 import { recordedRiskWords } from "@/components/ward-management/ward-recorded-facts";
 import {
@@ -45,6 +45,7 @@ import {
   type Instant,
 } from "@/components/ward-management/ward-clock";
 import type { BedRelease, LeaveBed, Movement, Referral, Unit } from "@/components/ward-management/ward-model";
+import { absenceWords, voluntaryAbsence } from "@/components/ward-management/ward-absence-words";
 import { leaveTimeWords } from "@/components/ward-management/ward-model-leave";
 import {
   isConstantObservation,
@@ -80,6 +81,8 @@ export type WardClinicalRow = {
   /** Day of the stay, arrival day = Day 1. `null` before arrival. */
   dayNumber: number | null;
   where: "ward" | "leave" | "awol" | "incoming" | "ed";
+  /** D-493: `awol` for a patient recorded Voluntary: "Not back from leave", amber, its own count. */
+  absenceVoluntary?: true;
   obs: ClinicalFact;
   constantObs: boolean;
   risks: string[];
@@ -103,6 +106,7 @@ export type WardClinicalRow = {
 
 export const HANDOVER_GROUPS = [
   { id: "missing", title: "Absent without leave" },
+  { id: "not-back", title: "Not back from leave" },
   { id: "legal", title: "Legal forms ending" },
   { id: "leave", title: "Leave due back" },
   { id: "obs", title: "Constant observation" },
@@ -255,6 +259,7 @@ export function wardClinicalRows(input: WardClinicalInputs): WardClinicalRow[] {
 
       let where: WardClinicalRow["where"] = "ward";
       let whereabouts: ClinicalFact | null = null;
+      const absenceVoluntary = leave !== undefined && voluntaryAbsence(leave, input);
       if (pulled) {
         where = "incoming";
         const eta = movement?.transport?.estimatedAt;
@@ -268,10 +273,8 @@ export function wardClinicalRows(input: WardClinicalInputs): WardClinicalRow[] {
         };
       } else if (leave?.absentWithoutLeave) {
         where = "awol";
-        whereabouts = {
-          text: `Absent without leave since ${formatInstantWithDay(leave.absentWithoutLeave.since, now)}`,
-          tone: "danger",
-        };
+        const { words, tone } = absenceWords(absenceVoluntary);
+        whereabouts = { text: `${words} since ${formatInstantWithDay(leave.absentWithoutLeave.since, now)}`, tone };
       } else if (leave) {
         where = "leave";
         // Late once the time has passed, as the patient pages count it (time audit T9).
@@ -317,6 +320,7 @@ export function wardClinicalRows(input: WardClinicalInputs): WardClinicalRow[] {
         name: nameOf(movement ?? admission),
         dayNumber: days === null ? null : stayDayNumber(admission, now),
         where,
+        ...(where === "awol" && absenceVoluntary ? { absenceVoluntary: true as const } : {}),
         obs: obsFact(admission.observation),
         constantObs: isConstantObservation(admission.observation),
         risks: riskWords(movement, admission.referralId, input),
@@ -345,7 +349,12 @@ function dayLabel(at: Instant, now: Instant): string {
 
 function attentionFor(row: WardClinicalRow, leave: LeaveBed | undefined, now: Instant) {
   const items: WardClinicalRow["attention"] = [];
-  if (row.where === "awol") items.push({ group: "missing", text: row.whereabouts?.text ?? "", tone: "danger" });
+  if (row.where === "awol")
+    items.push({
+      group: row.absenceVoluntary ? "not-back" : "missing",
+      text: row.whereabouts?.text ?? "",
+      tone: row.whereabouts?.tone,
+    });
   if (row.legal?.tone) items.push({ group: "legal", text: row.legal.text, tone: row.legal.tone });
   if (row.where === "leave" && leave && leave.expectedReturn - now <= TV_LEAVE_DUE_BACK_WINDOW_MINUTES)
     items.push({ group: "leave", text: row.whereabouts?.text ?? "", tone: row.whereabouts?.tone });

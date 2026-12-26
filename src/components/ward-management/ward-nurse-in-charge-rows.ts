@@ -8,7 +8,7 @@
 import { BedSingle, ClipboardList } from "lucide-react";
 
 import { CLINICAL_VALUES, formatClinicalFigure } from "@/components/ward-management/ward-clinical-values";
-import { formatInstant, type Instant } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { unitHref } from "@/components/ward-management/shell/ward-hrefs";
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import type { WardFlowState } from "@/components/ward-management/ward-flow-reducer";
@@ -52,7 +52,7 @@ function wardReminderItems(source: NurseInChargeSource, now: Instant): InboxItem
                 tone: "warning" as const,
                 icon: ClipboardList,
                 title: "Morning numbers not confirmed",
-                detail: `Discharge and bed numbers were due ${formatInstant(lateSince)}.`,
+                detail: `Discharge and bed numbers were due ${formatInstantWithDay(lateSince, now)}.`,
                 owner: OWNER,
                 movementId: "",
                 place: unit.name,

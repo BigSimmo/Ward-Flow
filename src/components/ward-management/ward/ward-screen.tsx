@@ -33,7 +33,7 @@ import {
 } from "@/components/ward-management/ward-admissions";
 import { heldUpDueByTomorrow, releaseBand } from "@/components/ward-management/ward-bed-availability";
 import { staySignOffAloneReason } from "@/components/ward-management/ward-sign-off-alone";
-import { morningDischargeCounts } from "@/components/ward-management/ward/ward-morning-discharges";
+import { morningDischargeCounts } from "@/components/ward-management/ward-morning-discharges";
 import {
   OVERRIDE_REASONS,
   type OverrideReason,

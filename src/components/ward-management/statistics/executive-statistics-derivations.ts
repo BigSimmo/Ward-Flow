@@ -42,6 +42,7 @@ import { siteByCode } from "../ward-sites";
 import { BED_ALERT_THRESHOLD_PERCENT } from "../shell/ward-service-bed-alerts";
 import { blockedDischargesByReason } from "./statistics-derivations";
 import { isOpen } from "../ward-derivations";
+import { splitAbsences } from "../ward-absence-words";
 import { LONG_WAIT_MINUTES, ED_SEVERE_PRESSURE_WAIT_MINUTES } from "../ward-operational-defaults";
 import { edWaitPast } from "../ward-shared-figures";
 import { stageCopy } from "../ward-stage-copy";
@@ -967,23 +968,32 @@ export function executiveJourney(
   // D-115 item 6: held beds split into approved leave and absent without leave (D-38). `beds.onLeave`
   // is the approved leave alone (D-332 item 10), so the held total is the two added. Absences are
   // people, so they follow the small-number line: the two parts are released as one partition of the
-  // held total and a small absent count hides the approved count too, never one alone. With nobody
+  // held total and a small absence count hides the approved count too, never one alone. With nobody
   // absent, On leave stays the exact bed figure it always was.
   const scopedUnitIds = new Set(input.units.map((unit) => unit.id));
-  const absentHeld = Math.min(
-    beds.occupied - beds.onLeave,
-    input.leaveBeds.filter((bed) => bed.absentWithoutLeave && scopedUnitIds.has(bed.unitId)).length,
+  // D-493: people on an order (or not known) and voluntary patients are two parts of the same total.
+  const absences = splitAbsences(
+    input.leaveBeds.filter((bed) => scopedUnitIds.has(bed.unitId)),
+    input,
   );
+  const absentHeld = Math.min(beds.occupied - beds.onLeave, absences.absent);
+  const notBackHeld = Math.min(beds.occupied - beds.onLeave - absentHeld, absences.notBack);
   let leaveRows: { label: string; figure: { kind: "bed"; value: number } | ReturnType<typeof countFigure> }[] = [
     { label: "On leave", figure: { kind: "bed" as const, value: beds.onLeave } },
     { label: "Absent without leave", figure: { kind: "bed" as const, value: 0 } },
+    { label: "Not back from leave", figure: { kind: "bed" as const, value: 0 } },
   ];
-  if (absentHeld > 0) {
-    const heldTotal = c("held", beds.onLeave + absentHeld);
+  if (absentHeld + notBackHeld > 0) {
+    const heldTotal = c("held", beds.onLeave + absentHeld + notBackHeld);
     const heldApproved = c("held:approved", beds.onLeave);
     const heldAbsent = c("held:absent-without-leave", absentHeld);
-    release.partition(heldTotal, [heldApproved, heldAbsent]);
-    leaveRows = [breakdown("On leave", heldApproved), breakdown("Absent without leave", heldAbsent)];
+    const heldNotBack = c("held:not-back-from-leave", notBackHeld);
+    release.partition(heldTotal, [heldApproved, heldAbsent, heldNotBack]);
+    leaveRows = [
+      breakdown("On leave", heldApproved),
+      breakdown("Absent without leave", heldAbsent),
+      breakdown("Not back from leave", heldNotBack),
+    ];
   }
   const planned = input.admissions.filter(
     (row) =>

@@ -263,7 +263,12 @@ export function WardObservationControl({
             </p>
           ) : null}
           {leaving && !recording.pending ? (
-            <div role="alert" className={styles.editor} data-testid="ward-observation-discard">
+            <div
+              role="group"
+              aria-label="Discard the observation level?"
+              className={styles.editor}
+              data-testid="ward-observation-discard"
+            >
               <p className={styles.meta}>Discard the observation level? The level you chose is not recorded yet.</p>
               <Button variant="sec" size="sm" ref={keepRef} onClick={() => setLeaving(null)}>
                 Keep editing

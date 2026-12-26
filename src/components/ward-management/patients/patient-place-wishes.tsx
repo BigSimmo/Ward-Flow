@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Dialog, ListPicker } from "@/components/wf";
+import { Button, Dialog, ListPicker, StateLine } from "@/components/wf";
 import { formatInstantWithDay } from "../ward-clock";
 import { useWardFlowClock } from "../ward-flow-provider";
 import { useWardRaise } from "../ward-flow-raise";
@@ -112,9 +112,7 @@ function WishDialog({
         testId="ward-patient-place-wish-choice"
       />
       {save.error ? (
-        <p role="alert" data-testid="ward-patient-place-wish-failure">
-          {save.error}
-        </p>
+        <StateLine kind="error" compact data-testid="ward-patient-place-wish-failure" title={save.error} />
       ) : null}
     </Dialog>
   );

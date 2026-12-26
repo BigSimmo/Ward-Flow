@@ -8,11 +8,8 @@
 import { examinationStopsMove } from "@/components/ward-management/ward-after-examination";
 import { isPastLimit } from "@/components/ward-management/ward-timed-rule";
 import { isUndonePullJourney } from "@/components/ward-management/ward-undone-pull";
-import {
-  currentLegalDueAt,
-  currentLegalPosition,
-} from "@/components/ward-management/ward-legal-form-progression";
-import { formTimeAsTyped, typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { currentLegalDueAt, currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
+import { formTimeAsTyped, typedTimePhrase } from "@/components/ward-management/ward-legal-time-as-typed";
 import { RECORDED_END_TIME_PASSED } from "@/components/ward-management/ward-legal-end-time";
 import {
   INBOX_CATEGORIES,
@@ -639,6 +636,11 @@ export type ActionInboxRecords = Partial<Omit<Parameters<typeof supportNotificat
   dayZero?: Date;
 };
 
+/** Whether as many wards have declined this person as may be asked at once. */
+export function atRefusalCap(movement: Movement): boolean {
+  return refusalDeclines(movement).length >= PARALLEL_REFERRAL_CAP;
+}
+
 /** An open, unplaced person for whom no ward in the network that suits them has a ready bed. */
 export function noReadyBedFor(movement: Movement, units: Unit[], now: Instant): boolean {
   return (
@@ -788,7 +790,7 @@ export function buildActionInbox(
   // acting on. A ward already accepted is not a movement to widen the search for.
   // Fable M1 (item 33): a standing "no bed yet" answer is not a refusal, so it never raises this.
   const heavilyDeclined = movements.filter(
-    (movement) => refusalDeclines(movement).length >= PARALLEL_REFERRAL_CAP && movement.acceptedUnitId === undefined,
+    (movement) => atRefusalCap(movement) && movement.acceptedUnitId === undefined,
   );
   for (const movement of heavilyDeclined) {
     const since = declinedByManySince(movement);

@@ -681,7 +681,7 @@ export function HandoverPage() {
   // H-38 (5 Dec 2026): the open Act now rows by name, listed first in the sign-off.
   // Q7 (26 Dec 2026): and everyone in red under Needs watching, so sign-off never reads 0 beside them.
   const openActNow = openActNowNames(
-    rows.filter((row) => groupOf(row, now, cutoff) === "act"),
+    rows.filter((row) => groupOf(row, now, cutoff) === "act").map((row) => ({ ...row, personId: row.patientId })),
     watching,
   );
   const signChecks = handoverSignOffChecks({

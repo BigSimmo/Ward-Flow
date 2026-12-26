@@ -19,7 +19,6 @@ import {
   foldLimit,
   tableClasses,
   useIsPhone,
-  type WfTone,
 } from "@/components/wf";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
@@ -36,7 +35,7 @@ import { ListPrintButton } from "@/components/ward-management/ward-list-print-bu
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { wardNames } from "@/components/ward-management/tools/ward-tool-remind-store";
 import pageTopStyles from "@/components/ward-management/page-top-title.module.css";
-import { LEAVE_STATUS_LABEL, leaveTrackerRows, type LeaveStatus } from "./leave-tracker";
+import { leaveTrackerRows } from "./leave-tracker";
 import { leaveOpenAdviceApplies } from "../ward-model-leave";
 import { leaveBedNeedsOpenWarning } from "../ward-legal-clock";
 import styles from "./leave-screen.module.css";
@@ -45,14 +44,6 @@ import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-l
 import { sameNameIds } from "@/components/ward-management/ward-same-name";
 import { ageSexText, SameNameTag } from "@/components/ward-management/ward-tell-apart";
 import { useShowAll } from "@/components/ward-management/use-printing";
-
-/** Red for act now, as the Tools sheet's Due back already marks it: a person missing or overdue back. */
-const STATUS_TONE: Record<LeaveStatus, WfTone> = {
-  absent: "danger",
-  overdue: "danger",
-  due_today: "info",
-  on_leave: "neutral",
-};
 
 /** The clock face in mono, the day words ("yesterday") in the text face. */
 function LeaveTime({ instant, now }: { instant: Instant; now: Instant }) {
@@ -95,6 +86,8 @@ export function LeaveScreen() {
     bedReleases,
     movements,
     referrals,
+    patients,
+    plannedAdmissions,
     resolvePatientIdentity,
     dayZero,
     dispatch,
@@ -108,6 +101,8 @@ export function LeaveScreen() {
     "bedReleases",
     "movements",
     "referrals",
+    "patients",
+    "plannedAdmissions",
     "resolvePatientIdentity",
     "dayZero",
   );
@@ -169,12 +164,12 @@ export function LeaveScreen() {
     const places = wardPlaceLookup(units);
     const names = wardNames(units);
     return leaveTrackerRows(
-      { leaveBeds, units, admissions, bedReleases, movements, referrals },
+      { leaveBeds, units, admissions, bedReleases, movements, referrals, patients, plannedAdmissions },
       now,
       (unitId) => unitInScope(access.scope, unitId, places),
       (unit) => names.get(unit.id) ?? unit.name,
     );
-  }, [leaveBeds, units, admissions, bedReleases, movements, referrals, now, access]);
+  }, [leaveBeds, units, admissions, bedReleases, movements, referrals, patients, plannedAdmissions, now, access]);
   const needsAction = rows.filter((row) => row.status === "absent" || row.status === "overdue");
   const over24h = rows.filter((row) => row.over24h);
   const dueTodayRows = rows.filter((row) => row.status === "due_today");
@@ -237,8 +232,12 @@ export function LeaveScreen() {
                   id: "act",
                   value: needsAction.length,
                   label: "not back or absent",
-                  // Red only when someone is missing or overdue back: act now.
-                  tone: needsAction.length > 0 ? "danger" : undefined,
+                  // Red when someone on an order is missing or late back; amber when all are voluntary (D-493).
+                  tone: needsAction.some((row) => row.statusTone === "danger")
+                    ? "danger"
+                    : needsAction.length > 0
+                      ? "warning"
+                      : undefined,
                   // The figure is the list's filter (as on Out of area); it replaced the card's own chip.
                   onClick: () => toggle("needs_action"),
                   pressed: needsActionOnly,
@@ -422,8 +421,8 @@ export function LeaveScreen() {
                         </td>
                         <td className={styles.statusCell}>
                           <span className={styles.status}>
-                            <StatusGlyph tone={STATUS_TONE[row.status]} size={9} />
-                            {LEAVE_STATUS_LABEL[row.status]}
+                            <StatusGlyph tone={row.statusTone} size={9} />
+                            {row.statusWords}
                           </span>
                           {row.openWarning ? (
                             <span className={styles.openWarning} data-testid={`ward-leave-open-warning-${row.id}`}>

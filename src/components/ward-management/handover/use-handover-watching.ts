@@ -129,11 +129,11 @@ export function useHandoverWatching(source: WatchingSource): WatchRow[] {
 
 /** The sign-off's open names: the Act now rows, then anyone else in red under Needs watching. */
 export function openActNowNames(
-  actRows: readonly { id: string; name: string; patientId?: string }[],
+  actRows: readonly { id: string; name: string; personId?: string }[],
   watching: readonly WatchRow[],
 ): string[] {
   const listed = (person: WatchRow) =>
-    actRows.some((row) => row.id === person.movementId || (row.patientId && row.patientId === person.patientId));
+    actRows.some((row) => row.id === person.movementId || (row.personId && row.personId === person.personId));
   return [
     ...actRows.map((row) => row.name),
     ...watching

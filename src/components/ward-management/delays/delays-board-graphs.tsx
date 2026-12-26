@@ -52,7 +52,7 @@ import { NextCrossings } from "./waiting-next-crossings";
 
 import { useDueSoonThresholds, useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { standingSuffix, typedTimeStanding } from "@/components/ward-management/legal-forms/legal-forms-view";
-import { typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedTimePhrase } from "@/components/ward-management/ward-legal-time-as-typed";
 import { targetHoursText } from "@/components/ward-management/ward-target-hours";
 type Graph = "spread" | "runway" | "matrix";
 

@@ -152,6 +152,7 @@ export function useTakeDowntimePack(): (options?: { shiftChangeAt?: Instant | nu
         leaveBeds,
         movements,
         referrals,
+        patients,
         now,
         outageWindows,
         // Surname first (D-83): "Family, Given · UMRN", the one identity line (bug list row 17).

@@ -75,11 +75,11 @@ export function NeedsWatchingCard({
               </span>
             </>
           );
-          const { patientId, movementId } = row;
+          const { personId, movementId } = row;
           return (
             <li key={row.key} data-testid="ward-handover-watch-row">
-              {patientId ? (
-                <Link href={patientHref(patientId)} className={styles.row}>
+              {personId ? (
+                <Link href={patientHref(personId)} className={styles.row}>
                   {body}
                 </Link>
               ) : movementId ? (

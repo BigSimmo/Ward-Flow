@@ -1,5 +1,6 @@
 "use client";
 
+import { NOT_BACK_FROM_LEAVE } from "@/components/ward-management/ward-model-leave";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { Button, StatusGlyph, Units } from "@/components/wf";
@@ -223,6 +224,19 @@ const WHERE_WORD: Record<WardClinicalRow["where"], string> = {
   ed: "At an ED",
 };
 
+/** D-493: a voluntary patient's absence reads "Not back from leave". */
+const whereWord = (row: WardClinicalRow) => (row.absenceVoluntary ? NOT_BACK_FROM_LEAVE : WHERE_WORD[row.where]);
+
+/** Recorded absences as two counts that add up to everyone absent (D-493). */
+export function absenceSummaryItems(rows: readonly WardClinicalRow[]) {
+  const away = rows.filter((row) => row.where === "awol");
+  const notBack = away.filter((row) => row.absenceVoluntary).length;
+  return [
+    { label: "absent without leave", value: away.length - notBack, tone: "danger" as const },
+    { label: "not back from leave", value: notBack, tone: "warning" as const },
+  ];
+}
+
 /* --------------------------------------------------------------------------------------------- *
  * Ward clinical board: every bed, one row each.
  * --------------------------------------------------------------------------------------------- */
@@ -248,7 +262,7 @@ export function WardClinicalTvView({ rows, footer }: { rows: WardClinicalRow[]; 
             note: SAMPLE_OBSERVATION_MIX_LABEL,
           },
           { label: "on leave", value: count((row) => row.where === "leave") },
-          { label: "absent without leave", value: count((row) => row.where === "awol"), tone: "danger" },
+          ...absenceSummaryItems(rows),
           // D-210 (Josh, 14 Nov 2026), ruling 3: only the amber rows, Ending soon in the Settings soon warning.
           { label: "forms ending soon", value: count((row) => row.legal?.tone === "warning"), tone: "warning" },
           { label: "coming in", value: count((row) => row.where === "incoming") },
@@ -272,12 +286,16 @@ export function WardClinicalTvView({ rows, footer }: { rows: WardClinicalRow[]; 
             </thead>
             <tbody>
               {shown.map((row) => (
-                <tr key={row.key} data-where={row.where} data-testid="ward-clinical-row">
+                <tr
+                  key={row.key}
+                  data-where={row.absenceVoluntary ? "not-back" : row.where}
+                  data-testid="ward-clinical-row"
+                >
                   <td className={styles.bed}>{row.bed}</td>
                   <td>
                     <span className={styles.name}>{row.name}</span>{" "}
                     <span className={styles.day}>
-                      {row.dayNumber === null ? WHERE_WORD[row.where] : `Day ${row.dayNumber}`}
+                      {row.dayNumber === null ? whereWord(row) : `Day ${row.dayNumber}`}
                       {row.arrivedToday && row.where !== "incoming" ? ", arrived today" : ""}
                     </span>
                   </td>
@@ -378,11 +396,11 @@ export function WardHandoverTvView({ rows, footer }: { rows: WardClinicalRow[]; 
           </h2>
           <ol className={styles.compact}>
             {shown.map((row) => (
-              <li key={row.key} data-where={row.where}>
+              <li key={row.key} data-where={row.absenceVoluntary ? "not-back" : row.where}>
                 <span className={styles.groupBed}>{row.bed}</span>
                 <span className={styles.groupWho}>{row.name}</span>
                 <span className={styles.compactNote}>
-                  {row.where === "ward" ? row.obs.text.replace(/, .*$/, "") : WHERE_WORD[row.where]}
+                  {row.where === "ward" ? row.obs.text.replace(/, .*$/, "") : whereWord(row)}
                 </span>
               </li>
             ))}

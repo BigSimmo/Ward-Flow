@@ -48,7 +48,7 @@ import {
   formatInstantWithDay,
   formatSheetMoment,
 } from "@/components/ward-management/ward-clock";
-import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedTimeLine } from "@/components/ward-management/ward-legal-time-as-typed";
 import {
   currentLegalPosition,
   FORM_RECORDED_ENDED,

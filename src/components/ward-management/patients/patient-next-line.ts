@@ -4,7 +4,7 @@ import { useMemo } from "react";
 
 import { activeTaskItems } from "@/components/ward-management/ward-act-now-items";
 import { movementNextStep, type MovementNextStep } from "@/components/ward-management/movements/movement-next-step";
-import { nextStepWords } from "@/components/ward-management/movements/movement-status-sentence";
+import { nextStepWords } from "@/components/ward-management/movement-status-sentence";
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import { useOptionalWardFlowSelect, useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
 import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";

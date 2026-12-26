@@ -2,6 +2,7 @@ import { activeCommunityTreatmentOrder } from "../ward-patients";
 import type { WfTone } from "@/components/wf";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { LeaveBed, Movement } from "@/components/ward-management/ward-model";
+import { absenceWords } from "@/components/ward-management/ward-absence-words";
 import type { Patient } from "@/components/ward-management/ward-patients";
 
 /**
@@ -27,6 +28,15 @@ export const PATIENT_MODES: Record<
   ed: { label: "At ED", pill: "At ED", tone: "warning", placing: false, quiet: false },
   idle: { label: "Not active", pill: "Not active", tone: "neutral", placing: false, quiet: true },
   cto: { label: "On a CTO", pill: "Not active", tone: "neutral", placing: false, quiet: true },
+};
+
+const NOT_BACK = absenceWords(true);
+/** D-493: the absence mode for a patient recorded Voluntary. The missing person steps are the same. */
+export const VOLUNTARY_ABSENCE_MODE = {
+  ...PATIENT_MODES.awol,
+  label: NOT_BACK.words,
+  pill: NOT_BACK.words,
+  tone: NOT_BACK.tone,
 };
 
 /** True while the movement is still moving someone: not closed, not arrived, stay not departed. */

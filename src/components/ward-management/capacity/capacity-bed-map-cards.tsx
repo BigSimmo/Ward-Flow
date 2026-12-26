@@ -1,6 +1,6 @@
 "use client";
 
-import { wardClosedLine } from "@/components/ward-management/capacity/ward-closure";
+import { wardClosedLine } from "@/components/ward-management/ward-closure";
 import { useId, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 

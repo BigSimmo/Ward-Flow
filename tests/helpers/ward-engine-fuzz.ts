@@ -85,7 +85,7 @@ import {
   BED_MEETING_ACTION_KIND_IDS,
   BED_MEETING_ACTION_OWNERS,
 } from "@/components/ward-management/bed-meeting/bed-meeting-actions";
-import { WARD_CLOSURE_REASON_IDS, WARD_REOPEN_AFTER_HOURS } from "@/components/ward-management/capacity/ward-closure";
+import { WARD_CLOSURE_REASON_IDS, WARD_REOPEN_AFTER_HOURS } from "@/components/ward-management/ward-closure";
 import {
   admissionBelongsToTeam,
   COMMUNITY_TEAM_PAGES,

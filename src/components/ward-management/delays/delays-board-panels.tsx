@@ -31,7 +31,7 @@ import { rowReason } from "./delays-board-stores";
 import { useWaitingDeskWords } from "./waiting-desk-words";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import { askWardsHref, movementNextStep } from "@/components/ward-management/movements/movement-next-step";
-import { MovementStatusSentence } from "@/components/ward-management/movements/movement-status-sentence";
+import { MovementStatusSentence } from "@/components/ward-management/movement-status-sentence";
 import {
   SILENT_MINUTES,
   hoursWord,
@@ -51,7 +51,7 @@ import styles from "./delays-board.module.css";
 import { RowTimeline, ago, originLabel } from "./delays-board-rows";
 import { CoordinatorFootMenu, EdBoardFootPeek, MovementRecordLink } from "./delays-board-foot";
 import { typedTimeStanding } from "@/components/ward-management/legal-forms/legal-forms-view";
-import { typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedTimePhrase } from "@/components/ward-management/ward-legal-time-as-typed";
 import redesign from "./waiting.module.css";
 import polish from "./waiting-polish.module.css";
 import { ED_ARRIVAL_NOT_RECORDED, edWaitStart, edWaitWords } from "@/components/ward-management/ward-shared-figures";

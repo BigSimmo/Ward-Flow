@@ -19,7 +19,7 @@ import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/w
 import { WardFlowOverride, WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { WardAccess } from "@/components/ward-management/ward-role-access";
-import { WARD_CLOSURE_REASONS } from "@/components/ward-management/capacity/ward-closure";
+import { WARD_CLOSURE_REASONS } from "@/components/ward-management/ward-closure";
 import { NOW_ANCHOR, edById } from "@/components/ward-management/ward-sites";
 
 /**

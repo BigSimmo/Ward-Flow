@@ -51,8 +51,8 @@ import styles from "./board.module.css";
 import { useActionToast, useTaggedToast } from "@/components/ward-management/use-action-toast";
 import { TransportExceptionDialog } from "@/components/ward-management/transport-exception-dialog";
 import { ArrivalIdentityDialog } from "@/components/ward-management/arrival-identity-dialog";
-import { PAPER_FIRST_ELSEWHERE } from "@/components/ward-management/ward/ward-already-left-choice";
-import { asksReceivingWard, useDepartureChoice } from "@/components/ward-management/ward/ward-departure-choice";
+import { PAPER_FIRST_ELSEWHERE } from "@/components/ward-management/ward-already-left-choice";
+import { asksReceivingWard, useDepartureChoice } from "@/components/ward-management/ward-departure-choice";
 import { departureFloor } from "@/components/ward-management/ward-entered-late";
 import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import { originPlaceLabel } from "@/components/ward-management/ward-movement-origin";
@@ -92,6 +92,7 @@ import { LeavingDestinationField, TransportWaitField, WardBoardDetailPanel } fro
 import { WardBoardWorkBand } from "./ward-board-work-band";
 import { leaveShiftTiles } from "./ward-board-leave-tiles";
 import { awayStayCountsAsOnOrder } from "@/components/ward-management/ward-stay-legal";
+import { voluntaryAbsenceIds } from "@/components/ward-management/ward-absence-words";
 import {
   collectedStep,
   transportConfirm,
@@ -567,7 +568,8 @@ export function WardBoard({
   const readyReleases = liveBedReleases ? [...liveBedReleases] : bedReleases;
   const available = headlineAvailable(unit, admissions, readyReleases, [...leaveBeds], now, namedHolds);
   const constraint = constraintSentence(unit, admissions, readyReleases, [...leaveBeds], now, namedHolds);
-  const tiles = buildTiles(unit, admissions, readyReleases, now, { leaveBeds, holds: namedHolds });
+  const voluntaryIds = voluntaryAbsenceIds(leaveBeds, { admissions, movements, patients });
+  const tiles = buildTiles(unit, admissions, readyReleases, now, { leaveBeds, holds: namedHolds, voluntaryIds });
   // Read straight back out, purely to say how many closed tiles are on screen in the footnote below
   // — never re-derived. `buildTiles` already clamped this into the physically-empty pool; the
   // footnote must describe exactly what got drawn, not a second, unclamped copy of the figure.
@@ -587,7 +589,7 @@ export function WardBoard({
   const targets = arrowTargets(admissionsForUnit(admissions, unit.id), now);
   /* Scoped inside `buildOccupants` with the same `admissionsForUnit(...)` + `bedIsOccupied` pair
    * `buildTiles` uses — see that function's own comment for the defect this prevents. */
-  const occupants = buildOccupants(unit, admissions, now, leaveBeds);
+  const occupants = buildOccupants(unit, admissions, now, leaveBeds, voluntaryIds);
   // Feature 29 (Josh, 9 Nov 2026): the 28 day readmission flag on each inpatient's tile, as the
   // ward's own copy (discharge time only). Referrals stay out: a ward screen never reads them, so
   // identity goes through the provider's projection, as names do, and a referral-linked stay resolves.
@@ -911,6 +913,7 @@ export function WardBoard({
 
   // Clinical sitting 26 Dec 2026, Q28a: absent and late people lead, leave running to time comes last.
   const leaveTiles = leaveShiftTiles(unit, leaveBeds, now, {
+    voluntaryIds,
     subjectOf: (admissionId) => cardNameByKey.get(admissionId) ?? nameFor(admissionId),
     onOrder: (admissionId) => {
       const stay = admissions.find((candidate) => candidate.id === admissionId);

@@ -69,7 +69,7 @@ import {
 import { targetHoursText } from "@/components/ward-management/ward-target-hours";
 import { legalFormName, SELECTABLE_LEGAL_FORMS } from "@/components/ward-management/ward-legal-forms";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
-import { formTimeAsTyped } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { formTimeAsTyped } from "@/components/ward-management/ward-legal-time-as-typed";
 import { isOwnedLegalFormCode } from "@/components/ward-management/legal-forms/legal-forms-view";
 import { bedHold, PULL_NO_LIMIT_RECORDED } from "@/components/ward-management/ward-bed-hold";
 import { OPERATIONAL_DEFAULT_LABEL } from "@/components/ward-management/ward-operational-defaults";

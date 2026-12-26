@@ -198,7 +198,7 @@ export function readRealTime(
 export function realTimeBlock(reading: RealTimeReading): string | undefined {
   if (reading.kind === "unreadable") return "Type a real date and time, like 2:10 am or 02:10.";
   if (reading.kind === "date-only") return "Type the time as well as the date.";
-  if (reading.kind === "future") return "The time cannot be later than now.";
+  if (reading.kind === "future") return "The time cannot be later than now. Check the date and time.";
   if (reading.kind === "early") return `${reading.message}.`;
   return undefined;
 }

@@ -3,7 +3,7 @@
 // The ward drawer on Capacity (October 2026 redesign): one ward's beds as a picture, whether its
 // count is fresh, its facts, closing the ward behind its own button, and its discharge records.
 
-import { LeavingDestinationWords } from "@/components/ward-management/discharges/leaving-destination-words";
+import { LeavingDestinationWords } from "@/components/ward-management/leaving-destination-words";
 import { useWardFormSave } from "../use-ward-form-save";
 import { capacityConfirmer } from "./capacity-confirmer";
 import { useEffect, useRef, useState, type ReactNode } from "react";

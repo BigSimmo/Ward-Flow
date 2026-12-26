@@ -48,7 +48,7 @@ import {
 } from "@/components/wf";
 import { agoMinutes } from "@/components/ward-management/ward-ago-text";
 import { transportLeg } from "@/components/ward-management/ward-derivations";
-import { transportDelay } from "@/components/ward-management/transport/transport-delay";
+import { transportDelay } from "@/components/ward-management/transport-delay";
 import { OfficerStageCell } from "./officer-stage-cell";
 import {
   UMRN_NOT_SHOWN,

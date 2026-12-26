@@ -1,7 +1,7 @@
 "use client";
 
 import type { DepartureEntry } from "@/components/ward-management/ward-discharge-records";
-import { SeclusionInUseLine } from "../restrictive-practice/seclusion-in-use-line";
+import { SeclusionInUseLine } from "../seclusion-in-use-line";
 import type { WardCommandDispatch } from "../ward-shared-client";
 
 import React, { useEffect, useRef, useState, type ReactNode } from "react";
@@ -78,8 +78,8 @@ import {
 import { WardObservationControl, observationWithReview } from "./ward-observation-control";
 import { askBeforeLosingObservation } from "./observation-discard";
 import { WardLeavePaperAuthority } from "./ward-leave-paper-authority";
-import { paperFirstWords } from "./ward-already-left-choice";
-import { useDepartureChoice } from "./ward-departure-choice";
+import { paperFirstWords } from "../ward-already-left-choice";
+import { useDepartureChoice } from "../ward-departure-choice";
 import {
   BedActions,
   ChoiceChips,

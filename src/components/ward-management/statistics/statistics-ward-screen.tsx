@@ -73,6 +73,7 @@ import styles from "./statistics-v6.module.css";
 import { ReferralsCard } from "./statistics-ward-cards";
 import { CompactBedMap } from "./statistics-ward-compact-bed-map";
 import { ROSTER_FIRST_ROWS, WardPhone, rosterStatus, stayDaysOf } from "./statistics-ward-phone";
+import { voluntaryAbsenceIds } from "@/components/ward-management/ward-absence-words";
 import ward from "./statistics-ward.module.css";
 import { useShareOutput } from "./statistics-share";
 import { wardStatisticsTop, type WardStayStrip } from "./statistics-ward-top";
@@ -251,6 +252,7 @@ function OperationalWardScreen({
     referrals: liveReferrals,
     bedReleases,
     leaveBeds,
+    patients,
   } = live.state;
   // D-115: a bed named for an open journey or an accepted referral is not Ready on this page either.
   const namedHolds = useMemo(() => [...movements, ...liveReferrals], [movements, liveReferrals]);
@@ -259,6 +261,10 @@ function OperationalWardScreen({
   const units = unitsOverride ?? liveUnits;
   const admissions = admissionsOverride ?? liveAdmissions;
   const unit = useMemo(() => units.find((candidate) => candidate.id === unitId), [units, unitId]);
+  const voluntaryIds = useMemo(
+    () => voluntaryAbsenceIds(leaveBeds, { admissions, movements, patients }),
+    [leaveBeds, admissions, movements, patients],
+  );
   // D-80: a ward desk is offered only the wards it may open, and no way to the others.
   const canOpen = useCanOpenHref();
   const openUnits = units.filter((each) => each.id === unitId || canOpen(wardStatisticsHref(each.id)));
@@ -432,6 +438,7 @@ function OperationalWardScreen({
             now={now}
             dayZero={dayZero}
             leaveBeds={leaveBeds}
+            voluntaryIds={voluntaryIds}
             stay={stay(true)}
           />
         ),
@@ -439,7 +446,16 @@ function OperationalWardScreen({
         // its state fills (statistics-unit-bed-map.tsx), so the app's legend is not drawn above it.
         bedMap: <CompactBedMap map={bedMap} wardName={unit.name} />,
         stay: stay(false),
-        roster: <Roster unit={unit} current={current} now={now} dayZero={dayZero} leaveBeds={leaveBeds} />,
+        roster: (
+          <Roster
+            unit={unit}
+            current={current}
+            now={now}
+            dayZero={dayZero}
+            leaveBeds={leaveBeds}
+            voluntaryIds={voluntaryIds}
+          />
+        ),
         stayStrip: {
           bands: STAY_BANDS.map((band) => ({
             id: band.id,
@@ -1156,12 +1172,14 @@ function Roster({
   now,
   dayZero,
   leaveBeds,
+  voluntaryIds,
 }: {
   unit: Unit;
   current: Admission[];
   now: number;
   dayZero: Date;
   leaveBeds: readonly Pick<LeaveBed, "admissionId" | "absentWithoutLeave">[];
+  voluntaryIds: ReadonlySet<string>;
 }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<RosterFilter>("all");
@@ -1174,7 +1192,7 @@ function Roster({
     const days = stayDaysOf(admission, now);
     return {
       admission,
-      status: rosterStatus(admission, leaveBeds),
+      status: rosterStatus(admission, leaveBeds, voluntaryIds),
       sex: SEX_MARK[admission.sex] ?? admission.sex.toLowerCase(),
       days,
       long: stayBand(admission, now)?.id === "over-3-months",

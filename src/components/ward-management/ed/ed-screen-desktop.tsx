@@ -16,7 +16,7 @@ import {
   splitDuration,
 } from "@/components/ward-management/ward-clock";
 import { targetHoursText } from "@/components/ward-management/ward-target-hours";
-import { typedClock, typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedClock, typedTimePhrase } from "@/components/ward-management/ward-legal-time-as-typed";
 import { NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
 import { EarlierFormLines } from "@/components/ward-management/ward-earlier-form-lines";
 import { formWrittenWords } from "@/components/ward-management/ward-legal-end-time";

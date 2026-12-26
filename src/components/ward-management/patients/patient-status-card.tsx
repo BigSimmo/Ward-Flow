@@ -1,5 +1,5 @@
 import { ARRIVED_TO_CHECK_IN, deliveredAwaitingWard } from "@/components/ward-management/ward-stage-copy";
-import { TRANSPORT_DELAY_LABEL, transportDelay } from "@/components/ward-management/transport/transport-delay";
+import { TRANSPORT_DELAY_LABEL, transportDelay } from "@/components/ward-management/transport-delay";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { leaveSpanOf, leaveTimeLabel } from "@/components/ward-management/ward-model-leave";
 import { isOnOrder } from "@/components/ward-management/ward-stay-legal";
@@ -1059,7 +1059,7 @@ function statusFor(
       };
     });
     return {
-      tone: "danger",
+      tone: voluntary ? "warning" : "danger",
       // A3-13: absent without leave is for a person on an order; a voluntary patient is not back.
       verdict: voluntary ? "Not back from leave" : "Absent without leave",
       meter: { clear: rows.filter((r) => r.done).length, of: rows.length },

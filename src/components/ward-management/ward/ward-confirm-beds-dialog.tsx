@@ -16,10 +16,7 @@ import { formatWardOccupancy, type OccupancyFigure } from "@/components/ward-man
 import { plural } from "@/components/ward-management/ward-plural";
 import { useDirtyStateGuard } from "@/components/ward-management/use-dirty-state-guard";
 import { offeredForReady, readyIfOffered } from "@/components/ward-management/ward-shared-ready";
-import {
-  heldUpCountLabel,
-  type MorningDischargeCounts,
-} from "@/components/ward-management/ward/ward-morning-discharges";
+import { heldUpCountLabel, type MorningDischargeCounts } from "@/components/ward-management/ward-morning-discharges";
 import { wardBoardHref } from "@/components/ward-management/shell/ward-facade";
 import { Button, Dialog, StateLine } from "@/components/wf";
 

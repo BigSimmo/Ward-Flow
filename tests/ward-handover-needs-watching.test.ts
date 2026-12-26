@@ -49,6 +49,12 @@ const leave = (stay: Admission, extra: object) =>
     ...extra,
   }) as WardFlowState["leaveBeds"][number];
 
+/** The seed's patients with the first person's recorded legal status set. */
+const withStatus = (legalStatus: string | undefined) =>
+  seed.patients.map((patient) =>
+    patient.id === first!.patientId ? { ...patient, legalStatus } : patient,
+  ) as WardFlowState["patients"];
+
 describe("Needs watching", () => {
   it("lists settled inpatients in order, one row each, with every reason", () => {
     const secluded = wardFlowReducer(seed, {
@@ -63,6 +69,7 @@ describe("Needs watching", () => {
     } as never);
     const state = {
       ...secluded,
+      patients: withStatus("Involuntary inpatient"),
       leaveBeds: [leave(second!, {}), leave(first!, { absentWithoutLeave: { since: NOW - 60, steps: [] } })],
     };
     const rows = watch([third!, { ...second!, observation: constant }, first!], state);
@@ -73,6 +80,11 @@ describe("Needs watching", () => {
     ]);
     expect(rows[0]!.reasons[0]!.tone).toBe("danger");
     expect(rows[2]!.reasons[0]!.tone).toBe("warning");
+    // D-493: the same absence for a patient recorded Voluntary reads "Not back from leave", amber; unknown stays red.
+    const absence = (legalStatus?: string) =>
+      watch([first!], { ...state, patients: withStatus(legalStatus) })[0]!.reasons;
+    expect(absence("Voluntary")).toMatchObject([{ kind: "absent", words: "Not back from leave", tone: "warning" }]);
+    expect(absence(undefined)).toMatchObject([{ kind: "absent", words: "Absent without leave", tone: "danger" }]);
     expect(watchLine(rows[2]!)).toMatch(/Bed \d\d, Seclusion in use started \d\d:\d\d/);
   });
 

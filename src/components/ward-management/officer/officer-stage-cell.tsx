@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { Badge, SrOnly } from "@/components/wf";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import { TRANSPORT_DELAY_LABEL, type TransportDelay } from "@/components/ward-management/transport/transport-delay";
+import { TRANSPORT_DELAY_LABEL, type TransportDelay } from "@/components/ward-management/transport-delay";
 import { OFFICER_LEG_STEPS, type OfficerLeg } from "./officer-screen-helpers";
 import styles from "./officer.module.css";
 

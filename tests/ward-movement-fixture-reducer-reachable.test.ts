@@ -56,16 +56,16 @@ describe("counting discipline — the generated-id matcher, proven before it is 
 describe("destination_review is reducer-reachable — a live referral OR a decline (test 29)", () => {
   const atDestinationReview = byStage("destination_review");
 
-  it("floor: exactly 7 movements sit at destination_review post-sweep", () => {
+  it("floor: exactly 8 movements sit at destination_review post-sweep", () => {
     // 5 -> 7 (2026-09-17 sample-data pass): WF-022 and WF-027 added, giving WACHS and Private each
     // an open movement referred to a unit and awaiting a ward answer — a service neither could
     // reach before, since a movement can only ever OPEN at an emergency department and neither
     // service has one (`docs/history/plans-2026-09/2026-09-17-build-plan-screens.md` §4, task 3).
     expect(
       atDestinationReview.length,
-      `expected exactly 7 movements at destination_review, found ${atDestinationReview.length}: ` +
+      `expected exactly 8 movements at destination_review, found ${atDestinationReview.length}: ` +
         `${atDestinationReview.map((movement) => movement.id).join(", ") || "(none)"}`,
-    ).toBe(7);
+    ).toBe(8);
   });
 
   it("every one of them carries a live referral, a decline, or both — named by id on failure", () => {
@@ -274,7 +274,7 @@ describe("accepted_awaiting_bed is reducer-reachable — acceptedUnitId set (tes
 // ---------------------------------------------------------------------------------------------
 
 describe("the full per-stage distribution matches the plan's post-sweep table (test 34)", () => {
-  it("counts exactly 20/7/6/8/5/8/6 across the seven stages, totalling 60", () => {
+  it("counts exactly 19/8/6/8/5/8/6 across the seven stages, totalling 60", () => {
     // 18/5/6/7/2/6/6 (total 50) -> 18/7/8/9/5/8/6 (total 61), 2026-09-17 sample-data pass
     // (`docs/history/plans-2026-09/2026-09-17-build-plan-screens.md` §4, task 3): eleven movements added
     // (WF-021..WF-031) so every `HealthService` — WACHS and Private included, neither of which
@@ -293,6 +293,9 @@ describe("the full per-stage distribution matches the plan's post-sweep table (t
     //
     // 18/7/8/8/5/8/6 -> 20/7/6/8/5/8/6 (total still 60), D-450 item 4 (18 Dec 2026): two generated
     // accepted_awaiting_bed rows now stay at placement_requested. Synthetic seed mix only.
+    //
+    // 20/7/6/8/5/8/6 -> 19/8/6/8/5/8/6 (total still 60), clinical sitting 26 Dec 2026, Q13: WF-312 was
+    // asked of a ward, so it sits at destination_review. Synthetic seed only.
     const distribution: Record<MovementStage, number> = {
       placement_requested: 0,
       destination_review: 0,
@@ -306,8 +309,8 @@ describe("the full per-stage distribution matches the plan's post-sweep table (t
       distribution[movement.stage] += 1;
     }
     expect(distribution).toEqual({
-      placement_requested: 20,
-      destination_review: 7,
+      placement_requested: 19,
+      destination_review: 8,
       accepted_awaiting_bed: 6,
       pulled: 8,
       handover_ready: 5,

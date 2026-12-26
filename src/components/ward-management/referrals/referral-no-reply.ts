@@ -154,7 +154,7 @@ export function noReplyTimeLabel(wait: Pick<NoReplyWait, "waitedMinutes" | "limi
 }
 
 /** Whether the "ask another ward" line belongs beside this wait: a ward, silent for 4 hours. */
-export function suggestsAnotherWard(wait: Pick<NoReplyWait, "communityTeam" | "waitedMinutes">): boolean {
+export function noReplyPastSecondAsk(wait: Pick<NoReplyWait, "communityTeam" | "waitedMinutes">): boolean {
   return !wait.communityTeam && wait.waitedMinutes >= SILENT_WARD_SECOND_REMINDER_MINUTES;
 }
 
@@ -176,7 +176,7 @@ export function noReplyLine(waits: readonly NoReplyWait[]): string | undefined {
   const line = `No reply from ${named} for ${waited} ${longest.openHoursOnly ? "in open hours " : ""}(limit ${splitDuration(longest.limitMinutes)})`;
   // The second reminder (4 hours), as on the Waiting board: words only, nothing moves.
   // Q26: never for a community team, whose follow-up another ward cannot give.
-  return stuck.some((wait) => suggestsAnotherWard(wait)) ? `${line}. ${SILENT_WARD_ANOTHER_WARD_SUGGESTION}` : line;
+  return stuck.some((wait) => noReplyPastSecondAsk(wait)) ? `${line}. ${SILENT_WARD_ANOTHER_WARD_SUGGESTION}` : line;
 }
 
 export type NoReplyByPlace = {

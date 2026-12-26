@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Button, ListPicker } from "@/components/wf";
+import { Button, ListPicker, StateLine } from "@/components/wf";
 import { ageSexText, SameNameTag } from "@/components/ward-management/ward-tell-apart";
 import { referralBoardHref } from "@/components/ward-management/ed/ed-bed-search-step";
 import { splitDuration, type Instant } from "@/components/ward-management/ward-clock";
@@ -121,7 +121,7 @@ function FoundStep({ movementId, who }: { movementId: string; who: string }) {
       >
         Record as found
       </Button>
-      {failed ? <p role="alert">Not recorded. Check the list and try again.</p> : null}
+      {failed ? <StateLine kind="error" compact title="Not recorded." reason="Check the list and try again." /> : null}
     </div>
   );
 }

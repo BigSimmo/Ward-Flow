@@ -3,6 +3,7 @@
 // The ward screen's bed drawer. Split out of `ward-screen.tsx` (18 October 2026) to keep that file under
 // the line cap. Confirm capacity figures is `ward-confirm-beds-dialog.tsx` (31 October 2026).
 
+import { heldBedLabel } from "@/components/ward-management/ward-model-leave";
 import type { DepartureEntry } from "@/components/ward-management/ward-discharge-records";
 import type { LeavingDestination } from "@/components/ward-management/ward-admissions";
 import { activeClosedBeds } from "@/components/ward-management/ward-ready-beds";
@@ -342,7 +343,7 @@ export function WardScreenBedDrawer({
               const heldBed = leaveBeds.find((bed) => bed.admissionId === selectedBedItem.admissionId);
               if (heldBed) {
                 setToastMessage({
-                  warning: `Not recorded: bed ${bedNum} patient is ${heldBed.absentWithoutLeave ? "absent without leave" : "on leave"}. Record their return first.`,
+                  warning: `Not recorded: bed ${bedNum} patient is ${heldBedLabel(heldBed, selectedBedItem.leaveBack?.voluntary).toLowerCase()}. Record their return first.`,
                 });
                 return;
               }

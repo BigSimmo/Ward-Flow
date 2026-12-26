@@ -2,6 +2,11 @@ import { dayOf, type Instant } from "@/components/ward-management/ward-clock";
 import { wardStaySeats } from "@/components/ward-management/ward/ward-bed-layout";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { BedRelease, LeaveBed, Movement, Referral, Unit } from "@/components/ward-management/ward-model";
+import type { Patient } from "@/components/ward-management/ward-patients";
+import { absenceWords, voluntaryAbsence } from "@/components/ward-management/ward-absence-words";
+import { awayStayCountsAsOnOrder } from "@/components/ward-management/ward-stay-legal";
+import type { PlannedAdmission } from "@/components/ward-management/ward-admissions";
+import type { WfTone } from "@/components/wf";
 
 import { leaveReturnPassed, leaveSpanOf, NOT_BACK_FROM_LEAVE } from "@/components/ward-management/ward-model-leave";
 import { leaveOpenWarning } from "@/components/ward-management/ward-leave-open-warning";
@@ -69,6 +74,14 @@ export function leaveStatus(leave: LeaveBed, now: Instant): LeaveStatus {
   return "on_leave";
 }
 
+/** Red for act now, as Due back marks it: missing or late back. Amber when recorded Voluntary (D-332, D-493). */
+const LEAVE_STATUS_TONE: Record<LeaveStatus, WfTone> = {
+  absent: "danger",
+  overdue: "danger",
+  due_today: "info",
+  on_leave: "neutral",
+};
+
 const LEAVE_KIND_LABEL: Record<NonNullable<LeaveBed["kind"]>, string> = {
   off_ward: "Off-ward leave",
   medical_trip: "Medical trip",
@@ -86,6 +99,9 @@ export type LeaveTrackerRow = {
   /** Q22 (26 Dec 2026): `expectedReturn` is a "Check by" time; nobody knew the return time. */
   returnTimeNotKnown: boolean;
   status: LeaveStatus;
+  /** The status in words, and its tone: an absence follows the recorded legal status (D-493). */
+  statusWords: string;
+  statusTone: WfTone;
   /** The 24-hour "consider opening the bed" words, once that long on leave. */
   openWarning: string | undefined;
   /** Away at least the signed 24 hours (R-BEDS-7): the "Over 24 h" chip and the Open ward link. */
@@ -101,6 +117,9 @@ export function leaveTrackerRows(
     bedReleases: BedRelease[];
     movements: readonly Movement[];
     referrals: readonly Referral[];
+    /** Left out, a legal status only on the patient record is not known and keeps the stronger words. */
+    patients?: readonly Patient[];
+    plannedAdmissions?: readonly PlannedAdmission[];
   },
   now: Instant,
   includeUnit: (unitId: string) => boolean,
@@ -113,18 +132,26 @@ export function leaveTrackerRows(
     if (unitLeave.length === 0) continue;
     const labels = leaveBedLabels(unit, unitLeave, input.admissions);
     for (const leave of unitLeave) {
+      const admission = input.admissions.find((candidate) => candidate.id === leave.admissionId);
+      const status = leaveStatus(leave, now);
+      const amber =
+        status === "absent"
+          ? voluntaryAbsence(leave, input)
+          : status === "overdue" && admission !== undefined && !awayStayCountsAsOnOrder(admission, input);
       rows.push({
         id: leave.id,
         unitId: unit.id,
         wardName: wardName(unit),
         bedLabel: labels.get(leave.id) ?? "Bed on leave",
-        admission: input.admissions.find((admission) => admission.id === leave.admissionId),
+        admission,
         // MOCK-UP CARE-5: an overnight leave says so, as recorded.
         kind: LEAVE_KIND_LABEL[leave.kind ?? "off_ward"] + (leaveSpanOf(leave) === "overnight" ? " · Overnight" : ""),
         leftAt: leave.confirmedAt,
         expectedReturn: leave.expectedReturn,
         returnTimeNotKnown: leave.returnTimeNotKnown === true,
-        status: leaveStatus(leave, now),
+        status,
+        statusWords: status === "absent" ? absenceWords(amber).words : LEAVE_STATUS_LABEL[status],
+        statusTone: amber ? "warning" : LEAVE_STATUS_TONE[status],
         openWarning: leaveOpenWarning(leave, now),
         over24h: now - leave.confirmedAt >= LEAVE_BED_OPEN_WARNING_MINUTES,
       });

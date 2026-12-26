@@ -6,7 +6,7 @@
 // The bed board's middle column: the bed grid with its filter, order and legend, and the people
 // count beneath it. Split out of ward-board.tsx to keep that file under the line cap; WardBoard
 // still owns every value and passes it in.
-import { wardClosedLine } from "@/components/ward-management/capacity/ward-closure";
+import { wardClosedLine } from "@/components/ward-management/ward-closure";
 import { holdLiveRowPress } from "../ward-live-row-press";
 import { NOT_BACK_FROM_LEAVE } from "@/components/ward-management/ward-model-leave";
 import { ArrowDownUp } from "lucide-react";
@@ -421,10 +421,17 @@ export function WardBoardGridColumn({
                             **Two comments in one component carried the same wrong width**, which is
                             how a number gets believed: it was consistent with itself. */}
                     {/* D-115 item 4: red, as the ward screen shows it (D-38). Never read as approved leave. */}
-                    {!bed && tile.absentWithoutLeave && (
+                    {!bed && tile.absentWithoutLeave && !tile.absenceVoluntary && (
                       <span className={styles.pastMark} data-testid={`ward-board-bed-${index + 1}-awol`}>
                         <StatusGlyph tone="danger" size={10} className={styles.statusGlyph} />{" "}
                         <span>Absent without leave</span>
+                      </span>
+                    )}
+                    {/* D-493: a voluntary patient's absence, amber and never the red mark. */}
+                    {!bed && tile.absenceVoluntary && (
+                      <span className={styles.awayMark} data-testid={`ward-board-bed-${index + 1}-absent-voluntary`}>
+                        <StatusGlyph tone="warning" size={10} className={styles.statusGlyph} />{" "}
+                        <span>{NOT_BACK_FROM_LEAVE}</span>
                       </span>
                     )}
                     {tile.notBackFromLeave && (

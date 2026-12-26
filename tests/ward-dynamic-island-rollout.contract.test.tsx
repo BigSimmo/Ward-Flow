@@ -231,8 +231,8 @@ describe("5. Live Target Screen Component Mounts", () => {
     // counts are hero figures, the first the network's ready beds. Wave 4 (D-191): "Ready · now".
     expect(screen.getByRole("button", { name: /pause demo updates$/ })).toBeDefined();
     expect(within(hud).getByTestId("capacity-hero-ready")).toHaveTextContent(
-      // D-179 item 8: the beds still being made ready are said beside Ready.
-      /^\d+\s*\/ \d+\s*Ready(?:, \d+ being made ready)?$/u,
+      // D-179 item 8: the beds still being made ready are said beside Ready. FE-65 (26 Dec 2026): so are the accepted people with no bed pulled.
+      /^\d+\s*\/ \d+\s*Ready(?:, \d+ being made ready)?(?:, \d+ accepted, bed not pulled)?$/u,
     );
   });
 });

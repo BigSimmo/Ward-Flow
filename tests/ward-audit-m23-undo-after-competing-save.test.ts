@@ -161,6 +161,18 @@ const CASES = UNDO_STEP_TYPES.flatMap((undoType) =>
     .map((type) => [undoType, type] as const),
 );
 
+/** RECORD_AFTER_EXAMINATION needs an examination that made no treatment order, as in ward-undo-steps.test.ts. */
+const seedFor = (type: WardFlowEvent["type"]): WardFlowState =>
+  type === "RECORD_AFTER_EXAMINATION"
+    ? wardFlowReducer(seedWardFlowState(), {
+        type: "RECORD_EXAMINATION",
+        role: "ed",
+        now: NOW,
+        movementId: "WF-001",
+        outcome: "revoked",
+      })
+    : seedWardFlowState();
+
 describe("M23: every step undo is refused after a colleague's later save, and never erases it", () => {
   it("covers every undo kind in the undo-kinds list", () => {
     // UNDO_SUPPORT_NOTIFICATION needs a hand-built Tell record and has its own case below.
@@ -169,10 +181,7 @@ describe("M23: every step undo is refused after a colleague's later save, and ne
   });
 
   it.each(CASES)("%s after a competing save on %s", (undoType, type) => {
-    const before = (PREREQUISITES[type] ?? []).reduce(
-      (state, prior) => step(state, prior).applied,
-      seedWardFlowState(),
-    );
+    const before = (PREREQUISITES[type] ?? []).reduce((state, prior) => step(state, prior).applied, seedFor(type));
     const { applied, event } = step(before, type);
     const record = (applied.undoRecords ?? []).findLast(
       (candidate): candidate is StepUndo => candidate.kind === "step" && candidate.undoType === undoType,

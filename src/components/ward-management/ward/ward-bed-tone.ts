@@ -1,4 +1,4 @@
-import type { RestrictivePracticeInUse } from "../restrictive-practice/seclusion-in-use";
+import type { RestrictivePracticeInUse } from "../seclusion-in-use";
 import type { WfTone } from "@/components/wf";
 import type { BedHold } from "@/components/ward-management/ward-bed-hold";
 import { deriveEddDriftBadge } from "@/components/ward-management/ward-discharge-dates";
@@ -177,6 +177,8 @@ export function bedGlyphTone(bed: BedItem): WfTone | null {
   if (bed.status === "ready")
     return bed.preparing ? "neutral" : bed.heldLegalChanged ? "warning" : bed.heldFor ? "info" : "success";
   if (bed.status === "closed") return "closed";
+  // D-493: a voluntary patient's absence is amber.
+  if (bed.status === "leave" && bed.leaveBack?.absentWithoutLeave && bed.leaveBack.voluntary) return "warning";
   // Audit A3-1 (13 Oct 2026): a missing person is act now, never a neutral "On leave".
   if (bed.status === "leave" && bed.statusText === "Absent without leave") return "danger";
   // Live ward desk review (20 Dec 2026): past the typed return time is red on an order, amber when

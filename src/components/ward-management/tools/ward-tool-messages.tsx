@@ -16,7 +16,7 @@ import {
   releasesOfUnits,
   type BedSummaryInput,
 } from "@/components/ward-management/tools/ward-bed-summary";
-import { leavingTodayLine, morningDischargeCounts } from "@/components/ward-management/ward/ward-morning-discharges";
+import { leavingTodayLine, morningDischargeCounts } from "@/components/ward-management/ward-morning-discharges";
 import { standingFigures } from "@/components/ward-management/ward-standing-strip";
 import { bedsPendingPreparationToOffer, capacityBreakdown } from "@/components/ward-management/ward-bed-availability";
 import { bedStates, readyBedsNow } from "@/components/ward-management/ward-bed-states";

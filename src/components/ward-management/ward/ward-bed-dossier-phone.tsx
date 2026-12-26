@@ -1,6 +1,6 @@
 "use client";
 
-import { SeclusionInUseLine } from "../restrictive-practice/seclusion-in-use-line";
+import { SeclusionInUseLine } from "../seclusion-in-use-line";
 import type { WardCommandDispatch } from "../ward-shared-client";
 
 import React, { type ReactNode, useEffect, useRef } from "react";

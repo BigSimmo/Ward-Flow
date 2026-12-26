@@ -53,6 +53,8 @@ const WRITTEN_ELSEWHERE: Record<string, string> = {
   // point of the field is that somebody in the department observes it later. So it deliberately
   // cannot come from the front door, and this is the honest exception rather than a gap.
   inDepartmentAt: "RECORD_ARRIVED_IN_DEPARTMENT, raised by the ED psychiatry team when they see the patient",
+  // Clinical sitting 26 Dec 2026: every ward asked has declined and the person closes the referral.
+  closedAfterDeclines: "RECORD_REFERRER_WITHDRAWAL, once every ward asked has declined",
   // The referral clock starts when the referral is made, so the event supplies `now`, not a field.
   raisedAt: "set to the event's own now",
   // Phase 8 D8-6, recorded later by a coordinator if it happened at all — never at intake.

@@ -1,4 +1,4 @@
-import { closedToAdmissionsRefusal } from "./capacity/ward-closure";
+import { closedToAdmissionsRefusal } from "./ward-closure";
 import type { AuditDecision } from "./ward-audit";
 import type { Instant } from "./ward-clock";
 import { acceptsWaitingForBed, candidateReason, placementFit, referralEligibility } from "./ward-eligibility";

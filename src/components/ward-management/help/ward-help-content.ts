@@ -1090,7 +1090,11 @@ const WARD_FLOW_TERMS: readonly GlossaryTerm[] = [
   { term: "Legal form", meaning: "The legal form a person recorded for a movement, with its end time as recorded." },
 
   { term: "Out of area", meaning: "A patient in a bed outside their home health service." },
-  { term: "AWOL", meaning: "Absent without leave: a patient who has left the ward without approved leave." },
+  {
+    term: "AWOL",
+    meaning:
+      "Absent without leave: a patient who has left the ward without approved leave. A voluntary patient reads Not back from leave instead.",
+  },
   {
     term: "CTO",
     meaning: "Community treatment order. The community team's CTO register lists the people on one.",

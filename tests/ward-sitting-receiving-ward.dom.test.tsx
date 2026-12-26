@@ -3,12 +3,12 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { leavingDestinationWords } from "@/components/ward-management/discharges/leaving-destination-words";
+import { leavingDestinationWords } from "@/components/ward-management/leaving-destination-words";
 import type { LeavingDestination } from "@/components/ward-management/ward-admissions";
 import { WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState, wardFlowReducer } from "@/components/ward-management/ward-flow-reducer";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
-import { useDepartureChoice } from "@/components/ward-management/ward/ward-departure-choice";
+import { useDepartureChoice } from "@/components/ward-management/ward-departure-choice";
 
 afterEach(cleanup);
 

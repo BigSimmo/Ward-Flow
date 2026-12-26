@@ -464,6 +464,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-558](#d-558-answers-94-to-98-from-the-questions-page-26-december-2026)                                                                                                      | Questions page, answers 94 to 98                                                                                           | Active                                           |
 | [D-559](#d-559-clinical-removals-and-repeats-sa-01-sa-16-and-sa-21-to-sa-27-26-december-2026)                                                                                  | Clinical removals and repeats                                                                                              | Active                                           |
 | [D-560](#d-560-other-clinical-faults-fixed-in-the-same-update-26-december-2026)                                                                                                | Other clinical faults fixed in the same update                                                                             | Active                                           |
+| [D-561](#d-561-not-back-from-leave-for-a-voluntary-patient-on-every-screen-26-december-2026)                                                                                   | Not back from leave for a voluntary patient, on every screen                                                               | Active                                           |
 | [D-640](#d-640-quick-unlock-after-the-idle-lock-passkey-chosen-then-left-as-it-is-26-december-2026)                                                                            | Quick unlock: passkey chosen, then left as it is                                                                           | Active                                           |
 
 ---
@@ -4736,3 +4737,11 @@ D-500 is reserved for other threads, noted in PR #1865. D-501 is reserved for ot
 - **Decision:** Josh chose a passkey for quick unlock after the idle lock, then chose to leave the lock as it is until the sign-in service's passkeys are safer.
 - **Why:** Supabase does not enforce the PIN or fingerprint check (supabase/auth issue 2907), and a passkey sign-in would restart the 12-hour limit in our code.
 - **Boundary:** do not switch passkeys on in the sign-in settings before both are fixed. Not built.
+
+## D-561. Not back from leave for a voluntary patient, on every screen (26 December 2026)
+
+- **Ruling:** a person recorded Voluntary who is away without leave reads "Not back from leave", in amber, on every screen. "Absent without leave", in red, is kept for a person on an order. This carries D-493 item 1 to the screens that still used the stronger words, and changes the words in D-115 items 4 and 5 and in D-263.
+- **Limits:** only a recorded Voluntary counts. An unknown status, or a booking that says anything else, keeps the stronger words (D-332). The missing person steps are the same for both, and nobody away leaves a list.
+- **Counts:** a count headed "Absent without leave" becomes two counts, so the two together still cover everyone away. The two counts and the exact words are on the sign-off list and are not signed until Josh signs that list.
+- **Authority:** Josh, 26 December 2026, 17:28 UTC, "Yes to all recommendations", message cmsg_014y46YtirVLJ8coHHtK5JdpVswZmvC8R8D6Vhfx8Co7HX.
+- **Built in:** the held clinical update.

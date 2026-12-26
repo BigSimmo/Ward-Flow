@@ -1,9 +1,9 @@
-import type { Instant } from "../ward-clock";
+import type { Instant } from "./ward-clock";
 import {
   openEpisodes,
   type RestrictivePracticeEpisode,
   type WardRestrictivePractice,
-} from "./ward-restrictive-practice";
+} from "./restrictive-practice/ward-restrictive-practice";
 
 /**
  * SECLUSION OR RESTRAINT IN USE, FOR ONE STAY (clinical sitting 26 Dec 2026, Q8). The one read the

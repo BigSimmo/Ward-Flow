@@ -1,4 +1,4 @@
-import { wardClosedLine } from "@/components/ward-management/capacity/ward-closure";
+import { wardClosedLine } from "@/components/ward-management/ward-closure";
 import type { Unit } from "@/components/ward-management/ward-model";
 
 /** "Men only" is said as the record says it, "Male only"; a ward with no rule says nothing (MR-19). */

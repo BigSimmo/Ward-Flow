@@ -32,7 +32,7 @@ import {
 } from "@/components/ward-management/ward-legal-time-as-typed";
 import { isStoppedTransportAwaitingRelease, transportLeg } from "@/components/ward-management/ward-derivations";
 import { arrivalTiming } from "@/components/ward-management/ward-arrival-timing";
-import { transportDelay } from "@/components/ward-management/transport/transport-delay";
+import { transportDelay } from "@/components/ward-management/transport-delay";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
 import type {

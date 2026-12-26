@@ -21,7 +21,7 @@ import {
 } from "@/components/ward-management/ward-legal-forms";
 import { FORM_RECORDED_ENDED } from "@/components/ward-management/ward-legal-form-ended";
 import { currentLegalPosition, currentLegalStanding } from "@/components/ward-management/ward-legal-form-progression";
-import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { typedTimeLine } from "@/components/ward-management/ward-legal-time-as-typed";
 import type { TentativeDiagnosisBlock } from "@/components/ward-management/ward-diagnosis";
 import {
   COHORTS,

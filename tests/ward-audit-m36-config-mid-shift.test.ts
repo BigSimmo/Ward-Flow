@@ -15,7 +15,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { pointedAtWard, wardClosedLine } from "@/components/ward-management/capacity/ward-closure";
+import { pointedAtWard, wardClosedLine } from "@/components/ward-management/ward-closure";
 import { bedIsOccupied } from "@/components/ward-management/ward-admissions";
 import { bedStates } from "@/components/ward-management/ward-bed-states";
 import { GENDER_PLACEMENT_REASONS } from "@/components/ward-management/ward-change-reasons";

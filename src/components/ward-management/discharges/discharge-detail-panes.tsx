@@ -1,6 +1,6 @@
 "use client";
 
-import { LeavingDestinationWords } from "@/components/ward-management/discharges/leaving-destination-words";
+import { LeavingDestinationWords } from "@/components/ward-management/leaving-destination-words";
 import { useStayStepUndo } from "@/components/ward-management/use-stay-step-undo";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DischargeCareJourney } from "./discharge-care-journey";

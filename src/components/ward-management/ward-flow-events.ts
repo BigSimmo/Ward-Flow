@@ -53,7 +53,7 @@ import type {
   ReferralContactTarget,
   ReferralOwnerDesk,
 } from "@/components/ward-management/referrals/referral-owner-and-calls";
-import type { WardClosureReason } from "@/components/ward-management/capacity/ward-closure";
+import type { WardClosureReason } from "@/components/ward-management/ward-closure";
 // Closing-the-loop package A (24 Oct 2026): response commitments.
 import type { ReferralCommitmentStep } from "@/components/ward-management/referrals/referral-commitments";
 import type { TentativeDiagnosisBlock } from "@/components/ward-management/ward-diagnosis";

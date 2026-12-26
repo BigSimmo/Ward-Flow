@@ -1,3 +1,5 @@
+import { stayAbsenceVoluntary } from "./ward-stay-legal";
+import { classifyLegalStatus } from "./ward-legal-status";
 import { examinationStopsMove } from "@/components/ward-management/ward-after-examination";
 import { INBOX_CATEGORIES } from "./ward-inbox-reducer";
 import { cancelRetainedTransport, officerTransportCancellationAbout } from "./ward-transport-cancellation";
@@ -1364,7 +1366,10 @@ export function reduceTransportEvent(
             "transport_stopped_ward",
             { role: "ward", placeId: sendingStay.unitId },
             { movementId: movement.id, unitId: sendingStay.unitId },
-            `Your patient for ${movement.id} went absent without leave in transit and their whereabouts are unknown. Record them absent without leave.`,
+            // D-493: never "absent without leave" for a patient recorded Voluntary on both the stay and the journey.
+            classifyLegalStatus(movement.legalStatus) === "voluntary" && stayAbsenceVoluntary(sendingStay, state)
+              ? `Your patient for ${movement.id} left while in transit and their whereabouts are unknown. Mark them absent.`
+              : `Your patient for ${movement.id} went absent without leave in transit and their whereabouts are unknown. Record them absent without leave.`,
           ),
         );
       }

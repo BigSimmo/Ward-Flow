@@ -1,5 +1,7 @@
 "use client";
 
+import { splitAbsences } from "@/components/ward-management/ward-absence-words";
+import type { Patient } from "@/components/ward-management/ward-patients";
 import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
 import { useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
@@ -104,6 +106,7 @@ export function journeyStages({
   leaveBeds,
   movements,
   referrals = [],
+  patients,
   now,
 }: {
   units: readonly Unit[];
@@ -113,6 +116,8 @@ export function journeyStages({
   /** D-115: so a bed named for an accepted referral is not counted as ready. */
   referrals?: readonly Referral[];
   movements: readonly Movement[];
+  /** For the recorded legal status that splits the absences (D-493). */
+  patients?: readonly Patient[];
   now: Instant;
 }): JourneyStage[] {
   const open = movements.filter(isOpen);
@@ -127,17 +132,24 @@ export function journeyStages({
       const states = bedStates(unit, admissions, bedReleases, leaveBeds, [...movements, ...referrals]);
       // D-115 item 6: an absence without leave is a held bed (D-38), counted apart from approved leave.
       // `states.onLeave` already leaves it out (D-332 item 10), so nothing is taken off again.
-      const absent = leaveBeds.filter((bed) => bed.unitId === unit.id && bed.absentWithoutLeave).length;
+      // D-493: two counts, on an order (or not known) and voluntary, that add up to everyone absent.
+      const split = splitAbsences(
+        leaveBeds.filter((bed) => bed.unitId === unit.id),
+        { admissions, movements, patients },
+      );
+      const absent = Math.min(split.absent, states.occupied - states.onLeave);
+      const notBack = Math.min(split.notBack, states.occupied - states.onLeave - absent);
       return {
         beds: sum.beds + unit.beds,
         occupied: sum.occupied + states.occupied,
         pulled: sum.pulled + states.pulled,
         ready: sum.ready + states.ready,
         onLeave: sum.onLeave + states.onLeave,
-        absent: sum.absent + Math.min(absent, states.occupied - states.onLeave),
+        absent: sum.absent + absent,
+        notBack: sum.notBack + notBack,
       };
     },
-    { beds: 0, occupied: 0, pulled: 0, ready: 0, onLeave: 0, absent: 0 },
+    { beds: 0, occupied: 0, pulled: 0, ready: 0, onLeave: 0, absent: 0, notBack: 0 },
   );
 
   const today = dayOf(now);
@@ -222,6 +234,7 @@ export function journeyStages({
         { label: "In use", value: occupancyText({ beds: beds.beds, inUse: beds.occupied + beds.pulled }) },
         { label: "On leave", value: beds.onLeave },
         { label: "Absent without leave", value: beds.absent, tone: beds.absent > 0 ? "danger" : undefined },
+        { label: "Not back from leave", value: beds.notBack, tone: beds.notBack > 0 ? "warning" : undefined },
         { label: "Ready beds", value: beds.ready },
       ],
     },
@@ -401,14 +414,14 @@ function OperationalJourneyView({
 }) {
   const ownLive = useStatisticsLive();
   const live = liveProp ?? ownLive;
-  const { units, admissions, bedReleases, leaveBeds, movements, referrals } = live.state;
+  const { units, admissions, bedReleases, leaveBeds, movements, referrals, patients } = live.state;
   const now = live.now;
   // An ED links to its page only where this desk may open it (access audit, 31 Oct 2026).
   const canOpen = useCanOpenHref();
 
   const stages = useMemo(
-    () => journeyStages({ units, admissions, bedReleases, leaveBeds, movements, referrals, now }),
-    [units, admissions, bedReleases, leaveBeds, movements, referrals, now],
+    () => journeyStages({ units, admissions, bedReleases, leaveBeds, movements, referrals, patients, now }),
+    [units, admissions, bedReleases, leaveBeds, movements, referrals, patients, now],
   );
 
   const hospitals = useMemo(() => {

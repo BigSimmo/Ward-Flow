@@ -7,15 +7,13 @@ import { Ambulance, BedSingle } from "lucide-react";
 
 import { edJourneyState, openWardReferralFor } from "@/components/ward-management/ed/ed-bed-search-step";
 import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-awaiting-pull";
-import { transportDelay } from "@/components/ward-management/transport/transport-delay";
+import { transportDelay } from "@/components/ward-management/transport-delay";
 import { formatInstantWithDay, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
-import { isOpen, noReadyBedFor, type InboxItem } from "@/components/ward-management/ward-derivations";
+import { atRefusalCap, isOpen, noReadyBedFor, type InboxItem } from "@/components/ward-management/ward-derivations";
 import type { WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
-import { PARALLEL_REFERRAL_CAP } from "@/components/ward-management/ward-model";
 import { awaitsArrivalTime, searchWait } from "@/components/ward-management/ward-stuck-facts";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
-import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 import { isPastLimit } from "@/components/ward-management/ward-timed-rule";
 
 /** The person's every ask was declined and no other ward has been asked. */
@@ -45,7 +43,7 @@ function searchStuckItems(source: StuckSource, now: Instant): InboxItem[] {
     const journey = edJourneyState(movement, openWardReferralFor(person, referrals) !== undefined);
     if (journey !== "not_asked" && journey !== "declined") return [];
     // At the refusal cap the "Multiple destinations declined" row already says it.
-    if (refusalDeclines(movement).length >= PARALLEL_REFERRAL_CAP) return [];
+    if (atRefusalCap(movement)) return [];
     // With no ready bed anywhere the person is on the "All wards full" or "No eligible bed" row instead.
     if (noReadyBedFor(movement, source.units, now)) return [];
     const declined = journey === "declined";

@@ -31,7 +31,7 @@ export function reducePlaceWish(
   decision: AuditDecision,
   reject: (state: WardFlowState, event: WardFlowEvent, reason: string) => WardFlowState,
 ): WardFlowState {
-  if (!patient) return reject(state, event, "That patient record could not be found.");
+  if (!patient) return reject(state, event, "That patient record could not be found. Reload the page and try again.");
   if (!PLACE_WISH_SIDES.includes(event.side) || !PLACE_WISHES.includes(event.choice))
     return reject(state, event, "Choose where they want to be from the list.");
   const current = patient.placeWishes?.[event.side];
