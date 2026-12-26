@@ -3,7 +3,7 @@
 // The ward screen's client-only sections, each loaded when first needed. Split out of
 // `ward-screen.tsx` (18 October 2026) to keep that file under the line cap.
 
-import type { CSSProperties } from "react";
+import type { ComponentProps, CSSProperties } from "react";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { usePathname } from "next/navigation";
@@ -11,8 +11,6 @@ import { StateLine } from "@/components/wf";
 import { preloadWhenIdle } from "../preload-when-idle";
 import { wardRouteUnitId } from "../ward-chrome-role";
 import { useWardFlowSelect } from "../ward-flow-provider";
-import { recordIdFromParam } from "../shell/ward-record-address";
-import { useOptionalSearchParams } from "./ward-screen-helpers";
 import styles from "./ward.module.css";
 
 // PERF-05 (21 Oct 2026): each ward tab body below arrives as its own chunk, which is slow on a
@@ -46,20 +44,6 @@ export const WardBedDossierDrawer = dynamic(
 export const WardNotificationCenter = dynamic(
   withLoadRetry(() => import("./ward-notification-center").then((m) => m.WardNotificationCenter)),
   { ssr: false },
-);
-const WardAnswerView = dynamic(
-  withLoadRetry(() => import("./ward-answer-view").then((m) => m.WardAnswerView)),
-  {
-    ssr: false,
-    // The loading state keeps the page's one main landmark and one h1; the loaded view replaces it
-    // wholesale, so neither is ever duplicated.
-    loading: () => (
-      <main id="main-content" data-testid="ward-answer-screen">
-        <h1>Ward answer</h1>
-        <StateLine kind="loading" title="Loading ward answer" />
-      </main>
-    ),
-  },
 );
 export const WardDecisionsCockpit = dynamic(
   withLoadRetry(() => import("./ward-decisions-cockpit").then((m) => m.WardDecisionsCockpit)),
@@ -173,20 +157,30 @@ function WardAnswerLoading() {
   );
 }
 
-/** Notices option A (22 Oct 2026): a Notices row names its request in `?movement=`, so the Answer view
- * opens on that patient, not the oldest. Read on the ward page, which already reads its query. */
 /** Simplification 26 Nov 2026 (area 3, item 2): the same answer, drawn in the Referrals tab. */
 const WardAnswerEmbedded = dynamic(
   withLoadRetry(() => import("./ward-answer-view").then((m) => m.WardAnswerView)),
   { ssr: false, loading: () => <WardAnswerLoading /> },
 );
-export function WardAnswerInReferrals({ unitId, movementId }: { unitId: string; movementId?: string }) {
-  return <WardAnswerEmbedded unitId={unitId} initialMovementId={movementId} embedded />;
-}
-
-export function WardAnswerFromLink({ unitId }: { unitId: string }) {
-  const named = recordIdFromParam(useOptionalSearchParams()?.get("movement"));
-  return <WardAnswerView unitId={unitId} initialMovementId={named ?? undefined} />;
+export function WardAnswerInReferrals({
+  unitId,
+  movementId,
+  acceptStep,
+  onAcceptAndPull,
+}: {
+  unitId: string;
+  movementId?: string;
+  acceptStep?: ComponentProps<typeof WardAnswerEmbedded>["acceptStep"];
+  onAcceptAndPull: (movementId: string, unitId: string, extendedHold: boolean) => void;
+}) {
+  return (
+    <WardAnswerEmbedded
+      unitId={unitId}
+      initialMovementId={movementId}
+      acceptStep={acceptStep}
+      onAcceptAndPull={onAcceptAndPull}
+    />
+  );
 }
 
 export const WardPlannedAdmissionsPanel = dynamic(
@@ -202,4 +196,10 @@ export const WardBoardPart = dynamic(
     // Review fix: a quiet kit state line while the part loads, never an empty gap that then jumps.
     loading: () => <StateLine kind="loading" compact title="Loading" reason="Long stays and Before handover" />,
   },
+);
+
+/** Card 26: the other wards this desk holds. Most desks hold no cover, so it loads after the page. */
+export const WardCoverLine = dynamic(
+  withLoadRetry(() => import("./ward-cover-line").then((m) => m.WardCoverLine)),
+  { ssr: false },
 );

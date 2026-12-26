@@ -5,8 +5,9 @@
 
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
+import { isStayStandIn } from "@/components/ward-management/ward-stay-form-movement";
 import { repeatedAcceptanceIds } from "@/components/ward-management/ward-undone-pull";
-import { isWaitlistReason } from "@/components/ward-management/ward-waitlist";
+import { isWaitlistReason, waitlistAnswersWithoutDecline } from "@/components/ward-management/ward-waitlist";
 import { DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referrals";
 import type { DeclineReason, Movement } from "@/components/ward-management/ward-model";
 import { MissingValue } from "@/components/wf/missing-value";
@@ -27,6 +28,8 @@ export function wardRecentAnswers(movements: readonly Movement[], unitId: string
   const repeated = repeatedAcceptanceIds(movements, unitId);
   return movements
     .flatMap((movement) => {
+      // REG-211: a form recorded on a stay with no journey makes a stand-in; the ward answered nothing.
+      if (isStayStandIn(movement.id)) return [];
       const answers: WardRecentAnswer[] = [];
       if (movement.acceptedUnitId === unitId && !repeated.has(movement.id)) {
         answers.push({
@@ -48,6 +51,14 @@ export function wardRecentAnswers(movements: readonly Movement[], unitId: string
             reason: decline.reason,
           });
         });
+      waitlistAnswersWithoutDecline(movement, unitId).forEach((entry, index) => {
+        answers.push({
+          key: `${movement.id}-waitlisted-${index}`,
+          movementId: movement.id,
+          outcome: "Waitlisted",
+          at: entry.at,
+        });
+      });
       return answers;
     })
     .sort((left, right) => (right.at ?? Number.NEGATIVE_INFINITY) - (left.at ?? Number.NEGATIVE_INFINITY));

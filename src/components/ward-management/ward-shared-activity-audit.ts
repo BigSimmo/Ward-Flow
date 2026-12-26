@@ -32,3 +32,26 @@ export async function readActivityAudit(ask: SharedAsk): Promise<SharedActivityA
   if (!response.ok || !Array.isArray(value?.events)) throw new Error("Activity could not be read");
   return value.events;
 }
+
+/** One role change from the server's record (REG-73): who changed whose role, and when. */
+export type SharedRoleChange = {
+  sequence: string;
+  action: string;
+  actor_id: string;
+  committed_at: string;
+  changes: { actorId?: unknown; role?: unknown; scope?: unknown };
+};
+
+/** The newest role changes this desk may read: every one for a statewide desk, else those in its place. */
+export async function readRoleChanges(ask: SharedAsk): Promise<SharedRoleChange[]> {
+  const { response, value } = await ask("/v1/workspace/audit?kind=access");
+  if (!response.ok || !Array.isArray(value?.events)) throw new Error("Role changes could not be read");
+  // A server from before `kind` sends every action, so the role changes are picked out here too.
+  return value.events.filter(
+    (event: Partial<SharedRoleChange> & { outcome?: unknown }) =>
+      typeof event?.action === "string" &&
+      event.action.startsWith("ACCESS_") &&
+      event.outcome === "accepted" &&
+      typeof event.actor_id === "string",
+  );
+}

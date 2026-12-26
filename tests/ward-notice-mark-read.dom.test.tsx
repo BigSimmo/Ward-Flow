@@ -92,7 +92,7 @@ async function openNotices() {
   render(<WardBar />);
   await user.click(screen.getByTestId("ward-bar-activity-trigger"));
   const sheet = await screen.findByTestId("ward-bar-activity-sheet");
-  await user.click(within(sheet).getByRole("tab", { name: /Notices/u }));
+  await user.click(within(sheet).getByRole("tab", { name: /Unread notices/u }));
   return { user, sheet };
 }
 
@@ -116,7 +116,7 @@ describe("Item 48, Q2 — the Activity panel's Mark read control", () => {
       render(<WardBar />);
       act(() => openActivityPanel({ tab: "notices-if-unread" }));
       const sheet = await screen.findByTestId("ward-bar-activity-sheet");
-      const expected = unread ? /Notices/u : /Changes/u;
+      const expected = unread ? /Unread notices/u : /Changes/u;
       expect(within(sheet).getByRole("tab", { name: expected }).getAttribute("aria-selected")).toBe("true");
       expect(dispatch).not.toHaveBeenCalled();
     } finally {
@@ -156,7 +156,7 @@ describe("Item 48, Q2 — the Activity panel's Mark read control", () => {
 
   it("counts only the unread notice, even though the read one stays listed", async () => {
     const { sheet } = await openNotices();
-    expect(within(sheet).getByRole("tab", { name: /Notices/u })).toHaveTextContent(/Notices\s*1$/u);
+    expect(within(sheet).getByRole("tab", { name: /Unread notices/u })).toHaveTextContent(/Unread notices\s*1$/u);
     expect(within(sheet).getByText("1 unread")).toBeInTheDocument();
     expect(within(sheet).getByText(UNREAD_NOTICE.sentence)).toBeInTheDocument();
     expect(within(sheet).getByText(new RegExp(READ_NOTICE.sentence, "u"))).toBeInTheDocument();

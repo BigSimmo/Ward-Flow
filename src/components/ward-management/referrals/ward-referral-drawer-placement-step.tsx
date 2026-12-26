@@ -19,14 +19,14 @@ import styles from "./ward-referral-drawer.module.css";
 import { communityTeamOptions } from "./referral-destination-options";
 import { communityTeamsMatching } from "./community-short-form";
 import { DocumentationPanel, documentationProblems } from "./referral-flow-panels";
-import { DateTimeField, EmptyState, ErrorSummary, StatusGlyph } from "@/components/wf";
+import { DateTimeField, EmptyState, StatusGlyph } from "@/components/wf";
 import {
   CLEARANCE_CHECKS,
   CLEARANCE_CHECK_LABELS,
   CLEARANCE_STATUSES,
   CLEARANCE_STATUS_LABELS,
 } from "./referral-submission";
-import { Field, SelectBox, Choice, CardHead } from "./ward-referral-drawer-fields";
+import { Field, InlineError, SelectBox, StepErrors, Choice, CardHead } from "./ward-referral-drawer-fields";
 import type { WardReferralDrawerState } from "./use-ward-referral-drawer-state";
 import {
   HOME_REGIONS,
@@ -135,13 +135,14 @@ export function ReferralDocumentationStep({ s }: { s: WardReferralDrawerState })
       className={styles.sectionPanel}
       hidden={previewOpen || confirmationOpen || activeSection !== "documentation"}
     >
-      <ErrorSummary items={problems} action="before the next step" />
+      <StepErrors items={problems} action="before the next step" />
       {/* Mock-up U9 and C6 (30 Nov 2026): one Medical clearance card. The required question comes
           first; the optional checklist folds under it and still prints in the letter. */}
       <DocumentationPanel
         key={activePatientKey}
         draft={documentation}
         onChange={setDocumentation}
+        showErrors={attempted.documentation}
         idBase={`${sectionId}-docs`}
         checklist={
           destType === "ward"
@@ -219,7 +220,6 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
     referralGender,
     legalStatus,
     highAcuity,
-    attempted,
   } = s;
   // The person's own needs, as the send will carry them, for the engine's check on each ward.
   const [needs] = wardReferralDestinations([""], {
@@ -235,6 +235,12 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
   // so the optional arrival fields fold behind one link until used.
   const [arrivalFieldsOpen, setArrivalFieldsOpen] = useState(false);
   const community = destType === "community";
+  const destinationError =
+    s.attempted.placement && !selectedDestinations.length
+      ? community
+        ? "Choose the community team"
+        : "Select at least one referral location"
+      : null;
   const teams = community
     ? Array.from(new Set([catchmentTeam, ...communityTeamOptions()].filter(Boolean))).sort(
         (a, b) => Number(b === catchmentTeam) - Number(a === catchmentTeam) || a.localeCompare(b),
@@ -254,17 +260,8 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
       className={styles.sectionPanel}
       hidden={previewOpen || confirmationOpen || activeSection !== "placement"}
     >
-      <ErrorSummary
-        items={
-          attempted.placement && !selectedDestinations.length
-            ? [
-                {
-                  id: `${sectionId}-destination`,
-                  text: community ? "Choose the community team" : "Select at least one referral location",
-                },
-              ]
-            : []
-        }
+      <StepErrors
+        items={destinationError ? [{ id: `${sectionId}-destination`, text: destinationError }] : []}
         action="before sending"
       />
       {destType === "ward" ? (
@@ -296,6 +293,7 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
                 {effectiveCohort || currentPatient.cohort} ·{" "}
                 {security ? `${securityWord(security).toLowerCase()} · ` : "bed security not chosen · "}
                 {realTimeMatch.sortedUnits.length} {realTimeMatch.sortedUnits.length === 1 ? "ward" : "wards"}
+                {realTimeMatch.lockedUnitIds.size > 0 ? `, ${realTimeMatch.lockedUnitIds.size} locked` : ""}
               </span>
             </div>
             {/*
@@ -309,6 +307,7 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
                 not counted as ready
               </p>
             ) : null}
+            {destinationError ? <InlineError>{destinationError}</InlineError> : null}
           </div>
           <div className={styles.wardTable}>
             {/* Gate r10 (2 upgrade 2): no column head over an empty list. */}
@@ -370,6 +369,12 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
                         <strong>{unit.name}</strong> <span className={styles.wardHospital}>{unit.hospital}</span>
                       </span>
                       <span className={styles.wardMeta}>
+                        {realTimeMatch.lockedUnitIds.has(unit.unitId) ? (
+                          <span className={styles.fit} data-fit="none">
+                            <StatusGlyph tone="warning" size={9} />
+                            Locked
+                          </span>
+                        ) : null}
                         {/* Audit 1 (CS-06, Josh 20 Oct): green only when the engine's own check passes;
                                         a refusal is said in words, and the ward stays listed. */}
                         <span className={styles.fit} data-fit={unit.readyBeds > 0 && !refusal ? "bed" : "none"}>
@@ -378,23 +383,19 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
                         </span>
                         {/* CS-10: the count's age, by the Capacity screen's freshness rule. */}
                         {model ? ` · ${confirmedWords(model, now)}` : null}
-                        {/* Audit round 2 (A2-7): once the catchment is confirmed this never
+                        {/* DA-059: a phone gives these a line of their own, in full. */}
+                        <span className={styles.wardMetaPlace}>
+                          {unit.healthService ? <span>{unit.healthService}</span> : null}
+                          {/* Audit round 2 (A2-7): once the catchment is confirmed this never
                                         says "not confirmed". With no service area given there is no
                                         match to show, so the part is left out. */}
-                        {inCatchment !== null
-                          ? ` · ${inCatchment ? "In catchment" : "Outside catchment"}`
-                          : catchmentConfirmed
-                            ? null
-                            : " · Catchment not confirmed"}
-                        <span className={styles.wardMetaMore}>
-                          {unit.healthService ? ` · ${unit.healthService}` : ""}
+                          {inCatchment !== null ? (
+                            <span>{inCatchment ? "In catchment" : "Outside catchment"}</span>
+                          ) : catchmentConfirmed ? null : (
+                            <span>Catchment not confirmed</span>
+                          )}
                           {/* Walk-through WT-27: the site code only, never the internal ward id. */}
-                          {unit.siteCode ? (
-                            <>
-                              {" · "}
-                              <span className={styles.mono}>{unit.siteCode}</span>
-                            </>
-                          ) : null}
+                          {unit.siteCode ? <span className={styles.wardMetaMore}>{unit.siteCode}</span> : null}
                         </span>
                       </span>
                     </span>
@@ -455,6 +456,7 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
                 ? "Community referrals request no bed"
                 : "Goes to psychiatry, observation beds not recorded"}
             </p>
+            {destinationError ? <InlineError>{destinationError}</InlineError> : null}
           </div>
           {community ? (
             <div className={styles.cardBody} data-tight="true">

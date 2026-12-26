@@ -20,6 +20,7 @@ import {
   extractOverdue,
   legalTypedEnd,
   minutesText,
+  NO_TIME_LISTED_LAST,
   shownAgeFrom,
 } from "@/components/ward-management/alerts/alerts-model";
 import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
@@ -31,7 +32,7 @@ import { formatInstantWithDay, type Instant } from "@/components/ward-management
 import type { Referral, Unit } from "@/components/ward-management/ward-model";
 import { changeReasonLabels } from "@/components/ward-management/ward-change-reasons";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
-import { isAwaitingAnswer, COORDINATOR_TO_PLACE } from "@/components/ward-management/ward-referrals";
+import { referralAsked } from "@/components/ward-management/referral-asked-words";
 import type { AcceptedAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
 import { ACT_NOW_ORDER_LINE } from "@/components/ward-management/act-now-order";
 import { ACT_NOW_TARGET_ID } from "@/components/ward-management/shell/ward-skip-to-act-now";
@@ -48,7 +49,7 @@ import {
 import { AcceptedPullGroup } from "@/components/ward-management/accepted-pull-group";
 import type { useAcceptedPull } from "./accepted-pull-rows";
 import { LinkedAlertItem } from "@/components/ward-management/ward-alert-linked-group";
-import { groupLinkedAlerts } from "@/components/ward-management/ward-alert-linked-groups";
+import { groupLinkedAlerts, type LinkedQueueItem } from "@/components/ward-management/ward-alert-linked-groups";
 import { groupSameKind, KindGroup } from "@/components/ward-management/ward-alerts-queue-groups";
 import { HomeRow, PhoneRow } from "./home-rows";
 import styles from "./home-list.module.css";
@@ -140,7 +141,7 @@ function alertWhere({ subject }: QueueEntry): string {
 
 /**
  * The time beside an alert row: the age ("10m"), then only what the words add ("overdue", "since
- * 10:37", "Time not recorded"). A passed legal form shows its typed time, never an age since it.
+ * 10:37", "No time recorded, listed last"). A passed legal form shows its typed time, never an age since it.
  */
 function alertAge(
   entry: QueueEntry,
@@ -156,7 +157,7 @@ function alertAge(
     legalEnded !== undefined
       ? typedTimeLine(legalEnded, now, dayZero)
       : entry.raised === undefined
-        ? "Time not recorded"
+        ? NO_TIME_LISTED_LAST
         : overdue
           ? overdue.startsWith(`${age} `)
             ? overdue.slice(age!.length + 1)
@@ -202,28 +203,16 @@ function DeskAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Instan
   );
 }
 
-function referralTo(referral: Referral, units: readonly Unit[]): string {
-  const names = referral.destinations.filter(isAwaitingAnswer).map((arm) => {
-    const destination = arm.destination;
-    // Item 28 (D-305): the referrer found no ward; legacy broad arms keep "Any suitable ward".
-    if (destination.kind === "psychiatric_ward" && destination.coordinatorToPlace && !destination.unitId)
-      return COORDINATOR_TO_PLACE;
-    if (destination.kind !== "psychiatric_ward" || !destination.unitId) return "Any suitable ward";
-    const unitId = destination.unitId;
-    return units.find((unit) => unit.id === unitId)?.name ?? "Ward not recorded";
-  });
-  if (names.length === 0) return "No ward asked";
-  return names.length === 1 ? names[0]! : `${names[0]} and ${names.length - 1} more`;
-}
-
 function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Instant; handlers: QueueHandlers }) {
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   const { subject } = entry;
   const legalEnded = legalTypedEnd(entry.item);
   const flagLine = useFlagLine(entry.item.movementId || undefined);
-  // FS-8 (home-390 mock): the age keeps its words ("10m overdue", "5m since 10:37", "Time not
-  // recorded"), as on the desk. A passed legal form's typed time still takes a line of its own.
-  const { age, ageNote } = legalEnded === undefined ? alertAge(entry, now, dayZero) : { age: undefined, ageNote: "" };
+  // FS-8 (home-390 mock): the age keeps its words ("10m overdue", "5m since 10:37"), as on the desk.
+  // A passed legal form's typed time, and the words for no recorded time, take a line of their own.
+  const noTime = legalEnded === undefined && entry.raised === undefined;
+  const { age, ageNote } =
+    legalEnded === undefined && !noTime ? alertAge(entry, now, dayZero) : { age: undefined, ageNote: "" };
   return (
     <PhoneRow
       data={{ "data-alert-id": entry.item.id, "data-movement-id": entry.item.movementId || undefined }}
@@ -239,7 +228,11 @@ function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Insta
       age={age}
       ageNote={ageNote || undefined}
       note={
-        [legalEnded !== undefined ? typedTimeLine(legalEnded, now, dayZero) : undefined, flagLine]
+        [
+          legalEnded !== undefined ? typedTimeLine(legalEnded, now, dayZero) : undefined,
+          noTime ? NO_TIME_LISTED_LAST : undefined,
+          flagLine,
+        ]
           .filter(Boolean)
           .join(" · ") || undefined
       }
@@ -341,28 +334,32 @@ export function MyListCard({
   const alertRows = (list: QueueEntry[]) => {
     const listClassName = phone ? alertStyles.phoneRows : styles.hrows;
     const items = groupLinkedAlerts([list, ...(list === act ? alsoOnRecord : [])]).sections[0] ?? [];
+    const renderMember = (queued: LinkedQueueItem<QueueEntry>) =>
+      queued.kind === "single" ? (
+        renderAlert(queued.entry)
+      ) : (
+        <LinkedAlertItem
+          key={queued.key}
+          item={queued}
+          sectionLabels={["Act now", "Waiting", "Targets running"]}
+          listClassName={listClassName}
+          renderEntry={renderAlert}
+          onOpen={handlers.onSelect}
+        />
+      );
     return (
       <ul className={listClassName}>
-        {groupSameKind(items).map((queued) =>
-          queued.kind === "single" ? (
-            renderAlert(queued.entry)
-          ) : queued.kind === "kind" ? (
+        {groupSameKind(items, { foldLinked: true }).map((queued) =>
+          queued.kind === "kind" ? (
             <KindGroup
               key={queued.key}
               group={queued}
               now={now}
               listClassName={listClassName}
-              renderEntry={renderAlert}
+              renderEntry={(entry) => renderMember(queued.members[queued.entries.indexOf(entry)]!)}
             />
           ) : (
-            <LinkedAlertItem
-              key={queued.key}
-              item={queued}
-              sectionLabels={["Act now", "Waiting", "Targets running"]}
-              listClassName={listClassName}
-              renderEntry={renderAlert}
-              onOpen={handlers.onSelect}
-            />
+            renderMember(queued)
           ),
         )}
       </ul>
@@ -375,7 +372,7 @@ export function MyListCard({
       {shownReferrals.map((referral) => {
         const who = patientOf(referral);
         const name = nameFor(who.formalName, who.umrn);
-        const title = `Tier ${referral.urgency} · ${referralTo(referral, units)}`;
+        const title = `Tier ${referral.urgency} · ${referralAsked(referral, units)}`;
         const from = withSendingTeam(`from ${originPlace(referral)}`, referral);
         const profile = referral.homeRegion ? `${referral.ageBand}, ${referral.homeRegion}` : referral.ageBand;
         const age = minutesText(Math.max(0, now - referral.raisedAt));
@@ -443,7 +440,7 @@ export function MyListCard({
     // WS-18: the target of the shell's "Skip to Act now" link (shell/ward-skip-to-act-now.tsx).
     <section className={alertStyles.group} aria-label="Act now" id={ACT_NOW_TARGET_ID} tabIndex={-1}>
       {/* V1-3 (D-436): Act now prints its order, the one Alerts uses and states (`act-now-order.ts`). */}
-      <GroupHead tone="danger" label="Act now" count={actCount} aside={ACT_NOW_ORDER_LINE} />
+      <GroupHead tone="danger" label="Act now" count={actCount} order={ACT_NOW_ORDER_LINE} />
       {/* V1-3: the alerts first, in that order, then the accepted beds to pull, as Alerts lists them. */}
       {act.length > 0 ? alertRows(act) : null}
       {/* V1-1 (D-436 item 2): the accepted rows under one header, oldest first, five then Show all.
@@ -466,7 +463,7 @@ export function MyListCard({
   );
   const decideGroup = (
     <section className={alertStyles.group} aria-label="Referrals to decide">
-      <GroupHead tone="info" label="Referrals to decide" count={referrals.length} aside="longest wait first" />
+      <GroupHead tone="info" label="Referrals to decide" count={referrals.length} order="longest wait first" />
       {referrals.length > 0 ? referralRows : <CalmEmpty>No referral is waiting on a decision.</CalmEmpty>}
       {referralCap !== undefined && referrals.length > referralCap ? (
         <button

@@ -206,6 +206,29 @@ describe("pilotMeasures", () => {
     expect(measures.holds).toEqual({ held: 6, ranOut: 3, givenBack: 1 });
   });
 
+  it("REG-299: an extended pull runs out at its own limit, and trouble still going is counted now", () => {
+    const f = fixture();
+    const extended = f.movement("MV-extended", {
+      openedAt: DAY,
+      stageChanges: [
+        { at: DAY + 100, to: "pulled", by: "ward" },
+        { at: DAY + 100 + HOLD + 30, to: "moving", by: "officer" },
+      ],
+      pullExtensions: [{ at: DAY + 150, by: "ward", minutes: 60 }],
+    });
+    expect(f.run([extended]).holds).toEqual({ held: 1, ranOut: 0, givenBack: 0 });
+    // Pulled before this week and still held past its limit: nought for the week, one now.
+    const expired = f.movement("MV-expired", {
+      openedAt: -DAY,
+      stage: "pulled",
+      stageChanges: [{ at: -100, to: "pulled", by: "ward" }],
+      pullExpiresAt: -100 + HOLD,
+    });
+    const measures = f.run([expired]);
+    expect(measures.holds.ranOut).toBe(0);
+    expect(measures.now.pullsExpired).toBe(1);
+  });
+
   it("counts a release only against holds made in the week, and a hold run out only by the week's end", () => {
     const f = fixture();
     // Held last week and given back this week: neither a hold of this week nor one of its returns.

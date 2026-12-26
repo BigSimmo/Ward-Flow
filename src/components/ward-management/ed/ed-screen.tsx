@@ -159,7 +159,6 @@ export function EdScreen({ edId }: EdScreenProps) {
   const { draft, raisingFromReferralId } = referralDraft;
   const boardDrafts = useEdBoardDrafts();
   const rowPanels = useEdRowPanels();
-  const expirySave = useEdExpirySave({ dispatch, now, dayZero, panels: rowPanels });
   const recordSave = useEdRecordSave({ dispatch, now, panels: rowPanels });
   const { arrivalPlanOpenFor, setArrivalPlanOpenFor, transportOpenFor, closeTransportDialog, toggleBookTransport } =
     rowPanels;
@@ -174,6 +173,16 @@ export function EdScreen({ edId }: EdScreenProps) {
   const { run: runStep, offer: offerStep } = useUndoableStep({ dispatch, rejections, now, routeRole: "ed", toast });
   // Each step's toast names its person (surname first), so stacked toasts never Undo the wrong one.
   const patientOf = usePatientOf();
+  // FE-33: the two saves with no Undo say they saved, in the words Forms and Transport use.
+  const sayRecorded = (what: string) => (movementId: string) =>
+    toast?.push({ tone: "success", title: `${what} recorded for ${patientOf({ movementId }).formalName}` });
+  const expirySave = useEdExpirySave({
+    dispatch,
+    now,
+    dayZero,
+    panels: rowPanels,
+    onSaved: sayRecorded("End time"),
+  });
   const referralSave = useEdReferralSave(referralDraft, edId);
   const examinationSave = useEdExaminationSave({ dispatch, movements, rejections, now, panels: rowPanels, offerStep });
   function recordEdStep(event: EdStepEvent) {
@@ -366,6 +375,8 @@ export function EdScreen({ edId }: EdScreenProps) {
   const {
     patients,
     heroHighlightMatch,
+    sentForBed,
+    inDepartment,
     selectedPatient,
     waitingForBed,
     longestHere,
@@ -385,6 +396,7 @@ export function EdScreen({ edId }: EdScreenProps) {
     submitLegalFormExpiry: expirySave.submitLegalFormExpiry,
     recordSave,
     panels: rowPanels,
+    onTransportBooked: sayRecorded("Transport booking"),
   });
 
   function submitReferral(event: FormEvent<HTMLFormElement>) {
@@ -505,6 +517,8 @@ export function EdScreen({ edId }: EdScreenProps) {
   };
 
   const boardSplit = waitingSplit(patients);
+  // The overview adds the accepted ones itself (FLOW-1).
+  const askedNotAccepted = sentForBed.filter((sent) => !sent.accepted).length;
   // Audit two #115: the hero act opens the longest-waiting person over the access target.
   const nextOverTarget = patients.filter(heroHighlightMatch.past).sort((a, b) => a.openedAt - b.openedAt)[0];
 
@@ -545,7 +559,7 @@ export function EdScreen({ edId }: EdScreenProps) {
               breaches: candidateMovements.filter((movement) => edWaitPast(movement, now, accessTarget)).length,
             };
           })}
-          onBoard={patients.length}
+          onBoard={patients.length + inDepartment.length + askedNotAccepted}
           onBoardBreakdown={{
             rows: () =>
               movementBreakdownRows(
@@ -553,7 +567,7 @@ export function EdScreen({ edId }: EdScreenProps) {
                 (movement) => {
                   const person = resolveSubjectPatient(movement, { patients: registryPatients, referrals, movements });
                   return person.patient
-                    ? { name: person.formalName, href: patientHref(person.patient.id) }
+                    ? { name: person.formalName, umrn: person.umrn, href: patientHref(person.patient.id) }
                     : { name: "Name not recorded" };
                 },
                 now,
@@ -561,6 +575,8 @@ export function EdScreen({ edId }: EdScreenProps) {
               ),
             waiting: boardSplit.waiting,
             inTransit: boardSplit.notWaiting.in_transit,
+            noRequest: inDepartment.length,
+            asked: askedNotAccepted,
           }}
           onOpenNext={nextOverTarget ? () => setPhoneSheetFor(nextOverTarget.id) : undefined}
           chips={heroChips}
@@ -571,7 +587,9 @@ export function EdScreen({ edId }: EdScreenProps) {
           highlightNote={
             activeHeroChip ? (
               <>
-                <b>{patients.filter(heroHighlightMatch[activeHeroChip.id]).length}</b> of {patients.length}{" "}
+                <b>{activeHeroChip.value}</b> of{" "}
+                {patients.length +
+                  (activeHeroChip.value - patients.filter(heroHighlightMatch[activeHeroChip.id]).length)}{" "}
                 {activeHeroChip.word}, everyone stays on the board
               </>
             ) : undefined

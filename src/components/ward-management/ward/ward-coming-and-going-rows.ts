@@ -1,14 +1,24 @@
 import type { WfTone } from "@/components/wf";
-import type { BedRelease, LeaveBed, Movement, Unit } from "@/components/ward-management/ward-model";
+import {
+  leaveReturnPassed,
+  type BedRelease,
+  type LeaveBed,
+  type Movement,
+  type Unit,
+} from "@/components/ward-management/ward-model";
 import {
   dayOf,
   type DueSoonThresholds,
   formatInstant,
   formatInstantWithDay,
+  minuteOfDay,
   perthDateLabel,
+  workingDayOf,
   type Instant,
 } from "@/components/ward-management/ward-clock";
 import { refusalLine } from "@/components/ward-management/ward-refusal-words";
+import { currentLegalPosition, legalEndMissing } from "@/components/ward-management/ward-legal-form-progression";
+import { typedTimePhrase } from "@/components/ward-management/ward-legal-time-as-typed";
 import { legalStatusShort } from "@/components/ward-management/ward-legal-forms";
 import { transportNeedState } from "@/components/ward-management/ward-derivations-transport";
 import { bedHold, pulledWithoutLimitLabel } from "@/components/ward-management/ward-bed-hold";
@@ -18,6 +28,8 @@ import { divertedAwaitingRelease, movementStatusLabel } from "@/components/ward-
 import { originName } from "@/components/ward-management/ward-movement-origin";
 import { arrivalTiming, arrivalTimingWords } from "@/components/ward-management/ward-arrival-timing";
 import { leaveOpenWarning } from "@/components/ward-management/ward-leave-open-warning";
+import type { Admission } from "@/components/ward-management/ward-admissions";
+import { dischargeChecklist, outstandingDischargeChecks } from "@/components/ward-management/ward-discharge-checklist";
 import type { BedItem } from "./ward-bed-tone";
 import { pullBlockedReason } from "./ward-pull-blocked";
 import { wardDischargesDueToday, wardFlowReleaseGroup } from "./ward-home-tab-model";
@@ -29,6 +41,9 @@ import { wardDischargesDueToday, wardFlowReleaseGroup } from "./ward-home-tab-mo
  * the "by tomorrow" and "still due today" windows).
  */
 
+/** When "the afternoon before" starts. */
+const MIDDAY_MINUTE = 12 * 60;
+
 type ComingRowAction = "pull" | "confirm-arrival" | "release-diverted" | null;
 
 export type ComingRow = {
@@ -39,10 +54,14 @@ export type ComingRow = {
   tag?: string;
   /** The movement the row acts on (arrivals only). */
   movementId?: string;
+  /** An arrival whose person is on record: their record page, opened by the name. */
+  personHref?: string;
   /** Ward desk: a pull row also offers Confirm arrival (ruling 11: the pull comes first). */
   alsoArrive?: boolean;
   /** The bed this row opens (needs a look, back from leave). */
   bedNumber?: number;
+  /** Leave rows: absent, or past the return time typed for them with no return recorded (D-493). */
+  notBack?: boolean;
   lines: string[];
   /** A quiet last line in ink-3 ("Date not recorded"). */
   quietLine?: string;
@@ -51,7 +70,14 @@ export type ComingRow = {
   action: ComingRowAction;
   /** Why the action cannot run now; the button stays, greyed, with this reason. */
   blocked?: string;
-  /** Arrivals: true when a bed is pulled for this person at this ward. */
+  /** REG-11: the current form's end time as typed ("Form 4A ends 3:30 pm"). Never worked out (D-93). */
+  legalEnd?: string;
+  /** REG-11: a current form with no end time typed, said in amber (D-496 item 2). */
+  legalEndMissing?: boolean;
+  /**
+   * Arrivals: true once a bed is pulled for this person at this ward. Read from the stage they have
+   * reached (REG-99), so someone already collected is never listed as still needing a bed.
+   */
   hasPulledBed?: boolean;
   /** Ward desk arrivals: why Confirm arrival cannot be recorded yet (R-MOVE-11), as one refusal line. */
   arriveReason?: string;
@@ -156,18 +182,24 @@ export function arrivalRows({
   unit,
   now,
   nameOf,
+  hrefOf,
   desk,
   thresholds,
+  dayZero,
 }: {
   accepted: readonly Movement[];
   beds: readonly BedItem[];
   unit: Unit;
   now: Instant;
   nameOf: (movement: Movement) => string;
+  /** The person's record page, when the movement names a person on record. */
+  hrefOf?: (movement: Movement) => string | undefined;
   /** "ward" is the ward desk; any other desk sees Pull the bed only. */
   desk: string;
   /** Audit L3, D-210 (Josh, 14 Nov 2026): the Settings due-time warnings the pull hold reads. */
   thresholds?: DueSoonThresholds;
+  /** The board's day 0, so a typed legal time on another day prints its date. */
+  dayZero?: Date;
 }): ComingRow[] {
   return accepted.map((movement): ComingRow => {
     const name = nameOf(movement);
@@ -193,13 +225,28 @@ export function arrivalRows({
             : (pulledWithoutLimitLabel(movement) ?? movementStatusLabel(movement)));
     const first = [originName(movement), stageWords, bedWord(bed)].filter(Boolean).join(" · ");
     const transport = arrivalTransportLine(movement, now);
-    const noBed = awaitingBed ? "No bed pulled" : bed ? undefined : "Bed not recorded";
+    const legal = currentLegalPosition(movement);
+    // REG-22: a bed the board named for this person is said here too, so the two never disagree.
+    const heldBed = awaitingBed ? beds.find((item) => item.bedNumber === movement.heldBedNumber) : undefined;
+    const noBed = awaitingBed
+      ? heldBed?.heldFor
+        ? `${bedWord(heldBed)} held, not yet pulled`
+        : "No bed pulled"
+      : bed
+        ? undefined
+        : "Bed not recorded";
     const quiet = [noBed, transport.quiet ? transport.text : undefined].filter(Boolean).join(" · ");
     return {
       key: movement.id,
       movementId: movement.id,
       name,
+      personHref: hrefOf?.(movement),
       tag: arrivalLegalTag(movement),
+      ...(legal.dueAt !== undefined
+        ? { legalEnd: `${legal.formWords} ${typedTimePhrase(legal.dueAt, now, dayZero)}` }
+        : legalEndMissing(movement)
+          ? { legalEndMissing: true }
+          : {}),
       lines: transport.quiet ? [first] : [first, transport.text],
       quietLine: quiet || undefined,
       when: timingWords?.line,
@@ -211,7 +258,7 @@ export function arrivalRows({
         : {}),
       blocked,
       alsoArrive: awaitingBed && desk === "ward" && blocked === undefined,
-      hasPulledBed: bed !== undefined,
+      hasPulledBed: !awaitingBed,
       ...(!awaitingBed && !diverted && desk === "ward" ? { arriveReason: arriveReasonFor(movement, unit) } : {}),
     };
   });
@@ -225,9 +272,13 @@ export function leaveRows(leave: readonly LeaveBed[], beds: readonly BedItem[], 
       key: `leave-${leaveBed.id}`,
       name: bed?.patientAlias ?? bed?.bedLabel ?? "Bed on leave",
       bedNumber: bed ? Number(bed.bedNumber) : undefined,
-      lines: [[bedWord(bed), "on approved leave"].filter(Boolean).join(" · "), leaveOpenWarning(leaveBed, now)].filter(
-        (line): line is string => Boolean(line),
-      ),
+      notBack: Boolean(leaveBed.absentWithoutLeave) || leaveReturnPassed(leaveBed, now),
+      lines: [
+        [bedWord(bed), leaveBed.absentWithoutLeave ? "absent without leave" : "on approved leave"]
+          .filter(Boolean)
+          .join(" · "),
+        leaveOpenWarning(leaveBed, now),
+      ].filter((line): line is string => Boolean(line)),
       when: formatInstantWithDay(leaveBed.expectedReturn, now),
       tone: "neutral",
       action: null,
@@ -342,6 +393,59 @@ export function dischargeTodayRows(
       };
     });
 }
+
+/**
+ * R2-5-02 (card 31, Josh, 26 Dec 2026): tomorrow's leavers, named from midday the day before, each with
+ * the leaving time and what is still open on the discharge checklist. Information only: no row says who
+ * owns a job. "Tomorrow" is the working day after the one `isFreeingToday` reads, so nobody drops out
+ * of both groups overnight.
+ */
+export function leavingTomorrowRows(
+  releases: readonly BedRelease[],
+  admissions: readonly Admission[],
+  beds: readonly BedItem[],
+  now: Instant,
+): ComingRow[] {
+  const today = workingDayOf(now);
+  // From midday until the working day turns at 07:00.
+  if (dayOf(now) === today && minuteOfDay(now) < MIDDAY_MINUTE) return [];
+  return releases
+    .filter((release) => release.state !== "discharged" && workingDayOf(release.expectedAt) === today + 1)
+    .sort((left, right) => left.expectedAt - right.expectedAt)
+    .map((release): ComingRow => {
+      const bed = beds.find((item) => item.admissionId === release.admissionId);
+      const admission = admissions.find((item) => item.id === release.admissionId);
+      const open = outstandingDischargeChecks(dischargeChecklist({ ...admission, dependencies: release.dependencies }));
+      const state = release.blocker
+        ? `Held up · ${release.blocker}`
+        : release.state === "confirmed"
+          ? "Confirmed"
+          : "Expected";
+      return {
+        key: `tomorrow-${release.id}`,
+        name: bed?.patientAlias ?? bed?.bedLabel ?? "Name not recorded",
+        bedNumber: bed ? Number(bed.bedNumber) : undefined,
+        lines: [
+          [bedWord(bed), state].filter(Boolean).join(" · "),
+          open.length > 0 ? `Still outstanding: ${open.join(", ")}` : "Checklist settled",
+        ],
+        when: formatInstant(release.expectedAt),
+        tone: release.blocker ? "danger" : release.state === "confirmed" ? "success" : "neutral",
+        action: null,
+      };
+    });
+}
+
+/** Between midnight and 07:00 those people leave today, so the heading stops saying tomorrow. */
+export function leavingTomorrowTitle(now: Instant): string {
+  return dayOf(now) === workingDayOf(now) ? "Expected to leave tomorrow" : "Expected to leave from 07:00";
+}
+
+/** The group as Ward home shows it: its heading and its rows. */
+export const leavingTomorrow = (...[releases, admissions, beds, now]: Parameters<typeof leavingTomorrowRows>) => ({
+  title: leavingTomorrowTitle(now),
+  rows: leavingTomorrowRows(releases, admissions, beds, now),
+});
 
 /** "Bed 07 freed 07:42": the latest discharge completed today, for the empty Discharges line. */
 export function lastFreedToday(

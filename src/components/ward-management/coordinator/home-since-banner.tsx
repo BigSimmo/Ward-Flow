@@ -87,7 +87,7 @@ export function HomeSinceBanner({ now, inline = false }: { now: Instant; inline?
                 ) : (
                   lead.lead
                 )}
-                {lead.day ? <span className={styles.bannerLeadDay}>{lead.day}</span> : null}
+                {lead.day ? lead.day : null}
               </span>
               {named.map((entry, index) => (
                 <span key={entry.label} className={styles.bannerPart} data-rank={index + 1}>

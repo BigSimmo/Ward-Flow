@@ -69,7 +69,8 @@ describe("community demonstration queue totals", () => {
 
   it("does not substitute sample totals for explicit empty records", () => {
     renderTeam("midland", true);
-    expectTotals(0, 0);
+    expect(screen.getByTestId("ward-community-empty")).toHaveTextContent("Nothing here for Midland yet");
+    expect(screen.getByRole("tab", { name: /^Referrals/u })).toHaveTextContent(/^Referrals$/u);
     expect(screen.queryByTestId("ward-community-waiting-list")).not.toBeInTheDocument();
   });
 

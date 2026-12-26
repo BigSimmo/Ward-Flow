@@ -1,6 +1,5 @@
 "use client";
 
-import { countWardsAtBedAlertLine } from "@/components/ward-management/ward-bed-alert-wards";
 import { BrandMark } from "@/components/ward-management/brand-mark";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
@@ -14,6 +13,7 @@ import {
   ChevronLeft,
   CircleHelp,
   LayoutGrid,
+  Lock,
   LogOut,
   Menu,
   PanelLeftOpen,
@@ -23,7 +23,7 @@ import {
   SunMoon,
   Wrench,
 } from "lucide-react";
-import { Dot, Sheet, SrOnly, useIsPhone, useMediaQuery, useWfBandActive } from "@/components/wf";
+import { Sheet, useIsPhone, useMediaQuery, useWfBandActive } from "@/components/wf";
 import { formatInstantWithDay } from "../ward-clock";
 import {
   EXECUTIVE_ARCHIVE_COVERAGE_NOTICE,
@@ -31,9 +31,10 @@ import {
   useExecutiveStatisticsControl,
 } from "../statistics/executive-statistics-context";
 import { plural } from "../ward-plural";
-import { releasedCountText, ExecutiveStatisticsUnavailable } from "../statistics/statistics-small-numbers";
+import { releasedCountText } from "../statistics/statistics-small-numbers";
+import { ExecutiveWorkspacePending } from "./ward-executive-loading";
 import { WardHelpHost } from "../help/ward-help-host";
-import { WARD_CAPACITY_HREF, WARD_REFERRAL_INTAKE_HREF } from "../ward-nav";
+import { WARD_REFERRAL_INTAKE_HREF } from "../ward-nav";
 import { useWardHelpRow } from "../help/ward-help-link";
 import { AppearanceRadioGroup, appearanceChoice } from "./ward-appearance-choices";
 import { WardBarBack } from "./ward-bar-controls";
@@ -43,7 +44,6 @@ import { RailAccountMenu } from "../shell-next/next-account-menu";
 import { ACCESS_ADMIN_PERSONA } from "./ward-desk-personas";
 import { SharedSessionContext } from "./ward-shared-session-context";
 import { useEffectiveWardAccess } from "./ward-access-store";
-import { NETWORK_SCOPE_WORD, figureScopeWords } from "@/components/ward-management/figures/figure-scope-words";
 import {
   WardAccessGate,
   WardIdleLock,
@@ -78,33 +78,17 @@ import { WARD_BAR_PAGE_TOOLS_ID } from "./ward-bar-page-tools";
 import { useMobileKeyboard } from "./use-mobile-keyboard";
 import { useRevealFocusedInRow } from "./use-reveal-focused-in-row";
 import { useServiceScope, setServiceScope } from "./ward-service-store";
-import { BedAlertMeter, overLineLabel, type CapacityRow } from "./ward-rail-parts";
-import {
-  capacityRowsOver,
-  capacityRowsSpoken,
-  compactPipPlace,
-  RailOccupancyRing,
-  RailReadyLine,
-  RailLiveClock,
-  readyScopeShown,
-} from "../shell-next/next-rail-parts";
+import { RailLiveClock } from "../shell-next/next-rail-parts";
 import { useTrainingMode } from "../demo-reset/ward-training-mode";
 import { useBarScrolled, useBandScrolled } from "./ward-bar-scroll";
-import {
-  BED_ALERT_THRESHOLD_PERCENT,
-  formatOccupancyPercent,
-  isBedAlert,
-  METRO_HEALTH_SERVICES,
-} from "./ward-service-bed-alerts";
-import type { ExecutiveReportingFoundation } from "../statistics/executive-statistics-contract";
 import { publishLiveClock } from "@/components/wf";
 import { areCharacterShortcutsEnabled } from "./ward-character-shortcuts";
 import bar from "./ward-bar.module.css";
 import polish from "../shell-next/next-bar.module.css";
 import { WardBarHelpButton } from "../shell-next/next-bar-help";
 import rail from "./ward-rail.module.css";
-import railParts from "../shell-next/next-rail.module.css";
 import phone from "./ward-phone-menu.module.css";
+import { lockNow } from "./ward-menu-events";
 import { useFitDockLabels } from "./use-fit-dock-labels";
 import pageDock from "./ward-phone-page-dock.module.css";
 import layout from "@/app/bedchart/ward-flow-layout.module.css";
@@ -173,264 +157,6 @@ function ExecutiveDemoMenu({ onClose }: { onClose: (refocus?: boolean) => void }
 }
 type Panel = "menu" | "activity" | "tasks" | "tools" | "scope" | "appearance" | "demo" | null;
 
-type ExecutiveService = ExecutiveReportingFoundation["services"][number];
-
-function servicePercent(service: ExecutiveService) {
-  return service.beds.total > 0 ? Math.round((service.beds.inUse / service.beds.total) * 1000) / 10 : 0;
-}
-
-/**
- * The capacity card's figures for this desk, from the public report only (the new frame, Josh,
- * 30-31 Oct 2026): occupancy rows first, as the other desks' rail card shows them, then the beds
- * ready now. A9-26 (F-27, 13 Nov 2026): statewide, the rows are the three fullest health services,
- * fullest first, with Metro as a whole on the foot line (`metroFoot`), as `deskCapacityRows` builds
- * them for every other network desk (H2, Josh, 3 Nov 2026). It used to show Metro and the fullest
- * service only, so "2 at or over 85% full" counted the Metro total as a place and left out a
- * service at 85% that the page beside it listed. A service desk still reads its own service.
- */
-export function executiveCapacity(report: ExecutiveReportingFoundation) {
-  const scope = report.network.scope;
-  const services = report.services
-    .filter((service) => scope.kind === "statewide" || service.service === scope.service)
-    .toSorted((a, b) => servicePercent(b) - servicePercent(a) || a.service.localeCompare(b.service));
-  const hottest = services[0];
-  const metro =
-    scope.kind === "service"
-      ? services
-      : services.filter((service) => (METRO_HEALTH_SERVICES as readonly string[]).includes(service.service));
-  const metroBeds = metro.reduce((sum, service) => sum + service.beds.total, 0);
-  const metroInUse = metro.reduce((sum, service) => sum + service.beds.inUse, 0);
-  const metroPercent = metroBeds > 0 ? Math.round((metroInUse / metroBeds) * 1000) / 10 : null;
-  const ranked: CapacityRow[] = services.slice(0, 3).map((service, index) => ({
-    key: service.service,
-    name: service.service,
-    counts: index === 0 ? `${service.service}, the fullest health service` : `${service.service}'s wards`,
-    percent: servicePercent(service),
-  }));
-  const metroRow: CapacityRow = {
-    key: "metro",
-    name: "Metro",
-    counts: "the metropolitan health services' wards",
-    percent: metroPercent,
-  };
-  const rows: CapacityRow[] =
-    scope.kind === "service"
-      ? [{ key: "own", name: scope.service, counts: `${scope.service}'s beds`, percent: metroPercent }]
-      : ranked.length > 0
-        ? ranked
-        : [metroRow];
-  // The foot line's Metro figure, only when Metro is not already a row.
-  const metroFoot = rows.some((row) => row.key === "metro" || row.key === "own") ? null : metroPercent;
-  const scopedWards = report.wards.filter((ward) => scope.kind === "statewide" || ward.service === scope.service);
-  const wardsOver =
-    scopedWards.length > 0
-      ? countWardsAtBedAlertLine(scopedWards.map((ward) => ({ beds: ward.beds.total, inUse: ward.beds.inUse })))
-      : undefined;
-  const readyBeds = report.network.beds.ready;
-  // R-BEDS-5: one word says whose Ready figure this is ("Network 23 ready", "EMHS 9 ready").
-  const readyScope = scope.kind === "service" ? figureScopeWords(scope, null, "desk") : NETWORK_SCOPE_WORD;
-  return {
-    services,
-    hottest,
-    rows,
-    // Role audit 14 Dec 2026 (D-446): the pill counts the wards at or over the line, as the Statistics
-    // hero does; a report with no ward rows keeps the service count (F-27).
-    overLine: overLineLabel(rows, wardsOver),
-    metroFoot,
-    readyBeds,
-    readyScope,
-    readyLabel: `${readyScopeShown(readyScope)} ${readyBeds} ready`,
-    note: scope.kind === "service" ? `for ${scope.service}` : "across the whole network",
-  };
-}
-
-function CapacityRowLine({ row, title }: { row: CapacityRow; title?: string }) {
-  return (
-    <span className={rail.alertRow} title={title}>
-      {/* R1-N01: spaces between the flex items (not drawn), so the visible words stay apart for
-          axe's label-in-name check ("Metro 86%", not "Metro86%"), as CB-3 did for the other rail. */}
-      <span className={rail.alertRowName}>{row.name}</span>{" "}
-      {row.percent === null ? (
-        <span className={rail.meter} aria-hidden="true" />
-      ) : (
-        <BedAlertMeter percent={row.percent} />
-      )}{" "}
-      <span className={rail.alertRowPercent}>
-        {row.percent !== null && isBedAlert(row.percent) ? <Dot tone="warning" /> : null}
-        {row.percent === null ? "—" : formatOccupancyPercent(row.percent)}
-      </span>{" "}
-    </span>
-  );
-}
-
-/** The phone and tablet Menu opens on the same capacity card as the other desks' Menu. */
-function ExecutiveMenuCapacityCard({
-  report,
-  canOpen,
-  onGo,
-}: {
-  report: ExecutiveReportingFoundation;
-  canOpen: (href: string) => boolean;
-  onGo: () => void;
-}) {
-  const { rows, overLine, metroFoot, readyBeds, readyScope } = executiveCapacity(report);
-  const body = (
-    <>
-      <span className={rail.alertsHead}>
-        <span className={rail.alertsEyebrow}>Beds nearly full</span>{" "}
-        <span className={rail.alertsChip} data-alert={overLine.over > 0 ? "true" : undefined}>
-          {overLine.over > 0 ? <Dot tone="warning" /> : null}
-          {overLine.label}
-        </span>
-      </span>
-      {rows.map((row) => (
-        <CapacityRowLine key={row.key} row={row} />
-      ))}
-      <span className={rail.capacityReady}>
-        {metroFoot === null ? null : (
-          <>
-            Metro wards <b>{formatOccupancyPercent(metroFoot)}</b>,{" "}
-          </>
-        )}
-        {readyScopeShown(readyScope)} <b>{readyBeds}</b> ready
-      </span>
-    </>
-  );
-  return (
-    <div className={rail.phoneTop} data-testid="ward-phone-menu-top">
-      {canOpen(WARD_CAPACITY_HREF) ? (
-        <Link href={WARD_CAPACITY_HREF} className={rail.phoneCard} onClick={onGo}>
-          {body}
-        </Link>
-      ) : (
-        <div className={rail.phoneCard}>{body}</div>
-      )}
-    </div>
-  );
-}
-
-function ExecutiveBedAlerts({ report }: { report: ExecutiveReportingFoundation }) {
-  const [open, setOpen] = useState(false);
-  const container = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const key = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    const outside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !container.current?.contains(event.target)) setOpen(false);
-    };
-    document.addEventListener("keydown", key);
-    document.addEventListener("pointerdown", outside);
-    return () => {
-      document.removeEventListener("keydown", key);
-      document.removeEventListener("pointerdown", outside);
-    };
-  }, [open]);
-  const { services, hottest, rows, overLine, metroFoot, readyLabel, readyBeds, readyScope, note } =
-    executiveCapacity(report);
-  if (!hottest) return null;
-  const firstRow = rows[0];
-  // Bed alerts stay about capacity (Josh, 30 Oct 2026), as on the other desks' rail: occupancy rows
-  // with their meters and the 85% tick, the count over the line in words, then the ready beds.
-  // R1-N01 (axe label-content-name-mismatch): the name reads the card's visible words in order
-  // first, then which places are over the line, as the other desks' card does (CB-3).
-  const metroSpoken = metroFoot === null ? "" : `, Metro wards ${formatOccupancyPercent(metroFoot)}`;
-  const spoken = `Beds nearly full: ${overLine.label}. ${capacityRowsSpoken(rows)}${metroSpoken}, ${readyLabel}, ${note}.${capacityRowsOver(rows)}`;
-  return (
-    <div className={rail.alertsContainer} ref={container}>
-      <button
-        type="button"
-        className={rail.compactAlertPip}
-        data-alert={overLine.over > 0 ? "true" : undefined}
-        data-testid="ward-rail-compact-alert-pip"
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        onClick={() => setOpen(!open)}
-      >
-        {/* The name is screen-reader text, not an aria-label, so it never disagrees with the visible figure. */}
-        <SrOnly>{spoken}</SrOnly>
-        <RailOccupancyRing percent={firstRow?.percent ?? null} />
-        <span className={railParts.compactAlertCaption} aria-hidden="true">
-          {compactPipPlace(firstRow)}
-        </span>
-      </button>
-      <button
-        type="button"
-        className={`${rail.capacityPulseStrip} ${railParts.capacityCard}`}
-        data-open={open ? "true" : undefined}
-        data-alert={overLine.over > 0 ? "true" : undefined}
-        data-testid="ward-rail-capacity-alerts-trigger"
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        onClick={() => setOpen(!open)}
-      >
-        {/* Live audit, 8 Nov 2026: the other desks' card (D7) so a long tag wraps and the chevron
-            stays inside the card instead of over the sidebar's edge. The name is screen-reader text,
-            not an aria-label, so it never disagrees with the visible card. */}
-        <SrOnly>{spoken}</SrOnly>
-        <span className={railParts.capacityHead} aria-hidden="true">
-          <span className={rail.alertsEyebrow}>Beds nearly full</span>{" "}
-          <span className={rail.alertsChip} data-alert={overLine.over > 0 ? "true" : undefined}>
-            {overLine.over > 0 ? <Dot tone="warning" /> : null}
-            {overLine.label}
-          </span>
-          <span className={rail.capacityChevron} data-open={open ? "true" : undefined}>
-            <ChevronDown aria-hidden="true" strokeWidth={1.75} />
-          </span>
-        </span>{" "}
-        <span className={rail.capacityRows} aria-hidden="true">
-          {rows.map((row) => (
-            <CapacityRowLine key={row.key} row={row} title={`${row.counts}, beds in use`} />
-          ))}
-        </span>{" "}
-        <span className={rail.capacityReady} aria-hidden="true">
-          <RailReadyLine metro={metroFoot} ready={readyBeds} scope={readyScope} />
-        </span>
-      </button>
-      {open && (
-        <div className={rail.capacityAlertsDropdown} role="dialog" aria-label="Beds nearly full">
-          <div className={rail.alertsDropdownHeader}>
-            <div>
-              <strong className={rail.alertsDropdownTitle}>Beds nearly full</strong>
-              <p className={rail.alertsDropdownSub}>{services.length} health services</p>
-            </div>
-            <span className={rail.alertsTotalBadge} data-testid="ward-rail-bed-alerts-free">
-              <span className={rail.alertsTotalValue}>{report.network.beds.ready}</span>{" "}
-              {report.network.beds.ready === 1 ? "bed" : "beds"} ready
-            </span>
-          </div>
-          <div className={rail.alertsList}>
-            {services.map((service) => (
-              <div key={service.service} className={rail.alertCard} data-testid="ward-rail-bed-alert-row">
-                <span className={rail.alertServiceName}>{service.service}</span>
-                <span className={rail.alertMetrics}>
-                  <span className={rail.alertPercent}>{formatOccupancyPercent(servicePercent(service))}</span>
-                </span>
-                <span className={rail.alertFacts}>
-                  <span className={rail.alertHospitalCodes}>
-                    {report.catalogue.sites
-                      .filter((site) => site.service === service.service)
-                      .map((site) => site.code)
-                      .join(" · ")}
-                  </span>
-                  <span className={rail.alertBeds}>
-                    {service.beds.ready} of {service.beds.total} ready · {releasedCountText(service.waiting)} open ED
-                    movements
-                  </span>
-                </span>
-              </div>
-            ))}
-          </div>
-          <div className={rail.alertsDropdownFoot}>
-            <span className={rail.alertsLegend}>{BED_ALERT_THRESHOLD_PERCENT}% and over</span>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
 /** The authenticated reporting desk has no operational provider. These are the existing chrome
  * elements, classes and sheet conventions, fed only by the public reporting contract. */
 export function WardExecutiveChrome({ children }: { children: ReactNode }) {
@@ -461,7 +187,6 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
   const tasksTrigger = useRef<HTMLButtonElement>(null);
   const toolsTrigger = useRef<HTMLButtonElement>(null);
   const scopeTrigger = useRef<HTMLButtonElement>(null);
-  const appearanceTrigger = useRef<HTMLButtonElement>(null);
   const phoneActivityOpener = useRef<HTMLElement | null>(null);
   const barRef = useRef<HTMLElement>(null);
   const barScrolled = useBarScrolled(barRef, isPhone);
@@ -531,10 +256,11 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
   // Q307: the phone dock's labels shrink to fit at large text (before the early return below).
   const dockRef = useRef<HTMLElement>(null);
   useFitDockLabels(dockRef, `.${phone.dockLabel}`);
-  if (!shell || (!report && reportLoading)) return <ExecutiveStatisticsUnavailable />;
+  if (!shell || (!report && reportLoading)) return <ExecutiveWorkspacePending />;
   const entries = accessNav(railEntries(flagOn));
   const resolvedMenu = roleMenu(entries, "executive", accessAdmin);
   const menu = { ...resolvedMenu, main: resolvedMenu.main.filter((entry): entry is RailEntry => "href" in entry) };
+  const inMore = menu.more.some((group) => group.entries.some((entry) => isActiveRailEntry(pathname, entry)));
   const scope = report?.network.scope;
   const services =
     report?.services.filter((service) => scope?.kind === "statewide" || service.service === scope?.service) ?? [];
@@ -551,9 +277,6 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
   const dockPages = ["statistics", "capacity"]
     .map((id) => entries.find((entry): entry is RailEntry => "href" in entry && entry.id === id))
     .filter((entry): entry is RailEntry => entry !== undefined);
-  // The phone and tablet Menu (no full rail on screen) opens on the capacity card; the desktop
-  // rail's own More does not repeat it.
-  const menuShowsCapacity = isPhone || tabletLandscape || !closedRailCards;
   const back = wardBackParent(pathname, home);
   const title = wardBarRouteTitle(pathname, undefined, isPhone);
   const close = () => setPanel(null);
@@ -575,6 +298,7 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
       href={entry.href}
       className={inMenu ? phone.row : rail.railLink}
       aria-current={isActiveRailEntry(pathname, entry) ? "page" : undefined}
+      data-active={isActiveRailEntry(pathname, entry) ? "true" : undefined}
       onClick={close}
     >
       <entry.icon aria-hidden="true" className={inMenu ? phone.rowIcon : rail.railGlyph} strokeWidth={1.75} />
@@ -594,7 +318,6 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
       <button
         type="button"
         className={rail.utilityLink}
-        ref={kind === "appearance" ? appearanceTrigger : undefined}
         data-testid={kind === "help" ? "ward-rail-help" : "ward-rail-appearance-toggle"}
         aria-label={kind === "help" ? help.label : undefined}
         onClick={() => {
@@ -664,7 +387,6 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
                 </span>
               </div>
             </div>
-            {report ? <ExecutiveBedAlerts report={report} /> : null}
             <div className={rail.railScroll}>
               <nav className={rail.railNav} aria-label="BedChart views">
                 <section className={rail.railGroup} aria-label="Executive menu" data-testid="ward-rail-role-menu">
@@ -687,15 +409,16 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
                       setPanel("menu");
                     }}
                     aria-haspopup="dialog"
+                    data-active={inMore ? "true" : undefined}
+                    aria-current={inMore ? "true" : undefined}
                   >
                     <LayoutGrid aria-hidden="true" className={rail.railGlyph} />
-                    <span className={rail.railText}>More</span>
+                    <span className={rail.railText}>More pages</span>
                   </button>
                 )}
               </nav>
             </div>
             <div className={rail.railFoot}>
-              <div className={rail.utilityLinks}>{utility("appearance")}</div>
               {/* Note 3 (Josh, 8 Nov 2026): the toggle sits in the foot so the collapsed strip ends on the
             person; the open rail draws it in the brand row's corner (ward-rail.module.css). */}
               <button
@@ -960,9 +683,6 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
             </span>
           </p>
         </div>
-        {menuShowsCapacity && report ? (
-          <ExecutiveMenuCapacityCard report={report} canOpen={canOpen} onGo={close} />
-        ) : null}
         {[{ label: "Executive", entries: menu.main }, ...menu.more].map((group) => (
           <section key={group.label}>
             <h2 className={phone.heading}>{group.label}</h2>
@@ -990,6 +710,22 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
           {utility("settings")}
         </div>
         <ul className={phone.list}>
+          <li>
+            <button
+              type="button"
+              className={phone.row}
+              data-testid="ward-phone-menu-lock-now"
+              onClick={() => {
+                close();
+                lockNow();
+              }}
+            >
+              <Lock aria-hidden="true" className={phone.rowIcon} strokeWidth={1.75} />
+              <span className={phone.rowText}>
+                <span className={phone.rowLabel}>Lock now</span>
+              </span>
+            </button>
+          </li>
           <ExecutiveSwitchDeskRow onSwitch={close} />
           <ExecutiveSignOutRow />
         </ul>
@@ -1005,9 +741,9 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
         bodyTabIndex={isPhone ? 0 : undefined}
         bodyLabel={isPhone ? "Activity list" : undefined}
         contentClassName={bar.drawerSheet}
-        headerClassName={bar.drawerHeader}
+        headerClassName={`${bar.drawerHeader} ${polish.toolsHeader}`}
         titleClassName={bar.drawerTitle}
-        closeButtonClassName={bar.drawerClose}
+        closeButtonClassName={polish.toolsClose}
         bodyClassName={bar.drawerBody}
       >
         <h2>Individual activity unavailable</h2>
@@ -1021,6 +757,8 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
         title="Alerts"
         returnFocusRef={tasksTrigger}
         contentClassName={bar.drawerSheet}
+        headerClassName={`${bar.drawerHeader} ${polish.toolsHeader}`}
+        closeButtonClassName={polish.toolsClose}
         bodyClassName={bar.drawerBody}
       >
         <p>Individual alerts are unavailable for this desk.</p>
@@ -1033,6 +771,8 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
         title="Tools"
         returnFocusRef={isPhone ? menuTrigger : toolsTrigger}
         contentClassName={bar.drawerSheet}
+        headerClassName={`${bar.drawerHeader} ${polish.toolsHeader}`}
+        closeButtonClassName={polish.toolsClose}
         bodyClassName={bar.drawerBody}
       >
         {panel === "tools" && (
@@ -1085,10 +825,10 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
         open={panel === "appearance"}
         onClose={close}
         title="Appearance"
-        returnFocusRef={appearanceTrigger}
+        returnFocusRef={menuReturnFocus}
       >
-        {/* Review E-11: the rail's radio group. The current choice takes the sheet's opening focus;
-            arrows move, Enter or Space picks, Escape closes and returns to Appearance. */}
+        {/* Review E-11: a radio group, opened from the phone or tablet menu. The current choice takes the sheet's opening focus;
+            arrows move, Enter or Space picks, Escape closes and returns to the Menu button. */}
         <AppearanceRadioGroup
           value={appearanceChoice(preferences)}
           className={rail.appearancePills}

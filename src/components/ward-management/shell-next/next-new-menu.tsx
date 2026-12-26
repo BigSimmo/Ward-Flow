@@ -15,6 +15,7 @@ import { swallowClickAfterPress } from "@/components/wf/sheet";
 
 import {
   NEW_CHOICES,
+  NEW_PAGE_KINDS,
   NEW_SHEET_DESCRIPTION,
   TRIAGE_REFERRAL_KINDS,
   type NewChoice,
@@ -84,6 +85,11 @@ function ChoiceRows({
           tabIndex={asMenu ? (index === active ? 0 : -1) : undefined}
           className={styles.row}
           data-testid={`ward-new-${choice.kind}`}
+          data-pages-start={
+            index > 0 && NEW_PAGE_KINDS.includes(choice.kind) && !NEW_PAGE_KINDS.includes(choices[index - 1]!.kind)
+              ? ""
+              : undefined
+          }
           title={choice.hint}
           onMouseEnter={setActive ? () => setActive(index) : undefined}
           onClick={() => onChoose(choice.kind)}

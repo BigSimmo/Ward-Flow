@@ -117,14 +117,14 @@ const EXCLUSIONS: readonly Exclusion[] = [
     id: "elapsed-band",
     why: "Histogram and filter bands that sort recorded waits; no target, breach or standard is named.",
     whole:
-      /^(?:(?:Under|Over) \d+ hours?|\d+ to \d+ hours|\d+ hours or more|Past \d+ hours|Waiting > \d+h|Sort by over \d+ hours|No open movement here has waited (?:under |over |past )?\d+(?: to \d+)? hours\.)$/,
+      /^(?:(?:Under|Over) \d+ hours?|\d+ to \d+ hours|\d+ hours or more|Past \d+ hours|Waiting > \d+ h|Sort by over \d+ hours|No open movement here has waited (?:under |over |past )?\d+(?: to \d+)? hours\.)$/,
     strip: /\$\{\w+\} past \d+ hours/g,
   },
   {
     id: "reporting-window",
     why: "The period a count or chart covers, and the code filters on that period.",
     whole:
-      /^(?:(?:Discharged|Departures finalized) · 24h|24-hour arrivals vs dispositions curve|48-Hour (?:Bed )?Movement (?:Horizon )?Timeline|48-Hour Bed Movement Horizon · Click any event bar to select in worklist|Expiring next 8h|Nothing expires in the next 8h)$/,
+      /^(?:(?:Discharged|Departures finalized) · 24 h|24-hour arrivals vs dispositions curve|48-Hour (?:Bed )?Movement (?:Horizon )?Timeline|48-Hour Bed Movement Horizon · Click any event bar to select in worklist|Expiring next 8h|Nothing expires in the next 8h)$/,
     strip: /\blast 24 hours\b/g,
   },
   { id: "gauge-end", why: "The two ends of a 0 to 100% scale.", whole: /^(?:0|100)%$/ },
@@ -196,6 +196,12 @@ const CONSTANT_EXCLUSIONS: ReadonlyArray<{ id: string; why: string; file?: RegEx
     why: "How often the Alerts no-phone line is read again while the screen is open; a refresh timer, never shown, not a limit.",
     file: /^alerts\/alerts-desks-no-phone\.tsx$/,
     name: /^REREAD_MS$/,
+  },
+  {
+    id: "focus-hand-over",
+    why: "How long a pressed control waits for its answer before the keyboard focus hand-over is given up (REG-160); screen timing, never shown, not a limit.",
+    file: /^refocus-if-lost\.ts$/,
+    name: /^GIVE_UP_MS$/,
   },
   {
     id: "typing-pause",
@@ -304,6 +310,18 @@ const CONSTANT_EXCLUSIONS: ReadonlyArray<{ id: string; why: string; file?: RegEx
     why: "The role tour (22 Oct 2026) and Help's Show me (26 Oct 2026), which share one spotlight (help/ward-spotlight.ts): how long a step waits for its control to draw before showing without it, how often the spotlight re-measures, and how long auto-start waits for the desk's access to settle; never shown, not limits.",
     file: /^help\/(?:(?:ward-tour(?:-auto-start)?|ward-show-me)\.tsx|ward-spotlight\.ts)$/,
     name: /^(?:FIND_TIMEOUT_MS|REMEASURE_MS|TOUR_SETTLE_MS)$/,
+  },
+  {
+    id: "referral-still-open-pace",
+    why: "Also open on (FR-14, 26 Dec 2026): how often an open referral tells the server it is still open; network pacing, never shown, not a limit.",
+    file: /^referrals\/referral-also-open\.tsx$/,
+    name: /^STILL_OPEN_MS$/,
+  },
+  {
+    id: "governance-refusals-read-pace",
+    why: "Refused saves in Governance (R2-15-04, 26 Dec 2026): how often, and how far back, the open page reads the server's audit; network pacing, never shown, not a limit.",
+    file: /^use-governance-refusals\.ts$/,
+    name: /^(?:READ_EVERY_MS|FIRST_READ_MS)$/,
   },
   {
     id: "governance-access-read-pace",

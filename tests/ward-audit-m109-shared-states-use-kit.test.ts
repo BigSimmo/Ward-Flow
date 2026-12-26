@@ -3,7 +3,7 @@
 // Colour and type tokens are already guarded elsewhere; the type-scale and icon-scale guards belong to
 // another thread. This test keeps the five shared states on their kit parts:
 //
-// - "Not part of your role": drawn only by the access gate's closed screen (`shell/ward-access.tsx`).
+// - "This page belongs to another desk": drawn only by the access gate's closed screen (`shell/ward-access.tsx`).
 // - Offline: every offline sentence on screen starts "You're offline." (DESIGN-SYSTEM §6 states line),
 //   or is a short kit status word, except OFFLINE_EXCEPTIONS.
 // - Loading: the spinner icon is drawn only by the kit's loading parts.
@@ -87,7 +87,7 @@ const OFFLINE_EXCEPTIONS: Readonly<Record<string, string>> = {
  * Plain <button disabled> outside the kit, 10 Nov 2026, across 40 files. Exact: lower it when one moves
  * onto the kit's Button (which carries its reason); never raise it.
  */
-const RAW_DISABLED = 70;
+const RAW_DISABLED = 68;
 
 /**
  * Raw role="alert" outside the kit, 10 Nov 2026, across 80 files. Exact: lower it when one moves onto
@@ -98,19 +98,17 @@ const RAW_ALERTS = 113;
 describe("M109: the five shared states use the kit's parts", () => {
   it("reads the screens' source (control)", () => {
     expect(FACTS.size).toBeGreaterThan(500);
-    expect(FACTS.get("src/components/ward-management/shell/ward-access.tsx")!.texts).toContain("Not part of your role");
+    expect(FACTS.get("src/components/ward-management/shell/ward-access.tsx")!.texts).toContain(
+      "This page belongs to another desk",
+    );
   });
 
-  it('draws "Not part of your role" only on the access gate\'s closed screen', () => {
+  it('draws "This page belongs to another desk" only on the access gate\'s closed screen', () => {
     const drawers = [...FACTS]
-      .filter(([, facts]) => facts.texts.some((text) => /^Not part of your role/.test(text)))
+      .filter(([, facts]) => facts.texts.some((text) => /^This page belongs to another desk/.test(text)))
       .map(([path]) => path)
       .toSorted();
-    expect(drawers).toEqual([
-      "src/components/ward-management/shell/ward-access.tsx",
-      // A push notification's reason for an unavailable screen, never drawn on a page.
-      "src/components/ward-management/shell/ward-phone-push.ts",
-    ]);
+    expect(drawers).toEqual(["src/components/ward-management/shell/ward-access.tsx"]);
   });
 
   it('starts every offline sentence with "You\'re offline."', () => {

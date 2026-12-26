@@ -37,6 +37,7 @@ import {
 import { edHomeSummaries } from "@/components/ward-management/ed/ed-home-derivations";
 import { hubEntries } from "@/components/ward-management/hub/hub-derivations";
 import { networkNamedHolds } from "@/components/ward-management/ward-bed-states";
+import { agoText } from "@/components/ward-management/ward-ago-text";
 import { wardChromeRole } from "@/components/ward-management/ward-chrome-role";
 import { isOpen as isOpenMovement } from "@/components/ward-management/ward-derivations";
 import { useWardFlowClock, useWardFlowSelect, useWardNetwork } from "@/components/ward-management/ward-flow-provider";
@@ -70,6 +71,7 @@ import { edHref, unitHref } from "@/components/ward-management/shell/ward-facade
 import {
   currentDeskId,
   deskActions,
+  COORDINATOR_DESK_ID,
   deskMatches,
   deskRoleLabel,
   recentDeskIds,
@@ -210,7 +212,19 @@ export function OperatorSwitcherModal({ isOpen, onClose, onSelectRole }: Operato
     () => [...statewide, ...sites.flatMap((site) => site.desks), ...teams],
     [statewide, sites, teams],
   );
-  const hereId = currentDeskId(pathname);
+  const addressDeskId = currentDeskId(pathname);
+  // REG-66: "Current" is the desk in use, not the page address, so a page this desk may not open (or a
+  // shared page such as Handover) never marks another desk. Only a desk with no row of its own (a
+  // bed manager) reads the address, and then only for a place it may open.
+  const ownDeskId =
+    accessOn && currentAccess.role !== "coordinator"
+      ? (allDesks.find((desk) => sameAccess(currentAccess, accessFor(desk)))?.id ??
+        (addressDeskId !== COORDINATOR_DESK_ID &&
+        screenDecision(currentAccess, screenForPath(pathname), wardPlaceLookup(units)).open
+          ? addressDeskId
+          : null))
+      : undefined;
+  const hereId = ownDeskId === undefined ? addressDeskId : ownDeskId;
   const here = allDesks.find((desk) => desk.id === hereId);
   const [openSites, setOpenSites] = useState<ReadonlySet<string>>(() => new Set(here?.site ? [here.site] : []));
   // each health service folds to one summary row; the service of the desk you are on opens.
@@ -394,7 +408,19 @@ export function OperatorSwitcherModal({ isOpen, onClose, onSelectRole }: Operato
     .filter((site) => site.desks.length > 0);
   const visibleTeams = teams.filter((desk) => listed(desk) && deskMatches(desk, query));
   const visibleStatewide = statewide.filter((desk) => listed(desk) && deskMatches(desk, query));
-  const nothing = searching && !visibleSites.length && !visibleTeams.length && !visibleStatewide.length;
+  // REG-66: the two desks that are tiles only (no row below) are found by search too.
+  const tileMatches = (...words: string[]) =>
+    !searching || words.some((word) => word.toLowerCase().includes(query.trim().toLowerCase()));
+  const showExecutive =
+    accessOn && currentAccess.role === "coordinator" && tileMatches("Executive", "Preview figures", "Statistics");
+  const showAdmin = accessOn && canReach(SETTINGS_HREF) && tileMatches("Access admin", "Who works where", "Settings");
+  const nothing =
+    searching &&
+    !visibleSites.length &&
+    !visibleTeams.length &&
+    !visibleStatewide.length &&
+    !showExecutive &&
+    !showAdmin;
 
   const row = (desk: Desk, label?: string) => (
     <DeskRow
@@ -533,9 +559,9 @@ export function OperatorSwitcherModal({ isOpen, onClose, onSelectRole }: Operato
         </section>
       ) : null}
 
-      {!searching ? (
+      {!searching || showExecutive || showAdmin ? (
         <div className={styles.stateGrid} role="group" aria-label="Statewide desks">
-          {statewide.filter(listed).map((desk) => (
+          {(searching ? [] : statewide.filter(listed)).map((desk) => (
             <Link
               key={desk.id}
               href={desk.href}
@@ -560,7 +586,7 @@ export function OperatorSwitcherModal({ isOpen, onClose, onSelectRole }: Operato
           ))}
           {accessOn ? (
             <>
-              {currentAccess.role === "coordinator" ? (
+              {showExecutive ? (
                 <button
                   type="button"
                   className={styles.stateTile}
@@ -574,17 +600,26 @@ export function OperatorSwitcherModal({ isOpen, onClose, onSelectRole }: Operato
                   </span>
                 </button>
               ) : null}
-              {canReach(SETTINGS_HREF) ? (
+              {showAdmin ? (
                 <button
                   type="button"
                   className={styles.stateTile}
+                  aria-current={currentAccess.role === "admin" ? "true" : undefined}
                   data-testid="workstation-open-admin"
-                  onClick={() => openAccessDesk({ role: "admin", scope: { kind: "statewide" } }, SETTINGS_HREF)}
+                  onClick={() =>
+                    openAccessDesk(
+                      { role: "admin", scope: { kind: "statewide" } },
+                      canReach(ADMIN_HOME_HREF) ? ADMIN_HOME_HREF : SETTINGS_HREF,
+                    )
+                  }
                 >
                   <Icon icon={Users} size={16} />
                   <span className={`${styles.who} ${fold.whoWrap}`}>
                     <b>Access admin</b>
-                    <span>Who works where, no patients</span>
+                    <span>
+                      {currentAccess.role === "admin" ? "Current · " : null}
+                      Who works where, no patients
+                    </span>
                   </span>
                 </button>
               ) : null}
@@ -756,6 +791,7 @@ const COORDINATOR_HOME_HREF = "/bedchart";
 const CAPACITY_HREF = "/bedchart/capacity";
 const STATISTICS_HREF = "/bedchart/statistics";
 const SETTINGS_HREF = "/bedchart/settings";
+const ADMIN_HOME_HREF = "/bedchart/governance";
 
 function isHealthService(value: string): value is HealthService {
   return (HEALTH_SERVICES as readonly string[]).includes(value);
@@ -806,7 +842,7 @@ function statewideLine(desk: Desk): string {
 }
 
 /**
- * " · 3 past target" after a wait figure, the red glyph beside the words (All EDs' term).
+ * " · 3 past ED target" after a wait figure, the red glyph beside the words (All EDs' term).
  * The separator sits outside the unbreakable part, so it keeps its spaces and ends a wrapped line.
  */
 function PastTarget({ count }: { count: number }) {
@@ -815,7 +851,7 @@ function PastTarget({ count }: { count: number }) {
       <span aria-hidden="true"> · </span>
       <span className={fold.pastTarget}>
         <StatusGlyph tone="danger" />
-        <span className={styles.mono}>{count}</span> past target
+        <span className={styles.mono}>{count}</span> past ED target
       </span>
     </>
   );
@@ -895,7 +931,7 @@ function DeskFigure({ desk, now, accessTargetMinutes }: { desk: Desk; now: numbe
             Stale {durMinutes(age)}
           </span>
         ) : (
-          <span className={styles.age}>{durMinutes(age)} ago</span>
+          <span className={styles.age}>{agoText(age)}</span>
         )}
       </span>
     );
@@ -1044,7 +1080,7 @@ function DeskFacts({ desk, now, accessTargetMinutes }: { desk: Desk; now: number
       ["Closed", desk.closed ?? 0, `of ${desk.beds ?? 0} beds`],
       [
         "Confirmed",
-        age == null ? "Never" : <span className={desk.stale ? styles.stale : undefined}>{durMinutes(age)} ago</span>,
+        age == null ? "Never" : <span className={desk.stale ? styles.stale : undefined}>{agoText(age)}</span>,
         desk.stale ? "Stale" : undefined,
       ],
     ];

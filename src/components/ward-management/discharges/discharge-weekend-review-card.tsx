@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Check } from "lucide-react";
 import { perthDateLabel, perthDayLabel, type Instant } from "@/components/ward-management/ward-clock";
 import { usePrintClock } from "@/components/ward-management/use-print-clock";
@@ -14,6 +13,7 @@ import { recordName } from "./discharge-board-model";
 import { upcomingWeekendWindow, weekendReviewRows } from "./discharge-weekend-review";
 import { useWeekendReviewMarks, type WeekendReviewMark } from "./use-weekend-review-marks";
 import styles from "./discharge-weekend-review.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** Audit three #25: the sub line names only an exception; nothing open says nothing. */
 function arrangementsText(outstanding: number | null): string | null {
@@ -76,7 +76,7 @@ export function DischargeWeekendReview({
   /** Inside the combined Weekend discharges card: no card or head of its own, and nothing when empty. */
   embedded?: boolean;
 }) {
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useShowAll();
   const { clock, clockWithDay } = usePrintClock();
   const window = upcomingWeekendWindow(now, dayZero);
   const rows = weekendReviewRows(records, releases, window);
@@ -111,10 +111,12 @@ export function DischargeWeekendReview({
     };
   };
   /* Audit three #72 (Josh, 28 Nov 2026: offer it for weekend discharges with nothing open only).
-     One tick for the rows with no open arrangement this desk can mark; any row with something open
-     keeps its own check. Item 93 (18 Dec 2026, the D-421 pattern): no question first; the toast
+     One tick for the rows with no open arrangement and no hold-up (N-32) this desk can mark; any row
+     with something open keeps its own check. Item 93 (18 Dec 2026, the D-421 pattern): no question first; the toast
      offers Undo for every tick it recorded. */
-  const clearRows = rows.filter((row) => row.reviewed === null && row.outstanding === 0 && canTickFor(row.stay.unitId));
+  const clearRows = rows.filter(
+    (row) => row.reviewed === null && row.outstanding === 0 && !row.heldUp && canTickFor(row.stay.unitId),
+  );
   const list = (
     <>
       {clearRows.length >= 2 ? (
@@ -125,6 +127,7 @@ export function DischargeWeekendReview({
           </Button>
         </div>
       ) : null}
+      <p className={styles.empty}>Soonest first{hidden > 0 ? ` · Showing ${listed.length} of ${rows.length}` : null}</p>
       <ul className={styles.rows} id="discharge-weekend-review-rows">
         {listed.map(({ stay, expectedAt, outstanding, reviewed: tick }) => {
           const ward = units.find((unit) => unit.id === stay.unitId)?.name ?? "Ward not recorded";

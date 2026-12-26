@@ -208,6 +208,7 @@ export function AcceptanceConditionsPanel({ movement, now }: { movement: Movemen
     <section
       className={`${styles.panel} ${outstanding > 0 ? styles.conditional : ""}`}
       aria-label="Acceptance conditions"
+      data-leave-form=""
       data-testid="acceptance-conditions"
     >
       <h3 className={styles.heading}>

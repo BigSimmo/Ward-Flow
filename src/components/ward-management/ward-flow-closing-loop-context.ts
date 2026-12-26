@@ -30,6 +30,8 @@ export type ClosingLoopContext = {
   returnEarlyNotices?: ReturnEarlyNotice[];
   /** Shared mode returns to ED for a community desk's own diversions (D-152): referral id and time only. */
   diversionReturns?: DiversionReturnRecord[];
+  /** Shared mode, Transport's copy only: how many pulled beds have no transport booked (REG-285). */
+  officerAwaitingBooking?: number;
   /** Signed triages (`RECORD_TRIAGE_SIGNED`, 7 Nov 2026): codes only, read by the triage form and the patient record. */
   triages?: TriageSignedRecord[];
   /** Staff needed (`REQUEST_WARD_STAFF`, feature 10): read through `openStaffRequests`. */
@@ -47,18 +49,22 @@ export const CLOSING_LOOP_CONTEXT_KEYS = {
   returnEarlyFlags: true,
   returnEarlyNotices: true,
   diversionReturns: true,
+  officerAwaitingBooking: true,
   triages: true,
   staffRequests: true,
   siteFeatureSwitches: true,
   downtimePackPrints: true,
   outageWindows: true,
+  outageEntries: true,
   handedItems: true,
   carerCallbacks: true,
 } as const;
 
 const NONE: never[] = [];
 
-export function closingLoopContext(state: WardFlowState): Required<ClosingLoopContext> {
+export function closingLoopContext(
+  state: WardFlowState,
+): Required<Omit<ClosingLoopContext, "officerAwaitingBooking">> & Pick<ClosingLoopContext, "officerAwaitingBooking"> {
   return {
     homeServiceReturns: Array.isArray(state.homeServiceReturns) ? state.homeServiceReturns : NONE,
     directoryChecks: Array.isArray(state.directoryChecks) ? state.directoryChecks : NONE,
@@ -66,11 +72,13 @@ export function closingLoopContext(state: WardFlowState): Required<ClosingLoopCo
     returnEarlyFlags: Array.isArray(state.returnEarlyFlags) ? state.returnEarlyFlags : NONE,
     returnEarlyNotices: Array.isArray(state.returnEarlyNotices) ? state.returnEarlyNotices : NONE,
     diversionReturns: Array.isArray(state.diversionReturns) ? state.diversionReturns : NONE,
+    officerAwaitingBooking: state.officerAwaitingBooking,
     triages: Array.isArray(state.triages) ? state.triages : NONE,
     staffRequests: Array.isArray(state.staffRequests) ? state.staffRequests : NONE,
     siteFeatureSwitches: Array.isArray(state.siteFeatureSwitches) ? state.siteFeatureSwitches : NONE,
     downtimePackPrints: Array.isArray(state.downtimePackPrints) ? state.downtimePackPrints : NONE,
     outageWindows: Array.isArray(state.outageWindows) ? state.outageWindows : NONE,
+    outageEntries: Array.isArray(state.outageEntries) ? state.outageEntries : NONE,
     handedItems: Array.isArray(state.handedItems) ? state.handedItems : NONE,
     carerCallbacks: Array.isArray(state.carerCallbacks) ? state.carerCallbacks : NONE,
   };

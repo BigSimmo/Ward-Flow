@@ -30,6 +30,19 @@ describe("item 48: one-page weekly print", () => {
     expect(declinedTotal({ placement: 2, referral: "—" })).toBe("—");
     expect(declinedTotal({ placement: 2, referral: 3 })).toBe(5);
   });
+  it("prints Not recorded and the people when no travel time is recorded (R2-40-04)", () => {
+    const none = onePageFigures({ ...base, outOfAreaDays: null, outOfAreaNotRecorded: "3 people" })[1]!;
+    expect([none.value, none.unit, none.sentence]).toEqual([
+      "Not recorded",
+      undefined,
+      "Travel time not recorded for 3 people.",
+    ]);
+    const some = onePageFigures({ ...base, outOfAreaNotRecorded: "3 people" })[1]!;
+    expect([some.value, some.sentence]).toEqual([
+      "12",
+      "Bed days used by people placed outside their area, 3 people not recorded.",
+    ]);
+  });
   it("says each week-on-week change in words beside its arrow", () => {
     const figures = onePageFigures({
       ...base,

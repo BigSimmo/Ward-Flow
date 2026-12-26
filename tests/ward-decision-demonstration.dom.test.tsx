@@ -20,9 +20,6 @@ const props: ComponentProps<typeof WardHomeTab> = {
   now: NOW_ANCHOR,
   // WH2 (3 Nov 2026): To do lives in the This shift sheet, open here.
   shiftSheetOpen: true,
-  presentation: "overview",
-  activeAnswerIndex: 0,
-  setAnswerIndex: vi.fn(),
   visibleIncoming: [],
   declineOpenFor: null,
   toggleDecline: vi.fn(),
@@ -57,7 +54,7 @@ describe("ward decision demonstration boundaries", () => {
     expect(screen.queryByText(/Demonstration only/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Declare AWOL/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/Aaron K\./)).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Staffing, 07:00–09:30,/u })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Staffing, 7:00 am to 9:30 am,/u })).toBeInTheDocument();
     expect(screen.queryByText("Not wired in this prototype.")).not.toBeInTheDocument();
   });
   it("does not invent a named patient or form deadline when the ward has no supplied alerts", () => {

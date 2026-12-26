@@ -1,6 +1,6 @@
 "use client";
 
-import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
+import { CLINICAL_VALUES, isBedCountStale } from "@/components/ward-management/ward-clinical-values";
 import { holdWardPrintRevision } from "@/components/ward-management/ward-export-log";
 import {
   Fragment,
@@ -351,6 +351,10 @@ export function DowntimePackScreen() {
   const provenance = pack.offline
     ? `Taken offline ${formatSheetMoment(pack.generatedAt, dayZero, { includeYearAndZone: true, zone })} · last updated ${syncedAt === null ? NOT_RECORDED.toLowerCase() : formatSheetMoment(syncedAt, dayZero, { includeYearAndZone: true, zone })}`
     : `Frozen ${formatSheetMoment(pack.generatedAt, dayZero, { includeYearAndZone: true, zone })}`;
+  // R2-50-05: the printed copy says when BedChart was down and whose beds are still from before it.
+  const outageLine = pack.outage
+    ? `BedChart was down from ${formatSheetMoment(pack.outage.from, dayZero)} to ${formatSheetMoment(pack.outage.to, dayZero)}. Beds not confirmed since: ${pack.outage.notCaughtUp.join(", ")}.`
+    : null;
   const ageMinutes = syncedAt === null ? Infinity : Math.max(0, now - syncedAt);
   const stale = ageMinutes >= STALE_AFTER_MINUTES;
   const frozenAt = pack.offline
@@ -714,6 +718,9 @@ export function DowntimePackScreen() {
                   <th scope="col" className={styles.num} title={BED_STATE_DETAILS.closed}>
                     {BED_STATE_LABELS.closed}
                   </th>
+                  <th scope="col" className={cx(styles.num, tabsStyles.countedCell)}>
+                    Counted
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -735,6 +742,7 @@ export function DowntimePackScreen() {
                       <td className={styles.num}>{group.total.onLeave}</td>
                       <td className={styles.num}>{group.total.pulled}</td>
                       <td className={styles.num}>{group.total.closed}</td>
+                      <td />
                     </tr>
                     {group.wards.map((ward) => (
                       <tr key={ward.unitId}>
@@ -754,6 +762,15 @@ export function DowntimePackScreen() {
                         <td className={styles.num}>{ward.counts.onLeave}</td>
                         <td className={styles.num}>{ward.counts.pulled}</td>
                         <td className={styles.num}>{ward.counts.closed}</td>
+                        <td
+                          className={cx(
+                            styles.num,
+                            tabsStyles.countedCell,
+                            isBedCountStale(ward.countedAt, pack.generatedAt) && tabsStyles.countedLate,
+                          )}
+                        >
+                          {clockWithDay(ward.countedAt, pack.generatedAt)}
+                        </td>
                       </tr>
                     ))}
                   </Fragment>
@@ -771,6 +788,7 @@ export function DowntimePackScreen() {
                   <td className={styles.num}>{pack.totals.onLeave}</td>
                   <td className={styles.num}>{pack.totals.pulled}</td>
                   <td className={styles.num}>{pack.totals.closed}</td>
+                  <td />
                 </tr>
               </tfoot>
             </table>
@@ -887,38 +905,41 @@ export function DowntimePackScreen() {
         {pack.pendingMoves.length === 0 ? (
           <p className={styles.cardNote}>0 pending when the pack was taken.</p>
         ) : (
-          <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Pending movements table">
-            <table
-              className={`${tableClasses.table} ${styles.table} ${styles.packTable}`}
-              data-testid="ward-downtime-moves"
-            >
-              <caption className={styles.srOnly}>Pending movements, synthetic</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Patient</th>
-                  <th scope="col">From</th>
-                  <th scope="col">To</th>
-                  <th scope="col">Stage</th>
-                  <th scope="col">Planned move</th>
-                  {movesEta ? <th scope="col">Transport ETA</th> : null}
-                  <th scope="col">Recorded observations</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pack.pendingMoves.map((line) => (
-                  <tr key={line.movementId}>
-                    <th scope="row">{line.person}</th>
-                    <td className={styles.edCell}>{line.from}</td>
-                    <td>{line.to}</td>
-                    <td>{line.stage}</td>
-                    <td className={styles.time}>{at(line.plannedAt)}</td>
-                    {movesEta ? <td className={styles.time}>{at(line.transportEta)}</td> : null}
-                    <td>{line.observation}</td>
+          <>
+            <p className={styles.cardNote}>{MOVES_ORDER}</p>
+            <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Pending movements table">
+              <table
+                className={`${tableClasses.table} ${styles.table} ${styles.packTable}`}
+                data-testid="ward-downtime-moves"
+              >
+                <caption className={styles.srOnly}>Pending movements, synthetic</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Patient</th>
+                    <th scope="col">From</th>
+                    <th scope="col">To</th>
+                    <th scope="col">Stage</th>
+                    <th scope="col">Planned move</th>
+                    {movesEta ? <th scope="col">Transport ETA</th> : null}
+                    <th scope="col">Recorded observations</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {pack.pendingMoves.map((line) => (
+                    <tr key={line.movementId}>
+                      <th scope="row">{line.person}</th>
+                      <td className={styles.edCell}>{line.from}</td>
+                      <td>{line.to}</td>
+                      <td>{line.stage}</td>
+                      <td className={styles.time}>{at(line.plannedAt)}</td>
+                      {movesEta ? <td className={styles.time}>{at(line.transportEta)}</td> : null}
+                      <td>{line.observation}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </Card>
 
@@ -1038,6 +1059,11 @@ export function DowntimePackScreen() {
                               // Separate, as the row states them (UX audit 21 Oct 2026).
                               { id: "pulled", label: BED_STATE_LABELS.pulled, value: String(ward.counts.pulled) },
                               { id: "closed", label: BED_STATE_LABELS.closed, value: String(ward.counts.closed) },
+                              {
+                                id: "counted",
+                                label: "Counted",
+                                value: clockWithDay(ward.countedAt, pack.generatedAt),
+                              },
                               ...(ward.pendingPreparation > 0
                                 ? [
                                     {
@@ -1094,30 +1120,33 @@ export function DowntimePackScreen() {
             ) : null}
             {shownSection === "ed" && edPopulation ? <p className={styles.phoneNote}>{edPopulation}</p> : null}
             {shownSection === "beds" || shownSection === "ed" ? null : shownSection === "moves" ? (
-              <PhoneSection empty="No moves pending" count={pack.pendingMoves.length}>
-                {pack.pendingMoves.map((line) => (
-                  <PhoneListRow
-                    key={line.movementId}
-                    as="li"
-                    name={line.person}
-                    meta={<span className={styles.phoneMetaWrap}>{`${line.from} to ${line.to}`}</span>}
-                    value={line.plannedAt === null ? NOT_RECORDED : clockWithDay(line.plannedAt, now)}
-                    time="planned"
-                    onSelect={() =>
-                      setSheet({
-                        title: line.person,
-                        facts: [
-                          { id: "to", label: "To", value: line.to },
-                          { id: "stage", label: "Stage", value: line.stage },
-                          { id: "planned", label: "Planned move", value: at(line.plannedAt) },
-                          { id: "eta", label: "Transport ETA", value: at(line.transportEta) },
-                          { id: "observation", label: "Recorded observations", value: line.observation },
-                        ],
-                      })
-                    }
-                  />
-                ))}
-              </PhoneSection>
+              <>
+                {pack.pendingMoves.length > 0 ? <p className={styles.phoneNote}>{MOVES_ORDER}</p> : null}
+                <PhoneSection empty="No moves pending" count={pack.pendingMoves.length}>
+                  {pack.pendingMoves.map((line) => (
+                    <PhoneListRow
+                      key={line.movementId}
+                      as="li"
+                      name={line.person}
+                      meta={<span className={styles.phoneMetaWrap}>{`${line.from} to ${line.to}`}</span>}
+                      value={line.plannedAt === null ? NOT_RECORDED : clockWithDay(line.plannedAt, now)}
+                      time="planned"
+                      onSelect={() =>
+                        setSheet({
+                          title: line.person,
+                          facts: [
+                            { id: "to", label: "To", value: line.to },
+                            { id: "stage", label: "Stage", value: line.stage },
+                            { id: "planned", label: "Planned move", value: at(line.plannedAt) },
+                            { id: "eta", label: "Transport ETA", value: at(line.transportEta) },
+                            { id: "observation", label: "Recorded observations", value: line.observation },
+                          ],
+                        })
+                      }
+                    />
+                  ))}
+                </PhoneSection>
+              </>
             ) : (
               <PhoneSection empty="No legal forms on open movements" count={pack.legalForms.length}>
                 {pack.legalForms.map((line) => (
@@ -1161,6 +1190,7 @@ export function DowntimePackScreen() {
               Downtime pack · synthetic data · {provenance}. All row times are {zone}.
             </p>
             <p className={styles.printMeta}>{takenLine}</p>
+            {outageLine ? <p className={styles.printMeta}>{outageLine}</p> : null}
             <p className={styles.printMeta} data-testid="ward-downtime-print-notice">
               {PRINT_NOTICE}
             </p>
@@ -1197,6 +1227,11 @@ export function DowntimePackScreen() {
           Downtime pack · {provenance}. All row times are {zone}.
         </p>
         <p className={cx(styles.printOnly, styles.printMeta)}>{takenLine}</p>
+        {outageLine ? (
+          <p className={cx(styles.printOnly, styles.printMeta)} data-testid="ward-downtime-print-outage">
+            {outageLine}
+          </p>
+        ) : null}
         <p className={cx(styles.printOnly, styles.printMeta)}>{PRINT_NOTICE}</p>
         {packTables}
 
@@ -1245,6 +1280,9 @@ function PhoneBedByBed({ rows }: { rows: readonly BedListRow[] }) {
 }
 
 /** A phone list with its empty line: 0 and a sentence, never a blank card. */
+/** How the pending movements are ordered (card 28, 26 Dec 2026). */
+const MOVES_ORDER = "Planned times first, then no time recorded";
+
 function PhoneSection({ empty, count, children }: { empty: string; count: number; children: ReactNode }) {
   if (count === 0) return <p className={styles.phoneNote}>0 · {empty}</p>;
   return <ul className={styles.phoneList}>{children}</ul>;

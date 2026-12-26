@@ -73,6 +73,9 @@ export type ReferralDraftAnswers = {
   edArrival?: EdArrivalReading["kind"];
 };
 
+/** REG-140: said once a further examination is on the record, so staff see their entry was kept. */
+const FURTHER_EXAMINATION_NOTE = "Further examination ordered. Record its outcome first.";
+
 /** WF-20: collected journey — ED/community cannot stop transport; name the owner. */
 const COLLECTED_ASK_COORDINATOR =
   "Collected — ask the bed coordinator to stop transport. The bed stays pulled until released.";
@@ -260,9 +263,8 @@ export function communityReferralBlockedReason(movement: Movement): string | und
   // D-186 item 4: a recorded form, or the named "not voluntary" rule.
   const isOnForm = !!movement.legalForm || isNotVoluntary(movement.legalStatus);
   if (isOnForm) {
-    if (!movement.examination || movement.examination.outcome === "further_examination_ordered") {
-      return "Not offered until the examination outcome is recorded.";
-    }
+    if (movement.examination?.outcome === "further_examination_ordered") return FURTHER_EXAMINATION_NOTE;
+    if (!movement.examination) return "Not offered until the examination outcome is recorded.";
   }
   return undefined;
 }
@@ -301,8 +303,9 @@ export function edOutcomeBlockedReason(movement: Movement): string | undefined {
  */
 export function dischargeChoiceBlockedReason(movement: Movement): string | undefined {
   const isOnForm = !!movement.legalForm || isNotVoluntary(movement.legalStatus);
-  if (isOnForm && (!movement.examination || movement.examination.outcome === "further_examination_ordered")) {
-    return "Not offered until the examination outcome is recorded.";
+  if (isOnForm) {
+    if (movement.examination?.outcome === "further_examination_ordered") return FURTHER_EXAMINATION_NOTE;
+    if (!movement.examination) return "Not offered until the examination outcome is recorded.";
   }
   return undefined;
 }
@@ -431,7 +434,7 @@ export function withdrawReferralBlockedReason(movement: Movement, who?: string):
     return COLLECTED_ASK_COORDINATOR;
   }
   if (!movement.acceptedUnitId && movement.referredUnitIds.length === 0) {
-    return `${who ?? "This patient"} holds no live referral to withdraw.`;
+    return "No ward has been asked yet, so there is nothing to withdraw.";
   }
   return undefined;
 }

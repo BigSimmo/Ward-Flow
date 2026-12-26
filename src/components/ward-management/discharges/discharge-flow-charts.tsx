@@ -1,5 +1,5 @@
 "use client";
-import { useId, useState, useSyncExternalStore } from "react";
+import { Fragment, useId, useState, useSyncExternalStore } from "react";
 import { ChartColumn, ChevronDown, ChevronUp } from "lucide-react";
 import { Button, Card } from "@/components/wf";
 import styles from "./discharge-flow-charts.module.css";
@@ -23,6 +23,8 @@ export type DischargeDay = {
   expected: number;
   blocked: number;
   weekend: boolean;
+  /** The heading drawn above this day where a new week starts (rows only): "Week of 28 December". */
+  week?: string;
 };
 
 const GRID_LINES = 4;
@@ -48,6 +50,7 @@ export function DischargeDayChart({
   onClear,
   layout = "columns",
   fold = false,
+  note,
 }: {
   days: DischargeDay[];
   selected: DischargeDayKey | null;
@@ -60,6 +63,8 @@ export function DischargeDayChart({
    * one line (Overdue and Today), except the side column from 1280px, which starts open. A chosen day keeps it open, so the highlight is never hidden.
    */
   fold?: boolean;
+  /** What the chart leaves out or counts differently from the page's top, when it does. */
+  note?: string;
 }) {
   // null: no choice made yet, so the screen width decides (side column open from 1280px, folded below).
   const [chosen, setChosen] = useState<boolean | null>(null);
@@ -110,15 +115,17 @@ export function DischargeDayChart({
               <i className={`${styles.swatch} ${styles.swatchBlocked}`} aria-hidden="true" />
               Held up
             </li>
-            <li>
-              <i className={`${styles.swatch} ${styles.swatchWeekend}`} aria-hidden="true" />
-              Weekend
-            </li>
             {layout === "columns" ? (
-              <li>
-                <i className={styles.meanKey} aria-hidden="true" />
-                Mean <b>{mean.toFixed(1)}</b> a day
-              </li>
+              <>
+                <li>
+                  <i className={`${styles.swatch} ${styles.swatchWeekend}`} aria-hidden="true" />
+                  Weekend
+                </li>
+                <li>
+                  <i className={styles.meanKey} aria-hidden="true" />
+                  Mean <b>{mean.toFixed(1)}</b> a day
+                </li>
+              </>
             ) : null}
           </ul>
         ) : null}
@@ -141,6 +148,11 @@ export function DischargeDayChart({
           </Button>
         ) : null}
       </header>
+      {note ? (
+        <p className={styles.note} data-testid="ward-discharge-day-chart-note">
+          {note}
+        </p>
+      ) : null}
       <div id={bodyId} hidden={!open}>
         {!open ? null : layout === "rows" ? (
           <ul className={styles.bars} aria-label={`Discharges, past dates and next ${ahead.length} days`}>
@@ -148,35 +160,38 @@ export function DischargeDayChart({
               const total = totals[index] ?? 0;
               const pressed = selected === day.key;
               return (
-                <li key={String(day.key)}>
-                  <button
-                    type="button"
-                    className={`${styles.barRow} ${styles.dayRow}`}
-                    data-weekend={day.weekend || undefined}
-                    aria-pressed={pressed}
-                    aria-label={dayLabel(day, total)}
-                    onClick={() => (pressed ? onClear() : onSelect(day.key))}
-                  >
-                    <span className={styles.barLabel}>{day.label}</span>{" "}
-                    <span className={`${styles.track} ${styles.dayTrack}`} aria-hidden="true">
-                      {day.expected > 0 ? (
-                        <span
-                          className={styles.dayFillDue}
-                          style={{ width: `${Math.max(2, (day.expected / rowMax) * 100)}%` }}
-                        />
-                      ) : null}
-                      {day.blocked > 0 ? (
-                        <span
-                          className={styles.dayFillHeld}
-                          style={{ width: `${Math.max(2, (day.blocked / rowMax) * 100)}%` }}
-                        />
-                      ) : null}
-                    </span>{" "}
-                    <b className={styles.barValue} aria-hidden="true">
-                      {total}
-                    </b>
-                  </button>
-                </li>
+                <Fragment key={String(day.key)}>
+                  {day.week ? <li className={styles.week}>{day.week}</li> : null}
+                  <li>
+                    <button
+                      type="button"
+                      className={`${styles.barRow} ${styles.dayRow}`}
+                      data-empty={total === 0 || undefined}
+                      aria-pressed={pressed}
+                      aria-label={dayLabel(day, total)}
+                      onClick={() => (pressed ? onClear() : onSelect(day.key))}
+                    >
+                      <span className={styles.barLabel}>{day.label}</span>{" "}
+                      <span className={`${styles.track} ${styles.dayTrack}`} aria-hidden="true">
+                        {day.expected > 0 ? (
+                          <span
+                            className={styles.dayFillDue}
+                            style={{ width: `${Math.max(2, (day.expected / rowMax) * 100)}%` }}
+                          />
+                        ) : null}
+                        {day.blocked > 0 ? (
+                          <span
+                            className={styles.dayFillHeld}
+                            style={{ width: `${Math.max(2, (day.blocked / rowMax) * 100)}%` }}
+                          />
+                        ) : null}
+                      </span>{" "}
+                      <b className={styles.barValue} aria-hidden="true">
+                        {total}
+                      </b>
+                    </button>
+                  </li>
+                </Fragment>
               );
             })}
           </ul>

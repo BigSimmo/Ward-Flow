@@ -13,6 +13,7 @@ import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 import { SaveFailedLine } from "@/components/ward-management/ward-save-failed-line";
 import { useWardShellPublic } from "@/components/ward-management/shell/ward-shell-public-context";
+import { UmrnSymbolWarning } from "@/components/ward-management/umrn-symbol-warning";
 import styles from "./patient-umrn-add.module.css";
 
 export function PatientUmrnAdd({ patientId }: { patientId: string }) {
@@ -42,7 +43,7 @@ export function PatientUmrnAdd({ patientId }: { patientId: string }) {
   );
   if (unavailable) {
     return (
-      <span className={styles.form} data-testid="ward-patient-umrn-add">
+      <span className={styles.form} data-leave-form="" data-testid="ward-patient-umrn-add">
         {warning}
         <span className={styles.note}>{unavailable}</span>
       </span>
@@ -80,6 +81,7 @@ export function PatientUmrnAdd({ patientId }: { patientId: string }) {
           Add UMRN
         </Button>
       </span>
+      <UmrnSymbolWarning umrn={umrn} />
       {warning}
       <SaveFailedLine save={save} />
     </span>

@@ -5,6 +5,14 @@
 // one scroll. A sheet rising from the foot on a phone. The drawer is titled with the person, not
 // "Who is in this bed"; the one main action ("Record that they have left") is the foot's primary.
 // Split out of ward-board.tsx to keep that file under the line cap; WardBoard still owns every value.
+import type { ComponentProps } from "react";
+import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import {
+  ColleagueEntryLine,
+  dischargeDateEntry,
+  REPLACE_LABEL,
+  useColleagueEntry,
+} from "@/components/ward-management/ward-colleague-entry";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import {
   DrawerFootRow,
@@ -122,6 +130,7 @@ export function WardBoardDetailPanel({
   dayZero,
   dialogTriggerRef,
   dispatchAndReport,
+  clearReady,
   emptyTileCount,
   leavingDestination,
   movements,
@@ -154,6 +163,8 @@ export function WardBoardDetailPanel({
   dayZero: Date;
   dialogTriggerRef: RefObject<HTMLElement | null>;
   dispatchAndReport: (record: () => ReturnType<WardCommandDispatch>, success: string, who?: string) => void;
+  /** REG-95: clears the clinically ready record and offers its Undo. */
+  clearReady: ComponentProps<typeof ClinicallyReadyControl>["onClear"];
   emptyTileCount: number;
   leavingDestination: LeavingDestination | "";
   movements: Movement[];
@@ -208,6 +219,16 @@ export function WardBoardDetailPanel({
   const may = (eventType: Parameters<typeof roleGate>[0]) =>
     roleGate(eventType).allowed && permitFor({ type: eventType, actingUnitId: unit.id } as Change).kind !== "never";
   // Nothing chosen: no drawer. The bed grid itself is the prompt (drawer review, 6 Nov 2026).
+  const { leaveBeds } = useWardFlowSelect("leaveBeds");
+  // R2-11-2: the date a colleague saved while this form was open.
+  const colleagueDate = useColleagueEntry(
+    dateEdit !== null && selectedTile !== null ? selectedTile.key : null,
+    dischargeDateEntry(
+      admissions.find((row) => row.id === selectedTile?.key),
+      leaveBeds,
+      now,
+    ),
+  );
   if (selectedTile === null) return null;
 
   // D-115: a named bed with no stay yet is a bed class, never an unreadable admission record.
@@ -443,20 +464,22 @@ export function WardBoardDetailPanel({
                                 MINUTES_PER_DAY
                             : today;
                         // Bug-hunt card 4 (7 Dec 2026): the new date comes back from its toast.
-                        offerDateUndo(
-                          "discharge-date",
-                          admission.id,
-                          unit.id,
-                          raise("UPDATE_EXPECTED_DISCHARGE", {
-                            actingUnitId: unit.id,
-                            admissionId: admission.id,
-                            expectedDischargeAt,
-                            ...(admission.expectedDischargeAt !== null && moveReason !== null
-                              ? { reason: moveReason }
-                              : {}),
-                          }),
-                        );
-                        setDateEdit(null);
+                        const completion = raise("UPDATE_EXPECTED_DISCHARGE", {
+                          actingUnitId: unit.id,
+                          admissionId: admission.id,
+                          expectedDischargeAt,
+                          ...(admission.expectedDischargeAt !== null && moveReason !== null
+                            ? { reason: moveReason }
+                            : {}),
+                        });
+                        offerDateUndo("discharge-date", admission.id, unit.id, completion);
+                        // R2-11-2: a shared save that is refused keeps the form, so the person sees what
+                        // a colleague saved before replacing it.
+                        if (completion && "then" in completion)
+                          void completion.then((outcome) => {
+                            if (outcome?.status === "accepted") setDateEdit(null);
+                          });
+                        else setDateEdit(null);
                       }}
                     >
                       <Field label="Discharge day">
@@ -493,8 +516,9 @@ export function WardBoardDetailPanel({
                       {admissions.find((row) => row.id === selectedTile.key)?.expectedDischargeAt != null ? (
                         <DischargeDateMoveReason value={moveReason} onChange={setMoveReason} />
                       ) : null}
+                      <ColleagueEntryLine entry={colleagueDate} now={now} />
                       <button type="submit" className={SEC_BUTTON}>
-                        Save departure date
+                        {colleagueDate ? REPLACE_LABEL : "Save departure date"}
                       </button>
                       <button type="button" className={SEC_BUTTON} onClick={() => setDateEdit(null)}>
                         Cancel date change
@@ -632,6 +656,7 @@ export function WardBoardDetailPanel({
                       dayZero={dayZero}
                       raise={raise}
                       dispatchAndReport={dispatchAndReport}
+                      onClear={clearReady}
                       nameFor={nameFor}
                       linkedReason={readyLinkedReason(whyStored)}
                       holdUp={whyAnswer[0]}

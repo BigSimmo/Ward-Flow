@@ -143,9 +143,9 @@ const PHASES: { id: CorridorPhase; label: string }[] = [
 ];
 const EVENT_ICON = { admit: BedSingle, transit: Ambulance, delay: AlarmClock } as const;
 
-/** "02:42 tomorrow" as its clock face and day words, so the two can clip differently. */
+/** "2:42 am tomorrow" as its clock face and day words: the day has its own line under the time (DA-095). */
 function splitClockAndDay(label: string): { clock: string; day: string } {
-  const match = /^(\d{1,2}:\d{2})(?:,?\s*)(.*)$/.exec(label);
+  const match = /^(\d{1,2}:\d{2}(?:\s?[ap]m)?)(?:,?\s*)(.*)$/.exec(label);
   return match ? { clock: match[1], day: match[2] } : { clock: label, day: "" };
 }
 
@@ -166,7 +166,6 @@ export function MovementHorizonGantt({
   // right. Up to 1100px the controls wrap under the title, so the title row has room (and on a phone
   // the tag sits beside Service, by CSS); wider, the head row is full and the legend row takes it.
   const markOnHead = useMediaQuery("(max-width: 68.75rem)");
-  const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
   const [activeCorridorTab, setActiveCorridorTab] = useState<CorridorTab>("accepted");
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
   const [serviceFilter, setServiceFilter] = useState<HealthService | "ALL">("ALL");
@@ -175,7 +174,6 @@ export function MovementHorizonGantt({
   const [focusCorridor, setFocusCorridor] = useState<{ originEdId: string; unitId: string | null } | null>(null);
 
   const serviceFilterId = useId();
-  const diagramAreaId = useId();
   const baseId = useId();
   const horizonRef = useRef<HTMLDivElement>(null);
   useWardModalFocus(isEnlarged, horizonRef, () => setIsEnlarged(false));
@@ -200,7 +198,6 @@ export function MovementHorizonGantt({
 
   // Toggle enlarge
   const handleToggleEnlarge = () => {
-    setIsCollapsed(false);
     setIsEnlarged(!isEnlarged);
   };
 
@@ -453,478 +450,455 @@ export function MovementHorizonGantt({
           >
             {isEnlarged ? "Close full screen" : "Enlarge"}
           </button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className={styles.phBtn}
-            id={`${baseId}-toggleHorizonDiagram`}
-            aria-controls={diagramAreaId}
-            aria-expanded={!isCollapsed}
-            disabledReason={isEnlarged ? "Close full screen first" : undefined}
-            reasonDisplay="tooltip"
-            onClick={() => setIsCollapsed(!isCollapsed)}
-          >
-            {isCollapsed ? "Show" : "Hide"}
-          </Button>
         </div>
       </div>
 
-      {!isCollapsed && (
-        <div id={diagramAreaId} className={styles.diagramArea}>
-          {/* Scrub row: step back, the slider, step forward, the time it points at, then Reset. */}
-          <div className={styles.ganttControlsBar}>
-            {focusCorridor ? (
-              <button type="button" className={styles.focusChip} onClick={() => setFocusCorridor(null)}>
-                {focusEd ? `${focusEd.siteCode} ED` : focusCorridor.originEdId}
-                <ArrowRight size={12} aria-hidden="true" />
-                {focusCorridor.unitId === null
-                  ? "all wards"
-                  : wardLabel(focusCorridor.unitId, units.find((u) => u.id === focusCorridor.unitId)?.name)}
-                <span className="sr-only">, clear the corridor highlight</span>
-                <X size={14} aria-hidden="true" />
-              </button>
-            ) : null}
-            <span className="sr-only" aria-live="polite">
-              {scrubBadgeText}
-            </span>
-            <ul className={styles.ganttLegend} aria-label="Movement horizon legend">
-              <li className={styles.ganttLegendItem}>
-                <span className={`${styles.ganttSwatch} ${styles.swatchAdmit}`} aria-hidden="true">
-                  <BedSingle size={10} aria-hidden="true" />
-                </span>
-                Accepted or bed pulled, arriving
-              </li>
-              <li className={styles.ganttLegendItem}>
-                <span className={`${styles.ganttSwatch} ${styles.swatchTransit}`} aria-hidden="true">
-                  <Ambulance size={10} aria-hidden="true" />
-                </span>
-                On the road
-              </li>
-              <li className={styles.ganttLegendItem}>
-                <span className={`${styles.ganttSwatch} ${styles.swatchDelay}`} aria-hidden="true">
-                  <AlarmClock size={10} aria-hidden="true" />
-                </span>
-                Pull time passed
-              </li>
-            </ul>
-            {markOnHead ? null : <FullScreenMarkSlot />}
-          </div>
+      <div className={styles.diagramArea}>
+        {/* Scrub row: step back, the slider, step forward, the time it points at, then Reset. */}
+        <div className={styles.ganttControlsBar}>
+          {focusCorridor ? (
+            <button type="button" className={styles.focusChip} onClick={() => setFocusCorridor(null)}>
+              {focusEd ? `${focusEd.siteCode} ED` : focusCorridor.originEdId}
+              <ArrowRight size={12} aria-hidden="true" />
+              {focusCorridor.unitId === null
+                ? "all wards"
+                : wardLabel(focusCorridor.unitId, units.find((u) => u.id === focusCorridor.unitId)?.name)}
+              <span className="sr-only">, clear the corridor highlight</span>
+              <X size={14} aria-hidden="true" />
+            </button>
+          ) : null}
+          <span className="sr-only" aria-live="polite">
+            {scrubBadgeText}
+          </span>
+          <ul className={styles.ganttLegend} aria-label="Movement horizon legend">
+            <li className={styles.ganttLegendItem}>
+              <span className={`${styles.ganttSwatch} ${styles.swatchAdmit}`} aria-hidden="true">
+                <BedSingle size={10} aria-hidden="true" />
+              </span>
+              Accepted or bed pulled, arriving
+            </li>
+            <li className={styles.ganttLegendItem}>
+              <span className={`${styles.ganttSwatch} ${styles.swatchTransit}`} aria-hidden="true">
+                <Ambulance size={10} aria-hidden="true" />
+              </span>
+              On the road
+            </li>
+            <li className={styles.ganttLegendItem}>
+              <span className={`${styles.ganttSwatch} ${styles.swatchDelay}`} aria-hidden="true">
+                <AlarmClock size={10} aria-hidden="true" />
+              </span>
+              Pull time passed
+            </li>
+          </ul>
+          {markOnHead ? null : <FullScreenMarkSlot />}
+        </div>
 
-          {/* Split Container: Gantt Grid + Side Corridor Register */}
-          <div
-            className={`${styles.diagSplit}${isEnlarged ? ` ${styles.enlarged}` : ""}`}
-            id={`${baseId}-horizonSplit`}
-          >
-            <div className={styles.diagMain}>
-              <div
-                className={styles.diagWrap}
-                id={`${baseId}-horizonDiagWrap`}
-                tabIndex={0}
-                role="region"
-                aria-label="Movements timeline"
-              >
-                {/* Hover card (1 Nov 2026): who, what stage, the route, bed, transport and the
+        {/* Split Container: Gantt Grid + Side Corridor Register */}
+        <div className={`${styles.diagSplit}${isEnlarged ? ` ${styles.enlarged}` : ""}`} id={`${baseId}-horizonSplit`}>
+          <div className={styles.diagMain}>
+            <div
+              className={styles.diagWrap}
+              id={`${baseId}-horizonDiagWrap`}
+              tabIndex={0}
+              role="region"
+              aria-label="Movements timeline"
+            >
+              {/* Hover card (1 Nov 2026): who, what stage, the route, bed, transport and the
                     planned time as recorded. Pointer only; the bar's own name says the same. */}
-                {tooltip && (
-                  <div
-                    className={styles.hoverCard}
-                    style={{ left: `${tooltip.x}px`, top: `${tooltip.y}px` }}
-                    aria-hidden="true"
-                  >
-                    <div className={styles.hcHead}>
-                      <strong>{formalName(barPatientName(tooltip.ev))}</strong>
-                      {tooltip.ev.ageBand ? <span>{tooltip.ev.ageBand}</span> : null}
-                    </div>
-                    <div className={styles.hcStatus} data-type={tooltip.ev.type}>
-                      {(() => {
-                        const Icon = EVENT_ICON[tooltip.ev.type as keyof typeof EVENT_ICON];
-                        return Icon ? <Icon size={13} aria-hidden="true" /> : null;
-                      })()}
-                      {tooltip.ev.title}
-                    </div>
-                    <dl className={styles.hcGrid}>
-                      <dt>Route</dt>
-                      <dd>
-                        {shortPlace(tooltip.ev.origin)} <ArrowRight size={11} aria-hidden="true" /> {tooltip.ev.dest}
-                      </dd>
-                      <dt>Bed</dt>
-                      <dd>{tooltip.ev.bed ?? "Not allocated"}</dd>
-                      <dt>Transport</dt>
-                      <dd>{tooltip.ev.carrier || "Not booked"}</dd>
-                      <dt>Planned</dt>
-                      <dd>
-                        {tooltip.ev.plannedAt === undefined
-                          ? "No time recorded"
-                          : `${formatInstantWithDay(tooltip.ev.plannedAt, now)}, as recorded`}
-                      </dd>
-                    </dl>
-                    <p className={styles.hcHint}>Click to open the movement</p>
+              {tooltip && (
+                <div
+                  className={styles.hoverCard}
+                  style={{ left: `${tooltip.x}px`, top: `${tooltip.y}px` }}
+                  aria-hidden="true"
+                >
+                  <div className={styles.hcHead}>
+                    <strong>{formalName(barPatientName(tooltip.ev))}</strong>
+                    {tooltip.ev.ageBand ? <span>{tooltip.ev.ageBand}</span> : null}
                   </div>
-                )}
-
-                <div className={styles.ganttGridTable}>
-                  {/* Scrubber Cursor line */}
-                  <div
-                    className={styles.ganttCursor}
-                    style={{
-                      left: `calc(var(--horizon-ward-width) + (100% - var(--horizon-ward-width)) * ${cursorFraction})`,
-                    }}
-                    aria-hidden="true"
-                  >
-                    <div className={styles.ganttCursorPin} />
-                    {scrub > 0 && <div className={styles.ganttCursorTime}>+{scrub}h</div>}
+                  <div className={styles.hcStatus} data-type={tooltip.ev.type}>
+                    {(() => {
+                      const Icon = EVENT_ICON[tooltip.ev.type as keyof typeof EVENT_ICON];
+                      return Icon ? <Icon size={13} aria-hidden="true" /> : null;
+                    })()}
+                    {tooltip.ev.title}
                   </div>
+                  <dl className={styles.hcGrid}>
+                    <dt>Route</dt>
+                    <dd>
+                      {shortPlace(tooltip.ev.origin)} <ArrowRight size={11} aria-hidden="true" /> {tooltip.ev.dest}
+                    </dd>
+                    <dt>Bed</dt>
+                    <dd>{tooltip.ev.bed ?? "Not allocated"}</dd>
+                    <dt>Transport</dt>
+                    <dd>{tooltip.ev.carrier || "Not booked"}</dd>
+                    <dt>Planned</dt>
+                    <dd>
+                      {tooltip.ev.plannedAt === undefined
+                        ? "No time recorded"
+                        : `${formatInstantWithDay(tooltip.ev.plannedAt, now)}, as recorded`}
+                    </dd>
+                  </dl>
+                  <p className={styles.hcHint}>Click to open the movement</p>
+                </div>
+              )}
 
-                  {/* Header Row */}
-                  <div className={styles.ganttHeaderRow}>
-                    <div className={styles.ganttColWard}>Receiving ward</div>
-                    <div className={styles.ganttColTicks}>
-                      {ticks.map((t) => (
-                        <div
-                          key={t.h}
-                          className={`${styles.ganttTick}${t.isNow ? ` ${styles.nowTick}` : ""}`}
-                          title={`${t.offset} ${t.time}`}
-                        >
-                          <span className={styles.tickOffset}>{t.offset}</span>
-                          <span className={styles.tickTime}>
-                            <span className={styles.tickClock}>{t.clock}</span>
-                            {t.day ? <span className={styles.tickDay}> {t.day}</span> : null}
-                          </span>
+              <div className={styles.ganttGridTable}>
+                {/* Scrubber Cursor line */}
+                <div
+                  className={styles.ganttCursor}
+                  style={{
+                    left: `calc(var(--horizon-ward-width) + (100% - var(--horizon-ward-width)) * ${cursorFraction})`,
+                  }}
+                  aria-hidden="true"
+                >
+                  <div className={styles.ganttCursorPin} />
+                  {scrub > 0 && <div className={styles.ganttCursorTime}>+{scrub}h</div>}
+                </div>
+
+                {/* Header Row */}
+                <div className={styles.ganttHeaderRow}>
+                  <div className={styles.ganttColWard}>Receiving ward</div>
+                  <div className={styles.ganttColTicks}>
+                    {ticks.map((t) => (
+                      <div
+                        key={t.h}
+                        className={`${styles.ganttTick}${t.isNow ? ` ${styles.nowTick}` : ""}`}
+                        title={`${t.offset} ${t.time}`}
+                      >
+                        <span className={styles.tickOffset}>{t.offset}</span>
+                        <span className={styles.tickTime}>
+                          <span className={styles.tickClock}>{t.clock}</span>
+                          {t.isNow ? null : <span className={styles.tickDay}> {t.day || "today"}</span>}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Lane Rows */}
+                {visibleLanes.length === 0 ? (
+                  <p className={styles.horizonEmpty}>
+                    {serviceFilter === "ALL"
+                      ? "No open movements with an accepting ward."
+                      : `No open movements accepted into ${serviceFilter} wards.`}
+                  </p>
+                ) : (
+                  visibleLanes.map((lane) => {
+                    // F14 (Opus adversarial review, 2026-09-17): a lane whose events are ALL
+                    // beyond the current zoom window used to render its row anyway — every bar
+                    // inside the row-events loop below returned null for `ev.startH >= zoom`, but
+                    // `laneTrackHeight(lane.events.length)` still reserved that row's full height,
+                    // drawing a blank strip with no bar and no word explaining it. Filtering to
+                    // the window here, before height/order are computed, means a row exists if
+                    // and only if it has something to show — the same rule the section-level
+                    // empty state above already follows for "no lanes at all".
+                    const windowEvents = lane.events.filter((ev) => ev.startH < zoom);
+                    if (windowEvents.length === 0) return null;
+                    const rowEvents = stackedLaneEvents(windowEvents);
+                    const cfg = DENSITY_CONFIG[density];
+                    const rowStep = cfg.barHeight + cfg.barGap;
+                    const trackHeight = laneTrackHeight(windowEvents.length, density);
+                    return (
+                      <div
+                        key={lane.id}
+                        className={styles.ganttLaneRow}
+                        style={{ minHeight: `max(var(--horizon-row-min), ${trackHeight}px)` } as CSSProperties}
+                      >
+                        <div className={styles.ganttLaneLabel} title={lane.name}>
+                          <span className={styles.ganttLaneName}>{lane.name}</span>
+                          <span className={styles.ganttSvcTag}>{lane.service}</span>
                         </div>
-                      ))}
-                    </div>
-                  </div>
+                        <div className={styles.ganttLaneTrack}>
+                          {Array.from({ length: TICK_COUNT }).map((_, c) => (
+                            <div key={c} className={styles.ganttLaneCol} aria-hidden="true" />
+                          ))}
 
-                  {/* Lane Rows */}
-                  {visibleLanes.length === 0 ? (
-                    <p className={styles.horizonEmpty}>
-                      {serviceFilter === "ALL"
-                        ? "No open movements with an accepting ward."
-                        : `No open movements accepted into ${serviceFilter} wards.`}
-                    </p>
-                  ) : (
-                    visibleLanes.map((lane) => {
-                      // F14 (Opus adversarial review, 2026-09-17): a lane whose events are ALL
-                      // beyond the current zoom window used to render its row anyway — every bar
-                      // inside the row-events loop below returned null for `ev.startH >= zoom`, but
-                      // `laneTrackHeight(lane.events.length)` still reserved that row's full height,
-                      // drawing a blank strip with no bar and no word explaining it. Filtering to
-                      // the window here, before height/order are computed, means a row exists if
-                      // and only if it has something to show — the same rule the section-level
-                      // empty state above already follows for "no lanes at all".
-                      const windowEvents = lane.events.filter((ev) => ev.startH < zoom);
-                      if (windowEvents.length === 0) return null;
-                      const rowEvents = stackedLaneEvents(windowEvents);
-                      const cfg = DENSITY_CONFIG[density];
-                      const rowStep = cfg.barHeight + cfg.barGap;
-                      const trackHeight = laneTrackHeight(windowEvents.length, density);
-                      return (
-                        <div
-                          key={lane.id}
-                          className={styles.ganttLaneRow}
-                          style={{ minHeight: `max(var(--horizon-row-min), ${trackHeight}px)` } as CSSProperties}
-                        >
-                          <div className={styles.ganttLaneLabel} title={lane.name}>
-                            <span className={styles.ganttLaneName}>{lane.name}</span>
-                            <span className={styles.ganttSvcTag}>{lane.service}</span>
-                          </div>
-                          <div className={styles.ganttLaneTrack}>
-                            {Array.from({ length: TICK_COUNT }).map((_, c) => (
-                              <div key={c} className={styles.ganttLaneCol} aria-hidden="true" />
-                            ))}
-
-                            {/* Event Bars — each on its own row (`rowStep` above) so two
+                          {/* Event Bars — each on its own row (`rowStep` above) so two
                                 events sharing a start time never share a rectangle. `rowEvents` is
                                 already `windowEvents` above, so every entry here is inside the
                                 zoom window — nothing left to filter a second time. */}
-                            {rowEvents.map((ev, row) => {
-                              const leftPct = (ev.startH / zoom) * 100;
-                              const widthPct = Math.max((ev.durH / zoom) * 100, 3.2);
-                              const maxW = 100 - leftPct;
-                              const actualW = Math.min(widthPct, maxW);
-                              const barText = formatGanttBarLabel(ev, zoom);
-                              const isSelected = selectedMovementId === ev.id;
+                          {rowEvents.map((ev, row) => {
+                            const leftPct = (ev.startH / zoom) * 100;
+                            const widthPct = Math.max((ev.durH / zoom) * 100, 3.2);
+                            const maxW = 100 - leftPct;
+                            const actualW = Math.min(widthPct, maxW);
+                            const barText = formatGanttBarLabel(ev, zoom);
+                            const isSelected = selectedMovementId === ev.id;
 
-                              const isScrubMatch =
-                                scrub > 0 && ev.startH <= scrub && scrub < ev.startH + Math.max(ev.durH, 1);
-                              const swatchClass =
-                                ev.type === "admit"
-                                  ? styles.barAdmit
-                                  : ev.type === "transit"
-                                    ? styles.barTransit
-                                    : ev.type === "leave"
-                                      ? styles.barLeave
-                                      : ev.type === "disch"
-                                        ? styles.barDisch
-                                        : ev.type === "pred"
-                                          ? styles.barPred
-                                          : styles.barDelay;
+                            const isScrubMatch =
+                              scrub > 0 && ev.startH <= scrub && scrub < ev.startH + Math.max(ev.durH, 1);
+                            const swatchClass =
+                              ev.type === "admit"
+                                ? styles.barAdmit
+                                : ev.type === "transit"
+                                  ? styles.barTransit
+                                  : ev.type === "leave"
+                                    ? styles.barLeave
+                                    : ev.type === "disch"
+                                      ? styles.barDisch
+                                      : ev.type === "pred"
+                                        ? styles.barPred
+                                        : styles.barDelay;
 
-                              return (
-                                <div
-                                  key={ev.id}
-                                  className={`${styles.ganttBar} ${swatchClass}${isSelected ? ` ${styles.activeSelect}` : ""}${isScrubMatch ? ` ${styles.scrubActive}` : ""}${focusCorridor ? (inFocus(lane.id, ev) ? ` ${styles.corridorHit}` : ` ${styles.corridorMiss}`) : ""}`}
-                                  style={
-                                    {
-                                      // A bar is never narrower than a short "Surname, Given" label
-                                      // (device audit, 11 Oct 2026: many patients share a
-                                      // surname, so a cut one is ambiguous), and a bar near the
-                                      // far edge keeps that width inside the track.
-                                      left: `min(${leftPct.toFixed(2)}%, calc(100% - max(${actualW.toFixed(2)}%, ${BAR_MIN_WIDTH})))`,
-                                      width: `max(${actualW.toFixed(2)}%, ${BAR_MIN_WIDTH})`,
-                                      top: `${cfg.barTop + row * rowStep}px`,
-                                      height: `${cfg.barHeight}px`,
-                                    } as CSSProperties
+                            return (
+                              <div
+                                key={ev.id}
+                                className={`${styles.ganttBar} ${swatchClass}${isSelected ? ` ${styles.activeSelect}` : ""}${isScrubMatch ? ` ${styles.scrubActive}` : ""}${focusCorridor ? (inFocus(lane.id, ev) ? ` ${styles.corridorHit}` : ` ${styles.corridorMiss}`) : ""}`}
+                                style={
+                                  {
+                                    // A bar is never narrower than a short "Surname, Given" label
+                                    // (device audit, 11 Oct 2026: many patients share a
+                                    // surname, so a cut one is ambiguous), and a bar near the
+                                    // far edge keeps that width inside the track.
+                                    left: `min(${leftPct.toFixed(2)}%, calc(100% - max(${actualW.toFixed(2)}%, ${BAR_MIN_WIDTH})))`,
+                                    width: `max(${actualW.toFixed(2)}%, ${BAR_MIN_WIDTH})`,
+                                    top: `${cfg.barTop + row * rowStep}px`,
+                                    height: `${cfg.barHeight}px`,
+                                  } as CSSProperties
+                                }
+                                data-mid={ev.id}
+                                tabIndex={0}
+                                role="button"
+                                aria-label={`${formalName(barPatientName(ev))}, ${ev.title}: ${ev.origin} to ${ev.dest}${ev.carrier ? `, ${ev.carrier}` : ""}${ev.bed ? `, ${ev.bed}` : ""}`}
+                                onClick={() => selectMovement(ev.id)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter" || e.key === " ") {
+                                    e.preventDefault();
+                                    selectMovement(ev.id);
                                   }
-                                  data-mid={ev.id}
-                                  tabIndex={0}
-                                  role="button"
-                                  aria-label={`${formalName(barPatientName(ev))}, ${ev.title}: ${ev.origin} to ${ev.dest}${ev.carrier ? `, ${ev.carrier}` : ""}${ev.bed ? `, ${ev.bed}` : ""}`}
-                                  onClick={() => selectMovement(ev.id)}
-                                  onKeyDown={(e) => {
-                                    if (e.key === "Enter" || e.key === " ") {
-                                      e.preventDefault();
-                                      selectMovement(ev.id);
-                                    }
-                                  }}
-                                  onMouseMove={(e) => handleMouseMove(e, ev, lane.id)}
-                                  onMouseLeave={handleMouseLeave}
-                                >
-                                  {(() => {
-                                    const Icon = EVENT_ICON[ev.type as keyof typeof EVENT_ICON];
-                                    return Icon ? (
-                                      <Icon size={12} aria-hidden="true" className={styles.barIcon} />
-                                    ) : null;
-                                  })()}
-                                  <span className={styles.ganttBarText}>{barText}</span>
-                                </div>
-                              );
-                            })}
-                          </div>
+                                }}
+                                onMouseMove={(e) => handleMouseMove(e, ev, lane.id)}
+                                onMouseLeave={handleMouseLeave}
+                              >
+                                {(() => {
+                                  const Icon = EVENT_ICON[ev.type as keyof typeof EVENT_ICON];
+                                  return Icon ? <Icon size={12} aria-hidden="true" className={styles.barIcon} /> : null;
+                                })()}
+                                <span className={styles.ganttBarText}>{barText}</span>
+                              </div>
+                            );
+                          })}
                         </div>
-                      );
-                    })
-                  )}
-                  {/* Grid Filler Row so background grid columns extend all the way to the bottom */}
-                  <div className={styles.ganttFillerRow} aria-hidden="true">
-                    <div className={styles.ganttFillerWard} />
-                    <div className={styles.ganttFillerTrack}>
-                      {Array.from({ length: TICK_COUNT }).map((_, c) => (
-                        <div key={c} className={styles.ganttFillerCol} />
-                      ))}
-                    </div>
+                      </div>
+                    );
+                  })
+                )}
+                {/* Grid Filler Row so background grid columns extend all the way to the bottom */}
+                <div className={styles.ganttFillerRow} aria-hidden="true">
+                  <div className={styles.ganttFillerWard} />
+                  <div className={styles.ganttFillerTrack}>
+                    {Array.from({ length: TICK_COUNT }).map((_, c) => (
+                      <div key={c} className={styles.ganttFillerCol} />
+                    ))}
                   </div>
                 </div>
               </div>
-
-              {/* Diagram Footer */}
-              <div className={styles.diagFoot}>
-                <span className={styles.diagScope}>
-                  {selectedEvent
-                    ? `Selected ${formalName(barPatientName(selectedEvent))}.`
-                    : "Select a movement to open its record."}
-                </span>
-              </div>
             </div>
 
-            {/* Side Corridor Rail */}
-            <aside className={styles.corridorRail} aria-label="Corridors">
-              <div className={styles.corridorRailHeader}>
-                <h3>Corridors</h3>
-                <div className={styles.corridorTabs} role="group" aria-label="Corridor kind">
-                  <button
-                    type="button"
-                    aria-pressed={activeCorridorTab === "accepted"}
-                    onClick={() => setActiveCorridorTab("accepted")}
-                  >
-                    Accepted <span>{acceptedPairs.size}</span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={activeCorridorTab === "refused"}
-                    onClick={() => setActiveCorridorTab("refused")}
-                  >
-                    Declined <span>{refusedCorridors.length}</span>
-                  </button>
-                </div>
+            {/* Diagram Footer */}
+            <div className={styles.diagFoot}>
+              <span className={styles.diagScope}>
+                {selectedEvent
+                  ? `Selected ${formalName(barPatientName(selectedEvent))}.`
+                  : "Select a movement to open its record."}
+              </span>
+            </div>
+          </div>
+
+          {/* Side Corridor Rail */}
+          <aside className={styles.corridorRail} aria-label="Corridors">
+            <div className={styles.corridorRailHeader}>
+              <h3>Corridors</h3>
+              <div className={styles.corridorTabs} role="group" aria-label="Corridor kind">
+                <button
+                  type="button"
+                  aria-pressed={activeCorridorTab === "accepted"}
+                  onClick={() => setActiveCorridorTab("accepted")}
+                >
+                  Accepted <span>{acceptedPairs.size}</span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={activeCorridorTab === "refused"}
+                  onClick={() => setActiveCorridorTab("refused")}
+                >
+                  Declined <span>{refusedCorridors.length}</span>
+                </button>
               </div>
-              {activeCorridorTab === "accepted" ? (
-                corridors.length === 0 ? (
-                  <p className={styles.railEmpty}>No open movement has an accepting ward.</p>
-                ) : (
-                  <>
-                    <p className={styles.railSummary}>
-                      <b>{corridorPatients}</b> patients · <b>{rankedPairs.length}</b> routes · <b>{edGroups.length}</b>{" "}
-                      EDs. Choose one to light it up.
-                    </p>
-                    {/* Scrolls when the list is long, so it takes a tab stop (axe scrollable-region-focusable). */}
-                    {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable area: tabIndex lets keyboard users scroll it */}
-                    <ol className={styles.edGroups} tabIndex={0} aria-label="Accepted corridors by ED">
-                      {edGroups.map((group) => {
-                        const ed = edById(group.originEdId);
-                        const edPicked =
-                          focusCorridor?.originEdId === group.originEdId && focusCorridor.unitId === null;
-                        const phaseWords = PHASES.filter((ph) => group.phases[ph.id] > 0)
-                          .map((ph) => `${group.phases[ph.id]} ${ph.label.toLowerCase()}`)
-                          .join(", ");
-                        return (
-                          <li key={group.originEdId} className={styles.edGroup}>
-                            <button
-                              type="button"
-                              className={styles.edHead}
-                              aria-pressed={edPicked}
-                              title={ed?.name}
-                              onClick={() =>
-                                setFocusCorridor(edPicked ? null : { originEdId: group.originEdId, unitId: null })
-                              }
-                            >
-                              <span className={styles.edName}>{ed ? `${ed.siteCode} ED` : group.originEdId}</span>
-                              <span className={styles.phaseBar} aria-hidden="true">
-                                {PHASES.map((ph) =>
-                                  group.phases[ph.id] > 0 ? (
-                                    <i key={ph.id} data-phase={ph.id} style={{ flexGrow: group.phases[ph.id] }} />
-                                  ) : null,
-                                )}
-                              </span>
-                              <strong>{group.total}</strong>
-                              <span className="sr-only">
-                                {` patients from ${ed?.name ?? group.originEdId}: ${phaseWords}`}
-                              </span>
-                            </button>
-                            <ul className={styles.edRoutes}>
-                              {group.routes.map((route) => {
-                                const unit = units.find((candidate) => candidate.id === route.acceptedUnitId);
-                                const to = wardLabel(route.acceptedUnitId, unit?.name);
-                                const picked =
-                                  focusCorridor?.originEdId === route.originEdId &&
-                                  focusCorridor?.unitId === route.acceptedUnitId;
-                                const isHot =
-                                  hot !== null &&
-                                  hot.laneId === route.acceptedUnitId &&
-                                  fromEd(route.originEdId, hot.origin);
-                                const dots: CorridorPhase[] = [];
-                                for (const ph of PHASES) {
-                                  const n = route.stages
-                                    .filter((row) => PHASE_OF[row.stage] === ph.id)
-                                    .reduce((total, row) => total + row.count, 0);
-                                  for (let i = 0; i < n; i += 1) dots.push(ph.id);
-                                }
-                                return (
-                                  <li key={route.acceptedUnitId} className={styles.routeItem}>
-                                    <button
-                                      type="button"
-                                      className={styles.routePick}
-                                      aria-pressed={picked}
-                                      data-hot={isHot ? "true" : undefined}
-                                      onClick={() =>
-                                        setFocusCorridor(
-                                          picked
-                                            ? null
-                                            : { originEdId: route.originEdId, unitId: route.acceptedUnitId },
-                                        )
-                                      }
-                                    >
-                                      <ArrowRight size={12} className={styles.corridorArrow} aria-hidden="true" />
-                                      <span className="sr-only">to </span>
-                                      <span className={styles.routeName}>{to}</span>
-                                      <span className={styles.phaseDots} aria-hidden="true">
-                                        {dots.slice(0, 5).map((ph, i) => (
-                                          <i key={i} data-phase={ph} />
-                                        ))}
-                                        {dots.length > 5 ? <small>+{dots.length - 5}</small> : null}
-                                      </span>
-                                      <span className="sr-only">
-                                        {`, ${route.stages.map((row) => `${stageCopy[row.stage].label} ${row.count}`).join(", ")}`}
-                                      </span>
-                                    </button>
-                                    {onShowCorridor ? (
-                                      <button
-                                        type="button"
-                                        className={styles.routePeople}
-                                        // Note 7: the timeline now shows by default, and axe needs the visible count in the name.
-                                        aria-label={`${dots.length} ${dots.length === 1 ? "patient" : "patients"} from ${ed ? `${ed.siteCode} ED` : group.originEdId} to ${to}`}
-                                        title="See these patients"
-                                        onClick={() =>
-                                          onShowCorridor({
-                                            kind: "accepted",
-                                            unitId: route.acceptedUnitId,
-                                            originEdId: route.originEdId,
-                                          })
-                                        }
-                                      >
-                                        <Users size={12} aria-hidden="true" />
-                                        <span aria-hidden="true">{dots.length}</span>
-                                        <ChevronRight size={12} aria-hidden="true" className={styles.routePeopleChev} />
-                                      </button>
-                                    ) : null}
-                                  </li>
-                                );
-                              })}
-                            </ul>
-                          </li>
-                        );
-                      })}
-                    </ol>
-                    <ul className={styles.phaseKey} aria-label="Corridor key">
-                      {PHASES.map((ph) => (
-                        <li key={ph.id}>
-                          <i data-phase={ph.id} aria-hidden="true" />
-                          {ph.label}
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )
-              ) : declinesByWard.length === 0 ? (
-                <p className={styles.railEmpty}>No ward has declined today.</p>
+            </div>
+            {activeCorridorTab === "accepted" ? (
+              corridors.length === 0 ? (
+                <p className={styles.railEmpty}>No open movement has an accepting ward.</p>
               ) : (
                 <>
                   <p className={styles.railSummary}>
-                    <b>{refusedCorridors.reduce((total, row) => total + row.count, 0)}</b> declines today across{" "}
-                    <b>{declinesByWard.length}</b> wards.{onShowCorridor ? " Choose one to see who and ask again." : ""}
+                    <b>{corridorPatients}</b> patients · <b>{rankedPairs.length}</b> routes · <b>{edGroups.length}</b>{" "}
+                    EDs. Choose one to light it up.
                   </p>
-                  <ol className={styles.edGroups} aria-label="Declines today by ward, most first">
-                    {declinesByWard.map((group) => {
-                      const unit = units.find((candidate) => candidate.id === group.unitId);
+                  {/* Scrolls when the list is long, so it takes a tab stop (axe scrollable-region-focusable). */}
+                  {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable area: tabIndex lets keyboard users scroll it */}
+                  <ol className={styles.edGroups} tabIndex={0} aria-label="Accepted corridors by ED">
+                    {edGroups.map((group) => {
+                      const ed = edById(group.originEdId);
+                      const edPicked = focusCorridor?.originEdId === group.originEdId && focusCorridor.unitId === null;
+                      const phaseWords = PHASES.filter((ph) => group.phases[ph.id] > 0)
+                        .map((ph) => `${group.phases[ph.id]} ${ph.label.toLowerCase()}`)
+                        .join(", ");
                       return (
-                        <li key={group.unitId} className={styles.declineRow}>
-                          {onShowCorridor ? (
-                            <button
-                              type="button"
-                              className={styles.declineOpen}
-                              onClick={() => onShowCorridor({ kind: "declined", unitId: group.unitId })}
-                              aria-label={`See the patients ${wardLabel(group.unitId, unit?.name)} declined today`}
-                            />
-                          ) : null}
-                          <span className={styles.declineWard}>{wardLabel(group.unitId, unit?.name)}</span>
-                          <strong className={styles.declineCount}>{group.total}</strong>
-                          {onShowCorridor ? (
-                            <ChevronRight size={14} aria-hidden="true" className={styles.declineChev} />
-                          ) : null}
-                          <span className={styles.declineFrom}>
-                            from{" "}
-                            {group.from
-                              .map((row) => {
-                                const ed = edById(row.originEdId);
-                                return `${ed ? `${ed.siteCode} ED` : row.originEdId}${row.count > 1 ? ` ×${row.count}` : ""}`;
-                              })
-                              .join(", ")}
-                          </span>
-                          <span className={styles.declineReasons}>
-                            {[...group.reasons].map((reason) => (
-                              <span key={reason}>{reason}</span>
-                            ))}
-                          </span>
+                        <li key={group.originEdId} className={styles.edGroup}>
+                          <button
+                            type="button"
+                            className={styles.edHead}
+                            aria-pressed={edPicked}
+                            title={ed?.name}
+                            onClick={() =>
+                              setFocusCorridor(edPicked ? null : { originEdId: group.originEdId, unitId: null })
+                            }
+                          >
+                            <span className={styles.edName}>{ed ? `${ed.siteCode} ED` : group.originEdId}</span>
+                            <span className={styles.phaseBar} aria-hidden="true">
+                              {PHASES.map((ph) =>
+                                group.phases[ph.id] > 0 ? (
+                                  <i key={ph.id} data-phase={ph.id} style={{ flexGrow: group.phases[ph.id] }} />
+                                ) : null,
+                              )}
+                            </span>
+                            <strong>{group.total}</strong>
+                            <span className="sr-only">
+                              {` patients from ${ed?.name ?? group.originEdId}: ${phaseWords}`}
+                            </span>
+                          </button>
+                          <ul className={styles.edRoutes}>
+                            {group.routes.map((route) => {
+                              const unit = units.find((candidate) => candidate.id === route.acceptedUnitId);
+                              const to = wardLabel(route.acceptedUnitId, unit?.name);
+                              const picked =
+                                focusCorridor?.originEdId === route.originEdId &&
+                                focusCorridor?.unitId === route.acceptedUnitId;
+                              const isHot =
+                                hot !== null &&
+                                hot.laneId === route.acceptedUnitId &&
+                                fromEd(route.originEdId, hot.origin);
+                              const dots: CorridorPhase[] = [];
+                              for (const ph of PHASES) {
+                                const n = route.stages
+                                  .filter((row) => PHASE_OF[row.stage] === ph.id)
+                                  .reduce((total, row) => total + row.count, 0);
+                                for (let i = 0; i < n; i += 1) dots.push(ph.id);
+                              }
+                              return (
+                                <li key={route.acceptedUnitId} className={styles.routeItem}>
+                                  <button
+                                    type="button"
+                                    className={styles.routePick}
+                                    aria-pressed={picked}
+                                    data-hot={isHot ? "true" : undefined}
+                                    onClick={() =>
+                                      setFocusCorridor(
+                                        picked ? null : { originEdId: route.originEdId, unitId: route.acceptedUnitId },
+                                      )
+                                    }
+                                  >
+                                    <ArrowRight size={12} className={styles.corridorArrow} aria-hidden="true" />
+                                    <span className="sr-only">to </span>
+                                    <span className={styles.routeName}>{to}</span>
+                                    <span className={styles.phaseDots} aria-hidden="true">
+                                      {dots.slice(0, 5).map((ph, i) => (
+                                        <i key={i} data-phase={ph} />
+                                      ))}
+                                      {dots.length > 5 ? <small>+{dots.length - 5}</small> : null}
+                                    </span>
+                                    <span className="sr-only">
+                                      {`, ${route.stages.map((row) => `${stageCopy[row.stage].label} ${row.count}`).join(", ")}`}
+                                    </span>
+                                  </button>
+                                  {onShowCorridor ? (
+                                    <button
+                                      type="button"
+                                      className={styles.routePeople}
+                                      // Note 7: the timeline now shows by default, and axe needs the visible count in the name.
+                                      aria-label={`${dots.length} ${dots.length === 1 ? "patient" : "patients"} from ${ed ? `${ed.siteCode} ED` : group.originEdId} to ${to}`}
+                                      title="See these patients"
+                                      onClick={() =>
+                                        onShowCorridor({
+                                          kind: "accepted",
+                                          unitId: route.acceptedUnitId,
+                                          originEdId: route.originEdId,
+                                        })
+                                      }
+                                    >
+                                      <Users size={12} aria-hidden="true" />
+                                      <span aria-hidden="true">{dots.length}</span>
+                                      <ChevronRight size={12} aria-hidden="true" className={styles.routePeopleChev} />
+                                    </button>
+                                  ) : null}
+                                </li>
+                              );
+                            })}
+                          </ul>
                         </li>
                       );
                     })}
                   </ol>
+                  <ul className={styles.phaseKey} aria-label="Corridor key">
+                    {PHASES.map((ph) => (
+                      <li key={ph.id}>
+                        <i data-phase={ph.id} aria-hidden="true" />
+                        {ph.label}
+                      </li>
+                    ))}
+                  </ul>
                 </>
-              )}
-            </aside>
-          </div>
+              )
+            ) : declinesByWard.length === 0 ? (
+              <p className={styles.railEmpty}>No ward has declined today.</p>
+            ) : (
+              <>
+                <p className={styles.railSummary}>
+                  <b>{refusedCorridors.reduce((total, row) => total + row.count, 0)}</b> declines today across{" "}
+                  <b>{declinesByWard.length}</b> wards.{onShowCorridor ? " Choose one to see who and ask again." : ""}
+                </p>
+                <ol className={styles.edGroups} aria-label="Declines today by ward, most first">
+                  {declinesByWard.map((group) => {
+                    const unit = units.find((candidate) => candidate.id === group.unitId);
+                    return (
+                      <li key={group.unitId} className={styles.declineRow}>
+                        {onShowCorridor ? (
+                          <button
+                            type="button"
+                            className={styles.declineOpen}
+                            onClick={() => onShowCorridor({ kind: "declined", unitId: group.unitId })}
+                            aria-label={`See the patients ${wardLabel(group.unitId, unit?.name)} declined today`}
+                          />
+                        ) : null}
+                        <span className={styles.declineWard}>{wardLabel(group.unitId, unit?.name)}</span>
+                        <strong className={styles.declineCount}>{group.total}</strong>
+                        {onShowCorridor ? (
+                          <ChevronRight size={14} aria-hidden="true" className={styles.declineChev} />
+                        ) : null}
+                        <span className={styles.declineFrom}>
+                          from{" "}
+                          {group.from
+                            .map((row) => {
+                              const ed = edById(row.originEdId);
+                              return `${ed ? `${ed.siteCode} ED` : row.originEdId}${row.count > 1 ? ` ×${row.count}` : ""}`;
+                            })
+                            .join(", ")}
+                        </span>
+                        <span className={styles.declineReasons}>
+                          {[...group.reasons].map((reason) => (
+                            <span key={reason}>{reason}</span>
+                          ))}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </>
+            )}
+          </aside>
         </div>
-      )}
+      </div>
     </FullScreenFrame>
   );
 }

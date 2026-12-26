@@ -634,14 +634,8 @@
   white-space: nowrap;
   margin-left: var(--wf-s-2);
   padding: 0 var(--wf-s-2);
-  border: 1px solid var(--wf-line-2);
+  border: 1px solid var(--wf-line);
   border-radius: var(--wf-r-tag);
-  color: var(--wf-ink-2);
-  font-family: var(--wf-mono);
-}
-
-.refusalMarker[data-alert="true"] {
-  border-color: var(--wf-line);
   color: var(--wf-danger-ink);
 }
 

@@ -7,16 +7,17 @@ import { useContext, useEffect, useRef, useState, type KeyboardEvent as ReactKey
 
 import { OverrideRegister } from "@/components/ward-management/override-register";
 import { allOverrides } from "@/components/ward-management/ward-derivations";
+import { allReferralOverrides } from "@/components/ward-management/ward-referral-overrides";
 import {
   formatInstant,
   formatInstantWithDay,
   formatSheetMoment,
   type Instant,
 } from "@/components/ward-management/ward-clock";
-import type { Movement, Unit } from "@/components/ward-management/ward-model";
+import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
-import { ListExportButton } from "@/components/ward-management/ward-list-export-button";
+import { ListShareMenu } from "@/components/ward-management/ward-list-share-menu";
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 import { WardFlowContext, useOptionalWardFlowSelect } from "./ward-flow-provider";
 import { auditEventByLabel, auditEventInRange, auditExportLines } from "./governance-audit-filter";
@@ -88,8 +89,10 @@ import { GAP_KEYS, GAP_LABEL, GapPill, cellTone, siteGaps } from "./governance-s
 import { coverEvents, isPattern, openingEvents, viewsOfRecord } from "./governance-access-review";
 import { WhoOpenedList } from "./governance-record-views";
 import { AccessLog } from "./settings/access-log";
+import { RoleChangeLog } from "./settings/role-change-log";
 import { deskHidesPart } from "./desk-inapplicable-parts";
 import { useOpenAccessRequestCount } from "./settings/access-settings";
+import { useGovernanceRefusals } from "./use-governance-refusals";
 import { useGovernanceAccessReview } from "./use-governance-access-review";
 
 export { EventFacts } from "./governance-event-facts";
@@ -124,17 +127,20 @@ export { EventFacts } from "./governance-event-facts";
  */
 export function GovernanceOverridesRegisterPanel({
   movements,
+  referrals = [],
   units,
   now,
   sessionCount,
 }: {
   movements: Movement[];
+  /** R2-15-06: overrides used to accept a referral join the register. */
+  referrals?: readonly Referral[];
   units: Unit[];
   now: Instant;
   /** The override events this session's Review holds: the same figure as the hero's Overrides. */
   sessionCount?: number;
 }) {
-  const entries = allOverrides(movements);
+  const entries = [...allOverrides(movements), ...allReferralOverrides(referrals)];
   return (
     <Card data-testid="ward-governance-overrides-register">
       <header className={thirdEdition.panelHead}>
@@ -339,9 +345,12 @@ function GovernanceSession({
   // D-80 item 14: each break glass opening joins the list, from the server or the demo, in time order,
   // and each cover given beside them (M58, D-129).
   const accessReview = useGovernanceAccessReview(events, now);
+  // R2-15-04: the saves the app refused, listed for the coordinator only.
+  const refusals = useGovernanceRefusals(events);
   const rows = allowed
     ? [
         ...events,
+        ...refusals.lines.filter((line) => line.generation === (api?.worldGeneration ?? line.generation)),
         ...openingEvents(accessReview.openings, api?.worldGeneration ?? 0),
         ...coverEvents(accessReview.covers, api?.worldGeneration ?? 0),
       ].sort((a, b) => (a.at ?? Number.MAX_SAFE_INTEGER) - (b.at ?? Number.MAX_SAFE_INTEGER))
@@ -393,7 +402,7 @@ function GovernanceSession({
       {
         asAt: formatSheetMoment(now, dayZero ?? new Date(0), { includeYearAndZone: true }),
         scope: filtered
-          ? `Audit events; the ${visible.length} of ${events.length} the current filters show`
+          ? `Audit events; the ${visible.length} of ${rows.length} the current filters show`
           : "Audit events; everything captured this session, no filter applied",
       },
     );
@@ -745,6 +754,7 @@ function GovernanceSession({
 
   const phoneTree = (
     <GovernancePhone
+      referrals={flow?.referrals ?? []}
       accessCount={accessCount}
       adminDesk={adminDesk}
       adminRequestsWaiting={adminRequestsWaiting}
@@ -915,7 +925,7 @@ function GovernanceSession({
           items={
             adminDesk
               ? [
-                  { id: "review", label: "Review", count: toReview.length },
+                  { id: "review", label: "Review", count: toReview.length + adminRequestsWaiting },
                   { id: "audit", label: "Audit trail" },
                 ]
               : [
@@ -956,6 +966,13 @@ function GovernanceSession({
               <div className={cx(thirdEdition.filterRow, thirdEdition.reviewFilter)}>
                 <span className={thirdEdition.quietText} data-testid="ward-governance-break-glass-source">
                   Break glass could not be read from the server
+                </span>
+              </div>
+            )}
+            {adminEmpty || !refusals.problem ? null : (
+              <div className={cx(thirdEdition.filterRow, thirdEdition.reviewFilter)}>
+                <span className={thirdEdition.quietText} data-testid="ward-governance-refusals-source">
+                  Refused saves could not be read from the server
                 </span>
               </div>
             )}
@@ -1187,7 +1204,7 @@ function GovernanceSession({
                 title="Captured this session"
                 meta={
                   <span className={thirdEdition.metaRow}>
-                    <Count n={allowed ? events.length : "–"} />
+                    <Count n={allowed ? rows.length : "–"} />
                     <span>resets with demo</span>
                   </span>
                 }
@@ -1278,11 +1295,7 @@ function GovernanceSession({
                   }}
                 />
                 {allowed && exportAccess.role !== "admin" ? (
-                  <ListExportButton
-                    load={exportEvents}
-                    disabled={visible.length === 0}
-                    testId="governance-audit-export"
-                  />
+                  <ListShareMenu load={exportEvents} disabled={visible.length === 0} testId="governance-audit-share" />
                 ) : null}
               </div>
               <EventTable
@@ -1297,9 +1310,9 @@ function GovernanceSession({
                 empty={
                   <div className={thirdEdition.emptyBlock}>
                     <ClipboardList aria-hidden="true" size={16} />
-                    <h3>{events.length ? "No matching events" : "No events captured yet"}</h3>
-                    {events.length ? <p>Change the filters to see other captured events.</p> : null}
-                    {events.length > 0 &&
+                    <h3>{rows.length ? "No matching events" : "No events captured yet"}</h3>
+                    {rows.length ? <p>Change the filters to see other captured events.</p> : null}
+                    {rows.length > 0 &&
                     (category !== "all" ||
                       outcome !== "all" ||
                       reviewFilter !== "all" ||
@@ -1338,6 +1351,7 @@ function GovernanceSession({
           {/* Audit two #124 (Josh, 28 Nov 2026): the Access log's one home. The card and the log it
               reads are unchanged; it replaces the Record views filter and the Staff access card. */}
           <AccessLog />
+          <RoleChangeLog />
         </div>
       ) : null}
 
@@ -1347,6 +1361,7 @@ function GovernanceSession({
           <GovernanceRestrictiveRegister units={units} now={now} />
           {/* Audit two B23: Overrides take the full width; the Access record sits under them, not beside. */}
           <GovernanceOverridesRegisterPanel
+            referrals={flow?.referrals}
             movements={movements}
             units={units}
             now={now}

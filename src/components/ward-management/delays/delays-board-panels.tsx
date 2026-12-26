@@ -9,8 +9,9 @@
 import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Ban, CircleCheck, Flag, MoonStar, ChevronRight, Stethoscope, TriangleAlert } from "lucide-react";
-import { DrawerFootRow, PanelDrawer, ShowMoreRow, buttonClass, type DrawerPagerProps } from "@/components/wf";
+import { useRouter } from "next/navigation";
+import { Ban, CircleCheck, Flag, Hospital, MoonStar, ChevronRight, Stethoscope, TriangleAlert } from "lucide-react";
+import { DrawerFootRow, PanelDrawer, ShowMoreRow, buttonClass, type DrawerPagerProps, Units } from "@/components/wf";
 import { formatInstantWithDay, type Instant, splitDuration } from "@/components/ward-management/ward-clock";
 import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
 import { stageCopy } from "@/components/ward-management/ward-derivations";
@@ -26,6 +27,7 @@ import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { TierTile, useIsPhone } from "@/components/wf";
 import { answerSilenceReminder, isCleared } from "./delays-derivations";
 import { Glyph } from "./delays-board-parts";
+import { rowReason } from "./delays-board-stores";
 import { useWaitingDeskWords } from "./waiting-desk-words";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import { askWardsHref, movementNextStep } from "@/components/ward-management/movements/movement-next-step";
@@ -60,6 +62,11 @@ import {
   escalationRecords,
 } from "@/components/ward-management/movements/escalation-history";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
+import { useShowAll } from "@/components/ward-management/use-printing";
+import { useAddressPick } from "@/components/ward-management/ward-url-state";
+
+type RegisterTab = "escalated" | "attention" | "resolved";
+const REGISTER_TABS: readonly RegisterTab[] = ["escalated", "attention", "resolved"];
 
 /** Round 7: candidate wards shown before Show more. */
 const CANDIDATE_LIMIT = 5;
@@ -94,6 +101,7 @@ export function PersonPanel({
   // DA-09: a link this desk cannot open is not offered (the ED desk has no coordinator screen, the
   // ward desk no ED board), so none leads to "Not part of your role".
   const canOpen = useCanOpenHref();
+  const router = useRouter();
   const { movement, cause } = row;
   const typedEnd = movement.legalForm === undefined ? undefined : currentLegalDueAt(movement);
   const thresholds = useDueSoonThresholds();
@@ -156,6 +164,9 @@ export function PersonPanel({
       <span className="sr-only"> to State bed desk</span>
     </button>
   );
+  // DA-021: with a More menu in the foot the ED board sits inside it; the ED desk, with none, keeps its button.
+  const hasMore = !wardDesk && canOpen("/bedchart");
+  const edBoard = movement.originEdId && canOpen(edHref(movement.originEdId)) ? edHref(movement.originEdId) : undefined;
   const canEscalate = !wardDesk && !escalationGate.never;
 
   // Drawer review (6 Nov 2026): one filled primary in the drawer foot. Escalate leads; once escalated
@@ -237,14 +248,21 @@ export function PersonPanel({
             <MovementRecordLink movement={movement} onOpen={onClose} />
             {/* Role views: the coordinator screen is the coordinator's tool. Audit four item 110: its
                 actions sit under More (Find a bed, Open on Home); the Wards tab is already in view. */}
-            {wardDesk || !canOpen("/bedchart") ? null : (
-              <CoordinatorFootMenu movement={movement} onOpenHome={() => setFocusMovementId(movement.id)} />
-            )}
-            {movement.originEdId && canOpen(edHref(movement.originEdId)) ? (
+            {hasMore ? (
+              <CoordinatorFootMenu
+                movement={movement}
+                onOpenHome={() => setFocusMovementId(movement.id)}
+                extra={
+                  edBoard
+                    ? [{ id: "ed-board", icon: Hospital, label: "ED board", onSelect: () => router.push(edBoard) }]
+                    : []
+                }
+              />
+            ) : edBoard ? (
               <EdBoardFootPeek movement={movement} now={now} />
             ) : null}
             {/* No "Record" link here: archived D-14 keeps the patient link default-deny, and this panel is not on
-                its allowlist. "Movement" opens the movement, whose drawer names the person (O-16.3). */}
+                its allowlist. "Patient page" opens the movement, whose drawer names the person (O-16.3). */}
           </DrawerFootRow>
         </>
       }
@@ -287,7 +305,7 @@ export function PersonPanel({
         ) : null}
         <div className={`${styles.inset} ${styles.causeInset} ${polish.pCause}`}>
           <div className={styles.grow}>
-            <b className={redesign.wrapTitle}>{desk.causeTitle(cause)}</b>
+            <b className={redesign.wrapTitle}>{rowReason(row, now, desk.causeTitle)}</b>
             <span className={polish.ownerTag} data-owner={desk.tagOwner(row.owner)}>
               {desk.moveWord(row.owner)}
             </span>
@@ -303,7 +321,7 @@ export function PersonPanel({
             ) : (
               <>
                 <Glyph tone={waitTone(row.waited)} />
-                {`${splitDuration(row.waited)} in ED`}
+                <Units>{`${splitDuration(row.waited)} in ED`}</Units>
               </>
             )}
           </span>
@@ -525,7 +543,7 @@ export function WaitingCandidates({
   const findsBeds = seesNetworkBedFigures(useEffectiveWardAccess().role);
   const candidates = useMemo(() => candidateWards(movement, units, now), [movement, units, now]);
   const [unavailableOpen, setUnavailableOpen] = useState(false);
-  const [allCandidates, setAllCandidates] = useState(false);
+  const [allCandidates, setAllCandidates] = useShowAll();
   const revealRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (reveal) revealRef.current?.scrollIntoView({ block: "nearest" });
@@ -547,6 +565,7 @@ export function WaitingCandidates({
                 {candidate.text}
                 {candidate.waitlist ? ". In catchment, waiting list for a locked bed" : ""}
               </small>
+              {candidate.intakeNote ? <small>{candidate.intakeNote}</small> : null}
             </li>
           ))}
         </ul>
@@ -578,6 +597,7 @@ export function WaitingCandidates({
                     <span className={styles.ell}>{ward.name}</span>
                   </span>
                   <small>{`Unavailable: ${ward.reason}`}</small>
+                  {ward.intakeNote ? <small>{ward.intakeNote}</small> : null}
                 </li>
               ))}
             </ul>
@@ -600,7 +620,7 @@ export function WaitingCandidates({
               type="button"
               className={styles.inlineAction}
               // L11-2 (approved 1 Dec 2026): the finder starts at this patient's age group and
-              // gender; never their legal status (D-309).
+              // gender; never their legal status.
               onClick={(event) =>
                 requestToolsTool("bed-finder", event.currentTarget, {
                   cohort: movement.cohort,
@@ -647,7 +667,7 @@ export function WaitingDrawerLead({ row, units, now }: { row: BoardRow; units: U
     <div className={`${styles.sideB} ${polish.pBody} ${polish.pLead}`} data-testid={`delays-detail-${movement.id}`}>
       <div className={`${styles.inset} ${styles.causeInset} ${polish.pCause}`}>
         <div className={styles.grow}>
-          <b className={redesign.wrapTitle}>{desk.causeTitle(cause)}</b>
+          <b className={redesign.wrapTitle}>{rowReason(row, now, desk.causeTitle)}</b>
           <span className={polish.ownerTag} data-owner={desk.tagOwner(row.owner)}>
             {desk.moveWord(row.owner)}
           </span>
@@ -782,9 +802,9 @@ export function Registers({
   const desk = useWaitingDeskWords();
   // Diagnosed issues W3 (Josh, 3 Nov 2026): "Today's follow-up" opens on whatever needs acting on
   // first: the urgent list when it has anyone, else today's escalations.
-  const [tab, setTab] = useState<"escalated" | "attention" | "resolved">(
-    initialTab ?? (attention.length > 0 ? "attention" : "escalated"),
-  );
+  const [openingTab] = useState<RegisterTab>(initialTab ?? (attention.length > 0 ? "attention" : "escalated"));
+  const [pickedTab, setTab] = useAddressPick("pane", REGISTER_TABS);
+  const tab = pickedTab ?? openingTab;
   const onBoard = (id: string) => rows.some((row) => row.movement.id === id);
   // Round 4 (Josh, 31 Oct 2026): four register tabs, each an icon, its count and its name in one
   // column, so the choice reads at a glance; the open one is lifted with its colour underneath.
@@ -954,7 +974,9 @@ export function Registers({
                     ) : null}
                   </small>
                 </span>
-                <span className={styles.num}>{inEdWaitText(movement, now, splitDuration)}</span>
+                <span className={styles.num}>
+                  <Units>{inEdWaitText(movement, now, splitDuration)}</Units>
+                </span>
               </RegisterItem>
             ))
           )}
@@ -1037,7 +1059,7 @@ export function Registers({
               >
                 <span className={styles.browText}>
                   <span className={styles.ell}>{patientOf(row.movement).formalName}</span>
-                  <small className={styles.ell}>{desk.causeTitle(row.cause)}</small>
+                  <small className={styles.ell}>{rowReason(row, now, desk.causeTitle)}</small>
                 </span>
                 <span className={`${styles.lg} ${styles.num} ${styles.qv}`}>
                   <Glyph tone="warning" />

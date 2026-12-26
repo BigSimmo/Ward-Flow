@@ -10,7 +10,7 @@ Each card fits half a page. The full guide is linked under it.
 
 - First screen: **Home** (Needs you: Act now, Referrals to decide).
 - Menu: Home, Capacity, Movements, Waiting, Find, Referrals, Handover.
-- Phone bar: Home, Capacity, Create, Alerts, Tools.
+- Phone bar: Home, Waiting, Create, Alerts, Menu.
 - Most common: **Decide** a referral, **Ask more wards**, **Pull the bed**, **Record transport booking**.
 - Guide: [flow-coordinator.md](flow-coordinator.md)
 
@@ -24,14 +24,14 @@ Each card fits half a page. The full guide is linked under it.
 ## Ward (nurse in charge)
 
 - First screen: **My ward** (bed board, this shift, Awaiting your answer).
-- Menu: My ward, Movements, Referrals to answer, Find, Handover.
+- Menu: My ward, Movements, Referrals, Find, Handover.
 - Phone bar: My ward, Referrals, Create, Alerts, Movements. Handover is under Menu.
 - Guide: [ward.md](ward.md)
 
 ## ED mental health clinician
 
 - First screen: **My ED board** (longest wait first).
-- Menu: My ED board, My referrals, Find a bed, Find.
+- Menu: My ED board, Referrals, Find a bed, Find.
 - Phone bar: My ED, Referrals, Create, Alerts, Find a bed. **Create** holds New referral.
 - Main button on the board: **Add patient**.
 - Guide: [emergency-department.md](emergency-department.md)
@@ -65,5 +65,5 @@ Each card fits half a page. The full guide is linked under it.
 ## On every card
 
 - **/** jumps to search on a computer. **Help** is in the top bar.
-- A half-typed form shows **Not saved yet**. Nothing is shared until you send or save it.
+- A half-typed form shows **Not sent yet**. Nothing is shared until you send or save it.
 - Report a problem from Help. No patient details in it.

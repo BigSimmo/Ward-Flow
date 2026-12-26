@@ -22,7 +22,7 @@ export function releaseActionLabel(
   now?: number,
 ): string {
   // FLOW-19 (13 Dec 2026 audit): the button says what it chases.
-  if (release.blocker !== null) return "Chase blocker";
+  if (release.blocker !== null) return "Chase hold-up";
   // WORDS-36: a confirmed release is waiting only for the person to leave, so its list row says
   // "Record discharge"; it opens the same milestones, where that is recorded.
   if (onRow && release.state === "confirmed" && canChangeDate) return "Record discharge";
@@ -69,7 +69,7 @@ export const GROUP_TITLES: Record<GroupKey, string> = {
 /** Phone group headings: as above, with the 24 hours said short. */
 export const PHONE_GROUP_TITLES: Record<GroupKey, string> = {
   ...GROUP_TITLES,
-  "discharged-today": "Discharged · 24h",
+  "discharged-today": "Discharged · 24 h",
 };
 
 /** Josh, 30 Oct: the held-up and discharged groups lose their sentence; the other two keep theirs. */
@@ -90,22 +90,19 @@ export function pastWords(minutes: number): string {
  * The held-up figure, by reason. THE reference derivation for this page and Capacity (Josh, 30 Oct):
  * the releases in scope with a recorded blocker, whatever their date and stage, that have not been
  * discharged. That set is exactly `groupDischarges(scopedReleases, now, { heldUpAnyDate: true }).blocked`
- * (`discharge-board-model.ts`), which the hero chip counts, so the panel total and the chip can never
- * differ. PJ-11 (D-764): Discharges hands `reasonOf`, so a release held up by its stay's long-stay or
- * ready-delay reason counts once, under its first reason. Reasons are named by `barrierCategory` and `barrierLabel` from the same model.
+ * (`discharge-board-model.ts`) and the held-up stays with no release (N-07), which the hero chip
+ * counts, so the panel total and the chip can never differ. PJ-11 (D-764): each entry is one person's
+ * first reason, whichever kind it is, so a person counts once. Reasons are named by `barrierCategory`
+ * and `barrierLabel` from the same model.
  */
 export function heldUpByReason(
-  heldUp: readonly BedRelease[],
-  reasonOf: (release: BedRelease) => string | null = (release) => release.blocker,
+  firstReasons: readonly (string | null | undefined)[],
 ): { id: string; label: string; count: number }[] {
   return [...BLOCKER_CATEGORIES.map((category) => category.id), "other"]
     .map((id) => ({
       id,
       label: barrierLabel(id),
-      count: heldUp.filter((release) => {
-        const reason = reasonOf(release);
-        return reason !== null && barrierCategory(reason) === id;
-      }).length,
+      count: firstReasons.filter((reason) => reason != null && barrierCategory(reason) === id).length,
     }))
     .sort((a, b) => b.count - a.count);
 }

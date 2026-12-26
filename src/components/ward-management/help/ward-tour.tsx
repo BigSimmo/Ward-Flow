@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 import { Check, ChevronDown, Info, X } from "lucide-react";
 
@@ -14,6 +14,7 @@ import { fullTourSteps, goFurtherSteps } from "./ward-tour-more-steps";
 import { tourChapters, useSwipe, useTourDevice } from "./ward-tour-device";
 import { openWardHelp } from "./ward-help-events";
 import { navigateWithDirtyGuard } from "@/components/ward-management/use-dirty-state-guard";
+import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
 import { SPOT_NOT_HERE, usePlacedCard, useSpotlight } from "./ward-spotlight";
 import styles from "./ward-tour.module.css";
 
@@ -31,6 +32,7 @@ export { findTourTarget } from "./ward-spotlight";
  */
 export function WardTour({ onClose }: { onClose: () => void }) {
   const role = useTourRole();
+  const signedIn = useContext(SharedSessionContext) !== null;
   const device = useTourDevice();
   const { facts, home } = useTourFacts(role);
   // The home walk plus the desk's other parts (`ward-tour-more-steps.ts`). Added steps move a saved
@@ -175,11 +177,8 @@ export function WardTour({ onClose }: { onClose: () => void }) {
     left ? `, about ${Math.max(1, Math.round((left * perStep) / 60))} min left` : ", last step"
   }`;
   const chapter = chapters.find((span) => index >= span.start && index < span.start + span.count);
-  const who = [
-    tourGreeting(role),
-    tourGreeting(role) === TOUR_ROLE_LABELS[role] ? "" : TOUR_ROLE_LABELS[role],
-    facts.placeName,
-  ]
+  const greeting = tourGreeting(role, signedIn);
+  const who = [greeting, greeting === TOUR_ROLE_LABELS[role] ? "" : TOUR_ROLE_LABELS[role], facts.placeName]
     .filter(Boolean)
     .join(", ");
 

@@ -7,7 +7,7 @@
   white-space: nowrap;
   max-width: none;
 }
-/* V1-52 (13 Dec 2026 audit): one fixed action column, so Chase blocker, Set new date, Confirm date
+/* V1-52 (13 Dec 2026 audit): one fixed action column, so Chase hold-up, Set new date, Confirm date
    and Record discharge are the same width down the list (8rem at least; a longer label grows its button, never cut). */
 @media (min-width: 46.5rem) {
   .list .rowAction.rowAction {
@@ -84,6 +84,11 @@
 /* A group's Show more row: one full-width cell holding the shared row. */
 .moreRow.moreRow > td {
   padding: 0;
+}
+
+.showing {
+  display: block;
+  padding: var(--wf-s-2) var(--wf-s-4) 0;
 }
 
 /* Something a row's button focuses inside the panel: no box of its own until it has the focus. */

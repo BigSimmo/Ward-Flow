@@ -1,16 +1,19 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { WARDS_DIFFER_NOTE } from "@/components/ward-management/statistics/ward-case-mix-note";
+import { useMemo } from "react";
 
 import { SrOnly, ShowMoreRow, foldHidden, foldLimit } from "@/components/wf";
 
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { perthDateLabel, type Instant } from "@/components/ward-management/ward-clock";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
-import { Foot, StatCardR } from "@/components/ward-management/statistics/redesign/statistics-redesign-parts";
+import { Foot } from "@/components/ward-management/statistics/redesign/statistics-redesign-parts";
+import { WeeklyCard } from "@/components/ward-management/statistics/redesign/statistics-weekly-fold";
 import { delayedDischargeHeatmap, heatStep } from "./delay-heatmap";
 import type { ReportWeek } from "./weekly-report";
 import styles from "./weekly-delay-heatmap.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** One decimal throughout, so a column of part and whole days lines up ("2.0" beside "0.9"). */
 function bedDays(value: number): string {
@@ -53,7 +56,7 @@ export function WeeklyDelayHeatmap({
   /** The week's "Delayed discharge" figure in Pressure this week, so a difference is said, not left. */
   pressureBedDays?: number;
 }) {
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useShowAll();
   const map = useMemo(
     () => delayedDischargeHeatmap(units, admissions, bedReleases, week.start, week.countedEnd),
     [units, admissions, bedReleases, week.start, week.countedEnd],
@@ -77,6 +80,7 @@ export function WeeklyDelayHeatmap({
             Math.round((map.total - pressureBedDays) * 10) / 10,
           )} under recorded hold-ups.`
         : null}
+      {map.rows.length > 0 ? ` · ${WARDS_DIFFER_NOTE}` : null}
     </Foot>
   );
   const legend = (
@@ -89,8 +93,9 @@ export function WeeklyDelayHeatmap({
     </div>
   );
   return (
-    <StatCardR
+    <WeeklyCard
       id="rd-delay-heatmap"
+      fold={`${bedDays(map.total)} bed days`}
       title="Bed days lost to delayed discharge"
       meta={`${bedDays(map.total)} bed days`}
       foot={foot}
@@ -189,6 +194,6 @@ export function WeeklyDelayHeatmap({
           {showAll ? "Show fewer" : `Show all ${map.rows.length} wards`}
         </ShowMoreRow>
       ) : null}
-    </StatCardR>
+    </WeeklyCard>
   );
 }

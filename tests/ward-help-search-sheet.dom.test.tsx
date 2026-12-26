@@ -54,8 +54,7 @@ describe("Help sheet search field", () => {
     const outsideKey = vi.fn();
     window.addEventListener("keydown", outsideKey);
     try {
-      // Typing brings the suggestions: the first Esc puts them away, the next clears the words.
-      fireEvent.keyDown(field, { key: "Escape" });
+      // One Esc clears the words and puts the suggestions away (REG-250).
       fireEvent.keyDown(field, { key: "Escape" });
       expect(outsideKey).not.toHaveBeenCalled();
     } finally {

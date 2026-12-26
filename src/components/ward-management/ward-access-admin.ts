@@ -176,6 +176,31 @@ export function grantRefusal(input: {
   return null;
 }
 
+/** A new end this close to the current one is the same grant again, not a longer role. */
+const SAME_GRANT_MINUTES = MINUTES_PER_DAY;
+
+/**
+ * REG-50: the role this person already holds, working now, at the same place until about the same time
+ * or later. Giving it again would only list it twice. A later end is a real change, and a role
+ * switched off through disuse may be given again.
+ */
+export function sameLiveRole(
+  memberships: readonly AccessMembership[],
+  wanted: { readonly actorId: string; readonly access: WardAccess; readonly expiresAt: Instant },
+  now: Instant,
+): AccessMembership | undefined {
+  const scope = JSON.stringify(wanted.access.scope);
+  return memberships.find(
+    (held) =>
+      held.kind === "role" &&
+      held.actorId === wanted.actorId &&
+      held.access.role === wanted.access.role &&
+      JSON.stringify(held.access.scope) === scope &&
+      membershipStatus(held, now) === "active" &&
+      wanted.expiresAt < held.expiresAt + SAME_GRANT_MINUTES,
+  );
+}
+
 /** Why this role may not be removed by this person, or `null`. Cover is ended by its giver too. */
 export function revokeRefusal(input: {
   readonly remover: WardAccess;
@@ -210,6 +235,18 @@ export function membershipStatus(membership: AccessMembership, now: Instant): Me
   if (membership.kind === "role" && (membership.lastUsedAt ?? membership.grantedAt) <= now - ACCESS_UNUSED_MINUTES)
     return "unused";
   return "active";
+}
+
+/** The review list tags a role this many days before it switches off unused. A display window, not a rule. */
+const ACCESS_SWITCH_OFF_NOTICE_DAYS = 7;
+
+/** Whole days until an active role switches off unused, or `null` when that is over a week away. */
+export function daysToUnusedSwitchOff(membership: AccessMembership, now: Instant): number | null {
+  if (membership.kind !== "role" || membershipStatus(membership, now) !== "active") return null;
+  const switchesOffAt = (membership.lastUsedAt ?? membership.grantedAt) + ACCESS_UNUSED_MINUTES;
+  if (switchesOffAt >= membership.expiresAt) return null;
+  const days = Math.ceil((switchesOffAt - now) / MINUTES_PER_DAY);
+  return days <= ACCESS_SWITCH_OFF_NOTICE_DAYS ? days : null;
 }
 
 /** What the quarterly review list says about one role (feature 8). */

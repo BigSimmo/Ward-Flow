@@ -59,7 +59,7 @@ describe("Legal forms redesign, coordinator desk", () => {
     expect(date).toHaveAttribute("placeholder", "DD/MM/YYYY");
     const time = within(dialog).getByLabelText(/^Time/);
     expect(time).not.toHaveAttribute("type", "time");
-    expect(time).toHaveAttribute("placeholder", "HH:MM");
+    expect(time).toHaveAttribute("placeholder", "HH:MM or am/pm");
     // Nothing chosen for the person: region and age band open on Not recorded unless the form holds one.
     expect(
       within(dialog).getByText("Only the written time is recorded. No end time is calculated."),

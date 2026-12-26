@@ -90,6 +90,8 @@ describe("Site bed manager's site sign-off on Handover", () => {
     expect(status).toHaveTextContent(
       `as site bed manager. ${namesInProse(rph.map((u) => u.name))} were not signed yet.`,
     );
+    // FE-69: what was left open is read back from the record, a hold-up by its ward and never by name.
+    expect(status).toHaveTextContent(/Discharge hold-ups not reviewed: \d+ on /u);
     expect(status).toHaveTextContent("Recorded in History.");
     const wards = within(screen.getByTestId("ward-handover-site-wards")).getAllByRole("listitem");
     for (const row of wards) expect(row).toHaveTextContent("Not signed yet · outstanding");
@@ -99,7 +101,7 @@ describe("Site bed manager's site sign-off on Handover", () => {
     expect(screen.getByTestId("ward-handover-site-sign-off-button")).toBeInTheDocument();
   });
 
-  it("shows a ward's own sign-off, and Open handover opens that ward's sheet", async () => {
+  it("shows a ward's own sign-off, and its button shows that ward's patients, then everyone's again (FE-51)", async () => {
     renderAtDesk(rphManager);
     await screen.findByTestId("ward-handover-site-sign-off");
     // The ward signs (the local dispatch refuses a role the session's desk does not hold, D-223).
@@ -114,10 +116,13 @@ describe("Site bed manager's site sign-off on Handover", () => {
     // words it shows, so a voice user can say what they see.
     for (const row of wards) {
       const button = within(row).getByRole("button");
-      expect(button.getAttribute("aria-label")).toMatch(new RegExp(`^${button.textContent}\\b`));
+      expect(button).toHaveAccessibleName(button.textContent!);
     }
-    fireEvent.click(within(wards[1]!).getByRole("button", { name: `Open handover for ${rph[1]!.name}` }));
+    fireEvent.click(within(wards[1]!).getByRole("button", { name: `Show ${rph[1]!.name} patients` }));
     expect(screen.getByTestId("ward-handover-hero")).toHaveTextContent(rph[1]!.name);
+    const row = () => within(screen.getByTestId("ward-handover-site-wards")).getAllByRole("listitem")[1]!;
+    fireEvent.click(within(row()).getByRole("button", { name: "Show all patients" }));
+    expect(within(row()).getByRole("button", { name: `Show ${rph[1]!.name} patients` })).toBeInTheDocument();
   });
 
   it("shows only beside the handover sheet, so opening a ward always lands on its sheet", async () => {

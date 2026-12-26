@@ -36,11 +36,11 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
  */
 const ED_DESK: WardAccess = { role: "ed", scope: { kind: "ed", edId: "peel-ed" } };
 
-function renderEd() {
+function renderEd(edId = "peel-ed") {
   return render(
     <ToastProvider>
       <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <EdScreen edId="peel-ed" />
+        <EdScreen edId={edId} />
       </WardFlowProvider>
     </ToastProvider>,
   );
@@ -53,6 +53,15 @@ afterEach(() => {
 });
 
 describe("ED board redesign", () => {
+  it("lists people asked for a ward bed with no movement on the wide board too (MR-04)", () => {
+    renderEd("rph-ed");
+    expect(screen.getByRole("table", { name: /^Emergency department handover/u })).toBeInTheDocument();
+    // Accepted people have rows of their own (DA-064); anyone still unanswered is listed above them.
+    const unanswered = screen.queryByTestId("ed-sent-for-bed");
+    const listed = unanswered ? within(unanswered).getAllByRole("listitem") : [];
+    expect([...listed, ...screen.queryAllByTestId(/^ward-ed-accepted-/u)].length).toBeGreaterThan(0);
+  });
+
   it("keeps the access card and the department strip for the coordinator", () => {
     renderEd();
     expect(screen.getByTestId("ed-access-risk-card-stand-in")).toBeInTheDocument();
@@ -125,15 +134,27 @@ describe("ED board redesign", () => {
 
   it("closes the tier key with Escape or a press outside it (D-276; the kit's InfoTip since audit two #77)", () => {
     renderEd();
-    const button = screen.getByRole("button", { name: "About the urgency bars" });
+    const button = screen.getByRole("button", { name: "About urgency tiers" });
     fireEvent.click(button);
     expect(button).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByTestId("ward-tier-bars-key")).toBeInTheDocument();
+    expect(screen.getByTestId("ward-tier-key")).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(button).toHaveAttribute("aria-expanded", "false");
     expect(button).toHaveFocus();
     fireEvent.click(button);
     fireEvent.pointerDown(document.body);
     expect(button).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("lists a person a ward has accepted with no bed pulled in their own group (DA-064, 26 Dec 2026)", () => {
+    renderEd("rph-ed");
+    const table = screen.getByRole("table", { name: /^Emergency department handover/u });
+    const group = within(table).getByRole("button", { name: /^Accepted, bed not pulled yet ?1$/u });
+    const row = within(table).getByTestId(/^ward-ed-accepted-/u);
+    expect(row).toHaveTextContent(/UM\d+/u);
+    expect(row).toHaveTextContent("Accepted, bed not pulled yet");
+    expect(row).toHaveTextContent("Pull the bed from Home");
+    fireEvent.click(group);
+    expect(within(table).queryByTestId(/^ward-ed-accepted-/u)).toBeNull();
   });
 });

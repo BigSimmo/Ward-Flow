@@ -13,11 +13,18 @@ import { useContext, useEffect, useRef } from "react";
 import { useOptionalToast } from "@/components/wf";
 
 import { PHONE_ALERTS_INSTALL_HINT, usePhoneAlertsSwitch } from "./use-phone-alerts-switch";
+import { usePhoneDeskWords } from "./use-phone-desk-words";
 import { PhonePushAccessContext } from "./ward-phone-push";
 
 export function WardPhoneAlertsPrompt() {
   const access = useContext(PhonePushAccessContext);
   const { state, turnOn } = usePhoneAlertsSwitch();
+  const { here, buzzesFor } = usePhoneDeskWords(state);
+  // Card 26 (R2-24-4): one phone buzzes for one desk, so the question says which.
+  const body = buzzesFor
+    ? `This phone buzzes for ${buzzesFor} now. Turning it on here changes it to ${here}.`
+    : `This phone will buzz for ${here} only.`;
+  const bodyRef = useRef(body);
   const toast = useOptionalToast();
   // The toast's own handlers and the sign-in already asked, held in refs so a poll never re-asks.
   const asked = useRef(false);
@@ -25,6 +32,7 @@ export function WardPhoneAlertsPrompt() {
   const turnOnRef = useRef(turnOn);
   useEffect(() => {
     turnOnRef.current = turnOn;
+    bodyRef.current = body;
   });
 
   const signedIn = access.kind === "connected";
@@ -58,6 +66,7 @@ export function WardPhoneAlertsPrompt() {
         : toast.push({
             tone: "info",
             title: "Turn phone alerts on for this desk?",
+            body: bodyRef.current,
             testId: "phone-alerts-prompt",
             wrap: true,
             action: { label: "Turn on", onAction: () => turnOnRef.current() },

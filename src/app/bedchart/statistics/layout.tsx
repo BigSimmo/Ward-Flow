@@ -1,5 +1,5 @@
 import { Suspense, type ReactNode } from "react";
-import { StatisticsSampleFigures } from "@/components/ward-management/statistics/statistics-sample-figures";
+import { StatisticsSampleFigures } from "@/components/ward-management/statistics/statistics-sample-figures-lazy";
 import { StatisticsShareProvider } from "@/components/ward-management/statistics/statistics-share";
 import polish from "@/components/ward-management/statistics/statistics-polish.module.css";
 

@@ -121,6 +121,44 @@ button.row:focus-visible {
   white-space: nowrap;
 }
 
+/* C-17: one part of the bar for each check, filled as it is settled; the word shows on a phone only. */
+.checklistBar {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 9px;
+  gap: 2px;
+  margin-inline-end: 8px;
+  vertical-align: middle;
+}
+
+.checklistBar > i {
+  height: 6px;
+  border-radius: 2px;
+  background: var(--wf-track);
+  box-shadow: inset 0 0 0 1px var(--wf-line-3);
+}
+
+.checklistBar > i[data-on] {
+  background: var(--wf-data-2);
+  box-shadow: none;
+}
+
+.checklistWord {
+  display: none;
+}
+
+@media (max-width: 46.4375rem) {
+  .checklistWord {
+    display: inline;
+  }
+}
+
+@media (forced-colors: active) {
+  .checklistBar > i[data-on] {
+    background: CanvasText;
+  }
+}
+
 .checklistPlain[data-done="true"] {
   color: var(--wf-success-ink);
 }

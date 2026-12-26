@@ -1,6 +1,8 @@
 import type { AuditEvent } from "./ward-audit";
 import { admissionBelongsToTeam, communityTeamById } from "./community/community-derivations";
 import type { Admission } from "./ward-admissions";
+import { dischargeStillOpen, type DischargeStillOpen } from "./ward-discharge-still-open";
+import { stayIsHeldUp } from "./ward-bed-availability";
 import { recordedCommunityTransition } from "./ward-care-journey";
 import { criteriaEligibility, communityDischargeCriteria, type CriteriaEligibility } from "./ward-discharge-criteria";
 import { legalStatusIsDetained } from "./ward-legal-status";
@@ -38,6 +40,8 @@ export type DischargeRecord = Readonly<
     dischargeBarrier?: Admission["dischargeBarrier"];
     /** PJ-11 (D-764): as above; only while the clinically ready record is complete. */
     delayedDischargeReason?: Admission["delayedDischargeReason"];
+    /** R2-3-5, R2-3-6: why this recorded discharge stays listed. Absent when nothing is still to do. */
+    stillOpen?: DischargeStillOpen;
   } & Pick<
     Admission,
     | "expectedDischargeAt"
@@ -227,13 +231,15 @@ function holdUpReasonsFor(
 }
 
 function project(state: WardFlowState, admission: Admission, actor: WardRecordActor): DischargeRecord {
+  const identity = dischargeIdentity(state, admission);
+  const stillOpen = identity.kind === "linked" ? dischargeStillOpen(admission, state) : undefined;
   return structuredClone({
     id: `discharge-${admission.id}`,
     generation: state.worldGeneration,
     revision: state.dischargeRevisions[admission.id] ?? 0,
     admissionId: admission.id,
     unitId: admission.unitId,
-    identity: dischargeIdentity(state, admission),
+    identity,
     admissionState: admission.state,
     expectedDischargeAt: admission.expectedDischargeAt,
     dischargeConfirmedAt: admission.dischargeConfirmedAt,
@@ -257,6 +263,7 @@ function project(state: WardFlowState, admission: Admission, actor: WardRecordAc
     ...(admission.dischargeDateTrail ? { dischargeDateTrail: admission.dischargeDateTrail } : {}),
     ...(admission.dischargeChecks ? { dischargeChecks: admission.dischargeChecks } : {}),
     ...(admission.followUpReply ? { followUpReply: admission.followUpReply } : {}),
+    ...(stillOpen ? { stillOpen } : {}),
   });
 }
 
@@ -291,7 +298,15 @@ export function selectDischargeRecords(
   const value: DischargeRecord[] = [];
   for (const admission of state.admissions) {
     if (scopedUnit !== undefined && admission.unitId !== scopedUnit) continue;
-    if (admission.expectedDischargeAt === null && admission.dischargeConfirmedAt === null && admission.leftAt === null)
+    // N-07: a held-up current stay is a discharge record even with no date yet, for the desks that chase
+    // it. A community team's list is unchanged.
+    const heldUpNow = actor.role !== "community" && admission.state !== "departed" && stayIsHeldUp(admission);
+    if (
+      !heldUpNow &&
+      admission.expectedDischargeAt === null &&
+      admission.dischargeConfirmedAt === null &&
+      admission.leftAt === null
+    )
       continue;
     const result = selectDischargeRecord(state, actor, admission.id);
     if (result.status === "allowed") value.push(result.value);

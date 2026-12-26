@@ -57,6 +57,7 @@ function EdTransportDialog({ row, ctx }: { row: EdBoardRowModel; ctx: EdScreenCo
     <Dialog
       open
       onClose={requestClose}
+      data-own-leave=""
       closable={!saving}
       closeOnScrim={false}
       title="Record transport booking"

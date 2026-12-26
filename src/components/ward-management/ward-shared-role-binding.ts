@@ -1,5 +1,5 @@
 import { forgetDowntimePack } from "./reports/downtime-pack";
-import type { SharedRoleChoice, SharedView } from "./ward-shared-client-types";
+import type { SharedCover, SharedRoleChoice, SharedView } from "./ward-shared-client-types";
 
 // The shared client's role-binding checks, kept apart so ward-shared-client.ts stays under the line
 // limit. Each reply is bound to the signed-in account, its current role and access context before
@@ -45,8 +45,35 @@ export function roleChoices(choices: unknown): SharedRoleChoice[] {
           workingAs: choice.workingAs,
           role: choice.role,
           scope: choice.scope,
+          ...(Number.isSafeInteger(choice.waiting) && choice.waiting! >= 0 ? { waiting: choice.waiting } : {}),
         }))
     : [];
+}
+
+/**
+ * Card 26 (R2-24-17): cover given while a desk is open adds a choice, but the desk already open is
+ * still one of them. It is kept, so the person stays on their page; null when it has gone.
+ */
+export function heldDesk(view: SharedView, choices: readonly SharedRoleChoice[]): string | null {
+  const held = view.snapshot || view.executiveSnapshot ? view.workingAs : null;
+  return held && choices.some((choice) => choice.workingAs === held) ? held : null;
+}
+
+/** The cover a reply lists, each checked. The same list object is kept while nothing changed. */
+export function sharedCovers(covers: unknown, held: SharedView["covers"]): SharedView["covers"] {
+  const next = Array.isArray(covers)
+    ? covers
+        .filter(
+          (cover: unknown): cover is SharedCover =>
+            !!cover &&
+            typeof (cover as SharedCover).id === "string" &&
+            typeof (cover as SharedCover).role === "string" &&
+            Number.isFinite((cover as SharedCover).until),
+        )
+        .slice(0, 20)
+        .map(({ id, role, scope, until, joined }) => ({ id, role, scope, until, joined: joined === true }))
+    : [];
+  return JSON.stringify(next) === JSON.stringify(held) ? held : next;
 }
 
 /** An executive desk holds aggregate reports only: no archive, record access log or commands. */
@@ -299,6 +326,7 @@ export async function bindWorkspaceReply(
         workingAs: typeof value.workingAs === "string" ? value.workingAs : null,
         canSwitch: host.canSwitch(),
         choices: undefined,
+        covers: undefined,
         canRequest: undefined,
         eventLog: [],
         receiptScope: undefined,

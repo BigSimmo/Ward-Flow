@@ -1,13 +1,15 @@
 "use client";
 
+import { useAddressFilter } from "@/components/ward-management/ward-url-state";
 import { Check, ClipboardCheck, Clock } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 
 import {
   Badge,
   Button,
   buttonClass,
+  cx,
   Card,
   CardFoot,
   CardHead,
@@ -46,6 +48,7 @@ import {
   type ReviewTodo,
 } from "./todays-review-derivations";
 import styles from "./todays-review.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 const FILTERS: { id: ReviewFilter; label: string }[] = [
   { id: "all", label: "All" },
@@ -74,7 +77,9 @@ const unitName = (units: readonly Unit[], id: string) => units.find((unit) => un
 const declineReasonText = (reason: string | undefined) =>
   reason ? (DECLINE_REASON_LABELS[reason as keyof typeof DECLINE_REASON_LABELS] ?? reason) : DECLINE_REASON_NOT_SHARED;
 const overrideReason = (event: AuditEvent) =>
-  event.category === "override" && event.details.reason ? event.details.reason : "Reason not recorded";
+  event.category === "override" && event.details.reason
+    ? `Reason given: ${event.details.reason}`
+    : "Reason not recorded";
 
 /**
  * Today's review (Home notes 4, issue 4, 9 Nov 2026): replaces Home's four Registers tabs with one
@@ -121,7 +126,11 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
   const umrnText = useUmrnText();
   const gate = useRoleGate();
   const raise = useWardRaise("coordinator");
-  const [filter, setFilter] = useState<ReviewFilter>("all");
+  const [filter, setFilter] = useAddressFilter(
+    "show",
+    FILTERS.map((item) => item.id),
+    "all",
+  );
   const [openGroups, setOpenGroups] = useState<ReadonlySet<string>>(new Set());
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
 
@@ -222,12 +231,16 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
       return (
         <li key={todo.id} className={styles.todo} data-done={todo.done || undefined} data-testid={todo.id}>
           <span className={styles.mark} aria-hidden="true">
-            {todo.done ? <Check size={16} strokeWidth={2} aria-hidden="true" /> : "!"}
+            {todo.done ? (
+              <Check size={16} strokeWidth={2} aria-hidden="true" />
+            ) : (
+              <StatusGlyph tone="warning" size={9} />
+            )}
           </span>
           <span className={styles.todoText}>
             <span className={styles.todoTitle}>Review an override for {subjectLabel(event, patientOf)}</span>
             <span className={styles.todoDetail}>
-              {at}. Reason given: {overrideReason(event)}.
+              {at}. {overrideReason(event)}.
             </span>
           </span>
           {todo.done ? (
@@ -257,7 +270,7 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
       return (
         <li key={todo.id} className={styles.todo} data-testid={todo.id}>
           <span className={styles.mark} aria-hidden="true">
-            !
+            <StatusGlyph tone="warning" size={9} />
           </span>
           <span className={styles.todoText}>
             <span className={styles.todoTitle}>
@@ -279,7 +292,7 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
     return (
       <li key={todo.id} className={styles.todo} data-testid={todo.id}>
         <span className={styles.mark} aria-hidden="true">
-          !
+          <StatusGlyph tone="warning" size={9} />
         </span>
         <span className={styles.todoText}>
           <span className={styles.todoTitle}>
@@ -302,14 +315,14 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
     const tag = TAGS[event.kind];
     const time = event.at === undefined ? "Open" : formatInstantWithDay(event.at, now);
     let text: string;
-    let sub: string | undefined;
+    let sub: ReactNode;
     let members: { id: string; time: string; text: string }[] | undefined;
     switch (event.kind) {
       case "decline": {
         const ward = unitName(units, event.unitId);
         const first = event.members[0]!;
         if (event.members.length === 1) {
-          text = `${ward} declined ${patientOf({ movementId: first.movement.id }).displayName}`;
+          text = `${ward} declined ${patientOf({ movementId: first.movement.id }).formalName}`;
           sub = `Reason: ${declineReasonText(first.decline.reason)}.`;
         } else {
           const reasons = new Set(event.members.map((entry) => entry.decline.reason));
@@ -320,7 +333,7 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
           members = event.members.map((entry, index) => ({
             id: `${event.id}-${index}`,
             time: formatInstantWithDay(entry.decline.at, now),
-            text: `${patientOf({ movementId: entry.movement.id }).displayName} · ${declineReasonText(entry.decline.reason)}`,
+            text: `${patientOf({ movementId: entry.movement.id }).formalName} · ${declineReasonText(entry.decline.reason)}`,
           }));
         }
         break;
@@ -341,7 +354,10 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
             : umrnText(event.item.title);
         sub =
           event.repeats.length > 0
-            ? [event.item, ...event.repeats].map((item) => umrnText(item.detail)).join(" · ")
+            ? // Each person and time is one line of a neat list ("UM100026 accepted 10:27 am").
+              [event.item, ...event.repeats].map((item) => (
+                <span key={item.id}>{umrnText(item.detail).replace(/^([^·]*) · ([^·]*)$/u, "$1 $2")} </span>
+              ))
             : umrnText(event.item.detail);
         break;
     }
@@ -355,7 +371,7 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
         </Badge>
         <span className={styles.eventText}>
           {text}
-          {sub ? <span className={styles.eventSub}>{sub}</span> : null}
+          {sub ? <span className={cx(styles.eventSub, Array.isArray(sub) && styles.pairs)}>{sub}</span> : null}
         </span>
         {members ? (
           <Button
@@ -401,7 +417,7 @@ const EVERYTHING_TODAY_LIMIT = 8;
 function EverythingTodayList({ model }: { model: TodaysReviewModel }) {
   const { review, filter, setFilter, shown, now, eventRow } = model;
   // Fable batch 3: eight rows, then the kit's Show more row.
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useShowAll();
   const limit = expanded ? shown.length : foldLimit(shown.length, EVERYTHING_TODAY_LIMIT);
   const hidden = foldHidden(shown.length, EVERYTHING_TODAY_LIMIT);
   const listId = `review-events-${filter}`;
@@ -469,16 +485,21 @@ const BEFORE_HANDOVER_LIMIT = 8;
  */
 export function BeforeHandoverReview({ className }: { className?: string }) {
   const model = useTodaysReviewModel({ inHandover: true });
-  const [expanded, setExpanded] = useState(false);
+  // Folded to one line until asked for; the badge keeps the count in view.
+  const [open, setOpen] = useShowAll();
+  const [expanded, setExpanded] = useShowAll();
   const { review, left, todoRow } = model;
   const total = review.todos.length;
   const limit = expanded ? total : foldLimit(total, BEFORE_HANDOVER_LIMIT);
   const hidden = foldHidden(total, BEFORE_HANDOVER_LIMIT);
   const listId = "handover-review-todos";
+  const foldId = "handover-review-fold";
+  const folded = total > 0 && !open;
   return (
     <Card aria-labelledby="handover-review-title" data-testid="handover-review-before" className={className}>
       <CardHead
         id="handover-review-title"
+        className={folded ? styles.headFolded : undefined}
         title="To review before handover"
         icon={ClipboardCheck}
         iconPlain
@@ -487,30 +508,45 @@ export function BeforeHandoverReview({ className }: { className?: string }) {
             {left > 0 ? `${left} to review` : "Overrides reviewed"}
           </Badge>
         }
+        action={
+          total > 0 ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-expanded={open}
+              aria-controls={foldId}
+              onClick={() => setOpen((was) => !was)}
+            >
+              {open ? "Hide" : `Show ${total}`}
+            </Button>
+          ) : null
+        }
       />
-      {total === 0 ? (
-        <EmptyState
-          icon={Check}
-          title="All clear"
-          meta={`Nothing to settle · checked ${formatInstantWithDay(model.now, model.now)}`}
-        />
-      ) : (
-        <>
-          <ul id={listId} className={styles.todos}>
-            {review.todos.slice(0, limit).map(todoRow)}
-          </ul>
-          {hidden > 0 ? (
-            <ShowMoreRow onClick={() => setExpanded((open) => !open)} expanded={expanded} controls={listId}>
-              {expanded ? "Show fewer" : `Show ${hidden} more`}
-            </ShowMoreRow>
-          ) : null}
-        </>
-      )}
-      <CardFoot>
-        <Link href={REVIEW_HISTORY_HREF} className={buttonClass({ variant: "ghost", size: "sm" })}>
-          Review history
-        </Link>
-      </CardFoot>
+      <div id={foldId} hidden={folded} className={styles.fold}>
+        {total === 0 ? (
+          <EmptyState
+            icon={Check}
+            title="All clear"
+            meta={`Nothing to settle · checked ${formatInstantWithDay(model.now, model.now)}`}
+          />
+        ) : (
+          <>
+            <ul id={listId} className={styles.todos}>
+              {review.todos.slice(0, limit).map(todoRow)}
+            </ul>
+            {hidden > 0 ? (
+              <ShowMoreRow onClick={() => setExpanded((open) => !open)} expanded={expanded} controls={listId}>
+                {expanded ? "Show fewer" : `Show ${hidden} more`}
+              </ShowMoreRow>
+            ) : null}
+          </>
+        )}
+        <CardFoot>
+          <Link href={REVIEW_HISTORY_HREF} className={buttonClass({ variant: "ghost", size: "sm" })}>
+            Review history
+          </Link>
+        </CardFoot>
+      </div>
     </Card>
   );
 }

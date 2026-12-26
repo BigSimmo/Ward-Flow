@@ -1,5 +1,6 @@
 "use client";
 
+import { WARDS_DIFFER_NOTE } from "@/components/ward-management/statistics/ward-case-mix-note";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Activity, Building2, ChevronRight, Clock, Download, Ellipsis, Layers, Siren } from "lucide-react";
@@ -32,6 +33,7 @@ import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-l
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { BED_ALERT_THRESHOLD_PERCENT } from "@/components/ward-management/shell/ward-service-bed-alerts";
 
+import { EdName } from "./statistics-ed-name";
 import { StatisticsNav } from "./statistics-nav";
 import { downloadStatisticsFigures } from "./statistics-hero";
 import type { StatisticsExport } from "./statistics-csv";
@@ -53,7 +55,8 @@ import {
   type StatisticsCount,
 } from "./statistics-small-numbers";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
-import { occupancyShare } from "./statistics-occupancy";
+import { NO_BEDS_TEXT, occupancyPercent, occupancyShare } from "./statistics-occupancy";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** One ward on the phone Summary, from the same figures the desktop pressure table reads. */
 type PhoneWard = {
@@ -62,6 +65,8 @@ type PhoneWard = {
   hospital: string;
   service: string;
   beds: number;
+  /** Beds occupied or pulled. */
+  inUse: number;
   ready: number;
   /** Rounded occupancy percent. */
   percent: number;
@@ -97,11 +102,22 @@ function overLine(percent: number): boolean {
   return percent >= BED_ALERT_THRESHOLD_PERCENT;
 }
 
-function InUse({ percent, where }: { percent: number; where: string }) {
+function InUse({
+  percent,
+  flagPercent = percent,
+  beds,
+  where,
+}: {
+  percent: number;
+  flagPercent?: number;
+  beds: number;
+  where: string;
+}) {
   return (
     <span className={styles.inUse}>
-      {overLine(percent) ? <StatusGlyph tone="warning" size={9} /> : null}
-      {percent}% in use{where ? ` · ${where}` : ""}
+      {overLine(flagPercent) ? <StatusGlyph tone="warning" size={9} /> : null}
+      {beds > 0 ? `${percent}% in use` : NO_BEDS_TEXT}
+      {where ? ` · ${where}` : ""}
     </span>
   );
 }
@@ -275,7 +291,7 @@ function StatisticsSummaryPhoneView({
   const [selection, setSelection] = useState<(Exclude<Sheet, null> & { owner: string }) | null>(null);
   const sheet = selection?.owner === owner ? selection : null;
   const setSheet = (next: Sheet) => setSelection(next ? { ...next, owner } : null);
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useShowAll();
 
   const hospitals = [...new Set(wards.map((ward) => ward.hospital))]
     .map((name) => {
@@ -286,7 +302,11 @@ function StatisticsSummaryPhoneView({
         name,
         service: list[0]?.service ?? "Service not recorded",
         ready: list.reduce((sum, ward) => sum + ward.ready, 0),
-        percent: beds > 0 ? Math.round(weighted / beds) : 0,
+        // N-33: one rounding, from beds in use, so the hospital reads as it does on every other screen.
+        percent: occupancyPercent({ beds, inUse: list.reduce((sum, ward) => sum + ward.inUse, 0) }),
+        // The amber dot still tests the average it always did, so no hospital's flag moves.
+        flagPercent: beds > 0 ? Math.round(weighted / beds) : 0,
+        beds,
         wards: list,
       };
     })
@@ -306,7 +326,7 @@ function StatisticsSummaryPhoneView({
   const shownCount = showAll ? listLength : Math.min(listLength, LIST_SHOWN);
   const anyAmberDot =
     group === "hospital"
-      ? hospitals.slice(0, shownCount).some((hospital) => overLine(hospital.percent))
+      ? hospitals.slice(0, shownCount).some((hospital) => overLine(hospital.flagPercent))
       : byName.slice(0, shownCount).some((ward) => overLine(ward.percent));
   const samples = useStatisticsSamples();
   // Audit two (#97, #118): Export and Example history are items of the tabs row's Share menu, and
@@ -323,7 +343,7 @@ function StatisticsSummaryPhoneView({
       key={ward.id}
       as="li"
       name={ward.name}
-      meta={<InUse percent={ward.percent} where={siteDesk ? "" : ward.hospital} />}
+      meta={<InUse percent={ward.percent} beds={ward.beds} where={siteDesk ? "" : ward.hospital} />}
       // The count and its noun on one line, not "4" over "ready".
       value={
         <>
@@ -347,7 +367,7 @@ function StatisticsSummaryPhoneView({
   if (sheet?.kind === "pressure")
     currentSheet = {
       title: "Where the pressure is",
-      description: `Wards at or over ${BED_ALERT_THRESHOLD_PERCENT}% of beds in use, fullest first.`,
+      description: `Wards at or over ${BED_ALERT_THRESHOLD_PERCENT}% of beds in use, fullest first. ${WARDS_DIFFER_NOTE}.`,
       body:
         overCount === 0 ? (
           <p className={styles.note}>{`No ward is at or over ${BED_ALERT_THRESHOLD_PERCENT}%.`}</p>
@@ -369,7 +389,7 @@ function StatisticsSummaryPhoneView({
             <PhoneListRow
               key={ed.id}
               as="li"
-              name={ed.name}
+              name={<EdName ed={ed} />}
               meta={
                 ed.longest === null
                   ? exactStatisticsCount(ed.waiting) === 0
@@ -544,7 +564,14 @@ function StatisticsSummaryPhoneView({
                     key={hospital.name}
                     as="li"
                     name={hospital.name}
-                    meta={<InUse percent={hospital.percent} where={shortService(hospital.service)} />}
+                    meta={
+                      <InUse
+                        percent={hospital.percent}
+                        flagPercent={hospital.flagPercent}
+                        beds={hospital.beds}
+                        where={shortService(hospital.service)}
+                      />
+                    }
                     value={
                       <>
                         {hospital.ready} <small className={styles.rowUnit}>ready</small>
@@ -576,7 +603,7 @@ function StatisticsSummaryPhoneView({
           <GroupHead
             title="Referrals today"
             variant="letter"
-            aside={referralsHeld ? "not shown" : undefined}
+            aside={referralsHeld ? "not shown" : "since 12 am"}
             className={styles.groupHead}
           />
           {referralsHeld ? null : (

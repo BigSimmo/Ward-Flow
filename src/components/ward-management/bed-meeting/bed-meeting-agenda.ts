@@ -2,7 +2,7 @@ import { stayIsHeldUp } from "@/components/ward-management/ward-bed-availability
 import { durMinutes } from "@/components/wf";
 
 import type { Admission } from "../ward-admissions";
-import { dayOf, formatInstant, formatInstantWithDay, type Instant } from "../ward-clock";
+import { dayOf, formatInstant, formatInstantWithDay, workingDayOf, type Instant } from "../ward-clock";
 import type { BedRelease, Movement, Unit } from "../ward-model";
 import { edById } from "../ward-sites";
 import { outOfAreaLedger } from "../ward-referrals-out-of-area";
@@ -263,10 +263,15 @@ function heldUpTimingText(summary: ReturnType<typeof longStaySummaries>[number] 
 
 export type DischargeAgendaEntry = { admission: Admission; detail: string; value: string; caption: string };
 
+/** The calendar word beside a time, by days from today. */
+const DAY_WORD: Record<number, string> = { [-1]: "yesterday", 0: "today", 1: "tomorrow" };
+
 /**
- * D-339 item 5: stays whose expected discharge falls on today or tomorrow (the Perth day, `dayOf`, as
- * the TV "Going out" panel counts it), grouped by ward in the units' own order and then by expected
- * time. The expected time is the open release's, when one is recorded, else the stay's own date. A
+ * D-339 item 5: stays whose expected discharge falls on today or tomorrow (the 7:00 am to
+ * 7:00 am day, D-338 item 3, as the TV "Going out" panel counts it), by expected time, so today
+ * comes before tomorrow and the most overdue lead (card 28, 26 Dec 2026). The caption is still the
+ * calendar day, so a time reads true. The expected time is the open release's, when one is recorded,
+ * else the stay's own date. A
  * "Held up" reason is shown as recorded: the ward's hold, else the D-101 delay reason of a
  * clinically ready person. Read only; nothing is inferred.
  */
@@ -276,7 +281,7 @@ export function dischargesTodayAndTomorrow(
   units: readonly Unit[],
   now: Instant,
 ): DischargeAgendaEntry[] {
-  const today = dayOf(now);
+  const today = workingDayOf(now);
   const unitOrder = new Map(units.map((unit, index) => [unit.id, index]));
   const unitName = new Map(units.map((unit) => [unit.id, unit.name]));
   const rows: { admission: Admission; expected: Instant; entry: DischargeAgendaEntry }[] = [];
@@ -285,7 +290,7 @@ export function dischargesTodayAndTomorrow(
     const release = bedReleases.find((r) => r.admissionId === admission.id && r.state !== "discharged");
     const expected = release?.expectedAt ?? admission.expectedDischargeAt;
     if (expected === null || expected === undefined || !Number.isFinite(expected)) continue;
-    const dayDifference = dayOf(expected) - today;
+    const dayDifference = workingDayOf(expected) - today;
     if (dayDifference !== 0 && dayDifference !== 1) continue;
     const reason =
       release?.blocker ??
@@ -300,15 +305,15 @@ export function dischargesTodayAndTomorrow(
         detail: [ward, reason ? `Held up: ${reason}` : null].filter((part) => part).join(" · "),
         // Time and day apart, so the row fits a phone as the other agenda rows do.
         value: formatInstant(expected),
-        caption: dayDifference === 0 ? "today" : "tomorrow",
+        caption: DAY_WORD[dayOf(expected) - dayOf(now)] ?? "",
       },
     });
   }
   rows.sort(
     (a, b) =>
+      a.expected - b.expected ||
       (unitOrder.get(a.admission.unitId) ?? Number.MAX_SAFE_INTEGER) -
         (unitOrder.get(b.admission.unitId) ?? Number.MAX_SAFE_INTEGER) ||
-      a.expected - b.expected ||
       a.admission.id.localeCompare(b.admission.id),
   );
   return rows.map((row) => row.entry);

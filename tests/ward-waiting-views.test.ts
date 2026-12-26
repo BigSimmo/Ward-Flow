@@ -23,11 +23,12 @@ import {
   isDueBy,
   toHandoverRow,
 } from "@/components/ward-management/handover/handover-model";
+import { referralsAwaitingDecision } from "@/components/ward-management/figures/decision-counts";
 import { activeActNowItems } from "@/components/ward-management/ward-act-now-items";
 import { DEFAULT_DUE_SOON_THRESHOLDS } from "@/components/ward-management/ward-clock";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Movement } from "@/components/ward-management/ward-model";
-import { referralQueueOrder } from "@/components/ward-management/ward-referrals";
+import { referralAllWardsDeclined, referralQueueOrder } from "@/components/ward-management/ward-referrals";
 import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 /**
@@ -152,8 +153,16 @@ describe("links in", () => {
 });
 
 describe("referrals not yet a movement", () => {
+  it("N-11: the coordinator's count keeps a referral every asked ward declined; a ward desk's leaves it out", () => {
+    const declined = state.referrals.filter((referral) => referralAllWardsDeclined(referral));
+    const queued = referralQueueOrder(state.referrals);
+    expect(declined.length).toBeGreaterThan(0);
+    expect(queuedReferralCount(state.referrals, null, UNITS)).toBe(queued.length + declined.length);
+    expect(queuedReferralCount(state.referrals, null, UNITS, true)).toBe(queued.length);
+  });
+
   it("counts the referral queue the Home queue works, narrowed to a chosen service", () => {
-    expect(queuedReferralCount(state.referrals, null, UNITS)).toBe(referralQueueOrder(state.referrals).length);
+    expect(queuedReferralCount(state.referrals, null, UNITS)).toBe(referralsAwaitingDecision(state.referrals).length);
     expect(queuedReferralCount(state.referrals, "North Metro", UNITS)).toBeLessThanOrEqual(
       queuedReferralCount(state.referrals, null, UNITS),
     );

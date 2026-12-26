@@ -5,7 +5,6 @@
 import { currentExpectedBedTime, expectedBedTimeLine } from "@/components/ward-management/ward-expected-bed-time";
 import { useState } from "react";
 
-import { StatusGlyph } from "@/components/wf";
 import { ReleasePulledBedSheet } from "@/components/ward-management/release-pulled-bed-sheet-lazy";
 import { formatInstantWithDay, splitDuration } from "@/components/ward-management/ward-clock";
 import { arrivalTimingPhrase } from "@/components/ward-management/ward-arrival-timing";
@@ -19,7 +18,7 @@ import {
   isArrivalLate,
 } from "@/components/ward-management/referrals/arrival-plan-read";
 import type { EdScreenContext } from "./ed-screen-context";
-import { ANSWERED_VISIBLE_CAP, answeredAddressingLabel, urgencyTone } from "./ed-screen-model";
+import { ANSWERED_VISIBLE_CAP, answeredAddressingLabel } from "./ed-screen-model";
 import { EdRecordGender } from "./ed-record-gender";
 import { edStageLabel } from "./ed-referral-status";
 import styles from "./ed.module.css";
@@ -91,7 +90,9 @@ export function EdReferredPanel({ ctx, inline = false }: { ctx: EdScreenContext;
         <SubHeading className={styles.sectionHeading}>
           Still to be moved &middot; {outbox.length} patient{outbox.length === 1 ? "" : "s"}
         </SubHeading>
-        <p className={styles.unitMeta}>Referred onward, still in {department.name}.</p>
+        <p className={styles.unitMeta}>
+          Referred onward, still in {department.name}.{outbox.length > 0 ? " In the order recorded." : null}
+        </p>
         {outbox.length === 0 ? (
           <p className={styles.placeholder} data-testid="ward-ed-outbox-empty">
             No patient here is waiting to be moved onward.
@@ -135,9 +136,6 @@ export function EdReferredPanel({ ctx, inline = false }: { ctx: EdScreenContext;
                       data-testid={`ward-ed-outbox-tier-${movement.id}`}
                       data-urgency={movement.urgency}
                     >
-                      <span className={styles.urgencyGlyph} aria-hidden="true">
-                        <StatusGlyph tone={urgencyTone(movement.urgency)} size={10} />
-                      </span>{" "}
                       {urgencyTierLabel(movement.urgency)}
                     </span>
                   </header>

@@ -1,5 +1,5 @@
 import { standingFigures } from "../ward-standing-strip";
-import { bedsPendingPreparation, capacityBreakdown } from "../ward-bed-availability";
+import { bedsPendingPreparationToOffer, capacityBreakdown } from "../ward-bed-availability";
 import { readyBedsNow } from "../ward-bed-states";
 import { unitHealthService } from "../ward-service-scope";
 import { acceptedReferralsAwaitingPull } from "../ward-accepted-awaiting-pull";
@@ -54,7 +54,7 @@ export function bedSummaryText(input: BedSummaryInput): string {
     readyTotal += readyHere;
     if (service) ready.set(service, (ready.get(service) ?? 0) + readyHere);
     else readyNoService += readyHere; // D-7: a ward with no service still counts in the total
-    pendingTotal += bedsPendingPreparation(unit.id, bedReleases);
+    pendingTotal += bedsPendingPreparationToOffer(unit, bedReleases);
     confirmed += capacity.confirmedToday;
     confirmedHeldUp += capacity.confirmedHeldUpToday;
     expected += capacity.expectedToday;

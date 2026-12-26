@@ -3,6 +3,7 @@
 // The summary's ward table: "Where the pressure is" across the network, or a site bed manager's own
 // wards. Its sort, highlight and Show all state come from `useWardTable`, held by the summary view.
 
+import { WARDS_DIFFER_NOTE } from "@/components/ward-management/statistics/ward-case-mix-note";
 import { useMemo, useState } from "react";
 
 import { Badge, Button, FilterChip, Segmented, ShowMoreRow, cx, rowDim, tableClasses } from "@/components/wf";
@@ -24,6 +25,7 @@ import { exactStatisticsCount, type StatisticsCount } from "./statistics-small-n
 import { PRESSURE_ROWS, SortTh, type WardSortKey } from "./statistics-screen-parts";
 import { useViewSwitchAction } from "./statistics-view-switch-slot";
 import styles from "./statistics-v6.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /**
  * The ward table's sort, highlight and Show all state. The summary view holds it, so the table keeps
@@ -31,7 +33,7 @@ import styles from "./statistics-v6.module.css";
  */
 export function useWardTable(allPressureWards: readonly SummaryWard[], isPhone: boolean) {
   const [wardOverLine, setWardOverLine] = useState(false);
-  const [wardShowAll, setWardShowAll] = useState(false);
+  const [wardShowAll, setWardShowAll] = useShowAll();
   const [wardSortCol, setWardSortCol] = useState<WardSortKey>("occ");
   const [wardSortAsc, setWardSortAsc] = useState(false);
 
@@ -143,7 +145,7 @@ export function StatisticsWardsCard({
             </small>
           </span>
         </th>
-        <td className={cx(redesign.r, tableClasses.num)}>
+        <td className={tableClasses.num}>
           <Occ
             pct={percent}
             threshold={BED_ALERT_THRESHOLD_PERCENT}
@@ -188,7 +190,9 @@ export function StatisticsWardsCard({
       aside={siteName ? viewSwitch : browse ? undefined : groupSwitch}
       data-testid="ward-statistics-pressure"
       foot={
-        <Foot link={canCompare ? <MoreLink href={STATISTICS_COMPARE_HREF}>Compare wards</MoreLink> : undefined}>
+        <Foot
+          link={canCompare && !browse ? <MoreLink href={STATISTICS_COMPARE_HREF}>Compare wards</MoreLink> : undefined}
+        >
           {!browse && filteredAndSortedWards.length > PRESSURE_ROWS ? (
             <Button size="sm" variant="ghost" onClick={() => setWardShowAll((value) => !value)}>
               {wardShowAll ? `Show top ${PRESSURE_ROWS}` : `Show all ${filteredAndSortedWards.length}`}
@@ -196,6 +200,7 @@ export function StatisticsWardsCard({
           ) : (
             "Highest occupancy first"
           )}
+          {` · ${WARDS_DIFFER_NOTE}`}
         </Foot>
       }
     >
@@ -233,16 +238,19 @@ export function StatisticsWardsCard({
         role="region"
         aria-label="Inpatient mental health ward capacity and demand, scrollable table"
       >
-        <table className={cx(tableClasses.table, redesign.table, redesign.tableFit)} id="wardPressureTable">
+        <table
+          className={cx(tableClasses.table, redesign.table, redesign.tableFit, redesign.wardsFit)}
+          id="wardPressureTable"
+        >
           <caption className="sr-only">Inpatient mental health ward capacity and demand</caption>
           <thead>
             <tr>
               <SortTh id="name" label="Ward" sort={wardSortCol} asc={wardSortAsc} onSort={handleWardSort} />
-              <SortTh id="occ" label="Occupancy" sort={wardSortCol} asc={wardSortAsc} onSort={handleWardSort} numeric />
+              <SortTh id="occ" label="Occupancy" sort={wardSortCol} asc={wardSortAsc} onSort={handleWardSort} />
               <SortTh id="ready" label="Ready" sort={wardSortCol} asc={wardSortAsc} onSort={handleWardSort} numeric />
               <SortTh
                 id="ref"
-                label="Waiting for a ward answer"
+                label="Awaiting answer"
                 sort={wardSortCol}
                 asc={wardSortAsc}
                 onSort={handleWardSort}

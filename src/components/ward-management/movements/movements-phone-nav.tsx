@@ -65,7 +65,7 @@ export function MovementsPhoneNav({
   phoneInboundWards: number;
   phoneSheet: "arrivals" | "corridors" | "transport" | "shape" | null;
   refusedCorridors: RefusedCorridorCount[];
-  revealMovement: (id: string, byStage?: boolean) => void;
+  revealMovement: (id: string) => void;
   setPhoneArrivalsTimeline: Dispatch<SetStateAction<boolean>>;
   setPhoneSheet: Dispatch<SetStateAction<"arrivals" | "corridors" | "transport" | "shape" | null>>;
   /** Stress test (3 Nov 2026): Shape of the day reaches the phone through its own card and sheet. */
@@ -123,7 +123,7 @@ export function MovementsPhoneNav({
         <span className={flow.phNavText}>
           <strong>Shape of the day</strong>
           <span>
-            By stage, transport and wait · <b>{closedTodayCount}</b> resolved today
+            Flow and outcomes · <b>{closedTodayCount}</b> resolved today
           </span>
         </span>
         <ChevronRight size={16} className={flow.phNavChevron} aria-hidden="true" />
@@ -132,7 +132,7 @@ export function MovementsPhoneNav({
         open={phoneSheet === "shape"}
         onClose={() => setPhoneSheet(null)}
         title="Shape of the day"
-        description="Open movements by stage, transport and wait"
+        description="Movements raised and resolved today, and how they ended"
         height="tall"
       >
         {shapeOfDay}
@@ -141,7 +141,7 @@ export function MovementsPhoneNav({
         open={phoneSheet === "arrivals"}
         onClose={() => setPhoneSheet(null)}
         title="Arrivals ahead"
-        description="Incoming by receiving ward, soonest first"
+        description="Incoming by receiving ward. Planned times first, then no time recorded"
         height="tall"
       >
         <ArrivalsAheadList lanes={horizonLanes} now={now} />

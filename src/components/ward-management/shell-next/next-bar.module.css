@@ -55,11 +55,19 @@
   color: var(--wf-ink-3);
 }
 
-/* Tools header polish (Josh, 6 Nov 2026: "make it more stylish and beautiful"). A solid action tile,
+/* Tools header polish (Josh, 6 Nov 2026: "make it more stylish and beautiful"). A framed tile,
    a larger title and the desk as a quiet pill. Tools only; other drawers keep their header.
    States review 11c (27 Nov 2026): the header and title carry an html prefix so they outrank
    ward-bar's same weight `.drawerHeader` and `.drawerTitle` in any production CSS order (r7's
    20/700 title and header height). The phone's doubled title still wins over these. */
+.toolsHeader {
+  composes: slateHead from "../../wf/sheet.module.css";
+}
+
+.toolsClose {
+  composes: slateClose from "../../wf/sheet.module.css";
+}
+
 html .toolsHeader {
   align-items: center;
   padding-top: 16px;
@@ -72,9 +80,9 @@ html .toolsHeader {
   height: 40px;
   border: 0;
   border-radius: var(--wf-r-md);
-  background: linear-gradient(180deg, var(--wf-accent) 0%, var(--wf-accent-strong) 100%);
-  box-shadow: var(--wf-e1);
-  color: var(--wf-surface);
+  background: var(--wf-on-hero-fill);
+  box-shadow: none;
+  color: var(--wf-hero-ink-2);
 }
 
 .toolsHeader .toolsTile svg {
@@ -96,8 +104,7 @@ html .toolsTitle {
   margin: 2px 0 0;
   padding: 2px 8px;
   border-radius: var(--wf-r-pill);
-  background: var(--wf-accent-tint);
-  color: var(--wf-accent-ink);
+  background: var(--wf-on-hero-fill);
   font-size: var(--wf-fs-12);
   line-height: 18px;
   white-space: nowrap;
@@ -144,6 +151,15 @@ html .toolsTitle {
     left: auto;
     z-index: 2;
     padding: 5px 12px 0 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  /* The bar has no slate, so its Close sits on the page. */
+  .toolsSheet:has([data-testid="ward-tools-page"]) .toolsClose {
+    border-color: var(--wf-line-2);
+    background: var(--wf-surface);
+    color: var(--wf-ink-2);
   }
 
   .toolsSheet:has([data-testid="ward-tools-page"]) .toolsTile,
@@ -209,7 +225,7 @@ html .toolsTitle {
 
 /* Where the open search takes over the whole bar (phone and tablet portrait), Help steps aside so
    it never shows through the see-through field (Josh, 16 Nov 2026). Wider bars keep it beside. */
-@container ward-bar (max-width: 743px) {
+@media (max-width: 46.4375rem) {
   .searchPair:has([data-testid="ward-global-search"][data-open]) .helpBeside {
     visibility: hidden;
   }
@@ -228,10 +244,24 @@ html .toolsTitle {
   }
 }
 
-@container ward-bar (max-width: 743px) {
+@media (max-width: 46.4375rem) {
   .searchPair.searchPair.searchPair {
     width: auto;
     max-width: none;
     gap: 0;
+  }
+}
+
+/* REG-197: the bar at the bottom already has Menu, so the header leaves its own out. It stays while the
+   keyboard or a sheet under the live header hides the bottom bar, and on a desk whose bar has no Menu. */
+@media (max-width: 46.4375rem) {
+  :global(html:not([data-wf-keyboard]) body):has(:global([data-testid="ward-phone-dock-menu"]))
+    .topMenu.topMenu:not([data-sheet-inert-skip]) {
+    display: none;
+  }
+
+  :global(html:not([data-wf-keyboard]) body):has(:global([data-testid="ward-phone-dock-menu"]))
+    .barEven:not(:has([data-back-replaced], .topMenu[data-sheet-inert-skip])) {
+    padding-inline-start: var(--wf-s-3);
   }
 }

@@ -20,7 +20,7 @@ export const PRIMARY_ACTION: TourTarget = {
   sel: '[data-testid="ward-bar-primary-action"], [data-testid="ward-phone-create"]',
 };
 export const DESK_SWITCH: TourTarget = {
-  sel: '[data-testid="ward-rail-persona-trigger"], [data-testid="ward-bar-phone-menu"]',
+  sel: '[data-testid="ward-rail-persona-trigger"], [data-testid="ward-bar-phone-menu"], [data-testid="ward-phone-dock-menu"]',
 };
 /** A Settings row; on a phone, whose rows sit in a sheet per tab, the tab's row in the list. */
 export const setting = (id: string, tab: string): TourTarget => ({
@@ -58,9 +58,9 @@ export const BOOKING_FORM: readonly ShowMeStep[] = [
     body: "Read it off the call with the provider. Left empty, the booking saves as CAD to follow.",
   },
   {
-    target: opened("label", "Estimated time", 2),
-    title: "Estimated time",
-    body: "The time the provider quoted, like 2:40 pm or 14:40, or press a quick time. Then answer Today or tomorrow?",
+    target: opened("label", "Estimated arrival at the ward", 2),
+    title: "Estimated arrival at the ward",
+    body: "The arrival time the provider quoted, like 2:40 pm or 14:40, or press a quick time. Then answer Today or tomorrow?",
   },
   {
     target: opened("fieldset", "Escort"),

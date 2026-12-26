@@ -9,7 +9,7 @@ My jobs
 ## Jobs you do most
 
 1. Open a job. Choose a job to see the booking, the forms and the arrival plan.
-2. Move it along. Press Accepted, then En route, Collected and Arrived at ward as each step happens.
+2. Move it along. Press Accepted, then En route, Record collected and Check in as each step happens.
 3. Undo a slip. If you pressed the wrong step, press Undo on the message straight away.
 
 ## What you cannot do

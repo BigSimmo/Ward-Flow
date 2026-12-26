@@ -9,6 +9,7 @@ import { isUnderAForm } from "@/components/ward-management/ed/ed-home-derivation
 import { isEdOriginJourney, isWaitingInEd, referralPersonInEd } from "@/components/ward-management/ward-ed-presence";
 import { stageCopy, deriveNextWardsAfterRefusal } from "@/components/ward-management/ward-derivations";
 import { formatInstantWithDay, type Instant, splitDuration } from "@/components/ward-management/ward-clock";
+import { acceptedWardOf } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { bedHold, pullLapsedBeforeBooking, PULL_EXPIRED_SENDER_STEP } from "@/components/ward-management/ward-bed-hold";
 import { typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import type { WardFlowContextValue } from "@/components/ward-management/ward-flow-provider";
@@ -16,6 +17,7 @@ import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-ro
 import type { Movement } from "@/components/ward-management/ward-model";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { edAnsweredReferralsFor, edArrivedFor, edExpectsFor } from "@/components/ward-management/ward-referrals";
+import { recordedPresenceAt } from "@/components/ward-management/ward-ed-arrival-time";
 import { edById } from "@/components/ward-management/ward-sites";
 import {
   ED_REFERRED_NOT_SEEN_MINUTES,
@@ -63,6 +65,8 @@ type PriorityFlag = {
   meta: string;
   why: string;
   when: string;
+  /** The time left on a pulled bed with no transport booked. */
+  left?: string;
   actionLabel?: string;
   /** The button's full name when its short label leans on the row's title (gate r10, item 71). */
   actionAriaLabel?: string;
@@ -303,8 +307,17 @@ export function deriveEdScreen({
     .map(({ referral, person }) => ({
       id: referral.id,
       person,
+      urgency: referral.urgency,
+      acceptedBy: acceptedWardOf(referral, units)?.unitName,
       sentAt: referral.raisedAt,
+      accepted: referral.destinations.some(
+        (arm) =>
+          arm.destination.kind === "psychiatric_ward" && arm.withdrawnAt === undefined && arm.state === "accepted",
+      ),
       waitedMinutes: Math.max(now - referral.raisedAt, 0),
+      // At least this long in the department: from the recorded arrival, else from the request, which
+      // `referralPersonInEd` takes only from inside an ED.
+      inEdMinutes: Math.max(now - (referral.inDepartmentAt ?? referral.triagedAt ?? referral.raisedAt), 0),
       wards: referral.destinations.flatMap(({ destination, state, withdrawnAt }) =>
         destination.kind === "psychiatric_ward" && withdrawnAt === undefined
           ? [
@@ -322,6 +335,24 @@ export function deriveEdScreen({
       ),
     }))
     .sort((a, b) => a.sentAt - b.sentAt);
+  // FE-14: somebody recorded as arrived for this department's review, with no bed request yet, is in
+  // the department and so on its board, first arrived first.
+  const inDepartment = inbox
+    .filter(
+      ({ referral }) =>
+        !movements.some(
+          (movement) => movement.referralId === referral.id && movement.closure?.outcome !== "did_not_proceed",
+        ),
+    )
+    .map(({ referral }) => ({
+      id: referral.id,
+      person: resolveSubjectPatient(referral, resolveState),
+      arrivedAt: recordedPresenceAt(referral) ?? referral.raisedAt,
+    }))
+    .filter(({ person }) => !boardUmrns.has(person.umrn))
+    .sort((a, b) => a.arrivedAt - b.arrivedAt);
+  // Everyone in the department, whether or not a movement has started.
+  const boardTotal = patients.length + sentForBed.length + inDepartment.length;
 
   // P3-1 (Ward Lead audit, 2026-09-17): `&& !m.edOutcome` on both chips below. A patient whose ED
   // outcome is already recorded has a settled answer — "for discharge" or "for community
@@ -444,6 +475,7 @@ export function deriveEdScreen({
         // No action button: the ED cannot extend or release, and the row itself opens the person.
       });
     } else if (m.stage === "pulled" && !m.transport && (m.transportNeed?.needed ?? true) !== false) {
+      const hold = bedHold(m.pullExpiresAt, now);
       priorityFlags.push({
         tone: "warn",
         kind: "Transport not booked",
@@ -452,6 +484,7 @@ export function deriveEdScreen({
         meta: `${m.cohort} · ${m.sex}`,
         why: `${m.acceptedUnitId ? (units.find((u) => u.id === m.acceptedUnitId)?.name ?? m.acceptedUnitId) + " has pulled the bed" : "A bed is pulled"} and no transport is booked. The handover cannot be marked ready until it is.`,
         when: inEdWaitText(m, now, (minutes) => `waiting ${splitDuration(minutes)}`),
+        left: hold ? `Bed pull has ${hold.short}` : undefined,
         // Audit four item 71 (gate r10 FIX 6): the row title already says "Transport not booked".
         actionLabel: "Record booking",
         actionAriaLabel: `Record booking: transport for ${flagPatientInfo.formalName}`,
@@ -646,7 +679,9 @@ export function deriveEdScreen({
     }
     if (subject.transport) {
       events.push({
-        min: subject.transport.acceptedAt ?? subject.openedAt,
+        // FE-09: the recorded booking time. Without one the row says so, and sorts after the acceptance.
+        min: subject.transport.bookedAt ?? subject.transport.acceptedAt ?? subject.acceptedAt ?? subject.openedAt,
+        ...(subject.transport.bookedAt === undefined ? { timeNotRecorded: true as const } : {}),
         tone: "good",
         what: "Transport booked",
         by: subject.transport.bookedBy?.role ? WARD_FLOW_ROLE_LABELS[subject.transport.bookedBy.role] : null,
@@ -689,19 +724,23 @@ export function deriveEdScreen({
   const leavingForWard = patients.filter(
     (movement) => movement.stage === "handover_ready" || movement.stage === "moving",
   ).length;
+  // MR-04: people asked for a ward bed have no board row yet, and still count past a wait line.
+  const sentForBedPast = (minutes: number) =>
+    sentForBed.filter((sent) => sent.inEdMinutes >= minutes).length +
+    inDepartment.filter((here) => now - here.arrivedAt >= minutes).length;
   const heroChips = [
     {
       id: "past",
       label: `Over ${waitLine(accessTarget)}`,
       word: `over ${waitLine(accessTarget)}`,
-      value: patients.filter(heroHighlightMatch.past).length,
+      value: patients.filter(heroHighlightMatch.past).length + sentForBedPast(accessTarget),
       tone: "danger" as const,
     },
     {
       id: "severe",
       label: `Over ${waitLine(ED_SEVERE_PRESSURE_WAIT_MINUTES)}`,
       word: `over ${waitLine(ED_SEVERE_PRESSURE_WAIT_MINUTES)}`,
-      value: patients.filter(heroHighlightMatch.severe).length,
+      value: patients.filter(heroHighlightMatch.severe).length + sentForBedPast(ED_SEVERE_PRESSURE_WAIT_MINUTES),
       tone: "warning" as const,
     },
     {
@@ -712,8 +751,8 @@ export function deriveEdScreen({
     },
     {
       id: "under_form",
-      label: "Under a form",
-      word: "under a form",
+      label: "On a form",
+      word: "on a form",
       value: patients.filter(heroHighlightMatch.under_form).length,
     },
   ];
@@ -727,7 +766,9 @@ export function deriveEdScreen({
     actNow: flag.tone === "danger",
     kind: flag.kind,
     person: flag.personName ?? flag.recordId,
+    recordId: flag.recordId,
     when: flag.when,
+    left: flag.left,
     actionLabel: flag.actionLabel,
     actionAriaLabel: flag.actionAriaLabel,
     onAction: flag.onAction,
@@ -765,6 +806,7 @@ export function deriveEdScreen({
       actNow: item.tone === "danger",
       kind: item.title,
       person: resolveSubjectPatient(movement, resolveState).formalName,
+      recordId: movement.id,
       when: item.owner,
       onOpen: patients.some((patient) => patient.id === movement.id) ? () => setPhoneSheetFor(movement.id) : undefined,
     });
@@ -782,6 +824,8 @@ export function deriveEdScreen({
     answered,
     outbox,
     sentForBed,
+    inDepartment,
+    boardTotal,
     notReviewedCount,
     underFormCount,
     noDestCount,

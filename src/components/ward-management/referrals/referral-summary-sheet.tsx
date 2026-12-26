@@ -8,6 +8,7 @@
 // can open it; Sent to only for the coordinator and the desk that sent it (referral-sheet-access.ts).
 // Openable from anywhere through `openReferralRecord` (referral-sheet-bus.ts).
 
+import { riskFlagLabel } from "@/components/ward-management/referral-risk-flags";
 import { useState } from "react";
 import { ORIGIN_NOT_RECORDED } from "@/components/ward-management/ward-model";
 import Link from "next/link";
@@ -25,6 +26,7 @@ import { referralBoardHref } from "@/components/ward-management/ed/ed-bed-search
 import { referralIntakeExpected } from "@/components/ward-management/ward-referral-seed-time";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
+import { ReferralAlsoOpen } from "./referral-also-open";
 import { REFERRAL_SOURCE_WORDS, askingForShort, waitWords } from "./referral-board-parts";
 import { isbarText, type IsbarRecorded } from "./referral-board-sheets";
 import { UNIDENTIFIED_REFERRAL_PREFIX } from "./referral-inbox";
@@ -152,7 +154,7 @@ export function ReferralSummarySheet({
     [
       "A",
       "Assessment",
-      `Risk flags: ${risks.length > 0 ? risks.join(", ") : intake ? "none selected" : "not recorded"}. Medical clearance ${clearance ? (clearance.cleared ? "cleared" : "not cleared") : "not recorded"}.`,
+      `Risk flags: ${risks.length > 0 ? risks.map(riskFlagLabel).join(", ") : intake ? "none selected" : "not recorded"}. Medical clearance ${clearance ? (clearance.cleared ? "cleared" : "not cleared") : "not recorded"}.`,
     ],
     ["R", "Recommendation", tags.length > 0 ? tags.join(", ") : "No bed needs recorded."],
   ];
@@ -210,6 +212,7 @@ export function ReferralSummarySheet({
         </>
       }
     >
+      <ReferralAlsoOpen id={referral.id} />
       <div className={s.sum}>
         {/* The wait strip: one hero band, the tier tile then how long they have waited and when it
             is due. The name and UMRN are in the head. */}
@@ -350,7 +353,7 @@ export function ReferralSummarySheet({
                 {risks.map((risk) => (
                   <li key={risk}>
                     <StatusGlyph tone="warning" size={9} />
-                    {risk.charAt(0).toUpperCase() + risk.slice(1)} risk
+                    {riskFlagLabel(risk)}
                   </li>
                 ))}
               </ul>

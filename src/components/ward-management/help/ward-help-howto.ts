@@ -553,7 +553,7 @@ const JOBS: readonly HowTo[] = [
     title: "Cancel transport",
     keywords: "stop ambulance unbook transfer",
     answer:
-      "Open the movement and press its Destination row. Under Review & corrections, open Cancel transport, choose the reason and press Cancel transport. The bed stays pulled. Do this before you release a pulled bed, so the officer is not sent for a patient whose bed has gone.",
+      "Open the movement and press its Destination row. Under Review and corrections, open Cancel transport, choose the reason and press Cancel transport. The bed stays pulled. Do this before you release a pulled bed, so the officer is not sent for a patient whose bed has gone.",
     desks: ["coordinator"],
     acts: ["CANCEL_TRANSPORT"],
     go: "movements",
@@ -575,7 +575,7 @@ const JOBS: readonly HowTo[] = [
       {
         target: [tid("ward-patient-cancel-transport"), tid("ward-cancel-transport-toggle")],
         title: "Cancel transport",
-        body: "Under Review & corrections. Open it to see the reasons.",
+        body: "Under Review and corrections. Open it to see the reasons.",
       },
       {
         target: [
@@ -598,10 +598,10 @@ const JOBS: readonly HowTo[] = [
   {
     id: "log-call",
     topic: "Beds and referrals",
-    title: "Log a call",
-    keywords: "phone rang contact follow up callback",
+    title: "Record a call",
+    keywords: "log phone rang follow up callback",
     answer:
-      "Open the referral. Under Log a call, choose Who was rung and What they said, then press Log a call. The next person sees who was called and when. A call does not answer the referral; the decision time keeps running.",
+      "Open the referral. Under Record a call, choose Who was rung and What they said, then press Record a call. The next person sees who was called and when. A call does not answer the referral; the decision time keeps running.",
     desks: ["coordinator"],
     acts: ["LOG_REFERRAL_CONTACT"],
     go: "referrals",
@@ -612,7 +612,7 @@ const JOBS: readonly HowTo[] = [
           { sel: '[data-testid^="ward-referral-board-card-select-"]' },
         ],
         title: "Open the referral",
-        body: "Log a call is in the referral's panel, with the desk that owns it.",
+        body: "Record a call is in the referral's panel, with the desk that owns it.",
       },
       {
         target: tidStart("ward-referral-assign-"),
@@ -631,7 +631,7 @@ const JOBS: readonly HowTo[] = [
       },
       {
         target: tidStart("ward-referral-call-log-"),
-        title: "Log a call",
+        title: "Record a call",
         body: "Records the call with the time. It does not answer the referral; the decision time keeps running.",
       },
       {
@@ -748,7 +748,7 @@ const JOBS: readonly HowTo[] = [
     title: "Confirm the ward's bed numbers",
     keywords: "morning count bed state update numbers census",
     answer:
-      "On your ward's home, press Confirm numbers. Check the staffed, in use, ready and closed figures, set Ready beds now, then press Confirm beds (with the morning numbers while they are due). The time you confirm shows on every screen, so others know how fresh the figure is.",
+      "On your ward's home, press Confirm numbers. Check the staffed, in use, ready and closed figures, set Ready beds now, then press Confirm beds (with the morning numbers while they are due). When an older count is still right, press No change instead. Every screen shows the time you confirmed.",
     desks: ["ward"],
     acts: ["CONFIRM_CAPACITY"],
     go: "home",
@@ -786,19 +786,15 @@ const JOBS: readonly HowTo[] = [
     title: "Answer the ward's referrals",
     keywords: "accept decline ward referral answer one by one",
     answer:
-      "Open Answer one by one on your ward's home. Read each referral and the ward's own checks, then press Accept (choosing the pull time limit) or Decline with a reason. A site bed manager can see them but cannot answer for the ward.",
+      "Open Referrals on your ward's page. Read each referral and the ward's own checks, then press Accept (choosing the pull time limit) or Decline with a reason. A site bed manager can see them but cannot answer for the ward.",
     desks: ["ward"],
     acts: ["ACCEPT_REFERRAL", "DECLINE_REFERRAL"],
     go: "home",
     showMe: [
       {
-        target: [
-          { sel: '#main-content a[href$="/answer"]' },
-          // On a phone the referrals to answer sit under the Decisions tab.
-          { sel: "#main-content button", text: "Decisions" },
-        ],
-        title: "Answer one by one",
-        body: "Steps through the ward's referrals in wait order.",
+        target: [{ sel: "#tabBtn-referrals" }],
+        title: "Referrals",
+        body: "Holds the ward's bed requests and referrals, in wait order.",
       },
       {
         target: [
@@ -817,12 +813,12 @@ const JOBS: readonly HowTo[] = [
         device: "desk",
         target: { sel: '#main-content select[id^="ward-accept-hold-"]' },
         title: "Pull time limit",
-        body: "Choose the time limit before you accept. Accept stays locked until one is chosen.",
+        body: "The standard limit is set. Change it here or in the Accept box.",
       },
       {
         target: tidStart("ward-accept-"),
         title: "Accept",
-        body: "Accepts for this ward. The bed is pulled as a separate step, or at once with Accept and pull bed.",
+        body: "Opens Accept referral to check first; the second Accept records it. The bed is pulled as a separate step, or at once with Accept and pull bed.",
       },
       {
         target: [tidStart("ward-decline-form-"), tidStart("ward-decline-toggle-")],
@@ -830,9 +826,9 @@ const JOBS: readonly HowTo[] = [
         body: "Decline opens the reasons. Choose one, then press Decline for the patient.",
       },
       {
-        target: tid("ward-answer-history"),
-        title: "Recent answers",
-        body: "Each answer this ward gave, with the time.",
+        target: tid("ward-referrals-answers"),
+        title: "This ward's answers",
+        body: "The wait list, and each answer this ward gave with the time.",
       },
     ],
   },
@@ -1066,7 +1062,7 @@ const JOBS: readonly HowTo[] = [
     title: "Go to another desk",
     keywords: "switch role desk change view ward ed workstation",
     answer:
-      "Open your account menu. It is your name at the foot of the side menu, or the menu button on a phone. Choose Switch desk if your account has more than one desk. In the demo, choose Try another desk (demo). Each desk shows the screens its role uses.",
+      "Open your account menu. It is your name at the foot of the side menu, or the menu button on a phone. Choose Switch desk if your account has more than one desk. The list shows the urgent work waiting at each. In the demo, choose Try another desk (demo). Each desk shows the screens its role uses.",
     desks: EVERY_DESK,
     showMe: [
       {
@@ -1112,7 +1108,7 @@ const JOBS: readonly HowTo[] = [
     title: "See alerts for my desk",
     keywords: "alerts tasks notifications bell to do",
     answer:
-      "Press Alerts in the header. Shift+T opens it on a keyboard. Each alert opens the record it is about. Open alerts at the foot of the panel goes to the full Alerts page. An alert in Needs attention leaves when it is no longer true; a commitment leaves when it is marked done.",
+      "Press Alerts in the header. Shift+T opens it on a keyboard. Each alert opens the record it is about. Open alerts at the foot of the panel goes to the full Alerts page. An alert in Act now leaves when it is no longer true; a commitment leaves when it is marked done.",
     desks: EVERY_DESK,
     needs: "alerts",
     showMe: [

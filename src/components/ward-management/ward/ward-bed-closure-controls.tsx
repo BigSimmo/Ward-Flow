@@ -58,8 +58,8 @@ export function BedClosureControls({
   children?: ReactNode;
 }) {
   const [reviewAfter, setReviewAfter] = useState("");
-  // Item 189 (mock-up): the closing reasons open in place under the button as a choice list, so
-  // "Review in" stays in view above them. Closing is still two taps and Escape or the button again backs out.
+  // Item 189 (mock-up): the closing reasons open in place under the button as a choice list, with
+  // "Review in" above them, so a ready bed shows neither until then. Closing is still two taps and Escape or the button again backs out.
   const [asking, setAsking] = useState(false);
   const askRef = useRef<HTMLDivElement>(null);
   // Focus moves to the first reason when the list opens, and back to Close this bed on Escape.
@@ -81,16 +81,6 @@ export function BedClosureControls({
           value=""
           items={WARD_CLOSURE_REASONS.map((entry) => ({ id: entry.id, label: entry.label }))}
           onChange={(id) => id && onAddClosureReason(id)}
-        />
-      ) : null}
-      {onCloseBed ? (
-        <ClosureChoice
-          label="Review in"
-          hint="When to look at this closed bed again."
-          testId="ward-drawer-close-bed-review"
-          value={reviewAfter}
-          items={REVIEW_AFTER_CHOICES}
-          onChange={setReviewAfter}
         />
       ) : null}
       {onCloseBed ? (
@@ -119,6 +109,16 @@ export function BedClosureControls({
           >
             Close this bed
           </Button>
+          {asking ? (
+            <ClosureChoice
+              label="Review in"
+              hint="When to look at this closed bed again."
+              testId="ward-drawer-close-bed-review"
+              value={reviewAfter}
+              items={REVIEW_AFTER_CHOICES}
+              onChange={setReviewAfter}
+            />
+          ) : null}
           {asking ? (
             <div
               id="ward-drawer-close-bed-reasons"

@@ -582,25 +582,26 @@ scoping, independent decisions, waitlisting and receipt deduplication.
 - **`patient-search.tsx`** (2,219 lines) — the `/search` route component. `PatientSearchPage`
   (158–1,838, the largest single function), plus exported `PeopleSection` (1,857) and
   `ResultsSection` (1,951); internal `ResultRow` (2,140) and `AccessRecordPanel` (2,191). Module
-  helpers: `waitedHours` (76), `originDepartmentText` (123), `getPatientPresence` (1,838).
+  helpers: `waitedHours` (76), which sits in `search-filters.ts`.
 - **`record-preview.module.css`** (703 lines) — styles only `record-preview.tsx`.
 - **`record-preview.tsx`** (1,209 lines) — `RecordPreview`, plus exported `buildMovementSummary`,
   `buildReferralSummary` and internal `deriveClinicalHistory`, `legalStatutoryInfo`,
   `linkedReferralFor`, `linkedOpenMovementFor`, `referralStateSentence`. The detail panel shown
   when a search result is selected.
-- **`search-filters.ts`** (254 lines) — `ServiceFilter`/`SettingFilter`/`WaitFilter`/
-  `PresenceFilter`/`LegalFilter` types, `QUICK_CHIPS`, and the `matches*` predicate family
-  (`matchesService`, `matchesSetting`, `matchesPresence`, `matchesLegal`, `matchesWait`,
-  `matchesQuickChip`) plus `waitedHours`, `isQuickChipQuery`.
-  The referral ED setting requires recorded `ed_medical` source and an ED-bearing origin
-  site. Other referring channels do not establish physical location; focused cases in
-  `tests/ward-search-operational-filters.test.ts` preserve that boundary.
+- **`search-filters.ts`** — `waitedHours` only. The hidden dropdown filters and their `matches*`
+  predicates were removed on 26 Dec 2026 (removal card 9); every filter on Find is on screen.
+- **`bed-occupants.tsx`** — `findBedOccupants` and `CensusBedNote`: Find's answer to a numbered bed,
+  within the wards the desk may open (card 27). `ward-patient-query.ts` at the ward root reads UMRN
+  labels and dates in words before `findPatients` matches.
 - **`search-refusals.ts`** (37 lines) — `SearchRefusal`, `refusalFor`, `NOTHING_FOUND`,
   `RESULTS_FOOTER`. Fixed refusal wording ("no risk score, no acuity score, no best match") pinned
   verbatim by `tests/ward-search-refusals.test.ts` per its own comment — a reworded refusal is a
   different promise and nothing else would fail.
 - **`search.module.css`** (3,630 lines) — the stylesheet for `patient-search.tsx`, also imported by
   `record-preview.tsx` for shared classes.
+- **`ward-search-views.ts`**: the pages the top search can find by name (`CORE_SEARCH_VIEWS`), and
+  which Find page a desk is sent to. **`officer-job-results.ts`**: the transport desk's own jobs as
+  top-search results, by name, with no UMRN.
 - **`ward-smart-search.ts`** (435 lines) — `searchWards`, `searchEmergencyDepartments`,
   `searchCommunityTeams`, `searchLegalForms`, `searchCoreViews`, `searchTasks`, and the combined
   `searchWardFlow`. The engine behind the top-bar "search everything" box

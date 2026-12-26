@@ -1,4 +1,5 @@
 "use client";
+import { askUnprintedPack, unprintedPackWarning } from "@/components/ward-management/ward-unprinted-pack";
 import { forgetDowntimePack } from "./reports/downtime-pack";
 import { useEffect, useRef, useState } from "react";
 import { getActNowNotificationPreference, setActNowAppBadge } from "./shell/ward-act-now-notifications";
@@ -441,7 +442,7 @@ export function useWardSupabaseShared(
                 if (!access || !next.snapshot) return;
                 // Only a remembered sign-out return moves the page. The page the person actually loaded,
                 // including a record address, query or fragment, is never rewritten here.
-                const wanted = screen.takeScreenReturn();
+                const wanted = screen.takeScreenReturn(actorId);
                 if (!wanted) return;
                 const target = screen.authorisedScreenReturn(
                   wanted,
@@ -669,6 +670,7 @@ export function useWardSupabaseShared(
               disconnect(false);
               // Another tab is in use: only this tab signs out, and the shared session stays.
               if (await otherTabInUse()) {
+                const lockedOwner = auth!.userId;
                 let failure: string | null = null;
                 try {
                   await auth!.signOut(true);
@@ -680,6 +682,11 @@ export function useWardSupabaseShared(
                 }
                 // This tab's saved data goes too, so a reload here reopens nothing (audit 24-3 SM-1).
                 endWardFlowTabSession();
+                // REG-298: as below, so a different account signing in here starts at its own home.
+                void import("./ward-screen-return").then(
+                  ({ rememberScreenReturn }) => rememberScreenReturn(returnPath, lockedOwner),
+                  () => {},
+                );
                 if (!closed) {
                   setView({ ...emptyView, status: "ready", error: withUnsaved(reason, lost) });
                   if (failure)
@@ -727,7 +734,7 @@ export function useWardSupabaseShared(
             });
             // TE-05: offline this code may not load; the sign-out itself is already done.
             await import("./ward-screen-return").then(
-              ({ rememberScreenReturn }) => rememberScreenReturn(returnPath),
+              ({ rememberScreenReturn }) => rememberScreenReturn(returnPath, ownerId),
               () => {},
             );
           },
@@ -859,7 +866,7 @@ export function useWardSupabaseShared(
         void actions.current?.signOut(why, undefined, why !== undefined);
         return true;
       };
-      const guarded = (pending: boolean) => {
+      const askChanges = (pending: boolean) => {
         if (!pending) return void finish();
         void import("./ward-sign-out-guard")
           .then(({ allowWardSignOut }) => allowWardSignOut(true, false))
@@ -871,6 +878,13 @@ export function useWardSupabaseShared(
             // without telling them: sign out, and the sign-in screen says what was lost.
             () => void finish(),
           );
+      };
+      const guarded = (pending: boolean) => {
+        // R2-50-03: signing out clears the downtime pack held here, so an unprinted one is asked about first.
+        if (!unprintedPackWarning()) return askChanges(pending);
+        void askUnprintedPack().then((allowed) => {
+          if (allowed) askChanges(pending);
+        });
       };
       if (why !== undefined) return void finish();
       // D-125: actions held in an Undo window are sent first, and sign-out waits for them. A refused

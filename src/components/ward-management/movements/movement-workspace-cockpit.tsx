@@ -8,6 +8,13 @@
  */
 
 "use client";
+import { transportExceptionText } from "@/components/ward-management/ward-transport-checks";
+import {
+  ColleagueEntryLine,
+  movementHoldUpEntry,
+  REPLACE_LABEL,
+  useColleagueEntry,
+} from "@/components/ward-management/ward-colleague-entry";
 import { ReleasePulledBedSheet } from "@/components/ward-management/release-pulled-bed-sheet-lazy";
 import { securityWord } from "@/components/ward-management/ward-model-vocabulary";
 import { MovementWorkflowActions } from "./movement-workflow-actions";
@@ -173,6 +180,15 @@ export function MovementWorkspaceCockpit({
 
   const [blockerDraft, setBlockerDraft] = useState("");
   const blockerSave = useWardFormSave(`movement-blocker:${movementId}`);
+  // R2-11-2: the note a colleague saved while this one was being typed.
+  const { eventLog = [] } = useWardFlowSelect("eventLog");
+  const blockerColleague = useColleagueEntry(
+    blockerDraft === "" ? null : movementId,
+    movementHoldUpEntry(
+      movements.find((candidate) => candidate.id === movementId),
+      eventLog,
+    ),
+  );
   const [showClosedEligibility, setShowClosedEligibility] = useState(false);
   const [withdrawReason, setWithdrawReason] = useState<StepBackReason | undefined>(undefined);
   const [stepBackTo, setStepBackTo] = useState<MovementStage | undefined>(undefined);
@@ -393,6 +409,15 @@ export function MovementWorkspaceCockpit({
     ...(patient.transport?.cancelledAt !== undefined
       ? [{ at: patient.transport.cancelledAt, label: "Transport cancelled" }]
       : []),
+    // R2-15-01: a check-in with fit to travel open is shown with its reason, never only saved.
+    ...(patient.arrivalException
+      ? [
+          {
+            at: patient.arrivalException.at,
+            label: `Checked in with: ${transportExceptionText(patient.arrivalException)}`,
+          },
+        ]
+      : []),
     ...(patient.closure
       ? [
           {
@@ -553,7 +578,7 @@ export function MovementWorkspaceCockpit({
               </div>
               <div className={styles.identityText}>
                 <div className={styles.eyebrowRow}>
-                  <span>Movement Workspace</span>
+                  <span>Movement workspace</span>
                   <span>·</span>
                   <span>{mastheadUmrn}</span>
                 </div>
@@ -1367,8 +1392,9 @@ export function MovementWorkspaceCockpit({
                     }
                     {...lock("RECORD_MOVEMENT_BLOCKER").buttonProps}
                   >
-                    Record it
+                    {blockerColleague ? REPLACE_LABEL : "Record it"}
                   </button>
+                  <ColleagueEntryLine entry={blockerColleague} now={now} />
                   {blockerSave.error ? (
                     <p className={styles.actionSay} role="alert">
                       {blockerSave.error}

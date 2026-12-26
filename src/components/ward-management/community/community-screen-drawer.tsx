@@ -203,7 +203,7 @@ export function CommunityScreenDrawer({ view }: { view: CommunityScreenView }) {
           else setAcceptanceError("Referral is unavailable. No acceptance was recorded.");
         }}
       >
-        Accept referral
+        Accept
       </Button>
     </div>
   ) : undefined;
@@ -543,7 +543,7 @@ export function CommunityScreenDrawer({ view }: { view: CommunityScreenView }) {
                     ? "empty catchment"
                     : "network simulation error"}
             </p>
-            <div className={d.choices}>
+            <div className={d.choices} data-leave-free="">
               <Button
                 variant="sec"
                 size="sm"

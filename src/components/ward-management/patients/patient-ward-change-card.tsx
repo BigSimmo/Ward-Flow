@@ -1,8 +1,25 @@
 "use client";
 
+import {
+  ColleagueEntryLine,
+  REPLACE_LABEL,
+  useColleagueEntry,
+  type RecordedEntry,
+} from "@/components/ward-management/ward-colleague-entry";
 import { useId, useState } from "react";
 import { CalendarDays, DoorOpen, Stethoscope, UserRoundX } from "lucide-react";
-import { Button, Card, CardHead, cx, Segmented, Sheet, StatusGlyph, useIsPhone } from "@/components/wf";
+import {
+  Button,
+  Card,
+  CardHead,
+  cx,
+  DisabledReason,
+  Segmented,
+  Sheet,
+  StatusGlyph,
+  timeTextWrong,
+  useIsPhone,
+} from "@/components/wf";
 import {
   MINUTES_PER_DAY,
   perthDayLabel,
@@ -89,6 +106,7 @@ export function PatientWardChangeCard({
   embedded = false,
   onMarkAbsent,
   onChangeReturn,
+  recordedDischarge = null,
 }: {
   now: Instant;
   dayZero: Date;
@@ -125,7 +143,10 @@ export function PatientWardChangeCard({
    * "Change return time", a typed day and time like Start leave's; the earlier time is kept.
    */
   onChangeReturn?: (expectedReturn: Instant) => void;
+  /** R2-11-2: the discharge date now on the stay, shown when a colleague saved it while the form was open. */
+  recordedDischarge?: RecordedEntry | null;
 }) {
+  const colleague = useColleagueEntry(form === "discharge" ? form : null, recordedDischarge);
   const [time, setTime] = useState("");
   const [day, setDay] = useState(0);
   // A9-15 (Audit 9, Josh 13 Nov 2026: no clinical choice starts selected): no kind of leave and no
@@ -163,8 +184,31 @@ export function PatientWardChangeCard({
   const span: LeaveSpan = spanChoice ?? (parsed === undefined ? "day" : inferLeaveSpan(now, parsed));
   const canSave = parsed !== undefined && (future || form === "discharge") && (form !== "leave" || kind !== "");
   const leaveTime = form === "leave" || form === "return";
+  // REG-267: a finished time that does not exist is named under its box, and Record leave says what is missing.
+  const badTime = !phonePresets && parsed === undefined && timeTextWrong(time);
+  const missingTime = parsed === undefined || !future;
+  const missing =
+    pending || canSave || !leaveTime
+      ? undefined
+      : form === "leave" && kind === ""
+        ? missingTime
+          ? "Choose the kind of leave and a return time"
+          : "Choose the kind of leave"
+        : "Choose a return time";
+  const missingLine = missing ? (
+    <div className={styles.missing} role="status">
+      <DisabledReason id={`${baseId}-pn-missing`}>{missing}</DisabledReason>
+    </div>
+  ) : null;
   const formTitle = form === "leave" ? "Start leave" : form === "return" ? "Change return time" : "Set discharge date";
-  const saveLabel = form === "leave" ? "Record leave" : form === "return" ? "Save return time" : "Save date";
+  const saveLabel =
+    form === "leave"
+      ? "Record leave"
+      : form === "return"
+        ? "Save return time"
+        : colleague
+          ? REPLACE_LABEL
+          : "Save date";
   // F-54 (A9-35): `null` is a change this desk can never record, so its button is left out.
   const leaveLimit = roleLimit("RECORD_LEAVE_BED");
   const edLimit = roleLimit("RECORD_AWAY_AT_EMERGENCY_DEPARTMENT");
@@ -259,6 +303,15 @@ export function PatientWardChangeCard({
     </div>
   );
 
+  // A desk that may record none of these sees no empty "Record a change" heading.
+  const nothingToRecord = onChangeReturn
+    ? returnLimit === null
+    : leaveLimit === null &&
+      edLimit === null &&
+      (dischargeInBar || dischargeLimit === null) &&
+      (!onMarkAbsent || absentLimit === null);
+  if (nothingToRecord && form === "none" && !failureMessage) return null;
+
   const formElement = (
     <form
       id={`${baseId}-pn-ward-change-form`}
@@ -348,7 +401,9 @@ export function PatientWardChangeCard({
           </div>
           {/* Only the chosen time is live: the countdown moves each minute and was re-announced (fresh audit A-9). */}
           <p className={styles.phSummary}>
-            <span aria-live="polite">{parsed !== undefined ? `Back ${formatInstantWithDay(parsed, now)}` : null}</span>
+            <span aria-live="polite">
+              {parsed !== undefined ? `Due back ${formatInstantWithDay(parsed, now)}` : null}
+            </span>
             {parsed !== undefined ? `, in ${splitDuration(parsed - now)}. The bed is held while away.` : null}
           </p>
           <button
@@ -389,17 +444,25 @@ export function PatientWardChangeCard({
                 inputMode="text"
                 autoCapitalize="none"
                 autoComplete="off"
-                placeholder="HH:MM"
+                placeholder="HH:MM or am/pm"
                 value={time}
                 disabled={pending}
+                aria-invalid={badTime || undefined}
+                aria-describedby={`${baseId}-pn-time-hint`}
                 onChange={(event) => {
                   if (!pending) setTime(event.target.value);
                 }}
               />
             </label>
-            <p className={styles.changeHint} aria-live="polite">
+            <p
+              id={`${baseId}-pn-time-hint`}
+              className={cx(styles.changeHint, badTime && styles.changeHintBad)}
+              aria-live="polite"
+            >
               {parsed === undefined
-                ? "Type the time, like 2:30 pm or 14:30"
+                ? badTime
+                  ? `${time.trim()} is not a time. Type it like 2:30 pm or 14:30.`
+                  : "Type the time, like 2:30 pm or 14:30"
                 : future
                   ? formatInstantWithDay(parsed, now)
                   : form === "discharge"
@@ -441,10 +504,14 @@ export function PatientWardChangeCard({
           Carer or nominated person told
         </label>
       ) : null}
+      <ColleagueEntryLine entry={colleague} now={now} />
       {isPhone ? null : (
-        <Button className={styles.tap} type="submit" size="sm" variant="pri" disabled={pending || !canSave}>
-          {saveLabel}
-        </Button>
+        <div className={styles.saveRow}>
+          <Button className={styles.tap} type="submit" size="sm" variant="pri" disabled={pending || !canSave}>
+            {saveLabel}
+          </Button>
+          {missingLine}
+        </div>
       )}
     </form>
   );
@@ -506,6 +573,7 @@ export function PatientWardChangeCard({
               >
                 {saveLabel}
               </Button>
+              {missingLine}
             </div>
           }
         >

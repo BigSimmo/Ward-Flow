@@ -301,7 +301,16 @@ export const commandFieldSchemas = {
     unitId: text,
     actingUnitId: text,
   }),
+  // R2-14-7 (Josh, 26 Dec 2026): a departure recorded in error.
+  CORRECT_DEPARTURE: z.looseObject({
+    admissionId: text,
+    actingUnitId: text,
+  }),
   MARK_TRANSPORT_COLLECTED: z.looseObject({
+    admissionId: text,
+    actingUnitId: text,
+  }),
+  CLOSE_TRANSFER_ARRIVAL_CHECK: z.looseObject({
     admissionId: text,
     actingUnitId: text,
   }),
@@ -576,6 +585,12 @@ export const commandFieldSchemas = {
     observation,
     expected: text.optional(),
   }),
+  RECORD_OUTAGE_ENTRIES: z.looseObject({
+    unitId: text,
+    actingUnitId: text,
+    item: z.enum(["admissions", "discharges", "moves", "beds"]),
+    answer: z.enum(["entered", "none"]),
+  }),
   RECORD_OUTAGE_WINDOW: z.looseObject({
     from: number,
     to: number,
@@ -595,6 +610,15 @@ export const commandFieldSchemas = {
   RECORD_PATIENT_UMRN: z.looseObject({
     patientId: text,
     umrn: text,
+  }),
+  // R2-14-6 (Josh, 26 Dec 2026): a saved identity detail corrected.
+  CORRECT_PATIENT_IDENTITY: z.looseObject({
+    patientId: text,
+    umrn: text,
+    givenName: text,
+    familyName: text,
+    dateOfBirth: text,
+    demoToday: text.optional(),
   }),
   RECORD_PSYCH_REVIEW_SEEN: z.looseObject({
     movementId: text,
@@ -816,6 +840,8 @@ export const commandFieldSchemas = {
     actingUnitId: text.optional(),
     admissionId: text,
     barrier: text.nullable(),
+    blocker: text.nullable().optional(),
+    readyReason: text.optional(),
   }),
   SET_INTAKE_WINDOW: z.looseObject({
     unitId: text,
@@ -858,7 +884,7 @@ export const commandFieldSchemas = {
     whereabouts: text,
   }),
   TAKE_INBOX_ITEM_OWNERSHIP: z.looseObject({ inboxItemId: text }),
-  TRANSPORT_ACCEPTED: z.looseObject({ movementId: text }),
+  TRANSPORT_ACCEPTED: z.looseObject({ movementId: text, happenedAt: number.optional() }),
   UNDO_ABSENT_WITHOUT_LEAVE: z.looseObject({
     recordSeq: number.optional(),
     admissionId: text,

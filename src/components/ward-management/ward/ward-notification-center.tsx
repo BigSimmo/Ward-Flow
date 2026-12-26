@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useId, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   Bell,
-  BellOff,
   ClipboardCheck,
   MessageSquare,
   ShieldCheck,
@@ -37,7 +36,6 @@ import {
 } from "@/components/ward-management/ward-patient-resolver";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
 import { encodeRecordAddress } from "@/components/ward-management/shell/ward-record-address";
-import { triggerUrgentBuzzAlert, useAudioBuzzPreference } from "@/components/ward-management/shell/ward-sound-store";
 
 // Notices option A (Josh, 22 Oct 2026): the ward's Notices use the shared Alerts drawer's own rows,
 // header, filter and footer, so a ward and a coordinator read one pattern.
@@ -332,7 +330,6 @@ export function WardNotificationCenter({
       </li>,
     ];
   };
-  const [soundEnabled, setSoundEnabled] = useAudioBuzzPreference();
   const baseId = useId();
 
   // 2. Ward work: the morning numbers, late arrivals and clearance gaps.
@@ -355,14 +352,6 @@ export function WardNotificationCenter({
 
   const hasUrgentBuzz = matchingBuzzes.some(({ buzz }) => buzz.urgent === true);
 
-  // Trigger audio ping when urgent buzz is active
-  useEffect(() => {
-    if (hasUrgentBuzz) {
-      triggerUrgentBuzzAlert();
-    }
-  }, [hasUrgentBuzz]);
-
-  // Audit 24-7 (CT-13): acknowledging stops the alert; it never plays the chime again.
   const handleAcknowledgeBuzz = (buzzKey: string) => {
     onRowTap(() => onDismissBuzz?.(buzzKey));
   };
@@ -556,7 +545,12 @@ export function WardNotificationCenter({
     const [latest] = group;
     if (!latest) return null;
     const { buzz, buzzKey } = latest;
-    const roleLabel = buzz.byRole === "coordinator" || !buzz.byRole ? "Bed coordinator" : buzz.byRole;
+    const roleLabel =
+      buzz.byRole === "coordinator" || !buzz.byRole
+        ? "Bed coordinator"
+        : buzz.byRole === "bed_manager"
+          ? "Site bed manager"
+          : buzz.byRole;
     const messageText = buzz.message || "Capacity refresh requested";
     const meta = (
       <>
@@ -802,34 +796,14 @@ export function WardNotificationCenter({
         ) : null}
       </div>
 
-      <div className={`${drawer.drawerFoot} ${styles.foot} ${styles.footEnd}`}>
-        {/* Redesign: the explaining sentence moves into the switch's tooltip and spoken label. */}
-        <button
-          type="button"
-          data-testid="ward-buzz-audio-toggle"
-          title="Urgent buzzes from the coordinator play a sound."
-          aria-describedby={`${baseId}-sound-note`}
-          className={drawer.btn}
-          aria-pressed={soundEnabled}
-          onClick={() => setSoundEnabled(!soundEnabled)}
-        >
-          {soundEnabled ? (
-            <Bell strokeWidth={1.75} aria-hidden="true" />
-          ) : (
-            <BellOff strokeWidth={1.75} aria-hidden="true" />
-          )}
-          {soundEnabled ? "Buzz sound on" : "Buzz sound off"}
-        </button>
-        <span id={`${baseId}-sound-note`} className="sr-only">
-          Urgent buzzes from the coordinator play a sound.
-        </span>
-        {/* WH10 (3 Nov 2026): a clear way out at the foot as well as the head's close. */}
-        {onClose && !inSheet ? (
+      {/* WH10 (3 Nov 2026): a clear way out at the foot as well as the head's close. */}
+      {onClose && !inSheet ? (
+        <div className={`${drawer.drawerFoot} ${styles.foot} ${styles.footEnd}`}>
           <button type="button" className={drawer.btn} onClick={onClose} data-testid="ward-notification-done">
             Done
           </button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
     </section>
   );
 }

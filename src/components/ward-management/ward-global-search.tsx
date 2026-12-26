@@ -32,6 +32,8 @@ import {
   searchIntentLabel,
   searchWardFlow,
 } from "@/components/ward-management/search/ward-smart-search";
+import { officerJobResults } from "@/components/ward-management/search/officer-job-results";
+import { deskFindView } from "@/components/ward-management/search/ward-search-views";
 import { GlobalSearchPreview } from "@/components/ward-management/search/global-search-preview";
 import { buildCensus } from "@/components/ward-management/search/patient-census";
 import { answerQuestion } from "@/components/ward-management/search/search-answers";
@@ -330,19 +332,29 @@ export function WardGlobalSearch({
   const router = useRouter();
   const deskSwitch = useDeskRoleSwitch();
   // Search audit, 8 Nov 2026: the desk's role leads with its own kind of place (`searchGroupOrder`).
-  const deskRole = useEffectiveWardAccess().role;
+  const deskAccess = useEffectiveWardAccess();
+  const deskRole = deskAccess.role;
+  const deskUnitIds = deskAccess.scope.kind === "ward" ? deskAccess.scope.unitIds : undefined;
   const nameFor = usePatientNameDisplay();
   const wardFlow = useOptionalWardFlow();
   const demoOff = wardFlow?.demoControlsAvailable === false;
   const preparing = wardFlow?.sessionAdopted === false;
   const accessNav = useAccessNavFilter();
+  const lookup = useMemo(() => ({ patients, referrals, movements }), [patients, referrals, movements]);
   const permittedResult = useCallback(
     (item: SearchResultItem) => {
       // Match the catalogue first, then apply the menu's own-place destination and gate.
-      const adapted = item.kind === "view" ? accessNav([{ ...item, label: item.title }]) : [item];
+      // The own-place entry takes its menu name too ("My ward"), since it opens that place (R2-30-7).
+      const adapted =
+        item.kind === "view"
+          ? accessNav([{ ...deskFindView(item, canOpenHref), label: item.title }]).map((view) => ({
+              ...view,
+              title: view.label,
+            }))
+          : officerJobResults(item, deskRole, lookup);
       return adapted.flatMap((shown) => permittedSearchResult(shown, canOpenHref, canRunAction));
     },
-    [accessNav, canOpenHref, canRunAction],
+    [accessNav, canOpenHref, canRunAction, deskRole, lookup],
   );
 
   const [query, setQuery] = useState(initialQuery);
@@ -359,7 +371,6 @@ export function WardGlobalSearch({
 
   const trimmed = deferredQuery.trim();
   const askHelpOn = useWardFeatureFlag("help-ask");
-  const lookup = useMemo(() => ({ patients, referrals, movements }), [patients, referrals, movements]);
   const isStart = trimmed.length === 0;
   const showQuickCommands = isStart || /^(switch|clock|reset|handover|shortcuts|save|\?)/i.test(trimmed);
   const shortcutsExpanded = showShortcuts || trimmed === "?" || /^shortcuts/i.test(trimmed);
@@ -380,6 +391,7 @@ export function WardGlobalSearch({
             admissions: wardFlow?.admissions,
             bedReleases: wardFlow?.bedReleases,
             dayZero: wardFlow?.dayZero,
+            deskUnitIds,
           }),
     [
       trimmed,
@@ -392,6 +404,7 @@ export function WardGlobalSearch({
       wardFlow?.admissions,
       wardFlow?.bedReleases,
       wardFlow?.dayZero,
+      deskUnitIds,
     ],
   );
 

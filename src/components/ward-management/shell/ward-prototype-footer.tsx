@@ -14,6 +14,7 @@ export interface WardPrototypeFooterProps {
 
 /** REG-172 (D-770): what the signed-in site says in place of "Demo". */
 export const SIGNED_IN_DATA_WORDS = "Synthetic data only, not approved for clinical use";
+const NOT_THE_RECORD = "BedChart is not the medical record";
 
 const PROTOTYPE_BADGE = (
   <span
@@ -39,6 +40,7 @@ function footerClockWords(signedIn: boolean): string {
 const phoneTail = (clock: string) => (
   <span className={styles.phoneTail}>
     <span>{clock} ·</span> <span>invented records ·</span> <span>not for clinical use</span>
+    <span className={styles.phoneRecordLine}>{NOT_THE_RECORD}</span>
   </span>
 );
 export function WardPrototypeFooter({ testId, note, extra, style, className }: WardPrototypeFooterProps) {
@@ -59,7 +61,8 @@ export function WardPrototypeFooter({ testId, note, extra, style, className }: W
         {/* Audit three #49 (Josh, 28 Nov 2026): one visible synthetic-data statement (D-218), not a
             chip and a pill; the clock it runs on balances it at the right end. */}
         <span className={styles.footerNote} data-ward-type-floor="banner">
-          {note ?? (signedIn ? SIGNED_IN_DATA_WORDS : "Synthetic data only · Not approved for clinical use")}
+          {note ?? (signedIn ? SIGNED_IN_DATA_WORDS : "Synthetic data only · Not approved for clinical use")} ·{" "}
+          {NOT_THE_RECORD}
         </span>
       </div>
       <div className={styles.rightGroup}>

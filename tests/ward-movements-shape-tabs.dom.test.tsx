@@ -4,7 +4,9 @@ import { describe, expect, it, vi } from "vitest";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { MovementsScreen } from "@/components/ward-management/movements/movements-screen";
 import { ShapeOfTheDay } from "@/components/ward-management/movements/movements-shape-of-day";
+import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Movement } from "@/components/ward-management/ward-model";
+import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 vi.mock("next/navigation", async (importOriginal) => ({
@@ -27,7 +29,8 @@ describe("Shape of the day tabs", () => {
     const region = openShapeOfTheDay();
     const tablist = within(region).getByRole("tablist", { name: "Shape of the day" });
     const tabs = within(tablist).getAllByRole("tab");
-    expect(tabs).toHaveLength(3);
+    // SA-02: the waits are counted on the Stages cards, so "Where they wait" is no longer a tab here.
+    expect(tabs).toHaveLength(2);
     const selected = () => tabs.filter((tab) => tab.getAttribute("aria-selected") === "true");
 
     const expectSelected = (index: number, panelName: string) => {
@@ -41,20 +44,37 @@ describe("Shape of the day tabs", () => {
 
     expect(selected()).toEqual([tabs[0]]);
     tabs[0].focus();
-    expectSelected(0, "Where they wait");
+    expectSelected(0, "Flow today");
 
     fireEvent.keyDown(tabs[0], { key: "ArrowRight" });
-    expectSelected(1, "Flow today");
+    expectSelected(1, "Outcomes today");
     fireEvent.keyDown(tabs[1], { key: "ArrowRight" });
-    expectSelected(2, "Outcomes today");
-    fireEvent.keyDown(tabs[2], { key: "ArrowRight" });
-    expectSelected(0, "Where they wait");
+    expectSelected(0, "Flow today");
     fireEvent.keyDown(tabs[0], { key: "ArrowLeft" });
-    expectSelected(2, "Outcomes today");
-    fireEvent.keyDown(tabs[2], { key: "Home" });
-    expectSelected(0, "Where they wait");
+    expectSelected(1, "Outcomes today");
+    fireEvent.keyDown(tabs[1], { key: "Home" });
+    expectSelected(0, "Flow today");
     fireEvent.keyDown(tabs[0], { key: "End" });
-    expectSelected(2, "Outcomes today");
+    expectSelected(1, "Outcomes today");
+  });
+});
+
+describe("Outcomes", () => {
+  it("lists arrivals newest first, as Resolved today does (R2-10-12)", () => {
+    const state = seedWardFlowState();
+    const arrived = state.movements.filter((movement) => movement.closure?.outcome === "arrived");
+    const closedAt = new Map(
+      arrived.map((movement) => [resolveSubjectPatient(movement, state).formalName, movement.closure!.at]),
+    );
+    const region = openShapeOfTheDay();
+    fireEvent.click(within(region).getByRole("tab", { name: /^Outcomes/ }));
+    const list = within(region).getByRole("region", { name: "Arrived" });
+    const times = within(list)
+      .getAllByRole("button")
+      .map((row) => closedAt.get(row.querySelector("strong")!.textContent!)!);
+    expect(times.length).toBeGreaterThan(1);
+    expect(new Set(times).size).toBeGreaterThan(1);
+    expect(times).toEqual([...times].sort((a, b) => b - a));
   });
 });
 
@@ -72,14 +92,11 @@ describe("Flow today", () => {
         closedMovements={[closedEarly as unknown as Movement]}
         closedToday={[]}
         didNotProceedMovements={[]}
-        isInServiceScope={null}
-        jumpToMovement={vi.fn()}
         legs={[]}
         noTransportRecord={[]}
         now={now}
         openDetail={vi.fn()}
         openMovements={[]}
-        openStages={[]}
         patients={[]}
         referrals={[]}
         setShapeTab={vi.fn()}

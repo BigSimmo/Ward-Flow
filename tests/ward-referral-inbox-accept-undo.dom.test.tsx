@@ -71,7 +71,7 @@ describe("ward referral inbox Accept (review 20 Dec 2026)", () => {
       </ToastProvider>,
     );
     const inbox = () => within(screen.getByRole("region", { name: "Ward referral inbox" }));
-    const accept = inbox().getByRole("button", { name: "Accept referral" });
+    const accept = inbox().getByRole("button", { name: "Accept" });
     expect(accept).not.toHaveAttribute("aria-disabled");
     expect(inbox().getByText("Awaiting review")).toBeInTheDocument();
 
@@ -81,13 +81,13 @@ describe("ward referral inbox Accept (review 20 Dec 2026)", () => {
     // The message: what was recorded and when its Undo runs out.
     expect(screen.getByText(/^Referral accepted for /u)).toBeInTheDocument();
     expect(screen.getByText(/· Undo until \d{1,2}:\d{2}/u)).toBeInTheDocument();
-    expect(inbox().queryByRole("button", { name: "Accept referral" })).toBeNull();
+    expect(inbox().queryByRole("button", { name: "Accept" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     await settle();
 
-    expect(screen.getByText(/^Undone: Decision/u)).toBeInTheDocument();
-    expect(inbox().getByRole("button", { name: "Accept referral" })).toBeInTheDocument();
+    expect(screen.getByText(/^Decision undone/u)).toBeInTheDocument();
+    expect(inbox().getByRole("button", { name: "Accept" })).toBeInTheDocument();
     expect(inbox().getByText("Awaiting review")).toBeInTheDocument();
   });
 });

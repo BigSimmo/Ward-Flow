@@ -57,8 +57,18 @@ export function TransportCadToFollow({
       : problem
         ? cadNumberSentence(problem)
         : undefined;
+  const add = () =>
+    save.submit(
+      () =>
+        raise("RECORD_TRANSPORT_CAD", {
+          movementId,
+          cadNumber: cad.trim(),
+          ...(actingUnitId ? { actingUnitId } : {}),
+        }),
+      () => setCad(""),
+    );
   return (
-    <div className={styles.form} data-testid={testId}>
+    <div className={styles.form} data-leave-form="" data-testid={testId}>
       {unavailable ? (
         <>
           <p className={styles.warn} data-testid={`${testId}-warning`}>
@@ -90,6 +100,12 @@ export function TransportCadToFollow({
                 disabled={save.pending}
                 value={cad}
                 onChange={(event) => setCad(event.target.value)}
+                // REG-265: Enter adds the number, as the button does.
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+                  event.preventDefault();
+                  if (!blocked) add();
+                }}
               />
               <Button
                 size="sm"
@@ -97,17 +113,7 @@ export function TransportCadToFollow({
                 data-testid={`${testId}-save`}
                 disabledReason={blocked}
                 reasonDisplay="tooltip"
-                onClick={() =>
-                  save.submit(
-                    () =>
-                      raise("RECORD_TRANSPORT_CAD", {
-                        movementId,
-                        cadNumber: cad.trim(),
-                        ...(actingUnitId ? { actingUnitId } : {}),
-                      }),
-                    () => setCad(""),
-                  )
-                }
+                onClick={add}
               >
                 Add CAD number
               </Button>

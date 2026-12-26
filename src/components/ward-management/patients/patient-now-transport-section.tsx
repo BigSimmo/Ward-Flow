@@ -6,6 +6,7 @@ import type { TransportExceptionReason } from "@/components/ward-management/ward
 import {
   ESCORT_NOT_ANSWERED,
   escortNotAnsweredOnWardMove,
+  extendOrRebookWords,
   holdEndsBeforeEta,
   legalNowText,
   stillMissingForBooking,
@@ -333,7 +334,7 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
             </span>
           </div>
           <div className={styles.transportFact}>
-            <span className={styles.transportFactLabel}>Transport Provider</span>
+            <span className={styles.transportFactLabel}>Transport provider</span>
             <span className={styles.transportFactValue} data-testid="ward-patient-transport-provider">
               {displayProvider}
             </span>
@@ -359,7 +360,8 @@ export function renderTransportSection(ctx: PatientTransportSectionContext) {
               <span className={styles.transportFactLabel}>Pull time limit</span>
               <span className={styles.transportFieldNote}>
                 <StatusGlyph tone="warning" size={9} />
-                Ends {clockOn(liveMovement.pullExpiresAt!, now)}, before the ETA. Extend the pull or rebook.
+                Ends {clockOn(liveMovement.pullExpiresAt!, now)}, before the ETA.{" "}
+                {extendOrRebookWords(gate("EXTEND_PULL").allowed)}
               </span>
             </div>
           ) : null}

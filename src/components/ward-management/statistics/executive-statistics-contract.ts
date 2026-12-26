@@ -265,6 +265,8 @@ const edSummary = z.strictObject({
     byReason: z.array(z.strictObject({ reason: publicLabel, count: foundationCount })).max(40),
   }),
   bands: z.array(z.strictObject({ label: publicLabel, count: foundationCount })),
+  /** Waiting in ED with no ED arrival time recorded: in no wait band (N-01, D-296). */
+  arrivalNotRecorded: foundationCount,
 });
 const reportWeekSchema = z.strictObject({
   offset: z.number().int().min(-1).max(7),
@@ -285,7 +287,11 @@ const weeklySummary = z.strictObject({
       count: foundationCount,
       longestMinutes: duration,
     }),
-    outOfArea: z.strictObject({ bedDays: z.number().finite().nonnegative(), people: foundationCount }),
+    outOfArea: z.strictObject({
+      bedDays: z.number().finite().nonnegative().nullable(),
+      people: foundationCount,
+      notRecorded: foundationCount,
+    }),
     delayedDischarge: z.strictObject({
       bedDays: z.number().finite().nonnegative(),
       people: foundationCount,
@@ -328,6 +334,11 @@ const weeklySummary = z.strictObject({
       legalFormExceptions: foundationCount,
     }),
     completeness: z.strictObject({ arrivals: foundationCount, complete: foundationCount }),
+    now: z.strictObject({
+      waitingOver24h: foundationCount,
+      pullsExpired: foundationCount,
+      transportLate: foundationCount,
+    }),
   }),
 });
 
@@ -483,6 +494,7 @@ const reportingFoundation = z.strictObject({
     stillInEd: foundationCount,
     inTransit: foundationCount,
     bands: z.array(countBand).length(ED_WAIT_BANDS.length),
+    arrivalNotRecorded: foundationCount,
   }),
   services: z.array(serviceSummary).max(HEALTH_SERVICES.length),
   teams: z.array(teamSummary).max(1000),

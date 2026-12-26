@@ -37,3 +37,11 @@ html .groupHead > th {
 .readyChip {
   display: inline;
 }
+
+/* When each ward last counted its beds; amber once the count is past the signed bed count time. */
+.countedCell {
+  white-space: nowrap;
+}
+.countedLate {
+  color: var(--wf-warning-ink);
+}

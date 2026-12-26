@@ -128,7 +128,7 @@ export const SCREEN_HELP: Readonly<Record<string, ScreenHelp>> = {
     questions: [
       TV_QUESTION,
       {
-        question: "What does Short mean on Mismatch?",
+        question: "What does Short mean under By bed type?",
         answer:
           "More people waiting than beds that fit, for that kind of bed. Spare means more beds than people, and Enough means they match.",
       },
@@ -252,7 +252,7 @@ export const SCREEN_HELP: Readonly<Record<string, ScreenHelp>> = {
       {
         question: "How do I hand over to the next shift?",
         answer:
-          "Read Act now first, then what is due before the next handover. Work through Before you sign, then choose Sign off. Use More to print the sheet or present it at the meeting.",
+          "Read Act now first, then what is due before the next handover. Work through Before you sign, then choose Sign off. Print handover is under Share, and Open on TV shows the sheet at the meeting.",
       },
       {
         question: "What are ward promises?",
@@ -319,12 +319,12 @@ export const SCREEN_HELP: Readonly<Record<string, ScreenHelp>> = {
     purpose: "The transport officer's jobs: who is moving, where and when.",
     actions: [
       "Open a job to see the pickup, the destination and the booking.",
-      "Each job's button is its next stage, such as En route, Collected or Arrived at ward.",
+      "Each job's button is its next stage, such as En route, Record collected or Check in.",
       "Record booking records a booking already made by phone, with its CAD number.",
     ],
     phoneActions: [
       "Next action at the top is the job to do now. Tap a job for the pickup, destination and booking.",
-      "Each job's button is its next stage, such as En route, Collected or Arrived at ward.",
+      "Each job's button is its next stage, such as En route, Record collected or Check in.",
       "Record booking records a booking already made by phone, with its CAD number.",
     ],
     questions: [
@@ -593,7 +593,7 @@ export const SCREEN_HELP: Readonly<Record<string, ScreenHelp>> = {
       },
       {
         question: "How do I see who is on call later?",
-        answer: "Use Cover at and choose the time. The lines show who answers then.",
+        answer: "Press Cover now and choose the time. The lines show who answers then.",
       },
       {
         question: "Are these numbers real?",
@@ -615,14 +615,16 @@ type PageHelp = ScreenHelp & {
 export const PAGE_HELP: readonly PageHelp[] = [
   ...MORE_PAGE_HELP,
   {
-    id: "ward-answer",
-    path: /^\/bedchart\/ward\/[^/]+\/answer$/u,
-    title: "Ward answer",
-    purpose: "One bed request at a time, for this ward to accept or decline.",
+    id: "ward",
+    path: /^\/bedchart\/ward\/[^/]+$/u,
+    menuId: "wards",
+    title: "Ward",
+    purpose: "One ward's beds, who is coming and going, and the decisions due this shift.",
     actions: [
-      "Read the request and check each gate: Pass or Does not pass.",
-      "Choose Accept, or Decline with a reason.",
-      "Use Previous and Next when more than one request is waiting.",
+      "Ward home lists what needs you, with referrals awaiting your answer.",
+      "Referrals opens each bed request with its gates: Accept, or Decline with a reason. Previous and Next step through them.",
+      "Bed board places patients in beds. Decisions holds what is due this shift.",
+      "Confirm numbers when the bed figures change. Notices, Shift brief and Handover are in the toolbar.",
     ],
     questions: [
       WHY_NO_ANSWER,
@@ -635,21 +637,6 @@ export const PAGE_HELP: readonly PageHelp[] = [
         question: "Can a ward see where else a patient was referred?",
         answer: "You never see which other wards the patient was referred to.",
       },
-    ],
-  },
-  {
-    id: "ward",
-    path: /^\/bedchart\/ward\/[^/]+$/u,
-    menuId: "wards",
-    title: "Ward",
-    purpose: "One ward's beds, who is coming and going, and the decisions due this shift.",
-    actions: [
-      "Ward home lists what needs you, with referrals awaiting your answer.",
-      "Bed board places patients in beds. Decisions holds what is due this shift.",
-      "Confirm numbers when the bed figures change. Notices, Shift brief and Handover are in the toolbar.",
-    ],
-    questions: [
-      WHY_NO_ANSWER,
       TV_QUESTION,
       {
         question: "How often should I confirm numbers?",
@@ -676,6 +663,7 @@ export const PAGE_HELP: readonly PageHelp[] = [
       "Fill in family name, given name, date of birth and UMRN. Everything else is optional.",
       "Read the Duplicate check first, so one person does not get two records.",
       "Choose Add patient to open the new record, or Add and start referral to go straight to a referral.",
+      "On an ED desk, for someone already here, choose Add to my ED now on the new record and type when they arrived.",
     ],
     questions: [
       {
@@ -825,7 +813,7 @@ export const PAGE_HELP: readonly PageHelp[] = [
     purpose:
       "A printable copy of the last snapshot, for when the system is down: beds by ward, the ED queue, pending moves and legal forms.",
     actions: [
-      "The coordinator takes a New snapshot. The pack does not update by itself.",
+      "The pack is remade every hour and at each shift change while BedChart is open. The coordinator can also take a New snapshot.",
       "Print or save PDF to keep a paper copy.",
     ],
     questions: [
@@ -1203,7 +1191,8 @@ const WARD_FLOW_TERMS: readonly GlossaryTerm[] = [
   },
   {
     term: "Downtime pack",
-    meaning: "A printable copy of the last snapshot, for when the system is down. It does not update by itself.",
+    meaning:
+      "A printable copy of the last snapshot, for when the system is down. It is remade every hour and at each shift change while BedChart is open.",
   },
   {
     term: "Snapshot",

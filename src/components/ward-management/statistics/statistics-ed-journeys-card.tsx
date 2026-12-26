@@ -14,6 +14,7 @@ import {
   Z,
   redesignStyles as redesign,
 } from "@/components/ward-management/statistics/redesign/statistics-redesign-parts";
+import { EdName } from "./statistics-ed-name";
 import { STATISTICS_EDS_HREF } from "./statistics-sections";
 import { ED_ELEVATED_PRESSURE_WAIT_MINUTES, ED_SEVERE_PRESSURE_WAIT_MINUTES } from "../ward-operational-defaults";
 import type { SummaryEd } from "./statistics-network-cards";
@@ -69,8 +70,8 @@ export function StatisticsEdJourneysCard({
       { id: "waiting", label: "Open ED movements", value: small(only.waiting), mark: null },
       { id: "longest", label: "Longest", value: waitText(only.longest), mark },
       { id: "median", label: "Median", value: waitText(only.median), mark: null },
-      { id: "over8", label: "8h+", value: small(only.over8), mark: null },
-      { id: "over24", label: "24h+", value: small(only.over24), mark: null },
+      { id: "over8", label: "8 h+", value: small(only.over8), mark: null },
+      { id: "over24", label: "24 h+", value: small(only.over24), mark: null },
     ];
     return (
       <StatCardR id="eds" title="Emergency departments" data-testid="ward-statistics-emergency-departments">
@@ -151,8 +152,8 @@ export function StatisticsEdJourneysCard({
                 numeric
               />
               <SortTh id="longest" label="Longest" sort={edSortCol} asc={edSortAsc} onSort={handleEdSort} numeric />
-              <SortTh id="over8" label="8h+" sort={edSortCol} asc={edSortAsc} onSort={handleEdSort} numeric />
-              <SortTh id="over24" label="24h+" sort={edSortCol} asc={edSortAsc} onSort={handleEdSort} numeric />
+              <SortTh id="over8" label="8 h+" sort={edSortCol} asc={edSortAsc} onSort={handleEdSort} numeric />
+              <SortTh id="over24" label="24 h+" sort={edSortCol} asc={edSortAsc} onSort={handleEdSort} numeric />
               <SortTh id="median" label="Median" sort={edSortCol} asc={edSortAsc} onSort={handleEdSort} numeric />
             </tr>
           </thead>
@@ -160,7 +161,7 @@ export function StatisticsEdJourneysCard({
             {filteredAndSortedEds.map((d) => (
               <tr key={d.id}>
                 <th scope="row">
-                  <Name name={d.name} sub={d.site} />
+                  <Name name={<EdName ed={d} />} sub={d.site} />
                 </th>
                 <td className={cx(redesign.r, tableClasses.num)}>
                   <Z v={zero(d.waiting)} />

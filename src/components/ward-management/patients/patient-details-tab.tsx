@@ -32,6 +32,7 @@ import { communityTeamById, communityTeamSlug } from "../community/community-der
 import { isOwnStay } from "./patient-now-adapter";
 import { recordExtrasFor, type PastEpisode } from "./patient-record-extras";
 import styles from "./patient-details-tab.module.css";
+import { PatientIdentityCorrection } from "./patient-identity-correction";
 import { PatientUmrnAdd } from "./patient-umrn-add";
 
 /**
@@ -433,6 +434,7 @@ export function PatientDetailsTab({
         <Card className={styles.card} data-testid="ward-person-placement-details">
           <Section title="Identity">
             <FactGrid facts={identity} />
+            {patient && flow ? <PatientIdentityCorrection key={patient.id} patient={patient} /> : null}
           </Section>
 
           <Section title="Contact">

@@ -100,7 +100,7 @@ function siteWithinScope(context: Pick<Context, "state" | "unitIn">, siteCode: s
 }
 
 /** The desks that may book a planned admission (`BOOK_PLANNED_ADMISSION`), and so see whom they booked. */
-function bookingDesk(role: WardAccess["role"]): boolean {
+export function bookingDesk(role: WardAccess["role"]): boolean {
   return (EVENT_ROLE.BOOK_PLANNED_ADMISSION as readonly string[]).includes(role);
 }
 
@@ -374,6 +374,7 @@ const FIELD_RULES: { readonly [K in keyof WardFlowState]-?: (context: Context) =
   downtimePackPrints: (context) =>
     (context.state.downtimePackPrints ?? []).filter((record) => context.unitIn(record.unitId)),
   outageWindows: (context) => context.state.outageWindows ?? [],
+  outageEntries: (context) => (context.state.outageEntries ?? []).filter((record) => context.unitIn(record.unitId)),
   // Batch 3 item 23: a carer callback goes where its stay or bed request goes. No name, no number.
   carerCallbacks: (context) =>
     (context.state.carerCallbacks ?? []).filter((record) => stayOrRequestVisible(context, record)),
@@ -418,6 +419,9 @@ const FIELD_RULES: { readonly [K in keyof WardFlowState]-?: (context: Context) =
   // is found in the whole workspace. Only the taking team hears it, as a referral id it is already
   // sent and the time back: never the ED, the movement or anything typed.
   diversionReturns: (context) => diversionReturnsForDesk(context),
+  // Shared mode (D-285, REG-285): Transport is sent its own jobs only, so the count of pulled beds with
+  // no transport booked is worked out here. A number and nothing else; no other desk is sent it.
+  officerAwaitingBooking: (context) => context.scoped.officerAwaitingBooking,
   repatriations: (context) =>
     context.coordinator
       ? context.state.repatriations.filter((record) => context.admissionIds.has(record.admissionId))
@@ -516,7 +520,12 @@ export function scopeWardFlowState(
       !scoped.datesOnlyAdmissionIds.has(event.subject.admissionId);
     if (receipt) return [event];
     // D-222 (choice 1): accepted lines about records this desk sees, without their before/after facts.
-    const shared = inScope(event) && actedInScope(event, unitIn) ? sharedHistoryLine(event) : null;
+    // R2-15-02: a care desk also reads the dates, form and chosen reason, but not for a stay it sees
+    // the dates of only.
+    const withFacts =
+      (access.role === "ward" || access.role === "ed" || access.role === "bed_manager") &&
+      !(event.subject.kind === "admission" && scoped.datesOnlyAdmissionIds.has(event.subject.admissionId));
+    const shared = inScope(event) && actedInScope(event, unitIn) ? sharedHistoryLine(event, withFacts) : null;
     return shared ? [shared] : [];
   });
   const context: Context = { ...partial, auditEvents };
@@ -532,10 +541,12 @@ export function scopeWardFlowState(
   if (state.siteFeatureSwitches === undefined) delete next.siteFeatureSwitches;
   if (state.downtimePackPrints === undefined) delete next.downtimePackPrints;
   if (state.outageWindows === undefined) delete next.outageWindows;
+  if (state.outageEntries === undefined) delete next.outageEntries;
   if (state.handedItems === undefined) delete next.handedItems;
   if (state.carerCallbacks === undefined) delete next.carerCallbacks;
   if ((next.returnEarlyNotices as unknown[]).length === 0) delete next.returnEarlyNotices;
   if ((next.diversionReturns as unknown[]).length === 0) delete next.diversionReturns;
+  if (next.officerAwaitingBooking === undefined) delete next.officerAwaitingBooking;
   return {
     state: closeReferences(next as WardFlowState, scoped.datesOnlyAdmissionIds, state, access.role !== "executive"),
     breakGlassPatientIds: scoped.breakGlassPatientIds,

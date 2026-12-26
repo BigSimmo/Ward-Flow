@@ -2,7 +2,7 @@
 
 /**
  * The patient list pop-up (Movements M1 to M4, 3 Nov 2026). A hero figure, a stage tile, a
- * "Where they wait" square, a corridor or a transport tile opens the patients behind it here,
+ * count on it, a corridor or a transport tile opens the patients behind it here,
  * longest wait first, rather than marking rows somewhere down the worklist. A row opens that
  * patient's usual movement pop-up.
  */
@@ -31,7 +31,7 @@ import {
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { edById } from "@/components/ward-management/ward-sites";
-import { STAGE_SHORT, transportRouteLabels } from "./movements-screen-helpers";
+import { transportRouteLabels } from "./movements-screen-helpers";
 import { OVER_24H, WAIT_BANDS, waitBand } from "@/components/ward-management/delays/delays-board-model";
 import {
   ED_ARRIVAL_NOT_RECORDED,
@@ -42,7 +42,7 @@ import {
   requestMadeAt,
 } from "@/components/ward-management/ward-shared-figures";
 import { TierKeyTip } from "@/components/ward-management/tier-key";
-import { stageCopy } from "@/components/ward-management/ward-derivations";
+import { stageCopy, stageGroupLabel } from "@/components/ward-management/ward-stage-copy";
 import { isCoordinatorStep, movementNextStep, nextStepTarget } from "./movement-next-step";
 import ps from "./movement-people-sheet.module.css";
 
@@ -61,7 +61,7 @@ export type MovementPeopleList = {
   rowAction?: (movement: Movement) => ReactNode;
 };
 
-const STAGE_ORDER = Object.keys(STAGE_SHORT) as Movement["stage"][];
+const STAGE_ORDER = Object.keys(stageCopy) as Movement["stage"][];
 /** Wait bands as the rest of the page draws them: 12 to 24 hours amber, past 24 hours neutral (D-24, D-194). */
 const waitTone = (minutes: number): WfTone | undefined => (waitBand(minutes) === 2 ? "warning" : undefined);
 const OVER_DAY_LABEL = WAIT_BANDS[3];
@@ -181,7 +181,7 @@ export function MovementPeopleSheet({
             )}
           </span>
           <span className={ps.chips}>
-            {grouped ? null : <span className={ps.chip}>{STAGE_SHORT[movement.stage] ?? movement.stage}</span>}
+            {grouped ? null : <span className={ps.chip}>{stageGroupLabel(movement.stage)}</span>}
             <span className={ps.chip}>
               <FileBadge size={14} strokeWidth={1.75} aria-hidden="true" />
               {legalStatusShort(movement)}
@@ -226,6 +226,7 @@ export function MovementPeopleSheet({
       <button
         type="button"
         className={ps.stat}
+        data-leave-free=""
         aria-pressed={filter === "mine"}
         disabled={mineCount === 0}
         onClick={() => toggle("mine")}
@@ -236,6 +237,7 @@ export function MovementPeopleSheet({
       <button
         type="button"
         className={ps.stat}
+        data-leave-free=""
         aria-pressed={filter === "overDay"}
         disabled={overDay === 0}
         onClick={() => toggle("overDay")}
@@ -267,10 +269,10 @@ export function MovementPeopleSheet({
           <section
             key={group.stage}
             className={ps.group}
-            aria-label={`${stageCopy[group.stage].label}, ${group.items.length}`}
+            aria-label={`${stageGroupLabel(group.stage)}, ${group.items.length}`}
           >
             <h3 className={ps.groupHead}>
-              {stageCopy[group.stage].label}
+              {stageGroupLabel(group.stage)}
               <span>{group.items.length}</span>
             </h3>
             <ul className={ps.rows}>{group.items.map(row)}</ul>

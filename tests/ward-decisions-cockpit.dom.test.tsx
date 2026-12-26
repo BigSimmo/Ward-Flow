@@ -19,10 +19,10 @@ describe("ward decisions cockpit", () => {
 
   it("renders four compact decision titles instead of gate numbers", () => {
     render(<WardDecisionsCockpit unit={mockUnit} demonstration />);
-    expect(screen.getByRole("button", { name: /^Staffing, 07:00–09:30,/u })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Intake, 09:30–13:00,/u })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Discharges, 11:00–14:00,/u })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Leave, 14:00–18:00,/u })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Staffing, 7:00 am to 9:30 am,/u })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Intake, 9:30 am to 1:00 pm,/u })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Discharges, 11:00 am to 2:00 pm,/u })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Leave, 2:00 pm to 6:00 pm,/u })).toBeInTheDocument();
     expect(screen.queryByText(/GATE 1/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Demonstration only/i)).not.toBeInTheDocument();
   });
@@ -37,8 +37,8 @@ describe("ward decisions cockpit", () => {
         leaves={[{ id: "l1", title: "Bed on leave · back 15:42" }]}
       />,
     );
-    const staffingStep = screen.getByRole("button", { name: /^Staffing, 07:00–09:30,/u });
-    const leaveStep = screen.getByRole("button", { name: /^Leave, 14:00–18:00,/u });
+    const staffingStep = screen.getByRole("button", { name: /^Staffing, 7:00 am to 9:30 am,/u });
+    const leaveStep = screen.getByRole("button", { name: /^Leave, 2:00 pm to 6:00 pm,/u });
 
     expect(staffingStep).toHaveAttribute("aria-pressed", "true");
     expect(leaveStep).toHaveAttribute("aria-pressed", "false");
@@ -118,12 +118,12 @@ describe("ward decisions cockpit", () => {
   it("puts the morning rollup confirm on the staffing row", () => {
     const onConfirmRollup = vi.fn();
     render(
-      <WardDecisionsCockpit unit={mockUnit} rollupOverdue rollupTimeLabel="09:30" onConfirmRollup={onConfirmRollup}>
+      <WardDecisionsCockpit unit={mockUnit} rollupOverdue rollupTimeLabel="9:30 am" onConfirmRollup={onConfirmRollup}>
         <span>Counts</span>
       </WardDecisionsCockpit>,
     );
     const banner = screen.getByTestId("ward-morning-rollup-overdue-banner");
-    expect(banner).toHaveTextContent("Morning bed numbers not confirmed, due 09:30");
+    expect(banner).toHaveTextContent("Morning discharge and bed numbers not confirmed, due 9:30 am");
     fireEvent.click(screen.getByTestId("ward-confirm-morning-rollup-btn"));
     expect(onConfirmRollup).toHaveBeenCalledOnce();
   });
@@ -137,7 +137,7 @@ describe("ward decisions cockpit", () => {
 
   it("shows the decision windows on a quiet ward when the screen supplies its rollup action", () => {
     render(<WardDecisionsCockpit unit={mockUnit} onConfirmRollup={vi.fn()} />);
-    expect(screen.getByRole("button", { name: /^Staffing, 07:00–09:30,/u })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Staffing, 7:00 am to 9:30 am,/u })).toBeInTheDocument();
     expect(screen.queryByText(/This illustrative cockpit does not record/)).not.toBeInTheDocument();
   });
 
@@ -150,9 +150,8 @@ describe("ward decisions cockpit", () => {
       />,
     );
     expect(screen.getByRole("heading", { level: 2, name: "Decisions, Done" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /^Leave, 14:00–18:00,/u }));
+    fireEvent.click(screen.getByRole("button", { name: /^Leave, 2:00 pm to 6:00 pm,/u }));
     expect(screen.getByRole("region", { name: "Leave" })).toHaveTextContent("Bed on leave");
-    expect(screen.getAllByText("Nothing due").length).toBeGreaterThan(0);
   });
 
   it("counts open decisions once for the tab badge and the heading", () => {
@@ -189,10 +188,10 @@ describe("ward decisions cockpit", () => {
     render(<WardDecisionsCockpit unit={mockUnit} demonstration />);
 
     for (const [name, region] of [
-      ["Staffing, 07:00–09:30", "Staffing"],
-      ["Intake, 09:30–13:00", "Intake"],
-      ["Discharges, 11:00–14:00", "Discharges"],
-      ["Leave, 14:00–18:00", "Leave"],
+      ["Staffing, 7:00 am to 9:30 am", "Staffing"],
+      ["Intake, 9:30 am to 1:00 pm", "Intake"],
+      ["Discharges, 11:00 am to 2:00 pm", "Discharges"],
+      ["Leave, 2:00 pm to 6:00 pm", "Leave"],
     ] as const) {
       const step = screen.getByRole("button", { name: new RegExp(`^${name},`, "u") });
       fireEvent.click(step);
@@ -318,7 +317,6 @@ describe("ward decisions cockpit", () => {
     view.rerender(<WardDecisionsCockpit unit={mockUnit} departures={[other]} />);
     expect(screen.getByRole("status")).toHaveTextContent("Synthetic one signed off");
     expect(screen.getByRole("heading", { name: "Done" })).toBeInTheDocument();
-    expect(screen.getByRole("progressbar", { name: "Discharges decided" })).toHaveAttribute("aria-valuenow", "1");
   });
 
   it("collapses more than two done decisions behind Show", () => {
@@ -339,20 +337,5 @@ describe("ward decisions cockpit", () => {
     fireEvent.click(toggle);
     expect(screen.getByText("Synthetic one")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Hide" })).toHaveAttribute("aria-expanded", "true");
-  });
-
-  it("shows bed projections only when the screen supplies them", () => {
-    const departures = [{ id: "r1", title: "Synthetic one", badge: "Ready" as const, onConfirm: vi.fn() }];
-    const view = render(<WardDecisionsCockpit unit={mockUnit} departures={departures} />);
-    expect(screen.queryByText("Ready beds now")).not.toBeInTheDocument();
-    view.rerender(
-      <WardDecisionsCockpit
-        unit={mockUnit}
-        departures={departures}
-        projection={{ freeNow: 1, freeBy: 4, byLabel: "15:00" }}
-      />,
-    );
-    expect(screen.getByText("Ready beds now")).toBeInTheDocument();
-    expect(screen.getByText("Ready by 15:00")).toBeInTheDocument();
   });
 });

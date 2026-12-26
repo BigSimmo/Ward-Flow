@@ -89,7 +89,7 @@ const SERVICE_SCOPED_SCREEN_LIST =
 /** The painted sheet line (shell-1, 13 Oct 2026): it used to promise "What every page and count
  *  shows", which most pages do not honour. It now names only the screens that read the choice. */
 export const SERVICE_SCOPE_SHEET_LINE = `Narrows ${SERVICE_SCOPED_SCREEN_LIST}`;
-export const SERVICE_SCOPE_NOTE = `One service, or all of them. ${SERVICE_SCOPED_SCREEN_LIST} narrow${SERVICE_SCOPED_SCREENS.length === 1 ? "s" : ""} their lists to it. The bed shortlist, whole-network figures, the rail counts and the drawers do not. Each count is the people waiting in that service's emergency departments; a narrowed list also shows people referred to its wards.`;
+export const SERVICE_SCOPE_NOTE = `One service, or all of them. ${SERVICE_SCOPED_SCREEN_LIST} narrow${SERVICE_SCOPED_SCREENS.length === 1 ? "s" : ""} their lists to it. The bed shortlist, whole-network figures, the rail counts and the drawers do not. Each count is the number Waiting shows for that service: people waiting in its emergency departments, or in another one for its wards.`;
 
 /** The exact sentence standard §8.6 already uses for a drawn-and-not-wired control (archived D-16) — named
  *  in one place so the three "not wired" primary-action kinds and any future caller share the
@@ -236,12 +236,10 @@ export function wardBarRouteTitle(pathname: string, place: WardPlace | undefined
               ]
             : /^\/bedchart\/statistics\/weekly\/?$/u.test(pathname)
               ? "Weekly"
-              : place?.kind === "ward" && /\/answer\/?$/u.test(pathname)
-                ? "Ward answer"
-                : place?.kind === "ed"
-                  ? // The short name ("RPH ED") fits the lean bar; the full name is in the hero.
-                    edShortName(edById(wardPlaceIdFor(pathname) ?? "")) || place.name
-                  : undefined;
+              : place?.kind === "ed"
+                ? // The short name ("RPH ED") fits the lean bar; the full name is in the hero.
+                  edShortName(edById(wardPlaceIdFor(pathname) ?? "")) || place.name
+                : undefined;
   const routeTitle =
     phoneRouteTitle ??
     (/^\/bedchart\/statistics\/ward\//u.test(pathname) ? "Ward statistics" : undefined) ??
@@ -267,7 +265,6 @@ export function wardBarRouteTitle(pathname: string, place: WardPlace | undefined
     // Triage and risk (built 7 Nov 2026): the form and Start a triage name the page on every width.
     (/^\/bedchart\/people\/[^/]+\/triage\/?$/u.test(pathname) ? "Triage and risk" : undefined) ??
     (/^\/bedchart\/triage\/new\/?$/u.test(pathname) ? "Start a triage" : undefined) ??
-    (place?.kind === "ward" && /\/answer\/?$/u.test(pathname) ? "Ward answer" : undefined) ??
     (/^\/bedchart\/board\//u.test(pathname) ? (place?.name ?? "Bed board") : undefined) ??
     place?.name ??
     [...WARD_VIEWS, ...WARD_NAV].find((entry) => entry.href === pathname)?.label ??
@@ -295,6 +292,12 @@ export function fixedServiceFor(
   units: readonly Unit[],
   deskScope?: WardAccessScope,
 ): HealthService | undefined {
+  // REG-66: a desk held to a place keeps its own service on any page, so a refused address (another
+  // service's ward) never puts that ward's service beside this desk's place.
+  const own = deskScope ? deskScopeService(deskScope, units) : undefined;
+  if (own) return own;
+  // R2-24-19: a ward desk holding wards in two services names no service, whichever ward is open.
+  if (deskScope?.kind === "ward" && deskScope.unitIds.length > 1) return undefined;
   if (place) {
     if (place.kind === "ward") {
       const unitMatch = /^\/bedchart\/ward\/([^/]+)/.exec(pathname) ?? /^\/bedchart\/board\/([^/]+)/.exec(pathname);
@@ -307,7 +310,7 @@ export function fixedServiceFor(
       if (edMatch) return edHealthService(decodeURIComponent(edMatch[1]));
     }
   }
-  return deskScope ? deskScopeService(deskScope, units) : undefined;
+  return undefined;
 }
 
 /** The one service a desk's scope sits in, or `undefined` for a statewide or unplaced desk. */

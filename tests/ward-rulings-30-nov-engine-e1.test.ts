@@ -94,7 +94,7 @@ describe("item 5: identity check required at transport collection", () => {
     expect(moved.transport?.identityChecked).toEqual({ at: NOW, by: "officer" });
   });
 
-  it("the officer screen holds Collected until the tick, so it never offers a refused step", () => {
+  it("the reason the officer screen gives for holding Collected clears only with the tick", () => {
     const { state, movementId } = enRoute();
     const movement = state.movements.find((candidate) => candidate.id === movementId)!;
     expect(collectedBlockedReason(movement, undefined, false)).toBe(COLLECTION_IDENTITY_NEEDED);
@@ -364,7 +364,7 @@ describe("item 3: a passed typed leave return time raises Act now for a person o
     const [row, ...rest] = rows(state);
     expect(rest).toEqual([]);
     expect(row).toMatchObject({ title: "Return time has passed", tone: "danger", since: NOW - 30 });
-    expect(row!.detail).toMatch(/as typed by the ward/);
+    expect(row!.detail).not.toMatch(/as typed/u);
     expect(row!.detail).not.toMatch(/\d+\s*(h|min|m)\b.*(ago|overdue|late)|overdue|late by/i);
     expect(inboxItemIsActNow(rowId)).toBe(true);
     expect(inboxRowExists(state, rowId)).toBe(true);

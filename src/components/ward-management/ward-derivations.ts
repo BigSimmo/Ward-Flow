@@ -6,6 +6,7 @@
  * consumer at once rather than needing three coordinated edits.
  */
 import { isPastLimit } from "@/components/ward-management/ward-timed-rule";
+import { isUndonePullJourney } from "@/components/ward-management/ward-undone-pull";
 import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
 import { formTimeAsTyped, typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import {
@@ -219,14 +220,6 @@ export const BED_RELEASE_BLOCKED_LABEL = "Held up";
  * (`isHeldUpDueByTomorrow`, `ward-held-up.ts`), so the label says that span in the window words.
  */
 export const BED_RELEASE_BLOCKED_FIGURE_LABEL = "Releases held up, due by tomorrow";
-
-/**
- * Releases with a blocker whatever their date: the Discharges board's own group only (D-191 item 5,
- * Josh 13 Nov 2026; the Ward page counts due by tomorrow since). Not "Discharges held up", which
- * is the patient count (decision 15, 26 Oct 2026): patients in a bed with a recorded hold
- * (`admission.blockReason`) on Handover, Statistics and the ward's shift brief.
- */
-export const BED_RELEASES_HELD_UP_ANY_DATE_LABEL = "Releases held up, any date";
 
 /**
  * The one canonical order of the health services, and the list every screen that groups by service
@@ -1194,11 +1187,10 @@ export function handoverSnapshot(movements: Movement[], units: Unit[], now: Inst
  *
  * `stage` and `edId` are exact-value filters (a coordinator picking a stage or a department wants
  * that stage or that department, not a substring of it); `text` is the only substring match, and
- * it is checked against five real fields: the movement id, `originEdId`, the resolved destination
- * unit's `id` and `name` (via `destinationUnit`, so this reads the same "actual destination" every
- * other screen does — never a mere shortlist candidate), the stage's own display label (via
- * `stageCopy`, so a coordinator can type what the results table actually shows, e.g. "Bed pulled",
- * rather than the raw enum `pulled`), and `owner`. An empty (or whitespace-only) `text` matches
+ * it is checked against four real fields: the movement id, `originEdId`, the stage's own display
+ * label (via `stageCopy`, so a coordinator can type what the results table actually shows, e.g.
+ * "Bed pulled", rather than the raw enum `pulled`), and `owner`. Never the destination ward: D-23
+ * rules that typing a ward's name must not list who is going there (RR-17). An empty (or whitespace-only) `text` matches
  * every open movement, so the stage/department selects can filter alone with no text typed.
  *
  * ABSOLUTE RULE, enforced first and unconditionally: `isOpen` is applied before anything else.
@@ -1217,7 +1209,8 @@ export type MovementSearchQuery = {
   patientDisplayNames?: Readonly<Record<string, string>>;
 };
 
-export function searchMovements(movements: Movement[], units: Unit[], query: MovementSearchQuery): Movement[] {
+// D-23: the destination ward is never matched, so `units` is accepted from callers and unused.
+export function searchMovements(movements: Movement[], _units: Unit[], query: MovementSearchQuery): Movement[] {
   const needle = query.text.trim();
 
   return movements
@@ -1226,13 +1219,10 @@ export function searchMovements(movements: Movement[], units: Unit[], query: Mov
     .filter((movement) => query.edId === undefined || movement.originEdId === query.edId)
     .filter((movement) => {
       if (needle === "") return true;
-      const destination = destinationUnit(movement, units);
       const patientName = query.patientDisplayNames?.[movement.id];
       const haystack = [
         movement.id,
         movement.originEdId,
-        destination?.id,
-        destination?.name,
         stageCopy[movement.stage].label,
         movement.owner,
         patientName,
@@ -1323,7 +1313,7 @@ function referralMatches(referral: Referral, needle: string): boolean {
  */
 export function acceptedReferralAwaitingMovement(
   referral: Referral,
-  movements: readonly Pick<Movement, "referralId">[],
+  movements: readonly Pick<Movement, "referralId" | "closure">[],
   admissions: readonly Pick<Admission, "referralId">[],
 ): boolean {
   if (referralState(referral) !== "accepted") return false;
@@ -1332,7 +1322,9 @@ export function acceptedReferralAwaitingMovement(
   );
   if (!wardAccepted) return false;
   const linked = (record: { referralId?: string | null }) => record.referralId === referral.id;
-  return !movements.some(linked) && !admissions.some(linked);
+  // N-12: a journey closed by Undo of its pull did not start, so the referral still waits for a bed.
+  const started = movements.some((movement) => linked(movement) && !isUndonePullJourney(movement));
+  return !started && !admissions.some(linked);
 }
 
 export function searchPatients(
@@ -1440,7 +1432,7 @@ function eligibleWardsInFixedOrder(
     .flatMap((unit): CompatibleWardCandidate[] => {
       // M14(c) and H7: closed to admissions reads as no bed, and the bed check reads the shared
       // Ready, as on the coordinator's shortlist.
-      const check = shortlistVerdict(unit, eligibility(movement, unit, now, ready), ready);
+      const check = shortlistVerdict(movement, unit, eligibility(movement, unit, now, ready), ready);
       // A previous decline is informational: the ward may be referred again without an override.
       const failingGates = (check.gates ?? [])
         .filter((g) => !g.pass && !INFORMATIONAL_GATES.includes(g.gate))

@@ -255,7 +255,7 @@ export type TimeFieldProps = Omit<TextInputProps, "value" | "defaultValue" | "on
  * as every screen does (item 167: "2:30pm" and "1430" both read back "2:30 pm"). A caller whose submit finds the value "" shows `TIME_FIELD_ERROR`
  * through its Field and does not save.
  *
- *     <Field label="Arrival time" hint="HH:MM">
+ *     <Field label="Arrival time" hint="HH:MM or am/pm">
  *       <TimeField value={time} onValueChange={setTime} />
  *     </Field>
  */
@@ -263,7 +263,7 @@ export function TimeField({
   value,
   onValueChange,
   invalid,
-  placeholder = "HH:MM",
+  placeholder = "HH:MM or am/pm",
   onBlur,
   onTextChange,
   errorText = TIME_FIELD_ERROR,
@@ -416,7 +416,7 @@ export function DateTimeField({
         inputMode="text"
         autoCapitalize="none"
         autoComplete="off"
-        placeholder="HH:MM"
+        placeholder="HH:MM or am/pm"
         value={timeText}
         required={required}
         disabled={disabled}

@@ -8,7 +8,7 @@
  * booking says "CAD number changed from X to Y". Everything else stays cancel and rebook.
  */
 import { CAD_INPUT_PROPS } from "@/components/ward-management/ward-cad-number";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Button, Field, ListPicker, TextInput } from "@/components/wf";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { formatInstant } from "@/components/ward-management/ward-clock";
@@ -22,6 +22,8 @@ import {
   type TransportJob,
 } from "@/components/ward-management/ward-model-movement-parts";
 import { amendEtaNeedsDay, amendSubmission, amendedEtaInstant, type AmendDraft } from "./transport-booking-amend-model";
+import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
+import { minutesFromTimeInput } from "@/components/ward-management/ward-transport-checks";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import styles from "./transport-booking-amend.module.css";
 
@@ -50,6 +52,10 @@ export function TransportBookingAmend({
   const scope = JSON.stringify([lifetime, movementId, job.id, role, actingUnitId ?? null]);
   const save = useWardFormSave(`${scope}:amend-booking`);
   const [draft, setDraft] = useState<(AmendDraft & { scope: string }) | null>(null);
+  // REG-69: the form opens at the foot of the panel, so it is brought into view when it opens.
+  const showForm = useCallback((form: HTMLDivElement | null) => {
+    form?.scrollIntoView?.({ block: "nearest", behavior: wardScrollBehavior() });
+  }, []);
   const open = draft !== null && draft.scope === scope;
   if (unavailable) return null;
   if (!open) {
@@ -81,7 +87,7 @@ export function TransportBookingAmend({
     etaEdited && (!dayAsked || draft.day) ? amendedEtaInstant(draft.eta, now, draft.day, bookedEta) : undefined;
   const hasCad = Boolean(job.cadNumber?.trim());
   return (
-    <div className={styles.form} data-testid={testId}>
+    <div className={styles.form} data-leave-form="" data-testid={testId} ref={showForm}>
       {/* Q36: the kit list picker, not a browser drop-down. A job on a provider outside the bookable
           list (an ambulance service) keeps it shown until changed. */}
       <ListPicker
@@ -114,6 +120,12 @@ export function TransportBookingAmend({
         ) : null}
         <Field
           label="Quoted ETA"
+          // REG-69: a time that cannot be read says so here, not only on the greyed Save.
+          error={
+            etaEdited && !answer.ok && minutesFromTimeInput(draft.eta) === undefined
+              ? `${draft.eta.trim()} is not a clock time. Type it like 2:40 pm or 14:40.`
+              : undefined
+          }
           help={etaAt !== undefined ? `Reads as ${formatInstantWithDay(etaAt, now)}` : "Type it like 2:40 pm or 14:40"}
         >
           <TextInput

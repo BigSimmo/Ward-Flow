@@ -462,9 +462,7 @@ describe("Item 122: held up across the network", () => {
       blocker: "Awaiting transport" as const,
       blockedBy,
     }));
-    render(
-      <DischargeHeldUpNetwork releases={releases} units={state.units} showNames now={NOW} dayZero={new Date(0)} />,
-    );
+    render(<DischargeHeldUpNetwork releases={releases} units={state.units} showNames dayZero={new Date(0)} />);
     expect(screen.getByTestId("ward-network-recorded-by")).toHaveTextContent(
       /^Recorded by: Nurse in charge 3 · Not recorded 2 · Bed coordinator 1$/,
     );

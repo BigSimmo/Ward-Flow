@@ -4,6 +4,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { ToastProvider } from "@/components/wf";
 import { EdScreen } from "@/components/ward-management/ed/ed-screen";
 import { MOCK_NUMBER_PREFIX } from "@/components/ward-management/on-call/on-call-directory";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
@@ -20,7 +21,9 @@ describe("ED board: who to call and what happened", () => {
     for (const edId of edIds) {
       const view = render(
         <WardFlowProvider initialNow={NOW_ANCHOR}>
-          <EdScreen edId={edId} />
+          <ToastProvider>
+            <EdScreen edId={edId} />
+          </ToastProvider>
         </WardFlowProvider>,
       );
       link = document.querySelector<HTMLElement>('[data-testid^="ward-escalation-who-"]') ?? undefined;
@@ -56,6 +59,14 @@ describe("ED board: who to call and what happened", () => {
       fireEvent.click(within(sheet).getByTestId("ward-escalation-outcome-no_answer"));
     });
     expect(await screen.findByTestId(`ward-escalation-last-${movementId}`)).toHaveTextContent(/No answer \d\d:\d\d/u);
+    // REG-235: a mistaken tap comes back from its toast, and the sheet stops saying it was recorded.
+    expect(within(sheet).getByText("Recorded: No answer.")).toBeInTheDocument();
+    expect(screen.getByText(/^Call recorded: No answer for \S.*, \S/u)).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /^Undo/u }));
+    });
+    expect(within(sheet).getByTestId("ward-escalation-last")).toHaveTextContent("No call recorded for this step.");
+    expect(within(sheet).queryByText("Recorded: No answer.")).toBeNull();
     unmount();
   }, 30_000);
 });

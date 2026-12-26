@@ -3,6 +3,7 @@
 // The ward drawer on Capacity (October 2026 redesign): one ward's beds as a picture, whether its
 // count is fresh, its facts, closing the ward behind its own button, and its discharge records.
 
+import { staffingClosure, staffingClosureText } from "./staffing-closures";
 import { useWardFormSave } from "../use-ward-form-save";
 import { capacityConfirmer } from "./capacity-confirmer";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -46,7 +47,7 @@ import { WardClosuresDialog } from "./capacity-ward-closures-dialog";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import { BED_COUNT_FRESH_MINUTES } from "@/components/ward-management/ward-clinical-values";
 import { bedKindsServed, isConfirmationFresh } from "./capacity-gap-words";
-import { capacityRequestIsOpen } from "@/components/ward-management/ward/ward-buzz-keys";
+import { askedToConfirmAt } from "@/components/ward-management/alerts/asked-to-confirm";
 import { OnBehalfReasonForm } from "../on-behalf-reason-form-lazy";
 import type { OnBehalfReasonId } from "../ward-on-behalf-reason";
 import { authorisationValue } from "../ward-authorisation";
@@ -89,6 +90,7 @@ export function CapacityWardSidebar({
   const {
     bedReleases,
     refreshRequests,
+    broadcastAlerts,
     dispatch,
     readDischargeRecords,
     openDischargeRecord,
@@ -99,6 +101,7 @@ export function CapacityWardSidebar({
   } = useWardFlowSelect(
     "bedReleases",
     "refreshRequests",
+    "broadcastAlerts",
     "dispatch",
     "readDischargeRecords",
     "openDischargeRecord",
@@ -131,9 +134,7 @@ export function CapacityWardSidebar({
   // Integration QA (3 Nov 2026): the Discharges count is the ward page's own window, releases not
   // yet discharged (`openBedReleases`), not every record plus every past release.
   const openReleases = openBedReleases(bedReleases, row.unit.id);
-  const request = refreshRequests
-    .filter((entry) => entry.unitId === row.unit.id && capacityRequestIsOpen(entry, row.unit.allocatable))
-    .at(-1);
+  const askedAt = askedToConfirmAt(row.unit, refreshRequests, broadcastAlerts, now);
   function closeRecord() {
     setOpened(null);
     // The list remounts after state changes; restore its deliberate opener on the next frame.
@@ -180,11 +181,14 @@ export function CapacityWardSidebar({
       : row.freeing === 0
         ? "No beds freeing today"
         : `${row.freeing} ${row.freeing === 1 ? "bed" : "beds"} freeing today`;
+  // FR-11: beds that exist but have no staff are named as their own reason.
+  const staffing = staffingClosure(row.unit);
   const bedNotes = [
     `${countCellText(row.occupied)} ${BED_STATE_LABELS.occupied.toLowerCase()}`,
     row.onLeave > 0 ? `${row.onLeave} ${BED_STATE_LABELS.onLeave.toLowerCase()}` : "",
     row.pulled > 0 ? `${row.pulled} ${BED_STATE_LABELS.pulled.toLowerCase()}` : "",
     row.closed > 0 ? `${row.closed} ${BED_STATE_LABELS.closed.toLowerCase()}` : "",
+    staffing ? staffingClosureText(staffing) : "",
     (row.pendingPreparation ?? 0) > 0 ? `${row.pendingPreparation} being made ready` : "",
     extra?.dischargesToday
       ? `${extra.dischargesToday} ${extra.dischargesToday === 1 ? "discharge" : "discharges"} today`
@@ -249,24 +253,30 @@ export function CapacityWardSidebar({
                     Past the {BED_COUNT_FRESH_MINUTES} minute confirmation threshold
                   </span>
                 )}
-                {request ? (
+                {askedAt !== undefined ? (
                   <span role="status" className={local.mutedXs}>
-                    Update requested {formatInstantWithDay(request.at, now)}
+                    Update requested {formatInstantWithDay(askedAt, now)}
                   </span>
                 ) : null}
               </div>
               {/* Redesign (Josh, 30 Oct): one name for this request, "Ask the ward". Polish (31 Oct): a
                   desk that may not ask sees no button, rather than a locked one with a reason. */}
-              {recordActor.role === "coordinator" ? (
+              {/* FR-08: the site bed manager asks its own site's wards; this panel opens for no other site. */}
+              {recordActor.role === "coordinator" || recordActor.role === "bed_manager" ? (
                 <Button
                   size="sm"
                   variant="sec"
                   // One open request at a time, as before the redesign: the status above says it is sent.
-                  disabled={request !== undefined || refreshSave.pending}
+                  disabled={askedAt !== undefined || refreshSave.pending}
                   onClick={() =>
                     refreshSave.submit(
                       () =>
-                        dispatch({ type: "REQUEST_CAPACITY_REFRESH", role: "coordinator", now, unitId: row.unit.id }),
+                        dispatch({
+                          type: "REQUEST_CAPACITY_REFRESH",
+                          role: recordActor.role === "bed_manager" ? "bed_manager" : "coordinator",
+                          now,
+                          unitId: row.unit.id,
+                        }),
                       // 16 Nov walk: say the request was sent, as the Capacity page's own Ask does.
                       () => toast?.push({ tone: "success", title: `Asked ${row.unit.name} to confirm its beds.` }),
                     )

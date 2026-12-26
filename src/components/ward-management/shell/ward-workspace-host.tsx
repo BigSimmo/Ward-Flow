@@ -9,6 +9,7 @@ import { WardSharedAccess, useWardShared, type WardSharedConnection } from "../w
 import type { ExecutiveAggregateSnapshot } from "../ward-shared-client";
 import { ExecutiveStatisticsProvider, useExecutiveStatisticsControl } from "../statistics/executive-statistics-context";
 import { ExecutiveStatisticsUnavailable } from "../statistics/statistics-small-numbers";
+import { ExecutiveWorkspacePending } from "./ward-executive-loading";
 import { parseStoredAccess } from "./ward-access-store";
 import { WardShellAuthorityProvider, WardShellPublicProvider, executiveShellPlaces } from "./ward-shell-public-context";
 import { isTvAccess, type WardAccess } from "../ward-role-access";
@@ -16,7 +17,7 @@ const ExecutiveChrome = dynamic(
   withLoadRetry(() => import("./ward-executive-chrome").then((module) => module.WardExecutiveChrome)),
   {
     // While the executive chrome's code loads, say so calmly, not "unavailable" (Josh, 31 Oct 2026).
-    loading: () => <ExecutiveStatisticsUnavailable loading />,
+    loading: () => <ExecutiveWorkspacePending loading />,
   },
 );
 const WardTvWorkspace = dynamic(
@@ -266,7 +267,7 @@ function ExecutiveWorkspace({
           {children ?? <ExecutiveStatisticsUnavailable />}
         </WardShellPublicProvider>
       ) : (
-        <ExecutiveStatisticsUnavailable />
+        <ExecutiveWorkspacePending />
       )}
     </ExecutiveStatisticsProvider>
   );

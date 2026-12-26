@@ -1,6 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import {
   ArrowBigUp,
   ArrowRight,
@@ -71,7 +80,7 @@ const SESSION_HOURS = CLINICAL_VALUES.sessionLimit.value;
 export function doorPoints(demo: boolean) {
   return demo
     ? {
-        role: { pill: "Any desk's view", title: "Pick any desk", body: "Pick any desk to see its view." },
+        role: { pill: "Any desk's view", title: "Pick any desk", body: "See what each role sees." },
         lock: {
           pill: `Covers after ${IDLE_MINUTES} minutes`,
           title: "Covers when left",
@@ -202,14 +211,12 @@ function useKeyboardSettle(screen: RefObject<HTMLElement | null>) {
 export function DoorScreen({
   label,
   note,
-  focusTarget,
   demo = false,
   tv = false,
   children,
 }: {
   label: string;
   note: boolean;
-  focusTarget?: RefObject<HTMLElement | null>;
   /** The demo-code door: its first two points describe the demo, not the signed-in site (A15-04). */
   demo?: boolean;
   /** The ward TV's set-up page (D-772). */
@@ -236,11 +243,6 @@ export function DoorScreen({
   return (
     <div ref={screen} className={styles.screen}>
       <main id="main-content" className={`${styles.door} ${note ? styles.doorNote : ""}`} aria-label={label}>
-        {focusTarget && (
-          <button type="button" className={styles.skip} onClick={() => focusTarget.current?.focus()}>
-            Skip to sign in
-          </button>
-        )}
         <BedBoardTexture />
         <Brand points={points} />
         <div ref={panel} className={styles.panel}>
@@ -325,6 +327,33 @@ export function DoorBanner({
   );
 }
 
+/**
+ * An empty box says what to type under itself, in place of the browser's own bubble. The form still does
+ * not send, and focus still goes to the first box that needs attention.
+ */
+export function useEmptyBox(label: string) {
+  const id = useId();
+  const [empty, setEmpty] = useState(false);
+  return {
+    id,
+    empty,
+    clear: () => setEmpty(false),
+    onInvalid: (event: FormEvent<HTMLInputElement>) => {
+      const box = event.currentTarget;
+      if (!box.validity.valueMissing) return;
+      event.preventDefault();
+      setEmpty(true);
+      if (box.form?.querySelector("input:invalid") === box) box.focus();
+    },
+    message: empty ? (
+      <p id={id} className={`${styles.hint} ${styles.hintDanger}`} role="status">
+        <CircleAlert aria-hidden="true" />
+        <span>Type your {label.charAt(0).toLowerCase() + label.slice(1)}</span>
+      </p>
+    ) : null,
+  };
+}
+
 export function EmailField({
   id,
   value,
@@ -345,6 +374,7 @@ export function EmailField({
   /** The Ward Flow sign-in page calls the account's email its username, with a person icon. */
   icon?: "mail" | "user";
 }) {
+  const box = useEmptyBox(label);
   return (
     <div className={styles.field}>
       <label htmlFor={id}>{label}</label>
@@ -363,12 +393,18 @@ export function EmailField({
           spellCheck={false}
           placeholder="name@example.invalid"
           value={value}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(event) => {
+            box.clear();
+            onChange(event.target.value);
+          }}
+          onInvalid={box.onInvalid}
           required
           disabled={disabled}
-          aria-invalid={invalid || undefined}
+          aria-invalid={invalid || box.empty || undefined}
+          aria-describedby={box.empty ? box.id : undefined}
         />
       </div>
+      {box.message}
     </div>
   );
 }
@@ -405,6 +441,7 @@ export function PasswordField({
 }) {
   const [shown, setShown] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
+  const box = useEmptyBox(label);
   const readCaps = (event: KeyboardEvent<HTMLInputElement>) =>
     setCapsLock(event.getModifierState?.("CapsLock") === true);
   return (
@@ -426,15 +463,19 @@ export function PasswordField({
           autoCapitalize="off"
           spellCheck={false}
           value={value}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(event) => {
+            box.clear();
+            onChange(event.target.value);
+          }}
+          onInvalid={box.onInvalid}
           onKeyDown={readCaps}
           onKeyUp={readCaps}
           onBlur={() => setCapsLock(false)}
           required
           minLength={minLength}
           disabled={disabled}
-          aria-invalid={invalid || undefined}
-          aria-describedby={describedBy}
+          aria-invalid={invalid || box.empty || undefined}
+          aria-describedby={[describedBy, box.empty ? box.id : null].filter(Boolean).join(" ") || undefined}
         />
         <button
           type="button"
@@ -448,6 +489,7 @@ export function PasswordField({
           {shown ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
         </button>
       </div>
+      {box.message}
       {capsLock && (
         <p className={`${styles.hint} ${styles.hintWarn}`} role="status">
           <ArrowBigUp aria-hidden="true" />

@@ -14,10 +14,9 @@ export type ListExportProvenance = NonNullable<Parameters<typeof downloadCsv>[2]
  * initials or a typed note. A release's hold-ups (PJ-11, D-764: every kind the row shows) and
  * waiting-on are fixed lists, never free text; a record's typed block reason is left out.
  */
-export type DischargeExportRelease = Pick<
-  BedRelease,
-  "id" | "admissionId" | "unitId" | "expectedAt" | "blocker" | "waitingOn"
-> & {
+export type DischargeExportRelease = Pick<BedRelease, "id" | "admissionId" | "unitId" | "blocker" | "waitingOn"> & {
+  /** `null` for a held-up person with no expected discharge date (N-07). */
+  readonly expectedAt: Instant | null;
   /** The row's listed reasons. Left out, the release's own blocker, when it is on its list. */
   readonly holdUps?: readonly string[];
 };
@@ -50,7 +49,7 @@ export function dischargeReleaseExportLines<R extends DischargeExportRelease>(
       ctx.umrnOf(release),
       ctx.wardName(release.unitId),
       ctx.statusOf(release),
-      ctx.at(release.expectedAt),
+      release.expectedAt === null ? "No date" : ctx.at(release.expectedAt),
       holdUpLine(release.holdUps ?? listedHoldUps({ blocker: release.blocker })),
       release.waitingOn ?? "",
     ]),
@@ -134,6 +133,7 @@ export function exportDischargeList<
   readonly nowView: boolean;
   readonly narrowed: boolean;
   readonly recordedDays: number;
+  readonly olderOpen: number;
   readonly asAt: string;
   readonly at: (instant: Instant) => string;
   readonly wardName: (unitId: string) => string;
@@ -143,7 +143,9 @@ export function exportDischargeList<
   readonly destinationOf: (record: Rec) => string;
   readonly followUpOf: (record: Rec) => FollowUpCheck["status"];
 }): void {
-  const what = o.nowView ? "Discharges, Now" : `Discharges, Recorded in the last ${o.recordedDays} days`;
+  const what = o.nowView
+    ? "Discharges, Now"
+    : `Discharges, Recorded in the last ${o.recordedDays} days${o.olderOpen > 0 ? " and older ones still open" : ""}`;
   // Now exports the release groups the list shows, not every record in scope; the header says so.
   const shownWords = o.nowView
     ? `the discharges by bed ${o.narrowed ? "the current filters show" : "the list shows"}, by status`

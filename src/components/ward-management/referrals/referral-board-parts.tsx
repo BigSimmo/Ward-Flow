@@ -2,7 +2,7 @@
 
 import { placementFit, wardAddressing, type ReadyBedsLookup } from "@/components/ward-management/ward-eligibility";
 import { ORIGIN_NOT_RECORDED } from "@/components/ward-management/ward-model";
-import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
 import { readyBedsNow, type ReservationReferral } from "@/components/ward-management/ward-bed-states";
 import { readyBedKinds } from "@/components/ward-management/ward-shared-ready";
 import type { Admission } from "@/components/ward-management/ward-admissions";
@@ -377,7 +377,7 @@ export function bedsReadySummary(
     // Locked is the ready locked portion of any ward, mixed wards included.
     // D-115: a locked bed named for an incoming patient is not a ready locked bed.
     totals.Locked += readyBedKinds(unit, admissions, holds, ready).locked;
-    preparing += bedsPendingPreparation(unit.id, bedReleases);
+    preparing += bedsPendingPreparationToOffer(unit, bedReleases);
     const age = Math.max(0, now - unit.allocatable.confirmedAt);
     oldest = oldest === undefined ? age : Math.max(oldest, age);
   }

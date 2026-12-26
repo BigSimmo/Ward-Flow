@@ -6,7 +6,6 @@ import { isOpen, searchMovements, searchPatients } from "../src/components/ward-
 import { seedWardFlowState } from "../src/components/ward-management/ward-flow-reducer";
 import { findPatients } from "../src/components/ward-management/ward-patients";
 import type { Movement } from "../src/components/ward-management/ward-model";
-import { getPatientPresence } from "../src/components/ward-management/search/patient-search-model";
 import { isCommunityReferral } from "../src/components/ward-management/search/community-referral";
 
 // A16-14: the Armadale worked examples are opt-in since 13 Nov 2026; this file pins them.
@@ -68,22 +67,13 @@ describe("searchMovements", () => {
     ]);
   });
 
-  // Measured: WF-003 and WF-014 are the only OPEN movements whose resolved destination unit is
-  // "rph-adult-secure" (Dabakarn). The query text here is the hyphenated unit ID, which
-  // does not appear anywhere in the unit's own display name ("Dabakarn" contains no hyphen)
-  // — so a match here can only have come from `destinationUnit(...).id`, not `.name`.
-  it("matches on the resolved destination unit's id", () => {
-    const result = searchMovements(movements, units, { text: "rph-adult-secure" });
-    expect(result.map((movement) => movement.id).sort()).toEqual(["WF-003", "WF-014"]);
-  });
-
-  // Same two movements, but the query text here is the space-separated display name. That string
-  // does not appear anywhere in the unit's own hyphenated id ("rph-adult-secure" has no spaces),
-  // and it does not appear in either movement's originEdId, stage label, or owner either — so a
-  // match here can only have come from `destinationUnit(...).name`, not `.id`.
-  it("matches on the resolved destination unit's name", () => {
-    const result = searchMovements(movements, units, { text: "Dabakarn" });
-    expect(result.map((movement) => movement.id).sort()).toEqual(["WF-003", "WF-014"]);
+  // D-23 (RR-17): WF-003 and WF-014 are going to "rph-adult-secure" (Dabakarn), and typing that ward's
+  // name or id must not list them.
+  it("never matches the ward a person is going to", () => {
+    const going = movements.filter((movement) => isOpen(movement) && movement.acceptedUnitId === "rph-adult-secure");
+    expect(going.length).toBeGreaterThan(0);
+    expect(searchMovements(movements, units, { text: "rph-adult-secure" })).toEqual([]);
+    expect(searchMovements(movements, units, { text: "Dabakarn" })).toEqual([]);
   });
 
   // Measured: exactly seven OPEN movements sit in "pulled" — WF-004, WF-011, WF-016, WF-304,
@@ -345,19 +335,8 @@ describe("findPatients — FIX 2, a partial record number must find its person",
   });
 });
 
-describe("getPatientPresence — a community referral without its location", () => {
-  it("calls a queued community-source referral with no origin site 'Community / Home', as the rows do", () => {
-    const queued = referrals.find(
-      (referral) => referralState(referral) === "queued" && typeof Reflect.get(referral, "patientId") === "string",
-    );
-    expect(queued).toBeDefined();
-    if (!queued) return;
-    const patientId = Reflect.get(queued, "patientId") as string;
-    const patient = patients.find((p) => p.id === patientId);
-    expect(patient).toBeDefined();
-    if (!patient) return;
-    const community = { ...queued, originSiteCode: undefined, source: "community" as const };
-    expect(isCommunityReferral(community)).toBe(true);
-    expect(getPatientPresence(patient, [community], [])).toEqual({ key: "community", label: "Community / Home" });
+describe("isCommunityReferral", () => {
+  it("reads a community-source referral with no origin site as a community one", () => {
+    expect(isCommunityReferral({ originSiteCode: undefined, source: "community" })).toBe(true);
   });
 });

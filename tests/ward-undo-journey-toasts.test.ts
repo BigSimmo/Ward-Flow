@@ -42,6 +42,7 @@ function pulledState(): { before: WardFlowState; pulled: WardFlowState } {
   return { before: state, pulled };
 }
 
+const LEAVE_UNDO = { type: "UNDO_ADMISSION_STEP", stayStep: "leave-start", admissionId: "ADM-1" };
 const movementOf = (state: WardFlowState) => state.movements.find((m) => m.id === MOVEMENT_ID)!;
 const withMovement = (state: WardFlowState, movement: Movement) =>
   state.movements.map((m) => (m.id === MOVEMENT_ID ? movement : m));
@@ -128,6 +129,16 @@ describe("an Undo toast closes once its journey has moved on (item 4a)", () => {
     } as unknown as Movement;
     expect(journeyUndoToastsMovedOn(withMovement(pulled, closed), () => false)).toEqual([]);
     expect(journeyUndoToastsMovedOn(withMovement(pulled, closed))).toEqual([]);
+  });
+});
+
+describe("a leave Undo closes once that leave has ended (REG-267)", () => {
+  it("stays until its leave has been seen on record, then closes when the leave bed goes", () => {
+    noteJourneyUndoToast("toast-leave", LEAVE_UNDO);
+    const beds = [{ admissionId: LEAVE_UNDO.admissionId }];
+    expect(journeyUndoToastsMovedOn([], undefined, []), "its own save has not arrived yet").toEqual([]);
+    expect(journeyUndoToastsMovedOn([], undefined, beds)).toEqual([]);
+    expect(journeyUndoToastsMovedOn([], undefined, [{ admissionId: "ADM-other" }])).toEqual(["toast-leave"]);
   });
 });
 

@@ -295,7 +295,7 @@ export function stayStatus(
           {
             tone: bedItem.leaveBack.onOrder ? "danger" : "warning",
             word: NOT_BACK_FROM_LEAVE,
-            text: `Return time has passed. Due back ${bedItem.leaveBack.dueBack}, as typed by the ward. No return recorded.`,
+            text: `Return time has passed. Due back ${bedItem.leaveBack.dueBack}. No return recorded.`,
           }
         : { tone: "neutral", word: "On leave", text: `On leave, due back ${bedItem.leaveBack.dueBack}.` };
   if (bedItem.blockReason)
@@ -304,7 +304,7 @@ export function stayStatus(
     return {
       tone: "warning",
       word: "At an ED",
-      text: `Away at an ED for ${bedItem.awayAtEdHours}h. The bed is held for them.`,
+      text: `Away at an ED for ${bedItem.awayAtEdHours} h. The bed is held for them.`,
     };
   // Redesign: the date is on the Going out fact and in Leaving; the line gives the reason only.
   // FE-40 (D-763): a recorded reason is read before this line may say that there is none.
@@ -323,6 +323,12 @@ export function stayStatus(
   if (bedItem.status === "incoming") return { tone: "neutral", word: "Arriving", text: "Not on the ward yet." };
   if (bedItem.dischargeConfirmed === true || (bedItem.expectedDays != null && bedItem.expectedDays <= 0))
     return { tone: "info", word: "Discharge due", text: "Due to leave." };
+  if (bedItem.expectedDays != null)
+    return {
+      tone: "neutral",
+      word: "On the ward",
+      text: `Due to leave ${bedItem.expectedDays === 1 ? "tomorrow" : `in ${bedItem.expectedDays} days`}.`,
+    };
   // A stay with no plan to leave says what to do, not that nothing is known.
   if (hasNoLeavingDate(bedItem)) return { tone: "neutral", word: "On the ward", text: "No leaving date yet." };
   return { tone: "neutral", word: "On the ward", text: "Not due to leave yet." };

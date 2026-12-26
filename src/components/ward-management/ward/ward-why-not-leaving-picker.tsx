@@ -1,5 +1,6 @@
 "use client";
 
+import { refocusIfLost } from "@/components/ward-management/refocus-if-lost";
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { Button, cx } from "@/components/wf";
 import {
@@ -16,8 +17,7 @@ import {
   whyNotLeavingWrites,
   type WhyNotLeavingStored,
 } from "@/components/ward-management/ward-why-not-leaving";
-import type { BlockerSave } from "./ward-bed-blocker-editor";
-import type { WardBedBoardTools } from "./ward-bed-board-tools";
+import type { BlockerSave, SetBarrier } from "./ward-bed-blocker-editor";
 import styles from "./ward-bed-dossier-drawer.module.css";
 import { ChoiceChips, focusChoice } from "./ward-bed-dossier-bits";
 
@@ -36,8 +36,6 @@ export function WhyNotLeavingPicker({
   stored,
   blockerSave,
   onSetBarrier,
-  boardTools,
-  unitId,
   groupRef,
   onAsking,
 }: {
@@ -48,9 +46,7 @@ export function WhyNotLeavingPicker({
   admission: Admission | undefined;
   stored: WhyNotLeavingStored;
   blockerSave: BlockerSave;
-  onSetBarrier?: (admissionId: string, barrier: DischargeBarrier | null, alsoHoldUp?: boolean) => void;
-  boardTools?: WardBedBoardTools;
-  unitId: string;
+  onSetBarrier?: SetBarrier;
   groupRef: RefObject<HTMLDivElement | null>;
   /** Told when the delay-reason question is up, so the screen can drop lines that contradict it. */
   onAsking?: (asking: boolean) => void;
@@ -68,8 +64,10 @@ export function WhyNotLeavingPicker({
   const answer = whyNotLeavingAnswer(stored);
   const items = whyNotLeavingChoicesFor(can).map(({ word }) => ({ id: word, label: word }));
   const value = answer.length === 1 && items.some((item) => item.id === answer[0]) ? answer[0] : "";
-  const since = admission?.clinicallyReadySince;
-  const ready = since != null;
+  // R2-6-2: Clear shows only when this desk can clear something that is stored (D-223).
+  const canClear = Object.keys(whyNotLeavingWrites(null, stored, can)).length > 0;
+  // FE-06: a desk that only records hold-ups is never asked for a delay reason.
+  const ready = admission?.clinicallyReadySince != null && can.barrier;
   const delayItems = items.filter((item) => (DELAYED_DISCHARGE_REASONS as readonly string[]).includes(item.id));
   const delayValue = admission?.delayedDischargeReason ?? "";
   const shown = open && (can.barrier || can.blocker);
@@ -111,30 +109,20 @@ export function WhyNotLeavingPicker({
     const reason = whyNotLeavingDelayReason(next);
     setAsk(null);
     setBacked(false);
-    if (writes.barrier !== undefined) {
-      // Only a pick that also records a hold-up says so, so the one Undo is on the hold-up (the later step).
-      if (writes.blocker !== undefined && blockerSave.submit) onSetBarrier?.(admissionId, writes.barrier, true);
-      else onSetBarrier?.(admissionId, writes.barrier);
-    }
-    if (admission && boardTools && since != null && reason && reason !== admission.delayedDischargeReason) {
-      boardTools.record(
-        () =>
-          boardTools.raise("SET_CLINICALLY_READY", {
-            actingUnitId: unitId,
-            admissionId: admission.id,
-            ready: {
-              since,
-              reason,
-              ...(admission.delayedDischargeOwner ? { owner: admission.delayedDischargeOwner } : {}),
-              ...(admission.delayedDischargeChaseBy != null ? { chaseBy: admission.delayedDischargeChaseBy } : {}),
-            },
-          }),
-        `Clinically ready, waiting on ${reason}.`,
-      );
-    }
+    // The list closes on a pick, so focus goes to the answer now shown in its place (REG-160).
+    refocusIfLost(() => document.querySelector<HTMLElement>('[data-testid="ward-drawer-hold-up-today"]'));
+    // PJ-10, REG-52: everything one pick changes goes as one save, with one Undo. A desk that records
+    // only hold-ups cannot change the ready record, so nothing is sent for it.
+    const readyReason = ready && reason && reason !== admission?.delayedDischargeReason ? reason : undefined;
+    const reasonChanges = writes.barrier !== undefined || readyReason !== undefined;
+    const barrier = (next.dischargeBarrier ?? null) as DischargeBarrier | null;
     // A hold-up save closes the list once it is accepted, and says why when it is not.
-    if (writes.blocker !== undefined && blockerSave.submit) blockerSave.submit(writes.blocker);
-    else setOpen(false);
+    if (writes.blocker !== undefined && blockerSave.submit)
+      blockerSave.submit(writes.blocker, reasonChanges ? { barrier, readyReason } : undefined);
+    else {
+      if (reasonChanges) onSetBarrier?.(admissionId, barrier, readyReason);
+      setOpen(false);
+    }
   };
 
   const apply = (word: string | null) => {
@@ -217,7 +205,7 @@ export function WhyNotLeavingPicker({
             groupRef={groupRef}
             testId="ward-why-not-leaving-choice"
           />
-          {answer.length > 0 ? (
+          {canClear ? (
             <Button variant="ghost" size="sm" className={styles.quiet} aria-disabled={busy} onClick={() => apply(null)}>
               Clear the reason
             </Button>

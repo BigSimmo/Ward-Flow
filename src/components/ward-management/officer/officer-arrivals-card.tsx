@@ -9,7 +9,11 @@ import { formatInstantWithDay, splitDuration, type Instant } from "@/components/
 import { transportEtaRemainingLabel } from "@/components/ward-management/ward-board-time-features";
 import { type Movement } from "@/components/ward-management/ward-model";
 import styles from "./officer.module.css";
+import { ArrivalRows } from "./officer-arrival-rows";
 import { pastWardEta } from "./officer-screen-helpers";
+
+/** Fewer arrivals than this read as plain rows; the time chart starts here. */
+const ARRIVALS_ON_CHART = 3;
 
 /** The arrival figures and handlers `OfficerScreen` derives for its Arrivals card. */
 export type OfficerArrivalsContext = {
@@ -19,7 +23,9 @@ export type OfficerArrivalsContext = {
   firstUpcoming: number;
   hourTicks: Instant[];
   now: Instant;
+  isPhone: boolean;
   officerPatientName: (movement: Movement) => string;
+  originShortFor: (movement: Movement) => string;
   openJob: (id: string) => void;
   umrnFor: (movement: Movement) => string;
   upcoming: number;
@@ -56,6 +62,8 @@ export function renderArrivalsCard(ctx: OfficerArrivalsContext) {
       <CardBody>
         {arrivals.length === 0 ? (
           <EmptyState icon={MapPin} title="No open job has a recorded ward ETA." />
+        ) : arrivals.length < ARRIVALS_ON_CHART ? (
+          <ArrivalRows ctx={ctx} />
         ) : (
           <div className={styles.arrivals}>
             <div className={styles.arrivalsAxis} aria-hidden="true">

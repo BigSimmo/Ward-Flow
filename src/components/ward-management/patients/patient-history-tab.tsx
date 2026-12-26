@@ -8,6 +8,7 @@
 // inference, no risk scoring, no diagnoses. Forked from `PatientHistoryTab` in
 // `patient-dossier-tabs.tsx` (removed 1 November 2026, Q141).
 
+import { noWardText } from "@/components/ward-management/ward-withheld";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
@@ -35,7 +36,7 @@ import {
   type WfTone,
 } from "@/components/wf";
 import { formTitleForCode } from "@/lib/form-register";
-import { ABSENCE_STEP_LABELS, returnTimeChanges, type LeaveBed, type Movement } from "../ward-model";
+import { ABSENCE_STEP_LABELS, returnTimeChanges, type LeaveBed, type Movement, type Referral } from "../ward-model";
 import { LEAVING_DESTINATIONS, type Admission } from "../ward-admissions";
 import type { Patient } from "../ward-patients";
 import type { PatientRegistrationScope } from "../ward-patient-registration";
@@ -48,6 +49,10 @@ import { STAGES, type PatientNowRecord } from "./patient-now-records";
 import { recordExtrasFor, type EpisodeKind, type PastEpisode, type RecordDocument } from "./patient-record-extras";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import { patientHistoryLines } from "./patient-history-lines";
+import { finishedStaysNotListed } from "./patient-history-count";
+import { originPlace } from "../origin-place";
+import { plannedAdmissionReasons } from "./patient-open-work";
+import { transportExceptionText } from "../ward-transport-checks";
 import s from "./patient-history-tab.module.css";
 
 /** The readmission window, read from the register (`readmissionWindow`), never typed in a label. */
@@ -238,6 +243,19 @@ function patternsOf(rows: EpisodeRow[]): { k: string; v: string }[] {
 
 // ── Current presentation events ───────────────────────────────────────────────────────────────
 
+/** When a referral with no journey yet was sent, and each ward's yes, from its recorded times. */
+function referralEvents(referral: Referral, unitName: (id: string) => string | undefined): LogEvent[] {
+  const events: LogEvent[] = [{ at: referral.raisedAt, tone: "info", text: `Referred from ${originPlace(referral)}` }];
+  for (const arm of referral.destinations) {
+    if (arm.state !== "accepted" || arm.decidedAt === undefined || arm.destination.kind !== "psychiatric_ward")
+      continue;
+    const unitId = arm.acceptedUnitId ?? arm.destination.unitId;
+    const ward = unitId === undefined ? undefined : unitName(unitId);
+    events.push({ at: arm.decidedAt, tone: "success", text: `Accepted by ${ward ?? "the ward"}` });
+  }
+  return events;
+}
+
 /** The movement's recorded events. Nothing is inferred between them. */
 function movementEvents(movement: Movement, unitName: (id: string) => string | undefined): LogEvent[] {
   const events: LogEvent[] = [
@@ -273,12 +291,16 @@ function movementEvents(movement: Movement, unitName: (id: string) => string | u
       tone: movement.medicalClearance.cleared ? "success" : "danger",
       text: movement.medicalClearance.cleared ? "Cleared fit to travel" : "Not cleared to travel",
     });
-  for (const change of movement.stageChanges)
+  for (const change of movement.stageChanges) {
     events.push({
       at: change.at,
       tone: "info",
       text: `${STAGES.find((stage) => stage.id === change.to)?.label ?? change.to}, by ${change.by}`,
     });
+    // FE-24: the note a bed pull cleared, word for word.
+    if (change.clearedHoldUp !== undefined)
+      events.push({ at: change.at, tone: "info", text: `Hold-up note removed: ${change.clearedHoldUp}` });
+  }
   // Feature 11: each extension of the current pull's hold.
   for (const extension of movement.pullExtensions ?? [])
     events.push({
@@ -305,6 +327,14 @@ function movementEvents(movement: Movement, unitName: (id: string) => string | u
       text: movement.closure.outcome === "arrived" ? "Closed on arrival" : "Closed, did not proceed",
     });
   return events;
+}
+
+/** R2-15-01: a check-in with fit to travel open, and the reason chosen for it. */
+function arrivalExceptionEvent(movement: Pick<Movement, "arrivalException">): LogEvent[] {
+  const exception = movement.arrivalException;
+  return exception
+    ? [{ at: exception.at, tone: "warning", text: `Checked in with: ${transportExceptionText(exception)}` }]
+    : [];
 }
 
 /** One label per admission state: a pulled bed is kept for them ("hold" is for a leave bed only). */
@@ -383,6 +413,7 @@ export function PatientHistoryTab({
   record,
   patientId,
   movement,
+  referral,
   dayZero,
   unitName,
   stays = [],
@@ -397,6 +428,8 @@ export function PatientHistoryTab({
   /** Ops-17 (13 Oct 2026): this person's full chronology, one tap from their history. */
   chronologyHref?: string;
   movement?: Movement;
+  /** REG-188: the open or accepted referral of a person with no journey yet, so its events are listed. */
+  referral?: Referral;
   /** S-5: an open absence from the stay's held bed, so its recorded times show in the log. */
   absence?: LeaveBed["absentWithoutLeave"];
   /** A3-13: a voluntary patient's absence reads "Not back from leave". */
@@ -418,6 +451,8 @@ export function PatientHistoryTab({
   const readAuditEvents = useOptionalWardFlowSelect("readAuditEvents")?.readAuditEvents;
   const coordinatorDesk = useEffectiveWardAccess().role === "coordinator";
   const patients = useOptionalWardFlowSelect("patients")?.patients ?? [];
+  const flow = useOptionalWardFlowSelect("movements", "plannedAdmissions");
+  const movements = flow?.movements ?? [];
   const extras = recordExtrasFor(patientId ?? record.id);
   const current = record.presentations.find((p) => p.current);
   const rows: EpisodeRow[] = [
@@ -433,7 +468,11 @@ export function PatientHistoryTab({
   const leaveBed = liveStay ? leaveBeds.find((bed) => bed.admissionId === liveStay.id) : undefined;
   const absenceWord = absenceVoluntary ? "Not back from leave" : "Absent without leave";
 
-  const events: LogEvent[] = movement ? movementEvents(movement, unitName) : [];
+  const events: LogEvent[] = movement
+    ? movementEvents(movement, unitName)
+    : referral && !liveStay
+      ? referralEvents(referral, unitName)
+      : [];
   if (liveStay) {
     const ward = unitName(liveStay.unitId) ?? "the ward";
     // A movement already records its own pull and arrival; the stay's copies would repeat them.
@@ -457,6 +496,15 @@ export function PatientHistoryTab({
         text: "Away at an emergency department",
       });
   }
+  if (movement) events.push(...arrivalExceptionEvent(movement));
+  // An arrival closes its journey, so a stay's own journey is read for the gap it was checked in with.
+  for (const stay of stays) {
+    const arrival = movements.find((row) => row.id !== movement?.id && row.admissionId === stay.id);
+    if (arrival) events.push(...arrivalExceptionEvent(arrival));
+  }
+  // R2-37-3: why a planned admission was cancelled, or booked on a ward not set up for it.
+  for (const line of plannedAdmissionReasons(patientId, flow?.plannedAdmissions))
+    events.push({ ...line, tone: "neutral" });
   if (absence) events.push(...absenceEvents(absence, absenceWord));
   // who created this record and when, from the registration itself.
   const created = createdEvent(
@@ -471,9 +519,12 @@ export function PatientHistoryTab({
     events: auditRead?.status === "allowed" ? auditRead.value : [],
     coordinator: coordinatorDesk,
     movementIds: movement ? [movement.id] : [],
-    referralIds: movement?.referralId ? [movement.referralId] : [],
+    referralIds: [movement ? movement.referralId : referral?.id].filter((id) => id !== undefined),
     admissionIds: stays.map((stay) => stay.id),
-    places: { unit: unitName },
+    places: {
+      unit: unitName,
+      when: (at, day) => (day ? dayLabel(at, dayZero) : `${timeLabel(at, dayZero)} ${dayLabel(at, dayZero)}`),
+    },
   });
 
   const chronology = chronologyHref ? (
@@ -492,7 +543,7 @@ export function PatientHistoryTab({
   const eventsMeta = [events.length > 0 ? `${events.length} recorded` : undefined, stageNote]
     .filter(Boolean)
     .join(" · ");
-  const total = rows.length + (current ? 1 : 0);
+  const total = rows.length + (current ? 1 : 0) + finishedStaysNotListed({ stays, liveMovement: movement });
   const patterns = patternsOf(rows);
   const years: { year: number; rows: EpisodeRow[] }[] = [];
   for (const row of rows) {
@@ -842,7 +893,7 @@ function StayRow({
         <BedSingle size={14} aria-hidden="true" />
       </span>
       <div className={s.stayMain}>
-        <strong>{unitName(stay.unitId) ?? "Ward not recorded"}</strong>
+        <strong>{unitName(stay.unitId) ?? noWardText(stay.unitId)}</strong>
         <span className={s.sub}>
           {dates}
           {closed ? ` · ${[destination, followUp].filter(Boolean).join(", ") || "Left"}` : ""}

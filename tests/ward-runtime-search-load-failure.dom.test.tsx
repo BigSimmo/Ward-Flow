@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { WardGlobalSearch } from "@/components/ward-management/ward-global-search-lazy";
 import { installMatchMediaStub } from "./setup/jsdom.setup";
@@ -23,4 +23,16 @@ it("announces a failed phone search load and keeps typed text for retry", async 
   fireEvent.pointerDown(field);
   expect(field).toHaveValue("synthetic query");
   expect(await screen.findByRole("alert")).toBeInTheDocument();
+});
+
+it("stays quiet when the background load fails and nobody has touched search", async () => {
+  installMatchMediaStub(true);
+  render(<WardGlobalSearch movements={[]} patients={[]} units={[]} />);
+  const field = screen.getByTestId("ward-global-search-input");
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+  expect(screen.queryByRole("alert")).toBeNull();
+  fireEvent.pointerDown(field);
+  expect(await screen.findByRole("alert")).toHaveTextContent("Search did not load");
 });

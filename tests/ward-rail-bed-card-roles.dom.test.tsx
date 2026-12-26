@@ -38,25 +38,17 @@ function renderRailAs(access: WardAccess) {
   );
 }
 
-/** ROLES-6 (13 Dec 2026 audit, synthetic desks only): who sees the rail's Beds nearly full card. */
-describe("the rail's Beds nearly full card follows the desk's role", () => {
+/** Josh, 26 Dec 2026: the rail's Beds nearly full card is gone for every desk; Capacity shows it. */
+describe("no desk's rail has a Beds nearly full card", () => {
   it.each([
     ["transport officer", { role: "officer", scope: { kind: "jobs" } } as WardAccess],
     ["access admin", { role: "admin", scope: { kind: "statewide" } } as WardAccess],
+    ["coordinator", { role: "coordinator", scope: { kind: "statewide" } } as WardAccess],
+    ["executive", { role: "executive", scope: { kind: "statewide" } } as WardAccess],
   ])("leaves the card and the compact pip off the %s's rail", (_name, access) => {
     renderRailAs(access);
     expect(screen.queryByTestId("ward-rail-capacity-alerts-trigger")).toBeNull();
     expect(screen.queryByTestId("ward-rail-compact-alert-pip")).toBeNull();
     expect(screen.queryByText("Beds nearly full")).toBeNull();
-  });
-
-  it.each([
-    ["coordinator", { role: "coordinator", scope: { kind: "statewide" } } as WardAccess],
-    ["executive", { role: "executive", scope: { kind: "statewide" } } as WardAccess],
-  ])("keeps the card on the %s's rail", (_name, access) => {
-    renderRailAs(access);
-    expect(
-      screen.queryByTestId("ward-rail-capacity-alerts-trigger") ?? screen.queryByTestId("ward-rail-compact-alert-pip"),
-    ).not.toBeNull();
   });
 });

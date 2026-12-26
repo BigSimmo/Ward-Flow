@@ -4,6 +4,7 @@
  */
 export { cx } from "./cx";
 export { dur, durMinutes, clk } from "./format";
+export { Quiet, Units } from "./units";
 export { guessPhoneFromRequest, guessTabletFromRequest } from "./phone-guess";
 export {
   WfServerPhoneProvider,
@@ -180,7 +181,6 @@ export { NETWORK_WIDE, ScopeNote } from "./figure-scope";
 // in view when a table or chart is enlarged. (The loading row imports the mark by its own file.)
 export { FullScreenFrame, FullScreenMarkSlot } from "./full-screen-frame";
 // Shared design parts (D-192): who does an action that is never yours, and the in-row Undo.
-export { WhoDoesThis } from "./who-does-this";
 export { RowUndo } from "./row-undo";
 export { claimUndoTap } from "./undo-tap-lockout";
 // The synthetic-data mark in a dialog header (the Bed meeting sheet). The loading row still imports

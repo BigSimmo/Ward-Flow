@@ -61,9 +61,6 @@ function alertsPane(
       notificationPermission={browser.permission}
       phonePush={state}
       onAlertsChange={onAlertsChange}
-      buzz={false}
-      onBuzzChange={vi.fn()}
-      onTestBuzz={vi.fn()}
     />,
   );
   const row = screen.getByTestId("setting-device-alerts-row");

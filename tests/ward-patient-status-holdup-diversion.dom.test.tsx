@@ -47,7 +47,7 @@ describe("recorded hold-up (R-STRUCT-25)", () => {
     const movement = { ...base, stage: "destination_review" as const, blocker: "Confirming destination options" };
     const status = buildPatientStatus("find", ctx(movement));
     expect(status.meta).toBe("Confirming destination options");
-    expect(status.metaAction?.label).toBe("Change");
+    expect(status.metaAction?.label).toBe("Change hold-up");
   });
   it("keeps 'Bed is the blocker' when nothing is recorded", () => {
     const movement = { ...base, stage: "destination_review" as const, blocker: "" };
@@ -99,5 +99,8 @@ describe("header ETA and next step (R-MOVE-8)", () => {
     } as unknown as Movement;
     const fig = etaAndNext("transit", ctx(withEta));
     expect(fig.label).toBe("ward ETA · next: collection");
+    // D-221 item 1 (FE-04): with no ward ETA the figure is the booking estimate, and says so.
+    const booked = { ...moving, transport: { estimatedAt: NOW_ANCHOR + 30 } } as unknown as Movement;
+    expect(etaAndNext("transit", ctx(booked)).label).toBe("booking estimate · next: collection");
   });
 });

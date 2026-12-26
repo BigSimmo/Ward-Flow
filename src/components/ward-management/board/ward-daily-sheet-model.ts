@@ -129,7 +129,7 @@ export function notBackFromLeaveLine(leaveBeds: readonly LeaveBed[], unitId: str
     .map((at) => formatInstantWithDay(at, now));
   if (times.length === 0) return "none.";
   const list = times.length === 1 ? times[0] : `${times.slice(0, -1).join(", ")} and ${times.at(-1)}`;
-  return `${times.length} ${times.length === 1 ? "person" : "people"}, due back ${list} as typed by the ward. No return recorded.`;
+  return `${times.length} ${times.length === 1 ? "person" : "people"}, due back ${list}. No return recorded.`;
 }
 
 /**

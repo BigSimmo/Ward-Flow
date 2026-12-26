@@ -163,7 +163,7 @@ describe("Due back (Q326)", () => {
     expect(first).toHaveLength(2);
     // Earliest first: the overdue bed leads its ward.
     expect(first[0]).toHaveTextContent("Overdue");
-    expect(first[1]).toHaveTextContent("Back");
+    expect(first[1]).toHaveTextContent("Due back");
     expect(within(wards[1]!).getAllByRole("listitem")).toHaveLength(1);
   });
 
@@ -236,13 +236,15 @@ describe("Find a bed (Q317)", () => {
     const legal = within(tool).getByRole("radiogroup", { name: "Legal status" });
     for (const radio of within(legal).getAllByRole("radio")) expect(radio).toHaveAttribute("aria-checked", "false");
     // Item 18 (30 Nov 2026 rulings): the wards list at once, with a quiet line to pick a status.
-    expect(within(tool).getByTestId("ward-bed-finder-legal-unset")).toHaveTextContent("Pick a legal status to filter");
+    expect(within(tool).getByTestId("ward-bed-finder-legal-unset")).toHaveTextContent(
+      "Every ward is shown, whatever the legal status.",
+    );
     expect(within(tool).getByRole("list", { name: "Ready beds by ward" })).toBeInTheDocument();
 
     fireEvent.click(within(legal).getByRole("radio", { name: "Voluntary" }));
     expect(summary).toHaveTextContent("Adult · Any bed · Any ward · Voluntary");
     expect(within(tool).queryByTestId("ward-bed-finder-legal-unset")).toBeNull();
-    expect(within(tool).getByRole("status")).toHaveTextContent(/\d+ ready synthetic beds in \d+ wards?/u);
+    expect(within(tool).getByRole("status")).toHaveTextContent(/\d+ ready synthetic beds in \d+ adult wards?/u);
     const links = within(within(tool).getByRole("list", { name: "Ready beds by ward" })).getAllByRole("link");
     expect(links.length).toBeGreaterThan(0);
     for (const link of links) expect(wardHrefs).toContain(link.getAttribute("href"));
@@ -250,28 +252,24 @@ describe("Find a bed (Q317)", () => {
 });
 
 describe("Find a bed opened for a patient (L11-2)", () => {
-  it("starts at the patient's age group and gender, never their legal status (D-309)", () => {
-    window.localStorage.setItem(
-      "wf-tools-find-bed",
-      JSON.stringify({ cohort: "Adult", bed: "locked", sex: "Male", legalStatus: "involuntary" }),
-    );
+  it("starts at the patient's age group and gender, never their legal status", () => {
     act(() => requestToolsTool("bed-finder", undefined, { cohort: "Older adult", gender: "Female" }));
     withFlow(<ToolFindBed onNavigate={vi.fn()} />);
     expect(screen.getByTestId("ward-bed-finder-summary")).toHaveTextContent(
-      "Older adult · Locked bed · Female ward · Legal status?",
+      "Older adult · Any bed · Female ward · Legal status?",
     );
     expect(screen.getByTestId("ward-bed-finder-preset")).toHaveTextContent("Age group and gender set from the patient");
     cleanup();
-    // Read once: the next opening without a patient starts from the remembered choice.
+    // REG-81: read once, and nothing is remembered from the last search.
     withFlow(<ToolFindBed onNavigate={vi.fn()} />);
     expect(screen.getByTestId("ward-bed-finder-summary")).toHaveTextContent(
-      "Adult · Locked bed · Male ward · Involuntary",
+      "Adult · Any bed · Any ward · Legal status?",
     );
     expect(screen.queryByTestId("ward-bed-finder-preset")).toBeNull();
   });
 
   it("uses Any when no gender is recorded, and a plain opening clears a preset", () => {
-    expect(bedFinderStartFilters(null, { cohort: "Youth", gender: undefined })).toEqual({
+    expect(bedFinderStartFilters({ cohort: "Youth", gender: undefined })).toEqual({
       cohort: "Youth",
       bed: "any",
       sex: "any",
@@ -354,7 +352,7 @@ describe("Each desk's own Tools order (2 Nov 2026)", () => {
     for (const id of ["bed-finder", "figures", "messages"]) {
       expect(screen.queryByTestId(`ward-tools-toggle-${id}`)).toBeNull();
     }
-    for (const name of [/Find a bed/u, /Key figures/u, /^Messages/u]) expect(screen.queryByText(name)).toBeNull();
+    for (const name of [/Find a bed/u, /^Statistics/u, /^Messages/u]) expect(screen.queryByText(name)).toBeNull();
   });
 
   it("leads a ward desk's Look up with Due back", () => {

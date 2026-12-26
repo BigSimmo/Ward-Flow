@@ -459,7 +459,7 @@ export function WardDailySheet({
       {unit ? <WardShiftSummaryCard unit={unit} now={currentNow} /> : null}
 
       <div className={styles.groups}>
-        {/* WHO CAME IN. The two states are kept apart on the sheet exactly as they are on the board:
+        {/* COMING IN (N-31: nobody on this list has arrived yet). The two states are kept apart on the sheet exactly as they are on the board:
           a pulled bed is already gone from this ward's count while a waitlisted person holds
           nothing, and one undifferentiated "incoming" number would let a meeting plan against a bed
           that is already spoken for. */}
@@ -472,7 +472,7 @@ export function WardDailySheet({
             level={3}
             eyebrow
             id={`${baseId}-ward-daily-sheet-in-heading`}
-            title="Who came in"
+            title="Coming in"
             meta={<CountBubble n={incomingTotal} />}
             className={styles.groupHead}
           />

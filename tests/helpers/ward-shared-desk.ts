@@ -118,7 +118,7 @@ export function queueRow(page: Page, movement = MOVEMENT): Locator {
  * left open by an earlier step covers the page. Close it, as a coordinator would, before choosing.
  */
 export async function closePlacement(page: Page) {
-  const close = page.getByRole("button", { name: "Close placement and clear selection" });
+  const close = page.getByRole("button", { name: "Close placement" });
   if ((await close.count()) === 0) return;
   await close.click();
   await expect(placement(page)).toHaveCount(0);

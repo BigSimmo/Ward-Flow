@@ -2,7 +2,6 @@
 
 import { DateTimeField } from "@/components/wf";
 import { useDirtyStateGuard } from "@/components/ward-management/use-dirty-state-guard";
-import { downloadBlob } from "@/components/ward-management/ward-download";
 import { legalFormName } from "@/components/ward-management/ward-legal-forms";
 import { COMMUNITY_TEAM_PAGES, communityTeamById } from "../community/community-derivations";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -19,13 +18,13 @@ import {
   EPISODE_TYPES,
   validCareChange,
   currentCareContact,
-  separationHandoff,
   careRecordedByLabel,
 } from "../ward-care-journey";
 import type { DischargeRecord, WardRecordActor } from "../ward-discharge-records";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
 import { formatInstantWithDay, perthDateTimeLocal } from "../ward-clock";
 import { typedClock } from "../ward-legal-time-as-typed";
+import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { useWardFormSave } from "../use-ward-form-save";
 import { isPhoneWidth } from "@/components/ward-management/ward-phone-width";
 import styles from "./discharges-third-edition.module.css";
@@ -185,7 +184,7 @@ export function DischargeCareJourney({ record, actor }: { record: DischargeRecor
       rejections.length > submitted &&
       rejections.at(-1)?.attempted === "RECORD_ADMISSION_CARE" ? (
         <p role="alert">
-          {rejections.at(-1)?.reason ?? "Care action was not recorded."} Reopen the current record before retrying.
+          {refusalReasonText(rejections.at(-1)?.reason ?? "")} Reopen the current record before retrying.
         </p>
       ) : careSave.error ? (
         <p role="alert">{careSave.error}</p>
@@ -509,37 +508,7 @@ export function DischargeCareJourney({ record, actor }: { record: DischargeRecor
           )}
         </>
       )}
-      {clinical && care?.coding && (
-        <button
-          className={styles.quietButton}
-          type="button"
-          onClick={() => {
-            const handoff = separationHandoff(
-              {
-                id: record.admissionId,
-                state: record.admissionState,
-                leftAt: record.leftAt,
-                leavingDestination: record.leavingDestination,
-                careJourney: care,
-              },
-              dayZero,
-            );
-            if (!handoff) {
-              setLocalError("Coding must match the current departure before export.");
-              return;
-            }
-            const blob = new Blob([JSON.stringify(handoff, null, 2)], { type: "application/json" });
-            // H-0356: the file name says synthetic, like every other Ward Flow download; the file's
-            // own `synthetic: true` and notice come from separationHandoff.
-            downloadBlob(blob, "bedchart-synthetic-separation-review.json");
-          }}
-        >
-          Download coding review handoff
-        </button>
-      )}
-      <p>
-        PAS/HMDC connection: not connected. A downloaded review handoff has not been submitted or accepted externally.
-      </p>
+      <p>PAS/HMDC connection: not connected.</p>
     </section>
   );
 }

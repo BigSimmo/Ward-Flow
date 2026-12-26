@@ -31,6 +31,7 @@ import type {
 import type { BedStateCounts } from "@/components/ward-management/ward-bed-states";
 import type { PatientResolutionSubject, ResolvedPatientInfo } from "@/components/ward-management/ward-patient-resolver";
 import type { OverrideEntry } from "@/components/ward-management/ward-derivations";
+import type { ReferralOverrideEntry } from "@/components/ward-management/ward-referral-overrides";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import type { CapacityBreakdown } from "@/components/ward-management/ward-bed-availability";
 import { wardLiveFormAlerts, type WardScreenBed } from "./ward-screen-derivations";
@@ -67,10 +68,7 @@ type WardScreenHomeSectionProps = {
   heldAfterStop: Movement[];
   incoming: Movement[];
   withdrawn: Movement[];
-  overridesHere: OverrideEntry[];
-  presentation: "answer" | "overview";
-  activeAnswerIndex: number;
-  setAnswerIndex: Dispatch<SetStateAction<number>>;
+  overridesHere: (OverrideEntry | ReferralOverrideEntry)[];
   visibleIncoming: Movement[];
   declineOpenFor: string | undefined;
   toggleDecline: (movementId: string) => void;
@@ -172,9 +170,6 @@ export function WardScreenHomeSection({
   incoming,
   withdrawn,
   overridesHere,
-  presentation,
-  activeAnswerIndex,
-  setAnswerIndex,
   visibleIncoming,
   declineOpenFor,
   toggleDecline,
@@ -233,7 +228,7 @@ export function WardScreenHomeSection({
   "use no memo";
   // Q4 (D-330): "Accept and pull bed" records the accept, then the existing pull once it has landed.
   const { movements, wardReferralInbox } = useWardFlowSelect("movements", "wardReferralInbox");
-  // FLOW-2 (7 Dec 2026): the Movements card counts the ward's referral inbox too, as the Referrals tab does.
+  // FLOW-2 (7 Dec 2026): the Coming and going card counts the ward's referral inbox too, as the Referrals tab does.
   const inboxWaiting = (wardReferralInbox?.(unit.id) ?? []).filter(
     (entry) => entry.state === "queued" && entry.withdrawnAt === undefined,
   ).length;
@@ -250,7 +245,7 @@ export function WardScreenHomeSection({
       aria-labelledby="tabBtn-attn"
       data-active={activeTab === "attn" || activeTab === "board"}
     >
-      {/* Batch 4 item 25 (D-142): after a recorded outage, until this ward confirms its beds. Each
+      {/* Batch 4 item 25 (D-142): after a recorded outage, until this ward has caught up. Each
           row opens the ward's existing place for that work. */}
       <WardOutageCatchUpCard
         unit={unit}
@@ -307,9 +302,6 @@ export function WardScreenHomeSection({
         withdrawn={withdrawn}
         overridesHere={overridesHere}
         now={now}
-        presentation={presentation}
-        activeAnswerIndex={activeAnswerIndex}
-        setAnswerIndex={setAnswerIndex}
         visibleIncoming={visibleIncoming}
         declineOpenFor={declineOpenFor}
         toggleDecline={toggleDecline}
@@ -392,7 +384,8 @@ export function WardScreenHomeSection({
         refreshMark={
           latestRefreshRequest ? (
             <p className={styles.refreshRequestMark} data-testid="ward-refresh-request-mark">
-              Asked to refresh at {formatInstant(latestRefreshRequest.at)} by {latestRefreshRequest.byRole}
+              Asked to refresh at {formatInstant(latestRefreshRequest.at)} by{" "}
+              {latestRefreshRequest.byRole === "bed_manager" ? "site bed manager" : latestRefreshRequest.byRole}
             </p>
           ) : null
         }
@@ -400,7 +393,8 @@ export function WardScreenHomeSection({
           <>
             {latestRefreshRequest ? (
               <p className={styles.refreshRequestMark} data-testid="ward-refresh-request-mark">
-                Asked to refresh at {formatInstant(latestRefreshRequest.at)} by {latestRefreshRequest.byRole}
+                Asked to refresh at {formatInstant(latestRefreshRequest.at)} by{" "}
+                {latestRefreshRequest.byRole === "bed_manager" ? "site bed manager" : latestRefreshRequest.byRole}
               </p>
             ) : null}
             {/* Wave 4 (D-191): the mock's "What the squares mean", keeping the old figures' explanation.

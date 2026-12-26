@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
+import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
+import { describe, expect, it } from "vitest";
 import { listedHoldUps } from "@/components/ward-management/discharges/discharge-hold-ups";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import type { WardAccess } from "@/components/ward-management/ward-role-access";
@@ -107,6 +108,12 @@ describe("guarded discharge projection", () => {
     if (list.status !== "allowed") throw new Error("Network denied");
     expect(list.value.find((row) => row.admissionId === admission.id)?.expectedDischargeAt).toBeNull();
     admission.dischargeConfirmedAt = null;
+    // N-07: a recorded hold-up is a discharge fact, so an undated held-up stay stays in the list.
+    admission.blockReason = "Awaiting pharmacy";
+    const held = selectDischargeRecords(state, coordinator);
+    if (held.status !== "allowed") throw new Error("Network denied");
+    expect(held.value.some((row) => row.admissionId === admission.id)).toBe(true);
+    admission.blockReason = null;
     const empty = selectDischargeRecords(state, coordinator);
     if (empty.status !== "allowed") throw new Error("Network denied");
     expect(empty.value.some((row) => row.admissionId === admission.id)).toBe(false);
@@ -272,5 +279,25 @@ describe("deliberate discharge-open receipts", () => {
       reasonCode: "generation",
       subject: { kind: "unresolved" },
     });
+  });
+});
+
+describe("a signed-in community team opens its own discharge record (PJ-09)", () => {
+  it("records the team from the desk's own scope, not from what the request claims", () => {
+    const { state, admission } = fixture();
+    const [own, other] = COMMUNITY_TEAM_PAGES;
+    const open = (teamName: string) =>
+      wardFlowReducer(state, {
+        type: "OPEN_DISCHARGE_RECORD",
+        role: "community",
+        actingTeamId: own!.id,
+        now: NOW_ANCHOR,
+        admissionId: admission.id,
+        expectedGeneration: 0,
+        requestId: 9,
+        desk: { role: "community", scope: { kind: "team", teamName } },
+      } as unknown as WardFlowEvent).auditEvents.at(-1)?.actor;
+    expect(open(own!.name)).toMatchObject({ attribution: "desk-session", actingTeamId: own!.id });
+    expect(open(other!.name)?.actingTeamId).toBe(other!.id);
   });
 });

@@ -18,7 +18,6 @@ import type {
   patientRecordIsInvoluntary,
   recordedByLabel,
   reduceClinicalEvent,
-  referralReferrer,
   reject,
   releasePulledBedAndAdmission,
   withoutReferralBedHold,
@@ -46,6 +45,7 @@ import {
 import { WARD_FLOW_ROLE_LABELS, type WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import { isLegalClockFormCode } from "@/components/ward-management/ward-legal-clock";
 import { examinationOutcomeInSentence } from "@/components/ward-management/ward-legal-forms";
+import type { referralReferrer } from "./ward-referral-addressee";
 import { isExaminationAwaitingReleaseBlocker } from "@/components/ward-management/ward-examination-hold-up";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import {
@@ -82,6 +82,7 @@ export type RecordedFactEvent = Extract<
       | "RECORD_EXAMINATION"
       | "RECORD_LEAVING"
       | "MARK_TRANSPORT_COLLECTED"
+      | "CLOSE_TRANSFER_ARRIVAL_CHECK"
       | "RECORD_MOVEMENT_BLOCKER"
       | "RECORD_AWAY_AT_EMERGENCY_DEPARTMENT"
       | "RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT"
@@ -1361,6 +1362,7 @@ export function reduceRecordedFactEvent(
     // leave, absence, handover, repatriation, clinical contact and support notifications.
     case "RECORD_LEAVING":
     case "MARK_TRANSPORT_COLLECTED":
+    case "CLOSE_TRANSFER_ARRIVAL_CHECK":
     case "RECORD_AWAY_AT_EMERGENCY_DEPARTMENT":
     case "RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT":
     case "RECORD_STAY_DISCHARGE_BLOCKER":

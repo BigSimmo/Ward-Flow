@@ -205,6 +205,7 @@ function ArrivalTimeModalContent({ isOpen, onClose, movement, role: sentRole }: 
       onClose={dismiss}
       title="Update arrival time & transport"
       closable={!saving}
+      data-own-leave=""
       data-testid="arrival-time-dialog"
       // The patient's identity is the dialog's description, so it is announced with the title.
       description={identity}
@@ -299,7 +300,7 @@ function ArrivalTimeModalContent({ isOpen, onClose, movement, role: sentRole }: 
               type="text"
               inputMode="text"
               autoComplete="off"
-              placeholder="HH:MM"
+              placeholder="HH:MM or am/pm"
               value={etaText}
               aria-invalid={etaTypedBadly || undefined}
               aria-describedby={etaTypedBadly ? `${baseId}-eta-time-problem` : undefined}

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { WardIdleLock, recordViewFor } from "@/components/ward-management/shell/ward-access";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
+import { lockNow } from "@/components/ward-management/shell/ward-menu-events";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import { screenForPath } from "@/components/ward-management/ward-role-access";
 import { WARD_BED_MEETING_TV_HREF } from "@/components/ward-management/ward-nav";
@@ -69,6 +70,29 @@ it("covers the screen after the idle time even with role access switched off (re
   ).toBeVisible();
   fireEvent.click(screen.getByTestId("ward-idle-unlock"));
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("covers the screen at once from Lock now, the same way as the idle lock", () => {
+  setWardFeatureFlagOnDevice("role-access", false);
+  render(<WardIdleLock />);
+  act(() => lockNow());
+  expect(screen.getByRole("dialog", { name: "Locked" })).toBeVisible();
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(screen.getByRole("dialog")).toBeVisible();
+  fireEvent.click(screen.getByTestId("ward-idle-unlock"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("signs out of the shared workspace from Lock now", () => {
+  const signOut = vi.fn();
+  render(
+    <SharedSessionContext.Provider value={{ signOut, logRecordView: vi.fn() }}>
+      <WardIdleLock />
+    </SharedSessionContext.Provider>,
+  );
+  act(() => lockNow());
+  expect(signOut).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("dialog", { name: "Signed out" })).toBeVisible();
 });
 
 it("leaves the bed meeting TV running, and locks again once the TV page is left (audit F-18)", () => {
@@ -177,6 +201,19 @@ it("lets the person at the desk sign out at once from the 'Still there?' prompt"
   fireEvent.click(screen.getByRole("button", { name: "Sign out now" }));
   // No reason: a deliberate sign-out, in every tab, as the menu's Sign out does.
   expect(signOut).toHaveBeenCalledWith();
+});
+
+it("keeps the 'Still there?' prompt up while one of its own controls is pressed, so the click lands (R2-50-03)", () => {
+  render(
+    <SharedSessionContext.Provider value={{ signOut: vi.fn(), logRecordView: vi.fn() }}>
+      <WardIdleLock />
+    </SharedSessionContext.Provider>,
+  );
+  act(() => vi.advanceTimersByTime(IDLE_MS - 60_000));
+  fireEvent.pointerDown(screen.getByRole("button", { name: "Sign out now" }));
+  expect(screen.getByRole("alertdialog", { name: "Still there?" })).toBeVisible();
+  fireEvent.pointerDown(document.body);
+  expect(screen.queryByRole("alertdialog")).toBeNull();
 });
 
 it("signs out, not rearms, when activity comes after the idle deadline (a woken laptop)", () => {

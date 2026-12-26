@@ -4,7 +4,7 @@ import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Printer } from "lucide-react";
 
-import { Button, DisabledReason, Field, Select } from "@/components/wf";
+import { Button, Checkbox, DisabledReason, Field, Select } from "@/components/wf";
 import { MissingValue } from "@/components/wf/missing-value";
 
 import { referralBoardHref } from "../ed/ed-bed-search-step";
@@ -16,7 +16,8 @@ import {
   referralContactOutcomeLabel,
   type ReferralContactOutcome,
 } from "../ward-referral-contact";
-import { formatInstantWithDay, type Instant } from "../ward-clock";
+import type { Instant } from "../ward-clock";
+import { usePrintClock } from "../use-print-clock";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
 import { useWardRaise } from "../ward-flow-raise";
 import type { Unit } from "../ward-model";
@@ -50,7 +51,7 @@ function referralKey(item: CallSheetGroup["items"][number]): string {
 
 /**
  * Josh's notes 4 (9 Nov 2026), "Ward calls": wards are listed in call order by time alone (a
- * callback already due first, then the soonest callback, then the longest-waiting referral), each
+ * callback already due first, those by their oldest referral, then the soonest callback, then the longest-waiting referral), each
  * numbered, with one status tag saying why it sits where it does. Patients are counted once across
  * wards. Order is by recorded times only: no score, no clinical judgement.
  */
@@ -66,14 +67,15 @@ export function callOrder(groups: readonly CallSheetGroup[], now: Instant): Call
 /**
  * COORDINATED CALL SHEET (closing-the-loop package A, 24 Oct 2026). Every referral still waiting
  * on a ward, grouped by ward: the last call logged, what is still unanswered, promised times and
- * the next callback. One "Record call outcome" per ward logs the same outcome against each linked
- * referral in one go. Screen and print only: nothing is emailed or shared from here, and no link
+ * the next callback. "Record call outcome" saves the ward's answer on the referrals the coordinator
+ * ticks, and nothing is ticked in advance (R2-28-02, Josh, 26 Dec 2026). Screen and print only: nothing is emailed or shared from here, and no link
  * carries patient details. Referrals keep their recorded order inside each ward. Nothing is proposed.
  *
  * Josh's notes 4 (9 Nov 2026), "Ward calls": the sheet lists wards in call order (see callOrder).
  */
 export function CallSheet() {
   const { referrals, units } = useWardFlowSelect("referrals", "units");
+  const { clockWithDay } = usePrintClock();
   const now = useWardFlowClock();
   const groups = callOrder(callSheetGroups(referrals, units), now);
   const waiting = new Set(groups.flatMap((group) => group.items.map(referralKey))).size;
@@ -101,8 +103,8 @@ export function CallSheet() {
             </p>
           ) : null}
           <p className={styles.note}>
-            In call order: late callbacks, then the next callback, then the longest wait. Prepared{" "}
-            {formatInstantWithDay(now, now)}. Synthetic data.
+            In call order: late callbacks by oldest referral, then the next callback, then the longest wait. Prepared{" "}
+            {clockWithDay(now, now)}. Synthetic data.
           </p>
         </div>
         <Button size="sm" variant="sec" icon={Printer} onClick={() => window.print()} data-print-hide>
@@ -145,12 +147,16 @@ function WardGroup({
   firstAt: ReadonlyMap<string, number>;
 }) {
   const baseId = useId();
+  const { clockWithDay } = usePrintClock();
   const patientOf = usePatientOf();
   const raise = useWardRaise("coordinator");
   const gate = useRoleGate();
   const [outcome, setOutcome] = useState<ReferralContactOutcome | "">("");
   const [promise, setPromise] = useState("");
   const [callback, setCallback] = useState("");
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set());
+  // A ticked referral that has since left this ward's list is not part of the call.
+  const about = group.items.filter((item) => ticked.has(item.referral.id));
   const lifetime = useWardShellPublic()?.accessLifetime;
   const scope = useMemo(() => ({ unitId: group.unitId, lifetime }), [group.unitId, lifetime]);
   const currentScope = useRef<object | null>(scope);
@@ -220,8 +226,8 @@ function WardGroup({
     if (inFlight.current === scope || refusal || outcome === "" || stale) return;
     const attempt = (batch.current?.scope === scope ? batch.current : null) ?? {
       scope,
-      referralIds: group.items.map((item) => item.referral.id),
-      steps: group.items.flatMap((item): CallStep[] => [
+      referralIds: about.map((item) => item.referral.id),
+      steps: about.flatMap((item): CallStep[] => [
         {
           referralId: item.referral.id,
           kind: "contact",
@@ -278,6 +284,7 @@ function WardGroup({
         setOutcome("");
         setPromise("");
         setCallback("");
+        setTicked(new Set());
       }
     } finally {
       if (inFlight.current === scope) inFlight.current = null;
@@ -290,6 +297,7 @@ function WardGroup({
   const refusal =
     callGate.reason ??
     (promise !== "" || callback !== "" ? commitGate.reason : undefined) ??
+    (retaining ? undefined : about.length === 0 ? "Tick who the call was about" : undefined) ??
     (outcome === "" ? "Choose what the ward said" : undefined);
   const headingId = `${baseId}-ward`;
   const fresh = group.items.filter((item) => (firstAt.get(referralKey(item)) ?? position) === position);
@@ -303,7 +311,7 @@ function WardGroup({
           {sheetPatientLabel(who)}
         </Link>{" "}
         <span className={styles.note}>
-          Tier {item.referral.urgency}, raised {formatInstantWithDay(item.referral.raisedAt, now)}
+          Tier {item.referral.urgency}, raised {clockWithDay(item.referral.raisedAt, now)}
         </span>
         <CommitmentStatusLine
           status={item.status}
@@ -331,7 +339,7 @@ function WardGroup({
           <dt>Last contact</dt>
           <dd>
             {group.lastCall
-              ? `${formatInstantWithDay(group.lastCall.at, now)}, ${referralContactOutcomeLabel(group.lastCall.outcome)} (${minutesAgoLabel(group.lastCall.at, now)})`
+              ? `${clockWithDay(group.lastCall.at, now)}, ${referralContactOutcomeLabel(group.lastCall.outcome)} (${minutesAgoLabel(group.lastCall.at, now)})`
               : "No call logged"}
           </dd>
         </div>
@@ -348,7 +356,7 @@ function WardGroup({
           <dt>Next callback</dt>
           <dd>
             {group.nextCallbackAt !== undefined ? (
-              formatInstantWithDay(group.nextCallbackAt, now)
+              clockWithDay(group.nextCallbackAt, now)
             ) : (
               <MissingValue reason="not_recorded" />
             )}
@@ -369,6 +377,28 @@ function WardGroup({
       ) : null}
       <fieldset className={styles.form} data-print-hide>
         <legend className={styles.legend}>Record call outcome</legend>
+        <div role="group" aria-labelledby={`${baseId}-about`} className={styles.about}>
+          <span id={`${baseId}-about`} className={styles.note}>
+            Who the call was about
+          </span>
+          {group.items.map((item) => (
+            <Checkbox
+              key={item.referral.id}
+              label={sheetPatientLabel(patientOf(item.referral))}
+              checked={
+                currentBatch ? currentBatch.referralIds.includes(item.referral.id) : ticked.has(item.referral.id)
+              }
+              disabled={pending || retaining}
+              onChange={(event) => {
+                const next = new Set(ticked);
+                if (event.target.checked) next.add(item.referral.id);
+                else next.delete(item.referral.id);
+                setTicked(next);
+              }}
+              data-testid={`ward-call-sheet-about-${group.unitId}-${item.referral.id}`}
+            />
+          ))}
+        </div>
         <div className={styles.row}>
           <Field label="What the ward said" className={styles.field}>
             <Select
@@ -389,7 +419,7 @@ function WardGroup({
         <details className={styles.times} open={promise !== "" || callback !== "" ? true : undefined}>
           <summary>
             {promise !== "" || callback !== ""
-              ? `Promised time or callback set${promise !== "" ? `: answer by ${formatInstantWithDay(now + Number(promise), now)}` : ""}${callback !== "" ? `${promise !== "" ? "," : ":"} callback ${formatInstantWithDay(now + Number(callback), now)}` : ""}`
+              ? `Promised time or callback set${promise !== "" ? `: answer by ${clockWithDay(now + Number(promise), now)}` : ""}${callback !== "" ? `${promise !== "" ? "," : ":"} callback ${clockWithDay(now + Number(callback), now)}` : ""}`
               : "Add a promised time or callback"}
           </summary>
           <div className={styles.row}>
@@ -458,12 +488,13 @@ function WardGroup({
 
 /** Why this ward sits where it does in the call order, as one small tag. */
 function WardState({ group, now }: { group: CallSheetGroup; now: Instant }) {
+  const { clockWithDay } = usePrintClock();
   const callback = group.nextCallbackAt;
   const [tone, text] =
     callback !== undefined && callback <= now
-      ? (["warning", `Callback late, due ${formatInstantWithDay(callback, now)}`] as const)
+      ? (["warning", `Callback late, due ${clockWithDay(callback, now)}`] as const)
       : callback !== undefined
-        ? (["info", `Callback ${formatInstantWithDay(callback, now)}`] as const)
+        ? (["info", `Callback ${clockWithDay(callback, now)}`] as const)
         : group.lastCall
           ? (["neutral", "No callback set"] as const)
           : (["neutral", "Not called yet"] as const);

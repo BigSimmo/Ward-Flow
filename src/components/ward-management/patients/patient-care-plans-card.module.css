@@ -43,6 +43,46 @@
   color: var(--wf-ink-1);
 }
 
+/* A-20: a ruled row for each item: label, value, then its one button at the end. */
+.facts.factRows {
+  gap: 0;
+  padding-block: 0;
+}
+
+.factRows > div {
+  grid-template-columns: 132px minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 48px;
+  padding-block: var(--wf-s-1);
+}
+
+.factRows > div + div {
+  border-top: 1px solid var(--wf-line-2);
+}
+
+.factRows .factPicker {
+  grid-column: 2 / -1;
+}
+
+.factPicker > * {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 180px);
+  align-items: center;
+  gap: var(--wf-s-3);
+}
+
+.factPicker > * > :first-child {
+  margin: 0;
+}
+
+.factPicker > * > :first-child > * {
+  color: var(--wf-ink-1);
+  font-size: var(--wf-fs-13);
+  font-weight: 400;
+  white-space: normal;
+}
+
 .mono {
   font-family: var(--wf-mono);
   font-variant-numeric: tabular-nums;
@@ -80,11 +120,6 @@
   align-items: center;
   gap: var(--wf-s-2);
   flex-basis: 100%;
-}
-
-/* A ghost button's own 10px padding + 1px border pushes its label 11px off the value column. */
-.ghostFlush > :first-child {
-  margin-inline-start: -11px;
 }
 
 .problem {
@@ -179,14 +214,26 @@
   gap: var(--wf-s-1);
 }
 
+@media (max-width: 599px) {
+  .factRows > div {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px var(--wf-s-3);
+    padding-block: var(--wf-s-2);
+  }
+
+  .factRows dt,
+  .factRows .factPicker {
+    grid-column: 1 / -1;
+  }
+
+  .factPicker > * {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 160px);
+  }
+}
+
 @media (max-width: 520px) {
   .facts > div {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--wf-s-1);
   }
-}
-
-/* D-192 (shared design parts item 6): the "who records these" foot line, inset like the facts. */
-.whoFoot {
-  padding: 0 var(--wf-s-4) var(--wf-s-3);
 }

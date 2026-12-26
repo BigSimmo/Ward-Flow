@@ -2,6 +2,8 @@
 
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { OverrideEntry } from "@/components/ward-management/ward-derivations";
+import type { ReferralOverrideEntry } from "@/components/ward-management/ward-referral-overrides";
+import { GATE_LABELS } from "@/components/ward-management/referrals/referral-match-model";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import type { Unit } from "@/components/ward-management/ward-model";
 
@@ -42,7 +44,7 @@ type OverrideRegisterProps = {
    * Already scoped by the caller. This component neither filters nor re-reads it — see the file
    * comment above for why that is the whole design.
    */
-  entries: OverrideEntry[];
+  entries: readonly (OverrideEntry | ReferralOverrideEntry)[];
   /** Only for naming a unit id. Unit names are network-wide and public — the ward index lists
    *  every one of them — so this carries no scope of its own. */
   units: Unit[];
@@ -67,7 +69,10 @@ export function OverrideRegister({ entries, units, now }: OverrideRegisterProps)
   return (
     <ul className={`${styles.list} ${styles.listTabular}`} data-testid="ward-override-register">
       {newestFirst.map((entry, index) => {
-        const movementAny = entry.movement as { umrn?: string };
+        const onReferral = "referralId" in entry;
+        const subjectId = onReferral ? entry.referralId : entry.movement.id;
+        const undoneAt = onReferral ? entry.override.undoneAt : undefined;
+        const movementAny = (onReferral ? {} : entry.movement) as { umrn?: string };
         const hasUmrn = typeof movementAny.umrn === "string" && movementAny.umrn.length > 0;
 
         return (
@@ -75,14 +80,16 @@ export function OverrideRegister({ entries, units, now }: OverrideRegisterProps)
           // so the movement id alone is not a key. The index is over the sorted copy, which is
           // stable for a given render.
           <li
-            key={`${entry.movement.id}-${entry.override.at}-${index}`}
+            key={`${subjectId}-${entry.override.at}-${index}`}
             className={`${styles.entry} ${styles.entryCard}`}
-            data-testid={`ward-override-entry-${entry.movement.id}`}
+            data-testid={`ward-override-entry-${subjectId}`}
           >
             <div className={`${styles.entryHeader} ${styles.entryHeaderRow}`}>
               <div className={styles.entryIdentity}>
                 {/* Owner, 26 Sept 2026: the patient's name, not the WF journey number. */}
-                <strong className={styles.entryName}>{patientOf(entry.movement).formalName}</strong>
+                <strong className={styles.entryName}>
+                  {patientOf(onReferral ? { referralId: entry.referralId } : entry.movement).formalName}
+                </strong>
                 {hasUmrn ? (
                   <span className={`${styles.entryMeta} ${styles.metaSoftTabular}`}>UMRN: {movementAny.umrn}</span>
                 ) : null}
@@ -93,7 +100,7 @@ export function OverrideRegister({ entries, units, now }: OverrideRegisterProps)
 
               <div className={styles.entryPills}>
                 <span
-                  data-testid={`ward-override-status-pill-${entry.movement.id}`}
+                  data-testid={`ward-override-status-pill-${subjectId}`}
                   style={{
                     display: "inline-flex",
                     alignItems: "center",
@@ -101,19 +108,22 @@ export function OverrideRegister({ entries, units, now }: OverrideRegisterProps)
                     borderRadius: "var(--radius-full, 9999px)",
                     fontSize: "var(--wf-fs-12, 0.75rem)",
                     fontWeight: 600,
-                    letterSpacing: "0.04em",
                     border: "1px solid var(--line-strong)",
                     backgroundColor: "var(--surface)",
                     color: "var(--ink)",
                     fontVariantNumeric: "tabular-nums",
                   }}
                 >
-                  {entry.override.gate === "high_acuity_staffing" ? "High-Acuity Override" : "Override"}
+                  {undoneAt !== undefined
+                    ? "Undone"
+                    : entry.override.gate === "high_acuity_staffing"
+                      ? "High-Acuity Override"
+                      : "Override"}
                 </span>
 
                 {entry.override.numConsulted ? (
                   <span
-                    data-testid={`ward-override-consulted-pill-${entry.movement.id}`}
+                    data-testid={`ward-override-consulted-pill-${subjectId}`}
                     style={{
                       display: "inline-flex",
                       alignItems: "center",
@@ -121,7 +131,6 @@ export function OverrideRegister({ entries, units, now }: OverrideRegisterProps)
                       borderRadius: "var(--radius-full, 9999px)",
                       fontSize: "var(--wf-fs-12, 0.75rem)",
                       fontWeight: 600,
-                      letterSpacing: "0.04em",
                       border: "1px solid var(--accent, var(--line-strong))",
                       backgroundColor: "var(--surface)",
                       color: "var(--accent, var(--ink))",
@@ -140,10 +149,7 @@ export function OverrideRegister({ entries, units, now }: OverrideRegisterProps)
               The wording below must never imply a named individual — "Decided by" plus a role reads
               as the role deciding, which is what happened.
             */}
-            <span
-              className={`${styles.entryMeta} ${styles.metaSoft}`}
-              data-testid={`ward-override-by-${entry.movement.id}`}
-            >
+            <span className={`${styles.entryMeta} ${styles.metaSoft}`} data-testid={`ward-override-by-${subjectId}`}>
               Decided by {entry.override.by}
             </span>
 
@@ -154,7 +160,7 @@ export function OverrideRegister({ entries, units, now }: OverrideRegisterProps)
             */}
             <span
               className={`${styles.entryReason} ${styles.reasonInk}`}
-              data-testid={`ward-override-reason-${entry.movement.id}`}
+              data-testid={`ward-override-reason-${subjectId}`}
             >
               {entry.override.reason}
             </span>
@@ -169,19 +175,16 @@ export function OverrideRegister({ entries, units, now }: OverrideRegisterProps)
             {entry.override.gate === "high_acuity_staffing" && entry.override.numConsulted ? (
               <span
                 className={`${styles.entryMeta} ${styles.metaSoft}`}
-                data-testid={`ward-override-num-consulted-${entry.movement.id}`}
+                data-testid={`ward-override-num-consulted-${subjectId}`}
               >
                 High-acuity staffing — nurse unit manager consulted
               </span>
             ) : null}
 
-            <span
-              className={`${styles.entryMeta} ${styles.metaSoft}`}
-              data-testid={`ward-override-units-${entry.movement.id}`}
-            >
+            <span className={`${styles.entryMeta} ${styles.metaSoft}`} data-testid={`ward-override-units-${subjectId}`}>
               {/* The record holds a reason and destinations, not the historical gate verdict.
                   An override can also be recorded for an eligible target. */}
-              Referred by override to{" "}
+              {onReferral ? "Accepted by override at" : "Referred by override to"}{" "}
               {entry.override.unitIds
                 // An id the live unit list cannot name still says the id rather than being dropped:
                 // a missing row would understate the record, and inventing a name is worse than
@@ -189,6 +192,19 @@ export function OverrideRegister({ entries, units, now }: OverrideRegisterProps)
                 .map((unitId) => units.find((unit) => unit.id === unitId)?.name ?? unitId)
                 .join(", ")}
             </span>
+            {onReferral && entry.override.gate !== undefined ? (
+              <span
+                className={`${styles.entryMeta} ${styles.metaSoft}`}
+                data-testid={`ward-override-gate-${subjectId}`}
+              >
+                Check overridden: {GATE_LABELS[entry.override.gate as keyof typeof GATE_LABELS]}
+              </span>
+            ) : null}
+            {undoneAt !== undefined ? (
+              <span className={`${styles.entryMeta} ${styles.metaSoft}`}>
+                Undone {formatInstantWithDay(undoneAt, now)}
+              </span>
+            ) : null}
           </li>
         );
       })}

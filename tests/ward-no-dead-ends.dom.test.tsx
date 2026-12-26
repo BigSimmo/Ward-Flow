@@ -226,13 +226,6 @@ const ROUTE_RENDERERS: ReadonlyMap<string, { concrete: string; render: () => Rea
   ],
   ["/bedchart/transport/officer", { concrete: "/bedchart/transport/officer", render: () => <OfficerScreen /> }],
   ["/bedchart/ward/[unitId]", { concrete: `/bedchart/ward/${unit.id}`, render: () => <WardScreen unitId={unit.id} /> }],
-  [
-    "/bedchart/ward/[unitId]/answer",
-    {
-      concrete: `/bedchart/ward/${unit.id}/answer`,
-      render: () => <WardScreen unitId={unit.id} presentation="answer" />,
-    },
-  ],
   ["/bedchart/wards", { concrete: "/bedchart/wards", render: () => <WardIndex /> }],
 ]);
 

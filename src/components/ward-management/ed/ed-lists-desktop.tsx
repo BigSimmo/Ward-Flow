@@ -4,7 +4,7 @@
 // Waiting pages. Three lists only: Awaiting review, Expected and Forms. Medical clearance is in the
 // handover table's Checks column and Referred is in Review, so both tabs left. Each person is one
 // row, surname first with the UMRN, under quiet capital column heads.
-import { buttonClass, StatusGlyph } from "@/components/wf";
+import { buttonClass, StatusGlyph, Units } from "@/components/wf";
 import { formatElapsed, formatInstantWithDay, splitDuration } from "@/components/ward-management/ward-clock";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { referralClocks, referralPurposeLabel } from "@/components/ward-management/ward-referrals";
@@ -63,18 +63,31 @@ export function edListCounts(ctx: EdScreenContext) {
   };
 }
 
-/** Everything My list holds: the sum of its parts, so the tab count matches the rows (audit two, B13). */
+/**
+ * How many people My list holds, each counted once however many of its parts list them (REG-56). The
+ * parts keep their own counts beside their headings.
+ */
 export function edMyListCount(ctx: EdScreenContext) {
-  const counts = edListCounts(ctx);
-  return (
-    ctx.needsYouItems.length +
-    counts.review +
-    ctx.clearedPatients.length +
-    counts.expected +
-    counts.forms +
-    ctx.outbox.length +
-    ctx.answeredAll.length
+  const { movements, referrals, registryPatients } = ctx;
+  const records = { patients: registryPatients, referrals, movements };
+  // A person nobody linked to a patient record is still one person per referral and its movement.
+  const personKey = (record: { id: string; referralId?: string }) =>
+    resolveSubjectPatient(record, records).patient?.id ?? record.referralId ?? record.id;
+  const needsYou = ctx.needsYouItems.flatMap(
+    ({ recordId }) =>
+      movements.find((movement) => movement.id === recordId) ??
+      referrals.find((referral) => referral.id === recordId) ??
+      [],
   );
+  const listed = [
+    ...needsYou,
+    ...ctx.awaitingReviewPatients,
+    ...ctx.clearedPatients,
+    ...ctx.underFormPatients,
+    ...ctx.outbox,
+    ...[...ctx.inbox, ...ctx.expects, ...ctx.answeredAll].map(({ referral }) => referral),
+  ];
+  return new Set(listed.map(personKey)).size;
 }
 
 /** Awaiting review, with its New referral group first. Columns as on the Lists card. */
@@ -334,7 +347,7 @@ export function EdReviewTable({ ctx }: { ctx: EdScreenContext }) {
                 <td className={handover.alignEnd}>
                   <span className={handover.listTime}>
                     {tone ? <StatusGlyph tone={tone} size={8} /> : null}
-                    {minutes === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(minutes)}
+                    <Units>{minutes === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(minutes)}</Units>
                   </span>
                 </td>
               </tr>
@@ -437,7 +450,9 @@ export function EdFormsTable({ ctx }: { ctx: EdScreenContext }) {
       </colgroup>
       <thead>
         <tr>
-          <th scope="col">Person</th>
+          <th scope="col">
+            Person <span className={handover.bandNote}>in the order recorded</span>
+          </th>
           <th scope="col">Bay</th>
           <th scope="col">Form</th>
           <th scope="col">End time</th>

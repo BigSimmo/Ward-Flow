@@ -4,8 +4,9 @@ import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+const nav = vi.hoisted(() => ({ pathname: "/bedchart/ward/rph-adult-secure" }));
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/bedchart/ward/rph-adult-secure",
+  usePathname: () => nav.pathname,
   useRouter: () => ({ push: vi.fn() }),
 }));
 
@@ -28,6 +29,7 @@ import {
 const ward = { role: "ward", scope: { kind: "ward", unitIds: ["rph-adult-secure"] } } as const;
 
 afterEach(() => {
+  nav.pathname = "/bedchart/ward/rph-adult-secure";
   cleanup();
   act(() => {
     setWardFeatureFlagOnDevice("role-access", null);
@@ -105,5 +107,34 @@ describe("Go to a desk in the shared workspace", () => {
     expect(within(site).getByText(String(department.waiting), { exact: true })).toBeInTheDocument();
     expect(site).toHaveTextContent(`${department.waiting} waiting in ED`);
     expect(screen.queryAllByText(/open ED (?:journeys|movements)/u)).toHaveLength(0);
+  });
+
+  it("marks the desk in use as here, not the page's address (REG-66)", () => {
+    act(() => {
+      setWardFeatureFlagOnDevice("role-access", true);
+      setWardAccess(ward);
+    });
+    const own = seedWardFlowStateAt(NOW_ANCHOR).units.find((unit) => unit.id === "rph-adult-secure")!.name;
+    for (const pathname of ["/bedchart/handover", "/bedchart/ward/fsh-adult-secure"]) {
+      nav.pathname = pathname;
+      const view = sheet(false);
+      expect(screen.getByRole("region", { name: "Your desk" })).toHaveTextContent(own);
+      expect(screen.getByTestId("workstation-open-coordinator")).not.toHaveTextContent("Current");
+      view.unmount();
+    }
+  });
+
+  it("finds the executive and access admin desks in search (REG-66)", () => {
+    act(() => {
+      setWardFeatureFlagOnDevice("role-access", true);
+      setWardAccess({ role: "coordinator", scope: { kind: "statewide" } });
+    });
+    sheet(false);
+    fireEvent.change(screen.getByLabelText("Find a desk"), { target: { value: "exec" } });
+    expect(screen.getByTestId("workstation-open-executive")).toBeInTheDocument();
+    expect(screen.queryByTestId("workstation-open-admin")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Find a desk"), { target: { value: "admin" } });
+    expect(screen.getByTestId("workstation-open-admin")).toBeInTheDocument();
+    expect(screen.queryByText(/No desk matches/)).toBeNull();
   });
 });

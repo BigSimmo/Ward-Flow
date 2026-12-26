@@ -133,8 +133,7 @@
   color: var(--wf-ink-1);
 }
 
-/* ── StatusPill: neutral words, the glyph carries tone, never a tinted fill. A plain neutral label
- * with no edge (refined buttons, 15 Oct 2026). ── */
+/* ── StatusPill: the kit's thin outlined tag (Josh, 26 Dec 2026); a glyph carries the tone. ── */
 .pill {
   display: inline-flex;
   align-items: center;
@@ -145,10 +144,9 @@
   min-width: 0;
   padding: 2px 9px 2px 8px;
   box-sizing: border-box;
-  border: 1px solid transparent;
+  border: 1px solid var(--wf-line-3);
   border-radius: var(--wf-r-tag);
-  background: var(--wf-track);
-  color: var(--wf-ink-1);
+  color: var(--wf-ink-2);
   font: 500 var(--wf-fs-12) / 1 var(--wf-font);
   white-space: nowrap;
   vertical-align: middle;

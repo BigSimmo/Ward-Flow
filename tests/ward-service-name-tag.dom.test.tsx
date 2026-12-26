@@ -11,7 +11,7 @@ describe("ServiceNameTag", () => {
   it("writes the short name in a neutral tag with no colour of its own", () => {
     render(<ServiceNameTag service="North Metro" />);
     const tag = screen.getByText("NMHS").parentElement as HTMLElement;
-    expect(tag.className).toMatch(/tag/);
+    expect(tag.className).toMatch(/bd/);
     expect(tag.getAttribute("style")).toBeNull();
     expect(tag).toHaveAttribute("title", "North Metro");
     expect(tag.querySelector("svg")).toBeNull();
@@ -23,8 +23,8 @@ describe("ServiceNameTag", () => {
     expect(tag).not.toHaveAttribute("title");
   });
 
-  it("is a kit Badge variant, not a screen-local style", () => {
-    render(<Badge variant="tag">EMHS</Badge>);
-    expect((screen.getByText("EMHS").parentElement as HTMLElement).className).toMatch(/tag/);
+  it("is the kit Badge, not a screen-local style", () => {
+    render(<Badge>EMHS</Badge>);
+    expect((screen.getByText("EMHS").parentElement as HTMLElement).className).toMatch(/bd/);
   });
 });

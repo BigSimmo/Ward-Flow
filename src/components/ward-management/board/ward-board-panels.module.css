@@ -170,3 +170,88 @@
   letter-spacing: 0;
   text-transform: none;
 }
+
+/* Ward page Grid view: each tile's top row, note and key, as the Picture tiles draw them. */
+.gridTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+  min-width: 0;
+  margin-right: -8px;
+  padding-right: 2px;
+}
+/* Only a tile that also carries the CLD tag may take a second line. */
+.gridTop:not(:has([data-testid="ward-criteria-led-tag"])) {
+  flex-wrap: nowrap;
+}
+.gridNumber {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+}
+.gridNumber b {
+  color: var(--wf-ink-2);
+  font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-mono);
+}
+.gridSquare {
+  width: 8px;
+  height: 8px;
+  flex: none;
+}
+.gridSameName {
+  white-space: nowrap;
+  padding: 0 6px;
+  border-radius: var(--wf-r-tag);
+  background: var(--wf-track);
+  color: var(--wf-ink-1);
+  font: 500 var(--wf-fs-11) / 16px var(--wf-font);
+}
+.gridNote {
+  align-self: flex-start;
+  width: fit-content;
+  color: var(--wf-ink-3);
+  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+}
+.gridNote[data-look="true"] {
+  padding: 0 6px;
+  border: 1px solid color-mix(in srgb, var(--wf-warning) 45%, transparent);
+  border-radius: var(--wf-r-pill);
+  background: color-mix(in srgb, var(--wf-warning) 12%, transparent);
+  color: var(--wf-warning-ink);
+  font-weight: 600;
+}
+.gridKey {
+  order: 5;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--wf-s-2) var(--wf-s-4);
+  padding: var(--wf-s-3) var(--wf-s-4);
+  border-top: 1px solid var(--wf-line);
+  color: var(--wf-ink-2);
+  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+}
+.gridKeyTitle {
+  font-weight: 600;
+}
+.gridKey ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wf-s-1) var(--wf-s-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gridKey li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+@media (max-width: 46.4375rem) {
+  .gridKey {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 0;
+  }
+}

@@ -317,7 +317,7 @@ function DependencyRow({
   const label = DISCHARGE_DEPENDENCY_KIND_LABELS[item.kind];
   const verb = item.state === "done" ? "confirmed" : "recorded";
   return (
-    <li className={styles.item} data-testid={`ward-discharge-dependency-${item.kind}`}>
+    <li className={styles.item} data-leave-form="" data-testid={`ward-discharge-dependency-${item.kind}`}>
       <span className={styles.itemHead}>
         {label}
         <Badge tone={stateTone(item.state)} size="sm">

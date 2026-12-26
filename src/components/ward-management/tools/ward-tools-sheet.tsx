@@ -40,25 +40,20 @@ import {
   Printer,
   Scale,
   SearchCheck,
-  Ambulance,
   Tv,
   UserSearch,
   type LucideIcon,
 } from "lucide-react";
 import { useUnconfirmedWards, WardUpdatesRequest } from "./ward-tools-quick-actions";
 
-import {
-  useDueSoonThresholds,
-  useWardFlowClock,
-  useWardFlowSelect,
-} from "@/components/ward-management/ward-flow-provider";
-import { legalFormPopulation } from "@/components/ward-management/legal-forms/legal-forms-derivations";
-import { clockStanding, isActNow } from "@/components/ward-management/legal-forms/legal-forms-view";
+import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { NO_TEAM_CONTACT } from "@/components/ward-management/reference/ward-reference-teams";
 import { contactForTeam } from "@/components/ward-management/community/community-team-contact-mapping";
 import { DOWNTIME_PACK_HREF, PATIENT_CHRONOLOGY_HREF } from "@/components/ward-management/reports/report-routes";
 import { handoverHref } from "@/components/ward-management/shell/ward-facade";
 import { useAccessNavFilter, useCanOpenHref } from "@/components/ward-management/shell/ward-access";
+import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
+import { teamIsOwn } from "@/components/ward-management/ward-permit-place-rules";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { lastPrintedByRole, packLastPrintedWords } from "@/components/ward-management/ward-downtime-pack-prints";
@@ -78,7 +73,7 @@ import { useExecutiveStatisticsControl } from "@/components/ward-management/stat
 // D-91: the one suburb lookup card, shared with Community and the ward's Discharges tab.
 import { SuburbLookupCard } from "@/components/ward-management/community/community-suburb-lookup-card";
 import { openWardHelp } from "@/components/ward-management/help/ward-help-events";
-import { buttonClass, Count, SearchField, SrOnly, StateLine } from "@/components/wf";
+import { buttonClass, Count, SearchField, StateLine } from "@/components/wf";
 
 import { ToolFeed, ReceiveNextFeedMessage, useFeedWaitingCount } from "./ward-tool-feed";
 import { ToolFigures } from "./ward-tool-figures";
@@ -105,7 +100,6 @@ export type ToolsSheetToolId =
   | "update-bed"
   | "remind"
   | "call-log"
-  | "book-transport"
   | "feed"
   | "bed-finder"
   | "figures"
@@ -134,7 +128,7 @@ type GroupId = "do" | "look" | "share";
 
 /**
  * Item 80 (Josh's review, 18 Dec 2026): the page links a desk's Menu already lists. Each is dropped
- * from Tools when one of its Menu ids is there for that desk. Find a patient is the Menu's Find (on a
+ * from Tools when one of its Menu ids is there for that desk. Find is the Menu's Find (on a
  * desk whose Find is the hub, People is its tab). The Bed meeting row is gone on every desk (item 82):
  * Capacity's buttons and the Menu's Bed meeting TV are the ways in. Open on TV and the Downtime pack stay.
  */
@@ -157,7 +151,7 @@ export type WardToolsSheetProps = {
   /** Close the sheet; every link calls it as it navigates. */
   onNavigate: () => void;
   /** Opens the referral slide-out; the suburb result asks for the community destination. */
-  onNewReferral: (destination?: "ward" | "community") => void;
+  onNewReferral: (destination?: "ward" | "community", recipientTeam?: string) => void;
   /** A tool to open on arrival, and a counter so the same request can be made again. */
   openRequest?: { tool: ToolsSheetToolId; seq: number };
   onRequestHandled?: () => void;
@@ -170,7 +164,7 @@ export type WardToolsSheetProps = {
  */
 const ROLE_ORDER: Record<WardAccessRole, Record<GroupId, readonly EntryKey[]>> = {
   coordinator: {
-    do: ["call-log", "quick-actions", "new-referral", "update-bed", "remind", "book-transport", "log-delay", "feed"],
+    do: ["call-log", "quick-actions", "new-referral", "update-bed", "remind", "log-delay", "feed"],
     look: [
       "bed-finder",
       "find-patient",
@@ -185,17 +179,17 @@ const ROLE_ORDER: Record<WardAccessRole, Record<GroupId, readonly EntryKey[]>> =
     share: ["messages", "bed-meeting", "tv-board", "handover", "downtime", "chronology"],
   },
   bed_manager: {
-    do: ["update-bed", "remind", "log-delay", "book-transport", "feed"],
+    do: ["update-bed", "remind", "log-delay", "feed"],
     look: ["bed-finder", "find-patient", "leave-due", "figures", "contacts", "form-times", "catchment", "legal-forms"],
     share: ["messages", "bed-meeting", "tv-board", "handover", "downtime"],
   },
   ward: {
-    do: ["update-bed", "remind", "log-delay", "book-transport", "feed"],
+    do: ["update-bed", "remind", "log-delay", "feed"],
     look: ["leave-due", "find-patient", "form-times", "contacts", "bed-finder", "catchment", "legal-forms"],
     share: ["handover", "messages", "tv-board", "downtime"],
   },
   ed: {
-    do: ["new-referral", "book-transport", "remind", "log-delay"],
+    do: ["new-referral", "remind", "log-delay"],
     look: ["bed-finder", "find-patient", "form-times", "contacts", "catchment", "legal-forms"],
     share: ["handover", "tv-board", "downtime"],
   },
@@ -293,8 +287,7 @@ type Suggestion = {
   detail: string;
   n: number;
   tone: "danger" | "warning" | "info";
-  tool?: ToolsSheetToolId;
-  href?: string;
+  tool: ToolsSheetToolId;
 };
 
 function rowName(entry: Entry, end: string): string {
@@ -388,19 +381,9 @@ type SheetCounts = {
   reminders?: number;
   leave?: number;
   unconfirmed?: number;
-  /** Open legal forms whose typed end time has passed or is close (the Legal forms "act now"). */
-  formsActNow?: number;
   /** Item 52 (D-491): "Last printed 18 Dec, 6:10 pm" or "Never printed", for the Downtime pack row. */
   packPrinted?: string;
 };
-
-/** Open forms at "act now" on the Legal forms page: the same rule, read from the typed time only. */
-function useFormsActNow(): number {
-  const { movements } = useWardFlowSelect("movements");
-  const now = useWardFlowClock();
-  const thresholds = useDueSoonThresholds();
-  return legalFormPopulation(movements).filter((movement) => isActNow(clockStanding(movement, now, thresholds))).length;
-}
 
 /** Item 52 (D-491): when this desk last printed its wards' downtime pack, as the pack page reads it. */
 function usePackPrintedWords(): string {
@@ -427,13 +410,12 @@ function OperationalToolsSheet(props: WardToolsSheetProps) {
   const reminders = useReminderCount();
   const leave = useLeaveDueCount();
   const unconfirmed = useUnconfirmedWards().waiting.length;
-  const formsActNow = useFormsActNow();
   const packPrinted = usePackPrintedWords();
   return (
     <ToolsSheetView
       {...props}
       executive={false}
-      counts={{ bedsReady: counts.capacity?.value, feed, reminders, leave, unconfirmed, formsActNow, packPrinted }}
+      counts={{ bedsReady: counts.capacity?.value, feed, reminders, leave, unconfirmed, packPrinted }}
     />
   );
 }
@@ -641,17 +623,6 @@ function ToolsSheetView({
             body: <ToolCallLog />,
           }
         : null,
-    // QA 2 Nov: Book transport opens the Transport desk, so it is a link row, like Log a delay.
-    "book-transport":
-      role === "officer" || role === "admin" || role === "executive"
-        ? null
-        : {
-            key: "book-transport",
-            icon: Ambulance,
-            name: "Record transport booking",
-            detail: "Record a transfer",
-            href: canOpen(`${root}/transport/officer`) ? `${root}/transport/officer` : `${root}/movements`,
-          },
     // Friction pass item 6c (Josh, 9 Nov 2026): a short form here in place of the Waiting page.
     "log-delay": canLogDelay
       ? { key: "log-delay", icon: Clock3, name: "Record a delay", detail: "Patient and reason", body: <ToolLogDelay /> }
@@ -682,7 +653,7 @@ function ToolsSheetView({
       ? {
           key: "figures",
           icon: ChartColumn,
-          name: "Key figures",
+          name: "Statistics",
           detail: "Beds, flow and waits",
           body: <ToolFigures onNavigate={onNavigate} />,
         }
@@ -721,15 +692,17 @@ function ToolsSheetView({
           }}
           teamActions={
             canRefer
-              ? () => (
-                  <button
-                    type="button"
-                    className={buttonClass({ variant: "sec", size: "sm" })}
-                    onClick={() => onNewReferral("community")}
-                  >
-                    Refer to this team
-                  </button>
-                )
+              ? (team) =>
+                  // REG-269: a team is never offered a referral to itself.
+                  teamIsOwn(access, team, wardPlaceLookup([])) ? null : (
+                    <button
+                      type="button"
+                      className={buttonClass({ variant: "sec", size: "sm" })}
+                      onClick={() => onNewReferral("community", team)}
+                    >
+                      Refer to this team
+                    </button>
+                  )
               : undefined
           }
         />
@@ -799,7 +772,7 @@ function ToolsSheetView({
     "find-patient": {
       key: "find-patient",
       icon: UserSearch,
-      name: "Find a patient",
+      name: "Find",
       detail: "By name, UMRN or place",
       href: `${root}/search`,
     },
@@ -851,6 +824,8 @@ function ToolsSheetView({
   // Phone and tablet show every row (Josh, 6 Nov 2026): tools open as pages, so the list stays calm.
   const groupShowsAll = (group: (typeof groups)[number]) =>
     !twoPane ||
+    // REG-244: "Show all" means all of them.
+    showAllTools ||
     Boolean(words) ||
     expanded.has(group.id) ||
     group.entries.length <= GROUP_SHOWN + 1 ||
@@ -907,14 +882,6 @@ function ToolsSheetView({
   const suggestions: Suggestion[] = executive
     ? []
     : [
-        {
-          key: "forms",
-          title: "Forms to act on",
-          detail: "Form end time has passed or is near",
-          n: counts.formsActNow ?? 0,
-          tone: "danger" as const,
-          href: `${root}/legal-forms`,
-        },
         {
           key: "leave",
           title: "Due back from leave",
@@ -1075,24 +1042,15 @@ function ToolsSheetView({
                       <span className={styles.suggestValue} data-tone={item.tone}>
                         {item.n}
                       </span>
-                      {item.href ? <SrOnly>, opens its page</SrOnly> : null}
-                      {item.href ? (
-                        <ArrowUpRight className={styles.rowEnd} aria-hidden="true" strokeWidth={1.75} />
-                      ) : (
-                        <ChevronRight className={styles.rowEnd} aria-hidden="true" strokeWidth={1.75} />
-                      )}
+                      <ChevronRight className={styles.rowEnd} aria-hidden="true" strokeWidth={1.75} />
                     </>
                   );
-                  return item.href ? (
-                    <Link key={item.key} href={item.href} className={styles.row} onClick={onNavigate}>
-                      {face}
-                    </Link>
-                  ) : (
+                  return (
                     <button
                       key={item.key}
                       type="button"
                       className={styles.row}
-                      onClick={() => openTool(item.tool!)}
+                      onClick={() => openTool(item.tool)}
                       data-testid={`ward-tools-suggest-${item.key}`}
                     >
                       {face}

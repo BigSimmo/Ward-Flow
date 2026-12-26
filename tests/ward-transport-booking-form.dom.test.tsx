@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -13,6 +13,7 @@ import {
 import { MINUTES_PER_DAY } from "@/components/ward-management/ward-clock";
 import type { Movement, TransportExceptionReason } from "@/components/ward-management/ward-model";
 import type { TransportBookingAnswers } from "@/components/ward-management/ward-transport-checks";
+import { setDeskRole } from "@/components/ward-management/ward-role-gate";
 import { chooseTransportLegal } from "./helpers/transport-legal-choice";
 
 /*
@@ -101,10 +102,7 @@ describe("the one transport booking form", () => {
     // Audit three #37: one status line at a time, so the estimated-time warning waits until the
     // required answers are given (it is asserted after answering in the cases below).
     expect(screen.queryByTestId(`${id("left")}-warnings`)).not.toBeInTheDocument();
-    expect(screen.getByTestId(id("confirm"))).toHaveAttribute(
-      "title",
-      expect.stringContaining("choose who is collecting the patient"),
-    );
+    expect(screen.getByTestId(id("confirm"))).toHaveAccessibleDescription(/choose who is collecting the patient/i);
   });
 
   it("says the transfer is paused, not 'Check them, then save', when not medically cleared (16 Nov walk)", () => {
@@ -130,7 +128,7 @@ describe("the one transport booking form", () => {
     chooseTransportLegal(id("legal", "involuntary"));
     expect(screen.getByTestId(id("time"))).toHaveValue("");
     expect(screen.getByTestId(id("left"))).toHaveTextContent("Every required answer given. Check them, then save.");
-    expect(screen.getByTestId(`${id("left")}-warnings`)).toHaveTextContent("Not recorded: estimated time.");
+    expect(screen.getByTestId(`${id("left")}-warnings`)).toHaveTextContent("Not recorded: estimated arrival.");
     fireEvent.click(screen.getByTestId(id("confirm")));
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit.mock.calls[0]![0]).not.toHaveProperty("estimatedAt");
@@ -305,6 +303,25 @@ describe("the one transport booking form", () => {
     expect(screen.getByTestId(id("hold"))).toHaveTextContent("Arrives after the pull time limit ends at 11:42");
   });
 
+  it("tells a desk that may extend the pull to, and tells the ED who can (FE-32)", () => {
+    render(<Harness record={INVOLUNTARY} onSubmit={vi.fn()} />);
+    fireEvent.change(screen.getByTestId(id("time")), { target: { value: "12:30" } });
+    expect(screen.getByTestId(id("hold"))).toHaveTextContent(/Extend the pull or rebook\.$/);
+    act(() => setDeskRole("ed", ""));
+    try {
+      expect(screen.getByTestId(id("hold"))).toHaveTextContent(
+        /Ask the ward or bed coordinator to extend the pull, or rebook\.$/,
+      );
+    } finally {
+      act(() => setDeskRole("coordinator", ""));
+    }
+  });
+
+  it("asks for the arrival at the ward, so a pick-up time is not typed (FE-04)", () => {
+    render(<Harness record={INVOLUNTARY} onSubmit={vi.fn()} />);
+    expect(screen.getByLabelText(/^Estimated arrival at the ward/)).toBe(screen.getByTestId(id("time")));
+  });
+
   it("a quick time past midnight is tomorrow", () => {
     const lateNow = 3 * MINUTES_PER_DAY + 23 * 60 + 50;
     expect(etaPresetAnswers(lateNow, 30)).toEqual({ estimatedTime: "00:20", estimatedDay: "tomorrow" });
@@ -419,5 +436,23 @@ describe("a lapsed pull (Josh, 5 Dec 2026)", () => {
     fireEvent.click(screen.getByTestId(id("confirm")));
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit.mock.calls[0]![0]).not.toHaveProperty("bedStillHeldConfirmed");
+  });
+});
+
+describe("D-332 item 7: a security escort ticked on the referral shows beside the escort question", () => {
+  const escort = () => within(screen.getByTestId(id("escort", "no")).closest("fieldset")!);
+
+  it("says so in words, and chooses no answer", () => {
+    const flagged = { ...INVOLUNTARY, collectionRiskFlags: ["securityEscort"] };
+    render(<Harness record={flagged} onSubmit={vi.fn()} />);
+    expect(escort().getByTestId(id("escort", "flag"))).toHaveTextContent(
+      /security escort \(ticked on the referral\)$/iu,
+    );
+    for (const answer of escort().getAllByRole("radio")) expect(answer).not.toBeChecked();
+  });
+
+  it("says nothing when it was not ticked", () => {
+    render(<Harness record={INVOLUNTARY} onSubmit={vi.fn()} />);
+    expect(screen.queryByTestId(id("escort", "flag"))).toBeNull();
   });
 });

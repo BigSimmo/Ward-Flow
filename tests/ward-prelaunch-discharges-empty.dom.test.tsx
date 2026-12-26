@@ -23,8 +23,24 @@ const DAY_MINUTES = 24 * 60;
    plainly that there is nothing, instead of blaming filters nobody set. */
 function BoardWith({ releases }: { releases: (flow: ReturnType<typeof useWardFlow>) => BedRelease[] }) {
   const flow = useWardFlow();
+  // N-07, PJ-11 (D-764): a stay held up for any recorded reason is listed too, with a release or not,
+  // so an empty list needs nobody held up.
+  const readDischargeRecords: typeof flow.readDischargeRecords = (actor) => {
+    const read = flow.readDischargeRecords(actor);
+    return read.status === "allowed"
+      ? {
+          ...read,
+          value: read.value.map((record) => ({
+            ...record,
+            blockReason: null,
+            dischargeBarrier: null,
+            delayedDischargeReason: null,
+          })),
+        }
+      : read;
+  };
   return (
-    <WardFlowOverride value={{ ...flow, bedReleases: releases(flow) }}>
+    <WardFlowOverride value={{ ...flow, bedReleases: releases(flow), readDischargeRecords }}>
       <DischargeBoard />
     </WardFlowOverride>
   );
@@ -49,8 +65,6 @@ describe("Q277: Discharges says plainly when nothing is open", () => {
     renderWith((flow) =>
       flow.bedReleases
         .filter((release) => release.state !== "discharged")
-        // PJ-11 (D-764): a stay with a recorded ready-delay reason is held up, whatever its date.
-        .filter((release) => !flow.admissions.find((stay) => stay.id === release.admissionId)?.delayedDischargeReason)
         .map((release) => ({
           ...release,
           state: "expected" as const,

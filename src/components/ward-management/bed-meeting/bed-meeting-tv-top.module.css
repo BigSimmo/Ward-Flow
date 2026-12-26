@@ -4,6 +4,11 @@
   display: contents;
 }
 
+/* The curved edge under the top takes the page's own colour. */
+.hero {
+  --wf-page-canvas: var(--wf-canvas);
+}
+
 /* The prototype mark sits on its own line under the title. */
 .hero [data-wf-hero-title-line] {
   flex-direction: column;
@@ -138,4 +143,28 @@
   display: block;
   font: 400 var(--wf-fs-12) / 16px var(--wf-font);
   color: var(--wf-hero-ink-3);
+}
+
+/* On a TV the small lines match the smallest text below them, and the title grows with the figures. */
+@media (min-width: 90rem) {
+  .hero .mark,
+  .hero .actRight,
+  .hero .staleLine,
+  .hero .checking,
+  .hero .changed {
+    font-size: var(--tv-least);
+    line-height: 1.4;
+  }
+
+  .hero .pill.pill.pill {
+    height: auto;
+    min-height: 30px;
+    font-size: var(--tv-least);
+    line-height: 1.4;
+  }
+
+  .hero.hero [data-wf-hero-title] {
+    font-size: clamp(var(--wf-fs-20), 1.46vw, 3.5rem);
+    line-height: 1.3;
+  }
 }

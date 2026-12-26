@@ -215,7 +215,7 @@
 
 /* H-37 (5 Dec 2026): a pulled-bed release this desk cannot take looks locked, not pressable. */
 .btnCorridorPull:is(:disabled, [aria-disabled="true"]) {
-  border: 1px dashed var(--line-strong, var(--line));
+  border: 1px solid var(--wf-line-2);
   background: var(--surface-2);
   box-shadow: none;
   color: var(--disabled);

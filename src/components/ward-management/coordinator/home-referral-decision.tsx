@@ -11,6 +11,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Button, StatusGlyph, buttonClass, focusIsLost } from "@/components/wf";
 import drawer from "@/components/ward-management/movements/movement-drawer.module.css";
+import { NEEDS_ANOTHER_WARD } from "@/components/ward-management/referral-asked-words";
 import { referralBoardHref } from "@/components/ward-management/ed/ed-bed-search-step";
 import type { AcceptedAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
@@ -30,9 +31,12 @@ type DecisionOutcome = (title: string, completion: ReturnType<WardCommandDispatc
 export function HomeReferralPlacementStatus({
   placement,
   waitingLabel,
+  needsAnotherWard = false,
 }: {
   placement: HomeReferralPlacement;
   waitingLabel: string;
+  /** REG-111: every asked ward has declined, so nobody owes a decision: another ward has to be asked. */
+  needsAnotherWard?: boolean;
 }) {
   const pending = placement.kind === "pending";
   const wasPending = useRef(pending);
@@ -45,7 +49,13 @@ export function HomeReferralPlacementStatus({
   return (
     <p ref={statusRef} tabIndex={-1} className={drawer.statusLine} data-testid="ward-referral-placement-status">
       <StatusGlyph tone={pending ? "info" : "success"} size={9} />
-      <strong>{pending ? "Awaiting a decision" : `Accepted at ${placement.ward.unitName}`}</strong>
+      <strong>
+        {pending
+          ? needsAnotherWard
+            ? NEEDS_ANOTHER_WARD
+            : "Awaiting a decision"
+          : `Accepted at ${placement.ward.unitName}`}
+      </strong>
       <span className={drawer.spacer} />
       <span className={drawer.waitValue}>{waitingLabel}</span>
     </p>

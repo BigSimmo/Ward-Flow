@@ -130,7 +130,7 @@ function ChoicePills<T extends string>({
   // Spec item 15 (C18, 13 Nov 2026): three or more answers list one per line on a phone, where they
   // do not fit beside the label column.
   return (
-    <fieldset className={styles.formRow} data-testid={testId}>
+    <fieldset className={styles.formRow} data-testid={testId} data-leave-form="">
       <legend className={styles.formLabel}>{legend}</legend>
       <span className={styles.choice} data-answers={options.length >= 3 ? "list" : undefined}>
         {options.map((option) => (
@@ -562,7 +562,7 @@ export function ReturnPlan({
                 <TextInput
                   icon={Clock}
                   inputMode="text"
-                  placeholder="HH:MM"
+                  placeholder="HH:MM or am/pm"
                   className={styles.mono}
                   data-testid="ward-out-of-area-repat-estimated-time"
                   value={draft.estimatedTime}

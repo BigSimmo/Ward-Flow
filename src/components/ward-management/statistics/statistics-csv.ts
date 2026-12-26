@@ -1,6 +1,6 @@
 import { type CsvProvenance, csvTextCell, downloadCsv as downloadWardCsv } from "@/components/ward-management/ward-csv";
 import type { ReleasedCount } from "./executive-statistics-contract";
-import { releasedCountText } from "./statistics-small-numbers";
+import { releasedCountText } from "./statistics-released-count";
 
 type CsvValue = string | number | ReleasedCount;
 

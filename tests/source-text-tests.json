@@ -276,6 +276,7 @@
     "tests/wf-button-reason-wrap.test.ts",
     "tests/wf-button-touch-reason.dom.test.tsx",
     "tests/wf-choice-answer-rows.dom.test.tsx",
+    "tests/wf-enter-saves-allow-list.test.ts",
     "tests/wf-first-paint-loading.dom.test.tsx",
     "tests/wf-hero-band-hairline.test.ts",
     "tests/wf-native-date-confirm-guard.test.ts",

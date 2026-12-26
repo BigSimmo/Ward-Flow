@@ -15,6 +15,7 @@ import {
   redactTypedTextForDevice,
   scrubTypedTextFields,
 } from "@/components/ward-management/ward-flow-typed-text-scrub";
+import { isOwnFieldName } from "@/components/ward-management/ward-flow-own-words";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import { tryReadDemoState } from "@/components/ward-management/ward-flow-demo-restore";
 import { WARD_FLOW_STORED_STATE_VERSION } from "@/components/ward-management/ward-flow-demo-storage-constants";
@@ -30,6 +31,9 @@ import { FIXTURE_HISTORY } from "./helpers/ward-referral-history";
  */
 
 const worlds = (offsetMinutes = 0) => WARD_SCENARIOS.map((scenario) => seedWardFlowStateAt(offsetMinutes, scenario));
+
+const seededWorlds = worlds();
+const cachedWorlds = () => seededWorlds;
 
 function stored(value: unknown): string {
   return JSON.stringify(value);
@@ -103,6 +107,34 @@ describe("device copy of a session holding typed text", () => {
       };
       compare(copy, live, "state");
     });
+  });
+
+  // REG-37: a common typed word that is also one of the app's own code words stopped the demo saving.
+  it("keeps saving when a typed word is also the app's own, and still removes it where it was typed", () => {
+    for (const word of ["unit", "reason", "record", "type", "contact", "John"])
+      for (const fixture of TYPED_TEXT_FIXTURES)
+        expect(
+          redactTypedTextForDevice(after(fixture), [word], cachedWorlds),
+          `${word}, ${fixture.label}`,
+        ).not.toBeNull();
+    const seed = seedWardFlowState();
+    const blocked = {
+      ...seed,
+      movements: seed.movements.map((row, i) => (i === 0 ? { ...row, blocker: "unit" } : row)),
+    };
+    expect(redactTypedTextForDevice(blocked, ["unit"], cachedWorlds)?.movements[0]?.blocker).toBe(TYPED_TEXT_NOT_KEPT);
+  }, 120_000);
+
+  it("knows every field name a typed-text event adds, so a new one cannot stop the demo saving", () => {
+    const names = (value: unknown, found: Set<string>): Set<string> => {
+      if (Array.isArray(value)) value.forEach((entry) => names(entry, found));
+      else if (value && typeof value === "object")
+        for (const [key, entry] of Object.entries(value)) names(entry, found.add(key));
+      return found;
+    };
+    const seeded = names(cachedWorlds(), new Set());
+    const added = TYPED_TEXT_FIXTURES.flatMap((fixture) => [...names(after(fixture), new Set())]);
+    expect(added.filter((key) => !seeded.has(key) && !isOwnFieldName(key))).toEqual([]);
   });
 
   it("keeps a referral's own seeded intake in decision snapshots and can undo after recovery", () => {

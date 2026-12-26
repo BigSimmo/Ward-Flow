@@ -52,6 +52,24 @@ describe("D-339 item 5: discharges today and tomorrow", () => {
     expect(list.sort()).toEqual(["a-today", "a-tomorrow"]);
   });
 
+  // N-19 (D-338 item 3): at 2 am the night shift is still in the day that began at 7:00 am.
+  it("keeps the working day after midnight, with each time's own calendar day beside it", () => {
+    const list = dischargesTodayAndTomorrow(
+      [
+        stay({ id: "last-evening", expectedDischargeAt: midnight(today) + 20 * 60 }),
+        stay({ id: "this-morning", expectedDischargeAt: midnight(today + 1) + 10 * 60 }),
+        stay({ id: "next-night", expectedDischargeAt: midnight(today + 2) + 10 * 60 }),
+      ],
+      [],
+      seed.units,
+      midnight(today + 1) + 2 * 60,
+    );
+    expect(list.map((entry) => [entry.admission.id, entry.caption])).toEqual([
+      ["last-evening", "yesterday"],
+      ["this-morning", "today"],
+    ]);
+  });
+
   it("shows the expected time and the held-up reason as recorded", () => {
     const [entry] = rows([
       stay({ id: "held", expectedDischargeAt: midnight(today + 1) + 9 * 60, blockReason: "Awaiting transport" }),

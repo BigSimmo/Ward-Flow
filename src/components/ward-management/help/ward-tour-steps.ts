@@ -71,9 +71,9 @@ export type TourFacts = {
 
 export const TOUR_ROLE_LABELS: Record<TourRole, string> = { ...CHROME_ROLE_LABELS, admin: "Access admin" };
 
-/** How the card greets them: the rail's person, or the role for a desk with no drawn person. */
-export function tourGreeting(role: TourRole): string {
-  return role === "admin" ? TOUR_ROLE_LABELS.admin : DESK_PERSONAS[role].greeting;
+/** How the card greets them: the rail's person, or the role when signed in or with no drawn person. */
+export function tourGreeting(role: TourRole, signedIn = false): string {
+  return signedIn || role === "admin" ? TOUR_ROLE_LABELS[role] : DESK_PERSONAS[role].greeting;
 }
 
 const PERSONA: TourTarget = { sel: '[data-testid="ward-rail-persona-trigger"]' };
@@ -85,7 +85,7 @@ const HERO_SEL = "#main-content section[aria-labelledby]";
 const HERO: TourTarget = { sel: HERO_SEL };
 const DOCK: TourTarget = { sel: '[data-testid="ward-phone-dock"]' };
 const PLUS: TourTarget = { sel: '[data-testid="ward-phone-create"]' };
-const PHONE_MENU: TourTarget = { sel: '[data-testid="ward-bar-phone-menu"]' };
+const PHONE_MENU: TourTarget = { sel: '[data-testid="ward-bar-phone-menu"], [data-testid="ward-phone-dock-menu"]' };
 const ED_PRESSURE: TourTarget = { sel: '[data-testid="ward-home-ed-pressure"]' };
 // Josh's notes 4 (9 Nov 2026): Placement opens only once someone is chosen, so its step points at
 // the Needs you list it opens from.
@@ -168,7 +168,7 @@ const ACCESS_STEPS: readonly TourStep[] = [
   ),
 ];
 
-const HELP_BODY = "Help explains the screen you are on and has a glossary you can search.";
+const HELP_BODY = "The ? button explains the screen you are on. Learn, checklists and this tour are there too.";
 
 function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
   const f = facts;
@@ -260,13 +260,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Tools",
           "Find a bed, the catchment lookup, on-call, form times and the bed summary for the executive on-call email.",
         ),
-        step(
-          "Finding your way",
-          "help",
-          RAIL_HELP,
-          "Help is always here",
-          `${HELP_BODY} Replay this tour from Help or Settings.`,
-        ),
+        step("Finding your way", "help", RAIL_HELP, "Help is always here", HELP_BODY),
       ];
     }
     case "ward": {
@@ -347,7 +341,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
         step(
           "Finding your way",
           "brief",
-          { sel: '[aria-label="More ward actions"]' },
+          { sel: "[data-ward-brief-menu]" },
           "Shift brief",
           "Shift brief, under More, sums up the ward for the start of a shift. Ward handover, also under More, is the sheet you pass to the next nurse in charge.",
         ),
@@ -384,9 +378,9 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your board at a glance",
           ed
             ? `${count(ed.waiting, "person is", "people are")} waiting in your ED.${
-                ed.longest ? ` The longest wait is ${ed.longest} against a ${ed.targetHours}h access target.` : ""
-              } The card also counts everyone on the board, who has no bed yet and who is under a form.`
-            : "Who is waiting, who has no bed yet, who is under a form and the longest wait against the access target.",
+                ed.longest ? ` The longest wait is ${ed.longest} against a ${ed.targetHours} h access target.` : ""
+              } The card also counts everyone on the board, who has no bed yet and who is on a form.`
+            : "Who is waiting, who has no bed yet, who is on a form and the longest wait against the access target.",
         ),
         step(
           "Your daily work",
@@ -460,7 +454,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "actions",
           { sel: '[role="toolbar"][aria-label="Team actions"] button', text: "Record contact", up: 1 },
           "Team actions",
-          "Record contact sits beside the tabs. More holds the CTO register, Catchment counts and the samples. Refer from team is in the header.",
+          "Record contact sits beside the tabs. More holds the CTO register, Print catchment counts and the samples. Refer from team is in the header.",
         ),
         step(
           "Your daily work",
@@ -534,7 +528,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "next",
           { sel: '[data-testid^="ward-officer-next-"]' },
           "Record the next step",
-          "Next is the one step to record now, such as En route or Arrived at ward. It is recorded with the time.",
+          "Next is the one step to record now, such as En route or Check in. It is recorded with the time.",
         ),
         step(
           "Your daily work",
@@ -555,7 +549,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "history",
           { sel: "#ward-officer-jobs-tab-history" },
           "Today's closed jobs",
-          "History, beside Jobs, lists today's closed records: Arrived today, Refused and Cancelled.",
+          "History, beside Jobs, lists this session's Refused and Cancelled jobs. A job leaves this desk once it arrives.",
           "Open History, then go back to Jobs.",
         ),
         step(
@@ -602,7 +596,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your daily work",
           "mismatch",
           MISMATCH,
-          "Mismatch",
+          "By bed type",
           "For each kind of bed: how many are spare, how many people are waiting and how many beds fit them.",
         ),
         step(
@@ -628,13 +622,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Every ward as a line of squares: ready, being made ready, discharge today, in use and closed. Held up shows in words under the squares.",
           "Choose a ward to open its panel.",
         ),
-        step(
-          "Finding your way",
-          "help",
-          RAIL_HELP,
-          "Help is always here",
-          `${HELP_BODY} Replay this tour from Help or Settings.`,
-        ),
+        step("Finding your way", "help", RAIL_HELP, "Help is always here", HELP_BODY),
       ];
     case "executive":
       return [
@@ -728,13 +716,7 @@ function networkToday(f: TourFacts): string {
   return parts.length ? `${capitalise(joinAnd(parts))}. ` : "";
 }
 
-const PHONE_HELP = step(
-  "Finding your way",
-  "help",
-  PHONE_MENU,
-  "Help is in the menu",
-  `${HELP_BODY} Replay this tour from there or from Settings.`,
-);
+const PHONE_HELP = step("Finding your way", "help", RAIL_HELP, "Help is always here", HELP_BODY);
 
 function phoneCreate(things: string): TourStep {
   return step("Your daily work", "create", PLUS, "Start something new", `The plus button opens New: ${things}.`);
@@ -790,9 +772,9 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
               : ` ${count(f.referralsWaiting, "referral is", "referrals are")} waiting for a decision.`
           } Flow lists every open movement, and Later today what is planned for the rest of the shift.`,
         ),
-        phoneCreate("New referral, New triage, Go to Waiting, Go to Wards and Add patient"),
+        phoneCreate("New referral, New triage, Go to Waiting, Update a bed and Add patient"),
         phoneDock(
-          `Home, Capacity, Alerts and Tools. Referrals${f.referralsWaiting === undefined ? "" : `, with ${f.referralsWaiting} awaiting a decision,`} is in the menu.`,
+          `Home, Waiting, Alerts and Menu. Referrals${f.referralsWaiting === undefined ? "" : `, with ${f.referralsWaiting} awaiting a decision,`} is in the menu.`,
         ),
         step(
           "Finding your way",
@@ -845,7 +827,7 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Referrals to answer",
           `Referrals sent to ${place ?? "your ward"} wait here for your answer.`,
         ),
-        phoneCreate("New referral, New triage, Go to Waiting, Go to Wards and Add patient"),
+        phoneCreate("New referral, New triage, Go to Waiting, Update a bed and Add patient"),
         phoneDock(
           "My ward, Referrals, Alerts and Movements. Handover, the sheet you pass to the next nurse in charge, is in the menu.",
         ),
@@ -870,9 +852,9 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your board at a glance",
           ed
             ? `${count(ed.waiting, "person is", "people are")} waiting in your ED.${
-                ed.longest ? ` The longest wait is ${ed.longest} against a ${ed.targetHours}h target.` : ""
-              } The card also counts who has no bed yet and who is under a form.`
-            : "Who is waiting, who has no bed yet, who is under a form and the longest wait against the target.",
+                ed.longest ? ` The longest wait is ${ed.longest} against a ${ed.targetHours} h target.` : ""
+              } The card also counts who has no bed yet and who is on a form.`
+            : "Who is waiting, who has no bed yet, who is on a form and the longest wait against the target.",
         ),
         step(
           "Your daily work",
@@ -909,7 +891,7 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "chips",
           { sel: '[aria-label="Team tools"]' },
           "Team actions",
-          "How to reach, On duty, Refer from team, Record contact, the CTO register, Catchment counts and more.",
+          "How to reach, On duty, Refer from team, Record contact, the CTO register, Print catchment counts and more.",
           "Swipe the row to see the rest.",
         ),
         step(
@@ -981,7 +963,7 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your daily work",
           "mismatch",
           MISMATCH,
-          "Mismatch",
+          "By bed type",
           "For each kind of bed, how many people are waiting and how many beds fit them.",
         ),
         phoneDock("Capacity, Wards, Alerts and Waiting. Handover is in the menu."),
@@ -1051,11 +1033,7 @@ const TABLET_WORDS: Readonly<
     body: `${TABLET_MENU}. Handover there opens the sheet you pass to the next shift.`,
     tryIt: "Open Menu, then Handover.",
   },
-  you: { title: "Your side menu", body: `${TABLET_MENU}: your screens, Help, and your name and role at its foot.` },
-  help: {
-    title: "Help is in the menu",
-    body: `${HELP_BODY} ${TABLET_MENU}. Replay this tour from Help or Settings.`,
-  },
+  you: { title: "Your side menu", body: `${TABLET_MENU}: your screens, and your name and role at its foot.` },
   search: { body: TABLET_SEARCH_BODY, tryIt: "Tap the magnifier and type the name of a ward." },
   "more-search": { body: `${TABLET_SEARCH_BODY} Type a question and Help's answers show too.` },
 };

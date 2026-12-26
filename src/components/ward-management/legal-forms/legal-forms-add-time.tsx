@@ -97,6 +97,7 @@ export function AddTimeDialog({
     <Dialog
       open
       onClose={close}
+      data-own-leave=""
       title="Add the time"
       description={
         <>
@@ -118,7 +119,7 @@ export function AddTimeDialog({
           </Field>
           <Field label="Time" id={`legal-forms-add-time-time-${id}`} hint="HH:MM or am/pm">
             <TextInput
-              placeholder="HH:MM"
+              placeholder="HH:MM or am/pm"
               inputMode="text"
               autoComplete="off"
               value={draft.time}

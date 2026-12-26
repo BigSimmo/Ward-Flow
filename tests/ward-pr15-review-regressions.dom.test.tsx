@@ -306,7 +306,7 @@ describe("PR15 discharge and referral provenance", () => {
     expect(detail.textContent).not.toMatch(
       /Medical Summary Signed|TTO Dispensed|Clinical Pharmacist|Dr\. C\. Vance|Carrier Booked|Dispatch ready|Environmental Services Turnover/,
     );
-    fireEvent.click(within(detail).getByRole("tab", { name: "Transport" }));
+    expect(within(detail).queryByRole("tab", { name: "Transport" })).toBeNull();
     expect(detail.textContent).not.toMatch(/TRN-2026|St John|Route Planned|Community Discharge/);
     expect(detail.textContent).toContain("Not recorded");
   });
@@ -334,8 +334,8 @@ describe("PR15 discharge and referral provenance", () => {
     const detail = screen.getByRole("region", { name: "Selected discharge details" });
     expect(detail.textContent).toContain("Release stage recorded");
     expect(detail.textContent).toContain("expected");
-    // r10: "Bed preparation: in progress, reason not recorded".
-    expect(detail.textContent).toContain("Bed preparation: in progress, reason not recorded");
+    // The bed preparation row: its label, then its words.
+    expect(detail.textContent).toContain("Bed preparationIn progress, reason not recorded");
     expect(detail.textContent).not.toMatch(
       /Clinical summary document signed|Pack ready|Bed released|Medical Summary Signed|Standard Egress|Standby/,
     );

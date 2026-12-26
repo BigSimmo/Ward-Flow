@@ -296,6 +296,11 @@ const NOT_CLINICAL: ReadonlyArray<{ file: string; name: string; why: string }> =
     why: "how many days of example journeys Weekly replays through the reducer (D-273, 21 Nov 2026); an example-history size, never a clinical limit",
   },
   {
+    file: "ward-access-admin.ts",
+    name: "ACCESS_SWITCH_OFF_NOTICE_DAYS",
+    why: "how many days ahead the staff access list tags a role about to switch off unused; a display window, the 45-day rule itself stays in the values file",
+  },
+  {
     file: "ward-offline-entry.ts",
     name: "OFFLINE_ENTRY_SLACK_MINUTES",
     why: "how many minutes a signed-in save may take to reach the server and still count as an ordinary save rather than one that waited (H1, D-210 ruling 1, 14 Nov 2026); clock slack for save timing, never a clinical limit",

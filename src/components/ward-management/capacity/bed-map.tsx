@@ -24,6 +24,7 @@
 // the ward's latest offered count includes a bed already reserved for someone.
 import { wardServiceOrder } from "@/components/ward-management/ward-derivations";
 import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
+import { wardBedsInUse } from "@/components/ward-management/ward-occupancy";
 import { bedStates, type ReservationReferral } from "@/components/ward-management/ward-bed-states";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { siteByCode } from "@/components/ward-management/ward-sites";
@@ -41,6 +42,8 @@ export type BedMapWard = {
   closed: number;
   /** `bedStates().occupied` — someone is in it; excludes a pulled patient. */
   occupied: number;
+  /** `wardBedsInUse`: the one In use figure, which leaves out a bed only named for someone (D-115). */
+  inUse: number;
   /** Inside `occupied`: beds held for a patient on leave. A marker beside the squares, never one. */
   onLeave: number;
   /**
@@ -87,6 +90,7 @@ export function bedMapWards(
       pulled: states.pulled,
       closed: states.closed,
       occupied: states.occupied,
+      inUse: wardBedsInUse(unit, admissions, bedReleases),
       onLeave: states.onLeave,
       pendingPreparation,
     };

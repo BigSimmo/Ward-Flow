@@ -18,10 +18,10 @@ import {
   StateLine,
   TextInput,
   TimeField,
-  WhoDoesThis,
 } from "@/components/wf";
 import { GatedButton, permitFromRoleGate } from "@/components/ward-management/shell/gated-action";
-import { formatInstantWithDay, type Instant } from "../ward-clock";
+import { minuteOfDayFromClockText, type Instant } from "../ward-clock";
+import { usePrintClock } from "../use-print-clock";
 import type { WardFlowEvent, WardFlowRole } from "../ward-flow-events";
 import type { Patient } from "../ward-patients";
 import { uploadedFileLabel } from "../ward-uploaded-file";
@@ -47,6 +47,7 @@ import {
   type CulturalSupportRequest,
   type TribunalOutcome,
 } from "../ward-patient-care-plans";
+import { useDirtyStateGuard } from "../use-dirty-state-guard";
 import type { UploadedFileType } from "../ward-model-vocabulary";
 import { useWardFlowSelect } from "../ward-flow-provider";
 import type { Admission } from "../ward-admissions";
@@ -54,7 +55,6 @@ import type { Movement } from "../ward-model";
 import { createPatientResolver } from "../ward-patient-resolver";
 import { supportNotificationSubjects } from "../ward-support-notifications";
 import { recordedDayPassed } from "./patient-date-passed";
-import { whoDoesThisLine } from "../ward-who-does-this";
 import styles from "./patient-care-plans-card.module.css";
 
 // `never`: this desk can never take the action, so its control is left out (F-54, A9-35).
@@ -130,6 +130,11 @@ export function PatientCarePlansCard({
     "referrals",
     "supportNotifications",
   );
+  const { clock, clockWithDay } = usePrintClock();
+  const hearingClock = (time: string) => {
+    const minute = minuteOfDayFromClockText(time);
+    return minute === undefined ? time : clock(minute);
+  };
   // The advisory checklist's completed moves for this person, newest first (`RECORD_SUPPORT_NOTIFICATION`).
   const carerTold = useMemo(() => {
     // D-14: the person behind each move is read through the allow-listed resolver, never here.
@@ -155,6 +160,15 @@ export function PatientCarePlansCard({
   // The chosen file stays in this browser only so it can be previewed; the plan keeps its type and size.
   const [chosenFile, setChosenFile] = useState<File | null>(null);
   const [attachProblem, setAttachProblem] = useState<string | null>(null);
+  // R2-25-04: leaving with typed details asks first. Memory only; nothing typed is kept (D-18, D-67).
+  const typed = JSON.stringify([draft, reviewOnText, hearingDate, hearingTime, hearingTimeText]);
+  useDirtyStateGuard({
+    isDirty:
+      (form === "plan" && (JSON.stringify(draft) !== JSON.stringify(BLANK) || reviewOnText !== "")) ||
+      (form === "hearing" && (hearingDate !== "" || hearingTimeText !== "")),
+    value: typed,
+    confirmMessage: "You have details typed that are not saved. Leave without saving them?",
+  });
   const plan = currentCarePlan(patient.carePlans);
   const superseded = (patient.carePlans ?? []).filter((item) => item.status === "Superseded").length;
   const hearing = patient.tribunalHearing;
@@ -164,20 +178,6 @@ export function PatientCarePlansCard({
   const hearingGate = gate("RECORD_TRIBUNAL_HEARING");
   const outcomeGate = gate("RECORD_TRIBUNAL_OUTCOME");
   const culturalGate = gate("SET_CULTURAL_SUPPORT_REQUEST");
-  // D-192 (shared design parts item 6): the card shows values only for what this desk can never
-  // record, and one quiet foot line names who records them.
-  const whoDoesThis = whoDoesThisLine(
-    role,
-    (
-      [
-        ["RECORD_CARE_PLAN", planGate],
-        ["RECORD_TRIBUNAL_HEARING", hearingGate],
-        ["RECORD_TRIBUNAL_OUTCOME", hearing && !hearing.outcome ? outcomeGate : undefined],
-        ["SET_CULTURAL_SUPPORT_REQUEST", culturalGate],
-      ] as const
-    ).flatMap(([eventType, stepGate]) => (stepGate?.never ? [eventType] : [])),
-  );
-
   function open(next: "plan" | "hearing") {
     setProblem(null);
     setChosenFile(null);
@@ -265,6 +265,20 @@ export function PatientCarePlansCard({
     );
   }
 
+  // V3-25: the frequent presenter chip already says "No care plan", so it is not said twice.
+  const noPlanRow = form !== "plan" && !plan && !presenter;
+  const addPlanButton = (
+    <GatedButton
+      permit={permitFromRoleGate(planGate)}
+      size="sm"
+      variant="sec"
+      onPress={() => open("plan")}
+      data-testid="ward-patient-add-care-plan"
+    >
+      Add care plan
+    </GatedButton>
+  );
+
   return (
     <Card data-testid="ward-patient-care-plan-card">
       <CardHead
@@ -272,17 +286,8 @@ export function PatientCarePlansCard({
         title="Care and safety"
         level={3}
         action={
-          form === "plan" ? null : (
-            <GatedButton
-              permit={permitFromRoleGate(planGate)}
-              size="sm"
-              variant="sec"
-              onPress={() => open("plan")}
-              data-testid="ward-patient-add-care-plan"
-            >
-              Add care plan
-            </GatedButton>
-          )
+          // A-20: with no plan yet the button sits on the Care plan row, beside what it changes.
+          form === "plan" || noPlanRow ? null : addPlanButton
         }
       />
       <CardBody flush>
@@ -482,12 +487,17 @@ export function PatientCarePlansCard({
               </p>
             ) : null}
           </>
-        ) : // V3-25: the frequent presenter chip already says "No care plan", so it is not said twice.
-        presenter ? null : (
-          <p className={styles.quiet}>No care plan recorded.</p>
-        )}
+        ) : null}
 
-        <dl className={styles.facts}>
+        {/* A-20: one row for each item: label, value, then its button. */}
+        <dl className={`${styles.facts} ${styles.factRows}`}>
+          {noPlanRow ? (
+            <div data-testid="ward-patient-care-plan-none">
+              <dt>Care plan</dt>
+              <dd>None recorded</dd>
+              <dd className={styles.factAction}>{addPlanButton}</dd>
+            </div>
+          ) : null}
           <div data-testid="ward-patient-tribunal-hearing">
             <dt>Tribunal hearing</dt>
             <dd>
@@ -495,13 +505,13 @@ export function PatientCarePlansCard({
                 <>
                   <span className={styles.mono}>
                     {typedDay(hearing.date)}
-                    {hearing.time ? ` ${hearing.time}` : ""}
+                    {hearing.time ? ` ${hearingClock(hearing.time)}` : ""}
                   </span>
                   {hearing.outcome ? (
                     <>
                       {" · "}
                       {hearing.outcome.value}, recorded{" "}
-                      <span className={styles.mono}>{formatInstantWithDay(hearing.outcome.recordedAt, now)}</span>
+                      <span className={styles.mono}>{clockWithDay(hearing.outcome.recordedAt, now)}</span>
                     </>
                   ) : null}
                   {hearingPassed ? (
@@ -528,35 +538,37 @@ export function PatientCarePlansCard({
                     Cancel
                   </Button>
                 </span>
-              ) : (
-                <span className={`${styles.inline} ${styles.ghostFlush}`}>
-                  <GatedButton
-                    permit={permitFromRoleGate(hearingGate)}
-                    size="sm"
-                    variant="ghost"
-                    onPress={() => open("hearing")}
-                  >
-                    {hearing ? "New hearing date" : "Record hearing date"}
-                  </GatedButton>
-                  {hearing && !hearing.outcome && !outcomeGate.never ? (
-                    <span className={styles.outcomeGroup}>
-                      <span className={styles.quietInline}>Outcome</span>
-                      {TRIBUNAL_OUTCOMES.map((outcome) => (
-                        <Button
-                          key={outcome}
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => saveOutcome(outcome)}
-                          disabledReason={outcomeGate.allowed ? undefined : outcomeGate.reason}
-                        >
-                          {outcome}
-                        </Button>
-                      ))}
-                    </span>
-                  ) : null}
+              ) : hearing && !hearing.outcome && !outcomeGate.never ? (
+                <span className={styles.inline}>
+                  <span className={styles.outcomeGroup}>
+                    <span className={styles.quietInline}>Outcome</span>
+                    {TRIBUNAL_OUTCOMES.map((outcome) => (
+                      <Button
+                        key={outcome}
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => saveOutcome(outcome)}
+                        disabledReason={outcomeGate.allowed ? undefined : outcomeGate.reason}
+                      >
+                        {outcome}
+                      </Button>
+                    ))}
+                  </span>
                 </span>
-              )}
+              ) : null}
             </dd>
+            {form === "hearing" ? null : (
+              <dd className={styles.factAction}>
+                <GatedButton
+                  permit={permitFromRoleGate(hearingGate)}
+                  size="sm"
+                  variant="sec"
+                  onPress={() => open("hearing")}
+                >
+                  {hearing ? "New hearing date" : "Record date"}
+                </GatedButton>
+              </dd>
+            )}
           </div>
 
           <div data-testid="ward-patient-carer-told">
@@ -572,7 +584,7 @@ export function PatientCarePlansCard({
                         <>
                           Told{moment.who ? ` ${moment.who}` : ""} ·{" "}
                           <span className={styles.mono}>
-                            {moment.contactedAt === undefined ? "" : formatInstantWithDay(moment.contactedAt, now)}
+                            {moment.contactedAt === undefined ? "" : clockWithDay(moment.contactedAt, now)}
                           </span>
                         </>
                       ) : moment.status === "not-yet" ? (
@@ -595,13 +607,14 @@ export function PatientCarePlansCard({
 
           <div data-testid="ward-patient-cultural-support">
             <dt>Cultural support</dt>
-            <dd>
-              {culturalGate.never ? (
-                // F-54 (A9-35): a desk that can never record it reads the answer, with no picker.
-                <span data-testid="ward-patient-cultural-support-value">
-                  {patient.culturalSupportRequested ? `${patient.culturalSupportRequested} requested` : "Not requested"}
-                </span>
-              ) : (
+            {culturalGate.never ? (
+              // F-54 (A9-35): a desk that can never record it reads the answer, with no picker.
+              <dd data-testid="ward-patient-cultural-support-value">
+                {patient.culturalSupportRequested ? `${patient.culturalSupportRequested} requested` : "Not requested"}
+              </dd>
+            ) : (
+              // The picker's own label is the row's middle words, and its box the row's action.
+              <dd className={styles.factPicker}>
                 <ListPicker
                   label="Asked for by the person or family"
                   value={patient.culturalSupportRequested ?? "none"}
@@ -616,11 +629,10 @@ export function PatientCarePlansCard({
                   disabledReason={culturalGate.allowed ? undefined : culturalGate.reason}
                   testId="ward-patient-cultural-support-picker"
                 />
-              )}
-            </dd>
+              </dd>
+            )}
           </div>
         </dl>
-        {whoDoesThis ? <WhoDoesThis className={styles.whoFoot}>{whoDoesThis}</WhoDoesThis> : null}
       </CardBody>
     </Card>
   );

@@ -37,11 +37,6 @@ import {
 import { setRailOpenPreference, useRailOpenStore } from "@/components/ward-management/shell/ward-rail-preferences";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import {
-  playSyntheticUrgentChime,
-  setAudioBuzzPreference,
-  useAudioBuzzPreference,
-} from "@/components/ward-management/shell/ward-sound-store";
-import {
   defaultWardConfiguration,
   describeInvalidConfiguration,
   mergeConfiguration,
@@ -267,7 +262,6 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
   const [highContrast, setHighContrast] = useWardAccessibilityPreference("high-contrast");
   const [rowDensity, setRowDensity] = useRowDensity();
   const [characterShortcuts, setCharacterShortcuts] = useCharacterShortcutsPreference();
-  const [audioBuzz, setAudioBuzz] = useAudioBuzzPreference();
   const [actNowNotifications] = useActNowNotificationPreference();
   const [notificationPermission, setNotificationPermission] = useState<NotificationSupport>("default");
   const [phonePush, setPhonePush] = usePhonePush();
@@ -622,7 +616,6 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
       // The draft as it stands, unsaved edits included, so Undo gives those back too.
       draft,
       draftBase,
-      buzz: audioBuzz,
       appearance,
       glare,
       railOpen,
@@ -632,10 +625,8 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
       characterShortcuts,
     };
     const withBrowser = scope === "rules-and-browser";
-    // Round 3: every browser setting the dialog lists comes back, not only theme, glare, sidebar and buzz.
+    // Round 3: every browser setting the dialog lists comes back, not only theme, glare and sidebar.
     const restoreBrowser = () => {
-      setAudioBuzz(true);
-      setAudioBuzzPreference(true);
       applyAppearance("auto");
       applyGlare(false);
       setRailOpenPreference(true);
@@ -645,8 +636,6 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
       setCharacterShortcuts(true);
     };
     const putBrowserBack = () => {
-      setAudioBuzz(before.buzz);
-      setAudioBuzzPreference(before.buzz);
       applyAppearance(before.appearance);
       applyGlare(before.glare);
       setRailOpenPreference(before.railOpen);
@@ -780,7 +769,7 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
     // Fixed defaults and Clinical values sit behind the reference card's tabs; show them first.
     if (entry.id === "fixed-defaults") setReference("defaults");
     if (entry.id === "clinical-values") setReference("clinical");
-    // Phone: every setting opens its section's sheet (D-257: Theme, Row density and Buzz sound are in
+    // Phone: every setting opens its section's sheet (D-257: Theme and Row density are in
     // Display and Alerts now); only the access admin's Access sits open on the page.
     if (isPhone) setPhoneSheet(accessInline && section === "access" ? null : section);
     setHighlight(entry.id);
@@ -919,11 +908,6 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
     </>
   ) : null;
 
-  const testBuzz = () => {
-    playSyntheticUrgentChime();
-    showToast("Test buzz played.");
-  };
-
   const alertsContent = () => (
     <SettingsAlertsPane
       notifications={actNowNotifications}
@@ -940,13 +924,6 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
           toast: showToast,
         });
       }}
-      buzz={audioBuzz}
-      onBuzzChange={(next) => {
-        setAudioBuzz(next);
-        setAudioBuzzPreference(next);
-        showToast(next ? "Buzz sound on." : "Buzz sound off.");
-      }}
-      onTestBuzz={testBuzz}
       showToast={showToast}
     />
   );
@@ -1105,14 +1082,14 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
   if (isPhone) {
     const areaSummary: Record<SettingsSection, string> = {
       // Settings redesign round 2 (5 Dec 2026): each row says where its section stands, as the
-      // desktop section list does. Alerts' Off chip says off once; its line names the buzz only.
+      // desktop section list does. Alerts' Off chip says off once.
       rules:
         readOnlyWords !== null
           ? "Read only"
           : hasUnsavedRules
             ? `${unsavedCount} unsaved`
             : `${awayFromDefault === 0 ? "All at default" : `${awayFromDefault} changed`} · ${isSurge ? "Surge" : "Standard"}`,
-      alerts: alertsOn ? `On · Buzz sound ${audioBuzz ? "on" : "off"}` : "Turn on to get act-now alerts here",
+      alerts: alertsOn ? "On" : "Turn on to get act-now alerts here",
       display: `${THEME_CHOICES.find((choice) => choice.id === theme)?.label ?? "Auto"} · ${
         rowDensity === "compact" ? "Compact" : "Comfortable"
       }`,
@@ -1196,7 +1173,7 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
           ) : null}
 
           {/* Settings overhaul (Josh, 16 Nov 2026): no "On this phone" block. Theme and Row density
-              live in Display and Buzz sound in Alerts, so the page is the areas only: your own
+              live in Display, so the page is the areas only: your own
               settings first, then admin work (Staff access, Demo tools) in its own group below. */}
           {phoneGroups.map((group) =>
             group.sections.length ? (
@@ -1283,6 +1260,8 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
             open={sheetTab !== null}
             onClose={() => setPhoneSheet(null)}
             height="tall"
+            // Rule changes stay on the page behind, which asks before it is left; the rest save at once.
+            data-own-leave={sheetTab === "access" ? undefined : ""}
             data-testid="ward-settings-phone-sheet"
             title={sheetTab ? SECTION_LABELS[sheetTab] : "Settings"}
             description={
@@ -1328,7 +1307,7 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
         ? `${unsavedCount} unsaved`
         : `${awayFromDefault === 0 ? "All at default" : `${awayFromDefault} changed`} · ${isSurge ? "Surge" : "Standard"}`,
     },
-    alerts: alertsOn ? { text: `On · Buzz ${audioBuzz ? "on" : "off"}` } : { text: "Off on this device", warn: true },
+    alerts: alertsOn ? { text: "On" } : { text: "Off on this device", warn: true },
     display: { text: `${themeWord} · ${rowDensity === "compact" ? "Compact" : "Comfortable"}` },
     you: { text: accessOn && !staffAccessOn ? "Shift and cover" : "Shift and screens" },
     access: { text: "Roles and access log" },
@@ -1524,7 +1503,8 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
                 data-pane={section}
                 hidden={section !== shownSection}
               >
-                <h2 className={styles.srOnly}>{SECTION_LABELS[section]}</h2>
+                {/* REG-259: the Display card carries this heading itself, so it is not said twice. */}
+                {section === "display" ? null : <h2 className={styles.srOnly}>{SECTION_LABELS[section]}</h2>}
                 {sectionContent[section]}
               </section>
             ))}

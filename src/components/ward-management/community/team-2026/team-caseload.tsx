@@ -7,7 +7,7 @@
  * follow-up due today) takes the soft danger tint.
  */
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { BedSingle, ChevronDown, House, Users } from "lucide-react";
 import { Button, Card, CardHead, Segmented, SrOnly, StatusGlyph } from "@/components/wf";
 import home from "@/components/ward-management/ward/ward-home-tab.module.css";
@@ -15,12 +15,11 @@ import { foldPatientSearchHaystack, foldPatientSearchText } from "@/components/w
 import { DEMO_FIGURES, STAFF, staffName } from "./midland-demo";
 import { useMidlandLiveFigures } from "./midland-live-figures";
 import { useMidlandDemo, useMidlandDischarged } from "./use-midland-demo";
+import { setMidlandCaseloadFilter, useMidlandCaseloadFilter } from "./midland-caseload-filter";
 import { setMidlandFollowUpTarget } from "./midland-follow-up-target";
 import { CaseManagerCell, Initials, Person, SeenCell, Tag } from "./parts";
 import wt from "@/components/ward-management/ward-table/ward-table.module.css";
 import t from "./team-2026.module.css";
-
-type CaseFilter = "all" | "hosp" | "cto" | "ctoDue" | "notSeen" | "unalloc";
 
 export function TeamCaseload({
   caseManager,
@@ -32,7 +31,7 @@ export function TeamCaseload({
   find?: string;
 }) {
   const { CLIENTS } = useMidlandDemo();
-  const [filter, setFilter] = useState<CaseFilter>("all");
+  const filter = useMidlandCaseloadFilter();
   const f = DEMO_FIGURES;
   const needle = foldPatientSearchText(find);
   const rows = useMemo(
@@ -62,7 +61,7 @@ export function TeamCaseload({
           label="Show"
           size="sm"
           value={filter}
-          onChange={setFilter}
+          onChange={setMidlandCaseloadFilter}
           items={[
             { id: "all", label: "All", count: f.caseload },
             { id: "hosp", label: "In hospital", count: f.inHospital },
@@ -103,9 +102,6 @@ export function TeamCaseload({
                 Last seen
               </th>
               <th scope="col">Next</th>
-              <th scope="col">
-                <SrOnly>Action</SrOnly>
-              </th>
             </tr>
           </thead>
           <tbody>
@@ -152,11 +148,6 @@ export function TeamCaseload({
                   <span className={t.nextT}>{c.next}</span>
                   {c.nextD ? <span className={t.sub}>{c.nextD}</span> : null}
                 </td>
-                <td className={t.actCell}>
-                  <Button size="sm">
-                    Open<SrOnly> {c.n}</SrOnly>
-                  </Button>
-                </td>
               </tr>
             ))}
           </tbody>
@@ -168,9 +159,6 @@ export function TeamCaseload({
             ? `Showing ${rows.length} of ${f.caseload}`
             : `${rows.length} shown in this sample`}
         </span>
-        <Button variant="ghost" size="sm">
-          Show all {f.caseload}
-        </Button>
       </div>
     </Card>
   );
@@ -193,16 +181,12 @@ export function TeamHospital({ onRecord }: { onRecord?: () => void } = {}) {
           }
         />
         <div className={`${wt.tableScroll} ${t.tableWrap}`}>
-          <table className={`${wt.table} ${t.table}`}>
+          <table className={`${wt.table} ${t.table} ${t.hospitalTable}`}>
             <thead>
               <tr>
                 <th scope="col">Client</th>
                 <th scope="col">Ward</th>
                 <th scope="col">Case manager</th>
-                <th scope="col">Legal</th>
-                <th scope="col" className={t.n}>
-                  In bed
-                </th>
                 <th scope="col">Expected out</th>
                 <th scope="col">Team contact</th>
                 <th scope="col">Follow-up</th>
@@ -214,14 +198,15 @@ export function TeamHospital({ onRecord }: { onRecord?: () => void } = {}) {
                 return (
                   <tr key={c.u}>
                     <td>
-                      <Person name={c.n} umrn={c.u} sub={c.a} />
+                      <Person name={c.n} umrn={c.u} sub={`${c.a} · ${c.legal}`} />
                     </td>
-                    <td>{c.where}</td>
+                    <td>
+                      {c.where}
+                      <span className={t.sub}>{b.bed}d in bed</span>
+                    </td>
                     <td>
                       <CaseManagerCell client={c} />
                     </td>
-                    <td>{c.legal}</td>
-                    <td className={t.n}>{b.bed}d</td>
                     <td>
                       {b.passed ? (
                         <span className={t.strong}>
@@ -256,9 +241,7 @@ export function TeamHospital({ onRecord }: { onRecord?: () => void } = {}) {
                       ) : b.out === "Not set" ? (
                         <span className={t.muted}>Not needed yet</span>
                       ) : (
-                        <Button size="sm">
-                          Book<SrOnly> follow-up for {c.n}</SrOnly>
-                        </Button>
+                        "Not booked"
                       )}
                     </td>
                   </tr>
@@ -276,7 +259,7 @@ export function TeamHospital({ onRecord }: { onRecord?: () => void } = {}) {
           aside={<span className={t.meta}>Discharged in the last 14 days · seen within 7 days of leaving</span>}
         />
         <div className={`${wt.tableScroll} ${t.tableWrap}`}>
-          <table className={`${wt.table} ${t.table}`}>
+          <table className={`${wt.table} ${t.table} ${t.hospitalTable}`}>
             <thead>
               <tr>
                 <th scope="col">Client</th>
@@ -322,28 +305,20 @@ export function TeamHospital({ onRecord }: { onRecord?: () => void } = {}) {
                   <td className={t.actCell}>
                     {d.state === "seen" ? (
                       <span className={t.muted}>Done</span>
-                    ) : (
+                    ) : (d.state === "due" || d.state === "dna") && onRecord ? (
                       <Button
                         variant={d.state === "due" ? "pri" : "sec"}
                         size="sm"
-                        onClick={
+                        onClick={() => {
                           // Item 120 review fix: Record contact opens the sheet for this row's person.
-                          (d.state === "due" || d.state === "dna") && onRecord
-                            ? () => {
-                                setMidlandFollowUpTarget(d.u);
-                                onRecord();
-                              }
-                            : undefined
-                        }
+                          setMidlandFollowUpTarget(d.u);
+                          onRecord();
+                        }}
                       >
-                        {d.state === "booked"
-                          ? "Open"
-                          : d.state === "due" || d.state === "dna"
-                            ? "Record contact"
-                            : "Book"}
+                        Record contact
                         <SrOnly> {d.n}</SrOnly>
                       </Button>
-                    )}
+                    ) : null}
                   </td>
                 </tr>
               ))}

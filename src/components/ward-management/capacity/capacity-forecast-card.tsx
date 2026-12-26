@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 
 import { Badge, Button, Card, CardHead } from "@/components/wf";
+import { confirmedDueOut, dueOutWords } from "@/components/ward-management/ward-bed-count-words";
 import type { BedKindId } from "./capacity-derivations";
 
 import { helpItems, tagText } from "./capacity-forecast-help";
@@ -50,7 +51,8 @@ export function ForecastCard({
   const { forecast, tomorrowByKind, week, days, forecastModel, networkRows, now } = model;
   const [tomorrow, ...laterDays] = forecast.horizons;
   const weekOut = week.total.out.reduce((sum, value) => sum + value, 0);
-  const firmOut = days.reduce((sum, day, index) => sum + (day.offset < 2 ? (week.total.out[index] ?? 0) : 0), 0);
+  const dueSoon = days.reduce((sum, day, index) => sum + (day.offset < 2 ? (week.total.out[index] ?? 0) : 0), 0);
+  const confirmedSoon = confirmedDueOut(model.gapUnits, forecastModel.admissions, model.bedReleases ?? [], now);
   const byKind = tomorrowByKind.kinds
     .map((kind) =>
       kind.likely < 0
@@ -87,11 +89,20 @@ export function ForecastCard({
           <li className={styles.railRow}>
             <span className={styles.railRowMain}>
               <span className={styles.railName}>Tomorrow</span>
-              <span className={styles.railSub}>{byKind || "Every bed type has enough"}</span>
+              <span className={styles.railSub}>
+                Range {gapShortWords(tomorrow.low)} to {gapShortWords(tomorrow.high)} ·{" "}
+                {byKind || "Every bed type has enough"}
+              </span>
             </span>
-            <span className={`${styles.railValue}${tomorrow.likely < 0 ? ` ${styles.warnInk}` : ""}`}>
-              {gapShortWords(tomorrow.likely)}
-            </span>
+            {tomorrow.low < 0 && tomorrow.high > 0 ? (
+              <span className={`${styles.railValue} ${styles.railValueSoft}`}>
+                about {gapShortWords(tomorrow.likely)}
+              </span>
+            ) : (
+              <span className={`${styles.railValue}${tomorrow.likely < 0 ? ` ${styles.warnInk}` : ""}`}>
+                {gapShortWords(tomorrow.likely)}
+              </span>
+            )}
           </li>
         ) : null}
         {laterDays.slice(0, 2).map((day, index) => (
@@ -116,7 +127,7 @@ export function ForecastCard({
         <li className={styles.railRow}>
           <span className={styles.railRowMain}>
             <span className={styles.railName}>Going out · {days.length} days</span>
-            <span className={styles.railSub}>{firmOut} firm today and tomorrow</span>
+            <span className={styles.railSub}>{dueOutWords(dueSoon, confirmedSoon)}</span>
           </span>
           <span className={styles.railValue}>
             {weekOut} {weekOut === 1 ? "bed" : "beds"}

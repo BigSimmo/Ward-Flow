@@ -1,5 +1,7 @@
 "use client";
 
+import { useAddressFilter } from "@/components/ward-management/ward-url-state";
+import { useFormModalFocus } from "@/components/ward-management/ward-modal-focus";
 import { useWardFormSave } from "../use-ward-form-save";
 import { useAlertCommandFeedback, type TrackAlertCommand } from "./use-alert-command-feedback";
 
@@ -32,8 +34,9 @@ import { CHROME_ROLE_LABELS } from "@/components/ward-management/ward-chrome-rol
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { ESCALATION_CONTACTS } from "@/components/ward-management/ward-change-reasons";
-import { HomeReleaseSheet } from "@/components/ward-management/coordinator/home-release-sheet";
+import { AlertReleaseSheet } from "./alert-release-sheet";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
+import { recordIdFromParam } from "@/components/ward-management/shell/ward-record-address";
 import { useOptionalSearchParams } from "@/components/ward-management/ward/ward-screen-helpers";
 import { usePageLive } from "@/components/ward-management/ward-page-live";
 import {
@@ -63,7 +66,8 @@ import {
 } from "./broadcast-draft";
 import { ACT_NOW_ORDER_LINE, actNowOrder } from "@/components/ward-management/act-now-order";
 import {
-  alertActionFor,
+  deskActionFor,
+  groupNotices,
   alertGroupOf,
   alertKindOf,
   alertsOrderLine,
@@ -84,12 +88,12 @@ import { LinkedAlertItem } from "@/components/ward-management/ward-alert-linked-
 import { AlertDetail, type AlertDetailHandlers } from "./alert-detail";
 import { TodayChart } from "./alerts-visuals";
 import { TodayBand } from "./alerts-today-band";
-import { todayMarks } from "./alerts-today-marks";
+import { raisedCounts, todayMarks } from "./alerts-today-marks";
 import { arrangeMenuItems, type ArrangeBy } from "./alerts-view-switch";
 import homeStyles from "@/components/ward-management/coordinator/home-list.module.css";
 import { alertChecks } from "./alerts-checks";
 import { useAlertsHistory } from "./alerts-history";
-import { AlertsHero, AlertsToolsMenu, topFilters } from "./alerts-hero";
+import { AlertsHero, AlertsToolsMenu, deskBroadcasts, topFilters } from "./alerts-hero";
 import { AlertsDesksNoPhone } from "./alerts-desks-no-phone";
 import { AlertsPhoneOffLine } from "./alerts-phone-off-line";
 import { AcceptedPullGroup } from "@/components/ward-management/accepted-pull-group";
@@ -115,7 +119,7 @@ import {
   OpenFilters,
   TodayPhoneCard,
   handoverText,
-  useAlertsHashTab,
+  useAlertsTab,
   useOpenFilter,
   type AlertsTab,
 } from "./alerts-log-filters";
@@ -127,15 +131,7 @@ import { liveBedCallFor, useBroadcastAudience } from "./use-broadcast-audience";
 import { ForecastAlertsGroup } from "@/components/ward-management/forecast/forecast-alerts-group";
 import styles from "./alerts.module.css";
 import parts from "./alerts-screen-parts.module.css";
-import {
-  Card,
-  PhoneSheet,
-  StatusGlyph,
-  TabPanel,
-  useIsPhone,
-  useIsTabletPortrait,
-  useModalFocus,
-} from "@/components/wf";
+import { Card, PhoneSheet, StatusGlyph, TabPanel, useIsPhone, useIsTabletPortrait } from "@/components/wf";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 
 /** Alerts addressed to the current role. Highlights never hide rows.
@@ -238,8 +234,10 @@ function AlertsWorkspace() {
           dayZero: state.dayZero,
         },
         now,
-      ).filter(isQueueItem),
+        // D-210 item 8: a held bed row names where else the person is, so it stays with the coordinator.
+      ).filter((item) => isQueueItem(item) && (coordDesk || alertKindOf(item.id) !== "heldbed")),
     [
+      coordDesk,
       state.dayZero,
       movements,
       units,
@@ -272,9 +270,8 @@ function AlertsWorkspace() {
     );
   }
 
-  const [tab, setTab] = useState<AlertsTab>("now");
-  useAlertsHashTab(setTab);
-  const [arrangeBy, setArrangeBy] = useState<ArrangeBy>("urgency");
+  const [tab, setTab] = useAlertsTab();
+  const [arrangeBy, setArrangeBy] = useAddressFilter<ArrangeBy>("group", ["urgency", "owner"], "urgency");
   const [ownerHighlight, setOwnerHighlight] = useState<string | null>(null);
   const [watchHighlight, setWatchHighlight] = useState<AlertKind | null>(null);
   const [chosenId, setChosenId] = useState<string | undefined>(undefined);
@@ -433,7 +430,7 @@ function AlertsWorkspace() {
 
   // The shared modal contract: the page behind is inert and held still, focus starts on the close
   // button, Tab wraps inside, Escape closes only this top layer, and focus returns to the trigger.
-  useModalFocus({
+  useFormModalFocus({
     open: isBroadcastModalOpen,
     onClose: handleCloseBroadcastModal,
     panelRef: modalRef,
@@ -479,10 +476,21 @@ function AlertsWorkspace() {
         seen: inboxAcknowledgements[item.id]?.at(-1),
         ownedSince: currentInboxOwner(inboxOwnership[item.id], item.since)?.at,
         snooze: snoozed ? activeSnooze(inboxSnoozes[item.id], now, item.since) : undefined,
-        action: alertActionFor(item, subject),
+        action: deskActionFor(item, subject, access, movement),
       };
     },
-    [movements, admissions, umrnLookup, units, inboxOwnership, inboxAcknowledgements, inboxSnoozes, now, coordDesk],
+    [
+      movements,
+      admissions,
+      umrnLookup,
+      units,
+      inboxOwnership,
+      inboxAcknowledgements,
+      inboxSnoozes,
+      now,
+      coordDesk,
+      access,
+    ],
   );
   const isHighlighted = useCallback(
     (entry: Omit<QueueEntry, "highlighted">) =>
@@ -560,17 +568,18 @@ function AlertsWorkspace() {
       </>
     ) : (
       // Visual review (13 Dec 2026): one "Accepted, bed not pulled" header for the group, as on Home.
-      <AcceptedPullGroup
-        capped={false}
-        toPull={toPull}
-        now={now}
-        phone={false}
-        testId="ward-alerts-accepted-to-pull"
-        pulling={pull.pulling}
-        setPulling={pull.setPulling}
-        kept={pull.kept}
-        onUndo={pull.undo}
-      />
+      <div className={styles.pullGroup}>
+        <AcceptedPullGroup
+          toPull={toPull}
+          now={now}
+          phone={false}
+          testId="ward-alerts-accepted-to-pull"
+          pulling={pull.pulling}
+          setPulling={pull.setPulling}
+          kept={pull.kept}
+          onUndo={pull.undo}
+        />
+      </div>
     );
   const highlightedCount = allEntries.filter((entry) => entry.highlighted).length;
   const anyHighlight = highlightOn;
@@ -599,7 +608,7 @@ function AlertsWorkspace() {
   const lens = useOpenFilter(quietWard, {
     act: actCount,
     wait: waitEntries.length,
-    notices: unreadNotices.length,
+    notices: groupNotices(unreadNotices).length,
     // The Yours chip counts every row its filter shows: running and snoozed rows and beds to pull too.
     yours: coordDesk ? allEntries.filter((entry) => entry.mine).length + toPull.length : undefined,
   });
@@ -653,6 +662,10 @@ function AlertsWorkspace() {
     const entry = allEntries.find((candidate) => candidate.item.id === query.get("alert"));
     setAddressUsed(address);
     if (entry) select(entry, { release: query.get("release") === "1" });
+    // REG-133: `?pull=<referral>` opens that person's Pull the bed form.
+    const pullId = recordIdFromParam(query.get("pull"));
+    const toPullNow = pullId === null ? undefined : toPull.find((row) => row.referral.id === pullId);
+    if (toPullNow) pull.setPulling(toPullNow);
   }
 
   const releaseEntry = releaseForId ? allEntries.find((entry) => entry.item.id === releaseForId) : undefined;
@@ -797,7 +810,15 @@ function AlertsWorkspace() {
     onSeen: actionDisabledReason ? undefined : (entry) => detailHandlers.onAcknowledge(entry.item),
   };
 
-  const checks = alertChecks({ allInbox, openMovements, referrals, movements, now });
+  const checks = alertChecks({
+    allInbox,
+    openMovements,
+    referrals,
+    movements,
+    now,
+    coordDesk,
+    awaitingPull: coordDesk || ownPullUnitIds ? toPull.length : undefined,
+  });
 
   // ---- History: what this session recorded, newest first ----
   const history = useAlertsHistory({
@@ -985,22 +1006,35 @@ function AlertsWorkspace() {
     sectionLabels: readonly string[],
     renderEntry: (entry: QueueEntry) => ReactNode,
   ) =>
-    groupSameKind(items).map((queued) =>
-      queued.kind === "single" ? (
-        renderEntry(queued.entry)
-      ) : queued.kind === "kind" ? (
-        <KindGroup key={queued.key} group={queued} now={now} listClassName={listClassName} renderEntry={renderEntry} />
-      ) : (
-        <LinkedAlertItem
-          key={queued.key}
-          item={queued}
-          sectionLabels={sectionLabels}
-          listClassName={listClassName}
-          renderEntry={renderEntry}
-          onOpen={queueHandlers.onSelect}
-        />
-      ),
-    );
+    groupSameKind(items)
+      // DA-023: a chosen check shows its alerts, so a folded group holding one lists each row.
+      .flatMap((queued) =>
+        watchHighlight !== null && queued.kind === "kind" && queued.entries.some((entry) => entry.highlighted)
+          ? queued.entries.map((entry) => ({ kind: "single" as const, entry }))
+          : [queued],
+      )
+      .map((queued) =>
+        queued.kind === "single" ? (
+          renderEntry(queued.entry)
+        ) : queued.kind === "kind" ? (
+          <KindGroup
+            key={queued.key}
+            group={queued}
+            now={now}
+            listClassName={listClassName}
+            renderEntry={renderEntry}
+          />
+        ) : (
+          <LinkedAlertItem
+            key={queued.key}
+            item={queued}
+            sectionLabels={sectionLabels}
+            listClassName={listClassName}
+            renderEntry={renderEntry}
+            onOpen={queueHandlers.onSelect}
+          />
+        ),
+      );
   const linkedNote = (count: number) =>
     count > 0 ? (
       <p className={styles.groupEmpty}>
@@ -1103,7 +1137,7 @@ function AlertsWorkspace() {
               "act",
               "Act now",
               actListed,
-              <GroupHead tone="danger" label="Act now" count={actHead} aside={ACT_NOW_ORDER_LINE} />,
+              <GroupHead tone="danger" label="Act now" count={actHead} order={ACT_NOW_ORDER_LINE} />,
               "Nothing to act on now.",
               urgencyLink(0),
               pullRows,
@@ -1123,7 +1157,7 @@ function AlertsWorkspace() {
             "wait",
             "Waiting",
             waitShown,
-            <GroupHead tone="warning" label="Waiting" count={waitShown.length} aside="oldest first" />,
+            <GroupHead tone="warning" label="Waiting" count={waitShown.length} order="oldest first" />,
             "Nothing is waiting on a transport leg or a planned arrival.",
             urgencyLink(1),
           )}
@@ -1283,7 +1317,14 @@ function AlertsWorkspace() {
 
   const onWatch = (kind: AlertKind | undefined) => {
     setTab("now");
+    lens.setFilter("all");
+    setPhoneChecks(false);
     setWatchHighlight((current) => (current === kind ? null : (kind ?? null)));
+    // DA-023: the list closes and the page shows those alerts.
+    window.setTimeout(
+      () => document.querySelector('[data-alert-id][data-highlighted="true"]')?.scrollIntoView?.({ block: "center" }),
+      100,
+    );
   };
   // A quiet ward's checks sit under "Checked for <ward>" or in the Checking sheet, already titled.
   const phoneOwner = (
@@ -1341,7 +1382,7 @@ function AlertsWorkspace() {
           onOpenBroadcast={openLiveBroadcast}
           broadcastAcks={broadcastAcks}
           nextQueue={nextQueue}
-          today={{ raised: today.raised.length, acted: today.acted.length }}
+          today={{ ...raisedCounts(allEntries, now), acted: today.acted.length }}
           checks={quietWard ? undefined : checks}
           onChecking={() => setPhoneChecks(true)}
           onToday={() => setPhoneToday(true)}
@@ -1362,6 +1403,7 @@ function AlertsWorkspace() {
                 onCopy={handleCopy}
                 notifyOn={notifyOn}
                 onNotify={handleNotify}
+                onBroadcast={isPhone && deskBroadcasts(access.role, broadcastDisabledReason) ? openComposer : undefined}
                 arrange={
                   !isPhone && shownTab === "now" && wardName === undefined && namedOwners.length > 0
                     ? arrangeMenuItems(arrangeBy, setArrangeBy)
@@ -1448,7 +1490,7 @@ function AlertsWorkspace() {
               <>
                 {quietWard ? null : (
                   <TodayPhoneCard
-                    raised={allEntries.filter((entry) => entry.raised !== undefined).length}
+                    {...raisedCounts(allEntries, now)}
                     acted={history.filter((entry) => entry.action).length}
                     broadcast={(broadcastAlerts ?? []).length}
                     onOpen={() => setPhoneToday(true)}
@@ -1462,18 +1504,14 @@ function AlertsWorkspace() {
             <PhoneSheet open={phoneChecks} onClose={() => setPhoneChecks(false)} title="Checking" height="tall">
               <div className={styles.phoneChecks}>{checkingList}</div>
             </PhoneSheet>
-            <PhoneSheet open={phoneToday} onClose={() => setPhoneToday(false)} title="Today" height="tall">
+            <PhoneSheet open={phoneToday} onClose={() => setPhoneToday(false)} title="Today">
               <div className={styles.phoneChecks}>{todayChart}</div>
             </PhoneSheet>
           </div>
         </div>
 
         {selectedPanel}
-        <HomeReleaseSheet
-          entry={releaseEntry}
-          onClose={() => setReleaseForId(undefined)}
-          testId="alerts-release-sheet"
-        />
+        <AlertReleaseSheet entry={releaseEntry} onClose={() => setReleaseForId(undefined)} />
 
         {/* Broadcast composer sheet */}
         {isBroadcastModalOpen && (

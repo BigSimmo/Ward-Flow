@@ -44,6 +44,7 @@ import {
 import { raiseReferralHref } from "@/components/ward-management/shell/ward-facade";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { usePersonNextLine } from "./patient-next-line";
+import { finishedStaysNotListed } from "./patient-history-count";
 import { etaAndNext, getStageBedflowDetail } from "./patient-now-screen-helpers";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { CommunityTreatmentOrder } from "@/components/ward-management/ward-patients";
@@ -282,7 +283,11 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
       : `over T${urgencyTier} target (${targetHours})`;
   const clear = movementTop ? etaAndNext(mode, statusContext) : undefined;
   // Item 51 (mock-up): one "Next step · Waiting on" line replaces the figure's next-step wording.
-  const nextLine = usePersonNextLine(movementTop?.id, clear ? sentenceCase(clear.next) : undefined);
+  const nextLine = usePersonNextLine(
+    movementTop,
+    clear ? sentenceCase(clear.next) : undefined,
+    mode === "find" && movementTop?.transport?.diversion === undefined,
+  );
   const movementFigures =
     movementTop && clear ? (
       <span data-testid={isPhone ? "ward-patient-phone-figures" : undefined} className={styles.ptFigures}>
@@ -541,7 +546,11 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
                           },
                         ]),
                     { key: "orders", value: ctoInForce ? "1" : "0", label: "Orders" },
-                    { key: "presentations", value: String(record.presentations.length), label: "Presentations" },
+                    {
+                      key: "presentations",
+                      value: String(record.presentations.length + finishedStaysNotListed(resolved)),
+                      label: "Presentations",
+                    },
                   ]
                 : mode === "leave" && stayLeaveBed
                   ? [

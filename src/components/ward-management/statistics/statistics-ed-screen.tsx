@@ -10,7 +10,7 @@ import {
 
 import { useState, type ComponentProps, type ReactNode } from "react";
 import Link from "next/link";
-import { Activity, Clock, Hospital, ListOrdered, Scale, Stethoscope, Users, X } from "lucide-react";
+import { ListOrdered, Scale } from "lucide-react";
 
 import {
   Button,
@@ -72,7 +72,7 @@ import { PhoneBody, PhoneList, phoneBodyStyles as phone } from "./statistics-pho
 import styles from "./statistics-v6.module.css";
 import detail from "./statistics-detail.module.css";
 import ed from "./statistics-ed-third-edition.module.css";
-import redesign from "./statistics-ed-redesign.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /**
  * ONE EMERGENCY DEPARTMENT IN DETAIL — the per-department statistics page.
@@ -130,7 +130,7 @@ function OperationalStatisticsEdScreen({
         paused={live.paused}
         onTogglePause={live.togglePause}
       >
-        <StatCard icon={Hospital} title="No such department">
+        <StatCard title="No such department">
           <CardBody className={styles.bodyStack}>
             <p data-testid="ward-statistics-ed-unresolved">
               No emergency department has the id <code className={detail.code}>{edId}</code>.
@@ -215,7 +215,6 @@ function OperationalStatisticsEdScreen({
       .sort((a, b) => b.figures.onTheList - a.figures.onTheList || a.department.name.localeCompare(b.department.name)),
   ].map(({ department: each, figures }) => ({
     id: each.id,
-    name: shortName(each.name),
     href: each.id === department.id ? undefined : edStatisticsHref(each.id),
     entries: figures.waitingMovements,
   }));
@@ -266,6 +265,7 @@ function OperationalStatisticsEdScreen({
         stillInEd: edJourneys.stillInEd,
         inTransit: edJourneys.inTransit,
         bands,
+        arrivalNotRecorded: arrivalNotRecorded.length,
         noFreeBedDeclineCount,
         notSuitableDeclineCount,
         declineStatement: !declinesReadout.ok
@@ -301,7 +301,7 @@ function OperationalStatisticsEdScreen({
           {countsOnly ? (
             <PeopleNotListed testId="ward-statistics-ed-next-not-listed" />
           ) : nextToCross.length === 0 ? (
-            <p className={styles.muted}>Nobody is waiting under {longHours}h</p>
+            <p className={styles.muted}>Nobody is waiting under {longHours} h</p>
           ) : (
             <ul className={detail.crossList}>
               {nextToCross.map(({ movement, waitMinutes }) => (
@@ -314,7 +314,7 @@ function OperationalStatisticsEdScreen({
                   </span>
                   <span className={detail.crossDue}>
                     <b>in {durMinutes(LONG_WAIT_MINUTES - waitMinutes)}</b>
-                    <span className={detail.secondary}>to {longHours}h</span>
+                    <span className={detail.secondary}>to {longHours} h</span>
                   </span>
                 </li>
               ))}
@@ -364,6 +364,8 @@ type EdPresentationModel = {
   stillInEd: StatisticsCount;
   inTransit: StatisticsCount;
   bands: readonly { label: string; count: StatisticsCount }[];
+  /** Waiting in ED with no ED arrival time recorded, so in no band (D-296). */
+  arrivalNotRecorded: StatisticsCount;
   noFreeBedDeclineCount: StatisticsCount;
   notSuitableDeclineCount: StatisticsCount | null;
   declineStatement?: string;
@@ -406,6 +408,7 @@ export function StatisticsEdScreen(props: { edId: string; movements?: Movement[]
           stillInEd: current.stillInEd,
           inTransit: current.inTransit,
           bands: current.bands,
+          arrivalNotRecorded: current.arrivalNotRecorded,
           noFreeBedDeclineCount: current.declines.noFreeBed,
           notSuitableDeclineCount: current.declines.notSuitable,
           declineStatement: current.declines.notSuitable === null ? inconsistentDeclines : undefined,
@@ -443,6 +446,7 @@ function EdPresentation({
     longestWaitMinutes,
     median,
     bands,
+    arrivalNotRecorded,
     noFreeBedDeclineCount,
     notSuitableDeclineCount,
     declineStatement,
@@ -468,7 +472,6 @@ function EdPresentation({
   const edCountsDesk = useEffectiveWardAccess().role === "ed" && countsOnly;
   const bandsCard = (
     <StatCard
-      icon={Activity}
       title="Time since opening"
       // Role view (as ED clinician): the aside splits the chart's journeys where they are; it
       // repeated the hero's "Open ED movements" and the split floated above the cards.
@@ -499,6 +502,7 @@ function EdPresentation({
             id: band.label,
             label: bandShortLabel(index),
             ...withheldBar(exactStatisticsCount(band.count) ?? 0, bandShown[index]!),
+            ...(bandShown[index] === 0 ? { display: <span className={ed.zeroBand}>0</span> } : {}),
           }))}
         />
         <ul className={styles.srOnly}>
@@ -511,28 +515,35 @@ function EdPresentation({
             </li>
           ))}
         </ul>
+        {exactStatisticsCount(arrivalNotRecorded) === 0 ? null : (
+          <p className={detail.note} data-testid="ward-statistics-ed-arrival-not-recorded">
+            Not in a band, no ED arrival time recorded: {small(arrivalNotRecorded)}
+          </p>
+        )}
       </CardBody>
     </StatCard>
   );
   const clearanceMedianText = (clearance: EdClearanceMedian) =>
-    clearance.medianMinutes === null ? "Too few" : splitDuration(Math.round(clearance.medianMinutes));
+    clearance.medianMinutes === null ? "Too few to show" : splitDuration(Math.round(clearance.medianMinutes));
   const clearanceCard = model.clearance ? (
     <StatCard
-      icon={Stethoscope}
       title="Medical clearance"
       aside="Recorded by clinicians"
       id="ed-clearance"
       data-testid="ward-statistics-ed-clearance"
     >
       <CardBody className={styles.bodyStack}>
-        <div className={styles.tiles}>
-          <div className={styles.tile}>
-            <span className={styles.tileLabel}>Median time to medical clearance</span>
-            <span className={styles.tileValue} data-testid="ward-stat-ed-clearance-median">
+        <dl className={ed.plainRows}>
+          <div>
+            <dt>Median time to clearance</dt>
+            <dd
+              data-testid="ward-stat-ed-clearance-median"
+              data-quiet={model.clearance.medianMinutes === null ? "" : undefined}
+            >
               {clearanceMedianText(model.clearance)}
-            </span>
+            </dd>
           </div>
-        </div>
+        </dl>
         <p className={detail.note} data-testid="ward-stat-ed-clearance-count">
           Based on {small(model.clearance.count)} {model.clearance.count === 1 ? "movement" : "movements"} with a
           recorded clearance, timed from arrival.
@@ -542,25 +553,23 @@ function EdPresentation({
     </StatCard>
   ) : null;
   const declinesCard = (
-    // Role view (as ED clinician): the decline cross, as on the network page's Declines by reason;
-    // the tiles stack in the side column and drop the "Declined" the title already says.
-    <StatCard icon={edCountsDesk ? X : Users} title="Declines" aside="Referrals from here" id="ed-declines">
+    <StatCard title="Declines" aside="Referrals from here" id="ed-declines">
       <CardBody className={styles.bodyStack}>
         <div data-testid="ward-statistics-ed-declines">
-          <div className={cx(styles.tiles, edCountsDesk && redesign.stackTiles)} aria-hidden="true">
-            <div className={styles.tile}>
-              <span className={styles.tileLabel}>
-                <StatusGlyph tone="closed" size={9} /> {edCountsDesk ? "No suitable bed" : "Declined, no suitable bed"}
-              </span>
-              <span className={styles.tileValue}>{noFreeBedShown}</span>
+          <dl className={ed.plainRows} aria-hidden="true">
+            <div>
+              <dt>No suitable bed</dt>
+              <dd data-quiet={noFreeBedShown === 0 ? "" : undefined}>
+                {noFreeBedShown === 0 ? "None" : noFreeBedShown}
+              </dd>
             </div>
-            <div className={styles.tile}>
-              <span className={styles.tileLabel}>
-                <StatusGlyph tone="closed" size={9} /> {edCountsDesk ? "Other" : "Declined, other"}
-              </span>
-              <span className={styles.tileValue}>{notSuitableShown ?? "unknown"}</span>
+            <div>
+              <dt>Any other reason</dt>
+              <dd data-quiet={!notSuitableShown ? "" : undefined}>
+                {notSuitableShown === undefined ? "Unknown" : notSuitableShown === 0 ? "None" : notSuitableShown}
+              </dd>
             </div>
-          </div>
+          </dl>
           <SrOnly>
             <p data-testid="ward-stat-ed-declined-no-free-bed">
               {noFreeBedShown} {noFreeBedShown === 1 ? "decline names" : "declines name"} a ward that had no suitable
@@ -611,7 +620,7 @@ function EdPresentation({
       {
         id: "over-24",
         value: small(over24h),
-        label: `over ${longHours}h`,
+        label: `over ${longHours} h`,
         tone: edCountsDesk && exactStatisticsCount(over24h) !== 0 ? "warning" : undefined,
       },
     ],
@@ -658,7 +667,6 @@ function EdPresentation({
       }
       // Role view (as ED clinician): the eyebrow says where this is in the app and that the desk
       // reads counts only; the title already names the site, so the eyebrow no longer repeats it.
-      plainTop={edCountsDesk}
       eyebrowLabel={edCountsDesk ? "Statistics" : "Emergency department"}
       eyebrowDetail={
         edCountsDesk ? (
@@ -683,7 +691,7 @@ function EdPresentation({
           ["Longest wait", longestWaitMinutes !== null ? splitDuration(longestWaitMinutes) : "none"],
           ["Median wait", median === null ? "none" : splitDuration(Math.round(median))],
           ["Flagged urgent", small(urgent)],
-          [`Over ${longHours}h`, small(over24h)],
+          [`Over ${longHours} h`, small(over24h)],
           ["No ward yet", small(unplaced)],
           ...(model.clearance
             ? [["Median time to medical clearance", clearanceMedianText(model.clearance)] as [string, string]]
@@ -741,7 +749,7 @@ function EdPresentation({
           <FlushRow layout="lead2">
             <Follow>
               {personWaiting ?? (
-                <StatCard icon={Clock} title="Waiting in ED" id="ed-waiting" data-testid="ward-statistics-ed-wait">
+                <StatCard title="Waiting in ED" id="ed-waiting" data-testid="ward-statistics-ed-wait">
                   <CardBody>
                     <PeopleNotListed testId="ward-statistics-ed-wait-not-listed" />
                   </CardBody>
@@ -759,7 +767,6 @@ function EdPresentation({
           </FlushRow>
 
           <StatCard
-            icon={Activity}
             title="Waiting in ED, by ED"
             aside={countsOnly ? undefined : "One mark per person"}
             id="ed-everyone"
@@ -772,7 +779,7 @@ function EdPresentation({
           </StatCard>
 
           {comparison.length > 1 ? (
-            <StatCard icon={Scale} title="Across departments" id="ed-departments" data-testid="ward-stat-ed-comparison">
+            <StatCard title="Across departments" id="ed-departments" data-testid="ward-stat-ed-comparison">
               <div className={styles.tableWrap}>
                 <table className={`${tableClasses.table} ${styles.table}`}>
                   <caption className={styles.srOnly}>
@@ -791,7 +798,7 @@ function EdPresentation({
                         Due passed
                       </th>
                       <th scope="col" className={styles.num}>
-                        {`${longHours}h+`}
+                        {`${longHours} h+`}
                       </th>
                     </tr>
                   </thead>
@@ -873,7 +880,7 @@ function EdPresentation({
         </>
       )}
       <SrOnly>
-        Over {longHours}h and over {veryLongHours}h are operational defaults.
+        Over {longHours} h and over {veryLongHours} h are operational defaults.
       </SrOnly>
     </StatisticsPage>
   );
@@ -921,7 +928,7 @@ function EdPhone({
         <div className={phone.next} data-testid="ward-statistics-ed-phone-next">
           <span className={phone.ring0} aria-hidden="true" />
           <span className={phone.nextText}>
-            <b>{`Next to cross ${longHours}h`}</b>
+            <b>{`Next to cross ${longHours} h`}</b>
             <span>
               <b>{splitDuration(LONG_WAIT_MINUTES - next.waitMinutes)}</b> left
             </span>
@@ -941,7 +948,7 @@ function EdPhone({
             items={[
               { id: "all", label: "All", count: counts.all },
               { id: "unplaced", label: "No ward", count: counts.unplaced },
-              { id: "long", label: `Over ${longHours}h`, count: counts.long },
+              { id: "long", label: `Over ${longHours} h`, count: counts.long },
             ]}
           />
           {shown.length === 0 ? (
@@ -1004,12 +1011,12 @@ const shortName = (name: string) =>
 
 const slug = (label: string) => label.replace(/\s+/gu, "-").toLowerCase();
 
-/** "<4h", "4-8h" … "24h+": a column label built from the band's own floor and the next one's. */
+/** "<4 h", "4-8 h" … "24 h+": a column label built from the band's own floor and the next one's. */
 function bandShortLabel(index: number): string {
   const from = ED_WAIT_BANDS[index]!.fromMinutes / 60;
   const next = ED_WAIT_BANDS[index + 1];
-  if (index === 0 && next) return `<${next.fromMinutes / 60}h`;
-  return next ? `${from}-${next.fromMinutes / 60}h` : `${from}h+`;
+  if (index === 0 && next) return `<${next.fromMinutes / 60} h`;
+  return next ? `${from}-${next.fromMinutes / 60} h` : `${from} h+`;
 }
 
 type WaitFilter = "all" | "urgent" | "unplaced";
@@ -1076,7 +1083,6 @@ function Waits({
 
   return (
     <StatCard
-      icon={Clock}
       title="Waiting in ED"
       aside={onTheList === 0 ? undefined : `${waitingText} waiting in ED`}
       id="ed-waiting"
@@ -1205,7 +1211,7 @@ function Waits({
                                 className={cx(styles.code, ed.nextCountdown)}
                                 data-testid={`ward-stat-ed-next-${movement.id}`}
                               >
-                                {`${longHours}h in ${durMinutes(LONG_WAIT_MINUTES - waitMinutes)}`}
+                                {`${longHours} h in ${durMinutes(LONG_WAIT_MINUTES - waitMinutes)}`}
                               </span>
                             ) : null}
                           </span>
@@ -1240,14 +1246,14 @@ function Waits({
             <CardFoot
               meta={
                 <span className={detail.legendLine}>
-                  <span>Tick at {longHours}h, your default</span>
+                  <span>Tick at {longHours} h, your default</span>
                   <span data-testid="ward-stat-ed-wait-threshold-24h" className={styles.flagged}>
                     <StatusGlyph tone="warning" size={9} />
-                    {`${longHours}h`}
+                    {`${longHours} h`}
                   </span>
                   <span data-testid="ward-stat-ed-wait-threshold-48h" className={styles.flagged}>
                     <StatusGlyph tone="danger" size={9} />
-                    {`${veryLongHours}h`}
+                    {`${veryLongHours} h`}
                   </span>
                 </span>
               }
@@ -1272,7 +1278,7 @@ function EdSwarmFold({
   subjectId: string;
   subjectName: string;
 }) {
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useShowAll();
   // Visual review (13 Dec 2026): folded, the page's ED and the next four, not one lonely row.
   const shown = edSwarmShownRows(rows, subjectId, all);
   const folded = shown.length < rows.length;
@@ -1286,7 +1292,7 @@ function EdSwarmFold({
       />
       <p className={detail.note}>
         {`${subjectName} is the first row, highlighted. `}
-        {LONG_WAIT_MINUTES / 60}h and {VERY_LONG_WAIT_MINUTES / 60}h lines are your defaults.
+        {LONG_WAIT_MINUTES / 60} h and {VERY_LONG_WAIT_MINUTES / 60} h lines are your defaults.
       </p>
       {folded || all ? (
         <Button size="sm" variant="ghost" aria-expanded={all} onClick={() => setAll((open) => !open)}>

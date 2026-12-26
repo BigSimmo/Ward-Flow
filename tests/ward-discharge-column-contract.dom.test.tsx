@@ -10,6 +10,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+import { dischargePageHeldUpStays } from "./helpers/ward-discharge-page-grouping";
 import { DischargeBoard, groupDischarges } from "@/components/ward-management/discharges/discharge-board";
 import { dischargeReleaseExportLines } from "@/components/ward-management/discharges/discharge-export";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
@@ -196,10 +197,8 @@ describe("the discharges board's column contract", () => {
     const stayOf = (release: BedRelease) => seed.admissions.find((stay) => stay.id === release.admissionId);
     const delayedOnly = open.filter((release) => release.blocker === null && stayOf(release)?.delayedDischargeReason);
     expect(delayedOnly.length).toBeGreaterThan(0);
-    const heldUp = open.filter(
-      (release) =>
-        release.blocker !== null || stayOf(release)?.delayedDischargeReason || stayOf(release)?.dischargeBarrier,
-    );
+    // N-07: held-up stays with no release are in the same group and count.
+    const heldUp = dischargePageHeldUpStays(seed.admissions);
 
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>

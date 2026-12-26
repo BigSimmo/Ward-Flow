@@ -37,6 +37,7 @@ import { LruCache, registerPart } from "./reply-cache.mjs";
 import { withoutRecordDetail } from "./record-detail.mjs";
 import { forecastHistoryStore } from "./forecast-history.mjs";
 import { accountPreferencesStore } from "./account-preferences.mjs";
+import { staleReply } from "./conflict-desk.mjs";
 import { deskAuditPage } from "./desk-audit.mjs";
 import { ownCommandReceipt } from "./own-command-receipt.mjs";
 import { canonical, createReadValidator, isWardTv } from "./workspace-shared.mjs";
@@ -1208,7 +1209,7 @@ export function createWorkspaceStore(
         dayZeroDriftMinutes: typeof dayZero === "string" ? engine.dayZeroDriftMinutes(dayZero) : null,
       };
     },
-    ...pushStore({ pool, workspaceId, push, schemaVersion, transaction, lock, deskListening }),
+    ...pushStore({ ...accessStoreArgs, push, deskListening }),
     /**
      * The timer trigger calls this. Time alone can turn a row red (a wait passing its target), so
      * it re-evaluates; then it sends whatever is due, including retries and deliveries an earlier
@@ -1746,12 +1747,17 @@ export function createWorkspaceStore(
           ...(outcome === "accepted" ? completion : {}),
           ...(reason ? { error: reason } : outcome === "accepted" && partly ? { error: partly } : {}),
           ...(code ? { code } : {}),
-          ...(outcome === "stale" ? { code: "stale", recordType: recordType ?? "record" } : {}),
+          ...(outcome === "stale" ? await staleReply(client, workspaceId, expectedRevision, recordType) : {}),
           ...(covered?.length ? { covered } : {}),
         };
         // The command's audit row and its receipt go in one statement (one round trip under the
         // workspace lock): a data-modifying WITH always runs with its statement, so both are
         // written or neither is, and a failed receipt still rolls back the whole save.
+        // R2-15-04: a refusal keeps its patient, action and reason for the coordinator's Governance.
+        if (outcome !== "accepted") {
+          const refusal = engine.refusedSave?.(row.payload, event, reason, outcome, view?.access ?? null, at);
+          if (refusal) changes = { ...changes, refusal };
+        }
         const audited = auditInsert(
           view,
           actorId,

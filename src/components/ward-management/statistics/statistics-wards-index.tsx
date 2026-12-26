@@ -1,12 +1,13 @@
 "use client";
 
+import { WARDS_DIFFER_NOTE } from "@/components/ward-management/statistics/ward-case-mix-note";
 import type { ExecutiveReportingFoundation } from "./executive-statistics-contract";
 import type { StatisticsFigure } from "./statistics-absence";
 import type { Unit } from "../ward-model";
 
 import { Fragment, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeftRight, ChevronDown, ChevronRight, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronUp } from "lucide-react";
 
 import {
   BarList,
@@ -31,7 +32,7 @@ import {
   BED_MARKER_TICK_PERCENT,
 } from "@/components/ward-management/shell/ward-service-bed-alerts";
 import { bedIsOccupied, daysInBed } from "@/components/ward-management/ward-admissions";
-import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
 import { BED_STATE_LABELS, bedStates, networkNamedHolds } from "@/components/ward-management/ward-bed-states";
 import {
   IN_USE_CAPTION,
@@ -45,16 +46,16 @@ import type { HealthService } from "@/components/ward-management/ward-model";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 
 import { admissionStagePosition } from "./statistics-derivations";
-import { HeroTool } from "./statistics-hero-tools";
-import { useBrowseEmbedded } from "./statistics-browse-slot";
+import { useBrowseAside, useBrowseEmbedded } from "./statistics-browse-slot";
 import { StatCard, StatisticsPage, useStatisticsLive } from "./statistics-hero";
-import { STATISTICS_COMPARE_HREF, statisticsSectionById } from "./statistics-sections";
+import { HeldBackLine, everyCountHeld } from "./statistics-count-list";
+import { statisticsSectionById } from "./statistics-sections";
 import { ServiceDot } from "./statistics-services-index";
 import { PhoneBody, PhoneDotKey, PhoneList, phoneBodyStyles as phone } from "./statistics-phone-parts";
 import styles from "./statistics-v6.module.css";
 import index from "./statistics-index.module.css";
+import list from "./statistics-wards-list.module.css";
 import { useExecutiveStatistics, useExecutiveStatisticsControl } from "./executive-statistics-context";
-import { useCanOpenHref } from "../shell/ward-access";
 import {
   Bars,
   Foot,
@@ -71,6 +72,7 @@ import {
   withheldBar,
   type StatisticsCount,
 } from "./statistics-small-numbers";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** A sortable column head: the button inside carries the sort, the cell carries `aria-sort`. */
 
@@ -214,7 +216,7 @@ function OperationalWardsIndex() {
           inUse: wardBedsInUse(unit, admissions, bedReleases),
           rate: unit.beds > 0 ? Math.round((wardBedsInUse(unit, admissions, bedReleases) / unit.beds) * 100) : 0,
           ready: states.ready,
-          pending: bedsPendingPreparation(unit.id, bedReleases),
+          pending: bedsPendingPreparationToOffer(unit, bedReleases),
           pulled: states.pulled,
           closed: states.closed,
           blocked: current.filter((admission) => admission.blockReason !== null).length,
@@ -243,7 +245,6 @@ function WardsIndexView({
   releasedBlockedTotal?: StatisticsCount;
 }) {
   // Compare is offered only to a desk that may open it (access audit, 31 Oct 2026).
-  const canCompare = useCanOpenHref()(STATISTICS_COMPARE_HREF);
   const section = statisticsSectionById("units");
   if (!section) throw new Error("statistics-sections.ts no longer defines the units section");
   const shown = (count: StatisticsCount) => statisticsCountText(count);
@@ -254,11 +255,12 @@ function WardsIndexView({
   const [group, setGroup] = useState<"service" | "none">("service");
   const [chips, setChips] = useState<ReadonlySet<WardChip>>(new Set());
   const [showMore, setShowMore] = useState(false);
-  const [blockedAll, setBlockedAll] = useState(false);
-  const [stayAll, setStayAll] = useState(false);
+  const [blockedAll, setBlockedAll] = useShowAll();
+  const [stayAll, setStayAll] = useShowAll();
   const isPhone = useIsPhone();
   // Network's Browse card, Wards segment: Network's pressure table leads; only the two charts follow.
   const embedded = useBrowseEmbedded();
+  const aside = useBrowseAside();
 
   type Row = WardIndexRow;
 
@@ -349,6 +351,63 @@ function WardsIndexView({
     { id: "blocked", label: "Discharge held up", count: count((row) => positive(row.blocked)) },
   ];
 
+  const blockedHeld = everyCountHeld(rows.map((row) => row.blocked));
+  const blockedCard = (
+    <StatCard
+      id="blocked"
+      className={index.anchorTarget}
+      title={embedded ? "Discharges held up, by ward" : "Discharges held up"}
+      meta={
+        blockedHeld
+          ? undefined
+          : `${shown(blockedTotal)} · any date, across ${blockedRows.length} ${plural(blockedRows.length, "ward", "wards")}`
+      }
+      data-testid="ward-statistics-wards-blocked"
+    >
+      {blockedRows.length === 0 ? (
+        <p className={redesign.empty}>No current admission has a block reason.</p>
+      ) : blockedHeld ? (
+        <HeldBackLine testId="ward-statistics-wards-blocked-held">
+          {blockedRows.length === 1
+            ? "1 ward. Its count is held back to protect small numbers."
+            : `${blockedRows.length} wards. Each count is held back to protect small numbers.`}
+        </HeldBackLine>
+      ) : (
+        <div className={redesign.bars}>
+          <BarList
+            label="Current admissions with a block reason, by ward"
+            rows={(blockedAll ? blockedRows : blockedRows.slice(0, FIRST_ROWS)).map((row) => ({
+              id: row.id,
+              label: row.name,
+              ...withheldBar(exactStatisticsCount(row.blocked) ?? 0, shown(row.blocked)),
+            }))}
+          />
+        </div>
+      )}
+      {!blockedHeld && blockedRows.length > 0 ? (
+        <Foot
+          link={
+            blockedRows.length > FIRST_ROWS ? (
+              <button
+                type="button"
+                className={redesign.link}
+                aria-expanded={blockedAll}
+                onClick={() => setBlockedAll((all) => !all)}
+              >
+                {blockedAll ? "Show fewer" : `Show all ${blockedRows.length}`}
+                <ChevronRight size={14} aria-hidden="true" />
+              </button>
+            ) : null
+          }
+        >
+          {blockedRows.length > FIRST_ROWS
+            ? `Showing ${blockedAll ? blockedRows.length : FIRST_ROWS} of ${blockedRows.length} wards · ${WARDS_DIFFER_NOTE}`
+            : WARDS_DIFFER_NOTE}
+        </Foot>
+      ) : null}
+    </StatCard>
+  );
+
   return (
     <StatisticsPage
       section={section}
@@ -360,17 +419,6 @@ function WardsIndexView({
       now={now}
       paused={paused}
       onTogglePause={togglePause ?? undefined}
-      tools={
-        canCompare ? (
-          <HeroTool
-            href={STATISTICS_COMPARE_HREF}
-            icon={<ArrowLeftRight size={14} aria-hidden="true" />}
-            testId="ward-statistics-wards-compare"
-          >
-            Compare wards
-          </HeroTool>
-        ) : undefined
-      }
       phone={{
         // the title names the page, as on desktop. It said "14 wards over 85%", the same
         // fact as the Over 85% figure under it, which stays because it is the phone's highlight toggle.
@@ -383,7 +431,7 @@ function WardsIndexView({
               {
                 id: "over",
                 value: overLine,
-                label: `over ${BED_ALERT_THRESHOLD_PERCENT}%`,
+                label: `at or over ${BED_ALERT_THRESHOLD_PERCENT}%`,
                 tone: overLine > 0 ? "warning" : undefined,
                 onClick: () => toggleChip("over", !chips.has("over")),
                 pressed: chips.has("over"),
@@ -481,23 +529,33 @@ function WardsIndexView({
                       className={cx(chips.size > 0 && !hit && phone.dim)}
                       name={row.name}
                       // "held up", the hero's word, and only the parts that are not nought.
-                      meta={[
-                        row.hospital.replace(
-                          / (Memorial |General |Public )?(Hospital|Health Campus|Health Service)$/u,
-                          "",
-                        ),
-                        row.ready > 0 ? `${row.ready} ready` : null,
-                        positive(row.blocked) ? `${shown(row.blocked)} held up` : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
+                      meta={
+                        <>
+                          {[
+                            row.hospital.replace(
+                              / (Memorial |General |Public )?(Hospital|Health Campus|Health Service)$/u,
+                              "",
+                            ),
+                            row.ready > 0 ? `${row.ready} ready` : null,
+                            positive(row.blocked) ? `${shown(row.blocked)} held up` : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                          <span className={list.fullBar} aria-hidden="true">
+                            <span
+                              data-hot={row.rate >= BED_ALERT_THRESHOLD_PERCENT || undefined}
+                              style={{ width: `${Math.min(100, row.rate)}%` }}
+                            />
+                          </span>
+                        </>
+                      }
                       value={
                         <span className={phone.flagged}>
                           {row.rate >= BED_ALERT_THRESHOLD_PERCENT ? <StatusGlyph tone="warning" size={9} /> : null}
                           {row.rate}%
                         </span>
                       }
-                      time={`${row.inUse} of ${row.beds}`}
+                      time={<span className={list.beds}>{`${row.inUse} of ${row.beds}`}</span>}
                       href={wardStatisticsHref(row.id)}
                     />
                   );
@@ -507,7 +565,7 @@ function WardsIndexView({
           </PhoneList>
           {moreButton}
           <PhoneDotKey testId="ward-statistics-wards-dot-key">
-            {`Amber dot: ${BED_ALERT_THRESHOLD_PERCENT}% or more of beds in use`}
+            {`Amber dot: ${BED_ALERT_THRESHOLD_PERCENT}% or more of beds in use. ${WARDS_DIFFER_NOTE}`}
           </PhoneDotKey>
         </PhoneBody>
       ) : (
@@ -657,7 +715,7 @@ function WardsIndexView({
                   ) : null
                 }
               >
-                Ready leaves out beds being made ready · stays count whole days since arrival
+                Ready leaves out beds being made ready · stays count whole days since arrival · {WARDS_DIFFER_NOTE}
               </Foot>
             </StatCard>
           )}
@@ -674,7 +732,7 @@ function WardsIndexView({
                 <p className={redesign.empty}>Nobody with a recorded arrival is in a bed.</p>
               ) : (
                 <Bars
-                  label="Mean stay so far of the people in a bed now, by ward, top ten"
+                  label={`Mean stay so far of the people in a bed now, by ward, top ${stayAll ? byMean.length : Math.min(FIRST_ROWS, byMean.length)}`}
                   rows={(stayAll ? byMean : byMean.slice(0, FIRST_ROWS)).map((row) => ({
                     name: row.name,
                     value: row.mean,
@@ -697,50 +755,18 @@ function WardsIndexView({
                   ) : null
                 }
               >
-                From each person’s recorded arrival
+                From each person’s recorded arrival · {WARDS_DIFFER_NOTE}
               </Foot>
             </StatCard>
 
-            <StatCard
-              id="blocked"
-              className={index.anchorTarget}
-              title={embedded ? "Discharges held up, by ward" : "Discharges held up"}
-              meta={`${shown(blockedTotal)} · any date, across ${blockedRows.length} ${plural(blockedRows.length, "ward", "wards")}`}
-              data-testid="ward-statistics-wards-blocked"
-            >
-              {blockedRows.length === 0 ? (
-                <p className={redesign.empty}>No current admission has a block reason.</p>
-              ) : (
-                <div className={redesign.bars}>
-                  <BarList
-                    label="Current admissions with a block reason, by ward"
-                    track
-                    rows={(blockedAll ? blockedRows : blockedRows.slice(0, FIRST_ROWS)).map((row) => ({
-                      id: row.id,
-                      label: row.name,
-                      ...withheldBar(exactStatisticsCount(row.blocked) ?? 0, shown(row.blocked)),
-                    }))}
-                  />
-                </div>
-              )}
-              {blockedRows.length > FIRST_ROWS ? (
-                <Foot
-                  link={
-                    <button
-                      type="button"
-                      className={redesign.link}
-                      aria-expanded={blockedAll}
-                      onClick={() => setBlockedAll((all) => !all)}
-                    >
-                      {blockedAll ? "Show fewer" : `Show all ${blockedRows.length}`}
-                      <ChevronRight size={14} aria-hidden="true" />
-                    </button>
-                  }
-                >
-                  {`Showing ${blockedAll ? blockedRows.length : FIRST_ROWS} of ${blockedRows.length} wards`}
-                </Foot>
-              ) : null}
-            </StatCard>
+            {aside ? (
+              <div className={cx(redesign.col, redesign.fill)}>
+                {blockedCard}
+                {aside}
+              </div>
+            ) : (
+              blockedCard
+            )}
           </Grid>
         </>
       )}

@@ -32,7 +32,6 @@
 
 .tagText {
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 .tagActions {
@@ -40,11 +39,17 @@
   margin-left: auto;
 }
 
-/* On a phone the tag is one line under the two buttons: short words, actions at the right. */
+/* On a phone the tag is a full-width row under the chips: the words wrap, actions stay at the right. */
 .phoneRow .tag {
   flex: 1 1 100%;
   flex-wrap: nowrap;
   justify-content: space-between;
+  padding-block: var(--wf-s-1);
+  border-radius: var(--wf-r-lg);
+}
+
+.phoneRow .tagAction {
+  min-height: 40px;
 }
 
 .tagAction {

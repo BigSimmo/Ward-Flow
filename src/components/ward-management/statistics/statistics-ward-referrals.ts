@@ -1,4 +1,6 @@
+import { isOpen } from "../ward-derivations";
 import type { Movement } from "../ward-model";
+import { awaitingWardAnswer } from "../ward-waitlist";
 
 /**
  * 🔴 **REFERRALS INTO ONE WARD — THREE FIGURES, NO TOTAL, AND THE MISSING TOTAL IS THE DESIGN.**
@@ -40,7 +42,10 @@ import type { Movement } from "../ward-model";
  * module reads movements and not referrals.
  */
 export type WardReferralTally = {
-  /** Movements whose live referral list still names this ward. Shrinks as each one resolves. */
+  /**
+   * Open movements still waiting on this ward's answer, by the ward page's own test
+   * (`awaitingWardAnswer`): a ward that has put the person on its wait list has answered (N-28).
+   */
   readonly askedAndWaiting: number;
   /** Movements this ward accepted and has not taken back — including people who have since arrived. */
   readonly everAccepted: number;
@@ -50,7 +55,7 @@ export type WardReferralTally = {
 
 export function wardReferralTally(movements: readonly Movement[], unitId: string): WardReferralTally {
   return {
-    askedAndWaiting: movements.filter((movement) => movement.referredUnitIds.includes(unitId)).length,
+    askedAndWaiting: movements.filter((movement) => isOpen(movement) && awaitingWardAnswer(movement, unitId)).length,
     everAccepted: movements.filter((movement) => movement.acceptedUnitId === unitId).length,
     everDeclined: movements.filter((movement) => movement.declines.some((decline) => decline.unitId === unitId)).length,
   };

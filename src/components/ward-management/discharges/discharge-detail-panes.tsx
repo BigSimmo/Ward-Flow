@@ -3,6 +3,7 @@
 import { useStayStepUndo } from "@/components/ward-management/use-stay-step-undo";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DischargeCareJourney } from "./discharge-care-journey";
+import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import Link from "next/link";
 import { releaseBand, type ReleaseBand } from "@/components/ward-management/ward-bed-availability";
 import { formatClock24 } from "@/components/ward-management/ward-clock";
@@ -23,6 +24,7 @@ import {
   buttonClass,
   durMinutes,
 } from "@/components/wf";
+import { DischargeTransferArrival } from "./discharge-transfer-arrival";
 import { DischargeFollowUp } from "./discharge-follow-up";
 import { SupportNotificationChecklist } from "../movements/support-notification-checklist";
 import pageStyles from "./discharges-third-edition.module.css";
@@ -35,6 +37,14 @@ import {
   recordName,
   recordedMoment,
 } from "./discharge-board-model";
+import {
+  ColleagueEntryLine,
+  dischargeDateEntry,
+  REPLACE_LABEL,
+  useColleagueEntry,
+} from "@/components/ward-management/ward-colleague-entry";
+import { DepartureCorrection } from "./departure-correction";
+import { DischargeBackToExpected } from "./discharge-back-to-expected";
 import { RecordedDischargeMilestones } from "./discharge-board-parts";
 // Closing-the-loop package B (24 Oct 2026): discharge arrangements, loaded when idle.
 import { DischargeDependenciesPanel } from "./discharge-logistics-lazy";
@@ -52,10 +62,10 @@ const DATE_UPDATED = "Expected discharge updated.";
  * tag) and the tabs; these panes draw only the body.
  */
 
-/** The drawer's tabs: milestones, held up, transport and the record. */
+/** The drawer's tabs: milestones, held up and the record. */
 export function dischargeDrawerTabs(hasBlocker: boolean, forRelease = false) {
-  // Audit four 38: a bed release has three tabs; its Record facts moved (Waiting on to Held up, Last
-  // reported to the subtitle, Bed preparation to Transport). An admission record keeps its Record tab.
+  // Audit four 38: a bed release has two tabs; its Record facts moved (Waiting on and Bed preparation to
+  // Held up, Last reported to the subtitle). An admission record keeps its Record tab.
   const tabs = [
     { id: "milestones" as const, label: "Milestones" },
     {
@@ -70,7 +80,6 @@ export function dischargeDrawerTabs(hasBlocker: boolean, forRelease = false) {
         "Held up"
       ),
     },
-    { id: "transport" as const, label: "Transport" },
     { id: "dossier" as const, label: "Record" },
   ];
   return forRelease ? tabs.filter((tab) => tab.id !== "dossier") : tabs;
@@ -133,7 +142,7 @@ function paneClass(tab: DischargeWorkspaceState["drawerTab"], active: DischargeW
   return tab === active ? pageStyles.tabPane : pageStyles.tabPaneHidden;
 }
 
-/** An admission record opened from History: identity, milestones, barriers, transport and dossier. */
+/** An admission record opened from History: identity, milestones, barriers and dossier. */
 export function DischargeRecordDetail({
   s,
   activeRecord,
@@ -145,6 +154,12 @@ export function DischargeRecordDetail({
   const [dateMessage, setDateMessage] = useState("");
   const [dateTimeWrong, setDateTimeWrong] = useState(false);
   const datePendingRef = useRef(false);
+  // R2-11-2: the date a colleague saved while this form was open.
+  const { leaveBeds } = useWardFlowSelect("leaveBeds");
+  const colleague = useColleagueEntry(
+    s.showUpdateDate ? activeRecord.admissionId : null,
+    dischargeDateEntry({ ...activeRecord, id: activeRecord.admissionId }, leaveBeds, s.now),
+  );
   const mountedRef = useRef(true);
   useEffect(() => {
     mountedRef.current = true;
@@ -157,17 +172,7 @@ export function DischargeRecordDetail({
   const holdUps = recordHoldUps(activeRecord);
   const canUpdateDate = actor.role === "ward" || actor.role === "coordinator";
   const offerDateUndo = useStayStepUndo(actor.role);
-  const {
-    dayZero,
-    dispatch,
-    now,
-    showUpdateDate,
-    setShowUpdateDate,
-    newTimeDraft,
-    setNewTimeDraft,
-    drawerTab,
-    selectedUnit,
-  } = s;
+  const { dayZero, dispatch, now, showUpdateDate, setShowUpdateDate, newTimeDraft, setNewTimeDraft, drawerTab } = s;
   return (
     <>
       <dl className={pageStyles.detailStats}>
@@ -241,20 +246,6 @@ export function DischargeRecordDetail({
             <p className={pageStyles.note}>Clinical, pharmacy and transit clearance are not recorded here.</p>
           </div>
         )}
-      </div>
-
-      <div className={paneClass("transport", drawerTab)}>
-        <dl className={pageStyles.factList}>
-          <dt>Booking reference</dt>
-          <dd>Not recorded</dd>
-          <dt>Provider</dt>
-          <dd>Not recorded</dd>
-          <dt>Route</dt>
-          <dd>
-            {unitLabel(selectedUnit, activeRecord.unitId)} →{" "}
-            {LEAVING_DESTINATIONS.find((item) => item.id === activeRecord.leavingDestination)?.label ?? "Not recorded"}
-          </dd>
-        </dl>
       </div>
 
       <div className={paneClass("dossier", drawerTab)}>
@@ -360,6 +351,7 @@ export function DischargeRecordDetail({
                     required
                   />
                 </Field>
+                <ColleagueEntryLine entry={colleague} now={now} />
                 <Button
                   type="submit"
                   size="sm"
@@ -367,7 +359,7 @@ export function DischargeRecordDetail({
                   data-testid="ward-discharge-save-time-btn"
                   disabledReason={datePending ? "Waiting for confirmation" : undefined}
                 >
-                  Save
+                  {colleague ? REPLACE_LABEL : "Save"}
                 </Button>
                 <Button
                   size="sm"
@@ -410,6 +402,12 @@ export function DischargeRecordDetail({
             {LEAVING_DESTINATIONS.find((item) => item.id === activeRecord.leavingDestination)?.label ?? "Not recorded"}
           </dd>
         </dl>
+        <DischargeTransferArrival
+          key={`arrival-${activeRecord.id}`}
+          record={activeRecord}
+          actor={s.recordActorFor(activeRecord.unitId)}
+        />
+        <DepartureCorrection key={`left-${activeRecord.id}`} admissionId={activeRecord.admissionId} />
         <DischargeFollowUp key={activeRecord.id} record={activeRecord} actor={s.recordActorFor(activeRecord.unitId)} />
         <DischargeCareJourney
           key={`care-${activeRecord.id}`}
@@ -446,16 +444,7 @@ export function DischargeReleaseDetail({
   /** "Going to", chosen before Record discharge; it sits in the body, not the crowded foot. */
   departure?: ReactNode;
 }) {
-  const {
-    dayZero,
-    now,
-    isPhone,
-    phoneReleaseMore,
-    setPhoneReleaseMore,
-    linkedReleaseRecord,
-    selectedUnit,
-    releasePaneClass,
-  } = s;
+  const { dayZero, now, isPhone, linkedReleaseRecord, selectedUnit, releasePaneClass } = s;
   // PJ-11 (D-764): every kind of recorded reason, listed words only.
   const holdUps = s.holdUpsOf(detailRelease);
   const barrierRef = useRef<HTMLDivElement>(null);
@@ -483,7 +472,6 @@ export function DischargeReleaseDetail({
     return () => window.clearTimeout(timer);
   }, [openOn]);
   const overdue = detailRelease.state !== "discharged" && detailRelease.expectedAt < now;
-  const wardName = unitLabel(selectedUnit, detailRelease.unitId);
   return (
     <>
       {/* The drawer's head names the person, then UMRN, ward and service, the same at every width. */}
@@ -603,6 +591,10 @@ export function DischargeReleaseDetail({
             },
           ]}
         />
+        <DischargeBackToExpected key={detailRelease.id} release={detailRelease} />
+        {detailRelease.admissionId ? (
+          <DepartureCorrection key={`left-${detailRelease.id}`} admissionId={detailRelease.admissionId} />
+        ) : null}
       </div>
 
       <div ref={panelRef} className={releasePaneClass("barriers")}>
@@ -636,6 +628,12 @@ export function DischargeReleaseDetail({
             </div>
           )}
         </div>
+        {detailRelease.preparing ? (
+          <dl className={pageStyles.factList}>
+            <dt>Bed preparation</dt>
+            <dd>{detailRelease.preparationNote ?? "In progress, reason not recorded"}</dd>
+          </dl>
+        ) : null}
         {detailRelease.waitingOn ? <p className={pageStyles.note}>Waiting on {detailRelease.waitingOn}.</p> : null}
         <DischargeDependenciesPanel
           release={detailRelease}
@@ -644,32 +642,6 @@ export function DischargeReleaseDetail({
           role={s.releaseActor.role}
           dispatch={s.dispatch}
         />
-      </div>
-
-      {isPhone ? (
-        <button
-          type="button"
-          className={pageStyles.phMore}
-          aria-expanded={phoneReleaseMore}
-          onClick={() => setPhoneReleaseMore((open) => !open)}
-        >
-          {phoneReleaseMore ? "Hide transport" : "Show transport"}
-        </button>
-      ) : null}
-      <div className={releasePaneClass("transport")}>
-        {detailRelease.preparing ? (
-          <p className={pageStyles.note}>
-            Bed preparation: {detailRelease.preparationNote ?? "in progress, reason not recorded"}.
-          </p>
-        ) : null}
-        <dl className={pageStyles.factList}>
-          <dt>Booking reference</dt>
-          <dd>Not recorded</dd>
-          <dt>Provider</dt>
-          <dd>Not recorded</dd>
-          <dt>Unit</dt>
-          <dd>{wardName}</dd>
-        </dl>
       </div>
     </>
   );

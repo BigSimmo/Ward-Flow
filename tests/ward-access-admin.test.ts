@@ -10,6 +10,7 @@ import {
   approveRefusal,
   coverRefusal,
   grantRefusal,
+  daysToUnusedSwitchOff,
   membershipStatus,
   requestRefusal,
   reviewNotes,
@@ -217,6 +218,18 @@ describe("the access review", () => {
     const never = membership({ lastUsedAt: null, grantedAt: now - ACCESS_UNUSED_MINUTES - 1 });
     expect(membershipStatus(never, now)).toBe("unused");
     expect(membershipStatus(membership({ revokedAt: now - 1 }), now)).toBe("ended");
+  });
+
+  it("tags a role only in the last week before it switches off unused", () => {
+    const usedAgo = (minutes: number) => membership({ lastUsedAt: now - minutes, expiresAt: now + 100 * 1440 });
+    expect(daysToUnusedSwitchOff(usedAgo(ACCESS_UNUSED_MINUTES - 5 * 1440), now)).toBe(5);
+    expect(daysToUnusedSwitchOff(usedAgo(ACCESS_UNUSED_MINUTES - 7 * 1440), now)).toBe(7);
+    expect(daysToUnusedSwitchOff(usedAgo(ACCESS_UNUSED_MINUTES - 1), now)).toBe(1);
+    expect(daysToUnusedSwitchOff(usedAgo(ACCESS_UNUSED_MINUTES - 8 * 1440), now)).toBeNull();
+    expect(daysToUnusedSwitchOff(usedAgo(ACCESS_UNUSED_MINUTES), now)).toBeNull();
+    // It ends before it would switch off, so its end date is what matters.
+    const ending = membership({ lastUsedAt: now - ACCESS_UNUSED_MINUTES + 5 * 1440, expiresAt: now + 2 * 1440 });
+    expect(daysToUnusedSwitchOff(ending, now)).toBeNull();
   });
 
   it("reads its windows from the clinical values module", () => {

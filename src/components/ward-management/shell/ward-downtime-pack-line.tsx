@@ -15,10 +15,13 @@ import {
 } from "@/components/ward-management/reports/downtime-pack";
 import { useDowntimePackAccess } from "@/components/ward-management/reports/downtime-pack-context";
 import { downtimePackDue, shiftChangeCrossed } from "@/components/ward-management/reports/downtime-pack-schedule";
+import { setUnprintedPackWarning } from "@/components/ward-management/ward-unprinted-pack";
 import { useTakeDowntimePack } from "@/components/ward-management/reports/use-take-downtime-pack";
 import { DOWNTIME_PACK_HREF } from "@/components/ward-management/reports/report-routes";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
+import { lastPrintedByRole, PACK_OLD_AFTER_MINUTES } from "@/components/ward-management/ward-downtime-pack-prints";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { useOnlineStatus } from "@/components/ward-management/use-online-status";
 import { useCanOpenHref } from "./ward-access";
 import styles from "./ward-offline-banner.module.css";
@@ -51,7 +54,8 @@ function whenIdle(work: () => void): () => void {
  */
 export function WardDowntimePackLine() {
   const now = useWardFlowClock();
-  const { worldGeneration } = useWardFlowSelect("worldGeneration");
+  const { worldGeneration, downtimePackPrints } = useWardFlowSelect("worldGeneration", "downtimePackPrints");
+  const role = useRouteRole();
   const { owner, ready } = useDowntimePackAccess();
   const canOpen = useCanOpenHref()(DOWNTIME_PACK_HREF);
   const take = useTakeDowntimePack();
@@ -127,6 +131,23 @@ export function WardDowntimePackLine() {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [guardLeave]);
+
+  // R2-50-03: while the board is live, a desk that printed a pack within the last day still has paper,
+  // so sign-out stays quiet. With the board away, only this held pack is current, so it always warns.
+  const printedAt =
+    pack === null
+      ? null
+      : lastPrintedByRole(
+          downtimePackPrints,
+          pack.wards.map((ward) => ward.unitId),
+          role,
+        );
+  const hasPaper = printedAt !== null && now - printedAt <= PACK_OLD_AFTER_MINUTES;
+  const warnSignOut = unprinted && (freshness.state !== "live" || !hasPaper);
+  useEffect(() => {
+    setUnprintedPackWarning(warnSignOut);
+    return () => setUnprintedPackWarning(false);
+  }, [warnSignOut]);
 
   if (!canOpen || !ready || pack === null || handled || !online || pathname === DOWNTIME_PACK_HREF) return null;
   if (pack.shiftChangeAt === undefined) return null;

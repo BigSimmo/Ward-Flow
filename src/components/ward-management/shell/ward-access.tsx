@@ -6,12 +6,14 @@
  * `WardAccessScope` sits under `WardFlowProvider` in the layout and re-provides the app context
  * scoped to the desk's access, so every screen AND every piece of shell chrome (rail, header,
  * Tasks, Activity, New referral) reads only what the role may see. `WardAccessGate` wraps the page
- * area and shows "Not part of your role" for a closed screen. Both do nothing while the
+ * area and shows "This page belongs to another desk" for a closed screen. Both do nothing while the
  * `role-access` flag is off.
  *
  * The table is `ward-role-access.ts`, the scoping is `ward-access-scope.ts`, and the desk is
  * `ward-access-store.ts`. This file only connects them to React.
  */
+import { RecordReasonGate } from "./ward-record-reason";
+import type { OnBehalfReasonId } from "../ward-on-behalf-reason";
 import { useWardAccessEnabled, useWardShellPublic } from "./ward-shell-public-context";
 import { ExecutiveStatisticsUnavailable } from "../statistics/statistics-small-numbers";
 import {
@@ -33,8 +35,9 @@ import { Button, buttonClass, useModalFocus } from "@/components/wf";
 import { IdleLockScreen, IdleWarningSheet } from "@/components/ward-management/front-door/lock-cards-lazy";
 import { communityTeamSlug } from "@/components/ward-management/community/community-derivations";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
-import { WARD_BED_MEETING_TV_HREF } from "@/components/ward-management/ward-nav";
+import { WARD_BED_MEETING_TV_HREF, WARD_NAV, WARD_VIEWS } from "@/components/ward-management/ward-nav";
 import {
+  bookingDesk,
   plannedAdmissionsForDesk,
   supportNotificationsForDesk,
   withStayReferralsInView,
@@ -47,6 +50,7 @@ import {
   scopeWorkspace,
   smallNumberParts,
   smallNumberText,
+  withBookedPatients,
 } from "@/components/ward-management/ward-access-scope";
 import type { HomeTeamHeadsUp } from "@/components/ward-management/community/home-team-heads-up";
 import type { AuditReview } from "@/components/ward-management/ward-audit";
@@ -58,12 +62,14 @@ import {
   formatClock24,
   formatClock24WithDay,
   formatInstant,
-  formatInstantWithDay,
+  perthDateText,
+  calendarDateOf,
   type Instant,
 } from "@/components/ward-management/ward-clock";
 import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
 import {
   WardFlowOverride,
+  useOptionalWardFlowSelect,
   useWardFlow,
   useWardFlowSelect,
   type WardFlowContextValue,
@@ -106,9 +112,11 @@ import {
 
 import { UnscopedWardFlowContext, useUnscopedWardFlow } from "./ward-access-context";
 import { announceToWardShell } from "./ward-live-region";
+import { LOCK_NOW_EVENT } from "./ward-menu-events";
 import { forgetStepUp, useStepUp } from "./ward-step-up";
 import { accessPlaceLabel } from "./ward-access-labels";
-import { LocalSettingsNote } from "./local-settings-note";
+import { ACCESS_ADMIN_PERSONA, DEMO_DESK_ROLE, DESK_PERSONAS } from "./ward-desk-personas";
+import { LocalSettingsNote } from "./local-settings-note-on-change";
 import { SharedAccessContext } from "./ward-shared-access-context";
 import { SharedSessionContext } from "./ward-shared-session-context";
 import styles from "./ward-access.module.css";
@@ -119,7 +127,9 @@ import {
   useWardPartialDisplayHost,
   useWardPartialView,
 } from "../ward-partial-view";
+import { screenReturnPending } from "../ward-screen-return-pending";
 import { allEmergencyDepartments } from "../ward-sites";
+import { returnEarlyNoticesFor } from "../out-of-area/return-early";
 import { retainSharedSenderReadCollection } from "../ward-sender-read-collection";
 import { useTrainingMode } from "@/components/ward-management/demo-reset/ward-training-mode";
 
@@ -390,6 +400,15 @@ export function WardAccessScope({ children }: { children: ReactNode }) {
       patients: collection.patients === baseScoped.patients ? baseScoped.patients : [...collection.patients],
       breakGlassPatientIds: collection.breakGlassPatientIds,
     };
+    // R2-12-04: the people a booking desk's own planned admissions name, as the server copy sends them.
+    if (bookingDesk(access.role))
+      scoped.patients = withBookedPatients(
+        scoped.patients,
+        context.patients,
+        plannedAdmissionsForDesk(context.plannedAdmissions ?? [], access.role, (unitId) =>
+          unitInScope(access.scope, unitId, places),
+        ),
+      );
     // Bug list row 28 (Q29): a link to a person, referral or movement this desk is not sent reads
     // "Name not shown on this desk", never "Name not recorded". Ids only: no name is added.
     const withheldIds = withheldRecordIds(context, scoped);
@@ -508,9 +527,20 @@ export function WardAccessScope({ children }: { children: ReactNode }) {
       glass: breakGlassPatientIds,
       datesOnly: scoped.datesOnlyAdmissionIds,
       edArrivals: baseScoped.communityEdArrivals,
-      awaitingBooking: baseScoped.officerAwaitingBooking,
+      // REG-285: signed in, the server's count; the demo and a preview, which hold every journey, count here.
+      awaitingBooking: context.officerAwaitingBooking ?? baseScoped.officerAwaitingBooking,
       scoped: {
         ...rest,
+        // R2-3-13: a desk that cannot see a stay flagged early still hears it without the name. The
+        // signed-in copy arrives with these worked out; the demo and a preview work them out here.
+        returnEarlyNotices: context.returnEarlyNotices?.length
+          ? context.returnEarlyNotices
+          : returnEarlyNoticesFor(context.returnEarlyFlags, context.admissions, {
+              role: access.role,
+              seesSite: (siteCode) => context.units.some((unit) => unit.siteCode === siteCode && unitIn(unit.id)),
+              seesStay: (admissionId) =>
+                admissionIds.has(admissionId) && !scoped.datesOnlyAdmissionIds.has(admissionId),
+            }),
         dispatch,
         readDischargeRecords: (actor, unitId) => {
           const read = context.readDischargeRecords(actor, unitId);
@@ -719,7 +749,7 @@ export function useAccessNavFilter(): <T extends { href: string; id: string; lab
 /**
  * DA-09 (design audit, 19 Oct 2026): whether this desk may open an address, by the same table the
  * menu reads. Chrome links outside the menu (the brand, Policy, Capacity, Handover, an ED's other
- * pages) ask this first, so none of them leads to "Not part of your role". Always true while the
+ * pages) ask this first, so none of them leads to the closed page. Always true while the
  * `role-access` flag is off or for the statewide coordinator.
  */
 export function useCanOpenHref(): (href: string) => boolean {
@@ -819,8 +849,9 @@ function OperationalWardAccessGate({ children }: { children: ReactNode }) {
   if (!on || accessIsWholeNetwork(access))
     return (
       <>
-        {logged ? <WardRecordViewLog {...logged} generation={unscoped.worldGeneration} /> : null}
-        {children}
+        <LoggedRecord logged={logged} access={access}>
+          {children}
+        </LoggedRecord>
       </>
     );
   const places = wardPlaceLookup(unscoped.units);
@@ -842,10 +873,44 @@ function OperationalWardAccessGate({ children }: { children: ReactNode }) {
   if (!seen) return <ClosedScreen access={access} patientId={person ?? subject} />;
   return (
     <>
-      {logged ? <WardRecordViewLog {...logged} generation={unscoped.worldGeneration} /> : null}
       {person && glass.has(person) ? <WardBreakGlassNote patientId={person} /> : null}
-      {children}
+      <LoggedRecord logged={logged} access={access} breakGlass={person !== undefined && glass.has(person)}>
+        {children}
+      </LoggedRecord>
     </>
+  );
+}
+
+/** A patient or movement page, with its opening logged; a coordinator gives a reason first (REG-35). */
+function LoggedRecord({
+  logged,
+  access,
+  breakGlass = false,
+  children,
+}: {
+  logged: ReturnType<typeof recordViewFor>;
+  access: WardAccess;
+  breakGlass?: boolean;
+  children: ReactNode;
+}) {
+  const { movements, patients, worldGeneration } = useUnscopedWardFlow();
+  const session = useContext(SharedSessionContext);
+  if (!logged) return <>{children}</>;
+  const exists =
+    patients.some((patient) => patient.id === logged.patientId) ||
+    movements.some((movement) => movement.id === logged.patientId);
+  return (
+    <RecordReasonGate
+      patientId={logged.patientId}
+      ask={session !== null && access.role === "coordinator" && exists && !breakGlass}
+    >
+      {(reason) => (
+        <>
+          <WardRecordViewLog {...logged} reason={reason} generation={worldGeneration} />
+          {children}
+        </>
+      )}
+    </RecordReasonGate>
   );
 }
 
@@ -871,21 +936,58 @@ export function recordViewFor(
 function WardRecordViewLog({
   patientId,
   surface,
+  reason,
   generation,
 }: {
   patientId: string;
   surface: "patient" | "movement";
+  reason?: OnBehalfReasonId;
   generation: number;
 }) {
   const session = useContext(SharedSessionContext);
   useEffect(() => {
-    session?.logRecordView(patientId, surface);
-  }, [session, patientId, surface, generation]);
+    if (reason) session?.logRecordView(patientId, surface, reason);
+    else session?.logRecordView(patientId, surface);
+  }, [session, patientId, surface, reason, generation]);
   return null;
 }
 
+/**
+ * REG-303: one journey opened inside a page (a transport job, not its own address) goes in the same log
+ * as a page opening. The trace to its person stays here, so the screen never reads the link (archived D-14).
+ */
+export function useLogJourneyOpening(
+  movementId: string | undefined,
+  movements: readonly { id: string; patientId?: string }[],
+): void {
+  const session = useContext(SharedSessionContext);
+  const view = movementId === undefined ? undefined : recordViewFor({ screen: "movements", movementId }, movements);
+  const patientId = view?.patientId;
+  useEffect(() => {
+    if (patientId !== undefined) void session?.logRecordView(patientId, "movement");
+  }, [session, patientId]);
+}
+
 /** WF-13 (live test, 4 Nov 2026): a closed page's tab names no ward, ED or team. Unknown and forbidden share it. */
-const CLOSED_TAB_TITLE = "Not part of your role — BedChart";
+const CLOSED_TAB_TITLE = "This page belongs to another desk — BedChart";
+
+const NOT_FOUND_TAB_TITLE = "Page not found — BedChart";
+
+/**
+ * Sets the tab's title while a refusal shows, before paint, so a refused ward, ED or team never
+ * flashes its name (WF-13). REG-212: the page's own title comes back when the refusal leaves, or a
+ * next page with the same title would keep "Not part of your role".
+ */
+function useTabTitle(title: string | undefined, pathname: string | null) {
+  useLayoutEffect(() => {
+    if (title === undefined) return;
+    const before = document.title;
+    document.title = title;
+    return () => {
+      if (document.title === title) document.title = before;
+    };
+  }, [title, pathname]);
+}
 
 /**
  * Replaces the address with the desk's own page, so Back does not return to the closed one (DR-06).
@@ -895,30 +997,43 @@ const CLOSED_TAB_TITLE = "Not part of your role — BedChart";
  */
 function OwnHomeRedirect({ href, refused, status }: { href: string; refused: boolean; status: string }) {
   const router = useRouter();
-  useLayoutEffect(() => {
-    if (refused) document.title = CLOSED_TAB_TITLE;
-  }, [refused]);
+  // REG-298: after a change of user the page still open is the last person's, not a link this person
+  // followed, so it moves home without a refusal. Held from the first draw: the return is taken once.
+  const [leftOpen] = useState(screenReturnPending);
+  const says = refused && !leftOpen;
+  useTabTitle(says ? CLOSED_TAB_TITLE : undefined, usePathname());
   useEffect(() => {
     router.replace(href);
   }, [router, href]);
   return (
     <WardGround>
-      <main className={styles.closed} data-testid="ward-access-own-home">
-        {refused ? <p data-testid="ward-access-own-home-notice">That page is not part of your role.</p> : null}
+      <main className={`${styles.closed} ${styles.opening}`} data-testid="ward-access-own-home">
+        {says ? <p data-testid="ward-access-own-home-notice">That page belongs to another desk.</p> : null}
         <p role="status">{status}</p>
+        <OpeningRows />
       </main>
     </WardGround>
   );
 }
 
-function GenericClosedTitle() {
-  // useLayoutEffect: overwrite the route metadata title before paint so a forbidden ward/ED/team
-  // never flashes its real name in the tab (WF-13). Unknown and forbidden then share one title.
-  // Re-run on each route change: the gate stays mounted across client navigation (PR #1470 review).
-  const pathname = usePathname();
-  useLayoutEffect(() => {
-    document.title = CLOSED_TAB_TITLE;
-  }, [pathname]);
+/** Grey lines while a desk's page is on its way: placeholders, not data. */
+function OpeningRows() {
+  return (
+    <div className={styles.openingRows} aria-hidden="true">
+      {[38, 62, 54, 70, 46].map((width) => (
+        <div key={width}>
+          <span style={{ width: `${width}%` }} />
+          <span />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function GenericClosedTitle({ notFound }: { notFound: boolean }) {
+  // Unknown and forbidden places share one title. Re-run on each route change: the gate stays
+  // mounted across client navigation (PR #1470 review).
+  useTabTitle(notFound ? NOT_FOUND_TAB_TITLE : CLOSED_TAB_TITLE, usePathname());
   return null;
 }
 
@@ -938,7 +1053,12 @@ function ClosedScreen({ access, patientId }: { access: WardAccess; patientId?: s
   // that desk's own home instead of saying the screen is not part of the role.
   const pathname = usePathname() ?? "";
   const address = screenForPath(pathname);
+  // Only a menu page is named: a ward, ED or team address stays unnamed (WF-13).
+  const pageName = [...WARD_VIEWS, ...WARD_NAV].find((entry) => entry.href === pathname)?.label ?? "This page";
   const atWardFlowHome = address?.screen === "home";
+  // REG-239: only an address that matches no page at all. An unknown ward, ED, team or patient still
+  // gives the same answer as a refused one (WF-13), so nothing confirms who or what exists.
+  const notFound = address === undefined && patientId === undefined;
   // WF-42 (Josh, 5 Nov 2026): bare /statistics stays closed to a ward, ED or team desk (D-80), and
   // its closed screen sends that desk on to its own place's Statistics instead. This runs before the
   // sign-in landing below, so a saved bare /statistics opens the desk's statistics, not its home.
@@ -949,36 +1069,42 @@ function ClosedScreen({ access, patientId }: { access: WardAccess; patientId?: s
   if (!opening && patientId === undefined && ownStatistics !== undefined)
     return <OwnHomeRedirect href={ownStatistics} refused={false} status="Opening your statistics" />;
   // #804, #797: so does a page a sign-in landed on, often left open by the account before.
+  const landed = signInLanding !== undefined && samePath(signInLanding, pathname);
   const toOwnHome =
     !opening &&
     patientId === undefined &&
     // untested-537 S1 (INV-ROUTE-061): an old /transport link lands on the officer's page; a desk
     // that is not the officer goes to its own home, as the bare address does (DR-06).
-    (atWardFlowHome ||
-      address?.screen === "officer" ||
-      (signInLanding !== undefined && samePath(signInLanding, pathname))) &&
+    (atWardFlowHome || address?.screen === "officer" || landed) &&
     !samePath(home, pathname);
   if (toOwnHome) return <OwnHomeRedirect href={home} refused={!atWardFlowHome} status="Opening your home" />;
   if (opening)
     return (
       <WardGround>
-        <main className={styles.closed}>
+        <main className={`${styles.closed} ${styles.opening}`}>
           <p role="status">Opening the {ACCESS_ROLE_LABELS[access.role]} desk</p>
+          <OpeningRows />
         </main>
       </WardGround>
     );
   return (
     <WardGround>
       <main className={styles.closed} data-testid="ward-access-closed">
-        <GenericClosedTitle />
+        <GenericClosedTitle notFound={notFound} />
         <h1 tabIndex={-1} ref={headingRef}>
-          Not part of your role
+          {notFound
+            ? "Page not found"
+            : patientId
+              ? "This patient is not in your care"
+              : "This page belongs to another desk"}
         </h1>
         <p>
-          {patientId
-            ? "This patient is not in your care."
-            : "This screen is not part of the " + ACCESS_ROLE_LABELS[access.role] + " desk."}{" "}
-          You are working as {ACCESS_ROLE_LABELS[access.role]}, {shell?.placeLabel}.
+          {notFound
+            ? "This page is not in BedChart. The link may be wrong or out of date."
+            : patientId
+              ? `You are working as ${ACCESS_ROLE_LABELS[access.role]}, ${shell?.placeLabel}.`
+              : `${pageName} is not part of the ${ACCESS_ROLE_LABELS[access.role]} desk.`}{" "}
+          Nothing is wrong, and nothing has changed.
         </p>
         <div className={styles.actions}>
           <Link href={home} className={buttonClass({ variant: "pri" })} data-testid="ward-access-home">
@@ -1110,6 +1236,7 @@ export function WardIdleLock() {
   const onTv = useWardFeatureFlag("bed-meeting-tv") && pathname === WARD_BED_MEETING_TV_HREF;
   const session = useContext(SharedSessionContext);
   const [locked, setLocked] = useState<false | "screen" | "signed-out">(false);
+  const [byHand, setByHand] = useState(false);
   // Seconds left on the "Still there?" countdown before an idle sign-out, or null (Josh, 21 Oct 2026).
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const lockRef = useRef<HTMLDivElement | null>(null);
@@ -1125,8 +1252,6 @@ export function WardIdleLock() {
     keyPhase: "capture",
   });
   useEffect(() => {
-    // Every desk locks, the statewide coordinator's too: its view is the widest (review on PR #330).
-    if (onTv) return;
     let countdown: number | undefined;
     // Idle time is measured on two clocks and the larger reading wins (TC2-09, audit 26 Oct 2026,
     // H-0768). The wall clock (`Date.now`) keeps running while a laptop sleeps, so one woken after
@@ -1137,13 +1262,19 @@ export function WardIdleLock() {
     let idleFromMonotonic = 0;
     const idleMs = () => Math.max(Date.now() - idleFromWall, performance.now() - idleFromMonotonic);
     const msToLock = () => minutes * 60_000 - idleMs();
-    const lock = () => {
+    const lock = (pressed = false) => {
       window.clearInterval(countdown);
       setSecondsLeft(null);
       lockWardDesk();
       forgetStepUp();
       // Only this tab: another tab in use keeps its own idle lock (Audit 4 A4-04, A4-06).
-      if (session) session.signOut(`Signed out after ${minutes} minutes without use. Sign in again to carry on.`);
+      if (session)
+        session.signOut(
+          pressed
+            ? "Signed out. Sign in again to carry on."
+            : `Signed out after ${minutes} minutes without use. Sign in again to carry on.`,
+        );
+      setByHand(pressed);
       setLocked((current) => current || (session ? "signed-out" : "screen"));
       // Past this lock, the next use (after "Carry on") starts a new clock rather than locking again.
       idleFromWall = Number.POSITIVE_INFINITY;
@@ -1169,10 +1300,23 @@ export function WardIdleLock() {
       idleFromMonotonic = performance.now();
       return session
         ? window.setTimeout(warn, minutes * 60_000 - IDLE_WARNING_SECONDS * 1000)
-        : window.setTimeout(lock, minutes * 60_000);
+        : window.setTimeout(() => lock(), minutes * 60_000);
     };
-    let timer = arm();
-    const reset = () => {
+    let timer: number | undefined;
+    const onLockNow = () => {
+      window.clearTimeout(timer);
+      flushSync(() => lock(true));
+    };
+    window.addEventListener(LOCK_NOW_EVENT, onLockNow);
+    // Every desk locks when idle, the statewide coordinator's too: its view is the widest (review on PR #330).
+    if (onTv) return () => window.removeEventListener(LOCK_NOW_EVENT, onLockNow);
+    timer = arm();
+    const reset = (event?: Event) => {
+      // A press on one of the warning's own controls is answered by that control's click: closing the
+      // warning on the press would take the control away before the click lands.
+      const pressed = event?.target;
+      if (event?.type !== "keydown" && pressed instanceof Element && lockRef.current?.contains(pressed))
+        if (pressed.closest("a, button") && msToLock() > 0) return;
       if (msToLock() <= 0) {
         window.clearTimeout(timer);
         lock();
@@ -1190,7 +1334,7 @@ export function WardIdleLock() {
     const onWake = () => {
       if (document.visibilityState !== "visible" || msToLock() > 0) return;
       window.clearTimeout(timer);
-      flushSync(lock);
+      flushSync(() => lock());
     };
     for (const name of ACTIVITY_EVENTS) window.addEventListener(name, reset, { passive: true });
     document.addEventListener("visibilitychange", onWake);
@@ -1201,6 +1345,7 @@ export function WardIdleLock() {
       for (const name of ACTIVITY_EVENTS) window.removeEventListener(name, reset);
       document.removeEventListener("visibilitychange", onWake);
       window.removeEventListener("pageshow", onWake);
+      window.removeEventListener(LOCK_NOW_EVENT, onLockNow);
     };
   }, [access, minutes, onTv, session]);
   if (!locked && secondsLeft !== null)
@@ -1220,9 +1365,13 @@ export function WardIdleLock() {
       panelRef={lockRef}
       // #808: say what the minutes were, the same words as the sign-in page that follows.
       title={
-        locked === "signed-out"
-          ? `Signed out after ${minutes} minutes without use`
-          : `Locked after ${minutes} minutes without use`
+        byHand
+          ? locked === "signed-out"
+            ? "Signed out"
+            : "Locked"
+          : locked === "signed-out"
+            ? `Signed out after ${minutes} minutes without use`
+            : `Locked after ${minutes} minutes without use`
       }
       action={locked === "signed-out" ? "Sign in again" : "Carry on"}
       onAction={() => setLocked(false)}
@@ -1239,14 +1388,11 @@ export function WardPrintAttribution({
   at,
   className,
   lead = "Printed by",
-  clock24 = false,
 }: {
   at?: Instant;
   className?: string;
   /** Callers that stamp before the print dialog opens say "Prepared for printing by". */
   lead?: string;
-  /** A sheet that keeps the 24-hour face on paper (D-254) stamps its line on that face too. */
-  clock24?: boolean;
 }) {
   const access = useEffectiveWardAccess();
   const shell = useWardShellPublic();
@@ -1256,10 +1402,11 @@ export function WardPrintAttribution({
   const { now } = shell;
   const stamped = at ?? now;
   // F-109 (A14-23): the time is the demo's scripted board clock, not the printer's real clock, so
-  // it says "board time" beside the browser's own date and AWST. `formatInstantWithDay` always
+  // it says "board time" beside the browser's own date and AWST. Paper keeps the 24-hour clock
+  // (D-254, D-269 item 1). `formatClock24WithDay` always
   // starts with the clock face, so the rest is its day words ("yesterday", ", 2 days ago").
-  const clock = clock24 ? formatClock24(stamped) : formatInstant(stamped);
-  const day = (clock24 ? formatClock24WithDay(stamped, now) : formatInstantWithDay(stamped, now)).slice(clock.length);
+  const clock = formatClock24(stamped);
+  const day = formatClock24WithDay(stamped, now).slice(clock.length);
   return (
     <span className={className} data-testid="ward-print-attribution">
       {lead} {ACCESS_ROLE_LABELS[access.role]}, {shell.placeLabel}, at {clock} board time{day}.{" "}
@@ -1268,14 +1415,45 @@ export function WardPrintAttribution({
   );
 }
 
+/**
+ * One small line at the foot of every printed page: synthetic data, not a medical record, who printed
+ * it and when. It is a page-margin box, so it repeats on each page and never sits over a row.
+ * `shared-clinical-output` is the named page of the isolated sheets (globals.css).
+ */
+function WardPrintPageLine() {
+  const access = useEffectiveWardAccess();
+  const shell = useWardShellPublic();
+  const session = useContext(SharedSessionContext);
+  const training = useTrainingMode();
+  const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
+  if (!shell) return null;
+  const role = ACCESS_ROLE_LABELS[access.role];
+  const persona = access.role === "admin" ? ACCESS_ADMIN_PERSONA : DESK_PERSONAS[access.role];
+  // A signed-in desk is named by its role: the sample names belong to the demo only.
+  const who = session || persona.role === DEMO_DESK_ROLE ? role : `${persona.name}, ${role}`;
+  const day = dayZero
+    ? `, ${perthDateText(calendarDateOf(shell.now, dayZero), { weekday: "short", day: "numeric", month: "short", year: "numeric" })}`
+    : "";
+  const words = [
+    training ? "Training copy, practice patients only" : null,
+    "Synthetic data",
+    "Not a medical record",
+    `Printed by ${who}, ${formatInstant(shell.now)}${day}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const box = `{@bottom-left{content:"${words.replace(/["\\\n<]/gu, " ")}";width:80%;text-align:left;font:7pt/1 sans-serif;color:var(--wf-print-muted)}}`;
+  return (
+    <style data-testid="ward-print-page-line">{`@media print{@page${box}@page shared-clinical-output${box}}`}</style>
+  );
+}
+
 /** Every print names who printed it, from where, and when (feature 11). */
-export function WardPrintFooter({
-  clock24 = false,
-  reportCoverage,
-}: { clock24?: boolean; reportCoverage?: string } = {}) {
+export function WardPrintFooter({ reportCoverage }: { reportCoverage?: string } = {}) {
   return (
     <p className={styles.printFooter} data-testid="ward-print-footer">
-      <WardPrintAttribution clock24={clock24} /> <LocalSettingsNote as="span" testId="ward-print-local-settings" />
+      <WardPrintPageLine />
+      <WardPrintAttribution /> <LocalSettingsNote as="span" testId="ward-print-local-settings" />
       {reportCoverage ? <> {reportCoverage}</> : null}
     </p>
   );

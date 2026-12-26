@@ -3,6 +3,7 @@
 import { whenStreamRevealed } from "./when-stream-revealed";
 import { localCommandOutcome, useLocalCommandCompletion, type LocalCommandState } from "./use-local-command-completion";
 import type { WardCommandDispatch, WardCommandOutcome } from "./ward-shared-client";
+import type { SharedCover } from "./ward-shared-client-types";
 import type { OnBehalfReasonId } from "./ward-on-behalf-reason";
 import { WardDemoNotSavedContext } from "@/components/ward-management/shell/ward-demo-saving";
 import { WardRecoveryNoticeContext } from "@/components/ward-management/shell/ward-recovery-notice";
@@ -17,6 +18,7 @@ import {
 } from "./ward-flow-open-tabs-day";
 import { clearLegacySessionDrafts, setDraftScenarioScope } from "./ward-session-drafts";
 import { wardReferralInboxEntries, type WardReferralInboxEntry } from "./referrals/referral-inbox";
+import { referralOverridesAtUnit, type ReferralOverrideEntry } from "./ward-referral-overrides";
 import type { Admission, LeavingDestination } from "./ward-admissions";
 import { communityScopedReferrals, communitySentView, type CommunityScopedReferral } from "./ward-referral-visibility";
 import {
@@ -133,7 +135,7 @@ import { useWardMinuteTick } from "./use-ward-minute-tick";
 import { WardShellAuthorityProvider, WardShellPublicProvider } from "./shell/ward-shell-public-context";
 import { parseStoredAccess } from "./shell/ward-access-store";
 import { useWardShellValues } from "./ward-flow-shell-values";
-import { ExecutiveStatisticsUnavailable } from "./statistics/statistics-small-numbers";
+import { ExecutiveWorkspacePending } from "@/components/ward-management/shell/ward-executive-loading";
 import {
   broadcastDispatchEvent,
   danglingReferralIds,
@@ -199,6 +201,8 @@ type WardFlowContextValue = closingLoop.ClosingLoopContext & {
   referrals: Referral[];
   /** A recipient projection; other wards and their answers never leave this selector. */
   wardReferralInbox(unitId: string): WardReferralInboxEntry[];
+  /** R2-15-06: one ward's own yeses by override, never where else the person was referred. */
+  wardReferralOverrides(unitId: string): ReferralOverrideEntry[];
   rejections: Rejection[];
   /** Task 11 (spec item 9): beds expected to free up, live from reducer state so a ward's own
    *  `FLAG_BED_RELEASE` shows up on every screen reading `unitCapacity()`'s `potential` figure. */
@@ -297,6 +301,8 @@ type WardFlowContextValue = closingLoop.ClosingLoopContext & {
     archiveCutShort?: boolean;
     /** LIVE-4: the last archive read failed, so History may be behind. */
     archiveFailed?: boolean;
+    /** Card 26: the signed-in account's own cover, for the start and end notes. */
+    cover?: { actorId: string; held: readonly SharedCover[] };
     receivedAt?: number;
   };
   /** False when the shared workspace has switched demo controls off. Optional for test contexts. */
@@ -338,6 +344,7 @@ const WARD_FLOW_KEY_SET = {
   units: true,
   referrals: true,
   wardReferralInbox: true,
+  wardReferralOverrides: true,
   rejections: true,
   bedReleases: true,
   leaveBeds: true,
@@ -572,7 +579,7 @@ function WardFlowConnection({ shared, ...props }: WardFlowProviderProps & { shar
     return (
       <WardSharedAccess connection={shared}>
         {/* Signed in and the first read not settled: say it is loading, not unavailable (31 Oct 2026). */}
-        {access?.role === "executive" ? <ExecutiveStatisticsUnavailable loading={shared.connecting === true} /> : null}
+        {access?.role === "executive" ? <ExecutiveWorkspacePending loading={shared.connecting === true} /> : null}
       </WardSharedAccess>
     );
   }
@@ -1132,6 +1139,22 @@ function WardFlowWorld({
     return () => window.removeEventListener("beforeunload", warn);
   }, [ownDevice, initialNow, deviceSave]);
 
+  // FR-24: half-filled forms and unread refusals also ask before the page closes. Loaded after first paint.
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    let left = false;
+    void import("./unsaved-form-warning").then(
+      ({ watchUnsavedForms }) => {
+        if (!left) stop = watchUnsavedForms();
+      },
+      () => {},
+    );
+    return () => {
+      left = true;
+      stop?.();
+    };
+  }, []);
+
   /**
    * Restores a saved same-day session once the mount effect in `WardFlowProvider` has supplied
    * `mountedAtAbsolute`. The restored state arrives through the reducer. The screens are re-keyed
@@ -1471,6 +1494,7 @@ function WardFlowWorld({
           return handle;
         },
         wardReferralInbox: (unitId: string) => wardReferralInboxEntries(shown.referrals, unitId),
+        wardReferralOverrides: (unitId: string) => referralOverridesAtUnit(shown.referrals, unitId),
         resolvePatientIdentity: (subject) =>
           resolveSubjectPatient(subject, {
             patients: state.patients,
@@ -1485,6 +1509,8 @@ function WardFlowWorld({
 
   // One object per change of status, so readers of `shared` do not wake on every clock tick or poll.
   const { enabled, status, error } = sharedConnection;
+  const { covers } = sharedConnection;
+  const coverActor = enabled && sharedConnection.snapshot ? sharedConnection.actorId : null;
   const archiveCutShort = sharedConnection.snapshot?.archiveCutShort === true;
   const archiveFailed = sharedConnection.snapshot?.archiveFailed === true;
   const sharedStatus = useMemo(
@@ -1494,8 +1520,9 @@ function WardFlowWorld({
       error,
       ...(archiveCutShort ? { archiveCutShort } : {}),
       ...(archiveFailed ? { archiveFailed } : {}),
+      ...(coverActor ? { cover: { actorId: coverActor, held: covers ?? [] } } : {}),
     }),
-    [enabled, status, error, archiveCutShort, archiveFailed],
+    [enabled, status, error, archiveCutShort, archiveFailed, coverActor, covers],
   );
 
   const value = useMemo<WardFlowContextValue>(

@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  ColleagueEntryLine,
+  legalFormEntry,
+  REPLACE_LABEL,
+  useColleagueEntry,
+} from "@/components/ward-management/ward-colleague-entry";
 import { useEffect, useId, useRef, useState } from "react";
 import { useDirtyStateGuard } from "../use-dirty-state-guard";
 import { draftSessionVersion, sessionDraftKey } from "../ward-session-drafts";
@@ -35,7 +41,6 @@ import { formTitleForCode } from "@/lib/form-register";
 import { SupportNotificationChecklist } from "@/components/ward-management/movements/support-notification-checklist";
 import {
   SUPPORT_NOTIFICATION_OCCASION_LABELS,
-  SUPPORT_NOTIFICATION_PARTY_SHORT,
   type SupportNotificationParty,
 } from "@/components/ward-management/ward-support-notifications";
 
@@ -216,7 +221,7 @@ export function RecordFormSheet({
   // leaves it, not only after a refused save (Josh's iPhone, 25 Oct 2026).
   const [timeLeft, setTimeLeft] = useState(false);
   const submissionVersion = useRef(0);
-  const world = useOptionalWardFlowSelect("scenario", "sessionAdopted", "worldGeneration", "dayZero");
+  const world = useOptionalWardFlowSelect("scenario", "sessionAdopted", "worldGeneration", "dayZero", "eventLog");
   const dayZero = world?.dayZero;
   const scenario = world?.scenario ?? "standard";
   const [storageKey] = useState(() =>
@@ -279,6 +284,10 @@ export function RecordFormSheet({
   const baseId = useId();
   const parsedWrittenAt = parseWrittenInstant(timeOnForm, now, dayZero ? dateOnForm : "", dayZero);
   const selectedMovement = openMovements.find((movement) => movement.id === draft.movement);
+  const colleague = useColleagueEntry(
+    open && draft.movement ? draft.movement : null,
+    legalFormEntry(selectedMovement, world?.eventLog ?? [], now),
+  );
   // R-LEGAL-11 (Josh, 14 Nov 2026): a form after a recorded Form 3E warns here, never blocks (AK-L-14).
   const afterEndedOrder = afterEndedOrderWarning(selectedMovement, draft.form || undefined);
   // D-332 item 3: a different form replaces the end time in force; say so, never block.
@@ -365,7 +374,7 @@ export function RecordFormSheet({
       portal={portal}
       testId="ward-legal-record"
       footer={
-        <div className={styles.recordFoot}>
+        <div className={styles.recordFoot} data-own-leave="">
           <Button
             variant="ghost"
             onClick={() => {
@@ -441,7 +450,7 @@ export function RecordFormSheet({
               }
             }}
           >
-            {afterEndedOrder || after3E ? `Save Form ${draft.form} anyway` : "Record form"}
+            {colleague ? REPLACE_LABEL : afterEndedOrder || after3E ? `Save Form ${draft.form} anyway` : "Record form"}
           </Button>
         </div>
       }
@@ -527,7 +536,7 @@ export function RecordFormSheet({
           <Field label="Time on form" hint="HH:MM or am/pm" id={timeId} error={problemFor(timeId)}>
             {/* The HH:MM placeholder says it is a typed time (24-hour or am/pm, D-254), so no clock icon. */}
             <TextInput
-              placeholder="HH:MM"
+              placeholder="HH:MM or am/pm"
               inputMode="text"
               autoComplete="off"
               aria-required="true"
@@ -580,6 +589,7 @@ export function RecordFormSheet({
             {saveRefusal}
           </p>
         ) : null}
+        <ColleagueEntryLine entry={colleague} now={now} />
       </div>
     </Sheet>
   );
@@ -759,7 +769,7 @@ function ExtendSheetContent({
               <TextInput
                 data-testid="ward-legal-forms-renew-expiry"
                 icon={Clock}
-                placeholder="HH:MM"
+                placeholder="HH:MM or am/pm"
                 inputMode="text"
                 autoComplete="off"
                 aria-required="true"
@@ -787,6 +797,14 @@ function ExtendSheetContent({
   );
 }
 
+/** Who to tell, spelt out (REG-212): the sheet's title is where a reader meets the short forms. */
+const tellName = (party: SupportNotificationParty) =>
+  party === "carer"
+    ? "the carer"
+    : party === "mhas"
+      ? "the Mental Health Advocacy Service"
+      : "the personal support person";
+
 /**
  * TELL PEOPLE. Either the queue for one party (the header's Tell PSP), or one move's carer, PSP
  * and MHAS checklist from PR #159. The checklist is the existing component; this sheet only
@@ -812,7 +830,7 @@ export function TellSheet({
 }) {
   const subject = subjects.find((entry) => entry.key === subjectKey) ?? null;
   const queue = party ? subjects.filter((entry) => entry.missing.includes(party)) : [];
-  const title = party && !subject ? `Tell ${SUPPORT_NOTIFICATION_PARTY_SHORT[party]}` : "Tell people";
+  const title = party && !subject ? `Tell ${tellName(party)}` : "Tell people";
   return (
     <Sheet
       open={open}
@@ -868,7 +886,7 @@ export function TellSheet({
         </ul>
       ) : (
         <p className={styles.absent}>
-          {party ? `Every recent move has a ${SUPPORT_NOTIFICATION_PARTY_SHORT[party]} record.` : "Nothing to record."}
+          {party ? `Every recent move has a record for ${tellName(party)}.` : "Nothing to record."}
         </p>
       )}
     </Sheet>

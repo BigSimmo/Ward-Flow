@@ -17,6 +17,7 @@ import {
 } from "@/components/ward-management/ward-operational-defaults";
 import { isOverdue, wardArm } from "./referral-board-parts";
 import { demographicLabel } from "./referral-board-model";
+import { ReferralAlsoOpen } from "./referral-also-open";
 import { ReferralWorkedOn } from "./referral-worked-on-note";
 import { useSenderPresentation } from "@/components/ward-management/ward-sender-presentation";
 import { referralPresentation } from "@/components/ward-management/ward-partial-view-presenters";
@@ -94,6 +95,7 @@ export function LiveDecisionClock({ referral, now }: { referral: Referral; now: 
           title and the Timeline tab. */}
       {/* Smart features idea 3: who has this in hand. A courtesy note; the clock keeps running. */}
       <ReferralWorkedOn referral={referral} />
+      <ReferralAlsoOpen id={referral.id} />
       {/* Item 111: the quiet receipt, "Opened by the ward 10:42". */}
       <ReferralOpenedLine
         referral={referral}
@@ -106,9 +108,9 @@ export function LiveDecisionClock({ referral, now }: { referral: Referral; now: 
 }
 
 /**
- * Review fix 6 (31 Oct 2026): the line under a name. A referral that asks for no ward bed has no
- * recorded sex cell, which printed "not a ward referral" beside the age; Asking for already says it.
+ * The line under a name. REG-275: a referral that asks for no ward bed holds no sex, and says so rather
+ * than leaving a gap beside rows that show one.
  */
 export function personLine(referral: Referral): string {
-  return wardArm(referral) ? demographicLabel(referral) : referral.ageBand;
+  return wardArm(referral) ? demographicLabel(referral) : `${referral.ageBand}, sex not recorded`;
 }

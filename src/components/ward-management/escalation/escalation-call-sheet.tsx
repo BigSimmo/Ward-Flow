@@ -9,12 +9,17 @@ import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { EVENT_ROLE } from "@/components/ward-management/ward-flow-event-roles";
-import { useOptionalWardFlowSelect, useWardNetwork } from "@/components/ward-management/ward-flow-provider";
+import {
+  useOptionalWardFlowSelect,
+  useWardFlowSelect,
+  useWardNetwork,
+} from "@/components/ward-management/ward-flow-provider";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { WARD_FLOW_ROLE_LABELS, type WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 import { edWaitStep, type EdWaitStep } from "@/components/ward-management/ward-ed-wait-steps";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { edById, siteByCode } from "@/components/ward-management/ward-sites";
+import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 
 import {
@@ -125,7 +130,7 @@ export function EscalationCallSheet({
           ) : (
             <p className={contact.missing}>The on-call directory holds no entry for this step. Not recorded.</p>
           )}
-          <EscalationOutcomes movement={movement} step={step.step} now={now} />
+          <EscalationOutcomes movement={movement} step={step.step} patientName={patientName} now={now} />
         </>
       ) : (
         <p className={contact.contactHead}>This wait has not reached a step.</p>
@@ -146,10 +151,12 @@ export function EscalationCallSheet({
 function EscalationOutcomes({
   movement,
   step,
+  patientName,
   now,
 }: {
   movement: Pick<Movement, "id" | "escalationCalls">;
   step: EdWaitStep["step"];
+  patientName: string;
   now: Instant;
 }) {
   const access = useEffectiveWardAccess();
@@ -168,7 +175,16 @@ function EscalationOutcomes({
           ? `Last recorded: ${escalationCallText(last, now)} by ${WARD_FLOW_ROLE_LABELS[last.by]}`
           : "No call recorded for this step."}
       </p>
-      {canRecord && role !== null ? <OutcomeButtons movementId={movement.id} step={step} role={role} /> : null}
+      {canRecord && role !== null ? (
+        <OutcomeButtons
+          movementId={movement.id}
+          step={step}
+          role={role}
+          patientName={patientName}
+          now={now}
+          lastOutcome={last?.outcome}
+        />
+      ) : null}
     </section>
   );
 }
@@ -177,12 +193,21 @@ function OutcomeButtons({
   movementId,
   step,
   role,
+  patientName,
+  now,
+  lastOutcome,
 }: {
   movementId: string;
   step: EdWaitStep["step"];
   role: WardFlowRole;
+  patientName: string;
+  now: Instant;
+  lastOutcome: EscalationCallOutcome | undefined;
 }) {
   const raise = useWardRaise(role);
+  const { dispatch, rejections } = useWardFlowSelect("dispatch", "rejections");
+  // REG-235: one tap records the call, so it comes back from its toast like the other ED steps.
+  const { offer: offerUndo } = useUndoableStep({ dispatch, rejections, now, routeRole: role });
   const save = useWardFormSave(`escalation-call:${movementId}:${step}`);
   const [done, setDone] = useState<EscalationCallOutcome>();
   return (
@@ -205,7 +230,17 @@ function OutcomeButtons({
                     roleCalled: ESCALATION_STEP_ROLE[step],
                     outcome,
                   }),
-                () => setDone(outcome),
+                (completion) => {
+                  setDone(outcome);
+                  offerUndo(
+                    {
+                      success: `Call recorded: ${ESCALATION_CALL_OUTCOME_LABELS[outcome]}`,
+                      who: patientName,
+                      undo: (at) => ({ type: "UNDO_ED_STEP", role, now: at, movementId }),
+                    },
+                    { completion },
+                  );
+                },
               );
             }}
           >
@@ -214,7 +249,7 @@ function OutcomeButtons({
         ))}
       </div>
       {save.error ? <StateLine kind="error" compact title={save.error} /> : null}
-      {done ? (
+      {done && done === lastOutcome ? (
         <span className={contact.status} role="status">
           Recorded: {ESCALATION_CALL_OUTCOME_LABELS[done]}.
         </span>

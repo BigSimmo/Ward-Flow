@@ -17,7 +17,7 @@ export function copyNowSummary(
     `Discharges, by bed, as of ${formatSheetMoment(base.now, base.dayZero)}. ` +
     `${toWorkCount} to work now of ${openCount} open: ${groups.blocked.length} held up, ` +
     `${groups.confirmed.length} confirmed, ${groups.expected.length} expected · ` +
-    `${groups["discharged-today"].length} discharged today. ` +
+    `${groups["discharged-today"].length} discharged in the last 24 hours. ` +
     `${base.datePassed.length} past the ward's date, ${base.bedDaysPast} bed days.`;
   copyTextToClipboard(text).then(
     () => base.setCopyNote("Summary copied."),

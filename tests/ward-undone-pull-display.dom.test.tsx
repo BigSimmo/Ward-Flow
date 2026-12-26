@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { BED_PULL_UNDONE_REASON, isUndonePullJourney } from "@/components/ward-management/ward-undone-pull";
-import type { Movement } from "@/components/ward-management/ward-model";
+import { acceptedReferralAwaitingMovement } from "@/components/ward-management/ward-derivations";
+import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import { meaningfulBlocker } from "@/components/ward-management/movements/movements-screen-helpers";
 import { wardRecentAnswers } from "@/components/ward-management/ward/ward-recent-answers";
 import { useWardUnitQueues } from "@/components/ward-management/ward/use-ward-unit-queues";
@@ -55,6 +56,20 @@ describe("undone pull journeys", () => {
     // A different referral's acceptance is never folded into this one.
     const other: Movement = { ...live, id: "WF-other", referralId: "RF-SYN-2" };
     expect(ids([first, other, live]).sort()).toEqual(["WF-live", "WF-other"]);
+  });
+
+  it("does not count an undone pull as the referral's journey (N-12)", () => {
+    const seeded = state.referrals.find((candidate) => candidate.id === "RF-011")!;
+    const accepted: Referral = {
+      ...seeded,
+      id: "RF-SYN-1",
+      destinations: seeded.destinations.map((addressing) => ({ ...addressing, state: "accepted" as const })),
+    };
+    const live: Movement = { ...base, id: "WF-live", referralId: "RF-SYN-1", closure: undefined };
+    const before = acceptedReferralAwaitingMovement(accepted, [], []);
+    expect(acceptedReferralAwaitingMovement(accepted, [undone(base, "WF-undone-1", "RF-SYN-1")], [])).toBe(before);
+    expect(acceptedReferralAwaitingMovement(accepted, [live], [])).toBe(false);
+    expect(before).toBe(true);
   });
 
   it("stops showing the creation-time pull hold-up once the bed is pulled (FLOW-5)", () => {

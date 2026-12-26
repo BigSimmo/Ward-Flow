@@ -1350,9 +1350,10 @@ const RENDERABLE_ROUTES: RouteRender[] = [
   { route: `${ROUTE_PREFIX}/hub`, render: () => createElement(HubScreen) },
   { route: `${ROUTE_PREFIX}/transport/officer`, render: () => createElement(OfficerScreen) },
   { route: `${ROUTE_PREFIX}/ward/[unitId]`, render: () => createElement(WardScreen, { unitId: "rph-adult-secure" }) },
+  // F69 (26 Dec 2026): forwards to the ward page's Referrals tab.
   {
     route: `${ROUTE_PREFIX}/ward/[unitId]/answer`,
-    render: () => createElement(WardScreen, { unitId: "rph-adult-secure", presentation: "answer" }),
+    render: () => createElement(WardScreen, { unitId: "rph-adult-secure" }),
   },
   {
     route: `${ROUTE_PREFIX}/board/[unitId]`,

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { CapacityScreen } from "@/components/ward-management/capacity/capacity-screen";
-import { dischargePageGrouping } from "./helpers/ward-discharge-page-grouping";
+import { dischargePageGrouping, dischargePageHeldUpStays } from "./helpers/ward-discharge-page-grouping";
 import { DischargeBoard, groupDischarges } from "@/components/ward-management/discharges/discharge-board";
 import { WardDemoPanel } from "@/components/ward-management/tools/ward-demo-panel";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
@@ -10,6 +10,7 @@ import { seedWardFlowState } from "@/components/ward-management/ward-flow-reduce
 import { bedReleases } from "@/components/ward-management/ward-movements";
 import { NOW_ANCHOR, allUnits } from "@/components/ward-management/ward-sites";
 import { bedMapCards, wardCardName } from "./helpers/capacity-ward-table";
+import { blockedDischargesByReason } from "@/components/ward-management/statistics/statistics-derivations";
 import { giveOnBehalfReason } from "./helpers/ward-on-behalf-reason";
 
 /**
@@ -125,11 +126,16 @@ describe("Q004 Capacity and Discharges refinement journeys", () => {
     const releases = screen.getByRole("tab", { name: /^Now, \d+ to work now$/u });
     const recorded = screen.getByRole("tab", { name: "Recorded, discharges in the last 7 days" });
     const groups = groupDischarges(bedReleases, NOW_ANCHOR, dischargePageGrouping());
-    const toWork = groups.blocked.length + groups.confirmed.length + groups.expected.length;
+    // N-07, PJ-11 (D-764): held up counts every current stay with any recorded reason, once, with a
+    // release or not. Statistics counts recorded blockers alone (D-191), so it can be lower.
+    const heldUp = dischargePageHeldUpStays().length;
+    expect(heldUp).toBeGreaterThanOrEqual(blockedDischargesByReason(seedWardFlowState().admissions).totalCount);
+    const toWork = heldUp + groups.confirmed.length + groups.expected.length;
     expect(toWork).toBeGreaterThan(0);
     expect(releases).toHaveAccessibleName(`Now, ${toWork} to work now`);
     // The headline counts the rows listed; "open" beside it is every release not yet discharged.
-    const open = bedReleases.filter((release) => release.state !== "discharged").length;
+    const open =
+      bedReleases.filter((release) => release.state !== "discharged").length + (heldUp - groups.blocked.length);
     // Page tops (9 Nov 2026): the figure leads the hero's figures, with the open total beside it.
     expect(screen.getByTestId("ward-discharge-figure-work")).toHaveTextContent(
       new RegExp(`^${toWork}\\s*/\\s*of\\s*${open}\\s*open,\\s*to work now$`, "u"),

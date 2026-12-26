@@ -8,6 +8,16 @@ import type { Admission } from "@/components/ward-management/ward-admissions";
 import { isHistoryLine, type AuditEvent } from "@/components/ward-management/ward-audit";
 import { historyActorLabel, historyLineWording } from "@/components/ward-management/ward-history-lines";
 import {
+  historyFactsText,
+  lineFactsOf,
+  typedHistoryFacts,
+  type HistoryFact,
+} from "@/components/ward-management/ward-history-facts";
+import {
+  TRANSPORT_EXCEPTION_GAP_LABELS,
+  TRANSPORT_EXCEPTION_REASON_LABELS,
+} from "@/components/ward-management/ward-transport-checks";
+import {
   changeReasonLabels,
   legalFormReceiptCorrectionReasonLabels,
   withdrawalReasonLabels,
@@ -15,6 +25,7 @@ import {
 import {
   clockZoneLabel,
   formatSheetMoment,
+  perthDayLabel,
   type ClockZoneLabel,
   type Instant,
 } from "@/components/ward-management/ward-clock";
@@ -216,6 +227,7 @@ const ACTION_EVENT_TYPES: ReadonlyMap<string, readonly string[]> = new Map<strin
     "Placement request opened": ["RAISE_REFERRAL", "RECORD_ARRIVED_IN_DEPARTMENT"],
     "Referred to wards": ["REFER_TO_UNITS"],
     "Stage changed": STAGE_EVENTS,
+    "Hold-up note removed": ["PULL_PATIENT"],
     "Legal status changed": ["CHANGE_LEGAL_STATUS"],
     "Urgency changed": ["CHANGE_URGENCY"],
     "Marked urgent": ["FLAG_MOVEMENT_URGENT"],
@@ -256,6 +268,7 @@ const ACTION_EVENT_TYPES: ReadonlyMap<string, readonly string[]> = new Map<strin
     "Bed pulled": ["PULL_PATIENT"],
     "Arrived on ward": ["PATIENT_ARRIVED"],
     "Expected discharge date set": ["UPDATE_EXPECTED_DISCHARGE"],
+    "Expected discharge date changed": ["UPDATE_EXPECTED_DISCHARGE"],
     "Discharge confirmed": ["RECORD_PATIENT_DISCHARGE"],
     "Follow-up recorded": ["RECORD_ADMISSION_FOLLOW_UP"],
     "Left the ward": ["RECORD_LEAVING", "RECORD_PATIENT_DISCHARGE"],
@@ -345,6 +358,13 @@ function movementRows(movement: Movement, units: readonly Unit[], dayZero: Date,
       after: stageLabel(change.to),
       reason: reasonLabel(change.reason),
     });
+    if (change.clearedHoldUp !== undefined)
+      add({
+        recordedAt: finite(change.at),
+        who: whoLabel(change.by),
+        action: "Hold-up note removed",
+        before: change.clearedHoldUp,
+      });
   }
   for (const change of movement.statusChanges) {
     add({
@@ -531,6 +551,16 @@ function movementRows(movement: Movement, units: readonly Unit[], dayZero: Date,
   if (finite(movement.leftDepartmentAt) !== null) {
     add({ recordedAt: finite(movement.leftDepartmentAt), who: NOT_RECORDED, action: "Left the emergency department" });
   }
+  // R2-15-01: checked in with fit to travel open, and the reason chosen for it.
+  if (movement.arrivalException)
+    add({
+      recordedAt: finite(movement.arrivalException.at),
+      who: whoLabel(movement.arrivalException.by),
+      action: `Checked in with: ${movement.arrivalException.gaps
+        .map((gap) => TRANSPORT_EXCEPTION_GAP_LABELS[gap])
+        .join("; ")}`,
+      reason: TRANSPORT_EXCEPTION_REASON_LABELS[movement.arrivalException.reason],
+    });
   if (movement.closure) {
     add({
       recordedAt: finite(movement.closure.at),
@@ -669,7 +699,7 @@ function referralRows(referral: Referral, units: readonly Unit[]): RowDraft[] {
   return rows;
 }
 
-function admissionRows(admission: Admission, units: readonly Unit[]): RowDraft[] {
+function admissionRows(admission: Admission, units: readonly Unit[], dayZero: Date): RowDraft[] {
   const record = `Admission ${admission.id}`;
   const ward = units.find((unit) => unit.id === admission.unitId)?.name ?? admission.unitId;
   const rows: RowDraft[] = [];
@@ -685,12 +715,28 @@ function admissionRows(admission: Admission, units: readonly Unit[]): RowDraft[]
       after: ward,
     });
   }
-  if (finite(admission.dischargeDateSetAt) !== null) {
+  // R2-15-02: every kept move of the expected date, with the date before, the date after and the reason.
+  const moves = admission.dischargeDateTrail?.revisions ?? [];
+  for (const move of moves)
+    rows.push({
+      record,
+      recordedAt: finite(move.at),
+      who: move.at === admission.dischargeDateSetAt ? whoLabel(admission.dischargeDateSetBy) : NOT_RECORDED,
+      action: "Expected discharge date changed",
+      before: perthDayLabel(move.previousExpectedAt, dayZero),
+      after: perthDayLabel(move.expectedAt, dayZero),
+      reason: move.reason ?? "",
+    });
+  if (
+    finite(admission.dischargeDateSetAt) !== null &&
+    !moves.some((move) => move.at === admission.dischargeDateSetAt)
+  ) {
     rows.push({
       record,
       recordedAt: finite(admission.dischargeDateSetAt),
       who: whoLabel(admission.dischargeDateSetBy),
       action: "Expected discharge date set",
+      after: admission.expectedDischargeAt === null ? "" : perthDayLabel(admission.expectedDischargeAt, dayZero),
     });
   }
   if (finite(admission.dischargeConfirmedAt) !== null) {
@@ -730,13 +776,44 @@ function auditRecord(event: AuditEvent): string | null {
   return null;
 }
 
+/** A History line's stored facts in the chronology's own columns (R2-15-02). */
+function lineColumns(
+  facts: readonly HistoryFact[],
+  dayZero: Date,
+  zone: ClockZoneLabel,
+  unitName: (id: string) => string | undefined,
+): Pick<ChronologyRow, "before" | "after" | "reason"> {
+  const when = (at: Instant, day: boolean) =>
+    day ? perthDayLabel(at, dayZero) : formatSheetMoment(at, dayZero, { includeYearAndZone: true, zone });
+  const moved = facts.find((fact) => fact.t === "when");
+  const isReason = (fact: HistoryFact) => fact.t === "reason" || fact.t === "reason-given" || fact.t === "refused";
+  return {
+    before: moved?.t === "when" && moved.from !== null ? when(moved.from, moved.day === true) : "",
+    after: [
+      historyFactsText(
+        facts.filter((fact) => fact.t !== "when" && !isReason(fact)),
+        { unit: unitName },
+      ),
+      moved?.t === "when" ? when(moved.to, moved.day === true) : "",
+    ]
+      .filter(Boolean)
+      .join(", "),
+    reason: facts
+      .flatMap((fact) =>
+        fact.t === "reason" || fact.t === "refused" ? [fact.words] : fact.t === "reason-given" ? ["Reason given"] : [],
+      )
+      .join(". "),
+  };
+}
+
 function auditBeforeAfter(
   event: AuditEvent,
   dayZero: Date,
   zone: ClockZoneLabel,
+  unitName: (id: string) => string | undefined,
 ): Pick<ChronologyRow, "before" | "after" | "reason"> {
-  // A History line keeps no payload, and a line shared with another desk keeps none either (D-222).
-  if (isHistoryLine(event) || event.details === undefined) return { before: "", after: "", reason: "" };
+  if (event.details === undefined) return { before: "", after: "", reason: "" };
+  if (isHistoryLine(event)) return lineColumns(lineFactsOf(event), dayZero, zone, unitName);
   switch (event.category) {
     case "patient-record":
       return event.action === "RECORD_OBSERVATION_LEVEL"
@@ -757,7 +834,7 @@ function auditBeforeAfter(
       return {
         before: "",
         after: event.details.targets.map((target) => `${target.unitId ?? NOT_RECORDED} ${target.outcome}`).join(", "),
-        reason: event.details.reason ?? "",
+        reason: event.details.reason ?? event.details.overCapReason ?? "",
       };
     case "discharge": {
       const details = event.details;
@@ -770,7 +847,9 @@ function auditBeforeAfter(
       return { before: "", after: details.operation ?? "", reason: "" };
     }
     case "legal-form":
-      return { before: "", after: "formCode" in event.details ? (event.details.formCode ?? "") : "", reason: "" };
+      return lineColumns(typedHistoryFacts(event), dayZero, zone, unitName);
+    case "arrival":
+      return lineColumns(typedHistoryFacts(event), dayZero, zone, unitName);
     default:
       return { before: "", after: "", reason: "" };
   }
@@ -790,7 +869,11 @@ function auditRows(
     const record = auditRecord(event);
     if (record === null || !recordKeys.has(record)) continue;
     const wording = isHistoryLine(event)
-      ? historyLineWording(event.action, event.details.line, { unit: unitName })
+      ? historyLineWording(
+          event.action,
+          event.details.line && "facts" in event.details.line ? null : event.details.line,
+          { unit: unitName },
+        )
       : (eventHistoryWording(event.action, event.actor.role, wardOfRecord(record)) ?? event.action);
     const outcome =
       event.outcome === "accepted"
@@ -803,7 +886,7 @@ function auditRows(
       action: `${wording}${outcome}${auditLateNote(event)}`,
       eventTypes: [dedupeType(event.action, event.actor.role)],
       ...(event.action === "RECORD_OBSERVATION_LEVEL" ? { observationAccepted: event.outcome === "accepted" } : {}),
-      ...auditBeforeAfter(event, dayZero, zone),
+      ...auditBeforeAfter(event, dayZero, zone, unitName),
     });
   }
   return rows;
@@ -855,7 +938,9 @@ export function patientChronology(input: ChronologyInput): PatientChronology {
     ...pick(input.movements, recordIds.movements).flatMap((movement) =>
       movementRows(movement, units, input.dayZero, zone),
     ),
-    ...pick(input.admissions, recordIds.admissions).flatMap((admission) => admissionRows(admission, units)),
+    ...pick(input.admissions, recordIds.admissions).flatMap((admission) =>
+      admissionRows(admission, units, input.dayZero),
+    ),
     ...observationRows(
       pick(input.movements, recordIds.movements),
       pick(input.admissions, recordIds.admissions),

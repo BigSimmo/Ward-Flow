@@ -250,9 +250,8 @@ describe("48-Hour Bed Movement Horizon (Gantt Chart)", () => {
     const dialog = screen.getByRole("dialog", { name: "Full screen movement timeline" });
     expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(within(dialog).getByRole("complementary", { name: "Corridors" })).toBeInTheDocument();
-    const hide = within(dialog).getByRole("button", { name: "Hide" });
-    expect(hide).toHaveAttribute("aria-disabled", "true");
-    expect(hide).toHaveAccessibleDescription("Close full screen first");
+    // DA-095: the page's one "Hide graph" is the only hide control, so the chart carries none of its own.
+    expect(within(dialog).queryByRole("button", { name: /^(?:Hide|Show)$/u })).toBeNull();
 
     // Restore
     fireEvent.keyDown(window, { key: "Escape" });

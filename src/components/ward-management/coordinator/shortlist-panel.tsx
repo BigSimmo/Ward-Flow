@@ -20,7 +20,16 @@ import type { AcceptedAwaitingPull } from "@/components/ward-management/ward-acc
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { holdOpenForm } from "@/components/wf/sheet-focus";
 import { useDirtyStateGuard } from "@/components/ward-management/use-dirty-state-guard";
-import { Button, DisabledReason, SrOnly, StatusGlyph, buttonClass, durMinutes, useIsPhone } from "@/components/wf";
+import {
+  Button,
+  DisabledReason,
+  SrOnly,
+  StatusGlyph,
+  TierTile,
+  buttonClass,
+  durMinutes,
+  useIsPhone,
+} from "@/components/wf";
 
 import {
   changeReasonLabels,
@@ -88,6 +97,9 @@ import {
   DECLINE_REASON_NOT_SHARED,
 } from "@/components/ward-management/ward-model";
 import { DECLINE_REASON_LABELS, referralSuburbLabel } from "@/components/ward-management/ward-referrals";
+import { askedWardsDeclinedLine, referralAsked } from "@/components/ward-management/referral-asked-words";
+import { riskFlagsWords } from "@/components/ward-management/referral-risk-flags";
+import { referralDueAt } from "@/components/ward-management/referrals/referral-board-model";
 import {
   useDueSoonThresholds,
   useOptionalWardFlowSelect,
@@ -104,6 +116,7 @@ import { patientIdentityLine, resolveSubjectPatient } from "@/components/ward-ma
 import { ReleaseCancelControls } from "@/components/ward-management/ward-release-cancel-controls";
 import { urgencyTierLabel, waitFactors } from "@/components/ward-management/ward-priority";
 import { referenceDistance } from "@/components/ward-management/reference/ward-reference-distances";
+import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { CandidateFit, CandidateItem } from "@/components/ward-management/coordinator/shortlist-candidate-fit";
 import { allEmergencyDepartments, siteByCode } from "@/components/ward-management/ward-sites";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
@@ -112,6 +125,7 @@ import { openWardHelp } from "@/components/ward-management/help/ward-help-events
 import styles from "./coordinator.module.css";
 import drawer from "@/components/ward-management/movements/movement-drawer.module.css";
 import shortlistStyles from "./shortlist-panel.module.css";
+import { WardIntakeNote } from "@/components/ward-management/ward-intake-note";
 import { WardDetailIntakeNotes } from "./shortlist-ward-intake-notes";
 import { FIT_LABEL, fitGroups, fitReasonWords, type FitKind } from "./home-fit";
 import { NextWardAfterRefusal } from "./next-ward-after-refusal";
@@ -137,7 +151,6 @@ import {
   LEGAL_STATUS_OPTIONS,
   PULLED_EXPLANATION,
   ROAD_DISTANCE_SHORT_CAVEAT,
-  referralAsked,
   referralFrom,
   staleCleaningNotes,
   URGENCY_OPTIONS,
@@ -293,6 +306,7 @@ export function ReferralPlacementPanel({
 }) {
   // Elapsed since the referral was raised, by the same `formatElapsed` every elapsed line here uses.
   const waitingLabel = formatElapsed(now - referral.raisedAt);
+  const dueAt = referralDueAt(referral, now);
   // The patient's name through the same resolver the Referral board uses, never the raw record id.
   const { patients, referrals, movements, units } = useWardFlowSelect("patients", "referrals", "movements", "units");
   const patientInfo = resolveSubjectPatient(referral, { patients, referrals, movements });
@@ -300,9 +314,19 @@ export function ReferralPlacementPanel({
   return (
     <div data-testid={`ward-referral-placement-${referral.id}`}>
       <div className={drawer.status}>
-        <HomeReferralPlacementStatus placement={placement} waitingLabel={waitingLabel} />
+        <HomeReferralPlacementStatus
+          placement={placement}
+          waitingLabel={waitingLabel}
+          needsAnotherWard={askedWardsDeclinedLine(referral) !== undefined}
+        />
         <span className={drawer.ticks}>
           <span>{urgencyTierLabel(referral.urgency)}</span>
+          {/* REG-112: the same time left the Referrals sheet's clock shows, while a decision is owed. */}
+          {placement.kind === "pending" && dueAt !== undefined ? (
+            <span data-testid="ward-referral-placement-time-left">
+              {dueAt >= now ? `${durMinutes(dueAt - now)} left` : `${durMinutes(now - dueAt)} overdue`}
+            </span>
+          ) : null}
         </span>
       </div>
       <div className={drawer.facts}>
@@ -313,6 +337,19 @@ export function ReferralPlacementPanel({
           {/* Owner ruling, 2026-09-02: a coordinator may see a referred patient's suburb, a service
               area and never an address (PD-3), in the wording every reader uses. Never a filter (Q-2). */}
           <Fact label="Suburb" value={referralSuburbLabel(referral.suburb)} testId="ward-referral-placement-suburb" />
+          {/* REG-112: the letter's legal status and risks, as the Referrals sheet shows for this decision. */}
+          <Fact
+            label="Legal status"
+            value={referral.intake?.legalStatus?.trim() || "Not recorded"}
+            testId="ward-referral-placement-legal-status"
+          />
+          <Fact
+            label="Risks"
+            value={
+              referral.intake ? riskFlagsWords(referral.intake.riskFlags, referral.intake.noKnownRisks) : "Not recorded"
+            }
+            testId="ward-referral-placement-risks"
+          />
         </dl>
         <HomeReferralNote className={shortlistStyles.listNote} referral={referral} placement={placement} />
       </div>
@@ -395,6 +432,10 @@ export function ShortlistPanel({
   /** FitHighlight groups (v10 Home): fits with a bed, fits with no bed now, needs review, and what
    *  no reason can buy (collapsed behind a disclosure that states its count). */
   const groups = useMemo(() => fitGroups(shortlist, movement), [shortlist, movement]);
+  // R2-1-3 (card 23): only a ward that needs a recorded reason counts as "need an override". A ward that
+  // declined before, or a locked ward for a voluntary patient, is listed openly with its own warning.
+  const noReasonWards = groups.review.filter((c) => needsNoRecordedReason(c.availability));
+  const overrideWards = groups.review.filter((c) => !needsNoRecordedReason(c.availability));
   const [unavailableOpen, setUnavailableOpen] = useState(false);
   // Wards that take this person only with an override reason sit behind one disclosure, so the
   // wards that fit lead; it opens itself while one of them is chosen.
@@ -404,7 +445,7 @@ export function ShortlistPanel({
   // no ward that fits with a bed ready, the first ward a person can choose is behind the override
   // disclosure, so that opens too: Choose a ward still reaches the same first choosable ward.
   const chooseWard = (from: HTMLElement) => {
-    const openReview = groups.bed.length === 0 && groups.review.length > 0 && !reviewOpen;
+    const openReview = groups.bed.length === 0 && noReasonWards.length === 0 && overrideWards.length > 0 && !reviewOpen;
     if (!candidatesOpen || openReview) {
       flushSync(() => {
         setCandidatesOpen(true);
@@ -670,7 +711,11 @@ export function ShortlistPanel({
    * failure the rest of this panel already holds to.
    */
   const referral = referralForMovement(movement, referrals);
-  const suburbLabel = referral ? referralSuburbLabel(referral.suburb) : undefined;
+  // R2-43-3 (card 23): with no suburb on a referral, the one on the patient record is shown.
+  const suburbLabel =
+    referral?.suburb.kind === "named"
+      ? referralSuburbLabel(referral.suburb)
+      : patientIdentity.patient?.suburb?.trim() || (referral ? referralSuburbLabel(referral.suburb) : undefined);
 
   // A form with no current deadline is never breached — `undefined` must never reach
   // `clockState`'s arithmetic. As of the 2026-08-23 product-owner correction, neither a Form 1A
@@ -720,7 +765,7 @@ export function ShortlistPanel({
   const hasReferSelection = referTargets.length > 0;
   const reviewShown =
     reviewOpen ||
-    groups.review.some(
+    overrideWards.some(
       (candidate) => referTargets.includes(candidate.unit.id) || liveUnitIds.includes(candidate.unit.id),
     );
   /** The action bar's "To <ward>": the wards Refer will act on, by name. */
@@ -1088,6 +1133,125 @@ export function ShortlistPanel({
     ? overrideRecord.unitIds.map((id) => units.find((unit) => unit.id === id)?.name ?? "an unresolved unit")
     : [];
 
+  // The override reason sits in the scrolling list, under the ward it is for, so the bar at the foot
+  // stays short. With several wards picked it goes under the first that needs a reason.
+  const overrideForm =
+    overrideOpen && canOverride ? (
+      <form className={styles.shortlistOverrideForm} onSubmit={handleOverrideSubmit}>
+        {/*
+              ⚠️ WHAT THE BED FAILED ON, IN THE FORM, AT THE MOMENT OF OVERRIDING.
+              Derivation by Ward Verifier; the sentence already existed, computed and in scope, one
+              line from being rendered — `firstIneligibleSelected` at :404 and `candidateReason` at
+              :410, where it feeds the INERT plain-Refer button's `title`.
+              And that was the whole problem. Until now the failing gate reached a sighted mouse
+              user ONLY as a tooltip on a button they cannot click, plus an `sr-only` span. A
+              coordinator on a touch screen never saw it. One moving by keyboard never saw it. One
+              who had scrolled past never saw it. So at the only irreversible moment, for a large
+              class of users, the advice was never legible at all.
+              The owner ruled "keep advising and let the clinician decide". THIS IS THAT RULING'S
+              REMAINING WORK — advising where the decision is actually taken.
+              ⚠️ NOT A GATE. It does not disable Override, does not add a confirmation step, and
+              does not touch `canOverride`. It states the reason and leaves the decision where the
+              owner put it.
+            */}
+        {/*
+              TWO BLOCKERS, NOT ONE — and the first version of this block rendered for only one of
+              them. Refer can be unavailable because a selected ward is ineligible OR because the
+              movement's own stage is not referable, and `canOverride` deliberately carries neither
+              guard: overriding a non-referable stage is a documented, intended path (see the
+              comment on `canOverride`). Keying this block on `firstIneligibleSelected` alone meant
+              a coordinator overriding a STAGE block, with every selected ward eligible, opened the
+              form and read nothing at all — the same silence at the same moment, from the other
+              cause. Found by Ward Verifier, against my own comment forty lines up that had already
+              said the stage path existed.
+
+              ⚠️ BOTH REASONS RENDER WHEN BOTH APPLY, and the stage reason leads. The button shows
+              one reason because it has room for one; this form is the moment of the irreversible
+              act, and showing only the higher-precedence one would leave a coordinator who has
+              just overridden the stage block still unaware the ward is ineligible — which is this
+              defect again, one layer down. Leading with the stage matches `referUnavailableReason`
+              above, so the form and the button never disagree about which reason comes first.
+
+              ⚠️ STILL NOT A GATE. Neither line touches `canOverride`.
+            */}
+        {referralBlocked || firstIneligibleSelected ? (
+          /* ⚠️ THE WRAPPER TAKES A NEW ID AND THE OLD ONE GOES BACK WHERE IT MEANT SOMETHING.
+                 `ward-shortlist-override-failing-gate` used to name THE INELIGIBILITY SENTENCE. When
+                 this became two lines I put it on the wrapper, whose `textContent` is now BOTH
+                 sentences concatenated — so a future assertion written against that id would pass
+                 for the wrong reason, which is structurally the same defect this block exists to
+                 fix. Found by Ward Verifier, which checked the whole tree first and confirmed no
+                 test references it today, so nothing breaks. */
+          <div data-testid="ward-shortlist-override-reasons">
+            {referralBlocked ? (
+              <p className={styles.shortlistOverrideLabel} data-testid="ward-shortlist-override-stage-block">
+                {referralBlocked}
+              </p>
+            ) : null}
+            {firstIneligibleSelected ? (
+              <p className={styles.shortlistOverrideLabel} data-testid="ward-shortlist-override-failing-gate">
+                <strong>{firstIneligibleSelected.unit.name}</strong>
+                {" — Not eligible: "}
+                {candidateReason(firstIneligibleSelected.verdict)}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+        <label className={styles.shortlistOverrideLabel} htmlFor="ward-shortlist-override-reason">
+          Reason for overriding the shortlist for{" "}
+          {referredCandidates.map((c) => c?.unit.name ?? "an unresolved unit").join(", ")}
+        </label>
+        {/*
+              Owner decision OD-3: the free-text box is gone and these five replace it. Derived
+              from `OVERRIDE_REASONS` rather than written out here — a second copy of an
+              owner-approved list is how two screens come to offer different words for one thing.
+
+              ⚠️ NEVER ADD AN "OTHER, PLEASE SPECIFY" (WB-DB-16). That option is precisely how free
+              text returns after being removed from the front, and it would undo the decision this
+              control implements.
+            */}
+        <select
+          id="ward-shortlist-override-reason"
+          required
+          className={styles.shortlistOverrideSelect}
+          value={overrideReason}
+          disabled={actionPending}
+          onChange={(event) => setOverrideReason(event.target.value)}
+        >
+          <option value="">Choose a reason</option>
+          {OVERRIDE_REASONS.map((reason) => (
+            <option key={reason} value={reason}>
+              {reason}
+            </option>
+          ))}
+        </select>
+        <button
+          type="submit"
+          className={`${styles.shortlistOverrideSubmit} ${shortlistStyles.allocationButtonTouch}`}
+          aria-disabled={overrideReason === "" ? "true" : undefined}
+          aria-describedby={overrideReason === "" ? "ward-shortlist-override-submit-words" : undefined}
+          onClick={overrideReason === "" ? ignoreUnavailableActivation : undefined}
+        >
+          Record override
+        </button>
+        {overrideReason === "" ? (
+          <DisabledReason id="ward-shortlist-override-submit-words">Choose a reason first</DisabledReason>
+        ) : null}
+      </form>
+    ) : null;
+  const overrideWardId = firstIneligibleSelected?.unit.id ?? referTargets[0];
+  // The ward's own row must be on the screen; otherwise the form stays by the button that opened it.
+  const overrideAnchorId =
+    candidatesOpen &&
+    [
+      ...groups.bed,
+      ...groups["no-bed"].filter((candidate) => candidate.availability === "waits_for_bed"),
+      ...groups.stale,
+      ...groups.review,
+    ].some((candidate) => candidate.unit.id === overrideWardId)
+      ? overrideWardId
+      : undefined;
+
   /**
    * One FitHighlight row a coordinator can pick. `aria-pressed` is the explicit multi-select state
    * (`referTargets`); `data-showing` is only which ward's gates are explained. A ward already
@@ -1105,88 +1269,94 @@ export function ShortlistPanel({
     // technology); only a live referral needs its word.
     const label = isLive ? "Referred" : undefined;
     return (
-      <CandidateItem key={candidate.unit.id} unit={candidate.unit} gates={candidate.verdict.gates}>
-        <button
-          type="button"
-          data-testid={`ward-shortlist-candidate-${candidate.unit.id}`}
-          data-eligible={String(candidate.verdict.eligible)}
-          data-more-restrictive={notice ? "true" : undefined}
-          data-showing={isShown ? "true" : undefined}
-          data-live={isLive ? "true" : undefined}
-          data-fit={kind}
-          aria-pressed={isSelected}
-          className={`${styles.shortlistCandidateRow} ${shortlistStyles.candidateRow} ${shortlistStyles.allocationButtonTouch}`}
-          onClick={() => {
-            onSelectUnit(candidate.unit.id);
-            if (!isLive) toggleReferTarget(candidate.unit.id);
-          }}
-        >
-          <span className={shortlistStyles.tick} aria-hidden="true">
-            <Check aria-hidden="true" />
-          </span>
-          <span className={shortlistStyles.candidateTop}>
-            <span className={styles.shortlistCandidateName}>{candidate.unit.name}</span>
-            <span className={`${shortlistStyles.cardRight} ${shortlistStyles.tabularNum}`}>
-              {label ? (
-                <span className={shortlistStyles.candidateState} data-state="live">
-                  <StatusGlyph tone="info" size={9} />
-                  {label}
-                </span>
-              ) : null}
-              {route !== null ? (
-                <span data-testid={`ward-shortlist-route-${candidate.unit.id}`}>
-                  {route.km === 0 ? (
-                    "Same site"
-                  ) : (
-                    <>
-                      {/* The card shows the road time; the distance sentence stays for assistive
+      <Fragment key={candidate.unit.id}>
+        <CandidateItem unit={candidate.unit} gates={candidate.verdict.gates}>
+          <button
+            type="button"
+            data-testid={`ward-shortlist-candidate-${candidate.unit.id}`}
+            data-eligible={String(candidate.verdict.eligible)}
+            data-more-restrictive={notice ? "true" : undefined}
+            data-showing={isShown ? "true" : undefined}
+            data-live={isLive ? "true" : undefined}
+            data-fit={kind}
+            aria-pressed={isSelected}
+            className={`${styles.shortlistCandidateRow} ${shortlistStyles.candidateRow} ${shortlistStyles.allocationButtonTouch}`}
+            onClick={() => {
+              onSelectUnit(candidate.unit.id);
+              if (!isLive) toggleReferTarget(candidate.unit.id);
+            }}
+          >
+            <span className={shortlistStyles.tick} aria-hidden="true">
+              <Check aria-hidden="true" />
+            </span>
+            <span className={shortlistStyles.candidateTop}>
+              <span className={styles.shortlistCandidateName}>{candidate.unit.name}</span>
+              <span className={`${shortlistStyles.cardRight} ${shortlistStyles.tabularNum}`}>
+                {label ? (
+                  <span className={shortlistStyles.candidateState} data-state="live">
+                    <StatusGlyph tone="info" size={9} />
+                    {label}
+                  </span>
+                ) : null}
+                {route !== null ? (
+                  <span data-testid={`ward-shortlist-route-${candidate.unit.id}`}>
+                    {route.km === 0 ? (
+                      "Same site"
+                    ) : (
+                      <>
+                        {/* The card shows the road time; the distance sentence stays for assistive
                       technology (visually hidden on every card now). */}
-                      <span className={shortlistStyles.routeLong}>
-                        {`${route.km} km by road from ${originEd?.siteCode ?? "ED"}, about `}
-                      </span>
-                      {`${route.min} min`}
-                    </>
-                  )}
-                </span>
-              ) : null}
+                        <span className={shortlistStyles.routeLong}>
+                          {`${route.km} km by road from ${originEd?.siteCode ?? "ED"}, about `}
+                        </span>
+                        {`${route.min} min`}
+                      </>
+                    )}
+                  </span>
+                ) : null}
+              </span>
             </span>
-          </span>
-          <span className={`${styles.shortlistCandidateCapacity} ${shortlistStyles.tabularNum}`}>
-            {capacityLine(candidate.unit, bedReleases, admissions, namedHolds)}
-          </span>
-          {staleCleaningNotes(candidate.unit.id, bedReleases, admissions, now).map((note, index) => (
-            <span
-              key={index}
-              className={`${shortlistStyles.cleaningNote} ${shortlistStyles.tabularNum}`}
-              data-testid={`ward-shortlist-cleaning-${candidate.unit.id}`}
-            >
-              {note}
+            <span className={`${styles.shortlistCandidateCapacity} ${shortlistStyles.tabularNum}`}>
+              {capacityLine(candidate.unit, bedReleases, admissions, namedHolds)}
             </span>
-          ))}
-          {/* "Eligible now" repeats the group heading, so the card no longer shows it; it stays for
+            <WardIntakeNote unit={candidate.unit} now={now} className={shortlistStyles.cleaningNote} />
+            {staleCleaningNotes(candidate.unit.id, bedReleases, admissions, now).map((note, index) => (
+              <span
+                key={index}
+                className={`${shortlistStyles.cleaningNote} ${shortlistStyles.tabularNum}`}
+                data-testid={`ward-shortlist-cleaning-${candidate.unit.id}`}
+              >
+                {note}
+              </span>
+            ))}
+            {/* "Eligible now" repeats the group heading, so the card no longer shows it; it stays for
           assistive technology. A reason for review is always on screen. */}
-          {candidate.verdict.eligible ? (
-            <span className={`${shortlistStyles.candidateReason} sr-only`}>{candidateReason(candidate.verdict)}</span>
-          ) : (
-            <span className={`${styles.shortlistCandidateReasonBad} ${shortlistStyles.candidateReason}`}>
-              {fitReasonWords(candidate, kind, now)}
-            </span>
-          )}
-          <CandidateFit unitId={candidate.unit.id} gates={candidate.verdict.gates} />
-          {notice ? (
-            <span
-              className={`${
-                notice.level === "voluntary_on_locked"
-                  ? styles.shortlistCandidateRestrictiveProminent
-                  : styles.shortlistCandidateRestrictive
-              } ${shortlistStyles.candidateNotice}`}
-              data-level={notice.level}
-            >
-              {notice.text}
-            </span>
-          ) : null}
-        </button>
-      </CandidateItem>
+            {candidate.verdict.eligible ? (
+              <span className={`${shortlistStyles.candidateReason} sr-only`}>{candidateReason(candidate.verdict)}</span>
+            ) : (
+              <span className={`${styles.shortlistCandidateReasonBad} ${shortlistStyles.candidateReason}`}>
+                {fitReasonWords(candidate, kind, now)}
+              </span>
+            )}
+            <CandidateFit unitId={candidate.unit.id} gates={candidate.verdict.gates} />
+            {notice ? (
+              <span
+                className={`${
+                  notice.level === "voluntary_on_locked"
+                    ? styles.shortlistCandidateRestrictiveProminent
+                    : styles.shortlistCandidateRestrictive
+                } ${shortlistStyles.candidateNotice}`}
+                data-level={notice.level}
+              >
+                {notice.text}
+              </span>
+            ) : null}
+          </button>
+        </CandidateItem>
+        {overrideForm && candidate.unit.id === overrideAnchorId ? (
+          <li className={shortlistStyles.overrideItem}>{overrideForm}</li>
+        ) : null}
+      </Fragment>
     );
   }
 
@@ -1223,6 +1393,7 @@ export function ShortlistPanel({
           <span className={`${styles.shortlistCandidateCapacity} ${shortlistStyles.tabularNum}`}>
             {capacityLine(candidate.unit, bedReleases, admissions, namedHolds)}
           </span>
+          <WardIntakeNote unit={candidate.unit} now={now} className={shortlistStyles.cleaningNote} />
           {staleCleaningNotes(candidate.unit.id, bedReleases, admissions, now).map((note, index) => (
             <span
               key={index}
@@ -1323,13 +1494,7 @@ export function ShortlistPanel({
               <Link href={referral?.patientId ? patientHref(referral.patientId) : movementHref(movement.id)}>
                 {patientIdentity.formalName}
               </Link>
-              <span
-                className={`${styles.shortlistTierBadge} ${shortlistStyles.tierBadge} ${shortlistStyles.tier}`}
-                data-tier={movement.urgency}
-              >
-                <span aria-hidden="true">T{movement.urgency}</span>
-                <SrOnly>Tier {movement.urgency}</SrOnly>
-              </span>
+              <TierTile tier={movement.urgency} className={shortlistStyles.tier} data-tier={movement.urgency} />
             </h3>
             <span className={shortlistStyles.subjectSub}>
               <span className={shortlistStyles.tabularNum}>{patientUmrn}</span> ·{" "}
@@ -1697,9 +1862,15 @@ export function ShortlistPanel({
                 {groups.stale.map((candidate) => renderCandidate(candidate, "stale"))}
               </FitGroup>
 
+              {/* R2-1-3: asked with nothing recorded, so not behind the override count. Each row keeps its
+              own words: declined before, or the legal status check for a locked ward. */}
+              <FitGroup kind="check" title="No reason needed, check first">
+                {noReasonWards.map((candidate) => renderCandidate(candidate, "review"))}
+              </FitGroup>
+
               {/* Wards that take this person only with an override reason: still choosable, so the
               count is stated while closed and the list opens itself while one of them is chosen. */}
-              {groups.review.length > 0 ? (
+              {overrideWards.length > 0 ? (
                 <div className={styles.shortlistUnavailableBlock} data-fit-group="review">
                   <button
                     type="button"
@@ -1709,12 +1880,13 @@ export function ShortlistPanel({
                     onClick={() => setReviewOpen((open) => !open)}
                   >
                     {/* Josh (31 Oct 2026): the button states the count, "3 need an override · Show". */}
-                    {groups.review.length} need an override · {reviewShown ? "Hide" : "Show"}
+                    {overrideWards.length} {overrideWards.length === 1 ? "needs" : "need"} an override ·{" "}
+                    {reviewShown ? "Hide" : "Show"}
                     <ChevronDown aria-hidden="true" className={shortlistStyles.chevron} />
                   </button>
                   {reviewShown ? (
                     <ul className={styles.shortlistCandidateList}>
-                      {groups.review.map((candidate) => renderCandidate(candidate, "review"))}
+                      {overrideWards.map((candidate) => renderCandidate(candidate, "review"))}
                     </ul>
                   ) : null}
                 </div>
@@ -1843,6 +2015,13 @@ export function ShortlistPanel({
                       ? () => {
                           overrideSave.forget();
                           setOverrideOpen((open) => !open);
+                          // The form opens in the list above, so bring its reason into view.
+                          if (!overrideOpen)
+                            window.requestAnimationFrame(() =>
+                              document
+                                .getElementById("ward-shortlist-override-reason")
+                                ?.scrollIntoView?.({ block: "center", behavior: wardScrollBehavior() }),
+                            );
                         }
                       : isPhone || variant === "drawer"
                         ? // Phone and Home's drawer: never greyed; with no ward picked it goes to the list.
@@ -1883,109 +2062,7 @@ export function ShortlistPanel({
                 </span>
               ) : null}
 
-              {overrideOpen && canOverride ? (
-                <form className={styles.shortlistOverrideForm} onSubmit={handleOverrideSubmit}>
-                  {/*
-              ⚠️ WHAT THE BED FAILED ON, IN THE FORM, AT THE MOMENT OF OVERRIDING.
-              Derivation by Ward Verifier; the sentence already existed, computed and in scope, one
-              line from being rendered — `firstIneligibleSelected` at :404 and `candidateReason` at
-              :410, where it feeds the INERT plain-Refer button's `title`.
-              And that was the whole problem. Until now the failing gate reached a sighted mouse
-              user ONLY as a tooltip on a button they cannot click, plus an `sr-only` span. A
-              coordinator on a touch screen never saw it. One moving by keyboard never saw it. One
-              who had scrolled past never saw it. So at the only irreversible moment, for a large
-              class of users, the advice was never legible at all.
-              The owner ruled "keep advising and let the clinician decide". THIS IS THAT RULING'S
-              REMAINING WORK — advising where the decision is actually taken.
-              ⚠️ NOT A GATE. It does not disable Override, does not add a confirmation step, and
-              does not touch `canOverride`. It states the reason and leaves the decision where the
-              owner put it.
-            */}
-                  {/*
-              TWO BLOCKERS, NOT ONE — and the first version of this block rendered for only one of
-              them. Refer can be unavailable because a selected ward is ineligible OR because the
-              movement's own stage is not referable, and `canOverride` deliberately carries neither
-              guard: overriding a non-referable stage is a documented, intended path (see the
-              comment on `canOverride`). Keying this block on `firstIneligibleSelected` alone meant
-              a coordinator overriding a STAGE block, with every selected ward eligible, opened the
-              form and read nothing at all — the same silence at the same moment, from the other
-              cause. Found by Ward Verifier, against my own comment forty lines up that had already
-              said the stage path existed.
-
-              ⚠️ BOTH REASONS RENDER WHEN BOTH APPLY, and the stage reason leads. The button shows
-              one reason because it has room for one; this form is the moment of the irreversible
-              act, and showing only the higher-precedence one would leave a coordinator who has
-              just overridden the stage block still unaware the ward is ineligible — which is this
-              defect again, one layer down. Leading with the stage matches `referUnavailableReason`
-              above, so the form and the button never disagree about which reason comes first.
-
-              ⚠️ STILL NOT A GATE. Neither line touches `canOverride`.
-            */}
-                  {referralBlocked || firstIneligibleSelected ? (
-                    /* ⚠️ THE WRAPPER TAKES A NEW ID AND THE OLD ONE GOES BACK WHERE IT MEANT SOMETHING.
-                 `ward-shortlist-override-failing-gate` used to name THE INELIGIBILITY SENTENCE. When
-                 this became two lines I put it on the wrapper, whose `textContent` is now BOTH
-                 sentences concatenated — so a future assertion written against that id would pass
-                 for the wrong reason, which is structurally the same defect this block exists to
-                 fix. Found by Ward Verifier, which checked the whole tree first and confirmed no
-                 test references it today, so nothing breaks. */
-                    <div data-testid="ward-shortlist-override-reasons">
-                      {referralBlocked ? (
-                        <p className={styles.shortlistOverrideLabel} data-testid="ward-shortlist-override-stage-block">
-                          {referralBlocked}
-                        </p>
-                      ) : null}
-                      {firstIneligibleSelected ? (
-                        <p className={styles.shortlistOverrideLabel} data-testid="ward-shortlist-override-failing-gate">
-                          <strong>{firstIneligibleSelected.unit.name}</strong>
-                          {" — Not eligible: "}
-                          {candidateReason(firstIneligibleSelected.verdict)}
-                        </p>
-                      ) : null}
-                    </div>
-                  ) : null}
-                  <label className={styles.shortlistOverrideLabel} htmlFor="ward-shortlist-override-reason">
-                    Reason for overriding the shortlist for{" "}
-                    {referredCandidates.map((c) => c?.unit.name ?? "an unresolved unit").join(", ")}
-                  </label>
-                  {/*
-              Owner decision OD-3: the free-text box is gone and these five replace it. Derived
-              from `OVERRIDE_REASONS` rather than written out here — a second copy of an
-              owner-approved list is how two screens come to offer different words for one thing.
-
-              ⚠️ NEVER ADD AN "OTHER, PLEASE SPECIFY" (WB-DB-16). That option is precisely how free
-              text returns after being removed from the front, and it would undo the decision this
-              control implements.
-            */}
-                  <select
-                    id="ward-shortlist-override-reason"
-                    required
-                    className={styles.shortlistOverrideSelect}
-                    value={overrideReason}
-                    disabled={actionPending}
-                    onChange={(event) => setOverrideReason(event.target.value)}
-                  >
-                    <option value="">Choose a reason</option>
-                    {OVERRIDE_REASONS.map((reason) => (
-                      <option key={reason} value={reason}>
-                        {reason}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="submit"
-                    className={`${styles.shortlistOverrideSubmit} ${shortlistStyles.allocationButtonTouch}`}
-                    aria-disabled={overrideReason === "" ? "true" : undefined}
-                    aria-describedby={overrideReason === "" ? "ward-shortlist-override-submit-words" : undefined}
-                    onClick={overrideReason === "" ? ignoreUnavailableActivation : undefined}
-                  >
-                    Record override
-                  </button>
-                  {overrideReason === "" ? (
-                    <DisabledReason id="ward-shortlist-override-submit-words">Choose a reason first</DisabledReason>
-                  ) : null}
-                </form>
-              ) : null}
+              {overrideAnchorId === undefined ? overrideForm : null}
 
               {/*
           T12 (item 9, owner answer 9, 17 September 2026): "Non-binary patient: coordinator
@@ -2467,7 +2544,7 @@ export function ShortlistPanel({
                     type="text"
                     inputMode="text"
                     autoComplete="off"
-                    placeholder="HH:MM"
+                    placeholder="HH:MM or am/pm"
                     className={styles.shortlistOverrideSelect}
                     value={legalFormDraft.time}
                     onChange={(event) => setLegalFormDraft((current) => ({ ...current, time: event.target.value }))}

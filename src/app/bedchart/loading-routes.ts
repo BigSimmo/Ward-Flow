@@ -15,6 +15,9 @@ export const SHAPED_PAGES: WardLoadingShapePaths = {
   waiting: "/bedchart/waiting",
 };
 
+/** The bed meeting TV, whose placeholder hides the menus from the first paint. */
+export const TV_PAGE = "/bedchart/bed-meeting";
+
 /**
  * Audit four #83 (28 Nov 2026): the other pages whose loaded top is the navy hero band (mapped from
  * their page components, each drawing the kit Hero or its page-top band). Their placeholder draws a

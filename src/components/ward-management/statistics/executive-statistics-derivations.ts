@@ -3,7 +3,7 @@ import { wardStatistics } from "../ward-statistics";
 import { bedIsOccupied, daysInBed, endedInWardTransfer, STAY_BANDS, stayBand } from "../ward-admissions";
 import { dayOf, MINUTES_PER_DAY, isClockBreached } from "../ward-clock";
 import { currentLegalDueAt } from "../ward-legal-form-progression";
-import { openBedsNow, bedsPendingPreparation } from "../ward-bed-availability";
+import { bedsPendingPreparation, bedsPendingPreparationToOffer, openBedsNow } from "../ward-bed-availability";
 import { dischargeDateCoverage } from "./statistics-ward-discharge-dates";
 import { readyNotYetGone } from "./statistics-ward-ready";
 import {
@@ -221,7 +221,8 @@ export function executiveWardSummary(ward: PublicWard, input: ExecutivePrivateIn
     capacityReady: finderReady,
     empty: unit.empty.value,
     allocatable: unit.allocatable.value,
-    pendingPreparation: bedsPendingPreparation(unit.id, input.bedReleases),
+    // Said beside Ready, so a closed ward adds none (N-14). `bedMapCounts` above keeps the physical count.
+    pendingPreparation: bedsPendingPreparationToOffer(unit, input.bedReleases),
     current,
     blocked,
     awaitingAnswer: askedAndWaiting,
@@ -291,10 +292,10 @@ export function executiveEdSummary(
     label: band.label,
     count: c(`band:${band.label}`, band.count),
   }));
-  release.partition(
-    physicalWaiting,
-    bands.map((band) => band.count),
-  );
+  // N-01 (D-296): a person with no recorded ED arrival has no wait, so no band holds them. They are
+  // counted on their own line, or the bands never add up to everyone waiting and no report is made.
+  const arrivalNotRecorded = c("arrivalNotRecorded", figures.arrivalNotRecorded.length);
+  release.partition(physicalWaiting, [...bands.map((band) => band.count), arrivalNotRecorded]);
   const urgent = c("urgent", figures.urgent);
   const unplaced = c("unplaced", figures.unplaced);
   const over24h = c("over24h", figures.over24h);
@@ -363,6 +364,7 @@ export function executiveEdSummary(
     longestWaitMinutes: figures.longestWait?.waitMinutes ?? null,
     medianWaitMinutes,
     bands,
+    arrivalNotRecorded,
     physicalWaiting,
     physicalLongestWaitMinutes: figures.longestWait?.waitMinutes ?? null,
     stillInEd,
@@ -481,7 +483,11 @@ export function executiveWeeklySummaries(
           count: c("edWaits", report.edWaits.count),
           longestMinutes: report.edWaits.longestMinutes,
         },
-        outOfArea: { bedDays: report.outOfArea.bedDays, people: c("outOfArea", report.outOfArea.people) },
+        outOfArea: {
+          bedDays: report.outOfArea.bedDays,
+          people: c("outOfArea", report.outOfArea.people),
+          notRecorded: c("outOfAreaNotRecorded", report.outOfArea.notRecorded),
+        },
         delayedDischarge: {
           bedDays: report.delayedDischarge.bedDays,
           people: c("delayedDischarge", report.delayedDischarge.people),
@@ -501,6 +507,12 @@ export function executiveWeeklySummaries(
         holds,
         transport,
         completeness,
+        // REG-299: at the report time, so every week carries the same counts under one key each.
+        now: {
+          waitingOver24h: release.count("movements:listedOver24h", pilot.now.waitingOver24h),
+          pullsExpired: release.count("now:pullsExpired", pilot.now.pullsExpired),
+          transportLate: release.count("now:transportLate", pilot.now.transportLate),
+        },
       },
     };
   });

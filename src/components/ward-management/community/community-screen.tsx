@@ -1,10 +1,13 @@
 "use client";
 
+import { useAddressFilter, useAddressPick, useAddressTab } from "@/components/ward-management/ward-url-state";
 import type { ClinicalFollowUp } from "@/components/ward-management/ward-clinical-follow-up";
 import { ReturnEarlyAlerts } from "@/components/ward-management/out-of-area/return-early-alerts";
 import { DiversionReturnReview } from "./diversion-return-review-lazy";
+import { CatchmentInHospital } from "./catchment-in-hospital-lazy";
 import { HomeTeamHeadsUp } from "./home-team-heads-up-lazy";
 import { WardNotFoundBody } from "@/components/ward-management/shell/ward-not-found";
+import { useCanOpenHref, useDeskHomeHref } from "@/components/ward-management/shell/ward-access";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { currentCareContactCompleted } from "../ward-care-journey";
@@ -73,6 +76,7 @@ import {
   categoriseTeamAdmission,
   declineTargetIsOpen,
   type ActiveTabType,
+  ALL_TEAMS_HREF,
   type DrawerType,
   type ModalType,
   type CaseloadFilter,
@@ -97,6 +101,8 @@ import {
   SECTION_FIRST_LIST,
   type CommunityTeamSection,
 } from "./community-screen-hero";
+import { CommunityTeamEmptyCard, CommunityTeamEmptyHero, communityTeamIsEmpty } from "./community-team-empty";
+import { contactForTeam } from "./community-team-contact-mapping";
 import { CommunityScreenWaitingTab } from "./community-screen-waiting-tab";
 import { CommunityScreenInBedTab } from "./community-screen-in-bed-tab";
 import { CommunityScreenBackTab } from "./community-screen-back-tab";
@@ -116,6 +122,21 @@ import { useCommunityScreenDemoLists } from "./use-community-screen-demo-lists";
 import { useCommunityDrawerTestOpeners } from "./community-drawer-test-openers";
 import { useCommunityScreenOverlayFocus, useCommunityScreenTransport } from "./use-community-screen-overlays";
 import { useHoldOpenForm } from "@/components/ward-management/use-hold-open-form";
+
+const FOLLOW_UP_FILTERS = ["all", "missing_arrangement", "missing_contact"] as const;
+const TRIAGE_FILTERS = ["all", "p1", "p2", "p3", "ed"] as const;
+const CASELOAD_FILTERS: readonly CaseloadFilter[] = ["all", "5A", "5B", "cto", "high", "depot"];
+const INPATIENT_FILTERS = ["all", "secure", "open", "older"] as const;
+const EGRESS_FILTERS = ["all", "overdue", "today", "upcoming"] as const;
+const TEAM_SECTIONS: readonly CommunityTeamSection[] = ["home", "caseload", "hospital", "referrals", "clinicians"];
+const COMMUNITY_LISTS: readonly ActiveTabType[] = [
+  "tab-sent",
+  "tab-triage",
+  "tab-inpatients",
+  "tab-expected",
+  "tab-egress",
+  "tab-caseload",
+];
 
 /**
  * 🔴 **THE CONFIRM CONTROL IS WIRED — engine fix, 2026-09-17, closing audit finding ISSUE-P1-83
@@ -349,7 +370,7 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
   // from this team; the retired intake modal asked the same questions with no person named.
   const referFromTeamHref = raiseReferralHref({ source: "community", teamId: team?.id ?? teamId });
   const openNewReferral = useCallback(() => openReferralSheet(referFromTeamHref), [referFromTeamHref]);
-  const [followUpFilter, setFollowUpFilter] = useState("all");
+  const [followUpFilter, setFollowUpFilter] = useAddressFilter<string>("followup", FOLLOW_UP_FILTERS, "all");
   const [declineOpenFor, setDeclineOpenFor] = useState<string | undefined>(undefined);
   // Audit CS3-01: the waiting row's decline form is checked against the board it opened on.
   useHoldOpenForm(declineOpenFor !== undefined, declineOpenFor && `referral:${declineOpenFor}`);
@@ -361,20 +382,16 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
   // (`firstListWithSomeone`, below, once the lists are built), until the reader picks another.
   const [chosenTab, setChosenTab] = useState<ActiveTabType | null>(null);
   // Set once the reader picks a list; until then the default may follow the resolved viewport.
-  const readerPickedTab = useRef(false);
-  const setActiveTab = useCallback((tab: ActiveTabType) => {
-    readerPickedTab.current = true;
-    setChosenTab(tab);
-  }, []);
+  const [pickedTab, setActiveTab] = useAddressPick("sub", COMMUNITY_LISTS);
   // The locked design (1 Nov 2026) groups the lists into five sections; the page opens on Team home.
-  const [teamSection, setTeamSection] = useState<CommunityTeamSection>("home");
+  const [teamSection, setTeamSection] = useAddressTab("pane", TEAM_SECTIONS, "home");
   const openTeamSection = useCallback(
     (section: CommunityTeamSection) => {
       setTeamSection(section);
       const list = SECTION_FIRST_LIST[section];
       if (list) setActiveTab(list);
     },
-    [setActiveTab],
+    [setActiveTab, setTeamSection],
   );
   const [activeDrawer, setActiveDrawer] = useState<DrawerType>(null);
   const [activeModalType, setActiveModalType] = useState<ModalType>(null);
@@ -409,7 +426,7 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
         now: at,
         referralId,
       }),
-      undone: "Undone: Decision · The referral is back in the queue",
+      undone: "Decision undone · The referral is back in the queue",
     }),
     [umrnLookup],
   );
@@ -419,9 +436,11 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
   // The first render (and hydration) reads the viewport as desktop. Once the phone query resolves,
   // clear the held default so it is re-picked from the phone's own lists, unless the reader chose one.
   // Only the viewport change does this; rows leaving a list never switch it under the reader.
-  useEffect(() => {
-    if (!readerPickedTab.current) setChosenTab(null);
-  }, [isPhone]);
+  const [heldForPhone, setHeldForPhone] = useState(isPhone);
+  if (heldForPhone !== isPhone) {
+    setHeldForPhone(isPhone);
+    setChosenTab(null);
+  }
   const [phoneReferralId, setPhoneReferralId] = useState<string | null>(null);
   const [phoneDeclining, setPhoneDeclining] = useState(false);
   const declineSave = useWardFormSave(`community-decline:${declineOpenFor ?? phoneReferralId ?? ""}`);
@@ -431,14 +450,15 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
   // A community team desk opens its own team only (ROLE_SCREENS community: "own"), so the hero and
   // the phone offer no way across to the other teams. Read once here for every section.
   const ownTeamOnly = useEffectiveWardAccess().role === "community";
+  const canOpenHref = useCanOpenHref();
   const [switchQuery, setSwitchQuery] = useState("");
   const switchTriggerRef = useRef<HTMLButtonElement>(null);
 
   const [acceptanceError, setAcceptanceError] = useState<string | null>(null);
   const [showCareEditor, setShowCareEditor] = useState(false);
   const [careAccess, setCareAccess] = useState<{ admissionId: string; handle: DischargeOpenHandle } | null>(null);
-  const [triageFilter, setTriageFilter] = useState<"all" | "p1" | "p2" | "p3" | "ed">("all");
-  const [caseloadFilter, setCaseloadFilter] = useState<CaseloadFilter>("all");
+  const [triageFilter, setTriageFilter] = useAddressFilter("triage", TRIAGE_FILTERS, "all");
+  const [caseloadFilter, setCaseloadFilter] = useAddressFilter("caseload", CASELOAD_FILTERS, "all");
   // The dossier reads the patient record itself. Until 25 Sept 2026 it read a typed table, with a
   // clinician, care tier and review date that belonged to nobody's record.
   const selectedPatient: Patient | undefined = patients.find((patient) => patient.id === selectedPatientId);
@@ -459,8 +479,8 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
   const { contactRecord, contactSaveMessage, contactSaveDisabled } = contactSave;
   const [dismissedTaskIds, setDismissedTaskIds] = useState<Set<string>>(new Set());
   const [uiState, setUiState] = useState<"populated" | "skeleton" | "empty" | "error">("populated");
-  const [inpatientFilter, setInpatientFilter] = useState<"all" | "secure" | "open" | "older">("all");
-  const [egressFilter, setEgressFilter] = useState<"all" | "overdue" | "today" | "upcoming">("all");
+  const [inpatientFilter, setInpatientFilter] = useAddressFilter("inbed", INPATIENT_FILTERS, "all");
+  const [egressFilter, setEgressFilter] = useAddressFilter("back", EGRESS_FILTERS, "all");
 
   const hasExplicitProps = Boolean(admissions || referrals);
   const isDemoMode = demonstration && !hasExplicitProps;
@@ -949,7 +969,7 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
   // Held from the first render (React's "adjust state while rendering" pattern), so the list never
   // switches under the reader when the last row leaves it.
   if (chosenTab === null) setChosenTab(firstListWithSomeone);
-  const activeTab: ActiveTabType = chosenTab ?? firstListWithSomeone;
+  const activeTab: ActiveTabType = pickedTab ?? chosenTab ?? firstListWithSomeone;
   const phoneListTab: Record<CommunityPhoneListId, ActiveTabType> = {
     sent: "tab-sent",
     waiting: "tab-triage",
@@ -1012,6 +1032,7 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
     dispatch,
     liveReferrals,
     now,
+    dayZero,
     umrnLookup,
     identityOf,
     demoUmrnOf,
@@ -1041,7 +1062,6 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
     setToastMessage,
     chosenTab,
     setChosenTab,
-    readerPickedTab,
     setActiveTab,
     activeDrawer,
     setActiveDrawer,
@@ -1073,6 +1093,7 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
     setSwitchQuery,
     switchTriggerRef,
     ownTeamOnly,
+    canOpenHref,
     acceptanceError,
     setAcceptanceError,
     showCareEditor,
@@ -1203,6 +1224,8 @@ export type CommunityScreenView = NonNullable<ReturnType<typeof useCommunityScre
 
 export function CommunityScreen(props: CommunityScreenProps) {
   const view = useCommunityScreenView(props);
+  const canOpenHref = useCanOpenHref();
+  const ownHome = useDeskHomeHref();
   // The Midland team's find box (Q190): narrows Caseload and Clinicians as you type.
   const [find, setFind] = useState("");
   if (view === null) {
@@ -1212,7 +1235,11 @@ export function CommunityScreen(props: CommunityScreenProps) {
           <WardNotFoundBody
             title="Community team not found"
             testId="ward-community-unresolved"
-            list={{ href: "/bedchart/hub/catchments", label: "All community teams" }}
+            list={
+              canOpenHref(ALL_TEAMS_HREF)
+                ? { href: ALL_TEAMS_HREF, label: "All community teams" }
+                : { href: ownHome, label: "My home page" }
+            }
           >
             No community team matches this link.
           </WardNotFoundBody>
@@ -1220,6 +1247,7 @@ export function CommunityScreen(props: CommunityScreenProps) {
       </div>
     );
   }
+  const emptyTeam = communityTeamIsEmpty(view);
   const { isPhone, activeDrawer, acceptanceMessage, acceptanceError, acceptanceRefusal, teamSection, activeTab } = view;
   // One section shows at a time; the others stay mounted (as the lists always have) but undrawn.
   const sectionPanel = (section: CommunityTeamSection) => ({
@@ -1249,16 +1277,16 @@ export function CommunityScreen(props: CommunityScreenProps) {
             age={formatInstant(view.now)}
             // #19 (audit two, 27 Nov 2026): the two tab jumps go; the one action left draws as a plain button.
             moreItems={[
-              { id: "counts", label: "Catchment counts", onSelect: () => view.setActiveModalType("handover") },
+              { id: "counts", label: "Print catchment counts", onSelect: () => view.setActiveModalType("handover") },
             ]}
           />
         ) : (
           <>
-            <CommunityScreenDesktopHero view={view} />
+            {emptyTeam ? <CommunityTeamEmptyHero view={view} /> : <CommunityScreenDesktopHero view={view} />}
 
-            <CommunityScreenTabRow view={view} />
+            <CommunityScreenTabRow view={view} counted={!emptyTeam} />
 
-            {communitySinceElement(view)}
+            {emptyTeam ? null : communitySinceElement(view)}
           </>
         )}
         {isPhone && view.midlandDemo ? (
@@ -1287,6 +1315,8 @@ export function CommunityScreen(props: CommunityScreenProps) {
         <ReturnEarlyAlerts desk={{ role: "community" }} now={view.now} />
         {/* Home team heads-up (item 46, D-133): open-episode patients now in an ED. */}
         <HomeTeamHeadsUp team={view.team} now={view.now} />
+        {/* REG-174: people in the team's area who are in hospital, with the dates only. */}
+        <CatchmentInHospital team={view.team} now={view.now} />
         {/* Batch 3 item 28 (D-136): only the team that took the person sees this review prompt. */}
         <DiversionReturnReview team={view.team} now={view.now} />
 
@@ -1355,10 +1385,15 @@ export function CommunityScreen(props: CommunityScreenProps) {
 
                 {/* ── Team home: what needs the team, and how to reach it ── */}
                 <div {...sectionPanel("home")}>
-                  <div className={`${styles.tabPanelActive} ${v6.side}`} id="tab-team" data-wf-rail="1201">
-                    <CommunityWorthAttention items={communityPhoneAttentionItems(view)} />
-                    {communityHowToReachPanel(view)}
-                  </div>
+                  {emptyTeam ? <CommunityTeamEmptyCard view={view} /> : null}
+                  {emptyTeam && contactForTeam(view.team.name) === null ? null : (
+                    <div className={`${styles.tabPanelActive} ${v6.side}`} id="tab-team" data-wf-rail="1201">
+                      {/* REG-48: a ward's answer is seen here, not only inside the closed section below. */}
+                      {communityNoticesSection(view)}
+                      {emptyTeam ? null : <CommunityWorthAttention items={communityPhoneAttentionItems(view)} />}
+                      {communityHowToReachPanel(view)}
+                    </div>
+                  )}
                 </div>
 
                 {/* ── Clinicians: the sample roster, rooms and cars ── */}
@@ -1368,7 +1403,7 @@ export function CommunityScreen(props: CommunityScreenProps) {
 
             {/* ── About this data: notices, limits, facts, links and provenance, closed (option A) ── */}
             <CommunityAboutThisData>
-              {communityNoticesSection(view)}
+              {view.midlandDemo ? communityNoticesSection(view) : null}
               {communityCoveragePanel(view)}
             </CommunityAboutThisData>
             {/* #41 (audit two, 27 Nov 2026): no Other teams list under the page; the Switch team drawer

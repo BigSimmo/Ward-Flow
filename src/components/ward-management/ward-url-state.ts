@@ -1,6 +1,7 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { createBrowserStore } from "@/lib/client-store-factory";
+import { onWardDemoReset } from "@/components/ward-management/ward-browser-data";
 
 /**
  * DA-15 (design audit, 19 Oct 2026): a screen's chosen view, filters and order live in the web
@@ -74,15 +75,119 @@ export function useAddressTab<T extends string>(
   key: string,
   allowed: readonly T[],
   fallback: T,
+  /** A tab whose address word differs from its id. Its old id is still read, so old links open (REG-220). */
+  addressWords?: Partial<Record<T, string>>,
 ): [T, (next: T) => void] {
   const search = useLocationSearch();
   const value = new URLSearchParams(search).get(key);
-  const chosen = value !== null && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
+  const chosen =
+    value === null ? fallback : (allowed.find((id) => id === value || addressWords?.[id] === value) ?? fallback);
   const choose = useCallback(
     (next: T) => {
-      replaceSearchParams({ [key]: next === fallback ? null : next });
+      replaceSearchParams({ [key]: next === fallback ? null : (addressWords?.[next] ?? next) });
     },
-    [key, fallback],
+    [key, fallback, addressWords],
   );
   return [chosen, choose];
 }
+
+/**
+ * Card 30 (Josh, 26 Dec 2026): the one rule for a list's filters and order. Each is a fixed id kept
+ * in the address, so Back and a reload keep it, and the page's last view brings it back for the shift
+ * with its "Filtered" note (`shell/ward-last-view.ts`). A name or typed word never passes `allowed`.
+ *
+ * Unlike `useAddressTab` the default is `null` (nothing chosen), and any choice is written as it is,
+ * for a screen whose own default can change. The setter also takes a function of the current choice.
+ */
+export function useAddressPick<T extends string>(
+  key: string,
+  allowed: readonly T[] | ((value: string) => value is T),
+): [T | null, (next: T | null | ((current: T | null) => T | null)) => void] {
+  const search = useLocationSearch();
+  const check = useRef(allowed);
+  useEffect(() => {
+    check.current = allowed;
+  });
+  const choose = useCallback(
+    (next: T | null | ((current: T | null) => T | null)) => {
+      const current = pickedFrom(window.location.search, key, check.current);
+      replaceSearchParams({ [key]: typeof next === "function" ? next(current) : next });
+    },
+    [key],
+  );
+  return [pickedFrom(search, key, allowed), choose];
+}
+
+function pickedFrom<T extends string>(
+  search: string,
+  key: string,
+  allowed: readonly T[] | ((value: string) => value is T),
+): T | null {
+  const value = new URLSearchParams(search).get(key);
+  if (value === null) return null;
+  const known = typeof allowed === "function" ? allowed(value) : (allowed as readonly string[]).includes(value);
+  return known ? (value as T) : null;
+}
+
+/** The tab, filter and order keys the hooks here keep; Reset demo clears them from the open page. */
+const VIEW_KEYS =
+  "pane sub show mark chips group order status service cohort ward to age beds gender followup triage caseload inbed back".split(
+    " ",
+  );
+onWardDemoReset(() => {
+  if (typeof window !== "undefined") replaceSearchParams(Object.fromEntries(VIEW_KEYS.map((key) => [key, null])));
+});
+
+/** `useAddressPick` for a filter with an "all" (or usual order) that keeps the address plain. */
+export function useAddressFilter<T extends string>(
+  key: string,
+  allowed: readonly T[],
+  fallback: T,
+): [T, (next: T | ((current: T) => T)) => void] {
+  const [picked, pick] = useAddressPick(key, allowed);
+  const choose = useCallback(
+    (next: T | ((current: T) => T)) =>
+      pick((current) => {
+        const value = typeof next === "function" ? next(current ?? fallback) : next;
+        return value === fallback ? null : value;
+      }),
+    [pick, fallback],
+  );
+  return [picked ?? fallback, choose];
+}
+
+/** A set of pressed chips under one key, their ids joined by "-" in the given order. */
+export function useAddressChips<T extends string>(
+  key: string,
+  allowed: readonly T[],
+): [ReadonlySet<T>, (next: (current: ReadonlySet<T>) => ReadonlySet<T>) => void] {
+  const search = useLocationSearch();
+  const chosen = useMemo(() => chipsFrom(search, key, allowed), [search, key, allowed]);
+  const choose = useCallback(
+    (next: (current: ReadonlySet<T>) => ReadonlySet<T>) => {
+      const after = next(chipsFrom(window.location.search, key, allowed));
+      replaceSearchParams({ [key]: allowed.filter((id) => after.has(id)).join("-") || null });
+    },
+    [key, allowed],
+  );
+  return [chosen, choose];
+}
+
+function chipsFrom<T extends string>(search: string, key: string, allowed: readonly T[]): ReadonlySet<T> {
+  const ids = (new URLSearchParams(search).get(key) ?? "").split("-");
+  return new Set(allowed.filter((id) => ids.includes(id)));
+}
+
+/**
+ * For a screen that also remembers its own place on Back (`useReturnedView`): puts that place's
+ * filters in the address once, where the address does not already name them.
+ */
+export function useAddressSeed(values: Readonly<Record<string, string | null | undefined>>): void {
+  const [first] = useState(values);
+  useBrowserLayoutEffect(() => {
+    const has = new URLSearchParams(window.location.search);
+    const missing = Object.entries(first).filter(([key, value]) => value && !has.has(key));
+    if (missing.length > 0) replaceSearchParams(Object.fromEntries(missing) as Record<string, string>);
+  }, [first]);
+}
+const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;

@@ -20,7 +20,7 @@ vi.mock("next/link", () => ({
 
 import { EVENING_SHIFT_END_MINUTES } from "@/components/ward-management/ward-bed-availability";
 import { MINUTES_PER_DAY } from "@/components/ward-management/ward-clock";
-import { dischargePageGrouping } from "./helpers/ward-discharge-page-grouping";
+import { dischargePageGrouping, dischargePageHeldUpStays } from "./helpers/ward-discharge-page-grouping";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { DischargeBoard, groupDischarges } from "@/components/ward-management/discharges/discharge-board";
 
@@ -383,7 +383,8 @@ describe("DischargeBoard", () => {
     expect(
       within(releaseGroup("blocked")).getByRole("heading", {
         // D-191 item 5: this board's held-up group is every date, and its heading says so.
-        name: new RegExp(`^Held up · any date\\s+${expectedGroups.blocked.length}$`, "u"),
+        // N-07, PJ-11 (D-764): it also counts held-up stays with no release, for any recorded reason.
+        name: new RegExp(`^Held up · any date\\s+${dischargePageHeldUpStays().length}$`, "u"),
       }),
     ).toBeInTheDocument();
     expect(
@@ -492,8 +493,8 @@ describe("DischargeBoard", () => {
     const detail = screen.getByRole("region", { name: "Selected discharge details" });
     // Audit three: the freshness stamp sits in the drawer head as "Last reported ...", above the details.
     const drawer = detail.closest('[role="dialog"], aside') ?? document.body;
-    const stamp = within(drawer as HTMLElement).getByText(/^Confirmed \d{1,2}:\d{2} [ap]m · .+$/);
-    const role = stamp.textContent?.replace(/^Confirmed \d{1,2}:\d{2} [ap]m · /, "") ?? "";
+    const stamp = within(drawer as HTMLElement).getByText(/^Confirmed \d{1,2}:\d{2} [ap]m(?:,? [^·]+)? · .+$/);
+    const role = stamp.textContent?.replace(/^Confirmed \d{1,2}:\d{2} [ap]m(?:,? [^·]+)? · /, "") ?? "";
     expect(role.length).toBeGreaterThan(0);
     expect((drawer.textContent ?? "").match(new RegExp(escapeRegExp(role), "g")) ?? []).toHaveLength(1);
   });
@@ -534,7 +535,7 @@ describe("DischargeBoard", () => {
       for (const row of rows) {
         fireEvent.click(rowOpener(row));
         const details = screen.getByTestId("ward-discharge-detail");
-        expect(within(details).getByText(/^Confirmed \d{1,2}:\d{2} [ap]m ·/)).toBeInTheDocument();
+        expect(within(details).getByText(/^Confirmed \d{1,2}:\d{2} [ap]m(?:,? [^·]+)? ·/)).toBeInTheDocument();
         inspected += 1;
       }
     }
@@ -814,7 +815,7 @@ describe("DischargeBoard", () => {
     expect(after["discharged-today"]).toHaveLength(0);
 
     const completed = screen.getByTestId("ward-discharge-completed-before-today");
-    expectSays(completed, "the completed-before-today count", ["24h+ ago", "more than 24 hours ago"]);
+    expectSays(completed, "the completed-before-today count", ["24 h+ ago", "more than 24 hours ago"]);
     // The COUNT stays pinned to what the derivation actually produces, because a figure is data and
     // a rewording cannot change it — but the figure itself is computed, not typed in: every
     // departed admission has now aged past 24 hours under the same one-day shift.

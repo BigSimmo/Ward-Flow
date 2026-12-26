@@ -60,7 +60,9 @@ export function PlannedList({
       : undefined;
   const forecastLater = forecast !== undefined && forecast.at > until;
   const past = rows.filter((row) => row.past);
-  const shift = rows.filter((row) => !row.past && !row.later);
+  // REG-14: a pull about to run out leads the rest of the shift; the others stay in time order.
+  const onShift = rows.filter((row) => !row.past && !row.later);
+  const shift = [...onShift.filter((row) => row.endingSoon), ...onShift.filter((row) => !row.endingSoon)];
   const later = rows.filter((row) => !row.past && row.later);
 
   return (
@@ -122,7 +124,7 @@ function AgendaGroup({
   const [showAll, setShowAll] = useState(false);
   const shown = showAll ? rows : rows.slice(0, FIRST_ROWS);
   // The rows are in time order (planned-model.ts), so the timed item goes before the first later row.
-  const timedAt = timed === undefined ? -1 : shown.findIndex((row) => row.at > timed.at);
+  const timedAt = timed === undefined ? -1 : shown.findIndex((row) => !row.endingSoon && row.at > timed.at);
   const before = timedAt === -1 ? shown : shown.slice(0, timedAt);
   const after = timedAt === -1 ? [] : shown.slice(timedAt);
   const headId = `home-planned-${id}`;
@@ -188,6 +190,7 @@ function AgendaRun({ run, now }: { run: readonly PlannedRow[]; now: Instant }) {
   return (
     <li className={styles.run} data-kind={first.kind} data-testid="home-planned-run">
       <p className={styles.runLabel} id={labelId}>
+        {first.endingSoon ? <StatusGlyph tone="warning" size={8} /> : null}
         {first.kind === "target" ? <SrOnly>Your target, not a clinical standard: </SrOnly> : null}
         {/* V1-10 (13 Dec 2026): the small-caps sub-header with a count pill, as "Referrals to decide". */}
         <span>{first.what}</span>
@@ -208,7 +211,6 @@ function AgendaRun({ run, now }: { run: readonly PlannedRow[]; now: Instant }) {
               ) : (
                 <span className={styles.nameText}>{row.who}</span>
               )}{" "}
-              ·{" "}
               <span className={styles.where}>
                 <SpelledCodes text={row.where} />
               </span>
@@ -239,8 +241,13 @@ function AgendaRow({ row, now }: { row: PlannedRow; now: Instant }) {
           )}
         </p>
         <p className={styles.line}>
+          {row.endingSoon ? (
+            <>
+              <StatusGlyph tone="warning" size={8} />{" "}
+            </>
+          ) : null}
           {row.kind === "target" ? <SrOnly>Your target, not a clinical standard: </SrOnly> : null}
-          {row.what} ·{" "}
+          {row.what}{" "}
           <span className={styles.where}>
             <SpelledCodes text={row.where} />
           </span>
@@ -291,7 +298,8 @@ function AccessForecastRow({ forecast, now }: { forecast: AccessForecast; now: I
           </span>
         </p>
         <p className={styles.line}>
-          From ward dates · {forecast.atEd} at {forecastEdName(forecast.edId)} ·{" "}
+          From ward dates · {forecast.atEd} at {forecastEdName(forecast.edId)}
+          {forecast.total > forecast.atEd ? `, ${forecast.total - forecast.atEd} elsewhere` : ""} ·{" "}
           <Link href={edHref(forecast.edId)} className={styles.link}>
             See who
           </Link>

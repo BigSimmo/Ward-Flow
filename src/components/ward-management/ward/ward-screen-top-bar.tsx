@@ -5,12 +5,11 @@
 
 import { useEffect, useState } from "react";
 import { type WardHeroTopInput, wardHeroTopParts } from "./ward-hero-top-parts";
-import { Check, Zap } from "lucide-react";
+import { Check, CheckCheck, Ellipsis, Zap } from "lucide-react";
 import { plural } from "@/components/ward-management/ward-plural";
 import { bedMeetingTvHref } from "@/components/ward-management/ward-nav";
 import { formatInstant, formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import {
-  buttonClass,
   cx,
   FolderTabs,
   folderTabClasses,
@@ -22,6 +21,7 @@ import {
   Sheet,
   SrOnly,
 } from "@/components/wf";
+import { EarlyMenu } from "@/components/ward-management/menu-early";
 import { WardPhoneFind } from "./ward-phone-find";
 import styles from "./ward.module.css";
 import pageTop from "../page-top-hero.module.css";
@@ -29,7 +29,7 @@ import noticesSheet from "./ward-notices-sheet.module.css";
 import { useSinceLastLookReview } from "../since-last-look-pill";
 import { WardNotificationCenter, WardSinceYesterday } from "./ward-screen-lazy";
 import { WardSwitchPopover } from "./ward-switch-menu";
-import { WARD_HERO_MORE_TEST_ID, WardHeroMore } from "./ward-hero-more";
+import { WARD_HERO_MORE_TEST_ID, WardHeroMore, type WardMoreItem } from "./ward-hero-more";
 import { useWardStaffContact } from "../staffing/ward-staff-contact";
 import type { Dispatch, KeyboardEvent, ReactElement, RefObject, SetStateAction } from "react";
 import type { CapacityRefreshRequest, Movement, Notice, Unit } from "@/components/ward-management/ward-model";
@@ -69,17 +69,16 @@ type WardScreenTopBarProps = {
   now: number;
   confirmTriggerRef: RefObject<HTMLButtonElement | null>;
   openCapacityModal: () => void;
+  /** FR-12: confirm the ward's bed numbers as they stand, in one tap. Absent while they are fresh. */
+  confirmNoChange?: () => void;
   /** "Day shift 7:00 am to 3:00 pm": the hero's title, the hours in the quieter weight. */
   heroTitle: string;
   wardHeroTop: WardHeroTopInput;
   /** Decisions are due: its tab count is the red circle. */
   decisionsDue: boolean;
   selectActiveTab: (next: "attn" | "board" | "coming" | "out" | "beds" | "referrals" | "return") => void;
-  wardMoreMenu: (
-    triggerClassName: string,
-    tablet: boolean,
-    options?: { notices?: boolean; iconOnly?: boolean; testId?: string },
-  ) => ReactElement;
+  /** Notices, Shift brief and Ward handover. */
+  wardPages: readonly WardMoreItem[];
   raiseReferralGate: RoleGate;
   wardRoleLockNote: ReactElement | null;
   notificationCenterOpen: boolean;
@@ -126,11 +125,12 @@ export function WardScreenTopBar({
   now,
   confirmTriggerRef,
   openCapacityModal,
+  confirmNoChange,
   heroTitle,
   wardHeroTop,
   decisionsDue,
   selectActiveTab,
-  wardMoreMenu,
+  wardPages,
   raiseReferralGate,
   wardRoleLockNote,
   notificationCenterOpen,
@@ -181,6 +181,7 @@ export function WardScreenTopBar({
     staffNeeded: staffContact.chips.find((chip) => chip.id === "staff-needed")?.onClick,
     tvHref: tvViewsOn && !isPhone ? bedMeetingTvHref({ ward: unit.id }) : undefined,
     switchWard: wardSwitch ? () => setSwitchOpen(true) : undefined,
+    pages: isPhone ? undefined : wardPages,
   };
   const findBed = (next: string) => {
     setBedQuery(next);
@@ -221,14 +222,28 @@ export function WardScreenTopBar({
       testId="ward-tabs"
       more={
         isPhone ? (
-          wardMoreMenu(folderTabClasses.more, true, { notices: true, iconOnly: true, testId: "ward-phone-chip-more" })
+          <EarlyMenu
+            label="Notices and handover"
+            align="end"
+            items={[...wardPages]}
+            trigger={(props) => (
+              <button
+                type="button"
+                {...props}
+                className={folderTabClasses.more}
+                aria-label="Notices and handover"
+                data-ward-brief-menu=""
+                data-testid="ward-phone-chip-more"
+              >
+                <Ellipsis strokeWidth={1.75} size={16} aria-hidden="true" />
+              </button>
+            )}
+          />
         ) : (
           <div className={styles.tabTools} role="toolbar" aria-label="Ward actions">
             {/* Josh, 4 Nov 2026: the find box is the search icon that opens in place, so the tab row
                   keeps its room (page tops: at every desktop width). */}
             <WardPhoneFind value={bedQuery} onChange={findBed} iconClassName={folderTabClasses.more} />
-            {/* Approved 31 Oct 2026: Notices, Shift brief and Handover sit in the More menu. */}
-            {wardMoreMenu(cx(buttonClass({ variant: "ghost", size: "sm" }), folderTabClasses.more), true)}
           </div>
         )
       }
@@ -275,6 +290,17 @@ export function WardScreenTopBar({
                     onClick: openCapacityModal,
                     testId: "ward-confirm-numbers",
                   },
+                  ...(confirmNoChange
+                    ? [
+                        {
+                          id: "no-change",
+                          label: "No change",
+                          icon: <CheckCheck strokeWidth={1.75} aria-hidden="true" />,
+                          onClick: confirmNoChange,
+                          testId: "ward-confirm-no-change",
+                        },
+                      ]
+                    : []),
                   {
                     id: "updates",
                     // Audit two #89: the since-you-last-looked review says what it is; it opens the one
@@ -289,7 +315,7 @@ export function WardScreenTopBar({
                   ...staffContact.chips.filter((chip) => chip.id === "contact"),
                   // D-436 item 3 (Josh, 13 Dec 2026; audit V5-6): the rarer actions sit in one More pill.
                   // Open on TV stays behind the `bed-meeting-tv` flag and desktop only (mock-up U65).
-                  ...(moreActions.staffNeeded || moreActions.tvHref || moreActions.switchWard
+                  ...(moreActions.staffNeeded || moreActions.tvHref || moreActions.switchWard || moreActions.pages
                     ? [{ id: "more", label: "More", node: <WardHeroMore {...moreActions} /> }]
                     : []),
                 ]}

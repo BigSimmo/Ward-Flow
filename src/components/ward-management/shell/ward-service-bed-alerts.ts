@@ -21,7 +21,8 @@ import {
 import type { Referral } from "@/components/ward-management/ward-model";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
-import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
+import { exactOccupancyPercent } from "@/components/ward-management/ward-occupancy";
+import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { ReservationReferral } from "@/components/ward-management/ward-bed-states";
 import {
@@ -78,6 +79,15 @@ export interface ServiceBedAlertsSummary {
 }
 
 /**
+ * The whole percent the alert line and colour bands test: to one decimal place, then to a whole number,
+ * as they always have. N-33: screens now round once (17 of 19 beds reads 89%), but rounding once here
+ * would move which wards and services flag (17 of 19 at 90%, 77 of 79 at 98%), so the test is unchanged.
+ */
+function flaggedPercent(occupancyPercent: number): number {
+  return Math.round(Math.round(occupancyPercent * 10) / 10);
+}
+
+/**
  * Occupancy colour band applied the same way to every service.
  * Labels are the occupancy figure, not invented clinical codes. D-122 (Josh, 10 Nov 2026) extends
  * D-109: each band tests the whole percent shown, so "90%" is always in the 90% band.
@@ -87,9 +97,9 @@ export function occupancyTone(occupancyPercent: number): {
   codeLabel: string;
 } {
   const codeLabel = formatOccupancyPercent(occupancyPercent);
-  const shown = Math.round(occupancyPercent);
-  if (shown >= OCCUPANCY_CRITICAL_PERCENT) return { code: "red", codeLabel };
-  if (shown >= OCCUPANCY_ALERT_PERCENT) return { code: "yellow", codeLabel };
+  const tested = flaggedPercent(occupancyPercent);
+  if (tested >= OCCUPANCY_CRITICAL_PERCENT) return { code: "red", codeLabel };
+  if (tested >= OCCUPANCY_ALERT_PERCENT) return { code: "yellow", codeLabel };
   return { code: "green", codeLabel };
 }
 
@@ -115,7 +125,7 @@ export const BED_MARKER_TICK_PERCENT = CLINICAL_VALUES.bedMarkerTick.value;
  * 2026): it tests the whole percent shown, so a dot never sits beside "85%" without the alert.
  */
 export function isBedAlert(occupancyPercent: number): boolean {
-  return Math.round(occupancyPercent) >= BED_ALERT_THRESHOLD_PERCENT;
+  return flaggedPercent(occupancyPercent) >= BED_ALERT_THRESHOLD_PERCENT;
 }
 
 /** Whole percent, the one rule for every percentage (Josh, 5 Nov 2026, CL-9): `85%`, `78%`. */
@@ -205,7 +215,8 @@ export function deriveServiceBedAlerts(
       facilities: s.facilitiesList,
       code: effectiveCode,
       codeLabel: occTone.codeLabel,
-      occupancyPercent: s.occupancyPercent,
+      // Not rounded: it is rounded once, where it is shown (N-33).
+      occupancyPercent: exactOccupancyPercent({ beds: s.totalBeds, inUse: s.occupiedBeds }) ?? 0,
       occupiedBeds: s.occupiedBeds,
       totalBeds: s.totalBeds,
       freeBeds: s.remainingBeds,
@@ -222,7 +233,7 @@ export function deriveServiceBedAlerts(
   const siteCodes = new Set(sites.map((site) => site.code));
   const totalBeingMadeReady = units
     .filter((unit) => siteCodes.has(unit.siteCode))
-    .reduce((sum, unit) => sum + bedsPendingPreparation(unit.id, [...bedReleases]), 0);
+    .reduce((sum, unit) => sum + bedsPendingPreparationToOffer(unit, [...bedReleases]), 0);
 
   let metroOccupied = 0;
   let metroTotal = 0;
@@ -233,7 +244,7 @@ export function deriveServiceBedAlerts(
     metroTotal += row.totalBeds;
     metroFree += row.freeBeds;
   }
-  const metroOccupancyPercent = metroTotal > 0 ? roundOneDecimal((metroOccupied / metroTotal) * 100) : null;
+  const metroOccupancyPercent = exactOccupancyPercent({ beds: metroTotal, inUse: metroOccupied });
   const metroRemainingCapacityPercent = metroTotal > 0 ? roundOneDecimal((metroFree / metroTotal) * 100) : null;
 
   const mostPressing = report.mostPressingService
@@ -252,7 +263,7 @@ export function deriveServiceBedAlerts(
     totalFreeBeds,
     totalBeingMadeReady,
     metroOccupancyPercent,
-    statewideOccupancyPercent: report.totalBeds > 0 ? report.statewideOccupancyPercent : null,
+    statewideOccupancyPercent: exactOccupancyPercent({ beds: report.totalBeds, inUse: report.totalOccupiedBeds }),
     metroRemainingCapacityPercent,
     mostPressing,
     metroEdSummary: report.metroEdSummary,

@@ -1,7 +1,7 @@
+import { heldScreenReturn, SCREEN_RETURN_KEY as KEY } from "./ward-screen-return-pending";
 import { homeHrefFor, screenDecision, screenForPath, type PlaceLookup, type WardAccess } from "./ward-role-access";
 
-const KEY = "ward-flow:return-screen-v1";
-let memory: string | undefined;
+const HOME = "/bedchart";
 
 /** A known screen pathname only: no origin, encoded record, query, fragment or patient address. */
 export function safeScreenReturn(raw: string): string | undefined {
@@ -19,25 +19,31 @@ export function authorisedScreenReturn(raw: string, access: WardAccess, places: 
   return path && screenDecision(access, screenForPath(path), places).open ? path : homeHrefFor(access, places.teamSlug);
 }
 
-/** Call after session cleanup. The next account must still pass its own access check. */
-export function rememberScreenReturn(raw: string): void {
-  memory = undefined;
-  const path = safeScreenReturn(raw) ?? "/bedchart";
+/**
+ * Call after session cleanup. `accountId` is the account signing out, so the page reopens for that
+ * account alone (REG-298); it must still pass its own access check.
+ */
+export function rememberScreenReturn(raw: string, accountId?: string | null): void {
+  heldScreenReturn.path = undefined;
+  const path = `${safeScreenReturn(raw) ?? HOME}|${accountId ?? ""}`;
   try {
     sessionStorage.setItem(KEY, path);
   } catch {
-    memory = path; // A memory-only screen is safe too, used only when storage could not hold it.
+    heldScreenReturn.path = path; // A memory-only screen is safe too, used only when storage could not hold it.
   }
 }
 
-export function takeScreenReturn(): string | undefined {
-  let path = memory;
+/** The remembered page for the same account, or the home address for anyone else. */
+export function takeScreenReturn(accountId?: string | null): string | undefined {
+  let path = heldScreenReturn.path;
   try {
-    path = sessionStorage.getItem(KEY) ?? memory;
+    path = sessionStorage.getItem(KEY) ?? heldScreenReturn.path;
     sessionStorage.removeItem(KEY);
   } catch {
     /* Memory fallback. */
   }
-  memory = undefined;
-  return path ? safeScreenReturn(path) : undefined;
+  heldScreenReturn.path = undefined;
+  if (!path) return undefined;
+  const [screen, owner = ""] = path.split("|");
+  return owner === (accountId ?? "") ? safeScreenReturn(screen) : HOME;
 }

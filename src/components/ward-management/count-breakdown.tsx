@@ -47,6 +47,11 @@ export type CountBreakdownProps = {
   rows: () => readonly BreakdownRow[];
   /** Optional fact lines above the list: parts of the figure (audit two #91). */
   facts?: () => readonly BreakdownFact[];
+  /** The panel's own first line and name, for a figure that is not "N things, counted at". */
+  sentence?: string;
+  panelTitle?: string;
+  /** `end` for a figure at the right of its row, so the pop-up stays on the page. */
+  align?: "start" | "end";
   /** The button's look: the figure's own label or cell class, so the figure looks as before. */
   className?: string;
   anchorClassName?: string;
@@ -65,6 +70,9 @@ export function CountBreakdown({
   countedAt,
   rows,
   facts,
+  sentence,
+  panelTitle,
+  align,
   className,
   anchorClassName,
   testId,
@@ -75,8 +83,8 @@ export function CountBreakdown({
   const isPhone = useIsPhone();
   const [sheetOpen, setSheetOpen] = useState(false);
   const phoneTriggerRef = useRef<HTMLButtonElement>(null);
-  const panelProps = { value, noun, kind, scope, countedAt, rows, facts };
-  const title = kind === "beds" ? `Where the ${value} ${noun} are` : `Who is in ${value} ${noun}`;
+  const panelProps = { value, noun, kind, scope, countedAt, rows, facts, sentence };
+  const title = panelTitle ?? (kind === "beds" ? `Where the ${value} ${noun} are` : `Who is in ${value} ${noun}`);
   // D12 (friction challenge): beds that are all in one place need no list to say where; the figure
   // links straight to that place. Only a bed count whose one row holds the whole figure and opens.
   // Worked out on every render, so the link always names the ward that holds the beds counted now
@@ -135,6 +143,7 @@ export function CountBreakdown({
   return (
     <Popover
       label={title}
+      align={align}
       className={anchorClassName}
       panelClassName={styles.popover}
       trigger={({ ref, onKeyDown, ...props }) => (

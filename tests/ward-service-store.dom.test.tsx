@@ -57,7 +57,11 @@ import { HEALTH_SERVICES } from "@/components/ward-management/ward-model";
 import { resolveWardPrimaryAction } from "@/components/ward-management/ward-nav";
 import { waitingInEds } from "@/components/ward-management/ward-shared-figures";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
-import { acceptedReferralsAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
+import {
+  acceptedReferralsAwaitingPull,
+  acceptedWaitingInEd,
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
+import { movementBelongsToService, referralBelongsToService } from "@/components/ward-management/ward-service-scope";
 
 function ServiceScopeProbe() {
   const service = useServiceScope();
@@ -194,15 +198,15 @@ describe("WardBar's Service selector, wired to the store", () => {
       within(panel).getByText(
         "One service, or all of them. Capacity, Waiting and Movements narrow their lists to it. " +
           "The bed shortlist, whole-network figures, the rail counts and the drawers do not. " +
-          "Each count is the people waiting in that service's emergency departments; a narrowed list " +
-          "also shows people referred to its wards.",
+          "Each count is the number Waiting shows for that service: people waiting in its emergency " +
+          "departments, or in another one for its wards.",
       ),
     ).toHaveClass("sr-only");
   });
 
-  // L1 (site review, 12 Oct 2026): the picker counts people waiting in each service's EDs
-  // (`waitingInEds`), the same figure Home and Network print, so the services add up to All services.
-  it("shows each service option's waiting count exactly as waitingInEds computes it over the real seed", async () => {
+  // N-25 (26 Dec 2026): the picker shows the number Waiting shows once that service is chosen, so a
+  // person in another service's ED asked for by its ward counts there too.
+  it("shows each service option's waiting count exactly as Waiting counts it over the real seed", async () => {
     const { movements, referrals, units } = seedWardFlowState();
     const waiting = waitingInEds(movements, NOW_ANCHOR, acceptedReferralsAwaitingPull(referrals, units, movements));
     const user = userEvent.setup();
@@ -211,10 +215,15 @@ describe("WardBar's Service selector, wired to the store", () => {
     const panel = screen.getByTestId("ward-bar-service-panel");
     const options = within(panel).getAllByRole("button");
 
-    let sum = 0;
+    let wider = 0;
     for (const service of HEALTH_SERVICES) {
-      const expectedCount = waiting.byService.get(service) ?? 0;
-      sum += expectedCount;
+      const scoped = movements.filter((movement) => movementBelongsToService(movement, service, units));
+      const expectedCount =
+        waitingInEds(scoped, NOW_ANCHOR).total +
+        acceptedWaitingInEd(referrals, units, movements, (referral) =>
+          referralBelongsToService(referral, service, units),
+        );
+      if (expectedCount > (waiting.byService.get(service) ?? 0)) wider += 1;
       const option = options.find((button) => (button.textContent ?? "").startsWith(service));
       expect(option, `no option button found starting with "${service}"`).toBeDefined();
       // Pop-ups build (Service picker, round 2): "N waiting in ED", a zero greyed rather than reworded.
@@ -222,7 +231,7 @@ describe("WardBar's Service selector, wired to the store", () => {
       const count = option!.querySelector("[data-none]");
       expect(count === null, `${service}'s count is greyed only when it is zero`).toBe(expectedCount > 0);
     }
-    expect(sum, "the services add up to All services").toBe(waiting.total);
+    expect(wider, "a service with people waiting elsewhere for its wards").toBeGreaterThan(0);
     const all = options.find((button) => (button.textContent ?? "").startsWith("Statewide"));
     // Statewide carries its total on every screen size.
     expect(all!.textContent ?? "").toContain(`${waiting.total} waiting in ED`);

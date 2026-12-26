@@ -6,7 +6,7 @@
   width: 100%;
   min-width: 0;
   /* Core pages redesign (31 Oct 2026): the full work column, so the four lists sit two by two. */
-  padding: var(--wf-s-4) var(--wf-s-6) var(--wf-s-6);
+  padding: var(--wf-s-4) var(--wf-s-4) var(--wf-s-6);
 }
 
 @media (max-width: 46.4375rem) {
@@ -23,10 +23,11 @@
   align-items: baseline;
   gap: var(--wf-s-1) var(--wf-s-4);
   margin: 0 0 var(--wf-s-3);
-  padding: var(--wf-s-2) var(--wf-s-4);
+  padding: var(--wf-s-3) var(--wf-s-4);
   border: 1px solid var(--wf-line);
-  border-radius: var(--wf-r-sm);
-  background: var(--wf-surface-2);
+  border-radius: var(--wf-r-lg);
+  background: var(--wf-surface);
+  box-shadow: var(--wf-e1);
   color: var(--wf-ink-2);
   font-size: var(--wf-fs-14);
   font-variant-numeric: tabular-nums;
@@ -34,7 +35,8 @@
 
 .sinceStrip strong {
   color: var(--wf-ink-1);
-  font-size: var(--wf-fs-16);
+  font-size: var(--wf-fs-20);
+  line-height: 28px;
   font-weight: 700;
 }
 
@@ -47,7 +49,6 @@
 .sections {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
   gap: var(--wf-s-4);
 }
 

@@ -15,23 +15,16 @@ import { useFirstJobHref } from "@/components/ward-management/ward-tour-first-jo
 import { useTourFacts } from "./ward-tour-facts";
 import { fullTourSteps } from "./ward-tour-more-steps";
 import { tourMinutes } from "./ward-tour-steps";
-import { useSwipe, useTourDevice, type WardTourDevice } from "./ward-tour-device";
+import { useSwipe, useTourDevice } from "./ward-tour-device";
 import styles from "./ward-tour-offer.module.css";
 
 type WelcomeCard = { readonly id: string; readonly icon: LucideIcon; readonly title: string; readonly body: string };
 
-/** Where Help is on this screen: the foot of the side menu on a computer, inside the menu elsewhere. */
-function whereHelpIs(device: WardTourDevice): string {
-  return device === "desk"
-    ? "Help is at the foot of the menu on the left, on every screen."
-    : "Help is in the menu, the button at the top left, on every screen.";
-}
-
 /**
  * The three welcome cards, in order: what Ward Flow is, that it holds made-up data only, and how
- * Help works and where it is on this screen. The last card offers the tour and says how long it takes.
+ * Help works and where it is. The last card offers the tour and says how long it takes.
  */
-export function welcomeCards(device: WardTourDevice, minutes: string): readonly WelcomeCard[] {
+export function welcomeCards(minutes: string): readonly WelcomeCard[] {
   return [
     {
       id: "what",
@@ -49,7 +42,7 @@ export function welcomeCards(device: WardTourDevice, minutes: string): readonly 
       id: "help",
       icon: CircleHelp,
       title: "Help is always close",
-      body: `${whereHelpIs(device)} It explains the screen you are on, lists your jobs with Show me, and keeps this tour. The tour takes ${minutes}, and you can stop at any step.`,
+      body: `Help is the ? button at the top of every screen. It explains the screen you are on, lists your jobs with Show me, and keeps this tour. The tour takes ${minutes}, and you can stop at any step.`,
     },
   ];
 }
@@ -78,7 +71,7 @@ export function WardTourWelcome({
   const device = useTourDevice();
   const { facts } = useTourFacts(role);
   const minutes = useMemo(() => tourMinutes(fullTourSteps(role, device, facts).length, device), [role, device, facts]);
-  const cards = useMemo(() => welcomeCards(device, minutes), [device, minutes]);
+  const cards = useMemo(() => welcomeCards(minutes), [minutes]);
   const [at, setAt] = useState(0);
   // Which way the last move went, so the new card slides in from that side.
   const [from, setFrom] = useState<"next" | "back" | null>(null);

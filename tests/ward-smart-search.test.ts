@@ -8,6 +8,7 @@ import {
   searchWardFlow,
   type SearchIntent,
 } from "@/components/ward-management/search/ward-smart-search";
+import { deskFindView } from "@/components/ward-management/search/ward-search-views";
 import { smartSearchGroups } from "@/components/ward-management/ward-global-search-groups";
 import { buildActionInbox, isOpen, searchMovements } from "@/components/ward-management/ward-derivations";
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
@@ -267,6 +268,24 @@ describe("words across the supplied record's fields", () => {
   });
 });
 
+describe("a typed ward name (D-23, RR-17)", () => {
+  it("finds the ward but nobody going to it, not even through an alert that names it", () => {
+    const ward = units.find((unit) => unit.id === "rph-adult-secure")!;
+    const going = wardMovements.find((item) => isOpen(item) && item.acceptedUnitId === ward.id)!;
+    const alert = {
+      ...buildActionInbox(wardMovements.filter(isOpen), NOW_ANCHOR, units)[0]!,
+      title: "Transport awaiting departure",
+      detail: `to ${ward.name}`,
+      movementId: going.id,
+    };
+    const input = { patients: wardPatients, movements: wardMovements, units, precomputedTasks: [alert] };
+    const found = searchWardFlow({ ...input, query: ward.name });
+    expect(found.wards.map((item) => item.unit.id)).toContain(ward.id);
+    expect(found.movements).toEqual([]);
+    expect(searchWardFlow({ ...input, query: `transport ${ward.name}` }).tasks).toEqual([]);
+  });
+});
+
 describe("movement display names", () => {
   const movement = wardMovements.find((item) => item.id === "WF-001");
   if (!movement?.patientId) throw new Error("fixture drifted: WF-001 has no patient id");
@@ -408,5 +427,42 @@ describe("search: people in flow first, once each (item 151)", () => {
     expect(people.items.some((item) => item.umrn === active.umrn)).toBe(true);
     const moved = groups.find((group) => group.key === "movements");
     expect(moved?.items.some((item) => item.subjectUmrn === active.umrn) ?? false).toBe(false);
+  });
+});
+
+describe("pages by their own name (SA-15, R2-30-7)", () => {
+  const titles = (query: string) =>
+    searchWardFlow({ query, patients: [], movements: [], units }).views.map(({ view }) => view.title);
+
+  it("lists Waiting once, and the old escalation words still reach it", () => {
+    for (const query of ["wait", "waiting", "escalation desk"])
+      expect(titles(query).filter((title) => title === "Waiting")).toHaveLength(1);
+  });
+
+  it.each([
+    "Home",
+    "Find",
+    "All wards",
+    "All EDs",
+    "Transport",
+    "Discharges",
+    "Alerts",
+    "Governance",
+    "Seclusion",
+    "Out of area",
+    "Bed meeting",
+    "New referral",
+    "Downtime pack",
+    "Patient chronology",
+    "Privacy and data",
+    "About this demo",
+  ])("finds %s", (name) => {
+    expect(titles(name)).toContain(name);
+  });
+
+  it("points Find at the page a desk with no Find hub may open", () => {
+    const find = { id: "hub", href: "/bedchart/hub" };
+    expect(deskFindView(find, () => true).href).toBe("/bedchart/hub");
+    expect(deskFindView(find, (href) => href === "/bedchart/search").href).toBe("/bedchart/search");
   });
 });

@@ -35,11 +35,8 @@ export function chooseAppearance(next: AppearanceChoice) {
     setGlarePreference(false);
     setThemePreference(next === "auto" ? "system" : next);
   }
-  announceToWardShell(`Appearance set to ${next}.`);
+  announceToWardShell(`Appearance set to ${APPEARANCE_CHOICES.find((choice) => choice.id === next)?.label ?? next}.`);
 }
-
-/** The checked choice, which takes focus when its pop-up or sheet opens. */
-export const CHECKED_APPEARANCE_SELECTOR = '[role="radio"][aria-checked="true"]';
 
 type AppearanceRadioGroupProps = {
   value: AppearanceChoice;
@@ -64,7 +61,7 @@ export function AppearanceRadioGroup({
 }: AppearanceRadioGroupProps) {
   const hintBase = useId();
   return (
-    <RadioGroup className={className} selectOnMove={false} {...label}>
+    <RadioGroup className={className} selectOnMove={false} data-leave-free="" {...label}>
       {APPEARANCE_CHOICES.map((choice) => (
         <button
           key={choice.id}

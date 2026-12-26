@@ -158,6 +158,7 @@
   flex-wrap: wrap;
   gap: var(--wf-s-2) var(--wf-s-3);
   align-items: center;
+  justify-content: flex-end;
   padding-top: var(--wf-s-3);
   border-top: 1px solid var(--wf-line);
 }
@@ -168,9 +169,15 @@
   border-top: 0;
 }
 
+/* Cancel on the left, the main button on the right, as in every short pop-up (26 Dec 2026). */
+.actions > [data-testid="ward-pull-accepted-cancel"] {
+  margin-inline-end: auto;
+}
+
 /* The lock line takes its own line under the buttons (PR E spec 6). */
 .actions > :last-child:not(button) {
   flex-basis: 100%;
+  justify-content: flex-end;
 }
 
 .status {

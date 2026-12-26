@@ -52,7 +52,7 @@ describe("audit domain boundary regressions, 16 October 2026", () => {
   it.each([null, NaN, Infinity, "700"])("R02 printed due text tolerates unexpected expiry %s", (expiry) => {
     const row = { stage: "pulled", pullExpiresAt: expiry } as unknown as HandoverRow;
     expect(dueShort(row, now)).toBeNull();
-    expect(dueShort({ ...row, formDueAt: now + 30, formCode: "Form" }, now)).toContain("Form due");
+    expect(dueShort({ ...row, formDueAt: now + 30, formCode: "Form" }, now)).toContain("Form ends");
     expect(dueShort({ ...row, pullExpiresAt: now + 10 }, now)).toContain("Pull ends");
   });
 
