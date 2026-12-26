@@ -575,10 +575,10 @@ export function OnCallScreen() {
       : access.role === "bed_manager" && siteCode
         ? // #1471 review: a saved service other than the site's leaves only statewide lines.
           scope && scope !== siteService
-          ? `${SERVICE_META[scope].short} selected: statewide only`
-          : `${siteCode}${siteService ? ` + ${SERVICE_META[siteService].short}` : ""} + statewide`
+          ? `${SERVICE_META[scope].name} selected: statewide only`
+          : `${siteCode}${siteService ? ` + ${SERVICE_META[siteService].name}` : ""} + statewide`
         : scope
-          ? `${SERVICE_META[scope].short} + statewide`
+          ? `${SERVICE_META[scope].name} + statewide`
           : undefined;
 
   const tabItems = [
@@ -1237,9 +1237,9 @@ function DirectoryRow({
   const name = byRole && !isWardRow(entry) && entry.siteCode ? entry.groupTitle : entry.name;
   const sub = byRole
     ? isWardRow(entry)
-      ? entry.groupTitle
+      ? `${SERVICE_META[entry.service].name} · ${entry.groupTitle}`
       : entry.siteCode
-        ? SERVICE_META[entry.service].short
+        ? SERVICE_META[entry.service].name
         : entry.place
     : isWardRow(entry)
       ? entry.place

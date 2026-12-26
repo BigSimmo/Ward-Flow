@@ -1,4 +1,5 @@
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { startsAcceptedJourney } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { SYNTHETIC_COPY_LINE } from "@/components/ward-management/ward-clipboard";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
@@ -27,21 +28,48 @@ function unitName(units: readonly Pick<Unit, "id" | "name">[], unitId: string | 
   return units.find((unit) => unit.id === unitId)?.name ?? "Ward not recorded";
 }
 
+/**
+ * F-91 (K23): a bed for an incoming patient is pulled. REG-22: until the pull is done the named bed is
+ * only held, and the notes say so, as the ward board does (`HELD_NOT_PULLED`).
+ */
+function heldNotYetPulled(movement: Pick<Movement, "stage" | "admissionId">): boolean {
+  // A pulled journey stepped back a stage keeps its admission and its pulled bed.
+  return movement.stage === "accepted_awaiting_bed" && movement.admissionId === undefined;
+}
+
+function bedLine(bedNumber: number | undefined, notPulled: boolean): string {
+  if (bedNumber === undefined) return "Bed: no numbered bed pulled yet.";
+  return `Bed: bed ${bedNumber} ${notPulled ? "held, not yet pulled" : "pulled"}.`;
+}
+
 /** The acceptance a ward recorded on this referral, as lines for the notes. `undefined` when none. */
 export function referralAcceptanceNotesText(
   referral: Referral,
-  context: { patientName: string; units: readonly Pick<Unit, "id" | "name">[]; now: Instant },
+  context: {
+    patientName: string;
+    units: readonly Pick<Unit, "id" | "name">[];
+    /** The journeys, so a bed pulled for this referral's own journey reads as pulled. */
+    movements: readonly Pick<Movement, "referralId" | "acceptedUnitId" | "stage" | "admissionId">[];
+    now: Instant;
+  },
 ): string | undefined {
   const accepted = acceptedAddressing(referral);
   if (!accepted || accepted.destination.kind !== "psychiatric_ward") return undefined;
-  const ward = unitName(context.units, accepted.acceptedUnitId ?? accepted.destination.unitId);
+  const wardId = accepted.acceptedUnitId ?? accepted.destination.unitId;
+  const ward = unitName(context.units, wardId);
+  // Where a journey does the pull (D-496), the bed is only held until that journey has pulled it.
+  const pulled =
+    !startsAcceptedJourney(referral) ||
+    context.movements.some(
+      (movement) =>
+        movement.referralId === referral.id && movement.acceptedUnitId === wardId && !heldNotYetPulled(movement),
+    );
   const when = accepted.decidedAt === undefined ? "" : `, ${formatInstantWithDay(accepted.decidedAt, context.now)}`;
   return [
     SYNTHETIC_COPY_LINE,
     `BedChart acceptance: ${context.patientName}.`,
     `Referral ${referral.id} accepted by ${ward}${when}.`,
-    // F-91 (K23): a bed for an incoming patient is pulled, never "held" (a leave bed's word).
-    `Bed: ${accepted.heldBedNumber === undefined ? "no numbered bed pulled yet" : `bed ${accepted.heldBedNumber} pulled`}.`,
+    bedLine(accepted.heldBedNumber, !pulled),
     `Urgency: Tier ${referral.urgency}.`,
   ].join("\n");
 }
@@ -71,8 +99,7 @@ export function movementTransferNotesText(
     `BedChart transfer: ${context.patientName}.`,
     `From ${from} to ${to}.`,
     `Stage: ${stageCopy[movement.stage].label}.`,
-    // F-91 (K23): a bed for an incoming patient is pulled, never "held" (a leave bed's word).
-    `Bed: ${movement.heldBedNumber === undefined ? "no numbered bed pulled yet" : `bed ${movement.heldBedNumber} pulled`}.`,
+    bedLine(movement.heldBedNumber, heldNotYetPulled(movement)),
     // The transport job and the arrival plan are separate records: a job can be booked with no
     // plan, and a cancelled job leaves the plan in place, so each gets its own line.
     `Transport: ${transportStatusLabel(movement.transport)}.`,

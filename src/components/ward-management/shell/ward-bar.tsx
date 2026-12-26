@@ -280,7 +280,7 @@ export function WardBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
   // The header is ready: press the panel button a reader tapped while it was still loading.
   useEffect(() => replayEarlyHeaderTap(), []);
 
-  const { role, shellRole, placeId } = useWardNavCounts();
+  const { role, shellRole, noticePlaces } = useWardNavCounts();
   const deskRoleLabel = useDeskRoleLabel(role);
   // One Alerts queue (Josh, 16 Oct 2026): the Tasks button is the Alerts button. On the Alerts
   // screen it does not open a second copy of the list; it takes the person to the queue.
@@ -423,7 +423,7 @@ export function WardBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
     () => waitingByServiceChoice(movements, referrals, units, now),
     [movements, now, referrals, units],
   );
-  const { scopedNotices, unreadNoticeCount } = useWardBarNotices({ role, placeId, now, notices });
+  const { scopedNotices, unreadNoticeCount } = useWardBarNotices({ role, noticePlaces, now, notices });
 
   const navigationPendingRef = useNavigationPendingRef(pathname);
 

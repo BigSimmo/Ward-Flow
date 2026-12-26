@@ -39,7 +39,7 @@ import {
 import { STATISTICS_UNIT_FINDER_HREF } from "./statistics-view-switch";
 import { wardStatisticsHref } from "@/components/ward-management/shell/ward-facade";
 import { STAY_BANDS, daysInBed, stayBand, type Admission } from "@/components/ward-management/ward-admissions";
-import { bedsPendingPreparation, openBedsNow } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparationToOffer, openBedsNow } from "@/components/ward-management/ward-bed-availability";
 import { MINUTES_PER_DAY, dayOf, formatSheetMoment } from "@/components/ward-management/ward-clock";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 import { SMALL_NUMBER_NOT_SHOWN } from "@/components/ward-management/ward-access-scope";
@@ -274,7 +274,7 @@ function OperationalWardScreen({
     [unit, admissions, bedReleases, namedHolds],
   );
   const pendingPreparation = useMemo(
-    () => (unit ? bedsPendingPreparation(unit.id, bedReleases) : 0),
+    () => (unit ? bedsPendingPreparationToOffer(unit, bedReleases) : 0),
     [unit, bedReleases],
   );
   const openBeds = useMemo(() => (unit ? openBedsNow(unit, bedReleases) : 0), [unit, bedReleases]);

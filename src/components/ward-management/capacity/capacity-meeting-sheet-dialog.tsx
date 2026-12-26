@@ -17,6 +17,7 @@ import {
 } from "@/components/ward-management/ward-clock";
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { useOptionalRouter } from "@/components/ward-management/ward/ward-screen-helpers";
+import { useLastReceivedAt } from "@/components/ward-management/use-last-received-at";
 import { bedMeetingSheetScope, type BedMeetingSheet } from "./bed-meeting-derivations";
 import { BedMeetingSheetPrintCopy } from "./bed-meeting-sheet";
 
@@ -62,8 +63,10 @@ export function BedMeetingSheetDialog({
     dayZero
       ? perthDateText(calendarDateOf(dueAt, dayZero), { day: "numeric", month: "short" })
       : formatInstantWithDay(dueAt, now);
+  // N-36: in an outage the figures are as last received, so the sheet says that time, not the clock.
+  const receivedAt = useLastReceivedAt(now);
   const asAtDay = dayZero
-    ? `, ${perthDateText(calendarDateOf(now, dayZero), { weekday: "long", day: "numeric", month: "long" })}`
+    ? `, ${perthDateText(calendarDateOf(receivedAt, dayZero), { weekday: "long", day: "numeric", month: "long" })}`
     : "";
 
   // D-251: a gap of 0 reads "Enough" with no number, not "Short 0".
@@ -121,7 +124,7 @@ export function BedMeetingSheetDialog({
         // The kit's SyntheticMark in the dialog header (shared spec 7).
         <span className={sheetStyles.descRow}>
           <span>
-            As at {formatInstant(now)}
+            As at {formatInstant(receivedAt)}
             {asAtDay}. Same figures as Capacity and the TV view.
           </span>
           <SyntheticMark />

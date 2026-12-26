@@ -18,6 +18,7 @@ import {
 } from "@/components/ward-management/ward-operational-defaults";
 
 import { countCellText } from "./capacity-derivations";
+import { useLastReceivedAt } from "@/components/ward-management/use-last-received-at";
 import { bedMeetingSheetScope, type BedMeetingSheet } from "./bed-meeting-derivations";
 import { plural } from "@/components/ward-management/ward-plural";
 import styles from "./bed-meeting-sheet.module.css";
@@ -75,7 +76,7 @@ function BedMeetingSheetView({
 }) {
   const flow = useOptionalWardFlowSelect("dayZero");
   const zone = useClockZoneLabel();
-  const stamp = asAtStamp(now, flow?.dayZero, zone);
+  const stamp = asAtStamp(useLastReceivedAt(now), flow?.dayZero, zone);
   const { capacity, discharges, ed, delays, waitingLongest, stuckReferrals } = sheet;
   const scope = bedMeetingSheetScope(sheet);
 

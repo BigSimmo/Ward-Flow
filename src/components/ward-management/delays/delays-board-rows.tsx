@@ -21,7 +21,7 @@ import {
   currentLegalDueAt,
   legalEndMissing,
   NO_END_TIME_RECORDED,
-} from "@/components/ward-management/legal-forms/legal-form-progression";
+} from "@/components/ward-management/ward-legal-form-progression";
 import { NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
 import { type Movement, type Unit } from "@/components/ward-management/ward-model";
 import { legalStatusFull, legalStatusShort } from "@/components/ward-management/ward-legal-forms";

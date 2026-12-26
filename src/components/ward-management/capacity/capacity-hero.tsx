@@ -126,6 +126,7 @@ export function CapacityHero({
   const countsWindow = bedCountWindowWords();
   // REG-117: a ward asked in the last four hours is not asked again; the pill says when it was.
   const askedAt = oldestLate && askedToConfirm?.(oldestLate);
+  const canAsk = onAskWard !== undefined && askedAt === undefined;
   const byId = new Map(tomorrowByKind.kinds.map((kind) => [kind.id, kind]));
   // Role view (site bed manager): a type with nobody waiting, no bed that fits and nothing
   // forecast is left out, not drawn as 0 (the rule the Mismatch card had).
@@ -280,17 +281,18 @@ export function CapacityHero({
           </span>
           <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />
         </CountBreakdown>
-        {oldestLate && !(onAskWard && askedAt !== undefined) ? (
+        {oldestLate ? (
+          // REG-117: once a ward is asked, the same button opens it, so keyboard focus stays put.
           // Mock-up U59 (30 Nov 2026): Ask says whom it asks. The visible words sit inside the spoken
           // name, so voice control finds the button by what it shows. A phone shows the short "Ask".
           <button
             type="button"
             className={styles.countsPillAction}
-            aria-label={onAskWard ? `Ask ${oldestLate.name} to confirm its beds` : undefined}
-            onClick={() => (onAskWard ?? onWard)(oldestLate.id)}
-            data-testid={onAskWard ? "capacity-hero-ask" : "capacity-hero-open-count"}
+            aria-label={canAsk ? `Ask ${oldestLate.name} to confirm its beds` : undefined}
+            onClick={() => (canAsk ? onAskWard : onWard)(oldestLate.id)}
+            data-testid={canAsk ? "capacity-hero-ask" : "capacity-hero-open-count"}
           >
-            {onAskWard ? (isPhone ? "Ask" : `Ask ${oldestLate.name} to confirm`) : "Open"}
+            {canAsk ? (isPhone ? "Ask" : `Ask ${oldestLate.name} to confirm`) : "Open"}
           </button>
         ) : null}
       </div>

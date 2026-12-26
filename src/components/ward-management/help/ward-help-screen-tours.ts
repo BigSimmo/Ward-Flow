@@ -899,10 +899,10 @@ const AROUND: readonly Around[] = [
         title: "Occupancy by service",
         body: "Beds in use for each health service.",
       }),
-      step(id("ward-statistics-fixed-questions"), {
+      step(id("ward-statistics-more-figures"), {
         device: "desk",
-        title: "Ask a question",
-        body: "Fixed questions answered from the records, such as which pulled beds are past their pull time limit.",
+        title: "More figures",
+        body: "Open it for declines and discharges held up by reason, and fixed questions answered from the records, such as which pulled beds are past their pull time limit.",
       }),
       step(id("ward-statistics-more-figures"), {
         device: "phone",
@@ -993,11 +993,14 @@ const AROUND: readonly Around[] = [
         title: "Everyone now",
         body: "Open movements and stays. Open a row for the person's details.",
       }),
-      step(named("Sort patients", '[role="radiogroup"]'), {
-        device: "desk",
-        title: "Sort and highlight",
-        body: "Sort by longest wait, tier or name. Highlight marks rows without hiding anyone.",
-      }),
+      step(
+        { sel: '[data-testid="ward-patient-search-results-console"] button', text: "Filter and sort" },
+        {
+          device: "desk",
+          title: "Filter and sort",
+          body: "Open it to sort by longest wait, tier or name. Highlight marks rows without hiding anyone.",
+        },
+      ),
       // Audit four #107: on a phone the highlight chips are one Highlight menu.
       step(
         [
@@ -1030,9 +1033,11 @@ const AROUND: readonly Around[] = [
         body: "Alerts for this desk right now: act now, waiting, and how old the oldest is.",
       }),
       step(id("ward-alerts-next"), { title: "Open next", body: "The alert to deal with next. Open next opens it." }),
-      step(named("Alert actions", "ul"), {
+      // On a phone Broadcast alert is in the More menu.
+      step([named("Alert actions", "ul"), named("More alert tools", "button")], {
+        acts: ["DISPATCH_BROADCAST_ALERT"],
         title: "Broadcast alert",
-        body: "Sends one alert to several desks.",
+        body: "Sends one alert to several desks. On a phone it is under More.",
       }),
       step(id("ward-alerts-today"), {
         title: "Today",

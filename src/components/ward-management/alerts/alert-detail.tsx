@@ -56,6 +56,7 @@ import { AlertMoreMenu, PullNowSentLine } from "./alert-more-menu";
 import { ReleaseOwnershipButton } from "./alert-release-ownership";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { useCanUseAlertAction } from "./use-can-use-alert-action";
+import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import styles from "./alerts.module.css";
 import rd from "./alert-detail-redesign.module.css";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
@@ -400,7 +401,11 @@ export function AlertDetail({
           {/* Transport officer: the age shows once, on Recorded times just below, when they show. */}
           {openAge}
         </div>
-        {stateNote ? <p className={rd.stateNote}>{stateNote}</p> : null}
+        {stateNote ? (
+          <p className={rd.stateNote}>
+            <SpelledCodes text={stateNote} />
+          </p>
+        ) : null}
         {pictureSection}
       </div>
 

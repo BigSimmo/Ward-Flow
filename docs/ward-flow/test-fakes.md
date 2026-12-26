@@ -84,6 +84,7 @@ The test fails when a test mocks a module not in this list. Add it here, and to 
 @/components/ward-management/statistics/statistics-hero
 @/components/ward-management/statistics/statistics-summary-phone
 @/components/ward-management/triage/triage-risk-state
+@/components/ward-management/use-desk-nav-counts
 @/components/ward-management/use-online-status
 @/components/ward-management/use-ward-nav-counts
 @/components/ward-management/ward-access-scope

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { askedToConfirmAt } from "@/components/ward-management/alerts/asked-to-confirm";
+import { askedToConfirmAt } from "@/components/ward-management/ward-asked-to-confirm";
 import { ASK_CONFIRM_BEDS } from "@/components/ward-management/alerts/ask-wards";
 import type { BroadcastAlert } from "@/components/ward-management/alerts/ward-broadcast-model";
 import { NO_BED_MAP_FILTERS } from "@/components/ward-management/capacity/capacity-bed-map-filters";

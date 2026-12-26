@@ -5,16 +5,19 @@ import styles from "./referral-letter-document.module.css";
 
 /**
  * RF2 (Current Issues, 4 Nov 2026): the referral as a styled letter. The same paper shows in the
- * preview and prints to A4, so "Print or save as PDF" gives exactly what the referrer read. Built from
+ * preview and prints to A4, so "Print or save as PDF" gives what the referrer read, with its time on the 24-hour clock. Built from
  * `referralLetterModel`, the source of the copy text too. Synthetic prototype, not a medical device.
  */
 export function ReferralLetterDocument({
   input,
   stamp,
+  printStamp,
 }: {
   readonly input: ReferralTextInput;
   /** "Draft 10:42 demo time" before sending, or "RF-024 · sent 10:47 demo time" after ("AWST" signed in, F-113). */
   readonly stamp: string;
+  /** The same stamp on the 24-hour clock, for paper (D-254, D-269). */
+  readonly printStamp: string;
 }) {
   const model = referralLetterModel(input);
   return (
@@ -26,7 +29,10 @@ export function ReferralLetterDocument({
           <p className={styles.eyebrow}>BedChart · Synthetic prototype</p>
           <h3 className={styles.title}>{model.title}</h3>
         </div>
-        <p className={styles.stamp}>{stamp}</p>
+        <p className={styles.stamp}>
+          <span className={styles.onScreen}>{stamp}</span>
+          <span className={styles.onPaper}>{printStamp}</span>
+        </p>
       </div>
 
       {model.toConfirm.length ? (

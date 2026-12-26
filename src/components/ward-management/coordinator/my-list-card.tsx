@@ -246,6 +246,7 @@ function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Insta
 export function MyListCard({
   act,
   alsoOnRecord = [],
+  heldBeds = [],
   toPull = [],
   pull,
   since,
@@ -267,6 +268,11 @@ export function MyListCard({
    * record's "+N more on this record" counts these too, so Home and Alerts say the same N.
    */
   alsoOnRecord?: readonly (readonly QueueEntry[])[];
+  /**
+   * D-210 item 8 (R2-46-08): a bed still held for someone now in a bed elsewhere, to check and release.
+   * Not act now, so it has its own group and count and joins neither figure above.
+   */
+  heldBeds?: QueueEntry[];
   /** WS-02: referrals a ward has accepted with no bed pulled yet. They sit in Act now. */
   toPull?: readonly AcceptedAwaitingPull[];
   pull: Pick<ReturnType<typeof useAcceptedPull>, "pulling" | "setPulling" | "kept" | "undo">;
@@ -461,6 +467,13 @@ export function MyListCard({
       )}
     </section>
   );
+  const heldGroup =
+    heldBeds.length === 0 ? null : (
+      <section className={alertStyles.group} aria-label="Held beds to check">
+        <GroupHead tone="warning" label="Held beds to check" count={heldBeds.length} />
+        {alertRows(heldBeds)}
+      </section>
+    );
   const decideGroup = (
     <section className={alertStyles.group} aria-label="Referrals to decide">
       <GroupHead tone="info" label="Referrals to decide" count={referrals.length} order="longest wait first" />
@@ -492,6 +505,7 @@ export function MyListCard({
       )}
       {focus === "decide" ? null : actGroup}
       {focus === "act" ? null : decideGroup}
+      {focus === "all" ? heldGroup : null}
     </div>
   );
 

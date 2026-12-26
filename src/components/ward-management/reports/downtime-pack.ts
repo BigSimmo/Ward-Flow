@@ -117,7 +117,9 @@ export type DowntimePack = {
   /**
    * R2-50-05: the last recorded outage (typed by the coordinator, D-135) and the desk's own wards that
    * had not confirmed their beds since it when the pack was taken, so facts from before the outage are
-   * never read as current. Absent when no outage is recorded or every ward has caught up.
+   * never read as current. A desk with no wards of its own (an ED) has nobody to catch up, so its pack
+   * always names the outage, with `notCaughtUp` empty. Absent when no outage is recorded or every ward
+   * has caught up.
    */
   outage?: { from: Instant; to: Instant; notCaughtUp: string[] };
   /**
@@ -286,7 +288,9 @@ export function downtimePack(input: DowntimePackInput): DowntimePack {
     pendingMoves,
     legalForms,
     leftEd: edJourneys.length - stillInEd.length,
-    ...(outage && notCaughtUp.length > 0 ? { outage: { from: outage.from, to: outage.to, notCaughtUp } } : {}),
+    ...(outage && (notCaughtUp.length > 0 || bedUnits.length === 0)
+      ? { outage: { from: outage.from, to: outage.to, notCaughtUp } }
+      : {}),
   };
 }
 

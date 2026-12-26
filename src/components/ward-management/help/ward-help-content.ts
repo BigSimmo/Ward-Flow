@@ -516,7 +516,7 @@ export const SCREEN_HELP: Readonly<Record<string, ScreenHelp>> = {
       },
       {
         question: "Where do I record that the carer, PSP or MHAS were told?",
-        answer: "In the Carer, PSP and MHAS panel. Record who was told and when.",
+        answer: "In the Carer, personal support person and advocacy service panel. Record who was told and when.",
       },
     ],
   },

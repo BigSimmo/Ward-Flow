@@ -195,9 +195,11 @@ function PhoneRow({
   const line = now.kind === "on" ? now.line : now.kind === "off" ? now.next : entry.lines[0];
   const name = byRole && entry.siteCode && !isWardRow(entry) ? entry.groupTitle : entry.name;
   const sub = isWardRow(entry)
-    ? entry.place
+    ? byRole
+      ? `${SERVICE_META[entry.service].name} · ${entry.place}`
+      : entry.place
     : byRole
-      ? SERVICE_META[entry.service].short
+      ? SERVICE_META[entry.service].name
       : (line?.label ?? entry.purpose);
   return (
     <li

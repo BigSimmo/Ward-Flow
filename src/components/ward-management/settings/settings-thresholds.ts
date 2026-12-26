@@ -1,4 +1,4 @@
-import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
+import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 import { edHomeSummaries } from "../ed/ed-home-derivations";
 import { type Instant, isClockBreached, splitDuration } from "../ward-clock";
 import { ED_ACCESS_TARGET_MINUTES, type Movement } from "../ward-model";

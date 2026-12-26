@@ -995,6 +995,7 @@ function StatisticsSummaryView({
           eyebrow={siteName ? `Statistics · ${siteName}` : undefined}
           totalBeds={totalBeds}
           ready={availableNow}
+          readyCountMarker={readyCountMarker}
           beingMadeReady={pendingPreparation}
           occupied={inUseCount}
           occupiedPct={occupiedPct}

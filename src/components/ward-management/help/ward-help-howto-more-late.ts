@@ -423,7 +423,7 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
     keywords:
       "carer personal support person psp mhas advocacy notification told informed alerts check advocacy and other notifications to record",
     answer:
-      'Open the Carer, PSP and MHAS panel on the movement, a discharge or Legal forms. Press Record on a row, choose the outcome, who was told and when, then Save. Alerts lists who is left under "Advocacy and other notifications to record". It is a reminder, not a legal check.',
+      'Open the Carer, personal support person and advocacy service panel on the movement, a discharge or Legal forms. Press Record on a row, choose the outcome, who was told and when, then Save. Alerts lists who is left under "Advocacy and other notifications to record". It is a reminder, not a legal check.',
     desks: ["ward", "coordinator"],
     acts: ["RECORD_SUPPORT_NOTIFICATION"],
     go: ["movements", "legal-forms", "home"],
@@ -437,7 +437,7 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
       },
       {
         target: { sel: '[data-testid="ward-support-notifications"]' },
-        title: "Carer, PSP and MHAS",
+        title: "Carer, personal support person and advocacy service",
         body: "One row each. Record or Change opens the short form.",
       },
       {
@@ -465,7 +465,7 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
     title: "Mark a legal form received, or correct it",
     keywords: "form received paperwork arrived 1A mark received correct receipt wrong",
     answer:
-      "On Legal forms, choose the form, type the time received if known and press Mark Form received; the button names the form. The ED board has it in a row's actions and asks for the date and time, filled with now. To fix a receipt, press Correct receipt on the ED row, choose a reason and Save correction. Undo shows after marking.",
+      "On Legal forms, choose the form, type the time received if known and press Mark Form received; it names the form. The ED board has it in a row's actions and asks for the date and time, filled with now. To fix a receipt, press Correct receipt on the ED row, choose a reason and Save correction. Undo shows after marking.",
     desks: ["ed", "ward", "community", "coordinator"],
     acts: ["RECORD_LEGAL_FORM_RECEIVED", "CORRECT_LEGAL_FORM_RECEIPT"],
     go: ["legal-forms", "ed"],

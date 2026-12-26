@@ -6,10 +6,10 @@ import { usePermit } from "@/components/ward-management/shell/use-permit";
 import type { Change } from "@/components/ward-management/ward-permit";
 import { journeySentByKind } from "@/components/ward-management/ward-journey-sender";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { ArrowRight, BedSingle, Check, Hospital, Info, ShieldCheck, Ambulance } from "lucide-react";
+import { ArrowRight, BedSingle, Check, Hospital, ShieldCheck, Ambulance } from "lucide-react";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
 import { wardRaise } from "../ward-flow-raise";
-import { acceptsWaitingForBed, eligibility, gateMark, placementFit } from "../ward-eligibility";
+import { acceptsWaitingForBed, eligibility, placementFit, readyBedsFor, withReadyWords } from "../ward-eligibility";
 import { decidingReason, isOwnMovementStep, transitCandidates } from "./patient-transit-candidates";
 import { stageCopy } from "../ward-derivations";
 import { askWardRow } from "./patient-ask-ward-row";
@@ -17,8 +17,15 @@ import { lockedBedsFree } from "@/components/ward-management/ward-bed-designatio
 import { useSharedReadyLookup } from "../use-shared-ready";
 import { legalFormName } from "../ward-legal-forms";
 import { chooseFactsLine, pullAsksLegalForm } from "../pull-bed-facts";
+import { TransitSafetyChecks } from "./patient-transit-safety-checks";
 import { PullBedLegalFacts } from "./patient-transit-pull-legal-facts";
-import { currentLegalPosition, FORM_RECORDED_ENDED } from "../ward-legal-form-progression";
+import { NoEndTimeRecorded } from "../ward-legal-end-missing";
+import {
+  currentLegalPosition,
+  FORM_RECORDED_ENDED,
+  legalEndMissing,
+  NO_END_TIME_RECORDED,
+} from "../ward-legal-form-progression";
 import { typedClock } from "../ward-legal-time-as-typed";
 import { transitCadLine } from "./patient-transit-cad";
 import {
@@ -771,23 +778,9 @@ export function PatientTransitOperations({
           {destination && (
             <details>
               <summary>Receiving ward safety checks</summary>
-              <ul className={styles.gates}>
-                {eligibility(movement, destination, now).gates.map((g) => (
-                  <li key={g.gate} data-pass={g.pass} data-mark={gateMark(g)}>
-                    <span aria-hidden="true">
-                      {gateMark(g) === "info" ? (
-                        <Info size={12} strokeWidth={1.75} aria-hidden="true" />
-                      ) : (
-                        <StatusGlyph tone={g.pass ? "success" : "closed"} />
-                      )}
-                    </span>
-                    <span className="sr-only">
-                      {gateMark(g) === "info" ? "For information: " : g.pass ? "Met: " : "Not met: "}
-                    </span>
-                    <p>{g.detail}</p>
-                  </li>
-                ))}
-              </ul>
+              <TransitSafetyChecks
+                gates={withReadyWords(eligibility(movement, destination, now), readyBedsFor(destination, ready)).gates}
+              />
             </details>
           )}
           {/* B5 (site review, 12 Oct 2026): one name for the step, from the status card to this button
@@ -1542,11 +1535,17 @@ export function PatientTransitOperations({
             <small>
               {/* Audit H4 (14 Nov 2026): the one current legal position, and the typed time with its
                   day when it is on another day (D-93). */}
-              {legalPosition.ended
-                ? FORM_RECORDED_ENDED
-                : legalPosition.dueAt === undefined
-                  ? "No end time recorded"
-                  : `Paper end time ${typedClock(legalPosition.dueAt, now, dayZero)}`}
+              {legalPosition.ended ? (
+                FORM_RECORDED_ENDED
+              ) : legalPosition.dueAt === undefined ? (
+                legalEndMissing(movement) ? (
+                  <NoEndTimeRecorded />
+                ) : (
+                  NO_END_TIME_RECORDED
+                )
+              ) : (
+                `Paper end time ${typedClock(legalPosition.dueAt, now, dayZero)}`
+              )}
             </small>
           </div>
           <div>

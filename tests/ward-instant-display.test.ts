@@ -26,6 +26,10 @@ const WARD_DIR = "src/components/ward-management";
  */
 const MAY_ASSERT_TODAY = new Map([
   [
+    "receivedAt",
+    'The bed meeting sheet\'s "As at" line (N-36, 26 Dec 2026): the full weekday and date of the same instant are printed straight after the time.',
+  ],
+  [
     "shell.now",
     'The printed page\'s own "Printed by" line (26 Dec 2026): the time is when the page is printed, and the full date is printed straight after it.',
   ],

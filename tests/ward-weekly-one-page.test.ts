@@ -21,6 +21,11 @@ describe("item 48: one-page weekly print", () => {
     expect(figures.map((f) => f.last)).toEqual(["2", "10", "9", "89%", "4"]);
     for (const f of figures) expect(f.sentence.match(/\./g)).toHaveLength(1);
   });
+  it("says who is still waiting beside a week with no new long wait (REG-299)", () => {
+    const [ed] = onePageFigures({ ...base, edWaits: 0, waitingNow: "2 waiting over 24 h now" });
+    expect(ed!.value).toBe("0");
+    expect(ed!.sentence).toBe("People whose wait in ED passed 4h this week, 2 waiting over 24 h now.");
+  });
   it("says there is no earlier week and holds back unknown counts", () => {
     const figures = onePageFigures({ ...base, delayedUnknown: true, declined: "—" });
     expect(figures.every((f) => f.last === undefined)).toBe(true);

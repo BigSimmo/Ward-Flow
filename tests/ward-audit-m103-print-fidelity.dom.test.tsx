@@ -20,7 +20,7 @@ import { PatientChronologyScreen } from "@/components/ward-management/reports/pa
 import { WeeklyReportScreen } from "@/components/ward-management/reports/weekly-report-screen";
 import { wardAdmissions } from "@/components/ward-management/ward-admissions-seed";
 import { resolveSubjectPatient, sheetPatientLabel } from "@/components/ward-management/ward-patient-resolver";
-import { DEFAULT_DUE_SOON_THRESHOLDS } from "@/components/ward-management/ward-clock";
+import { DEFAULT_DUE_SOON_THRESHOLDS, formatClock24 } from "@/components/ward-management/ward-clock";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { bedReleases, leaveBeds, wardMovements } from "@/components/ward-management/ward-movements";
@@ -105,6 +105,16 @@ describe("M103 rendered sheets: print time", () => {
   it("the referral letter carries its draft time", () => {
     const { container } = render(inProvider(<Letter />));
     expect(text(container)).toMatch(/Draft \d{1,2}:\d{2} [ap]m demo time/u);
+  });
+
+  // N-37 (D-254, D-269): am/pm on screen, the 24-hour clock on paper.
+  it("the referral letter prints its time on the 24-hour clock", () => {
+    const { container } = render(inProvider(<Letter />));
+    const [onScreen, onPaper] = [...container.querySelectorAll("[data-wf-print-letter] [class*='on']")];
+    expect(onScreen!.className).toMatch(/onScreen/u);
+    expect(onScreen!.textContent).toMatch(/^Draft \d{1,2}:\d{2} [ap]m demo time$/u);
+    expect(onPaper!.className).toMatch(/onPaper/u);
+    expect(onPaper!.textContent).toBe(`Draft ${formatClock24(NOW_ANCHOR)} demo time`);
   });
 
   it("the daily sheet carries a shift timestamp", () => {

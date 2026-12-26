@@ -6,7 +6,7 @@ import { settledWardCommand } from "../ward-command-completion";
 import { useWardRaise } from "../ward-flow-raise";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { stayPickerLabel } from "./stay-stand-in";
 import { isStayStandIn, stayStandInMovements } from "@/components/ward-management/ward-stay-form-movement";
 import { useLegalFormsCopy } from "./use-legal-forms-copy";
@@ -81,6 +81,7 @@ import {
   type SupportNotificationParty,
 } from "@/components/ward-management/ward-support-notifications";
 import { usePrintableDisclosures } from "@/components/ward-management/use-printable-disclosures";
+import { useTellPeopleLink } from "./use-tell-people-link";
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
@@ -272,6 +273,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
   const [tell, setTell] = useState<{ party: SupportNotificationParty | null; key: string | null } | null>(null);
   const { copied, copyNotice, copyText } = useLegalFormsCopy();
   const [tasksOpen, setTasksOpen] = useState(false);
+  useTellPeopleLink(useCallback(() => setTasksOpen(true), []));
   // Page tops: Start, Record incident and Room status in the top open the seclusion view's dialogs.
   // `seen` drops the ask once the view has acted on it, so a remounted view does not reopen it.
   const [seclusionAsk, setSeclusionAsk] = useState<(SeclusionAsk & { seen?: boolean }) | undefined>(undefined);

@@ -95,6 +95,11 @@ describe("Movements row legal line, as typed", () => {
     cleanup();
     const none = renderRow(withForm({ code: "3B", kind: "detention" }));
     expect(none.textContent).toBe("No end time recorded");
+    // REG-3, P-251: the shared amber mark, never the quiet grey line.
+    expect(none.querySelector("svg")?.getAttribute("class")).toMatch(/warning/u);
+    cleanup();
+    const ended = renderRow(withForm({ code: "3B", kind: "detention", endedBy: "revoked" }));
+    expect(ended.querySelector("svg")).toBeNull();
     expect(none.querySelector('[data-testid="legal-limits-not-checked"]')).toBeNull();
   });
 });

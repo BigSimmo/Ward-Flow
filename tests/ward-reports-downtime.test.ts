@@ -75,6 +75,8 @@ describe("downtimePack", () => {
     };
     expect(take([confirmed, older]).outage).toEqual({ from: outage.from, to: outage.to, notCaughtUp: [behind!.name] });
     expect(take([confirmed]).outage).toBeUndefined();
+    // An ED desk has no wards of its own to confirm, so its pack still names the outage.
+    expect(take([]).outage).toEqual({ from: outage.from, to: outage.to, notCaughtUp: [] });
   });
 
   it("lists every ward once with the live bed-state counts, and totals them", () => {

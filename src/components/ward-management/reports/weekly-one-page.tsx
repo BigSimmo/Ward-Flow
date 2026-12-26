@@ -80,6 +80,8 @@ export function onePageFigures(input: {
     readonly occupancy: string;
     readonly declined?: number | string;
   };
+  /** REG-299: "3 waiting over 24 h now", so a week with no new long wait never hides the ones still going. */
+  readonly waitingNow?: string;
 }): readonly OnePageFigure[] {
   const { last } = input;
   const figure = (entry: Omit<OnePageFigure, "change">): OnePageFigure => ({
@@ -92,7 +94,7 @@ export function onePageFigures(input: {
       label: "New ED waits",
       value: count(input.edWaits),
       last: last && count(last.edWaits),
-      sentence: `People whose wait in ED passed ${input.hoursText} this week.`,
+      sentence: `People whose wait in ED passed ${input.hoursText} this week${input.waitingNow ? `, ${input.waitingNow}` : ""}.`,
     }),
     figure({
       id: "out-of-area",

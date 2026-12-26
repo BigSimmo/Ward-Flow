@@ -2019,6 +2019,7 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
     countOld: bedCountsStale ? bedCountAgeWords(now - unit.allocatable.confirmedAt) : undefined,
     openNextDecision,
     waitingReferrals: referralsWaiting,
+    waitingBedRequests: incoming.length,
     obsNotRecorded,
     bedFilter,
     pickBedFilter,

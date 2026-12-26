@@ -53,7 +53,7 @@ import {
   wardCategory,
 } from "@/components/ward-management/ward-bed-designation";
 import { hasOpenSheet } from "@/components/wf/sheet-focus";
-import type { Instant } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { isOpen, wardServiceOrder } from "@/components/ward-management/ward-derivations";
 import {
   BED_ALERT_THRESHOLD_PERCENT,
@@ -73,7 +73,8 @@ import { heldUpReleases } from "@/components/ward-management/capacity/capacity-h
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
-import { shiftConfirmations } from "@/components/ward-management/capacity/shift-confirmations";
+import { bedCountWindowWords, freshBedCounts } from "@/components/ward-management/ward-bed-count-words";
+import { askedToConfirmAt } from "@/components/ward-management/ward-asked-to-confirm";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 
 import { plural } from "@/components/ward-management/ward-plural";
@@ -208,7 +209,11 @@ export function WardIndex({
     referrals,
   } = useWardFlowSelect("units", "bedReleases", "movements", "admissions", "leaveBeds", "referrals");
   const units = unitsOverride ?? liveUnits;
-  const { worldGeneration } = useWardFlowSelect("worldGeneration");
+  const { worldGeneration, refreshRequests, broadcastAlerts } = useWardFlowSelect(
+    "worldGeneration",
+    "refreshRequests",
+    "broadcastAlerts",
+  );
   const raise = useWardRaise("coordinator");
   const toast = useOptionalToast();
   const refreshSave = useWardFormSave(`ward-index-refresh:${worldGeneration}`);
@@ -356,14 +361,13 @@ export function WardIndex({
   // by 15:00" went (it read beside "short"); Discharges · today is the meeting sheet's freeing today,
   // still due later today and not held up (`isFreeingToday`), so the two never disagree.
   const dischargesToday = bedsFreeingTodayTotal(bedReleases, now, new Set(heroUnits.map((unit) => unit.id))) ?? 0;
-  const staleCount = heroRows.filter((row) => row.stale).length;
   const oldestCount = oldestBedCountMarker(
     heroRows.map((row) => row.confirmedAt),
     now,
   );
-  // Page tops (Josh, 9 Nov 2026): the counts confirmed this shift, the same pill and words as Capacity.
-  const confirmations = shiftConfirmations(heroUnits, now);
-  const firstToConfirm = confirmations.waiting[0];
+  // REG-42: the counts inside the signed bed count time, the same pill, rule and words as Capacity.
+  const confirmations = freshBedCounts(heroUnits, now);
+  const firstToConfirm = confirmations.outOfDate[0];
   // Asking a ward to confirm its beds is the coordinator's step (REQUEST_CAPACITY_REFRESH), as on
   // Capacity. A site bed manager confirms on the ward's own page; every other desk opens the ward.
   const askWard =
@@ -514,29 +518,37 @@ export function WardIndex({
           </p>
         ) : (
           <ul className={styles.checkList}>
-            {staleRows.map((row) => (
-              <li key={row.unit.id}>
-                <StatusGlyph tone="warning" size={9} />
-                <Link className={styles.checkName} href={`/bedchart/ward/${row.unit.id}`}>
-                  {row.unit.name}
-                </Link>
-                <span className={styles.checkAge}>
-                  Count <b className={styles.num}>{durMinutes(Math.max(0, now - row.confirmedAt))}</b> old
-                </span>
-                {askWard ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className={styles.checkAsk}
-                    onClick={() => askWard(row.unit)}
-                    aria-label={`Ask ${row.unit.name} to confirm its beds`}
-                    data-testid="ward-index-check-ask"
-                  >
-                    Ask
-                  </Button>
-                ) : null}
-              </li>
-            ))}
+            {staleRows.map((row) => {
+              // REG-117: a ward asked in the last four hours is not asked again; the row says when it was.
+              const askedAt = askWard && askedToConfirmAt(row.unit, refreshRequests, broadcastAlerts, now);
+              return (
+                <li key={row.unit.id}>
+                  <StatusGlyph tone="warning" size={9} />
+                  <Link className={styles.checkName} href={`/bedchart/ward/${row.unit.id}`}>
+                    {row.unit.name}
+                  </Link>
+                  <span className={styles.checkAge}>
+                    Count <b className={styles.num}>{durMinutes(Math.max(0, now - row.confirmedAt))}</b> old
+                  </span>
+                  {askedAt !== undefined ? (
+                    <span className={styles.checkAge} data-testid="ward-index-check-asked">
+                      Asked {formatInstantWithDay(askedAt, now)}
+                    </span>
+                  ) : askWard ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className={styles.checkAsk}
+                      onClick={() => askWard(row.unit)}
+                      aria-label={`Ask ${row.unit.name} to confirm its beds`}
+                      data-testid="ward-index-check-ask"
+                    >
+                      Ask
+                    </Button>
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
         )}
       </Card>
@@ -660,14 +672,14 @@ export function WardIndex({
             }
             pill={
               <HeroPill
-                tone={confirmations.waiting.length > 0 || staleCount > 0 ? "warning" : undefined}
+                tone={firstToConfirm ? "warning" : undefined}
                 testId="ward-index-confirmed"
                 text={
                   <>
                     <b className={styles.pillCount}>
                       {confirmations.confirmed} of {confirmations.total}
                     </b>{" "}
-                    confirmed
+                    confirmed {bedCountWindowWords()}
                     {isPhone && oldestCount ? (
                       <span className={styles.pillAge}>{oldestCount.replace("confirmed ", "")}</span>
                     ) : null}

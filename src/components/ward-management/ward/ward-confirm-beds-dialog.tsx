@@ -17,7 +17,7 @@ import { plural } from "@/components/ward-management/ward-plural";
 import { useDirtyStateGuard } from "@/components/ward-management/use-dirty-state-guard";
 import { offeredForReady, readyIfOffered } from "@/components/ward-management/ward-shared-ready";
 import { wardBoardHref } from "@/components/ward-management/shell/ward-facade";
-import { Button, Dialog } from "@/components/wf";
+import { Button, Dialog, StateLine } from "@/components/wf";
 
 import styles from "./ward-confirm-beds-dialog.module.css";
 import { useOptionalRouter } from "./ward-screen-helpers";
@@ -97,8 +97,9 @@ export function WardConfirmBedsDialog({
     setTyped(next);
     setCapacityValue(toOffered(next));
   };
-  // Kept from the Ward answer page (F69): leaving the page with a changed count asks first.
-  useDirtyStateGuard({ isDirty: shownValue !== String(states.ready) });
+  // Kept from the Ward answer page (F69): leaving the page with a changed count asks first. Only a count the
+  // person typed while this is open: the figures also move when a bed is pulled or someone leaves.
+  useDirtyStateGuard({ isDirty: open && typed !== undefined && shownValue !== String(states.ready) });
   const openVacant = Math.max(0, unit.beds - capacity.occupied - states.closed);
   const parsedValue = parseInt(shownValue, 10);
   const change = (() => {
@@ -220,9 +221,9 @@ export function WardConfirmBedsDialog({
             </span>
           </div>
           {triedBadFigure ? (
-            <p id="ward-capacity-problem" className={styles.now} role="alert">
-              Enter a whole number from 0 to {unit.beds} beds.
-            </p>
+            <div id="ward-capacity-problem">
+              <StateLine kind="error" compact title={`Enter a whole number from 0 to ${unit.beds} beds.`} />
+            </div>
           ) : null}
           <p id="ward-capacity-now" className={styles.now}>
             {states.ready} ready now, last confirmed at {formatInstantWithDay(unit.allocatable.confirmedAt, now)}.

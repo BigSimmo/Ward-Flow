@@ -7,7 +7,7 @@
  */
 import { isPastLimit } from "@/components/ward-management/ward-timed-rule";
 import { isUndonePullJourney } from "@/components/ward-management/ward-undone-pull";
-import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
+import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 import { formTimeAsTyped, typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import {
   INBOX_CATEGORIES,

@@ -534,7 +534,9 @@ describe("R-STYLE-5 toast place and clamp (lane A)", () => {
     });
 
     it("stacks bottom left at all times, so an open modal drawer never moves it or hides its foot", () => {
-      expect(css).toMatch(/right: auto;[^}]*left: var\(--wf-s-3\);[^}]*align-items: flex-start/);
+      expect(css).toMatch(
+        /right: auto;[^}]*left: calc\(var\(--wf-toast-rail-clear, 0px\) \+ var\(--wf-s-3\)\);[^}]*align-items: flex-start/,
+      );
       expect(css).not.toMatch(/right: calc\(min\(32rem, 100vw\) \+ var\(--wf-s-6\)\)/);
     });
   });

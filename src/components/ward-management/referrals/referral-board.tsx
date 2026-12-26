@@ -288,7 +288,7 @@ export function ReferralBoard({
   const { ownWardName, bedUnits } = useWardDeskPlace(units);
   const now = useWardFlowClock();
   // ED desk view (Josh, 31 Oct 2026): leads with what this ED raised; the queue is its ED reviews.
-  const edDeskView = useEdDeskReferrals(movements, now);
+  const edDeskView = useEdDeskReferrals(movements, referrals, now);
   const sender = useSenderPresentation();
   const presentationLists = referralPresentationLists(referrals, sender.referralFor);
   // R-BEDS-13: on the coordinator's desk a referral every asked ward declined stays in the queue,
@@ -744,7 +744,12 @@ export function ReferralBoard({
           <CopyNotesButton
             testId="ward-referral-copy-acceptance-notes"
             text={() =>
-              referralAcceptanceNotesText(selectedReferral, { patientName: nameOf(selectedReferral), units, now }) ?? ""
+              referralAcceptanceNotesText(selectedReferral, {
+                patientName: nameOf(selectedReferral),
+                units,
+                movements,
+                now,
+              }) ?? ""
             }
           />
         ) : null}
@@ -898,7 +903,7 @@ export function ReferralBoard({
           {
             id: "oldest",
             value: deskOldest,
-            label: edDesk ? "Longest in ED" : "Longest referral wait",
+            label: edDesk ? "Longest since referral" : "Longest referral wait",
             testId: "ward-referral-figure-oldest",
           },
         ]

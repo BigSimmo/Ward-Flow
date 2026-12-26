@@ -40,12 +40,12 @@ export const QUICK_BAR: Record<WardAccessRole, readonly QuickControl[]> = {
   bed_manager: [
     tool("bed-finder", "Find a bed", "Ready now"),
     tool("update-bed", "Update a bed", "Open or close"),
-    tool("leave-due", "Due back", "Back today"),
+    tool("leave-due", "Due back", "Due or overdue"),
     tool("messages", "Bed summary", "Copy for email"),
     tool("remind", "Remind me", "A nudge"),
   ],
   ward: [
-    tool("leave-due", "Due back", "Back today"),
+    tool("leave-due", "Due back", "Due or overdue"),
     referral,
     tool("form-times", "Legal forms", "Form end time"),
     tool("contacts", "On-call", "Who is on"),

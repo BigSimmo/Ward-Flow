@@ -47,7 +47,7 @@ import { WardClosuresDialog } from "./capacity-ward-closures-dialog";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import { BED_COUNT_FRESH_MINUTES } from "@/components/ward-management/ward-clinical-values";
 import { bedKindsServed, isConfirmationFresh } from "./capacity-gap-words";
-import { askedToConfirmAt } from "@/components/ward-management/alerts/asked-to-confirm";
+import { askedToConfirmAt } from "@/components/ward-management/ward-asked-to-confirm";
 import { OnBehalfReasonForm } from "../on-behalf-reason-form-lazy";
 import type { OnBehalfReasonId } from "../ward-on-behalf-reason";
 import { authorisationValue } from "../ward-authorisation";

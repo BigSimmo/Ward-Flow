@@ -660,8 +660,8 @@ function ToolsSheetView({
             key: "leave-due",
             icon: CalendarCheck,
             name: "Due back",
-            detail: "Leave ending today",
-            count: { n: counts.leave ?? 0, label: "due back today" },
+            detail: "Leave due or overdue",
+            count: { n: counts.leave ?? 0, label: "due or overdue" },
             body: <ToolLeaveDue onNavigate={onNavigate} />,
           },
     catchment: {
@@ -878,7 +878,7 @@ function ToolsSheetView({
         {
           key: "leave",
           title: "Due back from leave",
-          detail: "Today, by ward",
+          detail: "Today or overdue, by ward",
           n: counts.leave ?? 0,
           tone: "info" as const,
           tool: "leave-due" as const,

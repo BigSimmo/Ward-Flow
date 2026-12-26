@@ -8,6 +8,8 @@ import { useIsPhone } from "@/components/wf";
 import { lockPageScroll } from "@/components/wf/sheet-focus";
 import { isGlobalSearchShortcut } from "./search/search-shortcut";
 import { useCharacterShortcutsPreference } from "./shell/ward-character-shortcuts";
+import { useWardFeatureFlag } from "./shell/ward-feature-flag-store";
+import { WARD_BED_MEETING_TV_HREF } from "./ward-nav";
 import {
   CORE_SEARCH_VIEWS,
   searchCoreViews,
@@ -58,7 +60,10 @@ function PublicSearchPalette({
   const [box, setBox] = useState({ top: 0, height: 0 });
   const phone = useIsPhone();
   const [slashOn] = useCharacterShortcutsPreference();
-  const permitted = CORE_SEARCH_VIEWS.filter((view) => canOpenHref(view.href));
+  const tvOn = useWardFeatureFlag("bed-meeting-tv");
+  const permitted = CORE_SEARCH_VIEWS.filter(
+    (view) => canOpenHref(view.href) && (view.href !== WARD_BED_MEETING_TV_HREF || (tvOn && !phone)),
+  );
   const usual = START_VIEW_KEYS.flatMap((key) => permitted.filter((view) => view.key === key));
   const page = (view: (typeof permitted)[number]): PublicSearchChoice => ({ ...view, kind: "view", kindLabel: "View" });
   const matches = (

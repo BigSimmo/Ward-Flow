@@ -4494,6 +4494,13 @@ The next free number is D-493.
   7. "Form 1A received" asks for a date as well as a time. No clock is started from it (D-70).
   8. Where the older sample data holds no referral time, the reply timer does not run rather than guess one (D-210 item 4).
   9. A person with no recorded ED arrival reads "ED arrival time not recorded" on Waiting, never a wait of zero. Their place in the list has not changed.
+- **Finished after a second check, same night:** Josh, 10:24 pm "fix any issues remaining here please" and 11:28 pm "approve all recommendations and complete all of this work". The gaps left in this set are closed, with these choices:
+  1. The step-down board counts Ready as every other screen does, so a promised bed is not offered (D-496). A ward whose only bed is promised still shows there as "0 ready".
+  2. Home lists a bed still held for someone already in another bed, under "Held beds to check". It is not added to any total.
+  3. The transport desk cannot find a named job by typing a UMRN or birth date.
+  4. "Since referral" on the ED desk uses a recorded time only, never ED arrival. The order of the list has not changed.
+  5. Giving a staff role an earlier end adds the new end, then removes the longer role. Who may grant a role has not changed.
+  6. An ED desk's downtime pack keeps naming the last outage, as no time limit has been ruled.
 - **Boundary:** no clinical rule, threshold, order or legal wording changes here; those wait for Josh's sign-off in their own held update. Nothing from the 26 December cards 12 to 31 is built here.
 
 D-500 is reserved for other threads, noted in PR #1865. D-501 is reserved for other threads, noted in PR #1865. D-502 is reserved for other threads, noted in PR #1865. D-503 is reserved for other threads, noted in PR #1865. D-504 is reserved for other threads, noted in PR #1865. D-505 is reserved for other threads, noted in PR #1865. D-506 is reserved for other threads, noted in PR #1865. D-507 is reserved for other threads, noted in PR #1865. D-508 is reserved for other threads, noted in PR #1865. D-509 is reserved for other threads, noted in PR #1865. D-510 is reserved for other threads, noted in PR #1865. D-511 is reserved for other threads, noted in PR #1865. D-512 is reserved for other threads, noted in PR #1865. D-513 is reserved for other threads, noted in PR #1865. D-514 is reserved for other threads, noted in PR #1865. D-515 is reserved for other threads, noted in PR #1865. D-516 is reserved for other threads, noted in PR #1865. D-517 is reserved for other threads, noted in PR #1865. D-518 is reserved for other threads, noted in PR #1865. D-519 is reserved for other threads, noted in PR #1865.
@@ -4514,6 +4521,7 @@ D-500 is reserved for other threads, noted in PR #1865. D-501 is reserved for ot
   8. A discharge, arrival or transfer can be typed up to 24 hours late, not only inside a recorded outage (D-339 item 3).
   9. Capital-letter headings go everywhere, and the figure gaps close with a digits-only font (D-498 item 1; D-48 digits stay).
   10. Every list has one Share button in place of separate Print and Export.
+  11. A clash message says who changed the record, when, and the old and new value, such as a return time (set rest-pilot-1, whose picture shows both times). D-124 named only the record type and the desk. It shows only values that desk already had on screen, and still never the patient's name.
 - **Choices the builders made, for Josh to change if wrong:** a referral row shows its most important note first, in this order: gender review, no reply, not opened, last call, opened. "Already open" treats a referral as finished when it was declined, withdrawn by every ward, or the person arrived. A single missed question on the referral form shows no summary box. The home-region warning does not show once "Catchment not known" is ticked. "Short" for opening every wait group means ten people or fewer.
 - **Boundary:** no clinical rule, threshold or order changes. The colour of long waits is unchanged here and belongs to the clinical update.
 
