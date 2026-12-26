@@ -18,6 +18,10 @@ import type { Rejection } from "./ward-model";
  */
 export type RefusedLine = HistoryLineAuditEvent & { outcome: "denied" | "stale" };
 
+/** A rejection with the same refusal as Governance lists it. Held for the session only. The line is
+ *  added here, not on `Rejection`, so the shared model never imports the audit trail. */
+export type RecordedRejection = Rejection & { line?: RefusedLine };
+
 /** Shown when the app's own sentence repeats something the person typed (D-222: typed words are not kept). */
 export const TYPED_REFUSAL_WORDS = "Something typed on the form was not accepted.";
 /** Fields that hold a record id or a fixed code, never typed words. */
@@ -66,7 +70,10 @@ export function refusedLine(
 }
 
 /** The demo's refusals this session, leaving out any the audit trail already lists as refused. */
-export function sessionRefusedLines(rejections: readonly Rejection[], listed: readonly AuditEvent[]): RefusedLine[] {
+export function sessionRefusedLines(
+  rejections: readonly RecordedRejection[],
+  listed: readonly AuditEvent[],
+): RefusedLine[] {
   return rejections.flatMap((rejection) => {
     const line = rejection.line;
     if (!line) return [];

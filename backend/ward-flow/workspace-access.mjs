@@ -614,6 +614,7 @@ export function accessStore({
      * was last used, and from 9 the open requests for access there too.
      * @param {any} view
      * @param {string | null} [cursor]
+     * @returns {Promise<{ status: number, body: any }>}
      */
     async listAccess(view, cursor = null) {
       const blocked = accessRefusal(view);

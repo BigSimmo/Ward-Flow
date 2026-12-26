@@ -66,12 +66,19 @@ export function communityReferralSide(referral: Referral, desk: CommunityTeamDes
   return desk.teamName !== undefined && asksTeam(referral, desk.teamName) ? "asked" : "sent";
 }
 
-/** Every place still to answer, by name: "Ward A and the bed coordinator". Empty once all have answered. */
+/**
+ * Every place still to answer: "a ward and the bed coordinator". Empty once all have answered. A
+ * ward is never named to a community team (D-657).
+ */
 export function referralWaitsOn(referral: Referral, units: readonly Unit[]): string {
   const names = [
     ...new Set(
       openArms(referral).map((arm) =>
-        awaitsCoordinatorPlacement(arm) ? "the bed coordinator" : destinationWords(arm.destination, units),
+        awaitsCoordinatorPlacement(arm)
+          ? "the bed coordinator"
+          : arm.destination.kind === "psychiatric_ward"
+            ? "a ward"
+            : destinationWords(arm.destination, units),
       ),
     ),
   ];

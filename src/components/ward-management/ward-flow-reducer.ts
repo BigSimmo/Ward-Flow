@@ -1,6 +1,6 @@
 import { referralReferrer } from "./ward-referral-addressee";
 import { holdPullBedNumber, journeyHalfOf } from "./ward-flow-pull-bed-number";
-import { refusedLine } from "./ward-refused-lines";
+import { refusedLine, type RecordedRejection } from "./ward-refused-lines";
 import type { ClinicalFollowUp } from "./ward-clinical-follow-up";
 import { movementWithUrgentFlagCleared } from "@/components/ward-management/ward-urgent-flag-clear";
 import { reducerSlices } from "./ward-flow-reducer-slice-registry";
@@ -150,7 +150,6 @@ import {
   type PullFormField,
   type Referral,
   type WardReferralDestination,
-  type Rejection,
   type TransportLegalStatus,
   type TransportProvider,
   type Unit,
@@ -322,7 +321,7 @@ export type WardFlowState = WardAuditAndPilotState & {
   movements: Movement[];
   units: Unit[];
   /** Refused transitions, newest first. */
-  rejections: Rejection[];
+  rejections: RecordedRejection[];
   /** Demo jump-forward control. `now` is NOW_ANCHOR + elapsed + this offset, derived outside the reducer. */
   clockOffsetMinutes: number;
   /** Deterministic id source for referrals raised through RAISE_REFERRAL. No Math.random(). */
@@ -700,7 +699,7 @@ export function seedWardFlowStateAt(
  * Stable, non-random id derived from the subject, the event type and the rejection count. Never a
  * module-level counter, which would break the reducer's purity.
  */
-function makeRejection(state: WardFlowState, event: WardFlowEvent, reason: string): Rejection {
+function makeRejection(state: WardFlowState, event: WardFlowEvent, reason: string): RecordedRejection {
   const subject = subjectId(event);
   const words = withoutRecordNumbers(withUmrnInPlaceOfMovementIds(reason, state));
   const line = refusedLine(state, event, words, "denied");

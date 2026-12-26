@@ -76,16 +76,16 @@ describe("PJ-22: the team that sent a referral can cancel it", () => {
     return dispatch;
   }
 
-  it.each([false, true])("enables only the cancel control on a review sent to an ED (phone: %s)", (phone) => {
+  it.each([false, true])("offers only the cancel control on a review sent to an ED (phone: %s)", (phone) => {
     desk.phone = phone;
     desk.access = { role: "community", scope: { kind: "team", teamName: TEAM } };
     const { state, referral } = sent([edLine]);
     const dispatch = open(referral, state);
 
-    // Every other control in the answer block stays off.
-    const block = screen.getByTestId("ward-referral-match-not-your-decision");
-    expect(block).toBeDisabled();
-    expect(block).not.toContainElement(screen.getByTestId("ward-referral-match-withdraw"));
+    // FE-37 (D-686): Accept and Decline show only to a desk that can use them, so neither is here.
+    expect(screen.getByTestId("ward-referral-match-waits-on")).toBeInTheDocument();
+    expect(screen.queryByTestId("ward-referral-match-not-your-decision")).toBeNull();
+    expect(screen.queryByRole("button", { name: /accept|decline/i })).toBeNull();
     expect(screen.getAllByTestId("ward-referral-match-withdraw")).toHaveLength(1);
 
     fireEvent.click(screen.getByTestId("ward-referral-match-withdraw"));

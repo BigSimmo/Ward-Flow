@@ -69,7 +69,7 @@ CREATE FUNCTION pg_temp.wf_instant_fields() RETURNS text[] LANGUAGE sql IMMUTABL
     'plannedMoveAt', 'previousDueAt', 'previousEstimatedAt', 'previousExpectedAt', 'promisedFor', 'pullExpiresAt',
     'pulledAt', 'raisedAt', 'readAt', 'readmissionDischargedAt', 'readyAt', 'readyForNextAt',
     'receivedAt', 'recordedAt', 'referralDecisionOpenedAt', 'referredAt', 'registrarSeenAt',
-    'reopenedAt', 'requestedAt', 'resumedAt', 'reviewAt', 'reviewBy', 'setAt', 'shiftStartAt',
+    'reopenedAt', 'requestedAt', 'resumedAt', 'reviewAt', 'reviewBy', 'sendingWardLeftAt', 'wardRangAt', 'setAt', 'shiftStartAt',
     'since', 'startedAt', 'stoodDownAt', 'stoppedAt', 'to', 'triagedAt', 'undoneAt', 'until', 'updatedAt',
     'uploadedAt', 'waitlistedAt', 'wardConfirmedAt', 'weekendStart', 'withdrawnAt', 'writtenAt'
   ]::text[]

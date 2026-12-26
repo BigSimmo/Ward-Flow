@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 
-import { Button, Field, Select } from "@/components/wf";
+import { Button, ChipGroup, FilterChip } from "@/components/wf";
 import { correctedLine } from "@/components/ward-management/ward-corrections";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
@@ -14,6 +14,7 @@ import {
 } from "@/components/ward-management/ward-model";
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { SaveFailedLine } from "@/components/ward-management/ward-save-failed-line";
+import { useHoldOpenForm } from "@/components/ward-management/use-hold-open-form";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 
 /**
@@ -29,6 +30,8 @@ export function DischargeBackToExpected({ release }: { release: BedRelease }) {
   const save = useWardFormSave(`back-to-expected-${release.id}`);
   const [open, setOpen] = useState(false);
   const [waitingOn, setWaitingOn] = useState<BedReleaseWaitingOn | "">("");
+  const labelId = useId();
+  useHoldOpenForm(open && release.state === "confirmed" && gate.allowed);
   const corrections = (release.confirmationCorrections ?? []).map((correction) => (
     <p key={correction.at} data-testid="discharge-confirmation-corrected">
       Discharge confirmed {formatInstantWithDay(correction.confirmedAt, now)}. {correctedLine(correction, now)}.
@@ -52,21 +55,21 @@ export function DischargeBackToExpected({ release }: { release: BedRelease }) {
   return (
     <div>
       {corrections}
-      <Field label="What is it waiting on?">
-        <Select
-          value={waitingOn}
-          disabled={save.pending}
-          onChange={(event) => setWaitingOn(event.target.value as BedReleaseWaitingOn | "")}
-          data-testid={`discharge-back-to-expected-waiting-${release.id}`}
-        >
-          <option value="">Choose</option>
-          {BED_RELEASE_WAITING_ON.map((choice) => (
-            <option key={choice} value={choice}>
-              {choice}
-            </option>
-          ))}
-        </Select>
-      </Field>
+      <p id={labelId}>What is it waiting on?</p>
+      <ChipGroup label="What is it waiting on?" labelledBy={labelId}>
+        {BED_RELEASE_WAITING_ON.map((choice) => (
+          <FilterChip
+            key={choice}
+            pressed={waitingOn === choice}
+            unavailable={save.pending}
+            onPressedChange={(on) => {
+              if (!save.pending) setWaitingOn(on ? choice : "");
+            }}
+          >
+            {choice}
+          </FilterChip>
+        ))}
+      </ChipGroup>
       <SaveFailedLine save={save} />
       <Button
         variant="sec"

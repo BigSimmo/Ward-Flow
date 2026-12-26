@@ -113,7 +113,6 @@ import type {
   LeaveBed,
   Movement,
   Referral,
-  Rejection,
   Unit,
 } from "@/components/ward-management/ward-model";
 import { activeWardNetwork, NOW_ANCHOR, type WardNetwork } from "@/components/ward-management/ward-sites";
@@ -203,7 +202,7 @@ type WardFlowContextValue = closingLoop.ClosingLoopContext & {
   wardReferralInbox(unitId: string): WardReferralInboxEntry[];
   /** R2-15-06: one ward's own yeses by override, never where else the person was referred. */
   wardReferralOverrides(unitId: string): ReferralOverrideEntry[];
-  rejections: Rejection[];
+  rejections: WardFlowState["rejections"];
   /** Task 11 (spec item 9): beds expected to free up, live from reducer state so a ward's own
    *  `FLAG_BED_RELEASE` shows up on every screen reading `unitCapacity()`'s `potential` figure. */
   bedReleases: BedRelease[];

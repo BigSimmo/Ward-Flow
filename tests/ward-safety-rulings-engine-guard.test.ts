@@ -242,6 +242,6 @@ describe("D-398: Help never claims BedChart works out a legal time limit", () =>
   it("says it shows the time as typed", () => {
     const answer = HOW_TOS.find((job) => job.id === "mha-times")!.answer;
     expect(answer).toContain("never works out a legal time limit");
-    expect(answer).toContain("as typed");
+    expect(answer).toContain("It shows the time you typed");
   });
 });
