@@ -31,7 +31,12 @@ import { formatInstantWithDay, type Instant } from "@/components/ward-management
 import type { Referral, Unit } from "@/components/ward-management/ward-model";
 import { changeReasonLabels } from "@/components/ward-management/ward-change-reasons";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
-import { isAwaitingAnswer, COORDINATOR_TO_PLACE } from "@/components/ward-management/ward-referrals";
+import {
+  ALL_ASKED_DECLINED_TAG,
+  COORDINATOR_TO_PLACE,
+  everyAskedWardDeclined,
+  isAwaitingAnswer,
+} from "@/components/ward-management/ward-referrals";
 import type { AcceptedAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
 import { ACT_NOW_ORDER_LINE } from "@/components/ward-management/act-now-order";
 import { ACT_NOW_TARGET_ID } from "@/components/ward-management/shell/ward-skip-to-act-now";
@@ -212,7 +217,7 @@ function referralTo(referral: Referral, units: readonly Unit[]): string {
     const unitId = destination.unitId;
     return units.find((unit) => unit.id === unitId)?.name ?? "Ward not recorded";
   });
-  if (names.length === 0) return "No ward asked";
+  if (names.length === 0) return everyAskedWardDeclined(referral) ? ALL_ASKED_DECLINED_TAG : "No ward asked";
   return names.length === 1 ? names[0]! : `${names[0]} and ${names.length - 1} more`;
 }
 

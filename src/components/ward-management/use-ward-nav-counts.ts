@@ -3,11 +3,23 @@
 import { usePathname } from "next/navigation";
 
 import { WARD_SHELL_ROLE, wardChromeRole, type WardChromeRole } from "@/components/ward-management/ward-chrome-role";
-import { useAccessShellRole } from "@/components/ward-management/shell/ward-access-store";
+import { useAccessShellRole, useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { useShellPersonaRole } from "@/components/ward-management/settings/persona-sync";
+import type { WardAccessScope } from "@/components/ward-management/ward-role-access";
 import type { WardNavCounts } from "@/components/ward-management/ward-nav-counts";
 import { useDeskNavCounts } from "@/components/ward-management/use-desk-nav-counts";
 import { wardPlaceIdFor } from "@/components/ward-management/ward-place";
+
+/**
+ * PJ-17: a ward or ED desk's own place, so its notices still match on a page that names no place
+ * (Alerts, Handover, Tasks). A ward desk covering another ward follows the page while it is on one of
+ * its own wards. Every other desk keeps the place the page names.
+ */
+function deskPlaceId(scope: WardAccessScope, pagePlaceId: string | undefined): string | undefined {
+  if (scope.kind === "ward")
+    return pagePlaceId !== undefined && scope.unitIds.includes(pagePlaceId) ? pagePlaceId : scope.unitIds[0];
+  return scope.kind === "ed" ? scope.edId : pagePlaceId;
+}
 
 /**
  * The sidebar's role and its counts, for whichever of the three shapes is asking.
@@ -53,10 +65,11 @@ export function useWardNavCounts(): {
   // Q201 (Josh, 1 Nov 2026): the menu, phone dock and Tasks follow the desk chosen in "Go to a desk",
   // as the person card and the "Working as" note already do. Role access, when on, still decides.
   const personaRole = useShellPersonaRole();
+  const access = useEffectiveWardAccess();
   return {
     role: deskRole === WARD_SHELL_ROLE ? routeRole : deskRole,
     shellRole: personaRole,
     counts: useDeskNavCounts(),
-    placeId: wardPlaceIdFor(pathname),
+    placeId: deskPlaceId(access.scope, wardPlaceIdFor(pathname)),
   };
 }

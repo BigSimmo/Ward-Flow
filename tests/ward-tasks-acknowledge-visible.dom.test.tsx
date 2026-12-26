@@ -70,7 +70,11 @@ describe("Tasks drawer: Acknowledge visible asks first and offers Undo (P017)", 
     fireEvent.click(screen.getByRole("button", { name: `Acknowledge ${n}` }));
     expect(screen.getByText(`${n} alerts acknowledged.`)).toBeTruthy();
     expect(acks(dispatch)).toHaveLength(0);
+    // REG-116: the rows say so while the Undo window runs, and Undo is confirmed.
+    expect(screen.getAllByText("Acknowledging").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: /^Undo/ }));
+    expect(screen.getByText("Undone: nothing was acknowledged")).toBeTruthy();
+    expect(screen.queryByText("Acknowledging")).toBeNull();
     act(() => vi.advanceTimersByTime(UNDO_TOAST_MS * 2));
     expect(acks(dispatch)).toHaveLength(0);
     expect(screen.getByRole("button", { name: /^Acknowledge \d+ alerts?/ })).toBeTruthy();

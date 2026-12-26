@@ -257,6 +257,20 @@ export function isAwaitingAnswer(addressing: Pick<ReferralAddressing, "state" | 
   return addressing.state === "queued" && addressing.withdrawnAt === undefined;
 }
 
+/** Shown wherever every ward asked has said no: the Referrals board, Ask more wards and Home. */
+export const ALL_ASKED_DECLINED_TAG = "All asked wards declined";
+
+/**
+ * R2-3-20: every ward asked has declined, whatever sent the referral. A withdrawn ask is not an
+ * answer and is left out; a ward still to answer, or one that accepted, makes this false.
+ */
+export function everyAskedWardDeclined(referral: Pick<Referral, "destinations">): boolean {
+  const asked = referral.destinations.filter(
+    (arm) => arm.destination.kind === "psychiatric_ward" && arm.withdrawnAt === undefined,
+  );
+  return asked.length > 0 && asked.every((arm) => arm.state === "declined");
+}
+
 /**
  * When this referral was decided: the LATEST decision across its destinations.
  *

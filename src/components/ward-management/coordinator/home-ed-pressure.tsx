@@ -196,7 +196,7 @@ export function HomeEdPressure({
         )
           .filter(Boolean)
           .join(", ");
-        const spoken = [visibleSummary, `${edShortName(row.ed)} (${serviceAcronym || rawService || "Department"})`];
+        const spoken = [visibleSummary, `${row.ed.name} (${rawService || "Department"})`];
         if (row.waiting === 0) spoken.push("no patients waiting");
         else spoken.push(`longest ${splitDuration(row.longestWaitMinutes)}`);
         if (deadline.spoken) spoken.push(deadline.spoken);

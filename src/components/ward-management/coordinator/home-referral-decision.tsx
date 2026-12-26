@@ -17,6 +17,7 @@ import type { WardCommandDispatch } from "@/components/ward-management/ward-shar
 import { movementHref, unitHref } from "@/components/ward-management/shell/ward-facade";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { Referral } from "@/components/ward-management/ward-model";
+import { ALL_ASKED_DECLINED_TAG, everyAskedWardDeclined } from "@/components/ward-management/ward-referrals";
 import { HistoryFoldProvider } from "@/components/ward-management/referrals/folded-history-context";
 import { ReferralMatchView } from "@/components/ward-management/referrals/referral-match-lazy";
 import { useReferralDecisionUndo } from "@/components/ward-management/referrals/use-referral-decision-undo";
@@ -28,13 +29,16 @@ type DecisionOutcome = (title: string, completion: ReturnType<WardCommandDispatc
 
 /** Keep the decision status in place when accepting a referral removes the focused control. */
 export function HomeReferralPlacementStatus({
+  referral,
   placement,
   waitingLabel,
 }: {
+  referral: Referral;
   placement: HomeReferralPlacement;
   waitingLabel: string;
 }) {
   const pending = placement.kind === "pending";
+  const pendingWords = everyAskedWardDeclined(referral) ? ALL_ASKED_DECLINED_TAG : "Awaiting a decision";
   const wasPending = useRef(pending);
   const statusRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -45,7 +49,7 @@ export function HomeReferralPlacementStatus({
   return (
     <p ref={statusRef} tabIndex={-1} className={drawer.statusLine} data-testid="ward-referral-placement-status">
       <StatusGlyph tone={pending ? "info" : "success"} size={9} />
-      <strong>{pending ? "Awaiting a decision" : `Accepted at ${placement.ward.unitName}`}</strong>
+      <strong>{pending ? pendingWords : `Accepted at ${placement.ward.unitName}`}</strong>
       <span className={drawer.spacer} />
       <span className={drawer.waitValue}>{waitingLabel}</span>
     </p>

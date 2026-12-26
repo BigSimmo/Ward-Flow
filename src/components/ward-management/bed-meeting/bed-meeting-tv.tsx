@@ -1267,7 +1267,16 @@ export function BedMeetingTvScreen({
         const stay = admissions.find((admission) => admission.id === admissionId);
         return stay ? patientOf(stay).formalName : "";
       };
-      return { kind: "ward" as const, sheet: wardTvSheet({ ...inputs, unit, thresholds, nameOfStay }) };
+      return {
+        kind: "ward" as const,
+        sheet: wardTvSheet({
+          ...inputs,
+          unit,
+          thresholds,
+          nameOfStay,
+          nameOfReferral: (referral) => patientOf(referral).formalName,
+        }),
+      };
     }
     if (ed !== undefined && board !== "flow") {
       const rows = department

@@ -17,7 +17,12 @@ import {
   type Unit,
 } from "@/components/ward-management/ward-model";
 import { withSendingTeam } from "@/components/ward-management/referrals/referral-sending-team";
-import { isAwaitingAnswer, COORDINATOR_TO_PLACE } from "@/components/ward-management/ward-referrals";
+import {
+  ALL_ASKED_DECLINED_TAG,
+  COORDINATOR_TO_PLACE,
+  everyAskedWardDeclined,
+  isAwaitingAnswer,
+} from "@/components/ward-management/ward-referrals";
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { StatusGlyph, durMinutes } from "@/components/wf";
 import { stalePreparingReleases } from "@/components/ward-management/ward-bed-availability";
@@ -207,7 +212,7 @@ export function referralAsked(referral: Referral, units: readonly Unit[]): strin
     const unitId = destination.unitId;
     return units.find((unit) => unit.id === unitId)?.name ?? "Ward not recorded";
   });
-  if (names.length === 0) return "No ward asked";
+  if (names.length === 0) return everyAskedWardDeclined(referral) ? ALL_ASKED_DECLINED_TAG : "No ward asked";
   return names.length === 1 ? names[0]! : `${names[0]} and ${names.length - 1} more`;
 }
 

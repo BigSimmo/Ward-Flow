@@ -183,6 +183,7 @@
     0 0 0 1px var(--wf-ink-3);
 }
 
+.segItem[data-dim="true"],
 .unavailable .segItem {
   cursor: default;
   color: var(--wf-dim);

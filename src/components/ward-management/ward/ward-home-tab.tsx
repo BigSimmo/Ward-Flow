@@ -1516,15 +1516,12 @@ export function WardHomeTab({
                     <Segmented
                       className={styles.bedHighlight}
                       label="Highlight beds"
+                      quietEmpty
                       items={[
                         { id: "all", label: "All", count: bedRows.length },
                         { id: "look", label: "To check", count: bedRows.filter((row) => row.look).length },
-                        {
-                          id: "leaving",
-                          // Clearer label, no longer than the old (controls document, 26 Nov 2026).
-                          label: "Due out today",
-                          count: bedRows.filter((row) => row.leaving).length,
-                        },
+                        // Clearer label, no longer than the old (controls document, 26 Nov 2026).
+                        { id: "leaving", label: "Due out today", count: bedRows.filter((row) => row.leaving).length },
                         { id: "free", label: "Ready", count: bedRows.filter((row) => row.readyNow).length },
                         { id: "making", label: "Being made ready", count: makeReady.rows.length },
                         // The hero's Occupied figure sets a filter this group does not list, so it joins

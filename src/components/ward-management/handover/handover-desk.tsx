@@ -1,6 +1,7 @@
 "use client";
 
 import { StatusGlyph } from "@/components/wf";
+import { stageGroupOf, type HandoverRow } from "@/components/ward-management/handover/handover-model";
 import type { WardAccess } from "@/components/ward-management/ward-role-access";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { edById, edShortName } from "@/components/ward-management/ward-sites";
@@ -29,22 +30,44 @@ export function handoverDeskOf(access: WardAccess, units: readonly Unit[]): Hand
   return { ownWard, edDesk, edName };
 }
 
+/** REG-292: read by the page with the rest of the desk's helpers. */
+export { acceptedAtSameWard } from "@/components/ward-management/ward-ready-bed-promises";
+
 /** The groups with nobody in them, named on one line instead of one empty row each. */
 export function WardDeskEmptyGroups({
   groups,
   wardDesk = true,
 }: {
-  groups: readonly { title: string; rows: readonly unknown[] }[];
+  groups: readonly { id: string; title: string; rows: readonly HandoverRow[] }[];
   /** V2-25 (13 Dec 2026 audit): every desk names its empty groups on this one line, not as header rows. */
   wardDesk?: boolean;
 }) {
   // Finding a ward is the coordinator's group (WARD_DESK_PILLS drops it), so the ward's line leaves it out.
   const empty = groups.filter((group) => group.rows.length === 0 && (!wardDesk || group.title !== "Finding a ward"));
   if (empty.length === 0) return null;
+  // REG-108: a group's people can all be higher up (Act now takes them first), so it is never called
+  // empty while someone at that stage is on the sheet: it says how many and where they are listed.
+  const lifted = empty.map((group) => ({
+    title: group.title,
+    from: groups
+      .filter((other) => other.id !== group.id)
+      .map((other) => ({ title: other.title, n: other.rows.filter((row) => stageGroupOf(row) === group.id).length }))
+      .filter((other) => other.n > 0),
+  }));
+  const nobody = lifted.filter((group) => group.from.length === 0);
+  const elsewhere = lifted.filter((group) => group.from.length > 0);
   return (
     <div className={styles.tableFoot} data-testid="ward-handover-empty-groups">
       <StatusGlyph tone="success" size={8} />
-      <span>Nothing in {empty.map((group) => group.title).join(", ")}</span>
+      <span>
+        {[
+          ...(nobody.length > 0 ? [`Nothing in ${nobody.map((group) => group.title).join(", ")}`] : []),
+          ...elsewhere.map(
+            (group) =>
+              `${group.title}: ${group.from.map((other) => `${other.n} listed under ${other.title}`).join(", ")}`,
+          ),
+        ].join(". ")}
+      </span>
     </div>
   );
 }

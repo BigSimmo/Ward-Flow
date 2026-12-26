@@ -87,7 +87,7 @@ const CONDITIONS = [
 function checkingList() {
   const open = screen.queryByRole("list", { name: "Conditions checked" });
   if (open) return open;
-  fireEvent.click(screen.getByRole("button", { name: /^Checking \d+ flagged · \d+ clear$/u }));
+  fireEvent.click(screen.getByRole("button", { name: /^Checking: \d+ of \d+ kinds of check have something$/u }));
   return screen.getByRole("list", { name: "Conditions checked" });
 }
 

@@ -300,7 +300,7 @@ export function ReferralPlacementPanel({
   return (
     <div data-testid={`ward-referral-placement-${referral.id}`}>
       <div className={drawer.status}>
-        <HomeReferralPlacementStatus placement={placement} waitingLabel={waitingLabel} />
+        <HomeReferralPlacementStatus referral={referral} placement={placement} waitingLabel={waitingLabel} />
         <span className={drawer.ticks}>
           <span>{urgencyTierLabel(referral.urgency)}</span>
         </span>

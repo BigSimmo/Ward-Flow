@@ -2,7 +2,8 @@ import { INBOX_CATEGORIES } from "@/components/ward-management/ward-flow-reducer
 import {
   alertGroupOfId,
   alertsNowFigures,
-  isAcceptedPullRow,
+  acceptedPullFormHref,
+  acceptedPullReferralId,
   type AlertGroup,
 } from "@/components/ward-management/ward-alerts-figures";
 import { eligibleCandidatesAmong, isOpen, type InboxItem } from "@/components/ward-management/ward-derivations";
@@ -21,6 +22,7 @@ import {
 } from "@/components/ward-management/shell/ward-facade";
 import { plannedInitialsLabel } from "@/components/ward-management/ward-flow-demo-storage-constants";
 import { originName } from "@/components/ward-management/ward-movement-origin";
+import { SILENT_WARD_SECOND_REMINDER_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { askWardsHref } from "@/components/ward-management/movements/movement-next-step";
 
 /**
@@ -41,6 +43,7 @@ export type AlertKind =
   | "target"
   | "running"
   | "duplicate"
+  | "heldbed"
   | "pullnow"
   | "agreed"
   | "reminder";
@@ -83,6 +86,8 @@ const KIND_PREFIXES: [AlertKind, string][] = [
   ["target", INBOX_CATEGORIES.target_transport_booked.idPrefix],
   // Audit F-19: one person with more than one active bed request. Its remainder is a patient id.
   ["duplicate", INBOX_CATEGORIES.duplicate_bed_request.idPrefix],
+  // D-210 item 8: a bed still held for someone now in a bed elsewhere. Its remainder is a referral id.
+  ["heldbed", INBOX_CATEGORIES.bed_held_elsewhere.idPrefix],
   // Audit M2 (14 Nov 2026): a Pull now no asked ward answered in time. Its remainder is a movement id.
   ["pullnow", INBOX_CATEGORIES.pull_now_overdue.idPrefix],
   // K9 (Josh, 5 Dec 2026): a ward said yes to Ask wards and the bed is not pulled. Remainder is a movement id.
@@ -106,8 +111,20 @@ export function legalTypedEnd(item: InboxItem): Instant | undefined {
   return alertKindOf(item.id) === "legal" ? item.dueAt : undefined;
 }
 
-/** The start of the age a row shows: none for a passed legal form, which shows its typed time. */
+/** When the silent ward was asked: the one time a "No reply" row shows. Undefined for every other row. */
+export function silentWardAskedAt(item: InboxItem): Instant | undefined {
+  return item.id.startsWith(INBOX_CATEGORIES.silent_ward_reminder.idPrefix) && item.dueAt !== undefined
+    ? item.dueAt - SILENT_WARD_SECOND_REMINDER_MINUTES
+    : undefined;
+}
+
+/**
+ * The start of the age a row shows: none for a passed legal form, which shows its typed time. A "No
+ * reply" row counts from when the ward was asked, not from the reminder, so it has one clock (REG-133).
+ */
 export function shownAgeFrom(item: InboxItem, raised: Instant | undefined): Instant | undefined {
+  const askedAt = silentWardAskedAt(item);
+  if (askedAt !== undefined) return askedAt;
   return legalTypedEnd(item) === undefined ? raised : undefined;
 }
 
@@ -181,7 +198,8 @@ export function movementIdOfInboxId(id: string): string | undefined {
   // A planned arrival row names a booking, never a movement; a discharge notification row names a stay.
   if (!match || match[0] === "planned") return undefined;
   if (match[1] === INBOX_CATEGORIES.support_notification_discharge.idPrefix) return undefined;
-  if (match[0] === "awol" || match[0] === "duplicate" || match[0] === "reminder") return undefined;
+  if (match[0] === "awol" || match[0] === "duplicate" || match[0] === "reminder" || match[0] === "heldbed")
+    return undefined;
   return id.slice(match[1].length);
 }
 
@@ -211,6 +229,7 @@ const ALERT_KIND_LABELS: Record<AlertKind, string> = {
   target: "Decision target overdue",
   running: "Decision target running",
   duplicate: "More than one active bed request",
+  heldbed: "Bed still held for someone in a bed elsewhere",
   pullnow: "Pull now not answered",
   agreed: "Accepted, bed not pulled",
   reminder: "No reply from a ward",
@@ -319,6 +338,9 @@ export function resolveAlertSubject(
   };
 }
 
+/** Legal forms, at its "Tell people" card. */
+const TELL_PEOPLE_HREF = "/bedchart/legal-forms#tell-people";
+
 /** The row's one forward action: where the coordinator goes to resolve it. */
 export type AlertAction =
   /** `bookingsUnitId`: an "Open bookings" link, which opens that ward's bookings in a pop-up (item 6b). */
@@ -329,7 +351,17 @@ export function alertActionFor(item: InboxItem, subject: AlertSubject): AlertAct
   // H-0975 (workflow-speed audit WS-10, 26 Oct 2026): a movement row opens its own movement.
   const ownMovementHref = item.movementId ? movementHref(item.movementId) : "/bedchart/movements";
   // Q260 review (#1296): an accepted referral with no bed pulled is pulled on the Alerts screen.
-  if (isAcceptedPullRow(item.id)) return { kind: "link", label: "Pull the bed", href: item.href ?? "/bedchart/alerts" };
+  // REG-133: the link opens that person's Pull the bed form there, not the page alone.
+  const pullReferralId = acceptedPullReferralId(item.id);
+  if (pullReferralId !== undefined) {
+    const href = item.href ?? "/bedchart/alerts";
+    return {
+      kind: "link",
+      // REG-272: a link to the ward's board says so; only the form is called Pull the bed.
+      label: href === "/bedchart/alerts" ? "Pull the bed" : "Open ward to pull",
+      href: href === "/bedchart/alerts" ? acceptedPullFormHref(pullReferralId) : href,
+    };
+  }
   switch (alertKindOf(item.id)) {
     case "awol":
       return { kind: "link", label: "Patient page", href: item.href ?? patientHref };
@@ -365,6 +397,9 @@ export function alertActionFor(item: InboxItem, subject: AlertSubject): AlertAct
       };
     case "duplicate":
       return { kind: "link", label: "Open oldest request", href: item.href ?? "/bedchart/referrals" };
+    case "heldbed":
+      // The referral that holds the bed, where Release held bed is.
+      return { kind: "link", label: "Release held bed", href: item.href ?? "/bedchart/referrals" };
     case "reminder":
       // R-HOME-10: the referral to chase, or the Leave board where the bed is opened.
       return item.id.startsWith(INBOX_CATEGORIES.leave_bed_reminder.idPrefix)
@@ -378,9 +413,11 @@ export function alertActionFor(item: InboxItem, subject: AlertSubject): AlertAct
       return { kind: "link", label: "Chase the ward", href: ownMovementHref };
     case "notify":
       // A discharge row opens its stay on the discharges board, as the Tasks drawer does.
+      // REG-186: an arrival is recorded in Legal forms, "Tell people". The Patient page has no checklist
+      // once the person has arrived.
       return item.admissionId !== undefined
         ? { kind: "link", label: "Record notifications", href: dischargeHref(item.admissionId) }
-        : { kind: "link", label: "Record notifications", href: patientHref };
+        : { kind: "link", label: "Record notifications", href: TELL_PEOPLE_HREF };
     default:
       if (item.id.includes("referral-decision")) {
         return { kind: "link", label: "Open referral", href: "/bedchart/referrals" };

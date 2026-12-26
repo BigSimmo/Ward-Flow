@@ -12,7 +12,8 @@ import {
   bedSquaresTag,
   type BedSquaresNote,
 } from "@/components/ward-management/bed-squares";
-import { formatInstant } from "@/components/ward-management/ward-clock";
+import { useLastReceivedAt } from "@/components/ward-management/use-last-received-at";
+import { formatInstant, formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { isFreeingToday } from "@/components/ward-management/ward-releases-expected-to-free";
 import { closedBedsPastReview } from "@/components/ward-management/ward-bed-closure-review";
 import { CapacityWardTable } from "./capacity-ward-table";
@@ -207,6 +208,7 @@ export function BedMapCards({
 }) {
   const isPhone = useIsPhone();
   const { networkRows, now } = model;
+  const updatedAt = useLastReceivedAt(now);
   const [filters, setFilters] = useState<BedMapFilters>(NO_BED_MAP_FILTERS);
   // C-02 (5 Dec 2026, D-375): All wards' Table view is the bed map's second view, on a tablet or desktop.
   const [view, setView] = useState<"cards" | "table">("cards");
@@ -272,7 +274,7 @@ export function BedMapCards({
         id="capacity-map-title"
         className={styles.mapHead}
         title="Bed map"
-        meta={`${bedMapFiltersOn(filters) ? `${wardCount} of ${totalWards}` : wardCount} ${(bedMapFiltersOn(filters) ? totalWards : wardCount) === 1 ? "ward" : "wards"} · as at ${formatInstant(now)}`}
+        meta={`${bedMapFiltersOn(filters) ? `${wardCount} of ${totalWards}` : wardCount} ${(bedMapFiltersOn(filters) ? totalWards : wardCount) === 1 ? "ward" : "wards"} · as at ${formatInstantWithDay(updatedAt, now)}`}
       />
       {/* One compact line (B-4): the highlight chips and the Age, Bed and Gender filters share a
           wrapping row under the head, so the header is no heavier than the chips alone were. */}

@@ -32,7 +32,7 @@ import { referralPresentation, type SenderReferralPresentation } from "../ward-p
 export const GENDER_REVIEW_FLAG = "Coordinator to review: gender or sex not recorded as female or male";
 
 /** R-BEDS-13: the tag a queued referral carries once every asked ward has declined. */
-export const ALL_ASKED_DECLINED_TAG = "All asked wards declined";
+export { ALL_ASKED_DECLINED_TAG } from "@/components/ward-management/ward-referrals";
 
 export function referralNeedsGenderReview(referral: Referral): boolean {
   const ward = referral.destinations.find((addressing) => addressing.destination.kind === "psychiatric_ward");

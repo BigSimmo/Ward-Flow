@@ -4,7 +4,13 @@ import {
   barrierLabel,
   groupDischarges,
 } from "@/components/ward-management/discharges/discharge-board-model";
-import { delayGroups, type DelayCause } from "@/components/ward-management/delays/delays-derivations";
+import {
+  delayGroups,
+  isOverOnceCollected,
+  type DelayCause,
+  type DelayGroup,
+} from "@/components/ward-management/delays/delays-derivations";
+import { collectedOnTheWayAt } from "@/components/ward-management/ward-stage-copy";
 import {
   edArrivalElapsedMinutes,
   edOpenSummaries,
@@ -152,7 +158,10 @@ type BedMeetingEd = {
 /** The coordinator cause as a shared screen says it: "you" means nobody in a meeting room. */
 const SHARED_COORDINATOR_CAUSE_TITLE = "Waiting on the bed coordinator";
 
-type BedMeetingDelayRow = { cause: DelayCause; title: string; count: number; longestWaitMinutes: number };
+/** `in_transit`: people already collected, whose wait on transport or on the bed is over (REG-295). */
+type MeetingDelayCause = DelayCause | "in_transit";
+
+type BedMeetingDelayRow = { cause: MeetingDelayCause; title: string; count: number; longestWaitMinutes: number };
 
 type BedMeetingDelays = {
   /** Every open movement that sits in a delay group. */
@@ -235,6 +244,30 @@ export type BedMeetingInput = {
 
 /** Longest first, then by id so two prints of the same picture never reshuffle. */
 /** Longest first; a wait that is not recorded (`null`) sorts after every recorded one. */
+/**
+ * REG-17, REG-295: people already collected come out of "Awaiting transport" and "Awaiting the bed
+ * itself" into a last group of their own (D-343 counts them apart too). The other groups keep their order.
+ */
+function collectedApart(groups: readonly DelayGroup[]): (Omit<DelayGroup, "cause"> & { cause: MeetingDelayCause })[] {
+  const onTheWay = groups
+    .filter((group) => isOverOnceCollected(group.cause))
+    .flatMap((group) => group.movements.filter((movement) => collectedOnTheWayAt(movement) !== undefined));
+  if (onTheWay.length === 0) return [...groups];
+  const apart = new Set(onTheWay);
+  return [
+    ...groups
+      .map((group) => ({ ...group, movements: group.movements.filter((movement) => !apart.has(movement)) }))
+      .filter((group) => group.movements.length > 0),
+    { cause: "in_transit" as const, title: "In transit", note: "", movements: onTheWay },
+  ];
+}
+
+/** Someone in transit is timed from collection; everyone else from when the request was raised. */
+function delayMinutes(cause: MeetingDelayCause, movement: Movement, now: Instant): number {
+  const collectedAt = cause === "in_transit" ? collectedOnTheWayAt(movement) : undefined;
+  return collectedAt === undefined ? elapsedOpenMinutes(movement, now) : Math.max(0, now - collectedAt);
+}
+
 function byWaitThenId<T extends { waitMinutes: number | null; id: string }>(a: T, b: T): number {
   return (b.waitMinutes ?? -1) - (a.waitMinutes ?? -1) || a.id.localeCompare(b.id);
 }
@@ -406,7 +439,7 @@ export function bedMeetingSheet(input: BedMeetingInput): BedMeetingSheet {
 
   // Delays — the Delays screen's own causes, worst first. The sheet and TV are read by a room, so
   // "Waiting on you" names whose desk it is instead (UX audit, 21 Oct 2026).
-  const delayed = delayGroups(scopedMovements.filter(isOpen), units, now, thresholds).map((group) =>
+  const delayed = collectedApart(delayGroups(scopedMovements.filter(isOpen), units, now, thresholds)).map((group) =>
     group.cause === "awaiting_coordinator" ? { ...group, title: SHARED_COORDINATOR_CAUSE_TITLE } : group,
   );
   const delayPeople = delayed
@@ -415,7 +448,7 @@ export function bedMeetingSheet(input: BedMeetingInput): BedMeetingSheet {
         id: movement.id,
         name: nameOf(movement),
         cause: group.title,
-        waitMinutes: elapsedOpenMinutes(movement, now),
+        waitMinutes: delayMinutes(group.cause, movement, now),
       })),
     )
     .sort(byWaitThenId);
@@ -425,7 +458,7 @@ export function bedMeetingSheet(input: BedMeetingInput): BedMeetingSheet {
       cause: group.cause,
       title: group.title,
       count: group.movements.length,
-      longestWaitMinutes: Math.max(...group.movements.map((movement) => elapsedOpenMinutes(movement, now))),
+      longestWaitMinutes: Math.max(...group.movements.map((movement) => delayMinutes(group.cause, movement, now))),
     })),
   };
 
