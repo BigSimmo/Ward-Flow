@@ -1,3 +1,4 @@
+import { journeySenderNoticeTo } from "@/components/ward-management/ward-journey-notice-to";
 import { type AuditDecision, finiteInstant } from "./ward-audit";
 import { cancelRetainedTransport, officerTransportCancellationAbout } from "./ward-transport-cancellation";
 import { journeySentByKind } from "@/components/ward-management/ward-journey-sender";
@@ -251,9 +252,7 @@ export function reduceRecordedFactEvent(
         const referral = movement.referralId ? findReferral(state, movement.referralId) : undefined;
         // The stay a journey leaves names its sender first, as in the access check (review on PR #617).
         const sendingWard =
-          movementSourceAdmission(state, movement)?.unitId ??
-          referral?.originUnitId ??
-          (movement as { originUnitId?: string }).originUnitId;
+          movementSourceAdmission(state, movement)?.unitId ?? referral?.originUnitId ?? movement.originUnitId;
         // Audit 2 E-20: with no sending ward (an ED or community start), no ward desk records the
         // transport need, named or not; the origin and coordinator do. With a sending ward, an
         // unnamed ward desk is bound to it by its signed-in scope (commandRefusal), so only a named
@@ -1170,7 +1169,7 @@ export function reduceRecordedFactEvent(
           event.now,
           state.notices.length + diversionNotices.length,
           "diversion_recorded_ed",
-          { role: "ed", placeId: movement.originEdId },
+          journeySenderNoticeTo(movement, state.admissions),
           { movementId: movement.id },
           `The patient for ${movement.id} was diverted (${event.reason}). Where they are now: ${event.place}.`,
         ),

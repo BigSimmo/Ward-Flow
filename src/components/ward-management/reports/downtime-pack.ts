@@ -12,7 +12,7 @@ import { edById, edShortName } from "@/components/ward-management/ward-sites";
 import { movementStatusLabel } from "@/components/ward-management/ward-stage-copy";
 import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { legalFormOrdered } from "@/components/ward-management/legal-forms/legal-forms-derivations";
-import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
+import { nonEdOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { observationSummary } from "@/components/ward-management/ward-observation";
 import type { BedListRow } from "@/components/ward-management/ward-bed-list-rows";
 
@@ -140,7 +140,7 @@ function originLabel(movement: Movement, admissions: readonly Admission[], units
       ? (units.find((unit) => unit.id === source.unitId)?.name ?? "Sending ward not recorded")
       : "Sending ward not recorded";
   }
-  if (movement.originEdId === undefined) return communityOriginLabel(movement.originCommunity);
+  if (movement.originEdId === undefined) return nonEdOriginLabel(movement);
   const ed = edById(movement.originEdId);
   return edShortName(ed) || ed?.name || movement.originEdId;
 }

@@ -35,11 +35,7 @@ import {
   TRANSPORT_PROVIDERS,
 } from "@/components/ward-management/ward-model";
 import { nextRuntimeIdNumber } from "@/components/ward-management/ward-runtime-ids";
-import {
-  scenarioEmergencyDepartments,
-  scenarioHasSite,
-  scenarioSite,
-} from "@/components/ward-management/ward-scenarios";
+import { scenarioHasSite, scenarioSite } from "@/components/ward-management/ward-scenarios";
 import {
   SUPPORT_NOTIFICATION_OCCASIONS,
   SUPPORT_NOTIFICATION_OUTCOMES,
@@ -715,19 +711,14 @@ export function reduceRecordedStayEvent(
           returnMovementId = nextReferralId(nextSequence);
         }
         const currentUnit = findUnit(state, admission.unitId);
-        const currentSite = currentUnit?.siteCode ? scenarioSite(state.scenario, currentUnit.siteCode) : undefined;
-        const currentEdId =
-          currentSite?.emergencyDepartment?.id ??
-          scenarioEmergencyDepartments(state.scenario).find((ed) => ed.siteCode === currentSite?.code)?.id ??
-          scenarioEmergencyDepartments(state.scenario)[0]?.id ??
-          "rph-ed";
         const targetSite = scenarioSite(state.scenario, homeHospital);
         const targetHealthService = targetSite?.service ?? "North Metro";
 
         const returnMovement: Movement = {
           id: returnMovementId,
           patientId: admission.patientId ?? undefined,
-          originEdId: currentEdId,
+          // PJ-25: the return starts at the ward that has the patient, never at an ED.
+          originUnitId: admission.unitId,
           openedAt: event.now,
           referralId: admission.referralId ?? undefined,
           referralAbsence: admission.referralId ? undefined : { reason: "not_asked", at: event.now },
@@ -749,10 +740,10 @@ export function reduceRecordedStayEvent(
           urgencyChanges: [],
           overrides: [],
           stage: "placement_requested",
-          owner: currentSite?.name ?? "Outside Hospital",
+          owner: currentUnit?.name ?? "Sending ward",
           referredUnitIds: [],
           declines: [],
-          blocker: `Repatriation to ${targetSite?.name ?? homeHospital} (${targetHealthService}) agreed; awaiting destination bed placement`,
+          blocker: `Repatriation to ${targetSite?.name ?? homeHospital} (${targetHealthService}) agreed; waiting for a bed from ${currentUnit?.name ?? "the sending ward"}`,
           withdrawnReferrals: [],
           unwinds: [],
           stageChanges: [{ at: event.now, to: "placement_requested", by: event.role }],

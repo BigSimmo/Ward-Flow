@@ -37,7 +37,7 @@ import { DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referra
 
 import type { WardActivityCategory, WardActivityContent } from "./ward-shell-types";
 import { patientChronologyHref } from "@/components/ward-management/reports/report-routes";
-import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
+import { nonEdOriginLabel } from "@/components/ward-management/ward-movement-origin";
 
 export type WardActivityEventTone = "info" | "warning" | "danger";
 
@@ -89,7 +89,7 @@ export function deriveCommandActivity(input: CommandActivityInput): CommandActiv
   for (const movement of movements) {
     const department =
       movement.originEdId === undefined
-        ? communityOriginLabel(movement.originCommunity)
+        ? nonEdOriginLabel(movement)
         : (departmentNames.get(movement.originEdId) ?? movement.originEdId);
     // The opening tier is whatever the FIRST recorded urgency change moved it FROM. An empty
     // `urgencyChanges` means the tier never changed, so the current tier was also the opening

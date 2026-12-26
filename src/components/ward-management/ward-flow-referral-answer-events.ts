@@ -1,3 +1,4 @@
+import { journeySenderNoticeTo } from "@/components/ward-management/ward-journey-notice-to";
 import { numberedBedPlacementRefusal } from "./ward-bed-numbers";
 import { closedToAdmissionsRefusal } from "./capacity/ward-closure";
 import { RISK_ANSWER_REFUSED } from "./referral-risk-flags";
@@ -253,7 +254,7 @@ export function reduceReferralAnswerEvent(
           event.now,
           state.notices.length,
           "accepted_in_principle",
-          { role: "ed", placeId: movement.originEdId },
+          journeySenderNoticeTo(movement, state.admissions),
           { movementId: movement.id, unitId: event.unitId },
           `${acceptedUnit.name} has accepted ${movement.id} in principle.`,
         ),
@@ -326,7 +327,7 @@ export function reduceReferralAnswerEvent(
             event.now,
             state.notices.length,
             "referral_waitlisted",
-            { role: "ed", placeId: movement.originEdId },
+            journeySenderNoticeTo(movement, state.admissions),
             { movementId: movement.id, unitId: event.unitId },
             `${unitName(state, event.unitId)} waitlisted ${movement.id} (no bed yet).`,
           ),
@@ -384,7 +385,7 @@ export function reduceReferralAnswerEvent(
           event.now,
           state.notices.length,
           "referral_declined",
-          { role: "ed", placeId: movement.originEdId },
+          journeySenderNoticeTo(movement, state.admissions),
           { movementId: movement.id, unitId: event.unitId },
           `${unitName(state, event.unitId)} declined ${movement.id} (${reason.replace(/_/g, " ")}).`,
         ),
@@ -1615,12 +1616,7 @@ export function reduceReferralAnswerEvent(
             event.now,
             state.notices.length + 1,
             "bed_pull_released",
-            movement.sourceAdmissionId !== undefined
-              ? {
-                  role: "ward",
-                  placeId: state.admissions.find((stay) => stay.id === movement.sourceAdmissionId)?.unitId,
-                }
-              : { role: "ed", placeId: movement.originEdId },
+            journeySenderNoticeTo(movement, state.admissions),
             { movementId: movement.id, unitId: withdrawnUnitId },
             `The coordinator withdrew ${withdrawnUnitId === undefined ? "the ward" : unitName(state, withdrawnUnitId)}'s acceptance of ${movement.id} and released the bed pulled for them (${reasonText}).`,
           ),

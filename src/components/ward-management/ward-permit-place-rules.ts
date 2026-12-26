@@ -291,9 +291,7 @@ export const PLACE_RULES: readonly PlaceRule[] = [
         // The stay a journey leaves names its sender before the referral does: a repatriation keeps the
         // referral that brought the patient in (review on PR #617).
         const sendingWard =
-          movementSourceAdmission(state, movement)?.unitId ??
-          referral?.originUnitId ??
-          (movement as { originUnitId?: string }).originUnitId;
+          movementSourceAdmission(state, movement)?.unitId ?? referral?.originUnitId ?? movement.originUnitId;
         if (!sendingWard || !unitInScope(scope, sendingWard, places)) return OUTSIDE_PLACE;
       }
       if (

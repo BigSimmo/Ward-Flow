@@ -294,7 +294,7 @@ export function OfficerScreen() {
       officerPatientName(movement),
       subject.patient ? subject.displayName : "",
       umrnFor(movement),
-      originEd ? `${originEd.name} ${originEd.siteCode}` : "",
+      sourceWardName(movement, admissions, units) ?? (originEd ? `${originEd.name} ${originEd.siteCode}` : ""),
       unitFor(movement)?.name ?? "",
       transport?.provider ?? "",
       transport?.cadNumber ?? "",
@@ -617,7 +617,8 @@ export function OfficerScreen() {
       movement.stage !== "handover_ready" &&
       !revokedHoldingBedReason(movement, "accepted for transport")
     ) {
-      const sender = edShortName(edById(movement.originEdId)) || "the sending team";
+      const sender =
+        sourceWardName(movement, admissions, units) ?? (edShortName(edById(movement.originEdId)) || "the sending team");
       return `Waiting for ${sender} to mark ready to move.`;
     }
     return step.blocked;

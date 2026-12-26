@@ -1,3 +1,4 @@
+import { sendingUnitId } from "@/components/ward-management/ward-journey-notice-to";
 import { INBOX_CATEGORIES } from "./ward-inbox-reducer";
 import { cancelRetainedTransport, officerTransportCancellationAbout } from "./ward-transport-cancellation";
 import { WARD_FLOW_ROLE_LABELS } from "./ward-flow-roles";
@@ -79,6 +80,11 @@ function heldBedAuthorisationRefusal(state: WardFlowState, movement: Movement): 
   return heldUnitAuthorisationRefusal(state, movement);
 }
 
+/** The ward a ward-sent referral came from, for a journey that names no sending stay. */
+function journeyReferralUnit(state: WardFlowState, movement: Movement): string | undefined {
+  return state.referrals.find((referral) => referral.id === movement.referralId)?.originUnitId;
+}
+
 export function reduceTransportEvent(
   state: WardFlowState,
   event: TransportEvent,
@@ -113,6 +119,14 @@ export function reduceTransportEvent(
       // D-80: a ward or team acts here only on a journey its kind of desk sent (scope is the server's).
       if (!journeySentByKind(state.referrals, movement, event.role)) {
         return reject(state, event, `only the desk that sent movement ${movement.id} may ready its handover`);
+      }
+      // R2-3-16: a ward that states its unit must be the ward the patient is on, never the receiving ward.
+      if (
+        event.role === "ward" &&
+        event.actingUnitId !== undefined &&
+        event.actingUnitId !== (sendingUnitId(movement, state.admissions) ?? journeyReferralUnit(state, movement))
+      ) {
+        return reject(state, event, `only the ward that has the patient may ready the handover of ${movement.id}`);
       }
       if (movement.closure) {
         return reject(state, event, `cannot ready a handover for a closed movement (${movement.closure.reason})`);
@@ -937,9 +951,7 @@ export function reduceTransportEvent(
         const referral = movement.referralId ? findReferral(state, movement.referralId) : undefined;
         // The stay a journey leaves names its sender first, as in the access check (review on PR #617).
         const sendingWard =
-          movementSourceAdmission(state, movement)?.unitId ??
-          referral?.originUnitId ??
-          (movement as { originUnitId?: string }).originUnitId;
+          movementSourceAdmission(state, movement)?.unitId ?? referral?.originUnitId ?? movement.originUnitId;
         if (sendingWard) {
           if (event.actingUnitId !== sendingWard) {
             return reject(
@@ -1378,9 +1390,7 @@ export function reduceTransportEvent(
       if (event.role === "ward") {
         const referral = movement.referralId ? findReferral(state, movement.referralId) : undefined;
         const sendingWard =
-          movementSourceAdmission(state, movement)?.unitId ??
-          referral?.originUnitId ??
-          (movement as { originUnitId?: string }).originUnitId;
+          movementSourceAdmission(state, movement)?.unitId ?? referral?.originUnitId ?? movement.originUnitId;
         if (!event.actingUnitId || event.actingUnitId !== sendingWard) {
           return reject(
             state,

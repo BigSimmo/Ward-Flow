@@ -8,7 +8,7 @@ import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-valu
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
-import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
+import { nonEdOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import type { ResolvedPatientInfo } from "@/components/ward-management/ward-patient-resolver";
 import { allEmergencyDepartments } from "@/components/ward-management/ward-sites";
 
@@ -89,7 +89,7 @@ export function plannedRows(input: PlannedInput): PlannedRow[] {
   const edName = new Map(allEmergencyDepartments().map((ed) => [ed.id, ed.name]));
   const origin = (movement: Movement) =>
     movement.originEdId === undefined
-      ? communityOriginLabel(movement.originCommunity)
+      ? nonEdOriginLabel(movement)
       : (edName.get(movement.originEdId) ?? movement.originEdId);
   const ward = (unitId: string | undefined) =>
     unitId ? (unitName.get(unitId) ?? placeDisplayName(unitId)) : "Ward not chosen";

@@ -6,6 +6,7 @@
  * one tap away on the list head, and graphs under it (simplification mock-up, 26 Nov 2026).
  * Figures come from `delays-board-model.ts`; the one write is Escalate, which the screen dispatches.
  */
+import { waitPlaceWords } from "@/components/ward-management/ward-movement-origin";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { CoordinatorFootMenu } from "./delays-board-foot";
 import { edById } from "@/components/ward-management/ward-sites";
@@ -568,7 +569,7 @@ export function DelaysBoard({
                   full-width status line under the name (the cell below), so the figure keeps its column. */}
               {isPhone ? null : (
                 <span className={styles.lg} data-inline={row.sinceReferral === undefined ? undefined : "true"}>
-                  {" in ED"}
+                  {` ${waitPlaceWords(movement)}`}
                 </span>
               )}
               {/* V1-47, WORDS-30: the bold figure is always the ED clock; the referral clock is the muted
@@ -598,7 +599,7 @@ export function DelaysBoard({
         {isPhone ? (
           <td role="cell" className={polish.phStatusCell} data-ward-type-floor="delays-since">
             {/* Item 184 (mock-up): one status line, "in ED · 5 h 07 min since referral · 5 min quiet". */}
-            <span>in ED</span>
+            <span>{waitPlaceWords(movement)}</span>
             {row.sinceReferral !== undefined ? (
               <span>{`${splitDuration(row.sinceReferral)} since referral`}</span>
             ) : null}
@@ -874,11 +875,11 @@ export function DelaysBoard({
         figure:
           row.sinceReferral !== undefined ? (
             <>
-              <span className={polish.figLine}>{`${splitDuration(row.waited)} in ED`}</span>
+              <span className={polish.figLine}>{`${splitDuration(row.waited)} ${waitPlaceWords(row.movement)}`}</span>
               <span className={polish.figLine}>{`${splitDuration(row.sinceReferral)} since referral`}</span>
             </>
           ) : (
-            `${splitDuration(row.waited)} in ED`
+            `${splitDuration(row.waited)} ${waitPlaceWords(row.movement)}`
           ),
         figureNote: phoneUpdate(row),
         tone: waitTone(row.waited),

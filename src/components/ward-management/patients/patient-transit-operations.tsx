@@ -1,5 +1,6 @@
 "use client";
 
+import { sendingUnitId } from "@/components/ward-management/ward-journey-notice-to";
 import { usePermit } from "@/components/ward-management/shell/use-permit";
 import type { Change } from "@/components/ward-management/ward-permit";
 import { journeySentByKind } from "@/components/ward-management/ward-journey-sender";
@@ -174,11 +175,8 @@ export function PatientTransitOperations({
     routeRole === "ward"
       ? (() => {
           const originUnitId =
-            (movement.referralId
-              ? referrals.find((referral) => referral.id === movement.referralId)?.originUnitId
-              : undefined) ??
-            admissions.find((admission) => admission.id === movement.sourceAdmissionId)?.unitId ??
-            (movement as { originUnitId?: string }).originUnitId;
+            sendingUnitId(movement, admissions) ??
+            referrals.find((referral) => referral.id === movement.referralId)?.originUnitId;
           return originUnitId ? { actingUnitId: originUnitId } : {};
         })()
       : {};
@@ -231,6 +229,7 @@ export function PatientTransitOperations({
       type: "HANDOVER_READY",
       role: routeRole,
       now,
+      ...wardSendingActing,
       movementId: movement.id,
       ...(exception ? { exception } : {}),
     });

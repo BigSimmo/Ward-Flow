@@ -524,6 +524,8 @@ export type WardFlowEvent =
       role: WardFlowRole;
       now: Instant;
       movementId: string;
+      /** R2-3-16: the sending ward's unit, when a ward readies its own patient. */
+      actingUnitId?: string;
       /**
        * ⚠️ **NOTHING WRITES THIS AND NOTHING READS IT.** Who collects the patient is chosen on the
        * booking control (`ed/ed-screen.tsx`) and stored by `BOOK_TRANSPORT`, the only event that

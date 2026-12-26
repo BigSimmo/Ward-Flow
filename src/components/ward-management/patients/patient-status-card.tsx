@@ -501,7 +501,9 @@ function divertedStatus(movement: Movement, ctx: PatientStatusContext): PatientS
   if (diversion === undefined) return undefined;
   const edName = edById(movement.originEdId)?.name;
   const backAtEd = diversion.place === TRANSPORT_WHEREABOUTS[0];
-  const where = backAtEd ? `back to ${edName ?? "the sending ED"}` : `to ${diversion.place.toLowerCase()}`;
+  const where = backAtEd
+    ? `back to ${edName ?? (movement.originUnitId ? "the sending ward" : "the sending ED")}`
+    : `to ${diversion.place.toLowerCase()}`;
   const job = movement.transport;
   return {
     tone: "danger",

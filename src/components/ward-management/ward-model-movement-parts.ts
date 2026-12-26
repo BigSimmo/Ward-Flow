@@ -709,7 +709,7 @@ export type Rejection = {
   reason: string;
 };
 
-/** Where a journey starts. Exactly one of the two is present (the storage validator enforces it). */
+/** Where a journey starts. Exactly one of the three is present (the storage validator enforces it). */
 export type MovementOrigin = {
   /** Where the patient physically is. Detention here is lawful even when unauthorised. */
   originEdId?: string;
@@ -719,6 +719,12 @@ export type MovementOrigin = {
    * site code. It has no `originEdId`. Owner ruling 8 still holds for every other journey.
    */
   originCommunity?: { teamName?: string; siteCode: string };
+  /**
+   * PJ-25 (26 Dec 2026): the sending ward, on a journey that starts at a ward stay (a planned return
+   * home, or an accepted ward to ward transfer). `sourceAdmissionId` names the stay itself. Such a
+   * journey has no `originEdId`, so it is never shown or counted as an ED wait.
+   */
+  originUnitId?: string;
 };
 
 /**

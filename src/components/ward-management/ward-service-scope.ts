@@ -47,6 +47,7 @@ import { isOpen } from "@/components/ward-management/ward-derivations";
 import type { WardConfiguration } from "@/components/ward-management/ward-configuration";
 import { type HealthService, type Movement, type Referral, type Unit } from "@/components/ward-management/ward-model";
 import { edById, siteByCode } from "@/components/ward-management/ward-sites";
+import { sendingWardService } from "@/components/ward-management/ward-movement-origin";
 import { edWaitPast } from "@/components/ward-management/ward-shared-figures";
 
 /** A unit's service is its site's service — the whole of the first membership rule. */
@@ -102,7 +103,7 @@ function unitServiceById(unitId: string, units: Unit[]): HealthService | undefin
  */
 export function movementHealthServices(movement: Movement, units: Unit[]): HealthService[] {
   const services = new Set<HealthService>();
-  const originService = edHealthService(movement.originEdId);
+  const originService = edHealthService(movement.originEdId) ?? sendingWardService(movement);
   if (originService !== undefined) services.add(originService);
   const relatedUnitIds = movement.acceptedUnitId
     ? [movement.acceptedUnitId, ...movement.referredUnitIds]

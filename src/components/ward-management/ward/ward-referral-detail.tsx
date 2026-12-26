@@ -144,9 +144,8 @@ export function WardReferralDetail({
   const [openDocumentId, setOpenDocumentId] = useState<string | null>(null);
   const patient = identity.patient;
   // Ward projections do not expose another ward's stay. Never turn that missing link into an ED.
-  const origin = movement.sourceAdmissionId
-    ? undefined
-    : movement.originEdId || movement.originCommunity
+  const origin =
+    movement.originUnitId || (!movement.sourceAdmissionId && (movement.originEdId || movement.originCommunity))
       ? originName(movement)
       : undefined;
   const openDocument = dossier?.documents.find((document) => document.id === openDocumentId);

@@ -42,7 +42,7 @@ import {
 import { overTwelveHoursMinutes, type CatchmentOrigin } from "./delays-view-model";
 import type { WaitingViewId } from "./waiting-href";
 import { inWaitingView, isForHandover, isFormDue } from "./waiting-views";
-import { communityOriginLabel, originName } from "@/components/ward-management/ward-movement-origin";
+import { nonEdOriginLabel, originName, sendingWardService } from "@/components/ward-management/ward-movement-origin";
 
 export const OVER_8H = ED_SEVERE_PRESSURE_WAIT_MINUTES;
 export const OVER_12H = overTwelveHoursMinutes;
@@ -137,7 +137,7 @@ export function boardRows(groups: readonly DelayGroup[], now: Instant, actNowIds
         quiet,
         silent: quiet >= SILENT_MINUTES,
         dueIn: legalDeadlineMinutes(movement, now),
-        origin: edHealthService(movement.originEdId) ?? "unrecorded",
+        origin: edHealthService(movement.originEdId) ?? sendingWardService(movement) ?? "unrecorded",
         locked: movement.security === "Secure",
         forHandover: isForHandover(movement, now, actNowIds?.has(movement.id)),
       };
@@ -355,7 +355,7 @@ function rowMatchesFilters(
     (needle === "" ||
       fieldsMatchEveryWord(needle, [
         nameOf(row.movement),
-        originName(row.movement) ?? row.movement.originEdId ?? communityOriginLabel(row.movement.originCommunity),
+        originName(row.movement) ?? row.movement.originEdId ?? nonEdOriginLabel(row.movement),
       ]))
   );
 }

@@ -960,7 +960,7 @@ function referrerOf(
   sourceAdmission: PlacementEventHelpers["movementSourceAdmission"],
 ) {
   if (movement.sourceAdmissionId !== undefined) {
-    return { role: "ward" as const, placeId: sourceAdmission(state, movement)?.unitId };
+    return { role: "ward" as const, placeId: movement.originUnitId ?? sourceAdmission(state, movement)?.unitId };
   }
   const team = movement.originCommunity?.teamName;
   return team === undefined
