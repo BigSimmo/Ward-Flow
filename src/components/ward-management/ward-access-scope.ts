@@ -39,18 +39,9 @@ import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Admission, PlannedAdmission } from "@/components/ward-management/ward-admissions";
 import { TYPED_TEXT_NOT_KEPT } from "@/components/ward-management/ward-flow-demo-storage-constants";
 import { STAGE_TRANSITION_BLOCKERS } from "@/components/ward-management/ward-flow-reducer";
-import type {
-  BedRelease,
-  LeaveBed,
-  Movement,
-  Notice,
-  ReadyCounts,
-  Referral,
-  Unit,
-} from "@/components/ward-management/ward-model";
+import type { BedRelease, LeaveBed, Movement, Notice, Referral, Unit } from "@/components/ward-management/ward-model";
 import type { Patient } from "@/components/ward-management/ward-patients";
-import { seatReplayOrder, seatStart } from "@/components/ward-management/ward/ward-bed-layout";
-import { readyPartition } from "@/components/ward-management/ward-shared-ready";
+import { withReadyOutOfView, withSeatHistory } from "@/components/ward-management/ward-access-scope-units";
 import {
   edInScope,
   unitInScope,
@@ -1148,96 +1139,6 @@ const WHOLE_OWN_WARD_ROLES: ReadonlySet<WardAccess["role"]> = new Set([
 ]);
 
 /**
- * Josh, 14 Nov 2026 ("all screens align"; Demo-Rules-RV2-17): "Beds ready now" read 24 on the ED,
- * community and Transport desks and 23 on the coordinator's, because those desks are not sent the
- * bed being made ready (a released stay's record) or other desks' named holds and pulls, so the
- * one rule (`readyPartition`) ran on less. Each ward whose records the desk is not sent now carries
- * its partition, worked out here from the whole workspace: seven counts, nothing about a person or
- * a record. The desk's own wards are left to its own records, so its own changes show at once.
- */
-function withReadyOutOfView(
-  units: readonly Unit[],
-  whole: ScopableWorkspace,
-  wholeRecordsSent: (unitId: string) => boolean,
-): readonly Unit[] {
-  const releases = whole.bedReleases;
-  if (releases === undefined) return units;
-  const holds = [...whole.movements, ...whole.referrals];
-  return units.map((unit) => {
-    if (wholeRecordsSent(unit.id)) return unit;
-    const counts = readyPartition(unit, whole.admissions, releases, holds);
-    const staysOnly = readyPartition(unit, whole.admissions, releases, []);
-    // The same object while the counts hold, so a desk's steady lists do not redraw every ward.
-    const before = readyOutOfViewCopies.get(unit);
-    if (
-      before?.readyOutOfView &&
-      before.readyOutOfViewStaysOnly &&
-      sameReadyCounts(before.readyOutOfView, counts) &&
-      sameReadyCounts(before.readyOutOfViewStaysOnly, staysOnly)
-    )
-      return before;
-    const copy = { ...unit, readyOutOfView: counts, readyOutOfViewStaysOnly: staysOnly };
-    readyOutOfViewCopies.set(unit, copy);
-    return copy;
-  });
-}
-
-const readyOutOfViewCopies = new WeakMap<Unit, Unit>();
-
-function sameReadyCounts(a: ReadyCounts, b: ReadyCounts): boolean {
-  return (Object.keys(a) as (keyof ReadyCounts)[]).every((key) => a[key] === b[key]);
-}
-
-/**
- * F-150 (audit G FS-4): a ward's bed numbers come from replaying all its stays (`wardStaySeats`).
- * A desk not sent some of an own ward's stays (a ward desk drops a departed stay after its hand-off
- * window) replayed fewer stays, so Dabakarn's beds 10, 11 and 12 read 12, 10 and 11 on the ward
- * desk. Each own ward now carries those stays as seat history: bed times only, under a stand-in id,
- * so nothing names the stay or the person. The replay breaks a tie on time by id, so each stand-in
- * is the id of the stay it follows in the replay order (or none), then a NUL and its rank: it sorts
- * exactly where the real id would among everything the desk replays.
- */
-function withSeatHistory(
-  units: readonly Unit[],
-  whole: readonly Admission[],
-  sent: readonly Admission[],
-  unitIn: (unitId: string) => boolean,
-): readonly Unit[] {
-  const sentIds = new Set(sent.map((admission) => admission.id));
-  return units.map((unit) => {
-    const stays = whole.filter((stay) => stay.unitId === unit.id && stay.state !== "waitlisted");
-    if (!unitIn(unit.id) || stays.every((stay) => sentIds.has(stay.id))) return unit;
-    // The released pull spans replay as `released:<id>` on every desk (`wardStaySeats`).
-    const order: { start: number; id: string; stay?: Admission }[] = [
-      ...stays.map((stay) => ({ start: seatStart(stay), id: stay.id, stay: sentIds.has(stay.id) ? undefined : stay })),
-      ...(unit.releasedPullSpans ?? []).map((span) => ({ start: span.pulledAt, id: `released:${span.admissionId}` })),
-    ].sort(seatReplayOrder);
-    let before = "";
-    const seatHistoryStays = order.flatMap(({ start, id, stay }, rank) => {
-      if (rank > 0 && order[rank - 1].start !== start) before = "";
-      if (stay === undefined) {
-        before = id;
-        return [];
-      }
-      const { state, pulledAt, arrivedAt, leftAt, bedKind, bedNumber } = stay;
-      return [
-        {
-          id: `${before}\u0000${String(rank).padStart(6, "0")}`,
-          state,
-          pulledAt,
-          arrivedAt,
-          leftAt,
-          // No key for an absent value: the shared state check refuses one set to undefined.
-          ...(bedKind !== undefined && { bedKind }),
-          ...(bedNumber !== undefined && { bedNumber }),
-        },
-      ];
-    });
-    return { ...unit, seatHistoryStays };
-  });
-}
-
-/**
  * The workspace one role at one place may see. Returns the input itself, untouched, for a
  * statewide coordinator, so the whole view costs nothing.
  */
@@ -1798,4 +1699,63 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
     ...(communityEdArrivals ? { communityEdArrivals } : {}),
     ...(officerAwaitingBooking === undefined ? {} : { officerAwaitingBooking }),
   };
+}
+
+/**
+ * D-59: the people a coordinator's own bookings name, added to its view, so a booking for one of its
+ * wards keeps its person even when nothing else links them there. Nobody else is added.
+ */
+export function withBookedPatients<P extends { id: string }>(
+  shown: readonly P[],
+  all: readonly P[],
+  bookings: readonly { patientId: string | null }[],
+): P[] {
+  const present = new Set(shown.map((patient) => patient.id));
+  const booked = new Set(
+    bookings.map((booking) => booking.patientId).filter((id): id is string => id !== null && !present.has(id)),
+  );
+  return booked.size === 0 ? [...shown] : [...shown, ...all.filter((patient) => booked.has(patient.id))];
+}
+
+/** Whether a booking's person is in view. An initials-only booking names nobody, so it always is. */
+export function bookingPersonShown(booking: { patientId: string | null }, patients: ReadonlySet<string>): boolean {
+  return booking.patientId === null || patients.has(booking.patientId);
+}
+
+/** Whether a record belongs to a person this desk sees only through break glass, so it stays read only. */
+export function seenThroughBreakGlass(
+  record: { patientId?: string | null },
+  breakGlassPatientIds: ReadonlySet<string>,
+): boolean {
+  return typeof record.patientId === "string" && breakGlassPatientIds.has(record.patientId);
+}
+
+export type FullPatientAccessScope = Pick<
+  ScopedWorkspace<ScopableWorkspace>,
+  "patients" | "movements" | "referrals" | "admissions" | "datesOnlyAdmissionIds" | "breakGlassPatientIds"
+>;
+
+/**
+ * Whether a scoped workspace holds full-access eligibility for `patientId`, as opposed to
+ * visibility resting solely on a `datesOnlyAdmission`.
+ *
+ * Mirrors `scopeWorkspace`'s `ownPatientIds` + active break-glass grant rule: true when
+ * `patientId` is in `scoped.patients` and either has no `datesOnlyAdmission`, or concurrently
+ * holds a full admission (not in `datesOnlyAdmissionIds`), a visible movement, a visible
+ * referral, or an active break-glass grant (`breakGlassPatientIds`).
+ */
+export function hasFullPatientAccess(scoped: FullPatientAccessScope, patientId: string): boolean {
+  if (!scoped.patients.some((patient) => patient.id === patientId)) return false;
+  if (scoped.breakGlassPatientIds.has(patientId)) return true;
+  let hasDatesOnlyAdmission = false;
+  for (const admission of scoped.admissions) {
+    if (admission.patientId !== patientId) continue;
+    if (!scoped.datesOnlyAdmissionIds.has(admission.id)) return true;
+    hasDatesOnlyAdmission = true;
+  }
+  if (!hasDatesOnlyAdmission) return true;
+  return (
+    scoped.movements.some((movement) => movement.patientId === patientId) ||
+    scoped.referrals.some((referral) => referral.patientId === patientId)
+  );
 }

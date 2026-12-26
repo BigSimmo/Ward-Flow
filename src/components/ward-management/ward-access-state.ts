@@ -26,19 +26,17 @@ import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reduce
 import type { Sex, Unit } from "@/components/ward-management/ward-model";
 import {
   auditDetailWardInScope,
+  bookingPersonShown,
   communityTeamKey,
   countsOnlyBedRelease,
   countsOnlyLeaveBed,
   countsOnlyPlannedAdmission,
   scopeBroadcastAlerts,
   scopeWorkspace,
-  type BreakGlassGrant,
-} from "@/components/ward-management/ward-access-scope";
-import {
-  bookingPersonShown,
   seenThroughBreakGlass,
   withBookedPatients,
-} from "@/components/ward-management/ward-access-person-view";
+  type BreakGlassGrant,
+} from "@/components/ward-management/ward-access-scope";
 import {
   accessIsWholeNetwork,
   isTvAccess,
