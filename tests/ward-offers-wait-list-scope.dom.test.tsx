@@ -15,10 +15,13 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-const desk = vi.hoisted(() => ({ unitIds: [] as string[] }));
+const desk = vi.hoisted(() => ({ unitIds: [] as string[], coordinator: false }));
 vi.mock("@/components/ward-management/shell/ward-access-store", async (original) => ({
   ...(await original<typeof import("@/components/ward-management/shell/ward-access-store")>()),
-  useEffectiveWardAccess: () => ({ role: "ward", scope: { kind: "ward", unitIds: desk.unitIds } }),
+  useEffectiveWardAccess: () =>
+    desk.coordinator
+      ? { role: "coordinator", scope: { kind: "statewide" } }
+      : { role: "ward", scope: { kind: "ward", unitIds: desk.unitIds } },
 }));
 
 import { wardOffersOutsideQueue } from "@/components/ward-management/referrals/home-ward-offers";
@@ -109,5 +112,25 @@ describe("Offers table: On your wait list on a ward desk", () => {
     const notOurs: Movement = { ...base, id: "WF-synthetic-none-ours", referredUnitIds: [elsewhere] };
     renderOffers([notOurs], state);
     expect(screen.queryByTestId("ward-referral-board-ward-offers")).toBeNull();
+  });
+
+  it("offers the coordinator Ask more wards, not Chase, once every ward asked wait-listed them (D-677)", () => {
+    desk.coordinator = true;
+    const state = seedWardFlowState("standard");
+    const base = wardOffersOutsideQueue(state.movements, state.referrals)[0]!;
+    const waitlisted = {
+      ...base,
+      id: "WF-synthetic-all-listed",
+      escalation: undefined,
+      waitlistedUnitIds: base.referredUnitIds,
+      declines: base.referredUnitIds.map((unitId) => ({ unitId, at: NOW_ANCHOR - 60, reason: "no_suitable_bed" })),
+    } as Movement;
+    renderOffers([waitlisted], state);
+    expect(screen.getByTestId("ward-offer-ask-more-WF-synthetic-all-listed")).toHaveTextContent("Ask more wards");
+    expect(screen.queryByTestId("ward-offer-chase-WF-synthetic-all-listed")).toBeNull();
+    expect(screen.getByTestId("ward-referral-board-ward-offers-summary")).toHaveTextContent(
+      "Wait-listed, ask more wards",
+    );
+    desk.coordinator = false;
   });
 });

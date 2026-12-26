@@ -23,6 +23,7 @@
 // property is about what the words claim: no cell may carry a ward's name unless that ward has
 // accepted.
 
+import { wardsOwingAnswer } from "@/components/ward-management/ward-waitlist";
 import { describe, expect, it } from "vitest";
 
 import { destinationText, toHandoverRow } from "../src/components/ward-management/handover/handover-model";
@@ -95,9 +96,8 @@ describe("the handover page's Destination column", () => {
   it("says how many wards were asked, so the middle state is legible rather than merely honest", () => {
     for (const movement of askedButUnaccepted) {
       const cell = destinationCell(movement, units);
-      const stillAsked = movement.referredUnitIds.filter(
-        (id) => !movement.declines.some((decline) => decline.unitId === id),
-      ).length;
+      // D-677: a ward that answered with its wait list is no longer reviewing.
+      const stillAsked = wardsOwingAnswer(movement).length;
       if (stillAsked > 1) {
         expect(
           cell,
@@ -106,6 +106,8 @@ describe("the handover page's Destination column", () => {
         ).toContain(`${stillAsked} wards reviewing`);
       } else if (stillAsked === 1) {
         expect(cell).toMatch(/ reviewing$/);
+      } else if (movement.referredUnitIds.length > 0) {
+        expect(cell).toMatch(/^Wait-listed by /);
       } else {
         expect(cell).toMatch(/declined, none asked$/);
       }

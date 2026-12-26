@@ -852,8 +852,8 @@ export type Movement = MovementBase & {
   referredAt?: Instant;
   /**
    * When the current referral-decision wait began — written by `REFER_TO_UNITS` when it adds wards
-   * into an empty live set (first referral, or re-refer after every ward declined/withdrew).
-   * Adding wards while others are still live, and declines themselves, leave this alone. Stream A
+   * while none owes an answer (first referral, or after every ward declined/wait-listed/withdrew).
+   * Adding wards while others still owe one, and declines themselves, leave this alone. Stream A
    * decision targets read it (falling back to `referredAt` on older records). Distinct from
    * `referredAt`, which stays the first referral's moment for the ED board. Absent on every seeded
    * movement, same discipline as `referredAt`.

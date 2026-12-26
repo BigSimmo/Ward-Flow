@@ -50,7 +50,7 @@ import {
   type WfTone,
 } from "@/components/wf";
 import { expectReviewDue, expectReviewTag } from "@/components/ward-management/ward-expect-review";
-import { movementNextStep, nextStepTarget, type MovementNextStep } from "./movement-next-step";
+import { movementNextStep, nextStepAction, nextStepTarget, type MovementNextStep } from "./movement-next-step";
 import { useSenderPresentation } from "../ward-sender-presentation";
 import { movementPresentation } from "../ward-partial-view-presenters";
 import flow from "./movement-flow.module.css";
@@ -376,7 +376,7 @@ export function StageRow({
       : "";
   // D-275: the Home Flow row's plan-review flag shows here too, for the same people.
   const expectReview = closure ? null : expectReviewDue(movement, now);
-  const recordedStep = movementNextStep(movement);
+  const recordedStep = movementNextStep(movement, now);
   let step: MovementNextStep | null = presentation.kind === "record" ? recordedStep : null;
   if (presentation.kind === "sender" && presentation.nextStep !== "none") {
     if (recordedStep?.kind === presentation.nextStep) step = recordedStep;
@@ -588,15 +588,18 @@ export function StageRow({
         ) : step === null ? (
           <span className={flow.nextOwner}>{closure ? clockWithDay(closure.at, now) : ""}</span>
         ) : step.kind !== "wait" ? (
-          <PatientPeekLink
-            movementId={step.kind === "refer" ? movement.id : undefined}
-            className={buttonClass({ variant: "sec", size: "sm" })}
-            href={nextStepTarget(step, movement.id).href}
-            title={`${step.label} on ${nextStepTarget(step, movement.id).where}`}
-            onClick={step.kind === "escalate" ? () => onFocusMovement(movement.id) : undefined}
-          >
-            {step.label}
-          </PatientPeekLink>
+          <>
+            <PatientPeekLink
+              movementId={step.kind === "refer" ? movement.id : undefined}
+              className={buttonClass({ variant: "sec", size: "sm" })}
+              href={nextStepTarget(step, movement.id).href}
+              title={`${nextStepAction(step)} on ${nextStepTarget(step, movement.id).where}`}
+              onClick={step.kind === "escalate" ? () => onFocusMovement(movement.id) : undefined}
+            >
+              {nextStepAction(step)}
+            </PatientPeekLink>
+            {step.action ? <span className={flow.nextOwner}>{step.label}</span> : null}
+          </>
         ) : (
           <>
             <span className={flow.nextLabel}>{step.label}</span>
