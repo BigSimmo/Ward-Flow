@@ -1,5 +1,6 @@
 import { currentShift, currentShiftStartInstant } from "../ward-board-time-features";
-import type { Instant } from "../ward-clock";
+import { isBedCountStale } from "../ward-clinical-values";
+import { formatInstantWithDay, type Instant } from "../ward-clock";
 import type { CapacityFigure, Unit } from "../ward-model";
 
 /**
@@ -17,20 +18,36 @@ export type ShiftConfirmations = {
   since: Instant;
   confirmed: number;
   total: number;
-  /** Wards not confirmed since the shift began, longest unconfirmed first. */
+  /** Counts now past the signed one hour limit, confirmed this shift or not (REG-42, D-214 item 4). */
+  overLimit: number;
+  /** Wards not confirmed since the shift began, longest unconfirmed first, never confirmed before all. */
   waiting: Unit[];
 };
+
+/** A sortable time: a ward that has never confirmed comes before every ward that has. */
+function lastConfirmed(unit: Unit): number {
+  return Number.isFinite(unit.allocatable.confirmedAt) ? unit.allocatable.confirmedAt : Number.MIN_SAFE_INTEGER;
+}
+
+/** "last at 7:05 am", or "never confirmed": when a ward still to confirm last did. */
+export function lastConfirmedText(unit: Unit, now: Instant): string {
+  return Number.isFinite(unit.allocatable.confirmedAt)
+    ? `last at ${formatInstantWithDay(unit.allocatable.confirmedAt, now)}`
+    : "never confirmed";
+}
 
 export function shiftConfirmations(units: readonly Unit[], now: Instant): ShiftConfirmations {
   const since = currentShiftStartInstant(now);
   const waiting = units
-    .filter((unit) => unit.allocatable.confirmedAt < since)
-    .sort((a, b) => a.allocatable.confirmedAt - b.allocatable.confirmedAt || a.name.localeCompare(b.name));
+    // A negated >= so a count with no confirmation time (NaN) is not confirmed (REG-42).
+    .filter((unit) => !(unit.allocatable.confirmedAt >= since))
+    .sort((a, b) => lastConfirmed(a) - lastConfirmed(b) || a.name.localeCompare(b.name));
   return {
     shift: currentShift(now).name,
     since,
     confirmed: units.length - waiting.length,
     total: units.length,
+    overLimit: units.filter((unit) => isBedCountStale(unit.allocatable.confirmedAt, now)).length,
     waiting,
   };
 }

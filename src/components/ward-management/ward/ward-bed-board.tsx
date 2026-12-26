@@ -21,7 +21,7 @@ import {
   nameParts,
 } from "./ward-bed-board-logic";
 import { BED_BOARD_CHIP_WAIT_WARNING_MINUTES } from "../ward-operational-defaults";
-import { bedGlyphTone, NOT_BACK_FROM_LEAVE, type BedItem } from "./ward-bed-tone";
+import { bedGlyphTone, NOT_BACK_FROM_LEAVE, stayWord, type BedItem } from "./ward-bed-tone";
 import { CriteriaLedTag } from "./ward-criteria-led-tag";
 import styles from "./ward-bed-board.module.css";
 
@@ -206,7 +206,8 @@ export function cellWord(bed: BedItem): string {
   if (bed.status === "ready") {
     if (!bed.heldFor) return "Ready";
     const held = occupantParts(bed.heldFor);
-    return held ? `Pulled, ${held.surname}, ${held.given}` : `Pulled, ${surname(bed.heldFor)}`;
+    const word = bed.heldNotPulled ? "Held" : "Pulled";
+    return held ? `${word}, ${held.surname}, ${held.given}` : `${word}, ${surname(bed.heldFor)}`;
   }
   if (bed.status === "closed") return "Closed";
   if (bed.status === "incoming") {
@@ -222,13 +223,15 @@ function cellSub(bed: BedItem): string {
     return bed.heldFor
       ? bed.heldLegalChanged
         ? "Legal status changed"
-        : "Not yet arrived"
+        : bed.heldNotPulled
+          ? "Not yet pulled"
+          : "Not yet arrived"
       : bed.preparing
         ? "Not offered yet"
         : "Ready to place";
   if (bed.status === "closed") return "Not offered";
   if (bed.status === "incoming") return "Not yet arrived";
-  const days = typeof bed.stayDays === "number" ? `${bed.stayDays}d` : null;
+  const days = stayWord(bed);
   // Live ward desk review (20 Dec 2026): past the typed return time, as Tools > Due back says.
   if (bed.status === "leave" && bed.leaveBack?.returnPassed && !bed.leaveBack.absentWithoutLeave)
     return NOT_BACK_FROM_LEAVE;

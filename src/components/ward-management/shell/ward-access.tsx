@@ -35,6 +35,7 @@ import { communityTeamSlug } from "@/components/ward-management/community/commun
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import { WARD_BED_MEETING_TV_HREF } from "@/components/ward-management/ward-nav";
 import {
+  bookingDesk,
   plannedAdmissionsForDesk,
   supportNotificationsForDesk,
   withStayReferralsInView,
@@ -47,6 +48,7 @@ import {
   scopeWorkspace,
   smallNumberParts,
   smallNumberText,
+  withBookedPatients,
 } from "@/components/ward-management/ward-access-scope";
 import type { HomeTeamHeadsUp } from "@/components/ward-management/community/home-team-heads-up";
 import type { AuditReview } from "@/components/ward-management/ward-audit";
@@ -54,13 +56,7 @@ import { isBreakGlassReviewId } from "@/components/ward-management/ward-break-gl
 import type { RecordRead, WardRecordActor } from "@/components/ward-management/ward-discharge-records";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { teamIsOwn } from "@/components/ward-management/ward-permit-place-rules";
-import {
-  formatClock24,
-  formatClock24WithDay,
-  formatInstant,
-  formatInstantWithDay,
-  type Instant,
-} from "@/components/ward-management/ward-clock";
+import { formatClock24, formatClock24WithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
 import {
   WardFlowOverride,
@@ -108,7 +104,7 @@ import { UnscopedWardFlowContext, useUnscopedWardFlow } from "./ward-access-cont
 import { announceToWardShell } from "./ward-live-region";
 import { forgetStepUp, useStepUp } from "./ward-step-up";
 import { accessPlaceLabel } from "./ward-access-labels";
-import { LocalSettingsNote } from "./local-settings-note";
+import { LocalSettingsNote } from "./local-settings-note-on-change";
 import { SharedAccessContext } from "./ward-shared-access-context";
 import { SharedSessionContext } from "./ward-shared-session-context";
 import styles from "./ward-access.module.css";
@@ -119,7 +115,9 @@ import {
   useWardPartialDisplayHost,
   useWardPartialView,
 } from "../ward-partial-view";
+import { screenReturnPending } from "../ward-screen-return-pending";
 import { allEmergencyDepartments } from "../ward-sites";
+import { returnEarlyNoticesFor } from "../out-of-area/return-early";
 import { retainSharedSenderReadCollection } from "../ward-sender-read-collection";
 import { useTrainingMode } from "@/components/ward-management/demo-reset/ward-training-mode";
 
@@ -390,6 +388,15 @@ export function WardAccessScope({ children }: { children: ReactNode }) {
       patients: collection.patients === baseScoped.patients ? baseScoped.patients : [...collection.patients],
       breakGlassPatientIds: collection.breakGlassPatientIds,
     };
+    // R2-12-04: the people a booking desk's own planned admissions name, as the server copy sends them.
+    if (bookingDesk(access.role))
+      scoped.patients = withBookedPatients(
+        scoped.patients,
+        context.patients,
+        plannedAdmissionsForDesk(context.plannedAdmissions ?? [], access.role, (unitId) =>
+          unitInScope(access.scope, unitId, places),
+        ),
+      );
     // Bug list row 28 (Q29): a link to a person, referral or movement this desk is not sent reads
     // "Name not shown on this desk", never "Name not recorded". Ids only: no name is added.
     const withheldIds = withheldRecordIds(context, scoped);
@@ -511,6 +518,16 @@ export function WardAccessScope({ children }: { children: ReactNode }) {
       awaitingBooking: baseScoped.officerAwaitingBooking,
       scoped: {
         ...rest,
+        // R2-3-13: a desk that cannot see a stay flagged early still hears it without the name. The
+        // signed-in copy arrives with these worked out; the demo and a preview work them out here.
+        returnEarlyNotices: context.returnEarlyNotices?.length
+          ? context.returnEarlyNotices
+          : returnEarlyNoticesFor(context.returnEarlyFlags, context.admissions, {
+              role: access.role,
+              seesSite: (siteCode) => context.units.some((unit) => unit.siteCode === siteCode && unitIn(unit.id)),
+              seesStay: (admissionId) =>
+                admissionIds.has(admissionId) && !scoped.datesOnlyAdmissionIds.has(admissionId),
+            }),
         dispatch,
         readDischargeRecords: (actor, unitId) => {
           const read = context.readDischargeRecords(actor, unitId);
@@ -884,8 +901,42 @@ function WardRecordViewLog({
   return null;
 }
 
+/**
+ * REG-303: one journey opened inside a page (a transport job, not its own address) goes in the same log
+ * as a page opening. The trace to its person stays here, so the screen never reads the link (archived D-14).
+ */
+export function useLogJourneyOpening(
+  movementId: string | undefined,
+  movements: readonly { id: string; patientId?: string }[],
+): void {
+  const session = useContext(SharedSessionContext);
+  const view = movementId === undefined ? undefined : recordViewFor({ screen: "movements", movementId }, movements);
+  const patientId = view?.patientId;
+  useEffect(() => {
+    if (patientId !== undefined) void session?.logRecordView(patientId, "movement");
+  }, [session, patientId]);
+}
+
 /** WF-13 (live test, 4 Nov 2026): a closed page's tab names no ward, ED or team. Unknown and forbidden share it. */
 const CLOSED_TAB_TITLE = "Not part of your role — BedChart";
+
+const NOT_FOUND_TAB_TITLE = "Page not found — BedChart";
+
+/**
+ * Sets the tab's title while a refusal shows, before paint, so a refused ward, ED or team never
+ * flashes its name (WF-13). REG-212: the page's own title comes back when the refusal leaves, or a
+ * next page with the same title would keep "Not part of your role".
+ */
+function useTabTitle(title: string | undefined, pathname: string | null) {
+  useLayoutEffect(() => {
+    if (title === undefined) return;
+    const before = document.title;
+    document.title = title;
+    return () => {
+      if (document.title === title) document.title = before;
+    };
+  }, [title, pathname]);
+}
 
 /**
  * Replaces the address with the desk's own page, so Back does not return to the closed one (DR-06).
@@ -895,30 +946,28 @@ const CLOSED_TAB_TITLE = "Not part of your role — BedChart";
  */
 function OwnHomeRedirect({ href, refused, status }: { href: string; refused: boolean; status: string }) {
   const router = useRouter();
-  useLayoutEffect(() => {
-    if (refused) document.title = CLOSED_TAB_TITLE;
-  }, [refused]);
+  // REG-298: after a change of user the page still open is the last person's, not a link this person
+  // followed, so it moves home without a refusal. Held from the first draw: the return is taken once.
+  const [leftOpen] = useState(screenReturnPending);
+  const says = refused && !leftOpen;
+  useTabTitle(says ? CLOSED_TAB_TITLE : undefined, usePathname());
   useEffect(() => {
     router.replace(href);
   }, [router, href]);
   return (
     <WardGround>
       <main className={styles.closed} data-testid="ward-access-own-home">
-        {refused ? <p data-testid="ward-access-own-home-notice">That page is not part of your role.</p> : null}
+        {says ? <p data-testid="ward-access-own-home-notice">That page is not part of your role.</p> : null}
         <p role="status">{status}</p>
       </main>
     </WardGround>
   );
 }
 
-function GenericClosedTitle() {
-  // useLayoutEffect: overwrite the route metadata title before paint so a forbidden ward/ED/team
-  // never flashes its real name in the tab (WF-13). Unknown and forbidden then share one title.
-  // Re-run on each route change: the gate stays mounted across client navigation (PR #1470 review).
-  const pathname = usePathname();
-  useLayoutEffect(() => {
-    document.title = CLOSED_TAB_TITLE;
-  }, [pathname]);
+function GenericClosedTitle({ notFound }: { notFound: boolean }) {
+  // Unknown and forbidden places share one title. Re-run on each route change: the gate stays
+  // mounted across client navigation (PR #1470 review).
+  useTabTitle(notFound ? NOT_FOUND_TAB_TITLE : CLOSED_TAB_TITLE, usePathname());
   return null;
 }
 
@@ -939,6 +988,9 @@ function ClosedScreen({ access, patientId }: { access: WardAccess; patientId?: s
   const pathname = usePathname() ?? "";
   const address = screenForPath(pathname);
   const atWardFlowHome = address?.screen === "home";
+  // REG-239: only an address that matches no page at all. An unknown ward, ED, team or patient still
+  // gives the same answer as a refused one (WF-13), so nothing confirms who or what exists.
+  const notFound = address === undefined && patientId === undefined;
   // WF-42 (Josh, 5 Nov 2026): bare /statistics stays closed to a ward, ED or team desk (D-80), and
   // its closed screen sends that desk on to its own place's Statistics instead. This runs before the
   // sign-in landing below, so a saved bare /statistics opens the desk's statistics, not its home.
@@ -949,14 +1001,13 @@ function ClosedScreen({ access, patientId }: { access: WardAccess; patientId?: s
   if (!opening && patientId === undefined && ownStatistics !== undefined)
     return <OwnHomeRedirect href={ownStatistics} refused={false} status="Opening your statistics" />;
   // #804, #797: so does a page a sign-in landed on, often left open by the account before.
+  const landed = signInLanding !== undefined && samePath(signInLanding, pathname);
   const toOwnHome =
     !opening &&
     patientId === undefined &&
     // untested-537 S1 (INV-ROUTE-061): an old /transport link lands on the officer's page; a desk
     // that is not the officer goes to its own home, as the bare address does (DR-06).
-    (atWardFlowHome ||
-      address?.screen === "officer" ||
-      (signInLanding !== undefined && samePath(signInLanding, pathname))) &&
+    (atWardFlowHome || address?.screen === "officer" || landed) &&
     !samePath(home, pathname);
   if (toOwnHome) return <OwnHomeRedirect href={home} refused={!atWardFlowHome} status="Opening your home" />;
   if (opening)
@@ -970,14 +1021,16 @@ function ClosedScreen({ access, patientId }: { access: WardAccess; patientId?: s
   return (
     <WardGround>
       <main className={styles.closed} data-testid="ward-access-closed">
-        <GenericClosedTitle />
+        <GenericClosedTitle notFound={notFound} />
         <h1 tabIndex={-1} ref={headingRef}>
-          Not part of your role
+          {notFound ? "Page not found" : "Not part of your role"}
         </h1>
         <p>
-          {patientId
-            ? "This patient is not in your care."
-            : "This screen is not part of the " + ACCESS_ROLE_LABELS[access.role] + " desk."}{" "}
+          {notFound
+            ? "This page is not in BedChart. The link may be wrong or out of date."
+            : patientId
+              ? "This patient is not in your care."
+              : "This screen is not part of the " + ACCESS_ROLE_LABELS[access.role] + " desk."}{" "}
           You are working as {ACCESS_ROLE_LABELS[access.role]}, {shell?.placeLabel}.
         </p>
         <div className={styles.actions}>
@@ -1239,14 +1292,11 @@ export function WardPrintAttribution({
   at,
   className,
   lead = "Printed by",
-  clock24 = false,
 }: {
   at?: Instant;
   className?: string;
   /** Callers that stamp before the print dialog opens say "Prepared for printing by". */
   lead?: string;
-  /** A sheet that keeps the 24-hour face on paper (D-254) stamps its line on that face too. */
-  clock24?: boolean;
 }) {
   const access = useEffectiveWardAccess();
   const shell = useWardShellPublic();
@@ -1256,10 +1306,11 @@ export function WardPrintAttribution({
   const { now } = shell;
   const stamped = at ?? now;
   // F-109 (A14-23): the time is the demo's scripted board clock, not the printer's real clock, so
-  // it says "board time" beside the browser's own date and AWST. `formatInstantWithDay` always
+  // it says "board time" beside the browser's own date and AWST. Paper keeps the 24-hour clock
+  // (D-254, D-269 item 1). `formatClock24WithDay` always
   // starts with the clock face, so the rest is its day words ("yesterday", ", 2 days ago").
-  const clock = clock24 ? formatClock24(stamped) : formatInstant(stamped);
-  const day = (clock24 ? formatClock24WithDay(stamped, now) : formatInstantWithDay(stamped, now)).slice(clock.length);
+  const clock = formatClock24(stamped);
+  const day = formatClock24WithDay(stamped, now).slice(clock.length);
   return (
     <span className={className} data-testid="ward-print-attribution">
       {lead} {ACCESS_ROLE_LABELS[access.role]}, {shell.placeLabel}, at {clock} board time{day}.{" "}
@@ -1269,13 +1320,10 @@ export function WardPrintAttribution({
 }
 
 /** Every print names who printed it, from where, and when (feature 11). */
-export function WardPrintFooter({
-  clock24 = false,
-  reportCoverage,
-}: { clock24?: boolean; reportCoverage?: string } = {}) {
+export function WardPrintFooter({ reportCoverage }: { reportCoverage?: string } = {}) {
   return (
     <p className={styles.printFooter} data-testid="ward-print-footer">
-      <WardPrintAttribution clock24={clock24} /> <LocalSettingsNote as="span" testId="ward-print-local-settings" />
+      <WardPrintAttribution /> <LocalSettingsNote as="span" testId="ward-print-local-settings" />
       {reportCoverage ? <> {reportCoverage}</> : null}
     </p>
   );

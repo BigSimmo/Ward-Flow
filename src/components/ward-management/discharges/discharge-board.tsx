@@ -18,7 +18,7 @@ import {
   TrendingUp,
   Ambulance,
 } from "lucide-react";
-import { releaseBand, type ReleaseBand } from "@/components/ward-management/ward-bed-availability";
+import { releaseBand } from "@/components/ward-management/ward-bed-availability";
 import { type LeavingDestination } from "@/components/ward-management/ward-admissions";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
@@ -74,7 +74,7 @@ import pageTop from "../page-top-hero.module.css";
 import {
   PHONE_GROUP_TONES,
   GROUP_ORDER,
-  BAND_LABELS,
+  bandLabel,
   unitLabel,
   healthServiceLabel,
   WORK_STATUS_LABELS,
@@ -106,7 +106,7 @@ import { useConfirmReleaseDate } from "./use-confirm-release-date";
 import { copyNowSummary } from "./discharge-now-summary";
 import { onRowTap } from "@/components/ward-management/row-tap-guard";
 import { DischargeRecordDeparture, useDischargeDepartureField } from "./discharge-departure-field";
-import { dischargeChartDays } from "./discharge-chart-days";
+import { dischargeChartDays, dischargeChartNote } from "./discharge-chart-days";
 // Closing-the-loop package B (24 Oct 2026): the weekend and holiday list. Since the redesign (approved
 // 31 Oct 2026) it is a compact notice ABOVE the list, so it loads with the board: loaded lazily, the
 // server's copy vanished on hydration and came back, and the whole list jumped (layout shift 0.21).
@@ -282,6 +282,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
   const placeLine = (unit: (typeof units)[number] | undefined, unitId: string) =>
     siteName ? unitLabel(unit, unitId) : `${unitLabel(unit, unitId)} · ${healthServiceLabel(unit)}`;
   const chartDays = dischargeChartDays({ now, dayZero, nowView, units, openReleases, openScopedRecords });
+  const chartNote = nowView ? dischargeChartNote(units, openReleases, now) : undefined;
   // The phone's Per day chip shows the overdue count, as the old Per day card did; its name adds today.
   const phoneOverdue = chartDays[0] ? chartDays[0].expected + chartDays[0].blocked : 0;
   const phoneTodayDay = chartDays.find((candidate) => candidate.key === 0);
@@ -303,6 +304,10 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
   const shownGroups: typeof releaseGroups =
     dayExtra.length > 0 ? { ...releaseGroups, expected: [...releaseGroups.expected, ...dayExtra] } : releaseGroups;
   const shownHighlighted = highlightedCount + dayExtra.length;
+  // N-42: the rows the highlight is counted among. "Discharged" lights rows that are not work left to do.
+  const departedLit = highlight?.kind === "status" && highlight.status === "departed";
+  const highlightExtra = departedLit ? groups["discharged-today"].length : dayExtra.length;
+  const highlightPool = nowView ? toWorkCount + highlightExtra : shown;
   // A highlight shows every lit row of a group before its Show more row.
   const groupCap = (key: (typeof GROUP_ORDER)[number]) =>
     Math.max(GROUP_CAP, highlight === null ? 0 : shownGroups[key].filter(releaseLit).length);
@@ -959,6 +964,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
           >
             <DischargeDayChart
               days={chartDays}
+              note={chartNote}
               selected={highlight?.kind === "day" ? highlight.day : null}
               onSelect={(day) => {
                 highlightOn({ kind: "day", day });
@@ -1022,7 +1028,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
               {highlight !== null ? (
                 <span className={pageStyles.highlightNote} data-testid="ward-discharge-highlight-note">
                   <StatusGlyph tone="info" size={9} />
-                  {shownHighlighted} of {nowView ? toWorkCount + dayExtra.length : shown} highlighted, all rows stay
+                  {shownHighlighted} of {highlightPool} highlighted, all rows stay
                   <Button size="sm" variant="ghost" onClick={() => setHighlight(null)}>
                     Clear
                   </Button>
@@ -1326,7 +1332,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                               happened says "Left", never "Now". */}
                                           {release.state === "discharged"
                                             ? "Left"
-                                            : BAND_LABELS[releaseBand(release, now) as ReleaseBand]}
+                                            : bandLabel(releaseBand(release, now), face.amPm)}
                                         </span>
                                       )}
                                       <span className={pageStyles.outWhen}>
@@ -1401,7 +1407,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                             the time it left. It says "Left" and keeps that time. */}
                                             {release.state === "discharged"
                                               ? "Left"
-                                              : BAND_LABELS[releaseBand(release, now) as ReleaseBand]}
+                                              : bandLabel(releaseBand(release, now), face.amPm)}
                                           </strong>{" "}
                                           <span className={pageStyles.due}>
                                             {/* Josh, 30 Oct: a Later row shows its date alone; its clock time
@@ -1547,6 +1553,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
               {/* Page tops (9 Nov 2026): the held-up reasons moved to the hero's band. */}
               <DischargeDayChart
                 days={chartDays}
+                note={chartNote}
                 layout="rows"
                 fold
                 selected={highlight?.kind === "day" ? highlight.day : null}
@@ -1602,6 +1609,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
           <div className={`${pageStyles.flowCharts} ${releaseList.chartsBottom}`}>
             <DischargeDayChart
               days={chartDays}
+              note={chartNote}
               fold
               selected={highlight?.kind === "day" ? highlight.day : null}
               onSelect={(day) => highlightOn({ kind: "day", day })}

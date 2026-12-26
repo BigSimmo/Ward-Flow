@@ -6,6 +6,7 @@ import type { Instant } from "@/components/ward-management/ward-clock";
 import type { WfTone } from "@/components/wf";
 import type { Unit } from "@/components/ward-management/ward-model";
 import type { BedKindGap } from "./capacity-derivations";
+import type { BedFinderPreset } from "../shell/ward-tools-open";
 import { isBedCountStale } from "@/components/ward-management/ward-clinical-values";
 
 /**
@@ -89,4 +90,17 @@ export function totalsSentence(totals: { waiting: number; bedsThatFit: number; g
     return `Across all four bed kinds, ${totals.waiting} people are waiting and exactly ${totals.bedsThatFit} beds fit — net available capacity today.`;
   }
   return `Across all four bed kinds, ${totals.bedsThatFit} beds fit, more than the ${totals.waiting} people waiting — ${magnitude} spare that fit overall.`;
+}
+
+const SHORTAGE_BED: Record<BedKindGap["id"], BedFinderPreset> = {
+  locked_adult: { cohort: "Adult", bed: "locked", shortage: true },
+  open_adult: { cohort: "Adult", bed: "open", shortage: true },
+  older_adult: { cohort: "Older adult", shortage: true },
+  youth: { cohort: "Youth", shortage: true },
+};
+
+/** REG-81: Find a bed starts at the bed type that is short. With none or several short it picks none for anyone. */
+export function shortagePreset(rows: readonly BedKindGap[]): BedFinderPreset | undefined {
+  const short = rows.filter((row) => row.gap < 0);
+  return short.length === 1 ? SHORTAGE_BED[short[0]!.id] : undefined;
 }

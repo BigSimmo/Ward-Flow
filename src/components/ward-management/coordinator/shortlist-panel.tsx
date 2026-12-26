@@ -88,6 +88,9 @@ import {
   DECLINE_REASON_NOT_SHARED,
 } from "@/components/ward-management/ward-model";
 import { DECLINE_REASON_LABELS, referralSuburbLabel } from "@/components/ward-management/ward-referrals";
+import { askedWardsDeclinedLine, referralAsked } from "@/components/ward-management/referral-asked-words";
+import { riskFlagsWords } from "@/components/ward-management/referral-risk-flags";
+import { referralDueAt } from "@/components/ward-management/referrals/referral-board-model";
 import {
   useDueSoonThresholds,
   useOptionalWardFlowSelect,
@@ -137,7 +140,6 @@ import {
   LEGAL_STATUS_OPTIONS,
   PULLED_EXPLANATION,
   ROAD_DISTANCE_SHORT_CAVEAT,
-  referralAsked,
   referralFrom,
   staleCleaningNotes,
   URGENCY_OPTIONS,
@@ -293,6 +295,7 @@ export function ReferralPlacementPanel({
 }) {
   // Elapsed since the referral was raised, by the same `formatElapsed` every elapsed line here uses.
   const waitingLabel = formatElapsed(now - referral.raisedAt);
+  const dueAt = referralDueAt(referral, now);
   // The patient's name through the same resolver the Referral board uses, never the raw record id.
   const { patients, referrals, movements, units } = useWardFlowSelect("patients", "referrals", "movements", "units");
   const patientInfo = resolveSubjectPatient(referral, { patients, referrals, movements });
@@ -300,9 +303,19 @@ export function ReferralPlacementPanel({
   return (
     <div data-testid={`ward-referral-placement-${referral.id}`}>
       <div className={drawer.status}>
-        <HomeReferralPlacementStatus placement={placement} waitingLabel={waitingLabel} />
+        <HomeReferralPlacementStatus
+          placement={placement}
+          waitingLabel={waitingLabel}
+          needsAnotherWard={askedWardsDeclinedLine(referral) !== undefined}
+        />
         <span className={drawer.ticks}>
           <span>{urgencyTierLabel(referral.urgency)}</span>
+          {/* REG-112: the same time left the Referrals sheet's clock shows, while a decision is owed. */}
+          {placement.kind === "pending" && dueAt !== undefined ? (
+            <span data-testid="ward-referral-placement-time-left">
+              {dueAt >= now ? `${durMinutes(dueAt - now)} left` : `${durMinutes(now - dueAt)} overdue`}
+            </span>
+          ) : null}
         </span>
       </div>
       <div className={drawer.facts}>
@@ -313,6 +326,19 @@ export function ReferralPlacementPanel({
           {/* Owner ruling, 2026-09-02: a coordinator may see a referred patient's suburb, a service
               area and never an address (PD-3), in the wording every reader uses. Never a filter (Q-2). */}
           <Fact label="Suburb" value={referralSuburbLabel(referral.suburb)} testId="ward-referral-placement-suburb" />
+          {/* REG-112: the letter's legal status and risks, as the Referrals sheet shows for this decision. */}
+          <Fact
+            label="Legal status"
+            value={referral.intake?.legalStatus?.trim() || "Not recorded"}
+            testId="ward-referral-placement-legal-status"
+          />
+          <Fact
+            label="Risks"
+            value={
+              referral.intake ? riskFlagsWords(referral.intake.riskFlags, referral.intake.noKnownRisks) : "Not recorded"
+            }
+            testId="ward-referral-placement-risks"
+          />
         </dl>
         <HomeReferralNote className={shortlistStyles.listNote} referral={referral} placement={placement} />
       </div>

@@ -99,8 +99,8 @@ describe("Coming and going (wave 4)", () => {
     const props = renderPart();
     const part = screen.getByTestId("ward-coming-and-going");
     expect(within(part).getByRole("heading", { name: /2 Arrivals\s*today/u })).toBeInTheDocument();
-    // Gate r10: Back from leave is its own group, a peer of Arrivals, so Arrivals counts arrivals only.
-    expect(within(part).getByRole("heading", { name: /1 Back from leave\s*today/u })).toBeInTheDocument();
+    // Gate r10: Due back from leave is its own group, a peer of Arrivals, so Arrivals counts arrivals only.
+    expect(within(part).getByRole("heading", { name: /1 Due back from leave\s*any date/u })).toBeInTheDocument();
     expect(within(part).getByRole("heading", { name: /1 Referrals\s*now/u })).toHaveTextContent("3 answered today");
     expect(within(part).getByRole("heading", { name: /1 Needs a look\s*now/u })).toHaveTextContent(/now\s*1 held up$/u);
     // Audit three #23: a group at zero goes, as the hero and tabs already say it.

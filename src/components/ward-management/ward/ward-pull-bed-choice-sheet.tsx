@@ -164,7 +164,7 @@ export function PullBedChoiceSheet({
 
   const missingWords = [...(askForm ? ["legal form"] : []), ...(askLevel ? ["observation level"] : [])];
   const description = askBed
-    ? `No bed is pulled for ${name} at ${unitName}. Choose ${missingWords.map((words) => `their ${words} and `).join("")}the bed they are going into, then confirm the arrival.`
+    ? `No bed is pulled for ${name} at ${unitName}. Choose ${missingWords.map((words) => `their ${words} and `).join("")}the bed they are going into, then check them in.`
     : `No ${missingWords.join(" or ")} is recorded for ${name}. Choose ${missingWords.length > 1 ? "them" : "one"} before the bed is pulled at ${unitName}.`;
 
   return (

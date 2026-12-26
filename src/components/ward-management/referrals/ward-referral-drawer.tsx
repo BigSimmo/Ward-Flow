@@ -35,23 +35,30 @@ export function WardReferralDrawer(props: WardReferralDrawerProps) {
   const [view, setView] = useState<DrawerView>("new");
   const [round, setRound] = useState(0);
   // A new request (another Refer link, or New referral after sending) restarts the draft.
-  const requestKey = [
+  const baseKey = [
     props.initialCategory,
     props.initialDestination,
     props.initialPatientId,
     props.initialOriginSiteCode,
     props.initialSendingTeam,
+    props.initialRecipientTeam,
     props.initialUnitIds?.join(","),
     round,
   ].join("|");
+  // R2-28-03: a person chosen in this form had a kept draft, and it was opened in place of a new one.
+  const [keptFor, setKeptFor] = useState<{ request: string; personId: string } | null>(null);
+  const openedPersonId = keptFor?.request === baseKey ? keptFor.personId : undefined;
+  const requestKey = openedPersonId === undefined ? baseKey : `${baseKey}|${openedPersonId}`;
   const { sessionAdopted, worldGeneration } = useWardFlowSelect("sessionAdopted", "worldGeneration");
   if (!sessionAdopted) return null;
   return (
     <WardReferralDrawerContent
       key={`${worldGeneration}:${requestKey}`}
       {...props}
+      initialPatientId={openedPersonId ?? props.initialPatientId}
       view={view}
       onViewChange={setView}
+      onOpenKeptDraft={(personId) => setKeptFor({ request: baseKey, personId })}
       onRestart={() => setRound((current) => current + 1)}
     />
   );

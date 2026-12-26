@@ -18,6 +18,14 @@ import { stripSourceComments } from "./helpers/strip-source-comments";
  */
 const KEEPS_OPENED_AT_ARITHMETIC = new Map<string, { count: number; reason: string }>([
   [
+    "src/components/ward-management/delays/delays-board-rows.tsx",
+    {
+      count: 1,
+      reason:
+        "N-08: a journey line for someone with no ED arrival recorded is drawn from when the request was raised. A drawing length only, never printed as a wait.",
+    },
+  ],
+  [
     "src/components/ward-management/ward-demo-stage-times.ts",
     {
       count: 2,
@@ -82,7 +90,7 @@ const KEEPS_TIME_SINCE_REQUEST = new Map<string, { count: number; reason: string
   [
     "src/components/ward-management/capacity/bed-meeting-derivations.ts",
     {
-      count: 2,
+      count: 1,
       reason: "The Delays people and causes: time since the request opened, by design. Not the ED waits list.",
     },
   ],

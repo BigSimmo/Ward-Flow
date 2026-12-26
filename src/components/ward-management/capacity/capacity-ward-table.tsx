@@ -13,7 +13,7 @@ import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { designationSummary, wardCategory } from "@/components/ward-management/ward-bed-designation";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
-import { occupancyPercent } from "@/components/ward-management/statistics/statistics-occupancy";
+import { occupancyText } from "@/components/ward-management/statistics/statistics-occupancy";
 import type { BedMapWard } from "./bed-map";
 import type { WardExtra } from "./capacity-bed-map-cards";
 import styles from "./capacity-page.module.css";
@@ -67,7 +67,7 @@ export function CapacityWardTable({
         <tbody>
           {wards.map((ward) => {
             const href = `/bedchart/ward/${ward.unit.id}`;
-            const inUse = occupancyPercent({ beds: ward.unit.beds, inUse: ward.occupied + ward.pulled });
+            const inUse = occupancyText({ beds: ward.unit.beds, inUse: ward.inUse });
             return (
               <tr key={ward.unit.id}>
                 <th scope="row" className={styles.wardTableName}>
@@ -87,7 +87,7 @@ export function CapacityWardTable({
                     </span>
                   ) : null}
                 </td>
-                <td className={tableClasses.num}>{inUse}%</td>
+                <td className={tableClasses.num}>{inUse}</td>
                 <td className={tableClasses.num}>{extras.get(ward.unit.id)?.dischargesToday ?? 0}</td>
                 <td className={tableClasses.num}>{coming(ward.unit.id)}</td>
                 <td className={styles.wardTableLast}>

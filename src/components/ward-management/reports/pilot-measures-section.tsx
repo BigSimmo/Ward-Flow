@@ -116,6 +116,11 @@ function shownCount(text: number | string, value: ReportCount): ShownCount {
   return { text, positive: exact === undefined ? text !== 0 && text !== "0" : exact > 0 };
 }
 
+/** A "now" count for a line of text; a held-back one is left out, never spliced in as "not shown". */
+function nowText(count: number | string): string | undefined {
+  return count === SMALL_NUMBER_NOT_SHOWN ? undefined : String(count);
+}
+
 /**
  * The pilot measures (decision A35) as the words and figures the Weekly page prints. Counts of
  * people follow the small number rule for an executive (`useSmallNumber`); times and beds stay
@@ -187,6 +192,11 @@ export function usePilotFigures(measures: WeeklyPilot) {
       cancelled: reportCount(transport.cancelled),
       legalFormExceptions: reportCount(transport.legalFormExceptions),
       travel: durationFigure(transport.collectedToArrived, "arrivals by transport"),
+    },
+    now: {
+      waitingOver24h: nowText(person(measures.now.waitingOver24h)),
+      pullsExpired: nowText(reportCount(measures.now.pullsExpired)),
+      transportLate: nowText(reportCount(measures.now.transportLate)),
     },
     complete: {
       percent: completePercent === undefined ? "—" : `${completePercent}%`,

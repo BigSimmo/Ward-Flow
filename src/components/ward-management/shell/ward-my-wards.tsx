@@ -59,7 +59,8 @@ export function WardMyWards({ variant, onNavigate }: { variant: "rail" | "sheet"
     .filter((unit): unit is Unit => unit !== undefined && canOpen(unitHref(unit.id)));
   const currentId = wardIdFromPath(pathname);
   const current = currentId === undefined ? undefined : byId.get(currentId);
-  const offerPin = current !== undefined && !pinned.includes(current.id);
+  // REG-66: no pin on a ward page this desk may not open.
+  const offerPin = current !== undefined && !pinned.includes(current.id) && canOpen(unitHref(current.id));
   // H-0125: a full list says so beside the pin, not only to a screen reader after a tap.
   const full = pinned.length >= MY_WARDS_LIMIT;
   const pinnable =

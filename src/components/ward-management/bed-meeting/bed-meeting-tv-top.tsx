@@ -6,7 +6,7 @@ import type { BedMeetingSheet } from "@/components/ward-management/capacity/bed-
 import { splitDuration } from "@/components/ward-management/ward-clock";
 import { LONG_WAIT_TEXT } from "@/components/ward-management/ward-operational-defaults";
 import { Hero, HeroAct, HeroFigures, HeroQuickChips, HeroTop, SrOnly, cx, type HeroChipItem } from "@/components/wf";
-import { LocalSettingsNote } from "@/components/ward-management/shell/local-settings-note";
+import { LocalSettingsNote } from "@/components/ward-management/shell/local-settings-note-on-change";
 import pageTop from "../page-top-title.module.css";
 import styles from "./bed-meeting-tv-top.module.css";
 import { TvChangeMark, useTvChangeMarks } from "./tv-change-mark";

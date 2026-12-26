@@ -77,17 +77,31 @@ function emailLocalPart(email: string | undefined): string | null {
   return local ? local : null;
 }
 
+/** Two letters for the avatar, from the first two words of a name ("bed-manager" reads "BM"). */
+function initialsOf(name: string): string {
+  const words = name.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  return (words.length > 1 ? words[0]![0]! + words[1]![0]! : (words[0] ?? "").slice(0, 2)).toUpperCase();
+}
+
+/** The role a drawn desk holds, whoever the demo draws on it. */
+function personaRoleLabel(persona: DeskPersona): string {
+  const desk = (Object.keys(DESK_PERSONAS) as WardChromeRole[]).find((role) => DESK_PERSONAS[role].id === persona.id);
+  return desk ? CHROME_ROLE_LABELS[desk] : ACCESS_ADMIN_PERSONA.name;
+}
+
 /**
- * The shared signed-in site (a session in `SharedSessionContext`) is not the public demo, so a desk
- * with no drawn persona never reads "Demo desk" there. Role audit 14 Dec 2026 (D-446): it never reads
- * a generic "Signed in" as if it were a name either. The account's name (its email's local part)
- * leads and the role follows; with no email the role stands alone (name and role are the same words,
- * which `personaRoleLine` shows once). The public demo, with no session, is unchanged.
+ * The shared signed-in site (a session in `SharedSessionContext`) is not the public demo, so no desk
+ * is ever named as a demo person there (REG-208), nor as "Demo desk". Role audit 14 Dec 2026 (D-446):
+ * it never reads a generic "Signed in" as if it were a name either. The account's name (its email's
+ * local part) leads, with its own initials, and the role follows; with no email the role stands alone
+ * (name and role are the same words, which `personaRoleLine` shows once). The public demo, with no
+ * session, is unchanged.
  */
 export function deskPersonaFor(persona: DeskPersona, signedIn: boolean, accountEmail?: string): DeskPersona {
-  if (!signedIn || persona.role !== DEMO_DESK_ROLE) return persona;
-  const account = emailLocalPart(accountEmail);
-  return account ? { ...persona, name: account, role: persona.name } : { ...persona, role: persona.name };
+  if (!signedIn) return persona;
+  const role = personaRoleLabel(persona);
+  const name = emailLocalPart(accountEmail) ?? role;
+  return { id: persona.id, name, initials: initialsOf(name), role, greeting: role };
 }
 
 /** The role to show beside a name, or null when it would repeat the name or is the demo placeholder. */

@@ -48,7 +48,11 @@ describe("referral patient search keys (A-4)", () => {
     // Nothing is highlighted until a key moves there, and the results are not Tab stops.
     expect(search).not.toHaveAttribute("aria-activedescendant");
     for (const option of options) expect(option).toHaveAttribute("tabindex", "-1");
-    expect(document.body).toHaveTextContent(`${options.length} synthetic patients match.`);
+    // R2-10-17: the list is cut here, so the spoken line gives the whole count and what is shown.
+    const status = document.querySelector('p[role="status"].sr-only')!.textContent!;
+    const [, total] = /^(\d+) synthetic patients match\. Showing \d+ of \1\./u.exec(status)!;
+    expect(Number(total)).toBeGreaterThan(options.length);
+    expect(status).toContain(`Showing ${options.length} of ${total}.`);
 
     fireEvent.keyDown(search, { key: "ArrowDown" });
     expect(search).toHaveAttribute("aria-activedescendant", options[0]!.id);

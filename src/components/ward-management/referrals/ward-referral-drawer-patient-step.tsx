@@ -101,6 +101,7 @@ export function ReferralPatientStep({
     currentPatient,
     handleSelectPatient,
     filteredPatients,
+    patientMatchTotal,
     addNewPatient,
     patientShowErrors,
     readmissionFlag,
@@ -165,6 +166,11 @@ export function ReferralPatientStep({
   // Change patient opens the full list before anything is typed; "No patient matches" needs a search.
   const searching = isSearchOpen && searchQuery.trim().length > 0;
   const showResults = isSearchOpen && filteredPatients.length > 0;
+  // R2-10-17: a cut list says so, so a person further down is never read as not on the register.
+  const cutLine =
+    patientMatchTotal > filteredPatients.length
+      ? `Showing ${filteredPatients.length} of ${patientMatchTotal}. Type more to narrow the list.`
+      : null;
   // D-95 (3 Nov 2026): a press outside the search closes its results, as Escape does.
   const searchWrapRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -498,7 +504,7 @@ export function ReferralPatientStep({
               <p className="sr-only" role="status" aria-live="polite">
                 {showResults || searching
                   ? filteredPatients.length > 0
-                    ? `${filteredPatients.length} ${filteredPatients.length === 1 ? "synthetic patient matches" : "synthetic patients match"}.`
+                    ? `${patientMatchTotal} ${patientMatchTotal === 1 ? "synthetic patient matches" : "synthetic patients match"}.${cutLine ? ` ${cutLine}` : ""}`
                     : "No patient matches."
                   : ""}
               </p>
@@ -541,6 +547,11 @@ export function ReferralPatientStep({
                       {activePatientKey === p.id ? <StatusGlyph tone="success" size={10} /> : null}
                     </button>
                   ))}
+                  {cutLine ? (
+                    <p aria-hidden="true" className={styles.searchResultMeta} data-testid="referral-patient-cut">
+                      {cutLine}
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
             </div>

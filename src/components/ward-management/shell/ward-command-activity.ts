@@ -1,7 +1,7 @@
 import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { placeDisplayName } from "@/components/ward-management/ward-place-names";
 import { HOME_REGION_NOT_RECORDED } from "@/components/ward-management/ward-model";
-import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
+import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 import { DECLINE_REASON_NOT_SHARED } from "@/components/ward-management/ward-model";
 import {
   type DueSoonThresholds,

@@ -1348,9 +1348,9 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
           twoPane={toolsTwoPane}
           roleLabel={deskRoleLabel}
           onNavigate={() => closePopover("tools", false)}
-          onNewReferral={(destination = "ward") =>
+          onNewReferral={(destination = "ward", recipientTeam) =>
             openReferral(
-              { category: roleCategory, destination },
+              { category: roleCategory, destination, ...(recipientTeam ? { recipientTeam } : {}) },
               isPhone ? phoneReturnTarget.current : toolsTriggerRef.current,
             )
           }
@@ -1380,6 +1380,7 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
             initialPatientId={referralRequest.personId}
             initialOriginSiteCode={referralRequest.originSiteCode}
             initialSendingTeam={referralRequest.sendingTeam}
+            initialRecipientTeam={referralRequest.recipientTeam}
             initialUnitIds={referralRequest.unitIds}
             closeRequestRef={referralCloseRef}
             onClose={closeReferral}

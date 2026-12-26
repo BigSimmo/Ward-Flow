@@ -213,7 +213,7 @@ export function HomePlacementDrawer({
           </span>
         ) : undefined
       }
-      closeLabel="Close placement and clear selection"
+      closeLabel="Close placement"
       testId="home-placement-drawer"
       // Tests and journeys find Placement by this region and prove which movement it is for.
       region={{ label: title, testId: "ward-home-placement", "data-subject-movement": movement?.id }}

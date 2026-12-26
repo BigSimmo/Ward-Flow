@@ -8,15 +8,15 @@ import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
 
 import { BED_STATE_LABELS, networkNamedHolds, type BedStateCounts } from "@/components/ward-management/ward-bed-states";
-import { formatInstant } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import type { unitCapacity } from "@/components/ward-management/ward-derivations";
 import type { Unit } from "@/components/ward-management/ward-model";
-import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { formatWardOccupancy, type OccupancyFigure } from "@/components/ward-management/ward-occupancy";
 import { plural } from "@/components/ward-management/ward-plural";
 import { offeredForReady, readyIfOffered } from "@/components/ward-management/ward-shared-ready";
 import { wardBoardHref } from "@/components/ward-management/shell/ward-facade";
-import { Button, Dialog } from "@/components/wf";
+import { Button, Dialog, StateLine } from "@/components/wf";
 
 import styles from "./ward-confirm-beds-dialog.module.css";
 import { useOptionalRouter } from "./ward-screen-helpers";
@@ -68,6 +68,7 @@ export function WardConfirmBedsDialog({
   onConfirmBedsAndRollup,
 }: WardConfirmBedsDialogProps) {
   const router = useOptionalRouter();
+  const now = useWardFlowClock();
   const { admissions, bedReleases, movements, wardReferralInbox } = useWardFlowSelect(
     "admissions",
     "bedReleases",
@@ -89,7 +90,9 @@ export function WardConfirmBedsDialog({
       : capacityValue.trim() !== "" && inRange(Number(capacityValue))
         ? String(readyIfOffered(unit, admissions, bedReleases, holds, Number(capacityValue)))
         : capacityValue;
+  const [triedBadFigure, setTriedBadFigure] = useState(false);
   const setShownValue = (next: string) => {
+    setTriedBadFigure(false);
     setTyped(next);
     setCapacityValue(toOffered(next));
   };
@@ -103,11 +106,14 @@ export function WardConfirmBedsDialog({
   })();
   // Item 158: the sheet closes once its job is done; the screen's toast says what was confirmed. It
   // stays open when the figure is not a whole number in range, or the count is stale (the screen
-  // refuses both with its own message and "Use current count" is on the sheet).
+  // refuses that with its own message and "Use current count" is on the sheet).
   const closesAfter = (confirm: () => void) => () => {
-    const valid = inRange(parsedValue);
+    // REG-262: a figure that cannot be saved is said under the box, and nothing is sent.
+    const refused = shownValue.trim() === "" || !inRange(Number(shownValue));
+    setTriedBadFigure(refused);
+    if (refused) return;
     confirm();
-    if (valid && !staleRevision) onClose();
+    if (!staleRevision) onClose();
   };
   const confirmBeds = closesAfter(() => onConfirmBeds(parsedValue));
   const confirmBedsAndRollup = closesAfter(onConfirmBedsAndRollup);
@@ -187,7 +193,13 @@ export function WardConfirmBedsDialog({
               max={unit.beds}
               value={shownValue}
               onChange={(event) => setShownValue(event.target.value)}
-              aria-describedby="ward-capacity-now"
+              onKeyDown={(event) => {
+                if (event.key !== "Enter") return;
+                event.preventDefault();
+                primary.onAction?.();
+              }}
+              aria-invalid={triedBadFigure || undefined}
+              aria-describedby={triedBadFigure ? "ward-capacity-problem ward-capacity-now" : "ward-capacity-now"}
               className={styles.input}
             />
             <Button
@@ -204,9 +216,14 @@ export function WardConfirmBedsDialog({
               {change}
             </span>
           </div>
+          {triedBadFigure ? (
+            <div id="ward-capacity-problem">
+              <StateLine kind="error" compact title={`Enter a whole number from 0 to ${unit.beds} beds.`} />
+            </div>
+          ) : null}
           <p id="ward-capacity-now" className={styles.now}>
-            {states.ready} ready now, last confirmed at {formatInstant(unit.allocatable.confirmedAt)}. Writes to{" "}
-            {unit.name} only &mdash; never any other ward.
+            {states.ready} ready now, last confirmed at {formatInstantWithDay(unit.allocatable.confirmedAt, now)}.
+            Writes to {unit.name} only &mdash; never any other ward.
           </p>
           {staleRevision ? (
             <button type="button" className={styles.linkish} onClick={onStartFromCurrent}>

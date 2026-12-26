@@ -9,9 +9,14 @@
  */
 import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { placeDisplayName } from "@/components/ward-management/ward-place-names";
-import { minutesInEd, minutesSinceReferral } from "@/components/ward-management/ward-shared-figures";
+import {
+  ED_ARRIVAL_NOT_RECORDED,
+  minutesInEd,
+  minutesSinceReferral,
+} from "@/components/ward-management/ward-shared-figures";
+import { awaitingWardAnswer } from "@/components/ward-management/ward-waitlist";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
-import type { DueSoonThresholds, Instant } from "@/components/ward-management/ward-clock";
+import { splitDuration, type DueSoonThresholds, type Instant } from "@/components/ward-management/ward-clock";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
 import { HEALTH_SERVICES } from "@/components/ward-management/ward-model";
 import {
@@ -90,7 +95,7 @@ export type BoardRow = {
   severe: boolean;
   /** Minutes in ED from `openedAt` — timeline and quiet bars stay on this clock. */
   waited: number;
-  /** Item 2 (30 Nov 2026 rulings): no ED arrival time recorded; `waited` is then 0 and never shown. */
+  /** Item 2 (30 Nov 2026 rulings): no ED arrival time recorded; `waited` is then 0 and never shown (`waitText`). */
   arrivalNotRecorded?: true;
   /** WF-02: minutes since referral when known; the main figure on the row. */
   sinceReferral: number | undefined;
@@ -124,7 +129,10 @@ export function boardRows(groups: readonly DelayGroup[], now: Instant, actNowIds
       const latest =
         accepted !== undefined && (recorded === undefined || accepted.at > recorded.at) ? accepted : recorded;
       const activity = latest === undefined || latest.what === "the movement opened" ? undefined : latest;
-      const quiet = activity === undefined ? waited : Math.min(waited, Math.max(0, now - activity.at));
+      // N-08: with no arrival recorded there is no wait to cap the last update by, so it counts in full.
+      const sinceActivity = activity === undefined ? undefined : Math.max(0, now - activity.at);
+      const quiet =
+        sinceActivity === undefined ? waited : inEd === undefined ? sinceActivity : Math.min(waited, sinceActivity);
       return {
         movement,
         cause: group.cause,
@@ -143,6 +151,19 @@ export function boardRows(groups: readonly DelayGroup[], now: Instant, actNowIds
       };
     }),
   );
+}
+
+/** N-08: a row's wait in words, or that no ED arrival time is recorded. Never "0 min" for an unknown wait. */
+export function waitText(row: Pick<BoardRow, "waited" | "arrivalNotRecorded">, suffix = ""): string {
+  return row.arrivalNotRecorded ? ED_ARRIVAL_NOT_RECORDED : `${splitDuration(row.waited)}${suffix}`;
+}
+
+/**
+ * Longest wait first. A person with no arrival time recorded sorts last, as on the bed meeting board;
+ * where they belong is an open clinical question (R2-10-04).
+ */
+export function byWait(a: BoardRow, b: BoardRow): number {
+  return b.waited - a.waited;
 }
 
 export function bandCounts(rows: readonly BoardRow[]): BandCounts {
@@ -206,6 +227,17 @@ export function boardCatchments(rows: readonly BoardRow[]): CatchmentOrigin[] {
     (origin) => !PRIMARY_ORIGINS.includes(origin) && rows.some((row) => row.origin === origin),
   );
   return [...PRIMARY_ORIGINS, ...rest];
+}
+
+/**
+ * REG-77: whether one of these wards is the one holding the person up: the ward that accepted them, or
+ * while none has, a ward asked and still to answer. A site desk's "your wards" figures count only these.
+ */
+export function waitsOnWards(row: Pick<BoardRow, "movement" | "owner">, unitIds: ReadonlySet<string>): boolean {
+  const { movement } = row;
+  if (row.owner !== "wards") return false;
+  if (movement.acceptedUnitId !== undefined) return unitIds.has(movement.acceptedUnitId);
+  return movement.referredUnitIds.some((unitId) => unitIds.has(unitId) && awaitingWardAnswer(movement, unitId));
 }
 
 export type OwnerTile = {
@@ -322,7 +354,10 @@ export function isOver8hInEd(row: BoardRow): boolean {
 
 /** Item 76: people still in an ED and under 8h, the next to pass it first (the hero's "next" chip). */
 export function under8hInEd(rows: readonly BoardRow[]): BoardRow[] {
-  return rows.filter((row) => isWaitingInEd(row.movement) && row.waited < OVER_8H).sort((x, y) => y.waited - x.waited);
+  // N-08: with no arrival time, when they pass 8h is not known.
+  return rows
+    .filter((row) => isWaitingInEd(row.movement) && !row.arrivalNotRecorded && row.waited < OVER_8H)
+    .sort((x, y) => y.waited - x.waited);
 }
 
 function rowMatchesFilters(
@@ -397,7 +432,11 @@ export function runwayBins(rows: readonly BoardRow[]): RunwayBin[] {
     // BUGFIX (item 76): only someone still waiting in an ED can pass 8h or 24h in ED, as the hero's
     // "over 8h in ED" and "over 24h" count; a person in transit keeps the clock but leaves the ED.
     const crosses = (limit: number) => (row: BoardRow) =>
-      isWaitingInEd(row.movement) && row.waited < limit && row.waited + to >= limit && row.waited + from < limit;
+      isWaitingInEd(row.movement) &&
+      !row.arrivalNotRecorded &&
+      row.waited < limit &&
+      row.waited + to >= limit &&
+      row.waited + from < limit;
     const cross8 = rows.filter(crosses(OVER_8H));
     const cross24 = rows.filter(crosses(OVER_24H));
     const formDue = rows.filter((row) => row.dueIn !== undefined && row.dueIn > from && row.dueIn <= to);
@@ -532,7 +571,8 @@ export function candidateWards(movement: Movement, units: Unit[], now: Instant):
       name: candidate.unit.name,
       tone: candidate.availability === "eligible" ? ("success" as const) : ("warning" as const),
       text: candidateText(candidate),
-      waitlist: candidate.waitlist === true,
+      // R2-1-4: only for a person who needs a locked bed, at a ward that has locked beds.
+      waitlist: candidate.waitlist === true && movement.security === "Secure" && candidate.unit.lockedBeds > 0,
     }));
   const unavailable = fresh
     .filter((candidate) => candidate.availability === "unavailable")

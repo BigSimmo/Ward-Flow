@@ -74,7 +74,9 @@ const unitName = (units: readonly Unit[], id: string) => units.find((unit) => un
 const declineReasonText = (reason: string | undefined) =>
   reason ? (DECLINE_REASON_LABELS[reason as keyof typeof DECLINE_REASON_LABELS] ?? reason) : DECLINE_REASON_NOT_SHARED;
 const overrideReason = (event: AuditEvent) =>
-  event.category === "override" && event.details.reason ? event.details.reason : "Reason not recorded";
+  event.category === "override" && event.details.reason
+    ? `Reason given: ${event.details.reason}`
+    : "Reason not recorded";
 
 /**
  * Today's review (Home notes 4, issue 4, 9 Nov 2026): replaces Home's four Registers tabs with one
@@ -227,7 +229,7 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
           <span className={styles.todoText}>
             <span className={styles.todoTitle}>Review an override for {subjectLabel(event, patientOf)}</span>
             <span className={styles.todoDetail}>
-              {at}. Reason given: {overrideReason(event)}.
+              {at}. {overrideReason(event)}.
             </span>
           </span>
           {todo.done ? (

@@ -67,7 +67,7 @@ import { bedCountText } from "./tv-bed-count-text";
 import { edClinicalRows, wardClinicalRows } from "./tv-clinical-derivations";
 import { EdClinicalTvView, WardClinicalTvView, WardHandoverTvView } from "./tv-clinical-views";
 import { BoardSwitch, LivePulse, tvBoardOf, tvBoardTitle, type TvBoard } from "./tv-board-switch";
-import { LocalSettingsNote } from "@/components/ward-management/shell/local-settings-note";
+import { LocalSettingsNote } from "@/components/ward-management/shell/local-settings-note-on-change";
 import { EdBedSearchTvView, WardLegalTvView, WardObsLeaveTvView, WardTodayTvView } from "./tv-function-views";
 import { MeetingTvTop } from "./bed-meeting-tv-top";
 import { TvChangeMark, useWardTvChangeMarks } from "./tv-change-mark";
@@ -1267,7 +1267,16 @@ export function BedMeetingTvScreen({
         const stay = admissions.find((admission) => admission.id === admissionId);
         return stay ? patientOf(stay).formalName : "";
       };
-      return { kind: "ward" as const, sheet: wardTvSheet({ ...inputs, unit, thresholds, nameOfStay }) };
+      return {
+        kind: "ward" as const,
+        sheet: wardTvSheet({
+          ...inputs,
+          unit,
+          thresholds,
+          nameOfStay,
+          nameOfReferral: (referral) => patientOf(referral).formalName,
+        }),
+      };
     }
     if (ed !== undefined && board !== "flow") {
       const rows = department

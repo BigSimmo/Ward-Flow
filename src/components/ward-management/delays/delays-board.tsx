@@ -48,7 +48,7 @@ import { PatientPeekLink } from "@/components/ward-management/patients/patient-p
 import { askWardsHref } from "@/components/ward-management/movements/movement-next-step";
 import { useKeepPlaceOnResize } from "./use-keep-place-on-resize";
 import { ListExportButton } from "@/components/ward-management/ward-list-export-button";
-import { transitNote, useSideScroll } from "./delays-board-stores";
+import { rowReason, transitNoteBeside, useSideScroll } from "./delays-board-stores";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { expectReviewDue, expectReviewTag } from "@/components/ward-management/ward-expect-review";
 import {
@@ -75,6 +75,9 @@ import { Glyph } from "./delays-board-parts";
 import {
   NO_FILTERS,
   OVER_8H,
+  byWait,
+  waitText,
+  waitsOnWards,
   OVER_24H,
   SILENT_MINUTES,
   H8,
@@ -100,6 +103,8 @@ import { DelaysBoardGraphs } from "./delays-board-graphs";
 import { acceptedNotPulledNote, acceptedWaitingInEd } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { notWaitingParts, waitingSplit } from "@/components/ward-management/ward-shared-figures";
 import { WAITING_VIEWS } from "./waiting-href";
+import { referralDeskCount } from "@/components/ward-management/referrals/home-ward-offers";
+import { ownUnits } from "@/components/ward-management/ward-own-units";
 import { inWaitingView, queuedReferralCount } from "./waiting-views";
 import styles from "./delays-board.module.css";
 import { PersonPanel, Registers, WaitingCandidates, WaitingDrawerLead } from "./delays-board-panels";
@@ -111,7 +116,7 @@ import {
   useReturnToPlace,
 } from "@/components/ward-management/use-return-to-place";
 import { WaitBar, phoneUpdate, updateCell, wardAskedNote } from "./delays-board-rows";
-import { currentLegalDueAt, legalEndMissing } from "@/components/ward-management/legal-forms/legal-form-progression";
+import { currentLegalDueAt, legalEndMissing } from "@/components/ward-management/ward-legal-form-progression";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import { LegalFormsLegend } from "./legal-forms-legend";
 import { WhoLabel } from "./delays-board-who-label";
@@ -128,7 +133,6 @@ import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-l
 /** The pinned "Needs attention" group shows this many, then "Show N more" (the about-eight list rule). */
 const ATTENTION_LIMIT = 8;
 
-const byWait = (a: BoardRow, b: BoardRow) => b.waited - a.waited;
 /** The hero chips' icons (page tops, 9 Nov 2026). */
 const CHIP_ICON = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
 
@@ -323,7 +327,7 @@ export function DelaysBoard({
         umrnOf: (row) => patientOf(row.movement).umrn,
         edName: (edId) => (edId === undefined ? "Not recorded" : (edById(edId)?.name ?? edId)),
         serviceName: (row) => catchmentName(row.origin),
-        causeTitle: (row) => desk.causeTitle(row.cause),
+        causeTitle: (row) => rowReason(row, now, desk.causeTitle),
         ownerName: (row) => desk.ownerName(row.owner),
         legalTime: (row) => legalTimeAsTypedWords(row.movement, now, dayZero),
       },
@@ -427,13 +431,34 @@ export function DelaysBoard({
   // B4 (Josh, 19 Oct 2026): the 1 hour chip names its noun, beside the 3 hour Form due view.
   const dueSoonLabel = `Form ends within ${windowText(urgentMinutes)}`;
   // Referrals in the Referrals decision queue are not movements yet, so the list only counts them.
-  const queuedReferrals = useMemo(() => queuedReferralCount(allReferrals, scope, units), [allReferrals, scope, units]);
+  // REG-77: a ward or site desk also counts the beds offered to its wards, by the menu's own rule.
+  const ownPlace = wardDesk || effectiveAccess.role === "bed_manager";
+  const queuedReferrals = useMemo(() => {
+    const queued = queuedReferralCount(allReferrals, scope, units, ownPlace);
+    return ownPlace
+      ? referralDeskCount(
+          wardDesk
+            ? {
+                kind: "ward",
+                deskUnitIds: effectiveAccess.scope.kind === "ward" ? effectiveAccess.scope.unitIds : undefined,
+              }
+            : { kind: "site" },
+          queued,
+          allMovements,
+          allReferrals,
+        )
+      : queued;
+  }, [allReferrals, allMovements, scope, units, wardDesk, ownPlace, effectiveAccess]);
+  const answerWords =
+    effectiveAccess.role === "bed_manager"
+      ? "waiting for your wards to answer"
+      : `awaiting ${wardDesk ? "your ward's" : "a"} decision`;
   const referralsLine = (
     <p className={`${styles.footNote} ${waitingKeys.referralsLine}`} data-testid="delays-referrals-line">
       {/* Role view (nurse in charge): the referrals counted are this ward's own to answer. */}
       {queuedReferrals === 0
-        ? `No referrals awaiting ${wardDesk ? "your ward's" : "a"} decision.`
-        : `${queuedReferrals} ${queuedReferrals === 1 ? "referral" : "referrals"} awaiting ${wardDesk ? "your ward's" : "a"} decision, not yet on this list.`}{" "}
+        ? `No referrals ${answerWords}.`
+        : `${queuedReferrals} ${queuedReferrals === 1 ? "referral" : "referrals"} ${answerWords}${wardDesk || effectiveAccess.role === "bed_manager" ? "" : ", not yet on this list"}.`}{" "}
       {acceptedWaiting > 0 ? `${acceptedNotPulledNote(acceptedWaiting)} ` : null}
       <Link href="/bedchart/referrals" className={styles.lnk}>
         {wardDesk ? "Open Referrals to answer" : "Open Referrals"}
@@ -478,6 +503,7 @@ export function DelaysBoard({
       ) : null;
     // WORDS-30: a row with no Ask wards button says why in a few words.
     const askedNote = wardDesk || edDesk || askWards !== null ? undefined : wardAskedNote(movement);
+    const causeNote = transitNoteBeside(row, now) ?? askedNote;
     const formLine =
       isPhone &&
       row.movement.legalForm !== undefined &&
@@ -563,10 +589,10 @@ export function DelaysBoard({
           <span className={styles.wcell}>
             <span className={`${styles.wt} ${styles.num}`} data-ward-type-floor="delays-wait">
               <Glyph tone={waitTone(row.waited)} />
-              {splitDuration(row.waited)}
+              {row.arrivalNotRecorded ? <span className={styles.lg}>{waitText(row)}</span> : waitText(row)}
               {/* Item 184 (mock-up): on a phone "in ED", the referral clock and the quiet time are one
                   full-width status line under the name (the cell below), so the figure keeps its column. */}
-              {isPhone ? null : (
+              {isPhone || row.arrivalNotRecorded ? null : (
                 <span className={styles.lg} data-inline={row.sinceReferral === undefined ? undefined : "true"}>
                   {" in ED"}
                 </span>
@@ -584,12 +610,11 @@ export function DelaysBoard({
         </td>
         <td role="cell" className={styles.cWard} data-ward-type-floor="delays-cause" data-cause={row.cause}>
           <span className={styles.lg}>
-            <span className={styles.ell}>{desk.causeTitle(row.cause)}</span>
+            <span className={styles.ell}>{rowReason(row, now, desk.causeTitle)}</span>
           </span>
-          {/* V3-39: "In transit since 10:17" sits here, not as a third line under the name. */}
-          {isPhone || (transitNote(movement, now) ?? askedNote) === undefined ? null : (
-            <span className={polish.causeSub}>{transitNote(movement, now) ?? askedNote}</span>
-          )}
+          {/* V3-39: "In transit since 10:17" sits here, not as a third line under the name. REG-17: it is the
+              reason itself once they are collected, so it is not said twice. */}
+          {isPhone || causeNote === undefined ? null : <span className={polish.causeSub}>{causeNote}</span>}
           {isPhone ? null : askWards}
         </td>
         <td role="cell" className={styles.cLegal}>
@@ -861,7 +886,7 @@ export function DelaysBoard({
         // Audit two B15 (T18): at 820 "In transit since …" leads the line, so the end that a narrow
         // column cuts is the UMRN, which the person's panel repeats, never the transit words.
         sub: [
-          transitNote(row.movement, now),
+          transitNoteBeside(row, now),
           `${patient.umrn}${patientAgeText(patient.patient, dayZero, now)}`,
           // U48 (30 Nov 2026): the place keeps its words together ("FSH ED"), so a lone "ED" never
           // drops to a line of its own at 820.
@@ -874,15 +899,15 @@ export function DelaysBoard({
         figure:
           row.sinceReferral !== undefined ? (
             <>
-              <span className={polish.figLine}>{`${splitDuration(row.waited)} in ED`}</span>
+              <span className={polish.figLine}>{waitText(row, " in ED")}</span>
               <span className={polish.figLine}>{`${splitDuration(row.sinceReferral)} since referral`}</span>
             </>
           ) : (
-            `${splitDuration(row.waited)} in ED`
+            waitText(row, " in ED")
           ),
         figureNote: phoneUpdate(row),
         tone: waitTone(row.waited),
-        next: desk.causeTitle(row.cause),
+        next: rowReason(row, now, desk.causeTitle),
         actNow:
           row.owner === "yours" &&
           (row.cause === "legal_expiring" || row.cause === "legal_breached" || row.waited > OVER_24H),
@@ -1056,9 +1081,13 @@ export function DelaysBoard({
   const siteDesk = accessRole === "bed_manager";
   const ownOwner: DelayOwnerId = edDesk ? "ed" : wardDesk || siteDesk ? "wards" : "yours";
   const ownTile = tiles.find((tile) => tile.owner === ownOwner);
-  const ownCount = ownTile?.rows.length ?? 0;
+  // REG-77: a site desk's own wards only, never everyone waiting on some ward in the network.
+  const ownRows = siteDesk
+    ? rows.filter((row) => waitsOnWards(row, new Set(ownUnits(effectiveAccess, units).map((unit) => unit.id))))
+    : (ownTile?.rows ?? []);
+  const ownCount = ownRows.length;
   const ownPressed = filters.owner === ownOwner;
-  const longestOwn = ownTile ? [...ownTile.rows].sort(byWait)[0] : undefined;
+  const longestOwn = ownRows.filter((row) => !row.arrivalNotRecorded).sort(byWait)[0];
   const moveWords = siteDesk ? "waiting on your site's wards" : "waiting on your move";
   // L11-1 (approved 1 Dec 2026): this is the longest of the desk's own move, not of the whole ED, so
   // it says so; the cards below can show a longer wait that is someone else's move.
@@ -1071,7 +1100,7 @@ export function DelaysBoard({
   // Audit three #5: the act row names the one person who needs a move now, as Referrals names the
   // next overdue; the count stays on the whose-move tile. The sub keeps the tile's own fact.
   const ownSub =
-    ownTile && ownCount > 0 && ownTile.sub.count > 0
+    ownTile && !siteDesk && ownCount > 0 && ownTile.sub.count > 0
       ? ownOwner === "yours"
         ? `${ownTile.sub.count} ${moveShort} with a form due or past its time`
         : ownOwner === "wards"
@@ -1171,7 +1200,7 @@ export function DelaysBoard({
                 title={
                   longestOwn ? (
                     <>
-                      {longestWords} <span className={styles.actDuration}>{splitDuration(longestOwn.waited)}</span>
+                      {longestWords} <span className={styles.actDuration}>{waitText(longestOwn)}</span>
                       {isPhone ? null : ` · ${longestOwnName}`}
                     </>
                   ) : (

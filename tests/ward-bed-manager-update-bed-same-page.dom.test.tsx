@@ -12,7 +12,7 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
-const navigation = vi.hoisted(() => ({ push: vi.fn(), path: "/bedchart/wards" }));
+const navigation = vi.hoisted(() => ({ push: vi.fn(), path: "/bedchart/capacity" }));
 vi.mock("next/navigation", () => ({
   usePathname: () => navigation.path,
   useRouter: () => ({ push: navigation.push, replace: vi.fn(), refresh: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
@@ -32,7 +32,7 @@ afterEach(() => {
   setWardFeatureFlagOnDevice("role-access", null);
   resetWardAccessStoreForTests();
   navigation.push.mockClear();
-  navigation.path = "/bedchart/wards";
+  navigation.path = "/bedchart/capacity";
 });
 
 function renderDesk() {
@@ -49,19 +49,19 @@ function renderDesk() {
   );
 }
 
-describe("163: Go to Wards on the Wards page", () => {
+describe("163, REG-78: Update a bed on Capacity", () => {
   it("says where the person is and moves focus to the page, instead of a push that shows nothing", async () => {
     renderDesk();
     await userEvent.setup().click(screen.getByTestId("ward-bar-quick-start"));
     expect(navigation.push).not.toHaveBeenCalled();
     expect(document.getElementById("main-content")).toHaveFocus();
-    expect(await screen.findByText(/You are on Wards\. Choose a bed to open or close\./u)).toBeInTheDocument();
+    expect(await screen.findByText(/Choose a ward to open or close a bed\./u)).toBeInTheDocument();
   });
 
   it("still goes to the page from anywhere else", async () => {
     navigation.path = "/bedchart";
     renderDesk();
     await userEvent.setup().click(screen.getByTestId("ward-bar-quick-start"));
-    expect(navigation.push).toHaveBeenCalledWith("/bedchart/wards");
+    expect(navigation.push).toHaveBeenCalledWith("/bedchart/capacity#capacity-bed-map");
   });
 });

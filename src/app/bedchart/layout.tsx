@@ -281,7 +281,7 @@ export default async function WardFlowMockupLayout({ children }: { children: Rea
                   {/* A1-17: until the page's code is running, taps do nothing; say so rather than look
                 ready. Hidden once the header is ready (`data-wf-bar-ready`, ward-early-tap.ts). */}
                   <p className={styles.loadingNote} role="status" data-testid="ward-loading-note" data-print-hide>
-                    <span className={styles.loadingNoteWait}>Loading, not live yet. Taps work once this goes.</span>
+                    <span className={styles.loadingNoteWait}>Loading. Buttons work in a moment.</span>
                     {/* Q274: shown after 15 s if the code has still not arrived (ward-loading-note-early.ts). */}
                     <span className={styles.loadingNoteSlow}>
                       Still loading. Check the connection.

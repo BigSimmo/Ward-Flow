@@ -38,6 +38,7 @@ import { deliveredAwaitingWard } from "@/components/ward-management/ward-stage-c
 import {
   isbarLines,
   handoverEscortWords,
+  transportNotAccepted,
   isCollected,
   legalLong,
   nextStep,
@@ -48,6 +49,7 @@ import {
   type HandoverRow,
   type HandoverWard,
 } from "./handover-model";
+import { arrivalTimingPhrase } from "@/components/ward-management/ward-arrival-timing";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { handoverScopeValue } from "./handover-scope";
 import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-management/ward-shared-figures";
@@ -63,14 +65,30 @@ const SiteSignOff = dynamic(
 );
 
 /** The site sign-off, shown only to a site bed manager at its own site; nothing for any other desk. */
-export function HandoverSiteSignOffSlot({ phone, onScope }: { phone: boolean; onScope: (scopeValue: string) => void }) {
+export function HandoverSiteSignOffSlot({
+  phone,
+  scope,
+  onScope,
+}: {
+  phone: boolean;
+  /** FE-51: what the sheet shows now; when it is one ward, that ward's row offers the way back to everyone. */
+  scope: { kind: string; id?: string };
+  onScope: (scopeValue: string | null) => void;
+}) {
   const access = useEffectiveWardAccess();
   if (access.role !== "bed_manager" || access.scope.kind !== "site") return null;
   return (
     <SiteSignOff
       siteCode={access.scope.siteCode}
       phone={phone}
-      onOpenWard={(id) => onScope(handoverScopeValue({ kind: "ward", id }))}
+      shownUnitId={scope.kind === "ward" ? scope.id : undefined}
+      onOpenWard={(id) => {
+        onScope(id === null ? null : handoverScopeValue({ kind: "ward", id }));
+        // The sheet sits below this card, so the choice takes the reader to it.
+        document
+          .querySelector(phone ? "#ward-handover-phone-panel-pts" : '[data-testid="ward-handover-sheet"]')
+          ?.scrollIntoView?.({ block: "start" });
+      }}
     />
   );
 }
@@ -154,6 +172,7 @@ export function HandoverFlowPanel({
   const { now } = ctx;
   const step = nextStep(row, now, ctx.cutoff, ctx.readyBeds);
   const hold = row.pullExpiresAt === undefined ? null : row.pullExpiresAt - now;
+  const arrivalWords = arrivalTimingPhrase(row.movement, now);
   const facts: [string, string][] = [
     ["Legal", legalLong(row)],
     [
@@ -181,8 +200,12 @@ export function HandoverFlowPanel({
     ],
     [
       "Transport",
-      row.transport ? `${row.transport.leg ?? "Booked"}, ${handoverEscortWords(row.transport)}` : "Not booked",
+      row.transport
+        ? `${row.transport.leg ?? "Booked"}${transportNotAccepted(row, now) ? ", not accepted" : ""}, ${handoverEscortWords(row.transport)}`
+        : "Not booked",
     ],
+    // PJ-16: the shared arrival words, whatever the stage, so a late job says so here too.
+    ...(arrivalWords ? ([["Arrival", arrivalWords]] as [string, string][]) : []),
     ["Owner", row.owner],
     ["Escalated", row.escalated ? "Yes, state desk" : "No"],
     ["Referred", formatInstantWithDay(row.openedAt, now)],

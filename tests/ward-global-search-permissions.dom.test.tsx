@@ -29,13 +29,16 @@ import {
   WardPublicSearch,
   clearGlobalSearchRecents,
 } from "@/components/ward-management/ward-global-search";
-import { screenDecision, screenForPath } from "@/components/ward-management/ward-role-access";
+import { screenDecision, screenForPath, type WardAccess } from "@/components/ward-management/ward-role-access";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { allUnits } from "@/components/ward-management/ward-sites";
 import { installMatchMediaStub } from "./setup/jsdom.setup";
 import type { ExecutiveSearchCatalogue } from "@/components/ward-management/search/ward-smart-search";
 import { MenuSearchResults } from "@/components/ward-management/shell/ward-phone-menu-results";
 import { WardSearchCommands } from "@/components/ward-management/ward-global-search-commands";
+import { isOfficerJob } from "@/components/ward-management/officer/officer-jobs";
+import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
+import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { WardShellPublicProvider } from "@/components/ward-management/shell/ward-shell-public-context";
 import { setWardAccess, resetWardAccessStoreForTests } from "@/components/ward-management/shell/ward-access-store";
@@ -349,4 +352,74 @@ it("excludes Capacity for an officer in global search and phone menu search", as
   );
   await waitFor(() => expect(screen.queryByRole("region", { name: "Searching" })).not.toBeInTheDocument());
   expect(screen.queryByRole("link", { name: /^Capacity/ })).not.toBeInTheDocument();
+});
+
+it("offers a page only to a desk that may open it, under that desk's own name for it (R2-30-7)", () => {
+  installMatchMediaStub(false);
+  const seed = seedWardFlowState();
+  const unitId = seed.units[0]!.id;
+  const access: WardAccess = { role: "ward", scope: { kind: "ward", unitIds: [unitId] } };
+  act(() => {
+    setWardFeatureFlagOnDevice("role-access", true);
+    setWardAccess(access);
+  });
+  render(
+    <WardShellPublicProvider value={{ places, placeLabel: "Ward", now: 100 }}>
+      <WardGlobalSearch
+        movements={[]}
+        patients={[]}
+        units={units}
+        canOpenHref={(href) => screenDecision(access, screenForPath(href), places).open}
+      />
+    </WardShellPublicProvider>,
+  );
+  const type = (value: string) => fireEvent.change(input(), { target: { value } });
+  fireEvent.focus(input());
+  type("Governance");
+  expect(screen.queryByTestId("ward-global-search-result-view-governance")).not.toBeInTheDocument();
+  type("Discharges");
+  expect(screen.getByTestId("ward-global-search-result-view-discharges")).toHaveAttribute(
+    "href",
+    "/bedchart/discharges",
+  );
+  type("Find");
+  expect(screen.getByTestId("ward-global-search-result-view-hub")).toHaveAttribute("href", "/bedchart/search");
+  type("All wards");
+  const own = screen.getByTestId("ward-global-search-result-view-wards");
+  expect(own).toHaveAttribute("href", `/bedchart/ward/${unitId}`);
+  expect(own).toHaveTextContent("My ward");
+});
+
+it("finds a person on the transport desk's own job list by the name shown there (R2-30-10)", () => {
+  installMatchMediaStub(false);
+  const seed = seedWardFlowState();
+  const job = seed.movements.find(isOfficerJob)!;
+  const jobPerson = resolveSubjectPatient(job, seed).patient!;
+  const officerPatients = seed.patients.map((patient) => ({ ...patient, umrn: "" }));
+  const onJobs = new Set(seed.movements.filter(isOfficerJob).map((m) => resolveSubjectPatient(m, seed).patient?.id));
+  const noJob = seed.patients.find((patient) => !onJobs.has(patient.id))!;
+  const access: WardAccess = { role: "officer", scope: { kind: "jobs" } };
+  act(() => {
+    setWardFeatureFlagOnDevice("role-access", true);
+    setWardAccess(access);
+  });
+  render(
+    <WardShellPublicProvider value={{ places, placeLabel: "Jobs", now: 100 }}>
+      <WardGlobalSearch
+        movements={seed.movements}
+        patients={officerPatients}
+        referrals={seed.referrals}
+        units={units}
+        canOpenHref={(href) => screenDecision(access, screenForPath(href), places).open}
+      />
+    </WardShellPublicProvider>,
+  );
+  fireEvent.focus(input());
+  fireEvent.change(input(), { target: { value: `${jobPerson.givenName} ${jobPerson.familyName}` } });
+  const result = screen.getByTestId(`ward-global-search-result-movement-${job.id}`);
+  expect(result).toHaveAttribute("href", `/bedchart/transport/officer?job=${job.id}`);
+  expect(result).toHaveTextContent(jobPerson.familyName);
+  expect(result.textContent).not.toContain(jobPerson.umrn);
+  fireEvent.change(input(), { target: { value: `${noJob.givenName} ${noJob.familyName}` } });
+  expect(screen.queryByTestId(/^ward-global-search-result-(person|movement)-/u)).not.toBeInTheDocument();
 });

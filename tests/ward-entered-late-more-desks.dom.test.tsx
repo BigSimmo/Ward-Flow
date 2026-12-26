@@ -157,7 +157,7 @@ it.each([
     fireEvent.click(await screen.findByTestId(`ward-confirm-arrival-${entrant.id}`));
   } else if (surface === "patient page") {
     fireEvent.click(within(screen.getByTestId("ward-patient-gate-bed")).getByRole("button"));
-    fireEvent.click(await screen.findByRole("button", { name: "Confirm arrival · receiving ward" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Check in" }));
   } else {
     fireEvent.click(screen.getAllByRole("button", { name: "Patient arrived" })[0]!);
   }

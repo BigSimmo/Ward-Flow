@@ -27,6 +27,7 @@ import { bedKindBreakdown, type BedKindGap } from "./capacity-derivations";
 import { FREE_THE_RIGHT_BED_NOTE, dischargesThatFree, freeTheRightBedTitle } from "./free-the-right-bed";
 import { HowWorkedOut } from "./capacity-how-worked-out";
 import { MismatchFigure } from "./capacity-mismatch-figure";
+import { plural } from "@/components/ward-management/ward-plural";
 import styles from "./capacity-page.module.css";
 
 const WAITING_HREF = "/bedchart/waiting";
@@ -110,7 +111,8 @@ export function MismatchPopup({
           <section aria-labelledby="mm-pop-wards" className={styles.popSection}>
             <div className={styles.mmWardsHead}>
               <h3 id="mm-pop-wards" className={styles.popHead}>
-                Ready beds that fit <span className={styles.popCount}>{detail.wards.length} wards</span>
+                Ready beds that fit{" "}
+                <span className={styles.popCount}>{plural(detail.wards.length, "ward", "wards")}</span>
               </h3>
               {detail.wards.length > 0 ? (
                 <DriveFromPicker edId={fromEd?.id} waitingAt={waitingAt} onChoose={setChosenEdId} />

@@ -15,6 +15,8 @@ import { BedSingle } from "lucide-react";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import { INBOX_CATEGORIES, inboxItemIsActNow } from "@/components/ward-management/ward-inbox-reducer";
+import { unitHref } from "@/components/ward-management/shell/ward-facade";
+import { encodeRecordAddress } from "@/components/ward-management/shell/ward-record-address";
 import { WARD_ALERTS_HREF } from "@/components/ward-management/ward-nav";
 import type { AcceptedAwaitingPull } from "@/components/ward-management/referrals/accepted-awaiting-pull";
 
@@ -76,6 +78,11 @@ export function acceptedPullReferralId(id: string): string | undefined {
   return isAcceptedPullRow(id) ? id.slice(ACCEPTED_PULL_ROW_PREFIX.length) || undefined : undefined;
 }
 
+/** Alerts with that person's Pull the bed form open (REG-133). */
+export function acceptedPullFormHref(referralId: string): string {
+  return `${WARD_ALERTS_HREF}?${new URLSearchParams({ pull: encodeRecordAddress(referralId) }).toString()}`;
+}
+
 /**
  * Q260 review (#1296): the bell's quick look lists what the badge counts, so a ward's acceptance
  * with no bed pulled is a row there too, in Act now. It opens Alerts, where the bed is pulled. It is
@@ -83,7 +90,7 @@ export function acceptedPullReferralId(id: string): string | undefined {
  * Pass these rows in the item list and `awaitingPull` 0 to `alertsNowFigures`, never both.
  */
 export function acceptedPullTaskRows(toPull: readonly AcceptedAwaitingPull[], now: Instant): InboxItem[] {
-  return toPull.map(({ referral, unitName }) => {
+  return toPull.map(({ referral, unitId, unitName, startsJourney }) => {
     const accepted = referral.destinations.find((arm) => arm.state === "accepted");
     return {
       id: `${ACCEPTED_PULL_ROW_PREFIX}${referral.id}`,
@@ -91,10 +98,11 @@ export function acceptedPullTaskRows(toPull: readonly AcceptedAwaitingPull[], no
       tone: "danger",
       icon: BedSingle,
       title: "Accepted, bed not pulled",
-      detail: `${unitName} accepted. Pull the bed from Alerts.`,
+      detail: `${unitName} accepted. Pull the bed${startsJourney ? " from Alerts" : " on the ward's bed board"}.`,
       owner: "Bed coordinator",
       movementId: "",
-      href: WARD_ALERTS_HREF,
+      // A referral no journey can start from is pulled on the ward's bed board, as its Alerts row links.
+      href: startsJourney ? WARD_ALERTS_HREF : `${unitHref(unitId)}?tab=board`,
       since: accepted?.decidedAt ?? referral.raisedAt ?? now,
     };
   });

@@ -60,7 +60,7 @@ describe("the app bar's New menu", () => {
       "TriageMental health triage and risk assessment",
       "ReferralRefer to a ward, community team or ED",
       "Go to WaitingTo record a delay: choose the patient, then the reason",
-      "Go to WardsTo update a bed: open or close it",
+      "Update a bedChoose the ward, then open or close the bed",
       "Add patientNew record",
     ]);
     await waitFor(() => expect(screen.getByTestId("ward-new-triage")).toHaveFocus());

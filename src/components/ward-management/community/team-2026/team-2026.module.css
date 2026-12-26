@@ -583,6 +583,7 @@ select.ctl {
   background: var(--wf-surface-2);
   border-top: 1px solid var(--wf-line);
 }
+.lgHead h2,
 .lgHead h3 {
   margin: 0;
   font: 600 var(--wf-fs-12) / 1 var(--wf-font);

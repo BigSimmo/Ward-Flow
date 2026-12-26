@@ -171,7 +171,7 @@ describe("the site bed manager's Referrals desk", () => {
     await screen.findByTestId("ward-referral-board-ward-offers");
     const offers = offersAt(OFFER_SITE!);
     const hero = screen.getByTestId("ward-referral-kpis");
-    expect(within(hero).getByRole("heading")).toHaveTextContent(`${offers} to decide at`);
+    expect(within(hero).getByRole("heading")).toHaveTextContent(`${offers} waiting on a ward at`);
     // Item 79: the count is in the title and the rail badge; the tab no longer repeats it.
     expect(screen.getByRole("tab", { name: /^Queue$/ })).toBeInTheDocument();
     expect(screen.queryByText("No referrals queued.")).not.toBeInTheDocument();

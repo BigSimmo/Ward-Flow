@@ -17,7 +17,14 @@ import {
   OVERDUE_AFTER_ANY_TIER_MINUTES,
   OVERDUE_AFTER_MINUTES_BY_TIER,
 } from "@/components/ward-management/ward-operational-defaults";
-import { askingForShort, isOverdue, runwayGapPercent, runwayMarkerPercent, waitWords } from "./referral-board-parts";
+import {
+  askingForShort,
+  isOverdue,
+  RUNWAY_MARKER_GAP_PX,
+  runwayGapPercent,
+  runwayMarkerPercent,
+  waitWords,
+} from "./referral-board-parts";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { OverlayPortal, cx, durMinutes } from "@/components/wf";
 import styles from "./referral-board.module.css";
@@ -48,6 +55,9 @@ function hoursLabel(minutes: number): string {
   return `${Math.round(minutes / 60)}`;
 }
 
+/** How much further a "12 people" pill reaches each side than a "T2" mark, in px. */
+const RUNWAY_GROUP_EXTRA_PX = 28;
+
 /** One marker or a group of markers that would overlap at this width. */
 type RunwayEntry = { referral: Referral; minutes: number; x: number };
 type RunwayGroup = { key: string; x: number; entries: RunwayEntry[] };
@@ -56,7 +66,12 @@ type RunwayGroup = { key: string; x: number; entries: RunwayEntry[] };
  *  sits at the mean of its members, so it stays inside the stretch of wait it stands for. A new
  *  group only starts a full gap past the last group's mean, and that mean only moves right as the
  *  group grows, so no two groups end up within the gap. */
-export function runwayGroups(entries: readonly RunwayEntry[], gapPercent: number): RunwayGroup[] {
+export function runwayGroups(
+  entries: readonly RunwayEntry[],
+  gapPercent: number,
+  /** REG-207: extra room each group's "2 people" takes on either side of its centre. */
+  groupExtraPercent = 0,
+): RunwayGroup[] {
   const sorted = [...entries].sort((a, b) => a.x - b.x || b.referral.raisedAt - a.referral.raisedAt);
   const groups: RunwayGroup[] = [];
   for (const entry of sorted) {
@@ -67,6 +82,20 @@ export function runwayGroups(entries: readonly RunwayEntry[], gapPercent: number
       continue;
     }
     groups.push({ key: entry.referral.id, x: entry.x, entries: [entry] });
+  }
+  // A labelled group is wider than one mark, so marks its words would cover join it.
+  const extra = (group: RunwayGroup) => (group.entries.length > 1 ? groupExtraPercent : 0);
+  for (let index = 1; index < groups.length;) {
+    const left = groups[index - 1]!;
+    const right = groups[index]!;
+    if (right.x - left.x >= gapPercent + extra(left) + extra(right)) {
+      index += 1;
+      continue;
+    }
+    left.entries.push(...right.entries);
+    left.x = left.entries.reduce((sum, item) => sum + item.x, 0) / left.entries.length;
+    groups.splice(index, 1);
+    index = Math.max(1, index - 1);
   }
   return groups;
 }
@@ -161,7 +190,14 @@ export function WaitRunway({
     const minutes = referralClocks(referral, now).sinceReferral;
     return { referral, minutes, x: runwayMarkerPercent(runwayPercent(minutes), trackPx, compact) };
   });
-  const groups = runwayGroups(entries, runwayGapPercent(trackPx, compact));
+  // Before the track is measured there is no width to keep the words clear of, so only touching marks group.
+  const groupExtra =
+    trackPx === undefined ? 0 : runwayGapPercent(trackPx, compact) * (RUNWAY_GROUP_EXTRA_PX / RUNWAY_MARKER_GAP_PX);
+  const groups = runwayGroups(entries, runwayGapPercent(trackPx, compact), groupExtra).map((group) =>
+    group.entries.length > 1
+      ? { ...group, x: Math.min(100 - 2 * groupExtra, Math.max(2 * groupExtra, group.x)) }
+      : group,
+  );
   const shownKey = pinned !== null && groups.some((group) => group.key === pinned) ? pinned : peek;
   const shown = groups.find((group) => group.key === shownKey);
   const ticks = [
@@ -186,7 +222,7 @@ export function WaitRunway({
         ref={cardRef}
         id={cardId}
         role={shown.entries.length > 1 ? "region" : "tooltip"}
-        aria-label={shown.entries.length > 1 ? `${shown.entries.length} referrals at this wait` : undefined}
+        aria-label={shown.entries.length > 1 ? `${shown.entries.length} people at this wait` : undefined}
         className={cx(
           styles.runwayCard,
           compact && styles.runwayCardInline,
@@ -200,7 +236,7 @@ export function WaitRunway({
       >
         {shown.entries.length > 1 ? (
           <p className={styles.runwayCardHead}>
-            <b>{shown.entries.length} referrals</b> at about this wait
+            <b>{shown.entries.length} people</b> at about this wait
           </p>
         ) : null}
         <ul>
@@ -280,7 +316,7 @@ export function WaitRunway({
           const topTier = Math.min(...group.entries.map((entry) => entry.referral.urgency));
           const open = shownKey === group.key;
           const label = many
-            ? `${group.entries.length} referrals, tier ${topTier} the most urgent, waiting ${durMinutes(
+            ? `${group.entries.length} people, tier ${topTier} the most urgent, waiting ${durMinutes(
                 Math.min(...group.entries.map((entry) => entry.minutes)),
               )} to ${durMinutes(Math.max(...group.entries.map((entry) => entry.minutes)))}${
                 anyOverdue ? ", one or more overdue" : ""
@@ -300,7 +336,7 @@ export function WaitRunway({
               )}
               style={{ left: `${group.x}%` }}
               aria-label={label}
-              title={many ? `${group.entries.length} referrals at about this wait` : undefined}
+              title={many ? `${group.entries.length} people at about this wait` : undefined}
               aria-pressed={many ? undefined : selectedId === first.referral.id}
               aria-expanded={many ? pinned === group.key : undefined}
               aria-controls={many && open ? cardId : undefined}
@@ -322,7 +358,7 @@ export function WaitRunway({
               {many ? (
                 <>
                   {anyOverdue ? <TriangleAlert size={11} aria-hidden="true" /> : null}
-                  <span>{group.entries.length}</span>
+                  <span>{group.entries.length} people</span>
                 </>
               ) : isOverdue(first.referral, now) ? (
                 <TriangleAlert size={12} aria-hidden="true" />

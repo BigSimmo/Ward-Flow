@@ -72,6 +72,7 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
     legalFormExpiryOpenFor,
     legalFormExpiryDraft,
     receiptCorrectionOpenFor,
+    formReceivedOpenFor,
     toggleExamination,
     toggleBookTransport,
   } = ctx;
@@ -145,6 +146,7 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
   // unreachable from here, the same reasoning `isForm1A`'s "Mark Form 1A
   // received" button below follows for its own precondition.
   const receiptCorrectionOpen = receiptCorrectionOpenFor === movement.id;
+  const formReceivedOpen = formReceivedOpenFor === movement.id && movement.legalFormReceivedAt === undefined;
   // Whole-branch review Critical 1: resolved from the live `units`, not `unitById`.
   const acceptedUnit = movement.acceptedUnitId ? units.find((unit) => unit.id === movement.acceptedUnitId) : undefined;
   // The three disjuncts this dropped never fired: `LegalForm` has no `form`
@@ -298,6 +300,7 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
     legalFormExpirySaveBlocked,
     legalFormExpirySaveBlockedReason,
     receiptCorrectionOpen,
+    formReceivedOpen,
     acceptedUnit,
     isForm1A,
     openWardReferral,
@@ -337,6 +340,7 @@ export function renderEdBoardRow(
     legalStatusChangeOpen,
     legalFormExpiryOpen,
     receiptCorrectionOpen,
+    formReceivedOpen,
   } = row;
   const {
     boardTable,
@@ -352,6 +356,7 @@ export function renderEdBoardRow(
     setWithdrawOpenFor,
     setLegalFormExpiryOpenFor,
     setReceiptCorrectionOpenFor,
+    setFormReceivedOpenFor,
     communityReferralOpenFor,
     setCommunityReferralOpenFor,
   } = ctx;
@@ -374,7 +379,8 @@ export function renderEdBoardRow(
     urgencyChangeOpen ||
     legalStatusChangeOpen ||
     legalFormExpiryOpen ||
-    receiptCorrectionOpen;
+    receiptCorrectionOpen ||
+    formReceivedOpen;
   const phoneBay = patientBay(movement.id);
   // An action that opens a form opens the person sheet, so edits happen there.
   const sheetOpen = phoneSheetFor === movement.id || subFormOpen;
@@ -390,6 +396,7 @@ export function renderEdBoardRow(
     setWithdrawOpenFor(undefined);
     setLegalFormExpiryOpenFor(undefined);
     setReceiptCorrectionOpenFor(undefined);
+    setFormReceivedOpenFor(undefined);
     setCommunityReferralOpenFor(undefined);
   };
   const personSheet = sheetOpen

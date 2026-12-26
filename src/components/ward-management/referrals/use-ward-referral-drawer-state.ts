@@ -47,7 +47,7 @@ import {
   NOT_ON_SENDING_WARD_OTHER,
   type NotOnSendingWardReason,
 } from "@/components/ward-management/ward-change-reasons";
-import { edById, siteByCode, siteDirectory } from "@/components/ward-management/ward-sites";
+import { edById } from "@/components/ward-management/ward-sites";
 import { catchmentRoutingDestinations, lookupCatchment } from "../ward-catchment";
 import { suburbOptions } from "./referral-destination-options";
 import { clearanceNeeded, communityPurposeRow, communityReferralError, communityUrgency } from "./community-short-form";
@@ -80,7 +80,7 @@ import { type ReferralTextInput } from "./referral-letter";
 import { TIME_FIELD_ERROR, useIsPhone, useModalFocus, useOptionalToast } from "@/components/wf";
 import { usePathname } from "next/navigation";
 import { wardChromeRole } from "@/components/ward-management/ward-chrome-role";
-import { profileForChromeRole } from "@/components/ward-management/settings/settings-profile";
+import { useReferrerProfile } from "./use-referrer-profile";
 import { createReadmissionIndex, priorDischargeWithinWindow } from "@/components/ward-management/ward-readmission";
 import {
   CLEARANCE_CHECKS,
@@ -110,6 +110,7 @@ import {
   transportRequested,
   PATIENT_KEY_PREFIX,
   sampleProfile,
+  profileWithSex,
   ageSexLabel,
   wardRecipientLabels,
   useWardCapacity,
@@ -122,6 +123,7 @@ import {
   documentationItems,
   contactFieldErrors,
   communityDestinations,
+  referralOriginLabel,
   singleRecipientLabel,
   missingDestinationError,
   type KeptDraft,
@@ -159,11 +161,13 @@ export function useWardReferralDrawerState({
   initialPatientId,
   initialOriginSiteCode,
   initialSendingTeam,
+  initialRecipientTeam,
   initialUnitIds,
   closeRequestRef,
   view,
   onViewChange,
   onRestart,
+  onOpenKeptDraft,
 }: WardReferralDrawerContentProps) {
   const searchId = useId();
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -175,7 +179,7 @@ export function useWardReferralDrawerState({
   const accessEnabled = useWardAccessEnabled();
   const pathname = usePathname() ?? "";
   const deskRole = access.role === "coordinator" || access.role === "admin" ? wardChromeRole(pathname) : access.role;
-  const myProfile = profileForChromeRole(deskRole); // Live audit 8 Nov 2026: a desk names itself.
+  const myProfile = useReferrerProfile(deskRole); // Live audit 8 Nov 2026: a desk names itself.
   const addPatientGate = gate("ADD_PATIENT");
   const {
     movements,
@@ -248,7 +252,7 @@ export function useWardReferralDrawerState({
   const [selectedUnitIds, setSelectedUnitIds] = useState<string[]>(
     kept?.selectedUnitIds ?? [...(initialUnitIds ?? [])],
   );
-  const [selectedRecipient, setSelectedRecipient] = useState(kept?.selectedRecipient ?? "");
+  const [selectedRecipient, setSelectedRecipient] = useState(initialRecipientTeam ?? kept?.selectedRecipient ?? "");
   const [communityPurpose, setCommunityPurpose] = useState(kept?.communityPurpose ?? ("" as const));
   const { carry, start, carryFor } = useReferralCarryOver(kept, initialPatientKey); // Feature 39
   const [ageBand, setAgeBand] = useState<Cohort | "">(start.ageBand ?? "");
@@ -636,12 +640,9 @@ export function useWardReferralDrawerState({
   }, [onViewChange]);
 
   const rawCurrentPatient = sampleProfiles[activePatientKey] ?? sampleProfiles["WF-009"]!;
-  const currentPatient: MockPatientProfile =
-    !rawCurrentPatient.gender && referralSex !== "Not recorded"
-      ? { ...rawCurrentPatient, gender: referralSex.charAt(0).toUpperCase() }
-      : rawCurrentPatient;
+  const currentPatient = profileWithSex(rawCurrentPatient, referralSex);
   const profileRecord = { movements, patients, referrals, dayZero, admissions, units };
-  const { filteredPatients, handleSelectPatient } = useReferralPatientSelection({
+  const patientSelection = useReferralPatientSelection({
     activePatientKey,
     searchQuery,
     profiles: sampleProfiles,
@@ -656,6 +657,9 @@ export function useWardReferralDrawerState({
     setSearchQuery,
     setIsSearchOpen,
     onSelect: selectPatient,
+    stopDraftAutosave,
+    draftDiscardOwner,
+    onOpenKeptDraft,
   });
 
   function selectPatient(key: string, addedInForm: boolean) {
@@ -667,10 +671,9 @@ export function useWardReferralDrawerState({
     setNotOnWard(undefined);
     setUnidentified(null);
     setNewPatientOpen(false);
-    setSearchQuery("");
-    setIsSearchOpen(false);
     setSelectedUnitIds([]);
-    setSelectedRecipient("");
+    // REG-269: the team chosen before the form opened stays chosen when the person is picked.
+    setSelectedRecipient(destType === "community" ? (initialRecipientTeam ?? "") : "");
     setCommunityPurpose("");
     const matchedMovement = movements.find((movement) => movement.id === key);
     setDocumentation(fromRecord.documentationFromBoard(matchedMovement));
@@ -746,7 +749,7 @@ export function useWardReferralDrawerState({
       allowed: addPatientGate.allowed,
       reason: addPatientGate.reason,
       patient: newPatient,
-      onSelect: (id) => handleSelectPatient(`${PATIENT_KEY_PREFIX}${id}`, true),
+      onSelect: (id) => patientSelection.handleSelectPatient(`${PATIENT_KEY_PREFIX}${id}`, true),
       intentVersion: registrationDraft.intentVersion,
       getIntentVersion: registrationDraft.getIntentVersion,
     });
@@ -1131,13 +1134,7 @@ export function useWardReferralDrawerState({
   const suburbKnown =
     !!catchmentSuburb &&
     suburbOptions().some((suburb) => suburb.toLowerCase() === catchmentSuburb.trim().toLowerCase());
-  const originLabel = sendingWard
-    ? sendingWard.name
-    : originValid
-      ? sourceKind === "ed"
-        ? (siteDirectory.find((site) => site.code === originSiteCode)?.emergencyDepartment?.name ?? originSiteCode)
-        : (siteByCode(originSiteCode)?.name ?? originSiteCode)
-      : "";
+  const originLabel = referralOriginLabel({ sendingWard, originValid, sourceKind, originSiteCode, sendingTeam });
   /** The board calls a referral overdue after this tier window, a service default (`OPERATIONAL_DEFAULT_LABEL`). */
   function decisionDueAt(from: Instant): string | undefined {
     return tier === undefined ? undefined : formatInstantWithDay(from + OVERDUE_AFTER_MINUTES_BY_TIER[tier], now);
@@ -1529,9 +1526,8 @@ export function useWardReferralDrawerState({
     handleDrawerClose,
     rawCurrentPatient,
     currentPatient,
-    handleSelectPatient,
+    ...patientSelection,
     toggleRisk,
-    filteredPatients,
     addNewPatient,
     realTimeMatch,
     coordinatorToPlace,

@@ -25,6 +25,11 @@ import type { CommunityTeamSection } from "../community-screen-hero";
 import { DEMO_FIGURES, MIDLAND_SAMPLE_PEOPLE, SENT, TODAY, staffName } from "./midland-demo";
 import { useMidlandLiveFigures } from "./midland-live-figures";
 import { useMidlandDay, useMidlandDemo, useMidlandDischarged } from "./use-midland-demo";
+import {
+  setMidlandCaseloadFilter,
+  useMidlandCaseloadFilter,
+  type MidlandCaseloadFilter,
+} from "./midland-caseload-filter";
 import { setMidlandFollowUpTarget } from "./midland-follow-up-target";
 import { ReferralPage, useAnswer } from "./team-referrals";
 import { openReferrals, useMidlandDecisions } from "./midland-decisions";
@@ -210,7 +215,7 @@ function HomeSection({ go, onRecord }: { go: (s: CommunityTeamSection) => void; 
         </ul>
         {week ? (
           <>
-            <GroupHead title={`This week ${thisWeek.length}`} hint="oldest first" />
+            <GroupHead title={`This week ${thisWeek.length}`} />
             <ul className={p.rows}>
               {thisWeek.map((r) => (
                 <PhoneListRow
@@ -226,8 +231,10 @@ function HomeSection({ go, onRecord }: { go: (s: CommunityTeamSection) => void; 
                   value={r.when}
                   action={{
                     label: r.action,
-                    onAction: () =>
-                      go(r.action === "Allocate" || r.id === "seen" || r.id === "cto" ? "caseload" : "home"),
+                    onAction: () => {
+                      if (r.id === "cto") setMidlandCaseloadFilter("ctoDue");
+                      go(r.action === "Allocate" || r.id === "seen" || r.id === "cto" ? "caseload" : "home");
+                    },
                   }}
                 />
               ))}
@@ -260,11 +267,9 @@ function HomeSection({ go, onRecord }: { go: (s: CommunityTeamSection) => void; 
   );
 }
 
-type CaseFilter = "all" | "hosp" | "cto" | "ctoDue" | "notSeen" | "unalloc";
-
 function CaseloadSection() {
   const { CLIENTS, STAFF } = useMidlandDemo();
-  const [filter, setFilter] = useState<CaseFilter>("all");
+  const filter = useMidlandCaseloadFilter();
   const [find, setFind] = useState("");
   const [cm, setCm] = useState("");
   const [all, setAll] = useState(false);
@@ -275,7 +280,7 @@ function CaseloadSection() {
     // Search audit, 8 Nov 2026: every word in any order, so "Smith Jane" finds "Jane Smith".
     return !find.trim() || fieldsMatchEveryWord(find, [c.n]);
   });
-  const chips: { id: CaseFilter; label: string; n: number }[] = [
+  const chips: { id: MidlandCaseloadFilter; label: string; n: number }[] = [
     { id: "all", label: "All", n: f.caseload },
     { id: "hosp", label: "In hospital", n: f.inHospital },
     { id: "cto", label: "On a CTO", n: f.onCto },
@@ -292,7 +297,7 @@ function CaseloadSection() {
             type="button"
             className={p.chip}
             aria-pressed={filter === c.id}
-            onClick={() => setFilter(c.id)}
+            onClick={() => setMidlandCaseloadFilter(c.id)}
           >
             <b className={p.mono}>{c.n}</b>
             {c.label}

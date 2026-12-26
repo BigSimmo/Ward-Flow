@@ -439,6 +439,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-496](#d-496-first-set-of-audit-fixes-and-what-a-wards-ready-number-means-26-december-2026)                                                                                  | First set of audit fixes, and what a ward's Ready number means                                                             | Active                                           |
 | [D-497](#d-497-answers-from-the-26-december-audit-cards-26-december-2026)                                                                                                      | Answers from the 26 December audit cards                                                                                   | Active                                           |
 | [D-498](#d-498-ten-visual-rulings-on-the-combined-issue-list-26-december-2026)                                                                                                 | Ten visual rulings on the combined issue list                                                                              | Active                                           |
+| [D-499](#d-499-fix-every-issue-that-needs-no-mock-up-and-the-choices-made-in-doing-it-26-december-2026)                                                                        | Fix every issue that needs no mock-up, and the choices made in doing it                                                    | Active                                           |
 
 ---
 
@@ -4393,3 +4394,19 @@ The next free number is D-493.
   9. "Beds nearly full" in the menu: do not restyle it yet. Whether it stays in the menu is still Josh's choice.
   10. Leave the bed squares as they are. Centre the phone search words as a minor fix.
 - **Boundary:** approach only. Nothing here is approved to build.
+
+## D-499. Fix every issue that needs no mock-up, and the choices made in doing it (26 December 2026)
+
+- **Date:** 26 December 2026, 4:47 pm to 7:15 pm AWST (08:47 to 11:15 UTC), messages in the thread "Build master list of all issues" and the project chat. **Decided by:** Josh.
+- **Decision:** "then i want you to also fix all the issues that do not need visual mockups", "Fix everything", and to have them live once every check passes. This covers the 238 listed issues that need no answer, no picture and no clinical ruling. 12 of them turned out to need an answer and were not built.
+- **Choices made while building, for Josh to change if they are wrong:**
+  1. One pick for why a person is not leaving saves the delay reason and the hold-up together, with one Undo.
+  2. A bed held for a move reads "Held" or "Not yet pulled" on the board. GP, crisis and inter-hospital holds still read "Pulled" (D-181 item 12).
+  3. The overdue list opens by itself while something is overdue. This changes Josh's 8 November note that it stays shut until opened; he confirmed it as question 107.
+  4. All EDs counts people ready to move, and people accepted with no bed pulled, as Accepted.
+  5. A community team is told when a referral it sent is accepted, declined or put back to waiting, with the date only: no decline reason and no ward name. Josh confirmed this as question 26 on 26 December.
+  6. Search matches printed ward names and codes, so the nickname "Freo" finds no ward.
+  7. "Form 1A received" asks for a date as well as a time. No clock is started from it (D-70).
+  8. Where the older sample data holds no referral time, the reply timer does not run rather than guess one (D-210 item 4).
+  9. A person with no recorded ED arrival reads "ED arrival time not recorded" on Waiting, never a wait of zero. Their place in the list has not changed.
+- **Boundary:** no clinical rule, threshold, order or legal wording changes here; those wait for Josh's sign-off in their own held update. Nothing from the 26 December cards 12 to 31 is built here.

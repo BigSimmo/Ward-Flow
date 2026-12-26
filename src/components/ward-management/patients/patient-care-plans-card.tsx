@@ -21,7 +21,8 @@ import {
   WhoDoesThis,
 } from "@/components/wf";
 import { GatedButton, permitFromRoleGate } from "@/components/ward-management/shell/gated-action";
-import { formatInstantWithDay, type Instant } from "../ward-clock";
+import { minuteOfDayFromClockText, type Instant } from "../ward-clock";
+import { usePrintClock } from "../use-print-clock";
 import type { WardFlowEvent, WardFlowRole } from "../ward-flow-events";
 import type { Patient } from "../ward-patients";
 import { uploadedFileLabel } from "../ward-uploaded-file";
@@ -47,6 +48,7 @@ import {
   type CulturalSupportRequest,
   type TribunalOutcome,
 } from "../ward-patient-care-plans";
+import { useDirtyStateGuard } from "../use-dirty-state-guard";
 import type { UploadedFileType } from "../ward-model-vocabulary";
 import { useWardFlowSelect } from "../ward-flow-provider";
 import type { Admission } from "../ward-admissions";
@@ -130,6 +132,11 @@ export function PatientCarePlansCard({
     "referrals",
     "supportNotifications",
   );
+  const { clock, clockWithDay } = usePrintClock();
+  const hearingClock = (time: string) => {
+    const minute = minuteOfDayFromClockText(time);
+    return minute === undefined ? time : clock(minute);
+  };
   // The advisory checklist's completed moves for this person, newest first (`RECORD_SUPPORT_NOTIFICATION`).
   const carerTold = useMemo(() => {
     // D-14: the person behind each move is read through the allow-listed resolver, never here.
@@ -155,6 +162,15 @@ export function PatientCarePlansCard({
   // The chosen file stays in this browser only so it can be previewed; the plan keeps its type and size.
   const [chosenFile, setChosenFile] = useState<File | null>(null);
   const [attachProblem, setAttachProblem] = useState<string | null>(null);
+  // R2-25-04: leaving with typed details asks first. Memory only; nothing typed is kept (D-18, D-67).
+  const typed = JSON.stringify([draft, reviewOnText, hearingDate, hearingTime, hearingTimeText]);
+  useDirtyStateGuard({
+    isDirty:
+      (form === "plan" && (JSON.stringify(draft) !== JSON.stringify(BLANK) || reviewOnText !== "")) ||
+      (form === "hearing" && (hearingDate !== "" || hearingTimeText !== "")),
+    value: typed,
+    confirmMessage: "You have details typed that are not saved. Leave without saving them?",
+  });
   const plan = currentCarePlan(patient.carePlans);
   const superseded = (patient.carePlans ?? []).filter((item) => item.status === "Superseded").length;
   const hearing = patient.tribunalHearing;
@@ -495,13 +511,13 @@ export function PatientCarePlansCard({
                 <>
                   <span className={styles.mono}>
                     {typedDay(hearing.date)}
-                    {hearing.time ? ` ${hearing.time}` : ""}
+                    {hearing.time ? ` ${hearingClock(hearing.time)}` : ""}
                   </span>
                   {hearing.outcome ? (
                     <>
                       {" · "}
                       {hearing.outcome.value}, recorded{" "}
-                      <span className={styles.mono}>{formatInstantWithDay(hearing.outcome.recordedAt, now)}</span>
+                      <span className={styles.mono}>{clockWithDay(hearing.outcome.recordedAt, now)}</span>
                     </>
                   ) : null}
                   {hearingPassed ? (
@@ -572,7 +588,7 @@ export function PatientCarePlansCard({
                         <>
                           Told{moment.who ? ` ${moment.who}` : ""} ·{" "}
                           <span className={styles.mono}>
-                            {moment.contactedAt === undefined ? "" : formatInstantWithDay(moment.contactedAt, now)}
+                            {moment.contactedAt === undefined ? "" : clockWithDay(moment.contactedAt, now)}
                           </span>
                         </>
                       ) : moment.status === "not-yet" ? (

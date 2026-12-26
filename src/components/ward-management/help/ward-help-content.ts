@@ -319,12 +319,12 @@ export const SCREEN_HELP: Readonly<Record<string, ScreenHelp>> = {
     purpose: "The transport officer's jobs: who is moving, where and when.",
     actions: [
       "Open a job to see the pickup, the destination and the booking.",
-      "Each job's button is its next stage, such as En route, Collected or Arrived at ward.",
+      "Each job's button is its next stage, such as En route, Record collected or Check in.",
       "Record booking records a booking already made by phone, with its CAD number.",
     ],
     phoneActions: [
       "Next action at the top is the job to do now. Tap a job for the pickup, destination and booking.",
-      "Each job's button is its next stage, such as En route, Collected or Arrived at ward.",
+      "Each job's button is its next stage, such as En route, Record collected or Check in.",
       "Record booking records a booking already made by phone, with its CAD number.",
     ],
     questions: [
@@ -593,7 +593,7 @@ export const SCREEN_HELP: Readonly<Record<string, ScreenHelp>> = {
       },
       {
         question: "How do I see who is on call later?",
-        answer: "Use Cover at and choose the time. The lines show who answers then.",
+        answer: "Press Cover now and choose the time. The lines show who answers then.",
       },
       {
         question: "Are these numbers real?",
@@ -825,7 +825,7 @@ export const PAGE_HELP: readonly PageHelp[] = [
     purpose:
       "A printable copy of the last snapshot, for when the system is down: beds by ward, the ED queue, pending moves and legal forms.",
     actions: [
-      "The coordinator takes a New snapshot. The pack does not update by itself.",
+      "The pack is remade every hour and at each shift change while BedChart is open. The coordinator can also take a New snapshot.",
       "Print or save PDF to keep a paper copy.",
     ],
     questions: [
@@ -1203,7 +1203,8 @@ const WARD_FLOW_TERMS: readonly GlossaryTerm[] = [
   },
   {
     term: "Downtime pack",
-    meaning: "A printable copy of the last snapshot, for when the system is down. It does not update by itself.",
+    meaning:
+      "A printable copy of the last snapshot, for when the system is down. It is remade every hour and at each shift change while BedChart is open.",
   },
   {
     term: "Snapshot",

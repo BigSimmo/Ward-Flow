@@ -127,7 +127,8 @@ describe("Tools sheet mockup (Tools review, 15 Oct 2026)", () => {
     });
     fireEvent.click(within(card).getAllByRole("button", { name: "Refer to this team" })[0]!);
     expect(onNewReferral).toHaveBeenCalledTimes(1);
-    expect(onNewReferral).toHaveBeenCalledWith("community");
+    // REG-269: the team tapped goes with it, so the form does not ask for it again.
+    expect(onNewReferral).toHaveBeenCalledWith("community", expect.stringMatching(/\S/u));
   });
 
   // Josh, 6 Nov 2026: below two panes a tool opens as its own page, with All tools to go back.
@@ -142,7 +143,7 @@ describe("Tools sheet mockup (Tools review, 15 Oct 2026)", () => {
     // list at once, with a quiet line to pick one.
     expect(
       within(screen.getByTestId("ward-tools-bed-finder")).getByTestId("ward-bed-finder-legal-unset"),
-    ).toHaveTextContent("Pick a legal status to filter");
+    ).toHaveTextContent("Every ward is shown, whatever the legal status.");
     fireEvent.click(screen.getByRole("button", { name: "All tools" }));
     expect(screen.queryByTestId("ward-tools-page")).toBeNull();
     expect(screen.getByRole("region", { name: "Look up" })).toBeTruthy();
@@ -278,19 +279,17 @@ describe("Tools sheet mockup (Tools review, 15 Oct 2026)", () => {
     expect(screen.getByRole("link", { name: /Downtime pack/u })).toBeTruthy();
   });
 
-  it("shows five rows of a long group in two panes, then Show more", async () => {
+  it("shows every row of a long group in two panes once Show all is pressed (REG-244)", async () => {
     renderSheet(false, true);
     const doNow = screen.getByRole("region", { name: "Do now" });
-    const more = within(doNow).getByRole("button", { name: /^Show \d+ more$/u });
-    expect(within(doNow).queryByTestId("ward-tools-toggle-feed")).toBeNull();
-    fireEvent.click(more);
+    // This read "five rows, then Show more", so "Show all 16 tools" still hid some.
+    expect(within(doNow).queryByRole("button", { name: /^Show \d+ more$/u })).toBeNull();
+    expect(within(doNow).getByTestId("ward-tools-toggle-feed")).toBeTruthy();
     await act(async () => {
       await new Promise((resolve) => window.requestAnimationFrame(() => resolve(null)));
     });
-    // Focus moves to the first revealed row, not lost with the button.
+    // Focus moves to the first tool, not lost with the button.
     expect(doNow.contains(document.activeElement)).toBe(true);
-    expect(within(doNow).getByTestId("ward-tools-toggle-feed")).toBeTruthy();
-    expect(within(doNow).queryByRole("button", { name: /^Show \d+ more$/u })).toBeNull();
   });
 
   it("opens a Recent tool even when its row sits under Show more", () => {

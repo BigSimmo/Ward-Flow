@@ -153,6 +153,8 @@ export function renderEdBoardPhoneRow(
     // No em-dash and no truncated destination; the form lives in the sheet. Change 2 (D-77):
     // the second line says where the referral stands, the same words as the board.
     formEndLine,
+    // R2-23-5: "Pull expired" takes the next-step slot, so the booking still owed is said here.
+    pullExpired && movement.transportNeed?.needed !== false ? "No transport is booked" : undefined,
     edRowReferralStatus(row, ctx).phone,
     ...(isPhone
       ? []

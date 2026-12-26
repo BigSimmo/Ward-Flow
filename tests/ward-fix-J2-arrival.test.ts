@@ -87,6 +87,8 @@ describe("A9-08: arrival with no pulled bed", () => {
     expect(arrived.stage).toBe("arrived");
     const stay = next.admissions.find((admission) => admission.id === arrived.admissionId);
     expect(stay?.patientId).toBe(movement.patientId);
-    expect(stay?.blockReason).toBe("Awaiting clean");
+    // R2-4-5: the bed note stays on the movement; it is no reason for this person not leaving.
+    expect(arrived.blocker).toBe("Arrived — Bed Turnaround");
+    expect(stay?.blockReason ?? null).toBeNull();
   });
 });

@@ -21,7 +21,9 @@ describe("Alerts redesign safety rules", () => {
   it("never dims an act-now row for any reachable condition highlight", () => {
     renderScreen();
     for (const expand of screen.queryAllByRole("button", { name: /^Show each/u })) fireEvent.click(expand);
-    fireEvent.click(screen.getByRole("button", { name: /^Checking.*flagged.*clear$/u }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /^Checking \d+ of \d+ kinds flagged \(kinds of check, not alerts\)$/u }),
+    );
     const checks = screen.getByRole("list", { name: "Conditions checked" });
     const buttons = within(checks).getAllByRole("button");
     const actCount = document.querySelectorAll('[data-alert-id][data-act="true"]').length;
@@ -43,7 +45,9 @@ describe("Alerts redesign safety rules", () => {
 
   it("never dims an act-now row when a condition check is highlighted", () => {
     renderScreen();
-    fireEvent.click(screen.getByRole("button", { name: /^Checking.*flagged.*clear$/u }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /^Checking \d+ of \d+ kinds flagged \(kinds of check, not alerts\)$/u }),
+    );
     const checks = screen.getByRole("list", { name: "Conditions checked" });
     const check = within(checks).getByRole("button", { name: /Legal form end time passed/u });
     fireEvent.click(check);

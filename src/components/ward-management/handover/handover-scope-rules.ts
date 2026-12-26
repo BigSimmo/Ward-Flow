@@ -1,7 +1,7 @@
 // Pure handover scope rules: the scope's name, which open movements belong to a scope, urgency for
 // the "outside this filter" footer, patient resolution and the sign-off dispatch. Split out of
 // handover-page.tsx to keep that file under the line cap; handover-page.tsx re-exports the public ones.
-import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
+import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 import { type Dispatch } from "react";
 import { communityTeamById, namesTeam } from "@/components/ward-management/community/community-derivations";
 import { type Instant, isClockBreached } from "@/components/ward-management/ward-clock";

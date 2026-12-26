@@ -1,11 +1,14 @@
 "use client";
 
-import { useContext, useEffect, useState } from "react";
-import { FRONT_DOOR_END_COOKIE, FRONT_DOOR_SIGN_IN_PATH } from "@/lib/front-door-pass";
-import { perthClockTime } from "@/components/ward-management/ward-clock";
-import { useLeaveDemo } from "./leave-demo";
-import { SharedSessionContext } from "./ward-shared-session-context";
-import styles from "./ward-sign-in-ending.module.css";
+import dynamic from "next/dynamic";
+import { useEffect, useState } from "react";
+import { withLoadRetry } from "@/components/ward-management/load-retry";
+import { FRONT_DOOR_END_COOKIE } from "@/lib/front-door-pass";
+
+/** The words load with the strip, once the end is near, so no page carries them all day. */
+const WardSignInEndingStrip = dynamic(
+  withLoadRetry(() => import("./ward-sign-in-ending-strip").then((module) => module.WardSignInEndingStrip)),
+);
 
 /** R-STRUCT-43 and R-STRUCT-51: the strip shows this long before the sign-in limit (or demo code) ends. */
 const SIGN_IN_ENDING_WARNING_MS = 10 * 60_000;
@@ -26,19 +29,8 @@ export function signInEndingSoon(end: SignInEnd | null, now: number): SignInEnd 
   return left > 0 && left <= SIGN_IN_ENDING_WARNING_MS ? end : null;
 }
 
-/** L2-2 (approved 1 Dec 2026): Perth time with am or pm, as every other clock on screen says it. */
-function clock(ms: number): string {
-  return perthClockTime(new Date(ms));
-}
-
-/**
- * A neutral strip 10 minutes before the sign-in limit (8 hours for a demo code) ends the session.
- * The 12-hour limit counts from the account's first sign-in, so only a real sign-out starts a new
- * one: the strip's action signs out (or ends the demo code) and opens the sign-in page.
- */
+/** Watches the sign-in end and draws the strip for its last 10 minutes. */
 export function WardSignInEnding() {
-  const session = useContext(SharedSessionContext);
-  const leaveDemo = useLeaveDemo();
   const [end, setEnd] = useState<SignInEnd | null>(null);
   useEffect(() => {
     const check = () => {
@@ -52,23 +44,5 @@ export function WardSignInEnding() {
     const timer = setInterval(check, 30_000);
     return () => clearInterval(timer);
   }, []);
-  if (!end) return null;
-  const demo = end.kind === "demo";
-  const again = demo ? (
-    <button type="button" className={styles.again} onClick={leaveDemo}>
-      enter the code again
-    </button>
-  ) : session ? (
-    <button type="button" className={styles.again} onClick={() => session.signOut()}>
-      sign out and sign in again
-    </button>
-  ) : (
-    <a href={FRONT_DOOR_SIGN_IN_PATH}>sign in again</a>
-  );
-  return (
-    <p className={styles.strip} role="status" data-testid="ward-sign-in-ending">
-      {demo ? "The demo code ends" : "Your sign-in ends"} at {clock(end.endsAt)}. Send what you are doing, then {again}.
-      Unsent text is kept if you sign back in, and cleared if you sign out.
-    </p>
-  );
+  return end ? <WardSignInEndingStrip end={end} /> : null;
 }

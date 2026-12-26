@@ -90,7 +90,7 @@ describe("the appearance preference has exactly one key", () => {
     expect(
       spelledIn(SOURCE_FILES, (l) => l === ONE_WRITER),
       "no ward control calls the one theme writer",
-    ).toContain("src/components/ward-management/shell/ward-bar.tsx");
+    ).toContain("src/components/ward-management/shell/ward-appearance-store.ts");
   });
 
   it("spells no appearance key of its own anywhere in ward source", () => {

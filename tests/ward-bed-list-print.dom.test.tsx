@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { renderToString } from "react-dom/server";
 import { render, screen, within } from "@testing-library/react";
 
+import { bedHold } from "@/components/ward-management/ward-bed-hold";
 import { WardBedListPrint } from "@/components/ward-management/ward/ward-bed-list-print";
 import { WardBedListPrint as ImmediateWardPrint } from "@/components/ward-management/ward/ward-screen-lazy";
 import type { WardScreenBed } from "@/components/ward-management/ward/ward-screen-derivations";
@@ -53,6 +54,20 @@ describe("printed bed list", () => {
     // RC 2.6 (F-113, D-190): the local demo's scripted clock reads "demo time", never AWST.
     expect(screen.getByText(/^As at Mon 2 Nov 2026, \d{2}:\d{2} demo time\./u)).toBeInTheDocument();
     expect(first.getByText("General, hourly")).toBeInTheDocument();
+  });
+
+  it("prints a pull's end and an ED absence as dated times, never a countdown (R2-50-09)", () => {
+    const now = NOW_ANCHOR;
+    const held = bed({
+      bedNumber: 6,
+      status: "incoming",
+      patientAlias: "Testwood, Ada",
+      bedHold: bedHold(now + 20, now),
+    });
+    const away = bed({ bedNumber: 7, status: "occupied", awayAtEdHours: 1, awayAtEdSince: now - 65 });
+    render(<WardBedListPrint unit={unit} beds={[held, away]} now={now} dayZero={DAY_ZERO} />);
+    expect(screen.getByTestId("ward-bed-list-print-6")).toHaveTextContent("Pulled until Mon 2 Nov, 11:02");
+    expect(screen.getByTestId("ward-bed-list-print-7")).toHaveTextContent("Away at an ED since Mon 2 Nov, 09:37");
   });
 
   it("names nobody on a free or closed bed", () => {

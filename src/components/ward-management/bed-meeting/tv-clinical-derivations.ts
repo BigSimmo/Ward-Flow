@@ -35,6 +35,8 @@ import { riskFlagLabel } from "@/components/ward-management/referral-risk-flags"
 import {
   DEFAULT_DUE_SOON_THRESHOLDS,
   dayOf,
+  formatInstant,
+  workingDayOf,
   formatInstantWithDay,
   splitDuration,
   type DueSoonThresholds,
@@ -199,7 +201,8 @@ export function wardClinicalRows(input: WardClinicalInputs): WardClinicalRow[] {
     (admission) => admission.unitId === unit.id && (admission.state === "occupied" || admission.state === "pulled"),
   );
   const seats = wardStaySeats(unit, admissions as Admission[]);
-  const today = dayOf(now);
+  // D-338 item 3: the ward's day runs 7:00 am to 7:00 am, so the wall does not turn over at midnight.
+  const today = workingDayOf(now);
 
   return stays
     .map((admission): WardClinicalRow => {
@@ -234,8 +237,8 @@ export function wardClinicalRows(input: WardClinicalInputs): WardClinicalRow[] {
       const expected = admission.expectedDischargeAt;
       const goingToday =
         !pulled &&
-        ((expected !== null && expected !== undefined && dayOf(expected) === today) ||
-          (release !== undefined && dayOf(release.expectedAt ?? now) === today));
+        ((expected !== null && expected !== undefined && workingDayOf(expected) === today) ||
+          (release !== undefined && workingDayOf(release.expectedAt ?? now) === today));
 
       let where: WardClinicalRow["where"] = "ward";
       let whereabouts: ClinicalFact | null = null;
@@ -287,7 +290,7 @@ export function wardClinicalRows(input: WardClinicalInputs): WardClinicalRow[] {
                   { text: "No date set" }
                 : null;
 
-      const arrivedToday = pulled || (admission.arrivedAt !== null && dayOf(admission.arrivedAt) === today);
+      const arrivedToday = pulled || (admission.arrivedAt !== null && workingDayOf(admission.arrivedAt) === today);
       const row: WardClinicalRow = {
         key: admission.id,
         // A pulled bed not yet given a number reads "New", short enough for the bed column.
@@ -318,6 +321,8 @@ export function wardClinicalRows(input: WardClinicalInputs): WardClinicalRow[] {
 
 function dayLabel(at: Instant, now: Instant): string {
   const days = dayOf(at) - dayOf(now);
+  // Before 7:00 am a later time this calendar day belongs to the next working day.
+  if (days === 0) return `at ${formatInstant(at)}`;
   if (days === 1) return "tomorrow";
   return `in ${days} days`;
 }

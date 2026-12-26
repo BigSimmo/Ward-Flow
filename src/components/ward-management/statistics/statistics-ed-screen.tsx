@@ -1,6 +1,6 @@
 "use client";
 
-import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
+import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 import { edJourneySummaries } from "@/components/ward-management/ed/ed-home-derivations";
 import {
   CLEARANCE_MEDIAN_MIN_JOURNEYS,
@@ -266,6 +266,7 @@ function OperationalStatisticsEdScreen({
         stillInEd: edJourneys.stillInEd,
         inTransit: edJourneys.inTransit,
         bands,
+        arrivalNotRecorded: arrivalNotRecorded.length,
         noFreeBedDeclineCount,
         notSuitableDeclineCount,
         declineStatement: !declinesReadout.ok
@@ -364,6 +365,8 @@ type EdPresentationModel = {
   stillInEd: StatisticsCount;
   inTransit: StatisticsCount;
   bands: readonly { label: string; count: StatisticsCount }[];
+  /** Waiting in ED with no ED arrival time recorded, so in no band (D-296). */
+  arrivalNotRecorded: StatisticsCount;
   noFreeBedDeclineCount: StatisticsCount;
   notSuitableDeclineCount: StatisticsCount | null;
   declineStatement?: string;
@@ -406,6 +409,7 @@ export function StatisticsEdScreen(props: { edId: string; movements?: Movement[]
           stillInEd: current.stillInEd,
           inTransit: current.inTransit,
           bands: current.bands,
+          arrivalNotRecorded: current.arrivalNotRecorded,
           noFreeBedDeclineCount: current.declines.noFreeBed,
           notSuitableDeclineCount: current.declines.notSuitable,
           declineStatement: current.declines.notSuitable === null ? inconsistentDeclines : undefined,
@@ -443,6 +447,7 @@ function EdPresentation({
     longestWaitMinutes,
     median,
     bands,
+    arrivalNotRecorded,
     noFreeBedDeclineCount,
     notSuitableDeclineCount,
     declineStatement,
@@ -511,6 +516,11 @@ function EdPresentation({
             </li>
           ))}
         </ul>
+        {exactStatisticsCount(arrivalNotRecorded) === 0 ? null : (
+          <p className={detail.note} data-testid="ward-statistics-ed-arrival-not-recorded">
+            Not in a band, no ED arrival time recorded: {small(arrivalNotRecorded)}
+          </p>
+        )}
       </CardBody>
     </StatCard>
   );

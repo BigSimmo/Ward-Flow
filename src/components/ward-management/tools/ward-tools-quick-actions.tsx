@@ -3,13 +3,16 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 
-import { Button, Meter, ShowMoreRow, foldHidden, foldLimit } from "@/components/wf";
+import { Button, Meter, ShowMoreRow, durMinutes, foldHidden, foldLimit } from "@/components/wf";
 import { useWardFlowSelect } from "../ward-flow-provider";
 import { useWardRaise } from "../ward-flow-raise";
 import { useOnlineStatus } from "../use-online-status";
-import { ASK_CONFIRM_BEDS, askWardsFields, askedLine, splitAsk } from "../alerts/ask-wards";
+import { ASK_CONFIRM_BEDS, askWardsFields, askedLine } from "../alerts/ask-wards";
 import { ASK_WARDS_WINDOW_TEXT } from "../ward-operational-defaults";
 import { formatInstantWithDay } from "../ward-clock";
+import { BED_COUNT_FRESH_MINUTES } from "../ward-clinical-values";
+import type { Unit } from "../ward-model";
+import { askedToConfirmAt } from "../ward-asked-to-confirm";
 import { shiftConfirmations } from "../capacity/shift-confirmations";
 import styles from "./ward-tools-quick-actions.module.css";
 
@@ -21,7 +24,7 @@ export function useUnconfirmedWards() {
 /** Request ward updates: the wards not confirmed since this shift began. Nothing pre-selected. */
 export function WardUpdatesRequest() {
   const status = useUnconfirmedWards();
-  const { now, broadcastAlerts } = useWardFlowSelect("now", "broadcastAlerts");
+  const { now, broadcastAlerts, refreshRequests } = useWardFlowSelect("now", "broadcastAlerts", "refreshRequests");
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   const [all, setAll] = useState(false);
   const [sending, setSending] = useState(false);
@@ -38,11 +41,22 @@ export function WardUpdatesRequest() {
       return next;
     });
   if (status.waiting.length === 0) {
-    return <p className={styles.quiet}>Every ward has confirmed its beds this shift.</p>;
+    return (
+      <p className={styles.quiet}>
+        Every ward has confirmed its beds this shift.
+        {status.overLimit > 0
+          ? ` ${status.overLimit} ${status.overLimit === 1 ? "count is" : "counts are"} now over ${durMinutes(BED_COUNT_FRESH_MINUTES)} old.`
+          : null}
+      </p>
+    );
   }
   const picked = chosen.size > 0 ? [...chosen] : status.waiting.map((unit) => unit.id);
   // One shared path with the Discharges chase (M6): skip wards asked in the last four hours.
-  const { send, skipped } = splitAsk(picked, broadcastAlerts, ASK_CONFIRM_BEDS, now);
+  // REG-117: a ward asked from Capacity counts as asked here too.
+  const pickedUnits = status.waiting.filter((unit) => picked.includes(unit.id));
+  const asked = (unit: Unit) => askedToConfirmAt(unit, refreshRequests, broadcastAlerts, now);
+  const send = pickedUnits.filter((unit) => asked(unit) === undefined).map((unit) => unit.id);
+  const skipped = pickedUnits.filter((unit) => asked(unit) !== undefined);
   const asking = send.length;
   const askWards = async () => {
     if (inFlight.current) return;
@@ -105,7 +119,11 @@ export function WardUpdatesRequest() {
             <label className={styles.ward}>
               <input type="checkbox" checked={chosen.has(unit.id)} onChange={() => toggle(unit.id)} />
               <span className={styles.wardName}>{unit.name}</span>
-              <span className={styles.when}>Last {formatInstantWithDay(unit.allocatable.confirmedAt, now)}</span>
+              <span className={styles.when}>
+                {Number.isFinite(unit.allocatable.confirmedAt)
+                  ? `Last ${formatInstantWithDay(unit.allocatable.confirmedAt, now)}`
+                  : "Never confirmed"}
+              </span>
             </label>
           </li>
         ))}

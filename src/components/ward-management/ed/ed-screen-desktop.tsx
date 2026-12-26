@@ -223,6 +223,8 @@ export function renderEdBoardTableRow(
             title={PULL_EXPIRED_SENDER_STEP}
           >
             <StatusGlyph tone="danger" size={8} /> Pull expired
+            {/* R2-23-5: the booking is still owed, so the row keeps saying so. */}
+            {movement.transportNeed?.needed === false ? null : <> · No transport is booked</>}
             <span className="sr-only">. {PULL_EXPIRED_SENDER_STEP}.</span>
           </span>
         ) : journey === "declined" && !movement.closure && movement.edOutcome === undefined ? null : ( // the Next cell keeps only the row menu, so the fact shows once per column, not three times. // L11-4: the wait step and the Referral column already say "Coordinator deciding";

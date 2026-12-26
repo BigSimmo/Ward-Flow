@@ -12,7 +12,7 @@ import Link from "next/link";
 import { Ban, CircleCheck, Flag, MoonStar, ChevronRight, Stethoscope, TriangleAlert } from "lucide-react";
 import { DrawerFootRow, PanelDrawer, ShowMoreRow, buttonClass, type DrawerPagerProps } from "@/components/wf";
 import { formatInstantWithDay, type Instant, splitDuration } from "@/components/ward-management/ward-clock";
-import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
+import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 import { stageCopy } from "@/components/ward-management/ward-derivations";
 import { useDueSoonThresholds, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
@@ -26,6 +26,7 @@ import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { TierTile, useIsPhone } from "@/components/wf";
 import { answerSilenceReminder, isCleared } from "./delays-derivations";
 import { Glyph } from "./delays-board-parts";
+import { rowReason } from "./delays-board-stores";
 import { useWaitingDeskWords } from "./waiting-desk-words";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import { askWardsHref, movementNextStep } from "@/components/ward-management/movements/movement-next-step";
@@ -287,7 +288,7 @@ export function PersonPanel({
         ) : null}
         <div className={`${styles.inset} ${styles.causeInset} ${polish.pCause}`}>
           <div className={styles.grow}>
-            <b className={redesign.wrapTitle}>{desk.causeTitle(cause)}</b>
+            <b className={redesign.wrapTitle}>{rowReason(row, now, desk.causeTitle)}</b>
             <span className={polish.ownerTag} data-owner={desk.tagOwner(row.owner)}>
               {desk.moveWord(row.owner)}
             </span>
@@ -647,7 +648,7 @@ export function WaitingDrawerLead({ row, units, now }: { row: BoardRow; units: U
     <div className={`${styles.sideB} ${polish.pBody} ${polish.pLead}`} data-testid={`delays-detail-${movement.id}`}>
       <div className={`${styles.inset} ${styles.causeInset} ${polish.pCause}`}>
         <div className={styles.grow}>
-          <b className={redesign.wrapTitle}>{desk.causeTitle(cause)}</b>
+          <b className={redesign.wrapTitle}>{rowReason(row, now, desk.causeTitle)}</b>
           <span className={polish.ownerTag} data-owner={desk.tagOwner(row.owner)}>
             {desk.moveWord(row.owner)}
           </span>
@@ -1037,7 +1038,7 @@ export function Registers({
               >
                 <span className={styles.browText}>
                   <span className={styles.ell}>{patientOf(row.movement).formalName}</span>
-                  <small className={styles.ell}>{desk.causeTitle(row.cause)}</small>
+                  <small className={styles.ell}>{rowReason(row, now, desk.causeTitle)}</small>
                 </span>
                 <span className={`${styles.lg} ${styles.num} ${styles.qv}`}>
                   <Glyph tone="warning" />

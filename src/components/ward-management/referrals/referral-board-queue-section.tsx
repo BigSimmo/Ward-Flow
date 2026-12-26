@@ -2,6 +2,7 @@
 
 import { holdLiveRowPress } from "../ward-live-row-press";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { askedWardsDeclinedLine, NEEDS_ANOTHER_WARD } from "@/components/ward-management/referral-asked-words";
 import { useSharedReadyLookup } from "@/components/ward-management/use-shared-ready";
 import { type Instant } from "@/components/ward-management/ward-clock";
 import { ORIGIN_NOT_RECORDED, type Movement, type Referral, type Unit } from "@/components/ward-management/ward-model";
@@ -23,7 +24,6 @@ import { siteByCode } from "@/components/ward-management/ward-sites";
 import { Button, Count, RowChevron, StatusGlyph, TierTile, Timer, cx, listRowClasses } from "@/components/wf";
 import { useMemo } from "react";
 import {
-  ALL_ASKED_DECLINED_TAG,
   GENDER_REVIEW_FLAG,
   QUEUED_REFUSED_LEAD,
   referralAllWardsDeclined,
@@ -84,8 +84,11 @@ export function QueuedSection({
   isDimmed = () => false,
   searchMiss = false,
   filterMiss = false,
+  readOnly = false,
   dayZero,
 }: {
+  /** REG-76: this desk may read the queue and never answer it, so its rows say View. */
+  readOnly?: boolean;
   /** WF-03: the board's calendar day zero, so each row can show the person's age beside the UMRN. */
   dayZero?: Date;
   progressUnavailable?: boolean;
@@ -198,6 +201,7 @@ export function QueuedSection({
                 // V3-2: only the first overdue row's Decide is filled; every other row is outline.
                 const firstOverdue = referral.id === firstOverdueId;
                 const shownName = nameFor(patientInfo.formalName, patientInfo.umrn);
+                const declinedLine = askedWardsDeclinedLine(referral);
 
                 return (
                   <tr
@@ -304,8 +308,8 @@ export function QueuedSection({
                     <td>
                       <span className={a.arms}>
                         {(summary === undefined
-                          ? referralAllWardsDeclined(referral)
-                            ? [{ words: ALL_ASKED_DECLINED_TAG, refused: true, titles: refusals }]
+                          ? declinedLine !== undefined
+                            ? [{ words: declinedLine, refused: true, titles: refusals }]
                             : armChips(referral, units, openedLineShown)
                           : [{ words: "Awaiting answer", refused: false, titles: [] }]
                         ).map(({ words, refused, titles }) => (
@@ -313,7 +317,7 @@ export function QueuedSection({
                             key={words}
                             className={cx(a.arm, refused && a.armNo)}
                             title={titles.join("\n")}
-                            data-all-declined={words === ALL_ASKED_DECLINED_TAG ? "true" : undefined}
+                            data-all-declined={words === declinedLine ? "true" : undefined}
                           >
                             {/* Polish: an open destination is a worded tag; only a refused one keeps its glyph. */}
                             {refused ? <StatusGlyph tone="closed" size={9} /> : null}
@@ -345,15 +349,18 @@ export function QueuedSection({
                             summary !== undefined
                               ? "Destination details are restricted"
                               : referralAllWardsDeclined(referral)
-                                ? "Every ward asked has declined"
+                                ? askedWardsDeclinedLine(referral)
                                 : "No ward bed asked for"
                           }
                         >
                           {summary !== undefined
                             ? "Restricted"
                             : referralAllWardsDeclined(referral)
-                              ? "None left"
+                              ? NEEDS_ANOTHER_WARD
                               : "No bed needed"}
+                          {summary !== undefined ? (
+                            <span className={a.sub}> · destination details not shown</span>
+                          ) : null}
                         </span>
                       ) : (
                         <span className={a.fit} data-zero={ready === 0 ? "true" : undefined}>
@@ -377,14 +384,14 @@ export function QueuedSection({
                           size="sm"
                           variant={firstOverdue ? "pri" : "sec"}
                           data-testid={`ward-referral-board-decide-${referral.id}`}
-                          aria-label={`Decide for ${shownName}`}
+                          aria-label={`${readOnly ? "View" : "Decide"} for ${shownName}`}
                           onPointerDown={holdLiveRowPress}
                           onClick={(event) => {
                             event.stopPropagation();
                             onSelect(referral.id);
                           }}
                         >
-                          Decide
+                          {readOnly ? "View" : "Decide"}
                         </Button>
                         <RowChevron />
                       </span>
@@ -461,7 +468,7 @@ export function QueuedSection({
                               className={a.cardRouteDeclined}
                               data-testid={`ward-referral-board-card-all-declined-${referral.id}`}
                             >
-                              {ALL_ASKED_DECLINED_TAG}
+                              {askedWardsDeclinedLine(referral)}
                             </span>
                           </>
                         ) : (
@@ -473,7 +480,7 @@ export function QueuedSection({
                         {[
                           ...referralPersonFactsStatingSex(referral)
                             .slice(0, 2)
-                            .filter((fact) => fact !== SEX_NOT_HELD),
+                            .map((fact) => (fact === SEX_NOT_HELD ? "sex not recorded" : fact)),
                           ...(cardNeeds > 0 ? [`${cardNeeds} ${cardNeeds === 1 ? "need" : "needs"}`] : []),
                         ].join(" · ")}
                         {assignedUnit ? ` · Bed at ${assignedUnit.name}` : ""}
@@ -494,7 +501,7 @@ export function QueuedSection({
                     </span>
                   </button>
                   {referralAllWardsDeclined(referral) && summary !== undefined ? (
-                    <span className={a.cardNote}>{ALL_ASKED_DECLINED_TAG}</span>
+                    <span className={a.cardNote}>{askedWardsDeclinedLine(referral)}</span>
                   ) : null}
                   {/* Audit four 48: said once on the phone row ("Declined by 3 wards"); the reasons open in the drawer.
                       When every asked ward declined, the tag above already says so. */}

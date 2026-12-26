@@ -18,7 +18,6 @@ import type {
   patientRecordIsInvoluntary,
   recordedByLabel,
   reduceClinicalEvent,
-  referralReferrer,
   reject,
   releasePulledBedAndAdmission,
   withoutReferralBedHold,
@@ -46,6 +45,7 @@ import {
 import { WARD_FLOW_ROLE_LABELS, type WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import { isLegalClockFormCode } from "@/components/ward-management/ward-legal-clock";
 import { examinationOutcomeInSentence } from "@/components/ward-management/ward-legal-forms";
+import type { referralReferrer } from "./ward-referral-addressee";
 import { isExaminationAwaitingReleaseBlocker } from "@/components/ward-management/ward-examination-hold-up";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import {
@@ -469,7 +469,11 @@ export function reduceRecordedFactEvent(
       }
       // Gap list item 1: a typed receipt time is kept as typed. It can't be after now.
       if (event.receivedAt !== undefined && (!Number.isFinite(event.receivedAt) || event.receivedAt > event.now)) {
-        return reject(state, event, "The time received can't be later than now. Check the time on the form.");
+        return reject(
+          state,
+          event,
+          "The time received can't be later than now. Check the date and time. Check the time on the form.",
+        );
       }
       // No statutory deadline is computed here: a clinician's typed expiry
       // (`RECORD_LEGAL_FORM_EXPIRY`) is the only source of a `dueAt`.

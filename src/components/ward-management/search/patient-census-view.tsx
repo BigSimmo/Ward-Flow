@@ -31,6 +31,7 @@ import {
 
 import { type ListPrintChoice } from "@/components/ward-management/ward-list-print-menu";
 import { DownloadRefusedError } from "@/components/ward-management/ward-download";
+import { LegalMismatchChip } from "@/components/ward-management/legal-mismatch-badge";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
 import { printPage, usePrinting } from "@/components/ward-management/use-printing";
 import {
@@ -63,6 +64,7 @@ import {
   formatInstantWithDay,
   MINUTES_PER_DAY,
   type Instant,
+  isClockBreached,
 } from "@/components/ward-management/ward-clock";
 import { typedClock } from "@/components/ward-management/ward-legal-time-as-typed";
 import { NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
@@ -669,6 +671,7 @@ const CensusTableRow = memo(function CensusTableRow({
           <b>{row.legal}</b>
           <span>{row.formEndMissing ? <NoEndTimeRecorded /> : row.legalSub}</span>
         </span>
+        {row.legalMismatch ? <LegalMismatchChip id={row.key} /> : null}
       </td>
       <td className={styles.num}>
         <TimeCell row={row} />
@@ -716,6 +719,8 @@ export function ShiftSummary(props: ShiftSummaryProps) {
       null,
     );
   const dues = rows.filter((row) => row.formDueAt !== null).sort((a, b) => (a.formDueAt ?? 0) - (b.formDueAt ?? 0));
+  // REG-138: a form whose typed end has gone by has ended, so it is never the "Next" one.
+  const nextDue = dues.find((row) => row.formDueAt !== null && !isClockBreached(row.formDueAt, now));
   const noEnd = rows.filter((row) => row.formEndMissing).length;
   // #86 (audit two, 27 Nov 2026): three tiles on equal thirds. Over 24h, Past expected date and
   // Away at an ED repeat the Highlight chips (their words are the chips' hover text); Arrived today is
@@ -752,7 +757,11 @@ export function ShiftSummary(props: ShiftSummaryProps) {
       // P-251: amber, and counted in words, while any current form has no end time typed.
       glyph: noEnd > 0 ? "risk" : "wait",
       title: "Forms with an end time",
-      sub: dues[0] ? `Next ${typedClock(dues[0].formDueAt ?? now, now, props.dayZero)} · ${dues[0].name}` : "None",
+      sub: nextDue
+        ? `Next ${typedClock(nextDue.formDueAt ?? now, now, props.dayZero)} · ${nextDue.name}`
+        : dues.length > 0
+          ? "All ended"
+          : "None",
       note: noEnd > 0 ? `${noEnd} with no end time recorded` : undefined,
       value: dues.length,
       chip: "form",
@@ -1436,7 +1445,8 @@ export function PhoneCensus(props: PhoneCensusProps) {
                             <span className={cx(styles.phoneMeta, styles.phoneMetaWrap)}>
                               {row.next}
                               {row.formCode ? ` · Form ${row.formCode}` : ""}{" "}
-                              {row.formEndMissing ? <NoEndTimeRecorded /> : null}
+                              {row.formEndMissing ? <NoEndTimeRecorded /> : null}{" "}
+                              {row.legalMismatch ? <LegalMismatchChip id={row.key} /> : null}
                             </span>
                           </span>
                           <span className={styles.phoneEnd}>

@@ -478,14 +478,14 @@ export const OUTGOING_BASIS_LABEL: Record<OutgoingBasis, string> = {
  * Each `ReleaseBand` id, in words.
  *
  * A FORMATTING of ids that already exist (`RELEASE_BANDS` in `ward-bed-availability.ts`), never a
- * new vocabulary: "by-1600" and "By 16:00" are the same fact spelled for a reader. Keyed by band
+ * new vocabulary: "by-1600" and "By 4:00 pm" are the same fact spelled for a reader. Keyed by band
  * id in a total `Record`, the same discipline `BAND_CLASS` holds, so adding a fifth band is a
  * compile error rather than a row that silently renders its raw id.
  */
 export const RELEASE_BAND_PHRASE: Record<ReleaseBand, string> = {
   now: "Expected now",
   "by-midday": "Expected by midday",
-  "by-1600": "Expected by 16:00",
+  "by-1600": "Expected by 4:00 pm",
   tonight: "Expected tonight",
   // WB-DB-7, 2026-08-30. Said plainly rather than folded into "tonight", which is what the four
   // time-of-day bands would have done to it silently.

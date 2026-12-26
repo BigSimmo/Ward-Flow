@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { tourGreeting } from "@/components/ward-management/help/ward-tour-steps";
 import {
   ACCESS_ADMIN_PERSONA,
   DEMO_DESK_ROLE,
@@ -25,8 +26,22 @@ describe("desk persona names and roles", () => {
     expect(JSON.stringify([withEmail, noEmail])).not.toContain("Signed in");
   });
 
-  it("leaves the public demo and drawn personas unchanged", () => {
+  it("leaves the public demo unchanged", () => {
     expect(deskPersonaFor(ACCESS_ADMIN_PERSONA, false).role).toBe(DEMO_DESK_ROLE);
-    expect(deskPersonaFor(DESK_PERSONAS.ward, true, "x@example.test")).toBe(DESK_PERSONAS.ward);
+    expect(deskPersonaFor(DESK_PERSONAS.ward, false)).toBe(DESK_PERSONAS.ward);
+  });
+
+  // REG-208: a live desk was named as the demo's invented nurse, with that person's initials.
+  it("names no signed-in desk as a demo person", () => {
+    for (const persona of Object.values(DESK_PERSONAS)) {
+      const live = deskPersonaFor(persona, true, "night-desk@example.test");
+      expect(live).toMatchObject({ name: "night-desk", initials: "ND" });
+      const roleOnly = deskPersonaFor(persona, true);
+      expect(roleOnly.name).toBe(roleOnly.role);
+      if (persona.role !== DEMO_DESK_ROLE)
+        expect(JSON.stringify([live, roleOnly])).not.toContain(persona.name.split(" ").at(-1) + '"');
+    }
+    expect(deskPersonaFor(DESK_PERSONAS.coordinator, true)).toMatchObject({ name: "Bed coordinator", initials: "BC" });
+    expect(tourGreeting("ward", true)).toBe("Nurse in charge");
   });
 });

@@ -94,6 +94,8 @@ describe("ED Form 1A receipt with Undo (Audit 1 CS-07)", () => {
       </ToastProvider>,
     );
     fireEvent.click(screen.getByTestId("ed-mark-form-received-WF-001"));
+    // REG-5: the time received is asked first, filled with now.
+    fireEvent.click(screen.getByTestId("ed-form-received-save-WF-001"));
     expect(screen.queryByTestId("ed-mark-form-received-WF-001")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
