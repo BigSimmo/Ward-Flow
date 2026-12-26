@@ -18,7 +18,7 @@ and the reducer still limit each desk to records in its own place.
 | Backend  | `deskCommand`, the role clause of `validSharedCommand` and `commandRefusal` (`backend/ward-flow/engine.ts`): the role refusal, and a place refusal that holds whatever record is named (`FIXED_PLACE_REFUSALS`, L11); no role is refused 403 in `shared-http.mjs`                                                                                                    | Called per cell                                     |
 | Database | Row level security policies and grants in `backend/ward-flow/migrations/` and `infra/`                                                                                                                                                                                                                                                                               | SQL read as text                                    |
 
-**218 actions x 10 desks = 2180 cells.**
+**219 actions x 10 desks = 2190 cells.**
 
 ## Matrix
 
@@ -217,6 +217,7 @@ and the reducer still limit each desk to records in its own place.
 | `TRANSPORT_EN_ROUTE`                        |            Y            |             Y             |         Y         |     -     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `UNDO_ABSENT_WITHOUT_LEAVE`                 |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `UNDO_ACCEPT_IN_PRINCIPLE`                  |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
+| `UNDO_ASK_MORE_WARDS`                       |            Y            |             Y             |         -         |     -     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `UNDO_AUDIT_REVIEW`                         |            Y            |             Y             |         -         |     -     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `UNDO_BED_MEETING_ACTION`                   |            Y            |             Y             |         -         |     Y     |        Y         |      Y       |       Y        |     -     |      -       |    -    |
 | `UNDO_BED_STEP`                             |            Y            |             Y             |         -         |     Y     |        Y         |      -       |       -        |     -     |      -       |    -    |

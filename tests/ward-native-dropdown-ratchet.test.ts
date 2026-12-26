@@ -56,7 +56,9 @@ const KNOWN_DROPDOWNS: Readonly<Record<string, number>> = {
   "src/components/ward-management/officer/officer-job-detail.tsx": 2,
   "src/components/ward-management/out-of-area/home-service-return-panel.tsx": 2,
   "src/components/ward-management/out-of-area/out-of-area-return-plan.tsx": 1,
-  "src/components/ward-management/patients/patient-transit-operations.tsx": 5,
+  // Moved, not added (FE-10): the release reason left patient-transit-operations.tsx for this file.
+  "src/components/ward-management/patients/patient-release-pull-fold.tsx": 1,
+  "src/components/ward-management/patients/patient-transit-operations.tsx": 4,
   "src/components/ward-management/patients/patient-ward-change-card.tsx": 1,
   "src/components/ward-management/referrals/arrival-time-modal.tsx": 2,
   "src/components/ward-management/referrals/pull-accepted-referral.tsx": 4,

@@ -1078,11 +1078,15 @@ export type Movement = MovementBase & {
    * Ordered ward answers, including answers recorded in the same provider minute. This is kept
    * separately from the per-answer history below because timestamps alone cannot order a waitlist
    * answer and a subsequent decline when both clocks report the same minute.
+   *
+   * `no_bed` (R2-7-14, Josh, 26 Dec 2026): the ward answered "No suitable bed" when the person was
+   * already on as many wait lists as allowed. The request stays live and it is not a decline, but
+   * the ward is not in `waitlistedUnitIds`.
    */
   referralAnswerHistory?: {
     unitId: string;
     at: Instant;
-    answer: "waitlisted" | "declined" | "withdrawn";
+    answer: "waitlisted" | "no_bed" | "declined" | "withdrawn";
   }[];
   /** Referrals ended because another unit accepted. A shrinking `referredUnitIds` tells nobody. */
   /** ⚠️ `reason` is a CODE from `WITHDRAWAL_REASONS`, never free text, and it may never name a

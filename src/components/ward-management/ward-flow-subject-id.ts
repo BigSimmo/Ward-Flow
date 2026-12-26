@@ -51,6 +51,7 @@ export function subjectId(event: WardFlowEvent): string {
       return "none";
     // v10 pass 2: undo and Bed board placement name the referral or the stay they act on.
     case "UNDO_REFERRAL_DECISION":
+    case "UNDO_ASK_MORE_WARDS":
       return event.referralId;
     case "PLACE_IN_BED":
     case "UNDO_PLACE_IN_BED":

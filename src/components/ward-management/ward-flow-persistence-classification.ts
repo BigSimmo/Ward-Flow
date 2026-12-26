@@ -444,6 +444,7 @@ const WARD_FLOW_TEXT_SAFE_EVENT_TYPE_TUPLE = [
   // v10 pass 3, 10 Oct 2026: the step undos. Ids and instants only; an undo restores records the
   // session already held and adds no typed text.
   "UNDO_REFER_TO_UNITS",
+  "UNDO_ASK_MORE_WARDS",
   "UNDO_ACCEPT_IN_PRINCIPLE",
   "UNDO_WARD_DECLINE",
   "UNDO_LEGAL_FORM_RECORD",

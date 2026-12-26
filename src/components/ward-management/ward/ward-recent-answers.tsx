@@ -6,7 +6,7 @@
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { repeatedAcceptanceIds } from "@/components/ward-management/ward-undone-pull";
-import { isWaitlistReason } from "@/components/ward-management/ward-waitlist";
+import { isWaitlistReason, recordedWithoutPlace } from "@/components/ward-management/ward-waitlist";
 import { DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referrals";
 import type { DeclineReason, Movement } from "@/components/ward-management/ward-model";
 import { MissingValue } from "@/components/wf/missing-value";
@@ -16,7 +16,7 @@ import styles from "./ward-screen-referrals-tab.module.css";
 export type WardRecentAnswer = {
   key: string;
   movementId: string;
-  outcome: "Accepted in principle" | "Declined" | "Waitlisted";
+  outcome: "Accepted in principle" | "Declined" | "Waitlisted" | "No bed yet";
   at?: Instant;
   reason?: DeclineReason;
 };
@@ -43,7 +43,11 @@ export function wardRecentAnswers(movements: readonly Movement[], unitId: string
             key: `${movement.id}-declined-${index}`,
             movementId: movement.id,
             // A9-05: "No suitable bed" puts the referral on this ward's wait list.
-            outcome: isWaitlistReason(decline.reason) ? "Waitlisted" : "Declined",
+            outcome: recordedWithoutPlace(movement, decline)
+              ? "No bed yet"
+              : isWaitlistReason(decline.reason)
+                ? "Waitlisted"
+                : "Declined",
             at: decline.at,
             reason: decline.reason,
           });

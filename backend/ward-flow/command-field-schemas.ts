@@ -919,6 +919,10 @@ export const commandFieldSchemas = {
     admissionId: text,
     actingUnitId: text.optional(),
   }),
+  UNDO_ASK_MORE_WARDS: z.looseObject({
+    recordSeq: number.optional(),
+    referralId: text,
+  }),
   UNDO_REFER_TO_UNITS: z.looseObject({
     recordSeq: number.optional(),
     movementId: text,

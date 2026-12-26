@@ -52,7 +52,7 @@ describe("A9-01: the ward's referral card and panel name the person surname firs
 });
 
 describe("A9-05: No suitable bed is confirmed and leaves Awaiting your answer", () => {
-  it("says it was waitlisted and moves the referral to the answered list", async () => {
+  it("says no bed yet and moves the referral to the answered list", async () => {
     mountWard();
     fireEvent.click(await screen.findByTestId(`ward-decline-toggle-${TARGET}`));
     const form = screen.getByTestId(`ward-decline-form-${TARGET}`);
@@ -63,8 +63,8 @@ describe("A9-05: No suitable bed is confirmed and leaves Awaiting your answer", 
     });
     await waitFor(() => expect(screen.queryByTestId(`ward-incoming-${TARGET}`)).toBeNull());
     // 16 Nov walk: the toast names the person.
-    expect(await screen.findByText(/^Referral for \S.*, \S.* waitlisted for this ward\.$/u)).toBeInTheDocument();
-    expect(screen.getAllByText(/\bWaitlisted\b/).length).toBeGreaterThan(0);
+    expect(await screen.findByText(/^No bed yet recorded for \S.*, \S.*\.$/u)).toBeInTheDocument();
+    expect(screen.getAllByText(/\bNo bed yet\b/).length).toBeGreaterThan(0);
   });
 });
 
@@ -111,7 +111,7 @@ describe("D-271 (2): a ward's Decline offers Undo, and the reasons say which wai
     mountWard();
     fireEvent.click(await screen.findByTestId(`ward-decline-toggle-${TARGET}`));
     const form = screen.getByTestId(`ward-decline-form-${TARGET}`);
-    expect(within(form).getAllByText("Adds to this ward's waiting list")).toHaveLength(2);
+    expect(within(form).getAllByText("May add to this ward's waiting list")).toHaveLength(2);
     fireEvent.click(within(form).getByRole("radio", { name: /^No suitable bed/u }));
     await act(async () => {
       fireEvent.click(within(form).getByRole("button", { name: "Confirm decline" }));
@@ -123,6 +123,6 @@ describe("D-271 (2): a ward's Decline offers Undo, and the reasons say which wai
       await Promise.resolve();
     });
     expect(await screen.findByTestId(`ward-incoming-${TARGET}`)).toBeInTheDocument();
-    expect(await screen.findByText(/^Undone: Waiting list place/u)).toBeInTheDocument();
+    expect(await screen.findByText(/^Undone: No bed yet/u)).toBeInTheDocument();
   });
 });

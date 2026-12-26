@@ -147,6 +147,7 @@ describe("the site bed manager's bed flow actions (D-80)", () => {
       "UNDO_REFER_TO_UNITS",
       "REFER_TO_COMMUNITY_TEAM",
       "ASK_MORE_WARDS",
+      "UNDO_ASK_MORE_WARDS",
       "RECORD_ESCALATION",
       "RAISE_PULL_NOW",
       "ASSIGN_REFERRAL",

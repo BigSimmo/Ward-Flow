@@ -71,7 +71,7 @@ import { useOptionalWardFlowSelect } from "../ward-flow-provider";
 import { edById } from "../ward-sites";
 import { TRANSPORT_WHEREABOUTS } from "../ward-change-reasons";
 import { BLOCKERS_MEANING_NOTHING_IS_BLOCKING } from "../ward-model-vocabulary";
-import { awaitingWardAnswer, refusalDeclines } from "../ward-waitlist";
+import { awaitingWardAnswer, noBedWithoutPlaceStands, refusalDeclines } from "../ward-waitlist";
 
 /** One gate or fact on the status card: value, who owns it, when it last changed, at most one action. */
 interface StatusCell {
@@ -617,7 +617,8 @@ function statusFor(
     // A9-05: a ward that waitlisted ("No suitable bed") keeps its live request but has answered, so it
     // counts as waitlisted, neither awaiting an answer nor declined.
     const pending = movement.referredUnitIds.filter((unitId) => awaitingWardAnswer(movement, unitId)).length;
-    const waitlisted = movement.referredUnitIds.length - pending;
+    const noBedYet = movement.referredUnitIds.filter((unitId) => noBedWithoutPlaceStands(movement, unitId)).length;
+    const waitlisted = movement.referredUnitIds.length - pending - noBedYet;
     const refusals = refusalDeclines(movement);
     const declined = refusals.length;
     const lastDecline = refusals.at(-1);
@@ -627,17 +628,23 @@ function statusFor(
       icon: BedSingle,
       label: `${movement.security} ${movement.cohort.toLowerCase()} bed`,
       owner: "Bed coordinator",
-      tone: pending === 0 && waitlisted === 0 ? "danger" : "warning",
+      tone: pending === 0 && waitlisted === 0 && noBedYet === 0 ? "danger" : "warning",
       value: noneAsked
         ? "No ward asked"
         : pending > 0
           ? `${pending} awaiting answer`
           : waitlisted > 0
             ? `${waitlisted} waitlisted`
-            : "None found",
+            : noBedYet > 0
+              ? `${noBedYet} no bed yet`
+              : "None found",
       sub: noneAsked
         ? "Ask wards that fit"
-        : [`${declined} declined`, pending > 0 && waitlisted > 0 ? `${waitlisted} waitlisted` : undefined]
+        : [
+            `${declined} declined`,
+            pending > 0 && waitlisted > 0 ? `${waitlisted} waitlisted` : undefined,
+            noBedYet > 0 && pending + waitlisted > 0 ? `${noBedYet} no bed yet` : undefined,
+          ]
             .filter(Boolean)
             .join(" · "),
       time: lastDecline ? `Last decline ${clockOn(lastDecline.at, now)}` : undefined,

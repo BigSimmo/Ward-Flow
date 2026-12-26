@@ -2846,6 +2846,18 @@ export type WardFlowEvent =
       movementId: string;
     }
   | {
+      /**
+       * Takes back the newest `ASK_MORE_WARDS` on this referral: exactly the wards it asked. Refused
+       * once the referral has changed, such as a ward opening it (`MARK_REFERRAL_OPENED`) or answering.
+       */
+      type: "UNDO_ASK_MORE_WARDS";
+      role: WardFlowRole;
+      now: Instant;
+      /** The record number of the step this Undo is for; a newer step on the same subject refuses it. */
+      recordSeq?: number;
+      referralId: string;
+    }
+  | {
       /** Takes back the newest `ACCEPT_IN_PRINCIPLE` on this movement, its held bed with it. */
       type: "UNDO_ACCEPT_IN_PRINCIPLE";
       role: WardFlowRole;

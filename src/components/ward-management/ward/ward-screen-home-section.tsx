@@ -84,7 +84,7 @@ type WardScreenHomeSectionProps = {
   recentAnswers: {
     key: string;
     movementId: string;
-    outcome: "Accepted" | "Declined" | "Waitlisted";
+    outcome: "Accepted" | "Declined" | "Waitlisted" | "No bed yet";
     at?: number | undefined;
     reason?: DeclineReason | undefined;
   }[];

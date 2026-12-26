@@ -1,6 +1,6 @@
 import { boundedBedAvailability } from "@/components/ward-management/ward-ready-beds";
 import { bedCountAgeWords, type Instant } from "@/components/ward-management/ward-clock";
-import { waitlistStands } from "@/components/ward-management/ward-waitlist";
+import { noBedWithoutPlaceStands, waitlistStands } from "@/components/ward-management/ward-waitlist";
 import {
   designationSummary,
   lockedBedsFree,
@@ -477,7 +477,8 @@ export function eligibility(
   // A9-05: a wait list answer ("No suitable bed") that still stands keeps the ward's live referral,
   // so it is not a refusal and must not read as "Already declined" on that ward's referral.
   const waitlisted = waitlistStands(movement, unit.id);
-  const declined = !waitlisted && movement.declines.some((decline) => decline.unitId === unit.id);
+  const noBedYet = noBedWithoutPlaceStands(movement, unit.id);
+  const declined = !waitlisted && !noBedYet && movement.declines.some((decline) => decline.unitId === unit.id);
   const genderDesignation = genderDesignationResult(movement.gender, unit, movement.genderPlacements);
 
   const gates: GateResult[] = [
@@ -549,7 +550,9 @@ export function eligibility(
         ? "Already declined this movement"
         : waitlisted
           ? "On this ward's wait list"
-          : "No prior decline",
+          : noBedYet
+            ? "This ward has no bed yet"
+            : "No prior decline",
     },
     freshnessGate(unit, now),
     {

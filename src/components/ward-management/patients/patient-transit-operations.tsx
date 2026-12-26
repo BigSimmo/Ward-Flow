@@ -42,8 +42,6 @@ import {
   type GenderPlacementReason,
   OVERRIDE_REASONS,
   type OverrideReason,
-  RELEASE_PULL_REASONS,
-  type ReleasePullReason,
   CANCEL_TRANSPORT_REASONS,
   type CancelTransportReason,
   changeReasonLabels,
@@ -95,6 +93,7 @@ import {
 } from "@/components/ward-management/referrals/find-a-ward";
 import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";
 import { ExtendHoldControl } from "@/components/ward-management/ward-extend-hold";
+import { PatientReleasePullFold } from "./patient-release-pull-fold";
 import { ReleaseCancelControls } from "@/components/ward-management/ward-release-cancel-controls";
 import { useDeskActingWard } from "@/components/ward-management/ward-desk-acting-ward";
 import { calendarDateOf, type Instant } from "@/components/ward-management/ward-clock";
@@ -266,7 +265,6 @@ export function PatientTransitOperations({
   const overrideSave = useWardFormSave(`${movement.id}:override`);
   // Item 5 (30 Nov 2026 rulings): collection asks the arrival identity check first.
   const [collectIdentity, setCollectIdentity] = useState(false);
-  const [releaseReason, setReleaseReason] = useState<ReleasePullReason | "">("");
   const [cancelReason, setCancelReason] = useState<CancelTransportReason | "">("");
   const [backTo, setBackTo] = useState<MovementStage | "">("");
   const [backReason, setBackReason] = useState<StepBackReason | "">("");
@@ -372,13 +370,6 @@ export function PatientTransitOperations({
     (routeRole === "coordinator" || routeRole === "ed");
   // Reasons a correction button is unavailable. The buttons stay focusable (aria-disabled, not native
   // disabled) and point at these reasons so keyboard and screen-reader users hear why.
-  const releasePullBlocked = !releaseReason
-    ? "Choose a release reason first"
-    : job?.collectedAt !== undefined
-      ? "The bed cannot be released after the patient has been collected"
-      : activeJob
-        ? "Cancel the transport job before releasing the bed"
-        : null;
   const stepBackBlocked = !backTo || !backReason ? "Choose both an earlier stage and a reason first" : null;
   const withdrawBlocked = !confirmWithdraw
     ? "Tick confirmation before withdrawing referral"
@@ -1322,64 +1313,19 @@ export function PatientTransitOperations({
               </details>
             )}
             {movement.stage === "pulled" && !bedElsewhere && (
-              <details>
-                <summary>Release bed pull</summary>
-                <label>
-                  Release reason
-                  <select value={releaseReason} onChange={(e) => setReleaseReason(e.target.value as ReleasePullReason)}>
-                    <option value="">Choose reason</option>
-                    {RELEASE_PULL_REASONS.map((r) => (
-                      <option value={r} key={r}>
-                        {changeReasonLabels[r]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {releasePullBlocked ? (
-                  <span id={`${baseId}-release-pull-disabled-guidance`} className="sr-only">
-                    {releasePullBlocked}
-                  </span>
-                ) : null}
-                {/* Audit 24-7 (CT-19): the final button sits beside the name and UMRN of the patient
-                    whose pulled bed is released. */}
-                <p className={styles.deckHint} id={`${baseId}-release-pull-who`} data-testid="ward-release-pull-who">
-                  For {identity}
-                </p>
-                <button
-                  type="button"
-                  className={styles.secondary}
-                  aria-disabled={releasePullBlocked ? "true" : undefined}
-                  aria-describedby={
-                    releasePullBlocked
-                      ? `${baseId}-release-pull-who ${baseId}-release-pull-disabled-guidance`
-                      : `${baseId}-release-pull-who`
-                  }
-                  onClick={(e) => {
-                    if (releasePullBlocked || !releaseReason) {
-                      ignoreUnavailableActivation(e);
-                      return;
-                    }
-                    noteAttempt();
-                    dispatch({
-                      type: "RELEASE_PULL",
-                      role: routeRole,
-                      ...wardActing,
-                      now,
-                      movementId: movement.id,
-                      reason: releaseReason,
-                    });
-                  }}
-                >
-                  Release pull
-                </button>
-                {activeJob && (
-                  <p className={styles.deckHint}>
-                    {canCancelTransport
-                      ? "Cancel transport above before releasing the bed."
-                      : "The team that booked transport cancels it before the bed can be released."}
-                  </p>
-                )}
-              </details>
+              <PatientReleasePullFold
+                movementId={movement.id}
+                routeRole={routeRole}
+                acting={wardActing}
+                now={now}
+                patientName={patientName}
+                identity={identity}
+                collected={job?.collectedAt !== undefined}
+                jobActive={Boolean(activeJob)}
+                canCancelTransport={Boolean(canCancelTransport)}
+                runStep={runStep}
+                noteAttempt={noteAttempt}
+              />
             )}
             {MOVEMENT_STAGES.indexOf(movement.stage) > 0 && (
               <details>

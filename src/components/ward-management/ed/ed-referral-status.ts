@@ -2,7 +2,7 @@ import { bedHold, PULL_NO_LIMIT_RECORDED, type BedHold } from "@/components/ward
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { divertedAwaitingRelease, stageCopy } from "@/components/ward-management/ward-stage-copy";
 import type { Movement, MovementStage } from "@/components/ward-management/ward-model";
-import { waitlistStands } from "@/components/ward-management/ward-waitlist";
+import { noBedWithoutPlaceStands, waitlistStands } from "@/components/ward-management/ward-waitlist";
 import type { EdBoardRowModel } from "./ed-screen-board-row";
 import type { EdScreenContext } from "./ed-screen-context";
 
@@ -197,10 +197,13 @@ export function edWardsAskedLine(
   const name = (unitId: string) => (unitName(unitId) ?? unitId).split(" — ")[0];
   // A ward that put the person on its wait list has answered, though its referral stays live.
   const listed = movement.referredUnitIds.filter((unitId) => waitlistStands(movement, unitId));
-  const waiting = movement.referredUnitIds.filter((unitId) => !listed.includes(unitId));
+  // R2-7-14: "No suitable bed" with no wait list place is an answer too.
+  const noBed = movement.referredUnitIds.filter((unitId) => noBedWithoutPlaceStands(movement, unitId));
+  const waiting = movement.referredUnitIds.filter((unitId) => !listed.includes(unitId) && !noBed.includes(unitId));
   const parts = [
     ...(waiting.length > 0 ? [`not answered yet: ${waiting.map(name).join(", ")}`] : []),
     ...(listed.length > 0 ? [`on wait list: ${listed.map(name).join(", ")}`] : []),
+    ...(noBed.length > 0 ? [`no bed yet: ${noBed.map(name).join(", ")}`] : []),
   ];
   const answer = parts.length > 0 ? parts.join("; ") : "all declined";
   return `Asked ${asked} ${asked === 1 ? "ward" : "wards"}${when}; ${answer}`;
