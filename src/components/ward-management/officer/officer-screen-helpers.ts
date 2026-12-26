@@ -11,10 +11,12 @@ import { type Instant, dayOf, formatInstantWithDay } from "@/components/ward-man
 import { CAD_TO_FOLLOW, cadNumberToFollow } from "@/components/ward-management/ward-cad-number";
 import { arrivalTimingIsLate } from "@/components/ward-management/ward-arrival-timing";
 import type { Movement, TransportJob, Unit } from "@/components/ward-management/ward-model";
-import { isExaminationAwaitingReleaseBlocker } from "@/components/ward-management/ward-examination-hold-up";
 import type { WfTone } from "@/components/wf";
 import { transportEtaRemainingLabel } from "@/components/ward-management/ward-board-time-features";
 import { wardLabel } from "@/components/ward-management/ward-absence-labels";
+import { enRouteBlockedReason, revokedHoldingBedReason } from "./officer-en-route-reason";
+
+export { enRouteBlockedReason, revokedHoldingBedReason };
 
 /**
  * `TRANSPORT_ACCEPTED`'s own preconditions (`ward-flow-reducer.ts`), named here so the Accepted
@@ -79,20 +81,6 @@ export const OFFICER_ACTION_REJECTION_LABELS: Record<string, string> = {
  * permits through the matching reducer case and asserts none is rejected. That is the check that
  * cannot be satisfied by a comment: it never reads either implementation.
  */
-/**
- * The WLQ-4 guard `TRANSPORT_ACCEPTED` and `TRANSPORT_EN_ROUTE` both apply right after closure: an
- * examination revoked (or turned into a community order) while the bed is still held, or the
- * movement's blocker saying it awaits that release. Added 25 Sept 2026 (live walkthrough): these
- * two predicates omitted it, so the officer was offered buttons the reducer then refused.
- */
-export function revokedHoldingBedReason(movement: Movement, action: string, who?: string): string | undefined {
-  if (examinationRevokedWhileBedHeld(movement) || isExaminationAwaitingReleaseBlocker(movement.blocker)) {
-    // Owner, 26 Sept 2026: the patient's name, not the WF journey number.
-    return `${who ?? "This patient"} cannot be ${action}: ${EXAMINATION_REVOKED_WHILE_BED_HELD_NOTICE.charAt(0).toLowerCase()}${EXAMINATION_REVOKED_WHILE_BED_HELD_NOTICE.slice(1)}`;
-  }
-  return undefined;
-}
-
 export function acceptedBlockedReason(movement: Movement, who?: string): string | undefined {
   // Owner, 26 Sept 2026: the patient's name, not the WF journey number.
   if (movement.closure) {
@@ -105,28 +93,6 @@ export function acceptedBlockedReason(movement: Movement, who?: string): string 
   }
   if (movement.transport.acceptedAt !== undefined) {
     return `Transport for ${who ?? "this patient"} was already accepted.`;
-  }
-  return undefined;
-}
-
-/** Mirrors `case "TRANSPORT_EN_ROUTE"`, closure guard first. See the block above the group. */
-export function enRouteBlockedReason(movement: Movement, who?: string): string | undefined {
-  // Owner, 26 Sept 2026: the patient's name, not the WF journey number.
-  if (movement.closure) {
-    return `${who ?? "This patient"} has already closed (${movement.closure.reason}). Transport cannot be moved for a movement that has ended.`;
-  }
-  const revoked = revokedHoldingBedReason(movement, "sent en route", who);
-  if (revoked) return revoked;
-  if (movement.stage !== "handover_ready" || movement.transport?.acceptedAt === undefined) {
-    return (
-      `Transport for ${who ?? "this patient"} cannot go en route: the movement must be at ` +
-      `${stageCopy.handover_ready.label} with transport accepted (it is at ` +
-      `${stageCopy[movement.stage].label}, transport ` +
-      `${movement.transport?.acceptedAt === undefined ? "not accepted" : "accepted"}).`
-    );
-  }
-  if (movement.transport.enRouteAt !== undefined) {
-    return `Transport for ${who ?? "this patient"} is already en route.`;
   }
   return undefined;
 }
