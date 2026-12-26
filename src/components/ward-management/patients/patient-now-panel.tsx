@@ -442,7 +442,10 @@ export function PatientNowPanel(props: PatientNowPanelProps) {
           />
         ) : null
       }
-      calls={callRows(callTargets, now)}
+      calls={callRows(
+        callTargets.filter((target) => target.kind !== "ed" || !target.own),
+        now,
+      )}
       sheetRows={
         isLiveBedflow && liveMovement ? (
           <PatientSheetRows>

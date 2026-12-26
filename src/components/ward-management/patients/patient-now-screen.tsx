@@ -129,6 +129,7 @@ import { useUndoableStep } from "../use-undoable-step";
 import { absentUndo, edStepUndo, returnFromLeaveUndo, useStayStepUndo } from "../use-stay-step-undo";
 import { resolvePatientNowRecord } from "./patient-now-adapter";
 import { PATIENT_MODES, patientMode } from "./patient-mode";
+import { wardsOwingAnswer } from "@/components/ward-management/ward-waitlist";
 import {
   dayLabel,
   referralWaitingForTriage,
@@ -1059,6 +1060,13 @@ export function PatientNowScreen({
   // D-76: a journey from a community team has the team as its sender, not an ED.
   const sender = liveMovement?.originEdId === undefined && liveMovement ? "Sending community team" : "Sending ED";
   if (mode === "find" || mode === "held") {
+    // D-676: the wards that still owe an answer come first. Only wards this desk's own copy names; a
+    // ward desk's copy names itself, which is not a call to make.
+    if (mode === "find" && liveMovement && routeRole !== "ward")
+      for (const unitId of wardsOwingAnswer(liveMovement)) {
+        const askedUnit = units.find((unit) => unit.id === unitId);
+        if (askedUnit) contacts.push({ name: askedUnit.name, role: "Yet to answer, nurse in charge" });
+      }
     if (originName)
       contacts.push({ name: originName, role: sender === "Sending ED" ? "Sending ED, nurse in charge" : sender });
     if (acceptingUnit) contacts.push({ name: acceptingUnit.name, role: "Receiving ward" });
@@ -1100,9 +1108,10 @@ export function PatientNowScreen({
 
   /* Who to call: the same people, each looked up in the On-call directory for a mock number. */
   const originEd = liveMovement ? edById(liveMovement.originEdId) : undefined;
+  const ownEd = accessRole === "ed" && edActingPlaceId(access, originEd?.id) === originEd?.id;
   const callTargets: CallTarget[] = contacts.map((row) => {
     if (originEd && row.name === originName)
-      return { kind: "ed", name: row.name, role: row.role, siteCode: originEd.siteCode, line: "liaison" };
+      return { kind: "ed", name: row.name, role: row.role, siteCode: originEd.siteCode, line: "liaison", own: ownEd };
     const wardUnit = units.find((unit) => unit.name === row.name);
     if (wardUnit) return { kind: "ward", name: row.name, role: row.role, unitId: wardUnit.id };
     if (row.name === livePatient?.catchmentCommunityTeam) return { kind: "team", name: row.name, role: row.role };

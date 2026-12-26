@@ -24,7 +24,15 @@ function entries(): DirectoryEntry[] {
 
 /** A contact the patient page wants to show, named by what the directory can look it up by. */
 export type CallTarget =
-  | { kind: "ed"; name: string; role: string; siteCode: string; line: "liaison" | "epic" | "registrar" }
+  | {
+      kind: "ed";
+      name: string;
+      role: string;
+      siteCode: string;
+      line: "liaison" | "epic" | "registrar";
+      /** The reader's own ED: left off Who to call, kept in the pack that goes to the ward (D-676). */
+      own?: boolean;
+    }
   | { kind: "ward"; name: string; role: string; unitId: string }
   | { kind: "team"; name: string; role: string }
   | { kind: "bedFlow"; name: string; role: string; service: HealthService | undefined }
