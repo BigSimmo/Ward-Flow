@@ -35,6 +35,7 @@ import {
   recordName,
   recordedMoment,
 } from "./discharge-board-model";
+import { DischargeBackToExpected } from "./discharge-back-to-expected";
 import { RecordedDischargeMilestones } from "./discharge-board-parts";
 // Closing-the-loop package B (24 Oct 2026): discharge arrangements, loaded when idle.
 import { DischargeDependenciesPanel } from "./discharge-logistics-lazy";
@@ -598,6 +599,7 @@ export function DischargeReleaseDetail({
             },
           ]}
         />
+        <DischargeBackToExpected key={detailRelease.id} release={detailRelease} />
       </div>
 
       <div ref={panelRef} className={releasePaneClass("barriers")}>

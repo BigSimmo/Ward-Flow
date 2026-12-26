@@ -56,6 +56,7 @@ import { BROADCAST_ANSWER_LABELS } from "./alerts/ward-broadcast-model";
 import { validateConfiguration } from "./ward-configuration";
 import { WARD_CLOSURE_REASONS, type WardClosureReason } from "./capacity/ward-closure";
 import { unitBedFields } from "./ward-flow-storage-bed-fields";
+import { confirmationCorrectionFields } from "./ward-flow-storage-correction-fields";
 import { storedTriageRecords } from "./triage/triage-record-schema";
 import {
   ACCEPTANCE_CONDITION_AGREED_WITH,
@@ -830,6 +831,7 @@ const bedRelease = z.looseObject({
   confirmedAt: finite,
   confirmedBy: text,
   blockerRecordedAt: z.optional(finite),
+  ...confirmationCorrectionFields,
   preparing: bool,
   // #398: each service is notified at most once.
   supportNoticesSent: z.optional(

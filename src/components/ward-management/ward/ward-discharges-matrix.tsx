@@ -13,6 +13,7 @@ import {
   splitDuration,
   type Instant,
 } from "@/components/ward-management/ward-clock";
+import { DischargeBackToExpected } from "../discharges/discharge-back-to-expected";
 import { SuburbTeamPanel } from "./suburb-team-panel";
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 import { onRowTap } from "@/components/ward-management/row-tap-guard";
@@ -144,6 +145,7 @@ export function WardDischargesMatrix({
                   ) : (
                     <span className={styles.chkChip}>{bedReleaseStateLabels[release.state]}</span>
                   )}
+                  <DischargeBackToExpected release={release} />
                 </div>
               </div>
             ))
