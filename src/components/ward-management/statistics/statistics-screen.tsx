@@ -947,6 +947,7 @@ function StatisticsSummaryView({
             hospital: ward.hospital,
             service: siteByCode(ward.site)?.service ?? "Service not recorded",
             beds: ward.beds,
+            inUse: Math.round(ward.occupancyRate * ward.beds),
             ready: ward.ready,
             percent: Math.round(ward.occupancyRate * 100),
           }))}

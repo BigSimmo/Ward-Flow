@@ -62,6 +62,8 @@ type PhoneWard = {
   hospital: string;
   service: string;
   beds: number;
+  /** Beds occupied or pulled. */
+  inUse: number;
   ready: number;
   /** Rounded occupancy percent. */
   percent: number;
@@ -97,10 +99,10 @@ function overLine(percent: number): boolean {
   return percent >= BED_ALERT_THRESHOLD_PERCENT;
 }
 
-function InUse({ percent, where }: { percent: number; where: string }) {
+function InUse({ percent, flagPercent = percent, where }: { percent: number; flagPercent?: number; where: string }) {
   return (
     <span className={styles.inUse}>
-      {overLine(percent) ? <StatusGlyph tone="warning" size={9} /> : null}
+      {overLine(flagPercent) ? <StatusGlyph tone="warning" size={9} /> : null}
       {percent}% in use{where ? ` · ${where}` : ""}
     </span>
   );
@@ -286,7 +288,10 @@ function StatisticsSummaryPhoneView({
         name,
         service: list[0]?.service ?? "Service not recorded",
         ready: list.reduce((sum, ward) => sum + ward.ready, 0),
-        percent: beds > 0 ? Math.round(weighted / beds) : 0,
+        // N-33: one rounding, from beds in use, so the hospital reads as it does on every other screen.
+        percent: beds > 0 ? Math.round((list.reduce((sum, ward) => sum + ward.inUse, 0) / beds) * 100) : 0,
+        // The amber dot still tests the average it always did, so no hospital's flag moves.
+        flagPercent: beds > 0 ? Math.round(weighted / beds) : 0,
         wards: list,
       };
     })
@@ -306,7 +311,7 @@ function StatisticsSummaryPhoneView({
   const shownCount = showAll ? listLength : Math.min(listLength, LIST_SHOWN);
   const anyAmberDot =
     group === "hospital"
-      ? hospitals.slice(0, shownCount).some((hospital) => overLine(hospital.percent))
+      ? hospitals.slice(0, shownCount).some((hospital) => overLine(hospital.flagPercent))
       : byName.slice(0, shownCount).some((ward) => overLine(ward.percent));
   const samples = useStatisticsSamples();
   // Audit two (#97, #118): Export and Example history are items of the tabs row's Share menu, and
@@ -544,7 +549,13 @@ function StatisticsSummaryPhoneView({
                     key={hospital.name}
                     as="li"
                     name={hospital.name}
-                    meta={<InUse percent={hospital.percent} where={shortService(hospital.service)} />}
+                    meta={
+                      <InUse
+                        percent={hospital.percent}
+                        flagPercent={hospital.flagPercent}
+                        where={shortService(hospital.service)}
+                      />
+                    }
                     value={
                       <>
                         {hospital.ready} <small className={styles.rowUnit}>ready</small>

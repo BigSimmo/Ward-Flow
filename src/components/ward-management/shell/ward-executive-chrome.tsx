@@ -175,7 +175,7 @@ type Panel = "menu" | "activity" | "tasks" | "tools" | "scope" | "appearance" | 
 type ExecutiveService = ExecutiveReportingFoundation["services"][number];
 
 function servicePercent(service: ExecutiveService) {
-  return service.beds.total > 0 ? Math.round((service.beds.inUse / service.beds.total) * 1000) / 10 : 0;
+  return service.beds.total > 0 ? (service.beds.inUse / service.beds.total) * 100 : 0;
 }
 
 /**
@@ -199,7 +199,7 @@ export function executiveCapacity(report: ExecutiveReportingFoundation) {
       : services.filter((service) => (METRO_HEALTH_SERVICES as readonly string[]).includes(service.service));
   const metroBeds = metro.reduce((sum, service) => sum + service.beds.total, 0);
   const metroInUse = metro.reduce((sum, service) => sum + service.beds.inUse, 0);
-  const metroPercent = metroBeds > 0 ? Math.round((metroInUse / metroBeds) * 1000) / 10 : null;
+  const metroPercent = metroBeds > 0 ? (metroInUse / metroBeds) * 100 : null;
   const ranked: CapacityRow[] = services.slice(0, 3).map((service, index) => ({
     key: service.service,
     name: service.service,

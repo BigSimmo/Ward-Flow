@@ -76,15 +76,11 @@ export type OccupancyFigure = {
   inUse: number;
   /** Every bed on the wards counted. */
   beds: number;
-  /** In-use share of beds, one decimal place; `null` when there are no beds. */
+  /** In-use share of beds, not rounded (N-33: it is rounded once, where it is shown); `null` with no beds. */
   percent: number | null;
 };
 
-function roundOneDecimal(value: number): number {
-  return Math.round(value * 10) / 10;
-}
-
-/** The occupancy of a set of wards, one decimal place. */
+/** The occupancy of a set of wards. */
 export function wardOccupancy(
   units: readonly Unit[],
   admissions: readonly Admission[],
@@ -96,7 +92,7 @@ export function wardOccupancy(
     inUse += wardBedsInUse(unit, admissions, bedReleases);
     beds += unit.beds;
   }
-  return { inUse, beds, percent: beds > 0 ? roundOneDecimal((inUse / beds) * 100) : null };
+  return { inUse, beds, percent: beds > 0 ? (inUse / beds) * 100 : null };
 }
 
 /** Occupancy as printed: "85%" (whole percent, CL-9), or `fallback` when there are no beds. */
