@@ -117,7 +117,7 @@ describe("community dossiers preserve source facts and actual mutation outcomes"
     const dossier = screen.getByRole("dialog", { name: "Referral unavailable" });
     expect(dossier).toHaveTextContent("No patient or clinical information has been inferred");
     // The kit button keeps its tab stop and says why it is unavailable (aria-disabled, not disabled).
-    expect(within(dossier).getByRole("button", { name: "Accept referral" })).toHaveAttribute("aria-disabled", "true");
+    expect(within(dossier).getByRole("button", { name: "Accept" })).toHaveAttribute("aria-disabled", "true");
     expect(dossier).not.toHaveTextContent(/PT-4409|RF-8824|clear pathology/);
   });
 
@@ -152,7 +152,7 @@ describe("community dossiers preserve source facts and actual mutation outcomes"
     fireEvent.click(screen.getByRole("button", { name: "Create referral" }));
     openReferral(screen.getByTestId("referral-id").textContent!);
     fireEvent.click(screen.getByRole("button", { name: "Withdraw referral" }));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Accept referral" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Accept" }));
     expect(screen.getByTestId("community-acceptance-result")).toHaveTextContent("cannot be accepted");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
@@ -161,10 +161,10 @@ describe("community dossiers preserve source facts and actual mutation outcomes"
     start();
     fireEvent.click(screen.getByRole("button", { name: "Create referral" }));
     openReferral(screen.getByTestId("referral-id").textContent!);
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Accept referral" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Accept" }));
     expect(screen.getByTestId("community-acceptance-result")).toHaveTextContent(`accepted for ${TEAM_NAME} follow-up`);
     expect(screen.getByTestId("community-acceptance-result")).toHaveTextContent("No clinician assignment was recorded");
-    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Accept referral" })).toHaveAttribute(
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Accept" })).toHaveAttribute(
       "aria-disabled",
       "true",
     );

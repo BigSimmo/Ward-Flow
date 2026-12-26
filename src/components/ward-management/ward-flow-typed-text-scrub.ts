@@ -161,6 +161,8 @@ export const HUMAN_ONLY_TEXT_FIELDS: readonly string[] = [
  */
 export const MIXED_TEXT_FIELDS: readonly string[] = [
   "^movements[].blocker",
+  // FE-24: the same note, kept on the pull that cleared it.
+  "^movements[].stageChanges[].clearedHoldUp",
   "^movements[].closure.reason",
   "^broadcastAlerts[].title",
   "^broadcastAlerts[].message",

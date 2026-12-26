@@ -9,7 +9,7 @@ import type { Instant } from "@/components/ward-management/ward-clock";
 import { Button, Menu, SrOnly, StatusGlyph, type WfTone } from "@/components/wf";
 
 import { alertKindOf, minutesText, shownAgeFrom } from "@/components/ward-management/alerts/alerts-model";
-import type { LinkedQueueItem } from "@/components/ward-management/ward-alert-linked-groups";
+import { leadAlert, type LinkedQueueItem } from "@/components/ward-management/ward-alert-linked-groups";
 import type { QueueEntry } from "@/components/ward-management/alerts/alerts-queue";
 import { usePrinting } from "@/components/ward-management/use-printing";
 import styles from "@/components/ward-management/alerts/alerts-screen-parts.module.css";
@@ -66,7 +66,15 @@ export function OwnerMenu({
   );
 }
 
-type KindGroupItem = { kind: "kind"; key: string; title: string; entries: QueueEntry[] };
+type KindGroupItem = {
+  kind: "kind";
+  key: string;
+  title: string;
+  /** One alert a member: its own, or the one that leads its record. */
+  entries: QueueEntry[];
+  /** The members as queued, in the same order as `entries`. */
+  members: LinkedQueueItem<QueueEntry>[];
+};
 
 /** Same-kind rows grouped when there are at least this many in a row. */
 const KIND_GROUP_MIN = 3;
@@ -76,34 +84,42 @@ const KIND_GROUP_MIN = 3;
  * departure" five times) become one group row. It groups by the alert's recorded kind only, never
  * by wording, and claims nothing about the people being linked: each alert keeps its own row,
  * action and order inside the group, and section counts still count alerts.
+ *
+ * R2-22-03 (D-436 item 2): with `foldLinked`, Home also groups a person who has other alerts, by the
+ * alert that leads their row. Without it (Alerts) that person's row stands alone.
  */
 export function groupSameKind(
   items: readonly LinkedQueueItem<QueueEntry>[],
+  { foldLinked = false }: { foldLinked?: boolean } = {},
 ): (LinkedQueueItem<QueueEntry> | KindGroupItem)[] {
   const out: (LinkedQueueItem<QueueEntry> | KindGroupItem)[] = [];
-  let run: QueueEntry[] = [];
+  let run: { lead: QueueEntry; member: LinkedQueueItem<QueueEntry> }[] = [];
   let runKind: string | undefined;
   const flush = () => {
-    if (run.length >= KIND_GROUP_MIN && runKind !== undefined) {
-      out.push({ kind: "kind", key: `kind:${runKind}:${run[0]!.item.id}`, title: run[0]!.item.title, entries: run });
+    if (run.length >= KIND_GROUP_MIN) {
+      const { item } = run[0]!.lead;
+      out.push({
+        kind: "kind",
+        key: `kind:${runKind}:${item.id}`,
+        title: item.title,
+        entries: run.map(({ lead }) => lead),
+        members: run.map(({ member }) => member),
+      });
     } else {
-      out.push(...run.map((entry) => ({ kind: "single" as const, entry })));
+      out.push(...run.map(({ member }) => member));
     }
     run = [];
     runKind = undefined;
   };
-  for (const item of items) {
-    const kind = item.kind === "single" ? alertKindOf(item.entry.item.id) : undefined;
-    if (item.kind === "single" && kind !== undefined && kind === runKind) {
-      run.push(item.entry);
-      continue;
-    }
-    flush();
-    if (item.kind === "single" && kind !== undefined) {
-      run = [item.entry];
+  for (const member of items) {
+    const lead = member.kind === "single" ? member.entry : foldLinked ? leadAlert(member.entries) : undefined;
+    const kind = lead && alertKindOf(lead.item.id);
+    if (kind !== runKind) flush();
+    if (lead && kind !== undefined) {
+      run.push({ lead, member });
       runKind = kind;
     } else {
-      out.push(item);
+      out.push(member);
     }
   }
   flush();

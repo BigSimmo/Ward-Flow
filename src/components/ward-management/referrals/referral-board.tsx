@@ -97,7 +97,7 @@ import { ReferralAlerts } from "./referral-alerts";
 import { LiveDecisionClock, personLine } from "./referral-panel-parts";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { WardDeskEmptyQueue, useWardDeskPlace, wardDeskTitle } from "./referral-ward-desk";
-import { referralDeskCount, wardOffersOutsideQueue } from "./home-ward-offers";
+import { askedByDeskWards, referralDeskCount, wardOffersOutsideQueue } from "./home-ward-offers";
 import { movementOfferNoReplyWaits } from "./referral-no-reply";
 import desk from "./referral-desk.module.css";
 import panel from "./referral-panel.module.css";
@@ -298,11 +298,17 @@ export function ReferralBoard({
     ? presentationLists.decided.filter((referral) => referralAllWardsDeclined(referral))
     : [];
   const declinedStayIds = new Set(declinedStay.map((referral) => referral.id));
-  const queued = declinedStay.length
+  const fullQueue = declinedStay.length
     ? [...presentationLists.queued, ...declinedStay].sort(
         (a, b) => a.raisedAt - b.raisedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
       )
     : presentationLists.queued;
+  // PJ-21, ROLE BRANCH (ward): what the ward has to answer comes first and is all its figures count;
+  // what it asked of other wards is listed apart. Every other desk has the one list.
+  const deskUnitIds = wardDesk && access.scope.kind === "ward" ? access.scope.unitIds : [];
+  const asked = fullQueue.filter((referral) => askedByDeskWards(referral, deskUnitIds));
+  const toAnswer = asked.length > 0 ? fullQueue.filter((referral) => !asked.includes(referral)) : fullQueue;
+  const queued = asked.length > 0 ? [...toAnswer, ...asked] : fullQueue;
   const decidedAtFor = (referral: Referral) => presentationDecidedAt(referral, sender.referralFor(referral));
   // `undefined` = nobody has chosen yet; `null` = the coordinator closed the detail. Only the first
   // falls back to the page's default, and only where the detail sits beside the queue. Below 64rem
@@ -524,7 +530,7 @@ export function ReferralBoard({
     ? referrals.find((referral) => referral.id === selectedReferralId)
     : undefined;
   // ROLE BRANCH (ward): with nothing queued and nothing open, the decision pane would be an empty panel.
-  const wardEmpty = wardDesk && queued.length === 0;
+  const wardEmpty = wardDesk && toAnswer.length === 0;
   // A9-30 (F-27): the ward's one "to answer" count, offers straight to the ward included.
   // Items 24 and 41 (30 Nov 2026 rulings, C2): the title leaves out an offer on the ward's own wait
   // list, as the rail and the ward tab do. The empty line still reads every offer row, so it never
@@ -532,13 +538,13 @@ export function ReferralBoard({
   const wardAnswerCount = wardDesk
     ? referralDeskCount(
         { kind: "ward", deskUnitIds: access.scope.kind === "ward" ? access.scope.unitIds : undefined },
-        queued.length,
+        toAnswer.length,
         movements,
         referrals,
       )
     : queued.length;
   const wardRowCount = wardDesk
-    ? referralDeskCount({ kind: "site" }, queued.length, movements, referrals)
+    ? referralDeskCount({ kind: "site" }, toAnswer.length, movements, referrals)
     : queued.length;
   const emptyWardQueue = wardEmpty && selectedReferral === undefined && !leftNotice;
   // D-285 (Josh, 29 Nov 2026): one set per desk for the rail, the tab, the hero and the rows. On the
@@ -574,10 +580,10 @@ export function ReferralBoard({
   const selectedReadmission =
     selectedReferral && readmissionVisible ? referralReadmissionFlag(selectedReferral, readmissionIndex) : null;
 
-  const overdueQueued = queued.filter((referral) => isOverdue(referral, now));
+  const overdueQueued = toAnswer.filter((referral) => isOverdue(referral, now));
   const oldestQueued =
-    queued.length > 0
-      ? queued.reduce((oldest, r) => (r.raisedAt < oldest.raisedAt ? r : oldest), queued[0])
+    toAnswer.length > 0
+      ? toAnswer.reduce((oldest, r) => (r.raisedAt < oldest.raisedAt ? r : oldest), toAnswer[0])
       : undefined;
   const oldestClocks = oldestQueued ? referralClocks(oldestQueued, now) : undefined;
   const { decidedToday, decisionMinutes, medianDecision, decisionsByHour } = decisionStats(
@@ -602,7 +608,7 @@ export function ReferralBoard({
     // BA-1: the pressed Accept or Decline is gone, so focus moves to the next referral or the outcome.
     focusAfterDecision(
       nextQueuedId(
-        queued.map((queuedReferral) => queuedReferral.id),
+        toAnswer.map((queuedReferral) => queuedReferral.id),
         referral.id,
       ),
     );
@@ -835,7 +841,7 @@ export function ReferralBoard({
         movements,
         referrals,
       )
-    : queued.length + deskOffers.length;
+    : toAnswer.length + deskOffers.length;
   const deskOldestMinutes = Math.max(
     oldestClocks ? oldestClocks.sinceReferral : -1,
     // REG-136: only from a recorded referral time (D-210 item 4), never from when the person came to ED.
@@ -1201,7 +1207,8 @@ export function ReferralBoard({
                   <QueuedSection
                     dayZero={dayZero}
                     progressUnavailable={presentationLists.unavailable.length > 0}
-                    queued={listedQueued}
+                    queued={asked.length > 0 ? toAnswer : listedQueued}
+                    heading={asked.length > 0 ? "To answer" : undefined}
                     searchMiss={phoneFiltered && listedQueued.length === 0 && queued.length > 0}
                     filterMiss={phoneFiltered}
                     readOnly={siteManager}
@@ -1231,6 +1238,22 @@ export function ReferralBoard({
                   patients={patients}
                   now={now}
                 />
+                {asked.length > 0 ? (
+                  <QueuedSection
+                    asked
+                    heading="You asked"
+                    dayZero={dayZero}
+                    queued={asked}
+                    now={now}
+                    selectedId={selectedReferralId}
+                    onSelect={handleRowPick}
+                    units={units}
+                    movements={movements}
+                    patients={patients}
+                    allReferrals={referrals}
+                    readmissionIndex={readmissionIndex}
+                  />
+                ) : null}
               </TabPanel>
               <TabPanel idPrefix="ward-referral-view" id="history" className={a.history} hidden={view !== "history"}>
                 <HistoryCutShortNote />
@@ -1325,11 +1348,11 @@ export function ReferralBoard({
               // P19 (D-373): once decided here, the next waiting referral is one tap from the foot.
               const decidedHere = !readOnly && decidedHereId === selectedReferral.id && !queuedNow;
               const nextWaiting = decidedHere
-                ? queued.find(
+                ? toAnswer.find(
                     (referral) =>
                       referral.id ===
                       nextQueuedId(
-                        queued.map((q) => q.id),
+                        toAnswer.map((q) => q.id),
                         selectedReferral.id,
                       ),
                   )

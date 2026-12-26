@@ -42,6 +42,7 @@ Agreed by Josh or required by a decision, with no build or check yet.
 - Review the per-client sign-in limits before any real user signs in (D-97 item 6, WF-B008). ([decisions.md](decisions.md#d-97-owner-answers-on-seven-open-items-n21-n25-n26-n29-n40-n41-and-wf-b008-8-november-2026))
 - Desk walk, part 2: Patient, movement and referral detail pages, break glass, cover, the phone layout and the shared signed-in server. ([desk walk](evidence/desk-walk-2026-11-08.md))
 - First load in a new tab still holds the coordinator's figures in the server HTML until the desk cookie is set. ([desk walk](evidence/desk-walk-2026-11-08.md#follow-up-fixes-9-november-2026))
+- Put off until before a pilot or any real data (D-787): the release-only key and lock on `live`, a backup restore, a shift-long sign-in, a two-person test, and the database provider's AI and data-sharing options.
 - Infrastructure: isolated staging, monitoring and alerts, backup and restore, app-plus-data rollback, rate limits and account revocation, each with Ward-only acceptance evidence. ([production readiness](governance/PRODUCTION-READINESS.md))
 - Real-data gate: every item in the go/no-go checklist, signed by people outside this repository (D-87). ([REAL-DATA-GO-NO-GO](governance/REAL-DATA-GO-NO-GO.md))
 - Outside reviews before a pilot: TGA, clinical safety officer, privacy, WA legal advice on forms, approved reference data, post-incident review. ([roadmap](roadmap.md#2-pilot-readiness))

@@ -252,7 +252,7 @@ describe("ED clinical rows", () => {
     expect(waits).toEqual([...waits].sort((a, b) => b - a));
     for (const row of rows) {
       if (row.legal?.text.includes("Ends") || row.legal?.text.includes("Ended"))
-        expect(row.legal.text).toMatch(/as typed/u);
+        expect(row.legal.text).not.toMatch(/as typed/u);
       expect(row.band).toBe(
         row.waitMinutes === null
           ? "unrecorded"

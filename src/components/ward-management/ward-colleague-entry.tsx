@@ -6,6 +6,7 @@ import type { Admission } from "./ward-admissions";
 import { formatInstantWithDay, type Instant } from "./ward-clock";
 import type { EventLogEntry } from "./ward-event-log";
 import { WARD_FLOW_ROLE_LABELS } from "./ward-flow-roles";
+import { currentLegalPosition } from "./ward-legal-form-progression";
 import type { BedRelease, LeaveBed, Movement } from "./ward-model";
 
 /**
@@ -95,10 +96,11 @@ export function legalFormEntry(
   log: readonly EventLogEntry[],
   now: Instant,
 ): RecordedEntry | null {
-  if (!movement?.legalForm) return null;
+  const { formWords } = currentLegalPosition(movement);
+  if (!movement || !formWords) return null;
   const written = movement.formedAt === undefined ? "" : `, written ${formatInstantWithDay(movement.formedAt, now)}`;
   return {
-    value: `Form ${movement.legalForm.code}${written}`,
+    value: `${formWords}${written}`,
     ...lastRecorder(log, movement.id, ["RECORD_LEGAL_FORM_WRITTEN", "RECORD_LEGAL_FORM_CODE"]),
   };
 }

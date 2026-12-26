@@ -185,7 +185,16 @@ const NESTED_KEY_RULES = new Map<string, z.ZodMiniType>([
   ["referralAnswerHistory", history({ unitId: text, answer: z.enum(["waitlisted", "declined", "withdrawn"]) })],
   ["unwinds", history({ kind: text, by: text, reason: text })],
   // D-191: a pull's entry may name the pull form facts its desk changed, from the fixed list only.
-  ["stageChanges", history({ to: text, by: text, changedOnPull: z.optional(z.array(z.enum(PULL_FORM_FIELDS))) })],
+  // FE-24: it may also hold the hold-up note the pull cleared.
+  [
+    "stageChanges",
+    history({
+      to: text,
+      by: text,
+      changedOnPull: z.optional(z.array(z.enum(PULL_FORM_FIELDS))),
+      clearedHoldUp: z.optional(text),
+    }),
+  ],
   // `by` is a role key: an arbitrary string such as "__proto__" would reach the role label lookup.
   [
     "escalations",
@@ -519,13 +528,14 @@ const unit = z
   );
 
 const turnaroundPriority = z.strictObject({ unitId: id, flaggedAt: finite, source: z.enum(["cld", "departure"]) });
+const meetingActionKind = z.enum(
+  BED_MEETING_ACTION_KINDS.map((entry) => entry.id) as [BedMeetingActionKind, ...BedMeetingActionKind[]],
+);
 // Smart features idea 5: a bed meeting action is chosen from fixed lists, never typed text.
 // A ward owner always names its ward, and a done action records both when and by whom.
 const meetingAction = z
   .strictObject({
-    kind: z.enum(
-      BED_MEETING_ACTION_KINDS.map((entry) => entry.id) as [BedMeetingActionKind, ...BedMeetingActionKind[]],
-    ),
+    kind: meetingActionKind,
     owner: z.enum(BED_MEETING_ACTION_OWNERS),
     ownerUnitId: z.optional(text),
     dueAt: finite,
@@ -1205,6 +1215,7 @@ const storedState = z.looseObject({
   // Shared mode nameless notices (4 Nov 2026): a key, a site and a time. No stay id, no name.
   returnEarlyNotices: z.optional(z.array(z.strictObject({ key: id, homeHospital: id, at: finite }))),
   diversionReturns: z.optional(z.array(z.strictObject({ referralId: id, returnedAt: finite }))), // D-152, no person
+  officerAwaitingBooking: z.optional(counter), // REG-285, a count only
   handoverSignOffs: z.array(stamped),
   // Triage and risk (7 Nov 2026): signed triages, absent in older saves. Codes only, no typed text.
   triages: z.optional(storedTriageRecords),
@@ -1225,6 +1236,14 @@ const storedState = z.looseObject({
         shiftAt: finite,
         unsignedUnitIds: strings,
         unansweredBedCallIds: strings,
+        // FE-69: absent on a sign-off recorded before the open checks were kept.
+        openItems: z.optional(
+          z.strictObject({
+            unconfirmedBedUnitIds: strings,
+            unreviewedBlockers: z.array(z.strictObject({ admissionId: id, unitId: id })),
+            meetingActions: z.array(z.strictObject({ kind: meetingActionKind, ownerUnitId: z.optional(id) })),
+          }),
+        ),
       }),
     ),
   ),

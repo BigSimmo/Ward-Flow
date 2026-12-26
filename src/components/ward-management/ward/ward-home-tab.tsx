@@ -25,7 +25,7 @@ import { wardSafeRejectionReason } from "./ward-rejection-text";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { EXTRA_TRAVEL_HOLD_MINUTES } from "@/components/ward-management/ward-model";
 import { withdrawalReasonLabels } from "@/components/ward-management/ward-change-reasons";
-import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, workingDayOf, type Instant } from "@/components/ward-management/ward-clock";
 import { overduePullNowActNowForWard } from "@/components/ward-management/ward-act-now-items";
 import { currentShiftStartInstant, releasesDueByShiftEnd } from "@/components/ward-management/ward-board-time-features";
 import { pullHoldText } from "@/components/ward-management/ward-bed-hold";
@@ -1115,7 +1115,11 @@ export function WardHomeTab({
         laterArrivals={laterArrivals}
         backFromLeave={comingLeave}
         referralsWaiting={incoming.length + inboxWaiting}
-        answeredToday={recentAnswers.length}
+        // D-338 item 3: the ward's day runs 07:00 to 07:00. An answer with no recorded time is not counted.
+        answeredToday={
+          recentAnswers.filter((answer) => answer.at !== undefined && workingDayOf(answer.at) === workingDayOf(now))
+            .length
+        }
         referrals={
           <>
             <section

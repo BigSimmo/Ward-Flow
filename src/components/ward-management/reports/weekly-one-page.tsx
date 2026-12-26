@@ -63,7 +63,10 @@ export function weekChange(value: string, last: string | undefined, unit?: strin
 export function onePageFigures(input: {
   readonly hoursText: string;
   readonly edWaits: number | string;
-  readonly outOfAreaDays: number;
+  /** `null` when nobody's travel time is recorded (R2-40-04). */
+  readonly outOfAreaDays: number | null;
+  /** "3 people", or undefined when every travel time is recorded or the count is held back. */
+  readonly outOfAreaNotRecorded?: string;
   readonly delayedDays: number | string;
   readonly delayedUnknown: boolean;
   readonly occupancy: string;
@@ -94,10 +97,13 @@ export function onePageFigures(input: {
     figure({
       id: "out-of-area",
       label: "Out of area",
-      value: count(input.outOfAreaDays),
-      unit: "days",
+      value: input.outOfAreaDays === null ? "Not recorded" : count(input.outOfAreaDays),
+      unit: input.outOfAreaDays === null ? undefined : "days",
       last: last && count(last.outOfAreaDays),
-      sentence: "Bed days used by people placed outside their area.",
+      sentence:
+        input.outOfAreaDays === null
+          ? `Travel time not recorded${input.outOfAreaNotRecorded ? ` for ${input.outOfAreaNotRecorded}` : ""}.`
+          : `Bed days used by people placed outside their area${input.outOfAreaNotRecorded ? `, ${input.outOfAreaNotRecorded} not recorded` : ""}.`,
     }),
     figure({
       id: "delayed",

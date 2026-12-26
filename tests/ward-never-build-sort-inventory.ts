@@ -342,7 +342,7 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
     reason: "Ask more wards: wards not yet asked, A to Z (D-71 item 2).",
   },
   {
-    file: "referrals/use-ward-referral-drawer-state.ts",
+    file: "referrals/referral-ward-match.ts",
     match: '(a.healthService ?? "~").localeCompare(b.healthService ?? "~") || a.name.localeCompare(b.name)',
     list: "wards",
     key: "health service, then ward name",
@@ -760,7 +760,7 @@ export const RULED_PATIENT_ORDERS: readonly { file: string; list: string; match:
   {
     file: "discharges/use-discharge-workspace-state.tsx",
     list: "Discharges start by date",
-    match: 'useState<DueSortMode>(returned?.sortMode ?? "due-first")',
+    match: 'useAddressFilter<DueSortMode>("order", ["default", "due-first"], "due-first")',
   },
   {
     file: "bed-meeting/bed-meeting-agenda.ts",

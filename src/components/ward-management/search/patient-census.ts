@@ -438,7 +438,7 @@ export function buildCensus(state: {
       reservedTimePassed: cause === "bed_pull_expired",
       acceptedUnitName: accepted?.name ?? null,
       timeline: timeline.sort((a, b) => b.at - a.at),
-      placeText: foldPatientSearchText(`${edText} ${ed?.name ?? ""} ${accepted?.name ?? ""} ${source?.name ?? ""}`),
+      placeText: foldPatientSearchText(`${edText} ${ed?.name ?? ""} ${source?.name ?? ""}`),
     });
   }
 
@@ -582,7 +582,8 @@ export function buildCensus(state: {
           since !== null && admission.pulledAt !== null
             ? [{ at: admission.pulledAt, glyph: "done", text: `Bed pulled on ${unit?.name ?? "the ward"}` }]
             : [],
-        placeText: foldPatientSearchText(`${unit?.name ?? ""} ${unit?.siteCode ?? ""} ${siteName(unit?.siteCode)}`),
+        // D-23: the bed is where they are going, not where they are, so the ward does not find them.
+        placeText: "",
       });
       continue;
     }

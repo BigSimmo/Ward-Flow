@@ -527,7 +527,8 @@ export function WardAccessScope({ children }: { children: ReactNode }) {
       glass: breakGlassPatientIds,
       datesOnly: scoped.datesOnlyAdmissionIds,
       edArrivals: baseScoped.communityEdArrivals,
-      awaitingBooking: baseScoped.officerAwaitingBooking,
+      // REG-285: signed in, the server's count; the demo and a preview, which hold every journey, count here.
+      awaitingBooking: context.officerAwaitingBooking ?? baseScoped.officerAwaitingBooking,
       scoped: {
         ...rest,
         // R2-3-13: a desk that cannot see a stay flagged early still hears it without the name. The

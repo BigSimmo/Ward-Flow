@@ -168,8 +168,6 @@ Added on 22 December 2026:
   decision at 8:19 pm Perth on 22 December and is not yet separately confirmed. The four #1852
   questions are settled: Josh confirmed at 9:50 pm Perth that he signed off all four (D-493), and
   #1852 merged at 8:56 pm.
-- The seven setting changes from the 16 December PR audit (D-447). The list is not recorded in this
-  repository; one is turning on "Require review from Code Owners" (D-447 item 5).
 
 Re-checked on 10 November. D-108 settled the legal times and ED next-step questions, so they are
 gone. The 16 November date for the sign-in test was dropped (Q390). Two asks are done and removed

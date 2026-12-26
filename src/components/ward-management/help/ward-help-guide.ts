@@ -44,7 +44,7 @@ export const DESK_GUIDES: Readonly<Record<WardTourRole, DeskGuide>> = {
     summary:
       "You see the whole network or your own health service, decide referrals and keep patients moving to a bed.",
     startsAt:
-      "Home opens Needs you: Act now and Referrals to decide. Your menu holds Home, Capacity, Movements, Waiting, Find, Referrals and Handover. On a desktop, Open on TV in the Bed meeting sheet on Capacity puts the bed meeting figures on the meeting room screen. On Discharges, use Record departure for a confirmed discharge. It records that the patient has left; it does not choose or approve their clinical discharge.",
+      "Home opens Needs you: Act now and Referrals to decide. Your menu holds Home, Capacity, Movements, Waiting, Find, Referrals and Handover. On a desktop, Open on TV in the Bed meeting sheet on Capacity puts the bed meeting figures on the meeting room screen. On Discharges, use Record discharge for a confirmed discharge. It records that the patient has left; it does not choose or approve their clinical discharge.",
     jobs: [
       {
         job: "Decide a referral",
@@ -71,9 +71,9 @@ export const DESK_GUIDES: Readonly<Record<WardTourRole, DeskGuide>> = {
         go: "movements",
       },
       {
-        job: "Log a call",
+        job: "Record a call",
         howTo: "log-call",
-        how: "On a referral, use Log a call so the next person sees who was rung.",
+        how: "On a referral, use Record a call so the next person sees who was rung.",
         go: "referrals",
       },
       {
@@ -92,12 +92,12 @@ export const DESK_GUIDES: Readonly<Record<WardTourRole, DeskGuide>> = {
     homeName: "My ward",
     summary: "You run your own ward's beds and answer the referrals sent to it.",
     startsAt:
-      "My ward is your home: the bed board, this shift's jobs and Awaiting your answer. Your menu holds Movements, Referrals and Handover. On a desktop, Open on TV in the ward's toolbar opens a read only screen for the ward's own TV.",
+      "My ward is your home: the bed board, this shift's jobs and Awaiting your answer. Your menu holds Movements, Referrals and Handover. On a desktop, Open on TV under More at the top of My ward opens a read only screen for the ward's own TV.",
     jobs: [
       {
-        job: "Confirm your beds",
+        job: "Confirm numbers",
         howTo: "confirm-numbers",
-        how: "Each morning fill in Confirm your beds and press Confirm by the morning bed numbers due time in Settings.",
+        how: "Each morning press Confirm numbers, check the figures and press Confirm beds by the morning bed numbers due time in Settings.",
         go: "home",
       },
       {
@@ -138,7 +138,7 @@ export const DESK_GUIDES: Readonly<Record<WardTourRole, DeskGuide>> = {
     homeName: "My ED board",
     summary: "You look after the mental health patients waiting in your own emergency department.",
     startsAt:
-      "My ED board is your home: your patients, longest wait first, and where each referral stands. Your menu holds Referrals, New referral and Find a bed.",
+      "My ED board is your home: your patients, longest wait first, and where each referral stands. Your menu holds Referrals, Find a bed and Find.",
     jobs: [
       {
         job: "New referral",
@@ -207,7 +207,7 @@ export const DESK_GUIDES: Readonly<Record<WardTourRole, DeskGuide>> = {
     homeName: "My team",
     summary: "You work for one community mental health team. You send referrals and answer the ones sent to your team.",
     startsAt:
-      "My team is your home: referrals waiting for your answer, people in a bed and your caseload. Your menu holds Referrals and New referral. Find Movements under More on desktop or Menu on a phone.",
+      "My team is your home: referrals waiting for your answer, people in a bed and your caseload. Your menu holds Referrals and Find. Find Movements under More on desktop or Menu on a phone.",
     jobs: [
       {
         job: "Send a referral",
@@ -215,7 +215,11 @@ export const DESK_GUIDES: Readonly<Record<WardTourRole, DeskGuide>> = {
         how: "Use New referral. For another team, choose the purpose and first contact time, then Review and send.",
         go: "referral-intake",
       },
-      { job: "Check what you sent", how: "The Sent tab shows your referrals and whether a ward accepted.", go: "home" },
+      {
+        job: "Check what you sent",
+        how: "Under Referrals, Sent by team (Sent on a phone) shows your referrals and whether a ward accepted.",
+        go: "home",
+      },
       {
         job: "Answer a referral",
         howTo: "decide-referral",
@@ -238,7 +242,7 @@ export const DESK_GUIDES: Readonly<Record<WardTourRole, DeskGuide>> = {
   bed_manager: {
     homeName: "Capacity",
     summary: "You look after bed flow for one hospital site: your site in detail, other sites as bed counts only.",
-    startsAt: "Capacity is your home. Your menu holds Wards, Movements, Waiting and Handover.",
+    startsAt: "Capacity is your home. Your menu holds Find, Movements, Waiting, Referrals and Handover.",
     jobs: [
       {
         job: "Check counts",
@@ -247,7 +251,7 @@ export const DESK_GUIDES: Readonly<Record<WardTourRole, DeskGuide>> = {
       },
       {
         job: "Bed releases",
-        how: "Open the ward from Wards, then flag, confirm or block a bed that is due to come free.",
+        how: "Open the ward from Find, then flag, confirm or block a bed that is due to come free.",
         go: "wards",
       },
       {
@@ -257,7 +261,7 @@ export const DESK_GUIDES: Readonly<Record<WardTourRole, DeskGuide>> = {
       },
       {
         job: "Close or reopen a ward",
-        how: "Open the ward from Wards, choose a reason, then close it to admissions. Reopen it when it can take patients.",
+        how: "Open the ward from Find, choose a reason, then close it to admissions. Reopen it when it can take patients.",
         go: "wards",
       },
       {

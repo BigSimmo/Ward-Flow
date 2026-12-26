@@ -252,7 +252,7 @@ export const SCREEN_HELP: Readonly<Record<string, ScreenHelp>> = {
       {
         question: "How do I hand over to the next shift?",
         answer:
-          "Read Act now first, then what is due before the next handover. Work through Before you sign, then choose Sign off. Use More to print the sheet or present it at the meeting.",
+          "Read Act now first, then what is due before the next handover. Work through Before you sign, then choose Sign off. Print handover is under Share, and Open on TV shows the sheet at the meeting.",
       },
       {
         question: "What are ward promises?",

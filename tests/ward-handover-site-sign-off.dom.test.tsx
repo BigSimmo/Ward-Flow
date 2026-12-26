@@ -97,6 +97,8 @@ describe("Site bed manager's site sign-off on Handover", () => {
     expect(status).toHaveTextContent(
       `as site bed manager. ${namesInProse(rph.map((u) => u.name))} were not signed yet.`,
     );
+    // FE-69: what was left open is read back from the record, a hold-up by its ward and never by name.
+    expect(status).toHaveTextContent(/Discharge hold-ups not reviewed: \d+ on /u);
     expect(status).toHaveTextContent("Recorded in History.");
     const wards = within(screen.getByTestId("ward-handover-site-wards")).getAllByRole("listitem");
     for (const row of wards) expect(row).toHaveTextContent("Not signed yet · outstanding");

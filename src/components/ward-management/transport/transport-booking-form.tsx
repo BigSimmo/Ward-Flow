@@ -50,6 +50,7 @@ import {
   BED_STILL_HELD_TICK_REASON,
   bedHoldLapsed,
 } from "@/components/ward-management/ward-bed-hold";
+import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 import { cadNumberProblem, CAD_INPUT_PROPS } from "@/components/ward-management/ward-cad-number";
 import { dayOf, formatInstantWithDay, minuteOfDay, type Instant } from "@/components/ward-management/ward-clock";
 import {
@@ -58,6 +59,7 @@ import {
   TRANSFER_PAUSED_TEXT,
   cadNumberSentence,
   fitToTravelGaps,
+  extendOrRebookWords,
   holdEndsBeforeEta,
   instantFromEstimatedTimeInputs,
   legalNowText,
@@ -177,7 +179,7 @@ const ANSWER_PARTS: Record<TransportAnswer, [name: string, part: TransportBookin
   day: ["today or tomorrow", "day"],
   escort: ["escort answer", "escort"],
   legalStatus: ["legal status", "legal"],
-  time: ["estimated time", "time"],
+  time: ["estimated arrival", "time"],
 };
 
 /**
@@ -398,6 +400,7 @@ export function TransportBookingForm({
     return () => window.removeEventListener("beforeunload", hold);
   }, [answered]);
 
+  const canExtendPull = useRoleGate()("EXTEND_PULL").allowed;
   const statusRef = useHeightThatNeverShrinks<HTMLDivElement>();
   const holdRef = useHeightThatNeverShrinks<HTMLParagraphElement>();
   const set = (patch: Partial<TransportBookingAnswers>) => onAnswers((current) => ({ ...current, ...patch }));
@@ -430,8 +433,8 @@ export function TransportBookingForm({
     blockedReason ??
     (paused ? TRANSFER_PAUSED_TEXT : undefined) ??
     (holdLapsed && !heldConfirmed ? BED_STILL_HELD_TICK_REASON : undefined) ??
-    // R-MOVE-13: a typed time that cannot be read is named at the field and in the foot, never as "enter the estimated time".
-    (timeProblem ? `Before booking, correct the estimated time.` : undefined) ??
+    // R-MOVE-13: a typed time that cannot be read is named at the field and in the foot, never as "enter the estimated arrival".
+    (timeProblem ? `Before booking, correct the estimated arrival.` : undefined) ??
     transportAnswersBlockedReason(answers, now) ??
     (reasonMissing ? "Before booking, choose why the transport status differs from Legal now." : undefined);
   const submission = transportBookingSubmission(answers, legalReason, record, now);
@@ -562,7 +565,7 @@ export function TransportBookingForm({
       <div className={styles.timeRow}>
         <div className={styles.timeCol}>
           <Field
-            label="Estimated time"
+            label="Estimated arrival at the ward"
             hint="HH:MM or am/pm"
             id={did("time")}
             error={timeProblem ? <span data-testid={tid("time-problem")}>{timeProblem}</span> : undefined}
@@ -645,7 +648,8 @@ export function TransportBookingForm({
           {holdEnd !== undefined ? (
             <>
               <StatusGlyph tone="warning" size={9} />
-              Arrives after the pull time limit ends at {formatInstantWithDay(holdEnd, now)}. Extend the pull or rebook.
+              Arrives after the pull time limit ends at {formatInstantWithDay(holdEnd, now)}.{" "}
+              {extendOrRebookWords(canExtendPull)}
             </>
           ) : (
             "\u00a0"

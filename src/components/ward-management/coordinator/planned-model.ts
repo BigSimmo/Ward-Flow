@@ -7,7 +7,13 @@ import {
   type Admission,
   type PlannedAdmission,
 } from "@/components/ward-management/ward-admissions";
-import { isTimePassed, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
+import { bedHold } from "@/components/ward-management/ward-bed-hold";
+import {
+  dueSoonThresholdsOf,
+  isTimePassed,
+  splitDuration,
+  type Instant,
+} from "@/components/ward-management/ward-clock";
 import { targetHoursText } from "@/components/ward-management/ward-target-hours";
 import { decisionTargetReading } from "@/components/ward-management/ward-decision-targets";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
@@ -51,6 +57,8 @@ export type PlannedRow = {
   later: boolean;
   /** The time has passed and nobody has acted yet ("Past planned time"). Targets are never listed here. */
   past: boolean;
+  /** REG-14: a pull in its last minutes by the one bed-hold rule (`bedHold`, the Settings act-now warning). */
+  endingSoon?: true;
 };
 
 function untimed(booking: PlannedAdmission): Pick<PlannedRow, "when"> {
@@ -166,7 +174,9 @@ export function plannedRows(input: PlannedInput): PlannedRow[] {
         id: `pull-limit:${movement.id}`,
         at: movement.pullExpiresAt,
         kind: "target",
-        what: "Pull time limit ends",
+        ...(bedHold(movement.pullExpiresAt, now, dueSoonThresholdsOf(configuration))?.state === "at-risk"
+          ? { what: "Pull time limit ends soon", endingSoon: true as const }
+          : { what: "Pull time limit ends" }),
         ...person,
         where: ward(movement.acceptedUnitId),
       });

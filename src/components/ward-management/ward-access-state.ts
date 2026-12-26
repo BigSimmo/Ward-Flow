@@ -417,6 +417,9 @@ const FIELD_RULES: { readonly [K in keyof WardFlowState]-?: (context: Context) =
   // is found in the whole workspace. Only the taking team hears it, as a referral id it is already
   // sent and the time back: never the ED, the movement or anything typed.
   diversionReturns: (context) => diversionReturnsForDesk(context),
+  // Shared mode (D-285, REG-285): Transport is sent its own jobs only, so the count of pulled beds with
+  // no transport booked is worked out here. A number and nothing else; no other desk is sent it.
+  officerAwaitingBooking: (context) => context.scoped.officerAwaitingBooking,
   repatriations: (context) =>
     context.coordinator
       ? context.state.repatriations.filter((record) => context.admissionIds.has(record.admissionId))
@@ -528,6 +531,7 @@ export function scopeWardFlowState(
   if (state.carerCallbacks === undefined) delete next.carerCallbacks;
   if ((next.returnEarlyNotices as unknown[]).length === 0) delete next.returnEarlyNotices;
   if ((next.diversionReturns as unknown[]).length === 0) delete next.diversionReturns;
+  if (next.officerAwaitingBooking === undefined) delete next.officerAwaitingBooking;
   return {
     state: closeReferences(next as WardFlowState, scoped.datesOnlyAdmissionIds, state, access.role !== "executive"),
     breakGlassPatientIds: scoped.breakGlassPatientIds,

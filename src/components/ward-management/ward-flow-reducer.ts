@@ -239,8 +239,8 @@ export const REFERRABLE_MOVEMENT_STAGES: readonly MovementStage[] = ["placement_
  *
  * The property is "never contradicted by the record beside it", not "never older than the stage". A
  * transition restates the blocker only where it has just been told something the standing sentence
- * contradicts; `PULL_PATIENT` and `HANDOVER_READY` deliberately leave a ward's own observation in
- * place.
+ * contradicts; `HANDOVER_READY` deliberately leaves a ward's own observation in place. `PULL_PATIENT`
+ * clears the note and keeps it on its own stage change (FE-24).
  *
  * These sentences restate only what the model has been told and invent no fact about a ward, person
  * or provider; richer prose is only ever written by `RECORD_MOVEMENT_BLOCKER`. A human's prose is
@@ -467,6 +467,9 @@ export type WardFlowState = WardAuditAndPilotState & {
    *  (Josh, 4 Nov 2026), and a community desk's returns to ED after a diversion (D-152). */
   returnEarlyNotices?: ReturnEarlyNotice[];
   diversionReturns?: import("@/components/ward-management/community/diversion-return-review").DiversionReturnRecord[];
+  /** Shared mode only, on Transport's copy: how many pulled beds in its service have no transport booked (D-285,
+   *  REG-285). A number, never the journeys. */
+  officerAwaitingBooking?: number;
   /** Handover sign-offs — role and time only. `RECORD_HANDOVER_SIGN_OFF` appends here. */
   handoverSignOffs: HandoverSignOffRecord[];
   /**

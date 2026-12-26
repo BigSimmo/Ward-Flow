@@ -639,15 +639,15 @@ function silentWardReminderLine(referredAt: Instant, now: Instant, elapsed: numb
   const shift = shiftContaining(referredAt);
   const pastShiftEnd = now >= shift.endsAt;
   if (pastShiftEnd && elapsed >= FOUR_HOURS) {
-    return `Ward silent past end of the ${shift.label} shift. Reminders were due at ${firstMark}, ${secondMark}, and end of shift (${OPERATIONAL_DEFAULT_LABEL}).`;
+    return `No reply from the ward yet, past the end of the ${shift.label} shift. Reminders were due at ${firstMark}, ${secondMark}, and end of shift (${OPERATIONAL_DEFAULT_LABEL}).`;
   }
   if (pastShiftEnd) {
-    return `Ward silent past end of the ${shift.label} shift. A ${TWO_HOURS / 60}-hour reminder was due; ${secondMark} still ahead (${OPERATIONAL_DEFAULT_LABEL}).`;
+    return `No reply from the ward yet, past the end of the ${shift.label} shift. A ${TWO_HOURS / 60}-hour reminder was due; ${secondMark} still ahead (${OPERATIONAL_DEFAULT_LABEL}).`;
   }
   if (elapsed >= FOUR_HOURS) {
-    return `Ward silent ${secondMark}. Reminder due at ${firstMark} and ${secondMark}; end of that shift still ahead (${OPERATIONAL_DEFAULT_LABEL}).`;
+    return `No reply from the ward yet after ${secondMark}. Reminder due at ${firstMark} and ${secondMark}; end of that shift still ahead (${OPERATIONAL_DEFAULT_LABEL}).`;
   }
-  return `Ward silent ${firstMark}. Reminder due; next at ${secondMark}, then the end of that shift (${OPERATIONAL_DEFAULT_LABEL}).`;
+  return `No reply from the ward yet after ${firstMark}. Reminder due; next at ${secondMark}, then the end of that shift (${OPERATIONAL_DEFAULT_LABEL}).`;
 }
 
 /**
@@ -661,10 +661,10 @@ export function silentCommunityReminder(raisedAt: Instant | undefined, now: Inst
   const firstMorning = nextMorningAtSeven(raisedAt);
   const morningAfter = firstMorning + MINUTES_PER_DAY;
   if (now >= morningAfter) {
-    return "Community silent since the morning after. Reminders were due next morning, then the morning after.";
+    return "No reply from the community team yet, past the morning after. Reminders were due next morning, then the morning after.";
   }
   if (now >= firstMorning) {
-    return "Community silent since next morning. Reminder due; the morning after still ahead.";
+    return "No reply from the community team yet, past next morning. Reminder due; the morning after still ahead.";
   }
   return undefined;
 }

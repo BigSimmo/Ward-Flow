@@ -269,6 +269,12 @@ const ALLOWED: readonly Allowed[] = [
     why: "software timing: how long slow replies count towards the slow-connection notice (item 60, D-450), not clinical",
   },
   {
+    file: "ward/ward-coming-and-going-rows.ts",
+    expr: "12 * 60",
+    n: 1,
+    why: "noon, when the ward page starts naming who leaves tomorrow (a list, never a limit)",
+  },
+  {
     file: "ward/ward-drawer-discharge-date.tsx",
     expr: "day > 2",
     n: 1,

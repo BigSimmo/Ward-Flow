@@ -31,6 +31,7 @@ export const DISCHARGE_TAB_IDS = {
 export function DischargePopulationSwitch({ s, className }: { s: DischargeWorkspaceState; className?: string }) {
   const {
     releaseGroups,
+    heldStays,
     population,
     setPopulation,
     setStatus,
@@ -41,7 +42,8 @@ export function DischargePopulationSwitch({ s, className }: { s: DischargeWorksp
     clearSelection,
     sessionAdopted,
   } = s;
-  const toWork = releaseGroups.blocked.length + releaseGroups.confirmed.length + releaseGroups.expected.length;
+  const toWork =
+    releaseGroups.blocked.length + heldStays.length + releaseGroups.confirmed.length + releaseGroups.expected.length;
   const nowRef = useRef<HTMLButtonElement>(null);
   const recordedRef = useRef<HTMLButtonElement>(null);
   function choose(next: "releases" | "records") {

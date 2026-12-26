@@ -4,11 +4,11 @@ import { useState } from "react";
 import { ChevronRight, Network } from "lucide-react";
 import { Card, cx, IconTile, Popover } from "@/components/wf";
 import { usePrinting } from "@/components/ward-management/use-printing";
-import { formatSheetMoment } from "@/components/ward-management/ward-clock";
-import { heldUpAnyDate, type HeldUpRelease } from "@/components/ward-management/ward-bed-availability";
+import { formatSheetMoment, type Instant } from "@/components/ward-management/ward-clock";
+import { heldUpAnyDate } from "@/components/ward-management/ward-bed-availability";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
 import { siteByCode } from "@/components/ward-management/ward-sites";
-import { BLOCKER_CATEGORIES, barrierCategory, barrierLabel, unitLabel } from "./discharge-board-model";
+import { BLOCKER_CATEGORIES, barrierCategory, barrierLabel, type HeldUpStay, unitLabel } from "./discharge-board-model";
 import styles from "./discharge-held-up-network.module.css";
 import strip from "./discharge-weekend-prep.module.css";
 
@@ -30,10 +30,18 @@ export function heldUpNetworkNamesShown(role: string | undefined): boolean {
   return role === "coordinator" || role === "bed_manager";
 }
 
+/** One held-up person here: from a bed release, or from the stay alone when it has none (N-07). */
+export type HeldUpPerson = Pick<BedRelease, "id" | "admissionId" | "unitId" | "waitingOn" | "blockedBy"> & {
+  blocker: NonNullable<BedRelease["blocker"]>;
+  /** `null` when the ward has recorded no expected discharge date. */
+  expectedAt: Instant | null;
+  stay?: HeldUpStay;
+};
+
 export type HeldUpReasonCount = { id: string; label: string; count: number };
 
 /** Counts by reason, largest first; reasons with none are left out. */
-function heldUpReasonCounts(releases: readonly HeldUpRelease[]): HeldUpReasonCount[] {
+function heldUpReasonCounts(releases: readonly HeldUpPerson[]): HeldUpReasonCount[] {
   return [...BLOCKER_CATEGORIES.map((category) => category.id as string), "other"]
     .map((id) => ({
       id,
@@ -46,6 +54,7 @@ function heldUpReasonCounts(releases: readonly HeldUpRelease[]): HeldUpReasonCou
 
 export function DischargeHeldUpNetwork({
   releases,
+  stays = [],
   units,
   showNames,
   nameFor,
@@ -55,21 +64,23 @@ export function DischargeHeldUpNetwork({
   onOpen,
 }: {
   releases: readonly BedRelease[];
+  /** Held-up stays with no release, so the total is everyone held up (N-07). */
+  stays?: readonly HeldUpPerson[];
   units: readonly Unit[];
   /** Coordinator and bed manager desks only. Never the executive desk (D-137). */
   showNames: boolean;
-  nameFor?: (release: BedRelease) => string | null;
-  umrnFor?: (release: BedRelease) => string | null;
+  nameFor?: (release: HeldUpPerson) => string | null;
+  umrnFor?: (release: HeldUpPerson) => string | null;
   dayZero: Date;
   /** Phone: one line that opens its reasons in place. */
   foldable?: boolean;
-  onOpen?: (releaseId: string, opener: HTMLElement) => void;
+  onOpen?: (person: HeldUpPerson, opener: HTMLElement) => void;
 }) {
   // D-254: am/pm on screen, 24-hour on paper.
   const amPm = !usePrinting();
   const [phoneOpen, setPhoneOpen] = useState(false);
-  // The open releases with a recorded hold-up, any date, the same set as the Held up chip.
-  const all = heldUpAnyDate(releases);
+  // Everyone with a recorded hold-up, any date or none, the same set as the Held up chip.
+  const all: HeldUpPerson[] = [...heldUpAnyDate(releases), ...stays];
   const counts = heldUpReasonCounts(all);
   const siteCount = new Set(all.map((release) => units.find((unit) => unit.id === release.unitId)?.siteCode)).size;
   const siteName = (unitId: string) => siteByCode(units.find((unit) => unit.id === unitId)?.siteCode)?.name ?? "";
@@ -89,7 +100,7 @@ export function DischargeHeldUpNetwork({
                 onClick={(event) => {
                   const opener = event.currentTarget;
                   close?.();
-                  onOpen?.(release.id, opener);
+                  onOpen?.(release, opener);
                 }}
               >
                 <span className={styles.rowName}>{nameFor?.(release) ?? "Name not recorded"}</span>
@@ -97,7 +108,11 @@ export function DischargeHeldUpNetwork({
                   {umrn ? <span className={styles.mono}>{umrn} · </span> : null}
                   {unitLabel(unit, release.unitId)} · {siteName(release.unitId)}
                 </span>
-                <span className={styles.rowSide}>Out {formatSheetMoment(release.expectedAt, dayZero, { amPm })}</span>
+                <span className={styles.rowSide}>
+                  {release.expectedAt === null
+                    ? "No date"
+                    : `Out ${formatSheetMoment(release.expectedAt, dayZero, { amPm })}`}
+                </span>
               </button>
             </li>
           );
