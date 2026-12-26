@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { auditActivity } from "@/components/ward-management/shell/ward-desk-audit";
+import { activityAuditEvents } from "@/components/ward-management/ward-own-command-receipt";
 
 const dayZero = new Date("2026-10-26T16:00:00.000Z");
 const wallNow = Date.parse("2026-10-27T13:00:00.000Z");
@@ -88,5 +89,35 @@ describe("shared Activity clock and refused outcomes", () => {
     const shown = auditActivity([row("1", "CONFIRM_CAPACITY", "unknown", "2026-10-27T12:00:00.000Z")], now, dayZero);
     expect(shown.changes).toEqual([]);
     expect(shown.lastEventAt).toBeUndefined();
+  });
+});
+
+describe("D-706: another desk's action on this ward is listed by role", () => {
+  it("says which desk did it, and leaves this ward's own rows as they were", () => {
+    const at = "2026-10-27T12:00:00.000Z";
+    const shown = auditActivity(
+      ["ward", "bed_manager", "coordinator", "someone", undefined].map((byRole, index) => ({
+        ...row(String(index + 1), "SET_BED_CLOSED", "accepted", at),
+        ...(byRole ? { byRole } : {}),
+      })),
+      now,
+      dayZero,
+    );
+    expect(shown.changes.map((change) => change.text)).toEqual([
+      "Set bed closed, by a covering nurse.",
+      "Set bed closed, by the site bed manager.",
+      "Set bed closed, by the bed coordinator.",
+      "Set bed closed.",
+      "Set bed closed.",
+    ]);
+  });
+
+  it("keeps only a known role from the server's row", () => {
+    const at = "2026-10-27T12:00:00.000Z";
+    const events = activityAuditEvents([
+      { ...row("1", "SET_BED_CLOSED", "accepted", at), byRole: "coordinator" },
+      { ...row("2", "SET_BED_CLOSED", "accepted", at), byRole: "Synthetic Name" },
+    ]);
+    expect(events.map((event) => event.byRole)).toEqual(["coordinator", undefined]);
   });
 });
