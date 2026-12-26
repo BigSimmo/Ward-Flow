@@ -1427,24 +1427,22 @@
   display: none;
 }
 
-/* Audit three review: the plain ward count that stands in for a lone All tab at the row's left. */
-.tabCount {
-  align-self: center;
-  margin: 0;
-  color: var(--wf-hero-ink-2);
-  font-size: var(--wf-fs-14);
-}
-
-/* Below 64rem the ward count sits on the slate in its light ink (DA-002); from there, on the page. */
-@media (min-width: 46.5rem) and (max-width: 62.5rem) {
+/* DA-002, DA-003: between the phone and the desktop the row sits on the navy band, so it takes its ink. */
+@media (min-width: 46.5rem) and (max-width: 63.99rem) {
   .filters {
     padding-top: var(--wf-s-3);
   }
-}
 
-@media (min-width: 64rem) {
-  .tabCount {
-    color: var(--wf-ink-3);
+  .serviceSeg.serviceSeg {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+  }
+
+  .serviceSeg.serviceSeg > [aria-checked="false"],
+  .serviceSeg.serviceSeg > [aria-checked="false"] > * {
+    background: none;
+    color: var(--wf-hero-ink);
   }
 }
 

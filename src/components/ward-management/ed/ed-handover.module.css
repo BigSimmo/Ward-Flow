@@ -121,6 +121,15 @@
   overflow: visible;
 }
 
+/* Everything in a row starts at the same height: the first line of words, and the small buttons' words. */
+.handoverTable td {
+  padding-block: 12px;
+  vertical-align: top;
+}
+.handoverTable .pickCell .cellButton,
+.handoverTable [class*="a2Next"] {
+  margin-top: -6px;
+}
 /* L11-10 (approved 1 Dec 2026): the cell's buttons, never the actions menu's items. The menu opens
    inside this cell, so these rules squeezed its items into a narrow, centred column at 1280. */
 .handoverTable [class*="a2Next"] button:not([popover] button) {
@@ -595,13 +604,13 @@
      in 84px, "Not recorded" in 40px). They take a little from Patient and Presentation, whose text
      wraps, and their own text wraps rather than being clipped. */
   .handoverTable[data-columns="handover"] col[data-col="Patient"] {
-    width: 160px;
+    width: 190px;
   }
   .handoverTable[data-columns="handover"] col[data-col="In ED"] {
-    width: 120px;
+    width: 112px;
   }
   .handoverTable[data-columns="handover"] col[data-col="Presentation"] {
-    width: 116px;
+    width: 108px;
   }
   .handoverTable[data-columns="handover"] td[class*="a2Wait"],
   .handoverTable[data-columns="handover"] td [class*="a2Wait"],
@@ -621,7 +630,7 @@
   /* C-5 (5 Dec 2026): Next is wide enough for "Record booking" on one line plus the More button, so the
      button's left edge is never clipped by the cell; Presentation, Form and Checks give the room. */
   .handoverTable[data-columns="handover"] col[data-col="Next"] {
-    width: 190px;
+    width: 176px;
   }
   .handoverTable[data-columns="handover"] th,
   .handoverTable[data-columns="handover"] td {
@@ -652,10 +661,24 @@
   margin-left: auto;
 }
 
-/* Tier as priority bars before the name, in place of the T column. */
+/* A person accepted by a ward with no bed pulled: a plain name, as no movement exists to open. */
+.acceptedName {
+  min-width: 0;
+  font: 600 var(--wf-fs-14) / var(--wf-lh-14) var(--wf-font);
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.handoverTable .acceptedNext {
+  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+  color: var(--wf-ink-2);
+  text-align: right;
+  white-space: normal;
+}
+
+/* The tier badge before the name, in place of the T column. */
 .nameLine {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   min-width: 0;
 }
@@ -670,6 +693,15 @@
 }
 .colRiskIn {
   width: 18%;
+}
+.colRiskAhead {
+  width: 16%;
+}
+.listTable .riskAhead {
+  text-align: right;
+}
+td.riskAhead {
+  font-weight: 600;
 }
 .listWrap {
   white-space: normal;

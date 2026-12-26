@@ -21,7 +21,7 @@ export function screenColumnsFor(columns: HandoverColumn[], columnIds: readonly 
     {
       id: "next",
       header: "Next step",
-      width: 280,
+      width: 330,
       cell: (row, cellCtx) => {
         const step = nextStep(row, cellCtx.now, cellCtx.cutoff, cellCtx.readyBeds, cellCtx.face);
         return (
@@ -50,9 +50,8 @@ export function screenColumnsFor(columns: HandoverColumn[], columnIds: readonly 
         ? {
             ...column,
             header: "Waiting",
-            // B-8: wide enough that "since 11:46 pm yesterday" and "Pull expired 10 min" take two lines at most;
-            // From → to keeps its own width (below).
-            width: 150,
+            // B-8, A-13: wide enough that "since 11:46 pm yesterday" and "Pull expired 10 min" keep one line.
+            width: 205,
             cell: (row, cellCtx) => {
               const due = dueUnderWait
                 ? dueParts(row, cellCtx.now, cellCtx.dayZero, cellCtx.thresholds, cellCtx.face)

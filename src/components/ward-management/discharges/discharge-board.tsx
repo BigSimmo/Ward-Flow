@@ -959,7 +959,6 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
             open={phoneChart === "days"}
             onClose={() => setPhoneChart(null)}
             title="Expected discharges per day"
-            height="tall"
             data-testid="ward-discharge-phone-chart-sheet"
           >
             <DischargeDayChart

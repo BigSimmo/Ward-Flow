@@ -147,19 +147,20 @@ describe("Command third-edition restyle — panel order and heading pins", () =>
     expect(screen.getByTestId("home-placement-drawer")).toContainElement(shortlist);
   });
 
-  it("offers Today's review, not Registers, as a link, with no strip above the columns", () => {
+  it("offers Today's review, not Registers, as one link, with no strip above the columns", () => {
     // Home notes 4, issue 4 (Josh, 9 Nov 2026): Today's review replaced the Registers strip, so the
     // link opens that page and nothing is drawn between the hero and the list.
     renderCoordinator();
     const body = screen.getByTestId("ward-coordinator-body");
     expect(within(body).queryByTestId("ward-coordinator-registers")).toBeNull();
 
-    // Desktop holds one list, so the "Needs you" heading carries it at its right (no tab bar).
+    // Desktop holds one list, so the "Needs you" heading carries the link at its right (no tab bar).
     const lists = within(body).getByTestId("home-lists");
-    expect(within(lists).getByRole("link", { name: /^Today's review/ })).toHaveAttribute(
+    expect(within(lists).getByRole("link", { name: "Today's review" })).toHaveAttribute(
       "href",
       "/bedchart/governance?tab=review",
     );
+    expect(within(lists).queryByRole("button")).toBeNull();
   });
 
   it("keeps the shortlist panel's heading as 'Placement' once a patient is selected", () => {

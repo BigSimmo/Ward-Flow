@@ -60,8 +60,8 @@
   border-top: 1px solid var(--wf-line);
 }
 
-/* Audit two #90 (P8, GATE): same-kind neighbours under one sub-label, the place on a line below the
-   name, times in the same tabular column as the single rows around them. */
+/* Audit two #90 (P8, GATE): same-kind neighbours under one sub-label, the place under each name, times in
+   the same tabular column as the single rows around them. */
 .run {
   padding: 6px 0 4px;
 }
@@ -161,6 +161,7 @@
   overflow-wrap: break-word;
 }
 
+/* The place takes its own line under the name. */
 .where {
   display: block;
   color: var(--wf-ink-3);

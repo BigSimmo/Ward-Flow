@@ -188,7 +188,8 @@
 /* Phone: one tall sheet on every tab, as the summary does, so it never jumps between tabs. */
 @media (max-width: 39.9375rem) {
   .drawer.drawer {
-    height: calc(100% - 2rem);
+    height: 100%;
+    max-height: none;
   }
 }
 

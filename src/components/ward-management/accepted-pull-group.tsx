@@ -23,23 +23,16 @@ export function acceptedPullShown<T>(rows: readonly T[], all: boolean): readonly
   return all ? rows : rows.slice(0, foldLimit(rows.length, ACCEPTED_PULL_SHOWN));
 }
 
-export function AcceptedPullGroup({
-  capped = true,
-  ...props
-}: Parameters<typeof AcceptedPullRows>[0] & {
-  /** Home shows five then "Show all"; Alerts, the full list, passes false and shows every row. */
-  capped?: boolean;
-}) {
+export function AcceptedPullGroup({ ...props }: Parameters<typeof AcceptedPullRows>[0]) {
   const { toPull, phone, kept = [], testId } = props;
   // D-446 (Josh, 14 Dec 2026): a bed just pulled is no longer "Accepted, bed not pulled", so with
   // unpulled rows present its kept row (with Undo) is drawn after the group, not inside it. With no
   // unpulled rows it renders as before, in the group's body, where there is no header to mislead.
   const keptAfter = toPull.length > 0 && kept.length > 0;
-  const [opened, setAll] = useState(false);
-  const all = opened || !capped;
+  const [all, setAll] = useState(false);
   const headId = useId();
   const rowsId = `${headId}-rows`;
-  const hidden = capped ? foldHidden(toPull.length, ACCEPTED_PULL_SHOWN) : 0;
+  const hidden = foldHidden(toPull.length, ACCEPTED_PULL_SHOWN);
   return (
     <>
       <div role="group" aria-labelledby={toPull.length > 0 ? headId : undefined} data-testid="home-accepted-group">

@@ -14,7 +14,6 @@ import {
   Hero,
   HeroAct,
   HeroBand,
-  heroChipClassName,
   HeroFigures,
   HeroQuickChips,
   HeroTop,
@@ -67,18 +66,29 @@ export function topFilters(
   return { yours: toggle("yours"), act: toggle("act") };
 }
 
+/**
+ * Transport officer: only the coordinator takes an alert and only the coordinator or a bed manager
+ * broadcasts, so Broadcast is left out. Nurse in charge: a ward desk never broadcasts either.
+ */
+export function deskBroadcasts(role: string, disabledReason: string | undefined): boolean {
+  return role !== "officer" && role !== "ward" && disabledReason === undefined;
+}
+
 /** The rarer tools, at the end of the tab row: copy for handover and tab notifications. */
 export function AlertsToolsMenu({
   canCopy,
   onCopy,
   notifyOn,
   onNotify,
+  onBroadcast,
   arrange = [],
 }: {
   canCopy: boolean;
   onCopy: () => void;
   notifyOn: boolean;
   onNotify: () => void;
+  /** DA-046, phone only: Broadcast alert by name, in place of an unnamed symbol beside Next. */
+  onBroadcast?: (trigger: HTMLButtonElement) => void;
   /** V1-23: the Group by radios (`arrangeMenuItems`), first in the menu; none for a desk without owners. */
   arrange?: MenuItem[];
 }) {
@@ -114,6 +124,20 @@ export function AlertsToolsMenu({
           meta: "No patient detail",
           onSelect: onNotify,
         },
+        ...(onBroadcast
+          ? [
+              {
+                id: "broadcast",
+                label: "Broadcast alert",
+                icon: Radio,
+                onSelect: () => {
+                  // The composer returns focus to More, the button that opened it.
+                  const trigger = document.querySelector<HTMLButtonElement>('[aria-label="More alert tools"]');
+                  if (trigger) onBroadcast(trigger);
+                },
+              },
+            ]
+          : []),
       ]}
       trigger={(props) => (
         // Audit four item 39: the dots menu is named More, as on every other page; its two items stay.
@@ -132,6 +156,12 @@ export function AlertsToolsMenu({
     />
   );
 }
+
+const figure = (n: number, words: string) => (
+  <>
+    {n} <span className={styles.bandLabel}>{words}</span>
+  </>
+);
 
 export function AlertsHero({
   isPhone,
@@ -185,48 +215,26 @@ export function AlertsHero({
   todayBand?: ReactNode;
 }) {
   const deskRole = useEffectiveWardAccess().role;
-  // Transport officer: only the coordinator takes an alert and only the coordinator or a bed manager
-  // broadcasts, so Broadcast is left out. Nurse in charge: a ward desk never broadcasts either.
-  const canBroadcast = deskRole !== "officer" && deskRole !== "ward" && broadcastDisabledReason === undefined;
+  const canBroadcast = deskBroadcasts(deskRole, broadcastDisabledReason);
   const next = nextQueue[0];
   const nextFrom = next ? shownAgeFrom(next.item, next.raised) : undefined;
   const flagged = checks?.filter((check) => check.n > 0).length ?? 0;
 
   // #48: Yours moved into the Open filter chips; Broadcast is the only hero chip left.
-  // The composer returns focus to the button that opened it.
-  const onBroadcast = (event: { currentTarget: HTMLButtonElement }) => openComposer(event.currentTarget);
+  // The composer returns focus to the button that opened it. On a phone it is in the More menu (DA-046).
   const chips: HeroChipItem[] = [
-    ...(canBroadcast
+    ...(canBroadcast && !isPhone
       ? [
-          isPhone
-            ? {
-                // Review (390): the label does not fit beside Next, so the phone's chip is icon only.
-                id: "broadcast",
-                label: "Broadcast alert",
-                node: (
-                  <button
-                    type="button"
-                    className={heroChipClassName}
-                    aria-label="Broadcast alert"
-                    title="Broadcast alert"
-                    data-testid="ward-alerts-broadcast"
-                    data-wf-hero-chip=""
-                    onClick={onBroadcast}
-                  >
-                    <Radio {...ICON} />
-                  </button>
-                ),
-              }
-            : {
-                id: "broadcast",
-                label: "Broadcast alert",
-                icon: <Radio {...ICON} />,
-                testId: "ward-alerts-broadcast",
-                onClick: () => {
-                  const trigger = document.querySelector<HTMLButtonElement>('[data-testid="ward-alerts-broadcast"]');
-                  if (trigger) openComposer(trigger);
-                },
-              },
+          {
+            id: "broadcast",
+            label: "Broadcast alert",
+            icon: <Radio {...ICON} />,
+            testId: "ward-alerts-broadcast",
+            onClick: () => {
+              const trigger = document.querySelector<HTMLButtonElement>('[data-testid="ward-alerts-broadcast"]');
+              if (trigger) openComposer(trigger);
+            },
+          },
         ]
       : []),
   ];
@@ -339,31 +347,33 @@ export function AlertsHero({
             cells={[
               {
                 id: "raised",
-                // Audit three #26: says what it counts, so it is not read as the 9 waiting.
-                label: isPhone ? "Raised" : "Raised today",
-                value: today.raised,
+                // Audit three #26: says what it counts, so it is not read as the 9 waiting. C-10: on a
+                // desktop each figure is number first, then its label.
+                label: isPhone ? "Raised" : null,
+                value: isPhone ? today.raised : figure(today.raised, "raised today"),
                 onClick: isPhone ? onToday : undefined,
                 ariaLabel: isPhone ? `Raised ${today.raised}, open the Today timeline` : undefined,
               },
               {
                 id: "acted",
-                label: "Acted on",
-                // Psychology audit P26 (group C, 30 Nov 2026 mock-up): a bare 0 read as nobody did
-                // anything, so the slot says "none yet today" in calm ink until work is done. On a
-                // phone the slot keeps its 0 in calm ink, so the third figure stays whole (Fable fix A).
-                value:
-                  today.acted === 0 ? (
-                    <span className={styles.bandWords}>{isPhone ? "0" : "none yet today"}</span>
-                  ) : (
-                    today.acted
-                  ),
+                label: isPhone ? "Acted on" : null,
+                // On a phone a 0 is in calm ink (P26).
+                value: !isPhone ? (
+                  figure(today.acted, "acted on today")
+                ) : today.acted === 0 ? (
+                  <span className={styles.bandWords}>0</span>
+                ) : (
+                  today.acted
+                ),
               },
               ...(checks
                 ? [
                     {
                       id: "checking",
-                      label: "Checking",
-                      value: (
+                      label: isPhone ? "Checking" : null,
+                      value: !isPhone ? (
+                        figure(flagged, `flagged of ${checks.length} checks`)
+                      ) : (
                         <>
                           {flagged}{" "}
                           <span className={styles.bandWords}>
@@ -372,7 +382,9 @@ export function AlertsHero({
                         </>
                       ),
                       onClick: onChecking,
-                      ariaLabel: `Checking ${flagged} flagged · ${checks.length - flagged} clear`,
+                      ariaLabel: isPhone
+                        ? `Checking ${flagged} flagged · ${checks.length - flagged} clear`
+                        : `${flagged} flagged of ${checks.length} checks, open Checking`,
                       testId: "ward-alerts-checking",
                     },
                   ]

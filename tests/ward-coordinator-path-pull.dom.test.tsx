@@ -387,6 +387,8 @@ describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
     expect(within(actNow).getByRole("heading", { name: /Accepted, bed not pulled/u })).toHaveTextContent(
       String(toPull.length),
     );
+    // DA-050: five rows, then "Show all N".
+    fireEvent.click(screen.getByRole("button", { name: /^Show all \d+$/u }));
     for (const entry of toPull) {
       expect(rows.querySelector(`[data-referral-id="${entry.referral.id}"]`)).not.toBeNull();
     }

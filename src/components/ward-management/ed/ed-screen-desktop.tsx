@@ -46,6 +46,7 @@ import type { EdScreenContext } from "./ed-screen-context";
 import { edRowReferralStatus } from "./ed-referral-status";
 import { edWaitTone } from "./ed-screen-model";
 import type { EdRowFacts } from "./ed-screen-row-facts";
+import { EdFormLine } from "./ed-form-line";
 import styles from "./ed.module.css";
 import handover from "./ed-handover.module.css";
 import { ChecksCell, FormCell, PresentationCell, EdTier } from "./ed-handover-cells";
@@ -118,7 +119,6 @@ export function renderEdBoardTableRow(
   // 1.1 (K1) and A1: the one current legal position, so this row reads as every other screen: the
   // form as recorded until a person records that it ended.
   const legal = currentLegalPosition(movement);
-  const formWords = legalFormNowWords(movement) ?? formNotHeldWords(movement.legalStatus);
   // CS-11 (Audit 1, Josh 20 Oct 2026): past the expiry typed on the form shows in words with the
   // danger mark, never the same amber dot as "close". The typed time only: nothing is computed.
   const formExpiryPassed = legal.dueAt !== undefined && clockState(legal.dueAt, now, thresholds) === "breached";
@@ -291,15 +291,24 @@ export function renderEdBoardTableRow(
         <span className={styles.a2Sub}>
           <span className="sr-only">UMRN </span>
           {isTabletPortrait
-            ? [
-                patientInfo.umrn,
-                phoneBay,
-                formWords,
-                medicalClearance === undefined ? "Clearance due" : clearedWords,
-                movement.examination ? "Reviewed" : "Review due",
-              ].join(" · ")
+            ? `${patientInfo.umrn} · ${phoneBay}`
             : `${patientInfo.umrn} · ${movement.cohort} · ${movement.security === "Secure" ? "Locked" : movement.security}`}
         </span>
+        {isTabletPortrait ? (
+          <>
+            <EdFormLine movement={movement} ctx={ctx} />
+            <span className={styles.a2Sub}>{movement.edPresentations?.join(", ") || "Presentation not recorded"}</span>
+            <span className={styles.a2Sub}>
+              {[
+                legalFormNowWords(movement) ? undefined : formNotHeldWords(movement.legalStatus),
+                medicalClearance === undefined ? "Clearance due" : clearedWords,
+                movement.examination ? "Reviewed" : "Review due",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          </>
+        ) : null}
         {/* Referral risk flags (H10 conditions) and an interpreter need, as small worded tags. */}
         <CardSafetyTags
           movement={movement}

@@ -387,7 +387,8 @@ button.strip:disabled {
 .nxAxis,
 .nxRow {
   display: grid;
-  grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr) minmax(13rem, 17rem);
+  /* A-23: a wider chart; the name keeps two lines. */
+  grid-template-columns: minmax(11rem, 17.75rem) minmax(0, 1fr) 11.5rem;
   align-items: center;
   column-gap: var(--wf-s-3);
 }
@@ -410,8 +411,9 @@ button.strip:disabled {
 }
 .nxRow {
   width: 100%;
-  min-height: 44px;
-  padding: 6px 4px;
+  min-height: 46px;
+  /* No block padding on the row: the hour lines run its full height (A-23). */
+  padding: 0 4px;
   border: 0;
   border-top: 1px solid var(--wf-line);
   border-radius: 0;
@@ -441,14 +443,24 @@ button.strip:disabled {
   font-size: var(--wf-fs-12);
 }
 .nxRow .nxTrack {
-  height: 22px;
+  align-self: stretch;
+  height: auto;
 }
 .nxGrid {
   position: absolute;
   top: 0;
   bottom: 0;
   width: 1px;
-  background: var(--wf-line);
+  background: var(--wf-line-2);
+}
+/* "Now" is the strong line. */
+.nxGrid:first-child {
+  width: 2px;
+  background: var(--wf-now);
+}
+.nxTick:first-child {
+  color: var(--wf-ink-1);
+  font-weight: 600;
 }
 .nxRun {
   --tone: var(--wf-info);
@@ -658,9 +670,25 @@ button.strip:disabled {
   .nxAxis > span:last-child {
     display: none;
   }
+  .nxWho {
+    padding-block: 6px;
+  }
   .nxWhat {
     grid-column: 1 / -1;
-    margin-top: 4px;
+    margin-bottom: 6px;
+  }
+}
+
+/* DA-018: a phone labels only "Now" and the last hour, so the times never overlap. */
+@media (max-width: 46.4375rem) {
+  .nxTick:not(:first-child, :last-child) {
+    display: none;
+  }
+  .nxTick:first-child {
+    transform: none;
+  }
+  .nxTick:last-child {
+    transform: translateX(-100%);
   }
 }
 
@@ -1280,16 +1308,16 @@ button.strip:disabled {
   text-align: right;
 }
 
-/* U48 (30 Nov 2026): only the main wait, the time in ED, is bold; the time since referral under it
-   is small and grey. */
+/* D-6: only the main wait, the time in ED, is bold; the time since referral under it is small and grey. */
 .figLine:last-child:not(:first-child) {
   color: var(--wf-ink-2);
-  font: 400 var(--wf-fs-12) / 16px var(--wf-font);
+  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
 }
 
-/* Desktop and tablet: the in-transit second line ("5 h 06 min since referral") sits under the ED clock. */
-.waitTwo > span {
-  display: inline;
+/* DA-141: the tablet rows give the wait and the reason fixed columns, so both start at one place on every
+   row. The rows are the kit's PortraitList, reached here by their shape (li > button). */
+.tabletRows.tabletRows li > button {
+  grid-template-columns: 0 minmax(0, 1fr) 9.5rem 10rem 16px;
 }
 
 /* Phone only: the form line's own full-width cell under the row (see delays-board.tsx). */
@@ -1321,14 +1349,6 @@ button.strip:disabled {
     white-space: normal;
   }
 
-  /* The in-transit wait: "since referral" and "8 h 00 min in ED" each a whole line. */
-  .waitTwo > span {
-    display: block;
-  }
-  .waitTwo > .waitSep {
-    display: none;
-  }
-
   /* The typed form time: one full-width line under the name and the times, the icon 4px from it. */
   .phFormCell {
     display: block;
@@ -1343,6 +1363,7 @@ button.strip:disabled {
     vertical-align: -1px;
   }
   .phFormCell b {
+    margin-right: var(--wf-s-1);
     color: var(--wf-ink-1);
     font-weight: 600;
   }
@@ -1355,35 +1376,63 @@ button.strip:disabled {
   }
 }
 
-/* Audit four item 14: Ask wards on a row with no ward asked, under the blocker (desktop and 820;
-   not on the phone row), so the row keeps its columns and rhythm. */
-.rowAsk {
-  display: flex;
-  width: fit-content;
-  margin-top: var(--wf-s-1);
+/* LE-11: Ask wards in its own column (never on the phone row). */
+.colAsk {
+  width: 6.75rem;
 }
-/* Gate r10 (1b F3): never in the phone row grid, so the row keeps its r9 height and time column. */
-@media (max-width: 46.4375rem) {
-  .rowAsk {
-    display: none;
-  }
+.askCell.askCell {
+  text-align: right;
 }
 
-/* B-7 round 3: the "since referral · N h in ED" sub-line is smaller muted text under the figure, so
-   it wraps at most once in the Waited column and rows stay about as tall as the original. */
+/* FE-45: the key to the wait bar, above the column heads. */
+.barKey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wf-s-1) var(--wf-s-4);
+  margin: 0;
+  padding: 10px var(--wf-s-4);
+  color: var(--wf-ink-2);
+  font-size: var(--wf-fs-12);
+  line-height: var(--wf-lh-12);
+}
+.barKey > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.barKey i {
+  width: 22px;
+  height: 6px;
+  border-radius: var(--wf-r-pill);
+}
+.barKey b {
+  width: 1.5px;
+  height: 10px;
+  background: var(--wf-ink-3);
+}
+
+/* The in-transit second line ("5 h 06 min since referral") runs under the bar and the ED clock. */
+.waitTwo.waitTwo {
+  display: block;
+  grid-column: 1 / -1;
+  color: var(--wf-ink-2);
+  font-size: var(--wf-fs-12);
+  line-height: var(--wf-lh-12);
+  text-align: right;
+}
+
+/* A form with no end time says so in amber words as well as its amber mark. */
+.noEnd > * {
+  color: var(--wf-warning-ink);
+}
+
+/* B-12: shaded group headings on the table, so each group is easy to find. */
 @media (min-width: 46.5rem) {
-  .waitTwo.waitTwo {
-    font-size: var(--wf-fs-12);
-    line-height: var(--wf-lh-12);
-    color: var(--wf-ink-3);
+  .groupRow.groupRow > td {
+    background: var(--wf-track);
   }
-  /* Two short lines, never a ragged three or four. */
-  .waitTwo.waitTwo > span {
-    display: block;
-    white-space: nowrap;
-  }
-  .waitTwo.waitTwo > .waitSep {
-    display: none;
+  .groupRow.groupRow > td > button {
+    font-size: var(--wf-fs-14);
   }
 }
 
@@ -1399,8 +1448,6 @@ button.strip:disabled {
    "in ED · 5 h 07 min since referral · 5 min quiet". The wait figure keeps the right of line one. */
 @media (max-width: 46.4375rem) {
   .phStatusCell {
-    display: flex;
-    flex-wrap: nowrap;
     grid-area: stat;
     min-width: 0;
     overflow: hidden;
@@ -1409,64 +1456,86 @@ button.strip:disabled {
     line-height: var(--wf-lh-12);
     white-space: nowrap;
   }
-
-  .phStatusCell > span + span::before {
-    content: "\00b7";
-    padding: 0 var(--wf-s-1);
-    color: var(--wf-ink-3);
-  }
-
-  .phStatusCell > span:last-child {
-    min-width: 0;
+  /* B-14: each line whole on its own row. */
+  .phStatusCell > span {
+    display: block;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 }
 
-/* Item 76 (Josh, 19 Dec 2026, built from mock-up 76): the whose-move tiles as one chip row above the
-   list, each with its wait bar and a quiet "Longest" line. */
+/* A-21: whose move as four equal boxes above the list, each a filter. */
 .ownChips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--wf-s-2) var(--wf-s-4);
+  display: grid;
+  gap: var(--wf-s-2);
 }
 .ownChipsLabel {
   margin: 0;
   color: var(--wf-ink-2);
+  font-size: var(--wf-fs-14);
+  font-weight: 600;
+}
+.ownTiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--wf-s-3);
+}
+.ownTile {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+  padding: var(--wf-s-3) 14px;
+  border: 1px solid var(--wf-line-2);
+  border-radius: var(--wf-r-lg);
+  background: var(--wf-surface);
+  color: var(--wf-ink-1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ownTile:hover {
+  background: var(--wf-hover);
+}
+.ownTile[aria-pressed="true"] {
+  border-color: var(--wf-accent);
+  background: var(--wf-selected);
+}
+.ownTile:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: 2px;
+}
+.ownTileTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--wf-s-2);
   font-size: var(--wf-fs-13);
   font-weight: 600;
 }
-.ownChipText {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+.ownTileTop b {
+  font: 600 var(--wf-fs-20) / 1 var(--wf-mono);
 }
-.ownChipTop {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--wf-s-2);
-}
-/* D-194 item 3 (review R5): the longest wait is quiet ink, never act-now red, past 24 hours too. */
-.ownChipLongest {
-  color: var(--wf-ink-3);
-  font-size: var(--wf-fs-12);
-  font-weight: 500;
-}
-.ownChipBar.ownChipBar {
-  width: var(--wf-s-8);
+.ownTileBar.ownTileBar {
+  width: 100%;
   height: 6px;
 }
+/* D-194 item 3 (review R5): the longest wait is quiet ink, never act-now red, past 24 hours too. */
+.ownTileLongest {
+  color: var(--wf-ink-2);
+  font-size: var(--wf-fs-12);
+  line-height: var(--wf-lh-12);
+}
 .ownChips > .ownKeyBands {
-  margin-inline-start: auto;
+  justify-content: flex-end;
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
 }
 
 /* No row action on paper (P-157). */
 @media print {
-  .rowAsk {
+  .askCell,
+  .colAsk {
     display: none !important;
   }
   .nxRow {

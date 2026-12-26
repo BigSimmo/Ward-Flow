@@ -800,6 +800,11 @@
   justify-content: center;
 }
 
+/* DA-021: a tight row never squeezes an icon. */
+.footRow svg {
+  flex: none;
+}
+
 /* Gate r10 F2: a menu trigger in the foot fills its cell, so the row keeps even columns. */
 .footMenu > button {
   flex: 1 1 auto;
@@ -816,10 +821,6 @@
 
 .footBand .footRow :is(a, button):not([role^="menuitem"]):hover {
   background: color-mix(in srgb, var(--wf-hero-ink) 16%, transparent);
-}
-
-.footBand .footRow [data-flagged="true"] {
-  background: color-mix(in srgb, var(--wf-hero-danger) 28%, transparent);
 }
 
 .flagPanel {

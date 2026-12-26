@@ -65,7 +65,7 @@ describe("ED page — hero chips and board filters highlight, never hide", () =>
     renderEd();
     const total = rows().length;
     const filter = within(screen.getByRole("group", { name: "Filter the board" }));
-    const chip = filter.getByRole("button", { name: /under a form/iu });
+    const chip = filter.getByRole("button", { name: /on a form/iu });
     fireEvent.click(chip);
     expect(chip).toHaveAttribute("aria-pressed", "true");
     expect(rows()).toHaveLength(total);

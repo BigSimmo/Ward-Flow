@@ -20,7 +20,7 @@ export const PRIMARY_ACTION: TourTarget = {
   sel: '[data-testid="ward-bar-primary-action"], [data-testid="ward-phone-create"]',
 };
 export const DESK_SWITCH: TourTarget = {
-  sel: '[data-testid="ward-rail-persona-trigger"], [data-testid="ward-bar-phone-menu"]',
+  sel: '[data-testid="ward-rail-persona-trigger"], [data-testid="ward-bar-phone-menu"], [data-testid="ward-phone-dock-menu"]',
 };
 /** A Settings row; on a phone, whose rows sit in a sheet per tab, the tab's row in the list. */
 export const setting = (id: string, tab: string): TourTarget => ({

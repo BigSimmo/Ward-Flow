@@ -553,7 +553,7 @@ export function EdScreen({ edId }: EdScreenProps) {
                 (movement) => {
                   const person = resolveSubjectPatient(movement, { patients: registryPatients, referrals, movements });
                   return person.patient
-                    ? { name: person.formalName, href: patientHref(person.patient.id) }
+                    ? { name: person.formalName, umrn: person.umrn, href: patientHref(person.patient.id) }
                     : { name: "Name not recorded" };
                 },
                 now,

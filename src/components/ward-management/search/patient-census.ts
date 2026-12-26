@@ -241,7 +241,7 @@ function plural(n: number, word: string): string {
 }
 
 function daysText(minutes: number): string {
-  return `${Math.max(1, Math.floor(minutes / MINUTES_PER_DAY))}d`;
+  return `${Math.max(1, Math.floor(minutes / MINUTES_PER_DAY))} d`;
 }
 
 export function buildCensus(state: {
@@ -640,7 +640,7 @@ export function buildCensus(state: {
 
   for (const patient of patients) {
     if (busy.has(patient.id)) continue;
-    const name = `${patient.givenName} ${patient.familyName}`;
+    const name = `${patient.familyName}, ${patient.givenName}`;
     const age = patientAgeYears(patient, today);
     rows.push({
       key: `pt:${patient.id}`,
@@ -679,7 +679,7 @@ export function buildCensus(state: {
       reservedTimePassed: false,
       acceptedUnitName: null,
       timeline: [],
-      searchText: foldPatientSearchHaystack(`${name} ${patient.umrn}`),
+      searchText: foldPatientSearchHaystack(`${patient.givenName} ${patient.familyName} ${name} ${patient.umrn}`),
       placeText: foldPatientSearchText(patient.catchmentCommunityTeam ?? ""),
     });
   }

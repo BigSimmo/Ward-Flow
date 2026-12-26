@@ -3,8 +3,9 @@
 import { Check, ChevronDown, Users } from "lucide-react";
 
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import { Quiet, Icon, Menu, SrOnly, heroChipClassName, type SinceItem } from "@/components/wf";
+import { Quiet, Icon, Menu, SrOnly, cx, heroChipClassName, type SinceItem } from "@/components/wf";
 
+import { useWardFigures } from "./handover-desk";
 import { HANDOVER_SHIFTS, handoverAt, type HandoverShiftId } from "./handover-model";
 import { HandoverMeetingTimer } from "./handover-sheet-parts";
 import styles from "./handover-refined.module.css";
@@ -50,10 +51,12 @@ export function HandoverSinceLine({
   /** Phone: the line opens everything that changed since, in a sheet. */
   onOpen?: () => void;
 }) {
+  // A one-ward desk's own figures come before the line.
+  const ward = useWardFigures();
   const shown = items.filter((item) => item.id === "admitted" || item.id === "discharged");
   if (shown.length === 0 && !signOffNote) return null;
   const Tag = onOpen ? "button" : "p";
-  return (
+  const line = (
     <Tag
       className={styles.sinceLine}
       data-testid={onOpen ? "ward-handover-phone-since" : "ward-handover-since-line"}
@@ -76,6 +79,15 @@ export function HandoverSinceLine({
         <span data-testid="ward-handover-sign-off-note">{signOffNote}</span>
       )}
     </Tag>
+  );
+  if (!ward) return line;
+  return (
+    <div className={styles.wardLines}>
+      <p className={styles.sinceLine} data-testid="ward-handover-ward-figures">
+        On the ward: <b>{ward.pastDate}</b> past date · <b>{ward.onLeave}</b> on leave
+      </p>
+      {line}
+    </div>
   );
 }
 
@@ -126,19 +138,22 @@ export function HandoverSignOffChip({
   done,
   total,
   signed,
+  main = false,
   onClick,
 }: {
   done: number;
   total: number;
   /** "10:42" once signed, or null. */
   signed: string | null;
+  /** The top's one bright button. Off while an overdue reply holds that place. */
+  main?: boolean;
   onClick: () => void;
 }) {
   const open = Math.max(0, total - done);
   return (
     <button
       type="button"
-      className={heroChipClassName}
+      className={cx(heroChipClassName, main && signed === null && styles.signMain)}
       onClick={onClick}
       data-testid="ward-handover-hero-sign-off"
       // Audit four item 20: "Sign off · 4 open", never "1/5", which read like a gate. Signing is never

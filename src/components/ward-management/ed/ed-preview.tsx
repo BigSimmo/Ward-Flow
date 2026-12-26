@@ -54,7 +54,7 @@ export function EdPreview({
               value: row.pastTarget,
             },
             { id: "no-bed", tone: "warning", icon: BedSingle, label: "No bed yet", value: row.noBed },
-            { id: "form", tone: "info", icon: FileText, label: "Under a form", value: row.forms },
+            { id: "form", tone: "info", icon: FileText, label: "On a form", value: row.forms },
           ].map((tile) => (
             <li
               key={tile.id}

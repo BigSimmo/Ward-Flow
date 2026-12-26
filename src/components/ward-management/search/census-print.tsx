@@ -23,20 +23,21 @@ export function TierPill({ tier }: { tier: CensusRow["tier"] }) {
   return <TierTile tier={tier} title={`Tier ${tier}`} />;
 }
 
-export function CensusColumns() {
+/** `stacked` (tablet portrait, C-40): Legal reads under Next step, so it has no column of its own. */
+export function CensusColumns({ stacked = false }: { stacked?: boolean }) {
   return (
     <colgroup>
       <col className={styles.colTier} />
       <col className={styles.colWho} />
       <col className={styles.colWhere} />
       <col className={styles.colNext} />
-      <col className={styles.colLegal} />
+      {stacked ? null : <col className={styles.colLegal} />}
       <col className={styles.colTime} />
     </colgroup>
   );
 }
 
-export function CensusHeadRow() {
+export function CensusHeadRow({ stacked = false }: { stacked?: boolean }) {
   return (
     <tr>
       <th scope="col">Tier</th>
@@ -46,8 +47,8 @@ export function CensusHeadRow() {
       <th scope="col" aria-label="Where now">
         Where
       </th>
-      <th scope="col">Next step</th>
-      <th scope="col">Legal</th>
+      <th scope="col">{stacked ? "Next step and legal" : "Next step"}</th>
+      {stacked ? null : <th scope="col">Legal</th>}
       <th scope="col" className={styles.num}>
         Time
       </th>

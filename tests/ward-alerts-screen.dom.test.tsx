@@ -87,7 +87,7 @@ const CONDITIONS = [
 function checkingList() {
   const open = screen.queryByRole("list", { name: "Conditions checked" });
   if (open) return open;
-  fireEvent.click(screen.getByRole("button", { name: /^Checking \d+ flagged · \d+ clear$/u }));
+  fireEvent.click(screen.getByRole("button", { name: /^\d+ flagged of \d+ checks, open Checking$/u }));
   return screen.getByRole("list", { name: "Conditions checked" });
 }
 
@@ -339,7 +339,7 @@ describe("Alerts owner menu (remaining-pages audit ops-15, 13 Oct 2026; one menu
 describe("Alerts phone hero (remaining-pages audit ops-14, 13 Oct 2026)", () => {
   // Page tops (Josh, 9 Nov 2026): one hero at every width. Next alert stays the one light button (its
   // phone face reads "Open"); Broadcast is a quiet chip that opens the composer, never a send (P017).
-  it("makes Next alert the one primary and keeps Broadcast a quiet chip (Q153)", () => {
+  it("makes Next alert the one primary and keeps Broadcast in More (Q153, DA-046)", () => {
     vi.stubGlobal(
       "matchMedia",
       vi.fn((query: string) => ({
@@ -355,10 +355,11 @@ describe("Alerts phone hero (remaining-pages audit ops-14, 13 Oct 2026)", () => 
       const next = hero.getByTestId("ward-alerts-next-action");
       expect(next).toHaveAccessibleName("Open next");
       expect(hero.getAllByRole("button", { name: "Open next" })).toHaveLength(1);
-      const broadcast = hero.getByTestId("ward-alerts-broadcast");
-      // Review (390): Broadcast sits icon only at the act row's end, named in words.
-      expect(broadcast).toHaveAccessibleName("Broadcast alert");
-      expect(broadcast.className).not.toBe(next.className);
+      // DA-046 (26 Dec 2026): on a phone Broadcast alert is in the More menu by name, not a symbol in the hero.
+      expect(hero.queryByTestId("ward-alerts-broadcast")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "More alert tools" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Broadcast alert" }));
+      expect(screen.getByRole("dialog", { name: "New broadcast" })).toBeInTheDocument();
       // 16 Nov walk: the hero's quiet meta line says how fresh the list is, on the am/pm clock.
       expect(screen.getByTestId("ward-alerts-hero")).toHaveTextContent(/Updated \d{1,2}:\d{2} [ap]m/u);
     } finally {

@@ -190,6 +190,32 @@
   color: var(--wf-ink-3);
 }
 
+/* What the step still needs, in words: drawn on a tablet only (a phone keeps its small ring). */
+.indexNeed {
+  display: none;
+}
+
+/* Tablet (DA-142): all six steps in two rows of three, so none hides off the edge. */
+@media (min-width: 46.5rem) and (max-width: 62.5rem) {
+  .index {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--wf-s-2);
+  }
+  .indexLink {
+    min-height: 40px;
+  }
+  .indexNeed {
+    display: block;
+    margin-left: auto;
+    font-size: var(--wf-fs-12);
+    white-space: nowrap;
+  }
+  .indexLink:not([data-done]) .status svg {
+    display: none;
+  }
+}
+
 @media (min-width: 62.5625rem) {
   .layout {
     grid-template-columns: minmax(17.5rem, 1fr) minmax(0, 2.6fr);
@@ -1107,7 +1133,8 @@
  * (not 100dvh, which iOS resolves stale as the toolbar collapses). */
 @media (max-width: 39.9375rem) {
   .wideDrawer.wideDrawer {
-    height: calc(100% - 2rem);
+    height: 100%;
+    max-height: none;
   }
 }
 

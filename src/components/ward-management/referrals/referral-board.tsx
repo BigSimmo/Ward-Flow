@@ -848,7 +848,7 @@ export function ReferralBoard({
   // Highlights dim queue rows; the ward and community desks keep none (Josh, 31 Oct 2026).
   const deskHighlights = (edDesk && !edQueueEmpty) || (siteManager && !siteEmpty);
   const deskTitle = edDesk
-    ? edDeskView.heroTitle
+    ? edDeskView.heroTitle(queued.length)
     : community
       ? communityQueueTitle(queued.length, community.teamLabel, community.teamToAnswer)
       : wardDesk

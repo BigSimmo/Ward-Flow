@@ -75,7 +75,7 @@ const MORE_SCREENS: readonly Around[] = [
         title: "Needs you",
         body: "Needs you is what needs a person, with Today's review at its right. On a phone, Later today is the second list.",
       }),
-      step(id("ward-home-more"), { title: "Today's review", body: "Opens the page for what went off plan today." }),
+      step(id("ward-home-review"), { title: "Today's review", body: "Bed counts and overrides to look over today." }),
       step(id("home-since-banner"), {
         title: "Since the time shown",
         body: "What changed since the time shown, such as Since 07:00. Review opens the changes to go through.",
@@ -926,7 +926,7 @@ const AROUND: readonly Around[] = [
       }),
       step(named("Common jobs", "ul"), {
         title: "Common jobs",
-        body: "Find a bed, On-call, and Under a form or Accepted to highlight those people.",
+        body: "Find a bed, On-call, and On a form or Accepted to highlight those people.",
       }),
       step(id("ed-index-tabs"), {
         title: "Views and services",
@@ -1151,7 +1151,7 @@ const AROUND: readonly Around[] = [
       step(starts("ward-ed-card-"), { title: "This ED", body: "Who is waiting here and who is in transit." }),
       step(named("Highlight people on the board", '[role="group"]'), {
         title: "Highlight people",
-        body: "On the board, the longest wait, no bed yet and under a form. Each figure highlights those rows.",
+        body: "On the board, the longest wait, no bed yet and on a form. Each figure highlights those rows.",
       }),
       step([named("Board jobs", "ul"), id("ward-phone-create")], {
         title: "Board jobs",

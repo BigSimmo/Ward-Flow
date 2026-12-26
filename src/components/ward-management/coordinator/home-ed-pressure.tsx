@@ -124,6 +124,14 @@ export function HomeEdPressure({
   const c = onHero ? heroStyles : styles;
   const list = (
     <ul className={onHero ? heroStyles.edStrip : styles.edGrid}>
+      {/* A phone's strip is one line: its label leads the row and opens All EDs, in place of the head. */}
+      {onHero && isPhone ? (
+        <li className={heroStyles.edCell}>
+          <Link href={WARD_ED_HREF} className={heroStyles.edLead} data-testid="ward-home-ed-all-link">
+            In ED<span className="sr-only">, open All EDs</span>
+          </Link>
+        </li>
+      ) : null}
       {rows.map((row) => {
         const rawService = siteByCode(row.ed.siteCode)?.service ?? edHealthService(row.ed.id);
         const serviceAcronym = healthServiceAcronym(rawService);
@@ -301,16 +309,18 @@ export function HomeEdPressure({
         aria-label="Emergency department pressure: physically waiting for an inpatient bed"
         data-testid="ward-home-ed-pressure"
       >
-        <header className={heroStyles.edHead}>
-          <h3 className={heroStyles.edLabel}>Waiting in ED for an inpatient bed</h3>
-          {population ? (
-            // Page tops (Josh, 9 Nov 2026): the population line opens All EDs.
-            <Link href={WARD_ED_HREF} className={heroStyles.edPopulation} data-testid="ward-home-ed-all-link">
-              {population}
-              <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" />
-            </Link>
-          ) : null}
-        </header>
+        {isPhone ? null : (
+          <header className={heroStyles.edHead}>
+            <h3 className={heroStyles.edLabel}>Waiting in ED for an inpatient bed</h3>
+            {population ? (
+              // Page tops (Josh, 9 Nov 2026): the population line opens All EDs.
+              <Link href={WARD_ED_HREF} className={heroStyles.edPopulation} data-testid="ward-home-ed-all-link">
+                {population}
+                <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" />
+              </Link>
+            ) : null}
+          </header>
+        )}
         {list}
         {crewsLine}
         {serviceFoot}

@@ -36,22 +36,32 @@ export function CountBreakdownPanel({ value, noun, kind, scope, countedAt, rows,
   useLayoutEffect(() => {
     window.dispatchEvent(new Event("resize"));
   }, []);
+  const factList = facts?.();
   return (
     <div className={styles.body} data-testid="count-breakdown-panel">
       <p className={styles.sentence}>{breakdownSentence(value, noun, countedAt)}</p>
       {/* Audit two #91: the split the screen used to carry ("45 Waiting · 8 In transit") reads here,
           as fact lines between the sentence and the list. They are not list rows, so the list still
           adds up to the figure on its own. */}
-      {facts ? (
+      {factList ? (
         <dl className={styles.facts} data-testid="count-breakdown-facts">
-          {facts().map((fact) => (
-            <div key={fact.id} className={styles.fact} data-testid={`count-breakdown-fact-${fact.id}`}>
-              <dt>{fact.label}</dt>
-              <dd>{fact.value}</dd>
-            </div>
-          ))}
+          {factList
+            .filter((fact) => !fact.note)
+            .map((fact) => (
+              <div key={fact.id} className={styles.fact} data-testid={`count-breakdown-fact-${fact.id}`}>
+                <dt>{fact.label}</dt>
+                <dd>{fact.value}</dd>
+              </div>
+            ))}
         </dl>
       ) : null}
+      {factList
+        ?.filter((fact) => fact.note)
+        .map((fact) => (
+          <p key={fact.id} className={styles.note} data-testid={`count-breakdown-fact-${fact.id}`}>
+            {fact.note}
+          </p>
+        ))}
       {view.state === "list" ? (
         <ul className={styles.list} data-testid="count-breakdown-rows">
           {view.rows.map((row) => {

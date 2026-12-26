@@ -78,12 +78,10 @@ describe("CoordinatorScreen", () => {
     // Desktop holds one list, so "Needs you" is a heading with Today's review at its right (no tab bar).
     const homeLists = screen.getByTestId("home-lists");
     expect(within(homeLists).queryByRole("button", { name: "Registers" })).not.toBeInTheDocument();
-    // home-15: Today's review was the menu's one choice, so it is a plain link now.
-    expect(within(homeLists).getByRole("link", { name: /^Today's review/ })).toHaveAttribute(
-      "href",
-      "/bedchart/governance?tab=review",
-    );
-    expect(within(homeLists).queryByRole("button", { name: /More/ })).not.toBeInTheDocument();
+    // Home notes 4, issue 4 (Josh, 9 Nov 2026): Today's review replaced Registers. It is the one choice
+    // here (Alerts history and Night view are cut), so it is a plain link, not a menu.
+    expect(within(homeLists).getByRole("link", { name: "Today's review" })).toBeInTheDocument();
+    expect(within(homeLists).queryByRole("button")).not.toBeInTheDocument();
     expect(dueWindowLabel(60)).toBe("1 h");
     expect(dueWindowLabel(240)).toBe("4 h");
   });

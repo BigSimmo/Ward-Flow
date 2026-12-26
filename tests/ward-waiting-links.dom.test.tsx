@@ -19,7 +19,7 @@ vi.mock("next/link", () => ({
 import { PriorityQueue } from "@/components/ward-management/coordinator/priority-queue";
 import { DelaysScreen } from "@/components/ward-management/delays/delays-screen";
 import { HandoverPage } from "@/components/ward-management/handover/handover-page";
-import { ShiftSummary } from "@/components/ward-management/search/patient-census-view";
+import { ShiftSummary } from "@/components/ward-management/search/census-shift-summary";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { referralQueueOrder } from "@/components/ward-management/ward-referrals";

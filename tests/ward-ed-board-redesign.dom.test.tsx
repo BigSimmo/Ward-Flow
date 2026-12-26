@@ -36,11 +36,11 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
  */
 const ED_DESK: WardAccess = { role: "ed", scope: { kind: "ed", edId: "peel-ed" } };
 
-function renderEd() {
+function renderEd(edId = "peel-ed") {
   return render(
     <ToastProvider>
       <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <EdScreen edId="peel-ed" />
+        <EdScreen edId={edId} />
       </WardFlowProvider>
     </ToastProvider>,
   );
@@ -135,5 +135,17 @@ describe("ED board redesign", () => {
     fireEvent.click(button);
     fireEvent.pointerDown(document.body);
     expect(button).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("lists a person a ward has accepted with no bed pulled in their own group (DA-064, 26 Dec 2026)", () => {
+    renderEd("rph-ed");
+    const table = screen.getByRole("table", { name: /^Emergency department handover/u });
+    const group = within(table).getByRole("button", { name: /^Accepted, bed not pulled yet ?1$/u });
+    const row = within(table).getByTestId(/^ward-ed-accepted-/u);
+    expect(row).toHaveTextContent(/UM\d+/u);
+    expect(row).toHaveTextContent("Accepted, bed not pulled yet");
+    expect(row).toHaveTextContent("Pull the bed from Home");
+    fireEvent.click(group);
+    expect(within(table).queryByTestId(/^ward-ed-accepted-/u)).toBeNull();
   });
 });

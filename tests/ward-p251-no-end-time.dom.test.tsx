@@ -155,7 +155,7 @@ describe("Waiting, Find and the ED board", () => {
   it("Find shows amber on the list and counts them on Forms with an end time", () => {
     renderIn(<PatientSearchPage />);
     expect(amber(document.body).length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: /^Forms with an end time/ })).toHaveTextContent(
+    expect(screen.getByRole("button", { name: /forms with an end time/ })).toHaveTextContent(
       `${missing.length} with no end time recorded`,
     );
   });
