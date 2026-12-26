@@ -308,6 +308,28 @@ describe("ward decisions cockpit", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Hold not cleared for SYNTHETIC, Two. Nothing was changed.");
   });
 
+  it("labels decisions from the earlier shift, and says a window's hours only in its own shift (REG-89)", () => {
+    render(
+      <WardDecisionsCockpit
+        unit={mockUnit}
+        now={16 * 60}
+        onConfirmRollup={vi.fn()}
+        rollupEarlier
+        departures={[
+          { id: "old", title: "SYNTHETIC, Old", badge: "Blocked", onClear: vi.fn(), earlier: true },
+          { id: "new", title: "SYNTHETIC, New", badge: "Ready", onConfirm: vi.fn() },
+        ]}
+      />,
+    );
+    expect(screen.getByText("Held up · From the earlier shift")).toBeInTheDocument();
+    expect(screen.getAllByText(/From the earlier shift/u)).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Leave, 14:00–18:00, Clear" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Staffing, 1 to decide" }));
+    const row = screen.getByTestId("ward-morning-rollup-earlier-row");
+    expect(row).toHaveTextContent("From the earlier shift");
+    expect(screen.queryByRole("heading", { name: "Overdue" })).not.toBeInTheDocument();
+  });
+
   it("offers Undo after a hold-up is cleared, and says when it is back (FE-68)", () => {
     const undo = vi.fn((report: DecisionReport) => report(true));
     const onClear = vi.fn((report?: DecisionReport) => report?.(true, undo));

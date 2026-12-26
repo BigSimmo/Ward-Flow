@@ -15,6 +15,7 @@ vi.mock("next/link", () => ({
 }));
 
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
+import { MINUTES_PER_DAY } from "@/components/ward-management/ward-clock";
 import { WardScreen } from "@/components/ward-management/ward/ward-screen";
 
 const UNIT_ID = "rph-adult-secure";
@@ -105,6 +106,33 @@ describe("WardScreen 09:30 Morning Rollup & Notification Center", () => {
     expect(confirmedBanner).toHaveTextContent("Recorded 9:40 am");
     expect(screen.getByTestId("latest-capacity-confirmation")).toHaveTextContent(initialCapacityTime!);
     expect(screen.getByTestId("latest-morning-confirmation")).toHaveTextContent(String(OVERDUE_NOW));
+  });
+
+  it("keeps missed morning numbers on the evening shift's list, from the earlier shift and not overdue (REG-89)", () => {
+    render(
+      <WardFlowProvider initialNow={16 * 60}>
+        <WardScreen unitId={UNIT_ID} />
+      </WardFlowProvider>,
+    );
+    expect(screen.queryByTestId("ward-morning-rollup-overdue-banner")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Staffing, /u }));
+    const row = screen.getByTestId("ward-morning-rollup-earlier-row");
+    expect(row).toHaveTextContent("Morning bed numbers not confirmed, due 9:30 am");
+    expect(row).toHaveTextContent("From the earlier shift");
+    expect(screen.getByRole("tab", { name: /^Decisions/u })).toHaveAccessibleName(/from the earlier shift/u);
+    fireEvent.click(screen.getByTestId("ward-confirm-morning-rollup-btn"));
+    expect(screen.getByTestId("ward-morning-rollup-confirmed-banner")).toBeInTheDocument();
+  });
+
+  it("after midnight still lists yesterday's missed numbers, with nothing to press (REG-89)", () => {
+    render(
+      <WardFlowProvider initialNow={MINUTES_PER_DAY + 2 * 60}>
+        <WardScreen unitId={UNIT_ID} />
+      </WardFlowProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^Staffing, /u }));
+    expect(screen.getByTestId("ward-morning-rollup-earlier-row")).toHaveTextContent("From the earlier shift");
+    expect(screen.queryByTestId("ward-confirm-morning-rollup-btn")).not.toBeInTheDocument();
   });
 
   it("updates both confirmation times and clears the morning decision when the ward confirms both", async () => {

@@ -144,6 +144,7 @@ import { arrivalsExpectedToday } from "./ward-coming-and-going-rows";
 import type { BoardPull } from "./ward-board-pull";
 import { WardAcceptDialog, WardBedMoveReasonForm, WardBoardPull, WardScreenDecisionJobs } from "./ward-on-demand";
 import type { DecisionReport } from "./ward-decisions-cockpit";
+import { fromEarlierShift, morningNumbersState } from "./ward-shift-decisions";
 import { signOffUndo } from "./ward-sign-off-undo";
 import { formatDateOfBirth } from "@/components/ward-management/ward-patients";
 import { namedNotRecordedMessage, notRecordedMessage, wardLabels } from "./ward-screen-messages";
@@ -1100,9 +1101,12 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
   const blockedReleases = heldUpDueByTomorrow(pendingBedReleases, now);
 
   const rollupConfirmation = morningRollupConfirmations?.[unit.id];
-  const isRollupConfirmedToday = Boolean(rollupConfirmation && dayOf(rollupConfirmation.confirmedAt) === dayOf(now));
   const morningRollupDeadlineMinutes = configuration?.morningRollupDeadlineMinutes ?? 570;
+  // The Notices list says how late the numbers are, whichever shift missed them.
   const morningRollupDeadlinePassed = minuteOfDay(now) >= morningRollupDeadlineMinutes;
+  // REG-89 (D-702): everywhere else they are overdue only in the shift that owes them.
+  const morningNumbers = morningNumbersState(rollupConfirmation?.confirmedAt, morningRollupDeadlineMinutes, now);
+  const isRollupConfirmedToday = morningNumbers === "confirmed";
   const morningRollupTimeLabel = formatInstant(morningRollupDeadlineMinutes);
 
   function handleConfirmMorningRollup() {
@@ -1776,6 +1780,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
       id: release.id,
       title: bedRecordLabel(release.admissionId),
       identity: bedRecordIdentity(release.admissionId),
+      earlier: fromEarlierShift(release.expectedAt, now),
       badge: (release.blocker ? "Blocked" : "Ready") as "Blocked" | "Ready",
       onConfirm:
         release.state === "expected"
@@ -1800,6 +1805,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
   const intakeDecisions = visibleIncoming.map((movement) => ({
     id: movement.id,
     title: resolvePatientIdentity(movement).formalName,
+    earlier: fromEarlierShift(movement.referralDecisionOpenedAt ?? movement.referredAt, now),
     onAccept:
       answerBlockedReason === undefined
         ? (report: DecisionReport) => {
@@ -1822,12 +1828,19 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
   const decisionsDue = openDecisionCount({
     intakes: intakeDecisions,
     departures: departureDecisions,
-    rollupOverdue: !isRollupConfirmedToday && morningRollupDeadlinePassed,
+    rollupOverdue: morningNumbers === "overdue",
     rollupConfirmed: isRollupConfirmedToday,
-    rollupActionable: true,
+    rollupActionable: morningNumbers !== "missed" && morningNumbers !== "later",
   });
+  const decisionsFromEarlier =
+    [...intakeDecisions, ...departureDecisions].filter((row) => row.earlier).length +
+    (morningNumbers === "earlier" ? 1 : 0);
   const decisionsDueLabel =
-    decisionsDue > 0 ? `${decisionsDue} decisions due this shift` : "No decisions due this shift";
+    decisionsDue === 0
+      ? "No decisions due this shift"
+      : decisionsFromEarlier === 0
+        ? `${decisionsDue} decisions due this shift`
+        : `${decisionsDue} decisions due, ${decisionsFromEarlier} from the earlier shift`;
 
   function toggleRelease(movementId: string) {
     setReleaseOpenFor((current) => (current === movementId ? undefined : movementId));
@@ -1894,7 +1907,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
     alerts: liveFormAlerts.length,
     incoming: incoming.length,
     heldUp: blockedReleases.length,
-    rollupOverdue: !isRollupConfirmedToday && morningRollupDeadlinePassed,
+    rollupOverdue: morningNumbers === "overdue",
     lapsedHolds: bedsList.filter((bed) => bed.status === "incoming" && bed.bedHold?.state === "lapsed").length,
     stoppedHolds: heldAfterStop.length,
   });
@@ -1967,7 +1980,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
     actNowCount,
     // Audit two B7: the hero counts what the Decisions tab badge counts.
     decisionsDue,
-    decisionsOverdue: !isRollupConfirmedToday && morningRollupDeadlinePassed,
+    decisionsOverdue: morningNumbers === "overdue",
     openNextDecision,
     waitingReferrals: referralsWaiting,
     obsNotRecorded,
@@ -2348,7 +2361,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
           selectFlowTab={selectFlowTab}
           shiftView={shiftView}
           selectShiftView={selectShiftView}
-          morningRollupDeadlinePassed={morningRollupDeadlinePassed}
+          morningNumbers={morningNumbers}
           bedTriggerRefs={bedTriggerRefs}
           isMixed={isMixed}
           boardWaiting={boardWaiting}
@@ -2391,7 +2404,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
           activeTab={activeTab}
           unit={unit}
           isRollupConfirmedToday={isRollupConfirmedToday}
-          morningRollupDeadlinePassed={morningRollupDeadlinePassed}
+          morningNumbers={morningNumbers}
           morningRollupTimeLabel={morningRollupTimeLabel}
           rollupConfirmation={rollupConfirmation}
           releasesCountedToday={releasesCountedToday}

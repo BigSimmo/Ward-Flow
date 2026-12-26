@@ -117,6 +117,7 @@ export {
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { isSecondRowTap, onRowTap } from "@/components/ward-management/row-tap-guard";
+import { FROM_EARLIER_SHIFT } from "./ward-shift-decisions";
 
 // The arrival identity check loads on first use, so it adds nothing to the ward page's first load.
 /** One column below this width (`.homeTop` in the CSS module repeats it). */
@@ -195,6 +196,7 @@ export function WardHomeTab({
   shiftView: shiftViewProp,
   onShiftViewChange,
   morningRollupOverdue = false,
+  morningRollupEarlier = false,
   onOpenArrivals,
   onOpenBeds,
   registerBedTrigger,
@@ -817,7 +819,9 @@ export function WardHomeTab({
     laterToday.push({
       key: "rollup",
       title: "Morning bed numbers",
-      detail: "Still due",
+      detail: morningRollupEarlier
+        ? `Not confirmed, due ${morningRollupTimeLabel} · ${FROM_EARLIER_SHIFT}`
+        : "Still due",
       tone: "neutral",
       action: { label: "Confirm numbers", run: () => onConfirmMorningRollup?.() },
       secondaryAction:

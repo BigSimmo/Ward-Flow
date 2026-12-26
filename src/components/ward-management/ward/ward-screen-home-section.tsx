@@ -18,6 +18,7 @@ import type { BoardPick } from "./ward-bed-board-logic";
 import type { BedItem } from "./ward-beds-matrix";
 import { type WardFlowTab, WardHomeTab, type WardShiftView } from "./ward-home-tab";
 import type { WardBedFilter } from "./ward-telemetry-ribbon";
+import type { MorningNumbersState } from "./ward-shift-decisions";
 import { shiftLine } from "./ward-screen-helpers";
 import { WardBedBoard, WardOutageCatchUpCard } from "./ward-screen-lazy";
 import type { Dispatch, ReactElement, RefObject, SetStateAction } from "react";
@@ -115,7 +116,7 @@ type WardScreenHomeSectionProps = {
   selectFlowTab: (next: WardFlowTab) => void;
   shiftView: WardShiftView;
   selectShiftView: (next: WardShiftView) => void;
-  morningRollupDeadlinePassed: boolean;
+  morningNumbers: MorningNumbersState;
   bedTriggerRefs: RefObject<Map<number, HTMLButtonElement>>;
   isMixed: boolean;
   boardWaiting: WaitingReferral[];
@@ -212,7 +213,7 @@ export function WardScreenHomeSection({
   selectFlowTab,
   shiftView,
   selectShiftView,
-  morningRollupDeadlinePassed,
+  morningNumbers,
   bedTriggerRefs,
   isMixed,
   boardWaiting,
@@ -354,7 +355,8 @@ export function WardScreenHomeSection({
         onFlowTabChange={selectFlowTab}
         shiftView={shiftView}
         onShiftViewChange={selectShiftView}
-        morningRollupOverdue={!isRollupConfirmedToday && morningRollupDeadlinePassed}
+        morningRollupOverdue={morningNumbers === "overdue"}
+        morningRollupEarlier={morningNumbers === "earlier"}
         onOpenArrivals={() => {
           setPhonePanel(null);
           selectActiveTab("coming");

@@ -9,6 +9,8 @@ import styles from "./ward-decisions-cockpit.module.css";
 import { openDecisionCount } from "./ward-decision-count";
 import { isSecondRowTap, onRowTap } from "../row-tap-guard";
 import { UNDO_WINDOW_TOAST_MS } from "../ward-operational-defaults";
+import type { Instant } from "../ward-clock";
+import { FROM_EARLIER_SHIFT, windowInShift } from "./ward-shift-decisions";
 
 export { openDecisionCount };
 
@@ -23,6 +25,8 @@ export interface DepartureDecision {
   id: string;
   title: string;
   badge: "Ready" | "Blocked" | "Done";
+  /** REG-89: its date passed before this shift began, so the row says it is from the earlier shift. */
+  earlier?: boolean;
   /** UMRN and date of birth, shown under the name before a bulk sign-off (Q93). */
   identity?: string;
   onConfirm?: (report?: DecisionReport) => void;
@@ -37,6 +41,8 @@ export interface LeaveDecision {
 export interface IntakeDecision {
   id: string;
   title: string;
+  /** REG-89: referred before this shift began. */
+  earlier?: boolean;
   /**
    * Opens the screen's named accept dialog (Q93): the cockpit never accepts in one tap. The screen
    * calls `report` once the person has confirmed and the command has its answer.
@@ -58,7 +64,11 @@ export interface DecisionBedProjection {
 export interface WardDecisionsCockpitProps {
   unit: Unit;
   demonstration?: boolean;
+  /** The time now, so a window's hours show only in the shift they belong to (REG-89). */
+  now?: Instant;
   rollupOverdue?: boolean;
+  /** REG-89: the morning numbers an earlier shift missed. Listed, never as this shift's overdue job. */
+  rollupEarlier?: boolean;
   rollupConfirmed?: boolean;
   rollupTimeLabel?: string;
   rollupConfirmedAtLabel?: string;
@@ -101,13 +111,15 @@ interface WindowSpec {
   id: WindowId;
   title: string;
   hours: string;
+  /** Start and end, as minutes of the day. */
+  span: readonly [number, number];
 }
 
 const WINDOWS: readonly WindowSpec[] = [
-  { id: "staffing", title: "Staffing", hours: "07:00–09:30" },
-  { id: "intake", title: "Intake", hours: "09:30–13:00" },
-  { id: "departures", title: "Discharges", hours: "11:00–14:00" },
-  { id: "leave", title: "Leave", hours: "14:00–18:00" },
+  { id: "staffing", title: "Staffing", hours: "07:00–09:30", span: [420, 570] },
+  { id: "intake", title: "Intake", hours: "09:30–13:00", span: [570, 780] },
+  { id: "departures", title: "Discharges", hours: "11:00–14:00", span: [660, 840] },
+  { id: "leave", title: "Leave", hours: "14:00–18:00", span: [840, 1080] },
 ];
 
 const GROUP_ORDER: readonly Group[] = ["act", "wait", "ready", "done"];
@@ -159,7 +171,9 @@ function nameList(names: string[]): string {
 export function WardDecisionsCockpit({
   unit,
   demonstration = false,
+  now,
   rollupOverdue = false,
+  rollupEarlier = false,
   rollupConfirmed = false,
   rollupTimeLabel = "09:30",
   rollupConfirmedAtLabel,
@@ -188,7 +202,9 @@ export function WardDecisionsCockpit({
   return (
     <Queue
       unitName={unit.name}
+      now={now}
       rollupOverdue={rollupOverdue}
+      rollupEarlier={rollupEarlier}
       rollupConfirmed={rollupConfirmed}
       rollupTimeLabel={rollupTimeLabel}
       rollupConfirmedAtLabel={rollupConfirmedAtLabel}
@@ -207,7 +223,9 @@ export function WardDecisionsCockpit({
 
 function Queue({
   unitName,
+  now,
   rollupOverdue,
+  rollupEarlier,
   rollupConfirmed,
   rollupTimeLabel,
   rollupConfirmedAtLabel,
@@ -221,7 +239,9 @@ function Queue({
   children,
 }: {
   unitName: string;
+  now?: Instant;
   rollupOverdue: boolean;
+  rollupEarlier: boolean;
   rollupConfirmed: boolean;
   rollupTimeLabel: string;
   rollupConfirmedAtLabel?: string;
@@ -321,6 +341,16 @@ function Queue({
     leave: [],
   };
 
+  const confirmMorningNumbers = onConfirmRollup ? (
+    <button
+      type="button"
+      className={cx(buttonClass({ variant: "sec", size: "sm" }), styles.pill)}
+      data-testid="ward-confirm-morning-rollup-btn"
+      onClick={() => onRowTap(onConfirmRollup)}
+    >
+      Confirm morning numbers
+    </button>
+  ) : undefined;
   if (rollupOverdue) {
     items.staffing.push({
       id: "rollup",
@@ -332,16 +362,18 @@ function Queue({
       phoneTitle: `Bed numbers due ${rollupTimeLabel}`,
       detail: staffingFact,
       testId: "ward-morning-rollup-overdue-banner",
-      actions: onConfirmRollup ? (
-        <button
-          type="button"
-          className={cx(buttonClass({ variant: "sec", size: "sm" }), styles.pill)}
-          data-testid="ward-confirm-morning-rollup-btn"
-          onClick={() => onRowTap(onConfirmRollup)}
-        >
-          Confirm morning numbers
-        </button>
-      ) : undefined,
+      actions: confirmMorningNumbers,
+    });
+  } else if (rollupEarlier && !rollupConfirmed) {
+    items.staffing.push({
+      id: "rollup",
+      group: "wait",
+      tone: "warning",
+      title: `Morning bed numbers not confirmed, due ${rollupTimeLabel}`,
+      sub: joinSub(FROM_EARLIER_SHIFT, staffingFact),
+      testId: "ward-morning-rollup-earlier-row",
+      actions: confirmMorningNumbers,
+      info: onConfirmRollup === undefined,
     });
   } else if (!rollupConfirmed && onConfirmRollup) {
     items.staffing.push({
@@ -374,9 +406,9 @@ function Queue({
       group: "wait",
       tone: "warning",
       title: name,
-      sub: joinSub(detail, "Referral to answer"),
+      sub: joinSub(detail, "Referral to answer", row.earlier ? FROM_EARLIER_SHIFT : undefined),
       kind: "Referral to answer",
-      detail,
+      detail: joinSub(detail, row.earlier ? FROM_EARLIER_SHIFT : undefined),
       phoneTone: "neutral",
       actions: onAccept ? (
         <button
@@ -409,9 +441,9 @@ function Queue({
       group: "act",
       tone: "danger",
       title: name,
-      sub: joinSub(detail, "Held up"),
+      sub: joinSub(detail, "Held up", row.earlier ? FROM_EARLIER_SHIFT : undefined),
       kind: "Held up",
-      detail,
+      detail: joinSub(detail, row.earlier ? FROM_EARLIER_SHIFT : undefined),
       actions: (
         <>
           {onConfirm ? (
@@ -448,9 +480,9 @@ function Queue({
       group: "ready",
       tone: "warning",
       title: name,
-      sub: detail ?? "Ready to sign off",
+      sub: joinSub(detail ?? "Ready to sign off", row.earlier ? FROM_EARLIER_SHIFT : undefined),
       kind: "Ready to sign off",
-      detail,
+      detail: joinSub(detail, row.earlier ? FROM_EARLIER_SHIFT : undefined),
       phoneTone: "info",
       actions: onConfirm ? (
         <button
@@ -517,6 +549,10 @@ function Queue({
     if (open.some((item) => item.tone === "warning")) return "warning";
     return "neutral";
   };
+
+  // REG-89 (D-702): a window's hours are said only in the shift they fall in.
+  const hoursOf = (entry: WindowSpec) =>
+    now === undefined || windowInShift(entry.span[0], entry.span[1], now) ? entry.hours : undefined;
 
   const [chosen, setChosen] = useState<WindowId>(() => {
     for (const group of ["act", "ready", "wait"] as const) {
@@ -819,7 +855,9 @@ function Queue({
               aria-pressed={chosen === entry.id}
               // The name carries every visible word in order, the state last (axe
               // label-content-name-mismatch): "Staffing, 07:00–09:30, Clear".
-              aria-label={`${entry.title}, ${entry.hours}, ${count > 0 ? `${count} to decide` : "Clear"}`}
+              aria-label={[entry.title, hoursOf(entry), count > 0 ? `${count} to decide` : "Clear"]
+                .filter(Boolean)
+                .join(", ")}
               onClick={() => {
                 choose(entry.id);
               }}
@@ -828,7 +866,7 @@ function Queue({
               {/* The spaces between the parts keep the visible words apart for axe, which joins
                   text nodes as written; the flex rows draw no gap for them. */}
               <span className={styles.stepText}>
-                <b>{entry.title}</b> <span>{entry.hours}</span>
+                <b>{entry.title}</b> {hoursOf(entry) ? <span>{hoursOf(entry)}</span> : null}
               </span>{" "}
               {/* The window's state in words, never a bare 0. */}
               <span className={styles.stepStatus} data-tone={count > 0 ? tone : "success"}>
@@ -846,7 +884,7 @@ function Queue({
             <h3 className={styles.headTitle}>{spec.title}</h3>
             {/* Audit two #58 (P56): the head keeps the window's time; the strip cell above and the group
                 heads below already count what is left to decide. */}
-            <span className={cx(styles.headHours, styles.hideNarrow)}>{spec.hours}</span>
+            {hoursOf(spec) ? <span className={cx(styles.headHours, styles.hideNarrow)}>{hoursOf(spec)}</span> : null}
           </header>
           {/* The staffing fact shows once: here, unless a row below already carries it. */}
           {chosen === "staffing" && staffingFact && !here.some((item) => item.sub?.includes(staffingFact)) ? (

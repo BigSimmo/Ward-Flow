@@ -26,13 +26,14 @@ import type { PatientResolutionSubject, ResolvedPatientInfo } from "@/components
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import type { WardScreenBed } from "./ward-screen-derivations";
 import type { DepartureDecision, IntakeDecision } from "./ward-decisions-cockpit";
+import type { MorningNumbersState } from "./ward-shift-decisions";
 
 /** The Decisions, Coming in, On the way out and Beds tab sections, drawn from the ward screen's state. */
 type WardScreenTabSectionsProps = {
   activeTab: "attn" | "board" | "coming" | "out" | "beds" | "referrals" | "return";
   unit: Unit;
   isRollupConfirmedToday: boolean;
-  morningRollupDeadlinePassed: boolean;
+  morningNumbers: MorningNumbersState;
   morningRollupTimeLabel: string;
   rollupConfirmation: { confirmedAt: number; confirmedByRole: string; expectedDischarges: number };
   releasesCountedToday: BedRelease[];
@@ -79,7 +80,7 @@ export function WardScreenTabSections({
   activeTab,
   unit,
   isRollupConfirmedToday,
-  morningRollupDeadlinePassed,
+  morningNumbers,
   morningRollupTimeLabel,
   rollupConfirmation,
   releasesCountedToday,
@@ -141,14 +142,18 @@ export function WardScreenTabSections({
       >
         <WardDecisionsCockpit
           unit={unit}
-          rollupOverdue={!isRollupConfirmedToday && morningRollupDeadlinePassed}
+          now={now}
+          rollupOverdue={morningNumbers === "overdue"}
+          rollupEarlier={morningNumbers === "earlier" || morningNumbers === "missed"}
           rollupConfirmed={isRollupConfirmedToday}
           rollupTimeLabel={morningRollupTimeLabel}
           rollupConfirmedAtLabel={
             rollupConfirmation ? formatInstantWithDay(rollupConfirmation.confirmedAt, now) : undefined
           }
           plannedDischarges={rollupConfirmation?.expectedDischarges ?? releasesCountedToday.length}
-          onConfirmRollup={handleConfirmMorningRollup}
+          onConfirmRollup={
+            morningNumbers === "missed" || morningNumbers === "later" ? undefined : handleConfirmMorningRollup
+          }
           staffingFact={`${capacity.available} ready now · last bed count ${formatInstantWithDay(
             unit.allocatable.confirmedAt,
             now,
