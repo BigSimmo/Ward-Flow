@@ -112,7 +112,10 @@ export const LATE_JOBS: readonly HowTo[] = [
         body: "Open the ward you want from the list.",
       },
       {
-        target: [{ sel: '[data-testid="ward-my-wards-pin"]' }, { sel: '[data-testid="ward-bar-phone-menu"]' }],
+        target: [
+          { sel: '[data-testid="ward-my-wards-pin"]' },
+          { sel: '[data-testid="ward-bar-phone-menu"], [data-testid="ward-phone-dock-menu"]' },
+        ],
         title: "Pin this ward",
         body: "In the side menu, under My wards (in Menu on a phone). It stays pinned on this device.",
       },
@@ -368,7 +371,10 @@ export const LATE_JOBS: readonly HowTo[] = [
     desks: EVERY_DESK,
     showMe: [
       {
-        target: [{ sel: '[data-testid="ward-bar-help-trigger"]' }, { sel: '[data-testid="ward-bar-phone-menu"]' }],
+        target: [
+          { sel: '[data-testid="ward-bar-help-trigger"]' },
+          { sel: '[data-testid="ward-bar-phone-menu"], [data-testid="ward-phone-dock-menu"]' },
+        ],
         title: "Help",
         body: "Help is the question-mark button in the top bar, beside Search.",
       },

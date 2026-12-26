@@ -12,7 +12,6 @@ import { Button, Menu, Popover, StatusGlyph, type MenuItem, type WfTone } from "
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { RECORDABLE_LEGAL_FORMS } from "@/components/ward-management/ward-legal-forms";
 import { formTitleForCode } from "@/lib/form-register";
-import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { edClearanceTime } from "./ed-clearance-time";
 import { ED_PRESENTATION_CHOICES, type EdPresentation } from "./ed-presentation";
 import type { Movement } from "@/components/ward-management/ward-model";
@@ -355,47 +354,6 @@ export function ChecksCell({
         {lines.map((line) => `${line.words}.`).join(" ")}
       </span>
       {children}
-    </span>
-  );
-}
-
-/**
- * Round 3 (Josh, 1 Nov 2026): the tier without a T column. Priority bars before the name: three red
- * bars for tier 1, two for tier 2, one for tier 3, so shape carries it as well as colour, and the
- * reds and ambers of the In ED column keep their own meaning (time).
- */
-export function TierBars({ urgency, testId }: { urgency: number; testId?: string }) {
-  const label = urgencyTierLabel(urgency as Parameters<typeof urgencyTierLabel>[0]);
-  return (
-    <span className={handover.tierBars} data-urgency={urgency} data-testid={testId} title={label}>
-      <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true">
-        {[0, 1, 2].map((bar) => (
-          <rect
-            key={bar}
-            x={bar * 5}
-            y={8 - bar * 4}
-            width="3.5"
-            height={4 + bar * 4}
-            rx="1"
-            data-on={bar < 4 - urgency ? "true" : undefined}
-          />
-        ))}
-      </svg>
-      <span className="sr-only">{label}</span>
-    </span>
-  );
-}
-
-/** The key for the tier bars, in the place of the T1 / T2 / T3 key. */
-export function TierBarsKey() {
-  return (
-    <span className={handover.tierKey} data-testid="ward-tier-bars-key">
-      {[1, 2, 3].map((urgency) => (
-        <span key={urgency}>
-          <TierBars urgency={urgency} />
-          <span aria-hidden="true">{urgency === 1 ? "Most urgent" : urgency === 2 ? "Urgent" : "Least urgent"}</span>
-        </span>
-      ))}
     </span>
   );
 }

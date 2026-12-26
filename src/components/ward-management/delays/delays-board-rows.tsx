@@ -40,6 +40,7 @@ import {
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import { classifyLegalStatus } from "@/components/ward-management/ward-legal-status";
 import styles from "./delays-board.module.css";
+import polish from "./waiting-polish.module.css";
 import redesign from "./waiting.module.css";
 
 /** The origin department by name, or a sentence that names the record as the fault (task D1). */
@@ -80,7 +81,9 @@ export function legalCell(
     return (
       <span className={redesign.legalTyped}>
         {legalTip(`${full}, ${NO_END_TIME_RECORDED.toLowerCase()}`, <>{short}</>)}
-        <NoEndTimeRecorded />
+        <span className={polish.noEnd}>
+          <NoEndTimeRecorded />
+        </span>
       </span>
     );
   if (typed === undefined) return legalTip(full, <>{short}</>, plain);
@@ -181,8 +184,10 @@ export function phonePrefix(
       <span className={redesign.phLegalLine}>
         <b
           className={styles.phPre}
-        >{`Form ${form.code}${row.movement.escalation === undefined ? "" : " · Escalated"} ·`}</b>{" "}
-        <NoEndTimeRecorded />
+        >{`Form ${form.code}${row.movement.escalation === undefined ? "" : " · Escalated"}`}</b>{" "}
+        <span className={polish.noEnd}>
+          <NoEndTimeRecorded />
+        </span>
       </span>
     );
   // A person on an order always shows their form, before the UMRN, even with no typed time.
@@ -211,7 +216,7 @@ export function phoneUpdate(row: BoardRow): string {
   return row.activity === undefined ? "no update" : `${splitDuration(row.quiet)} quiet`;
 }
 
-/** Active time solid, quiet time hatched (amber once quiet 2h or more), on a 24 hour scale. */
+/** Active time solid, quiet time striped (grey once quiet 2h or more), on a 24 hour scale. */
 export function WaitBar({ row }: { row: BoardRow }) {
   const total = Math.min(row.waited, OVER_24H);
   const quiet = Math.min(row.quiet, total);
@@ -230,11 +235,6 @@ export function WaitBar({ row }: { row: BoardRow }) {
         />
         <span className={styles.wb8} style={{ left: pct(OVER_8H) }} />
       </span>
-      {row.waited > OVER_24H ? (
-        <span className={styles.wbOver} aria-hidden="true">
-          {"›"}
-        </span>
-      ) : null}
     </span>
   );
 }

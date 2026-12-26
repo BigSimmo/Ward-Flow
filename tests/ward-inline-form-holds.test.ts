@@ -164,6 +164,10 @@ const REGISTER: Record<string, { cover: Cover; why?: string; formIn?: string }> 
     cover: "popup",
     why: "Start, end, room and incident each open in their own Dialog (FS3).",
   },
+  "review/todays-review-screen.tsx": {
+    cover: "no form",
+    why: "Mark reviewed is one tap with no fields; the open state only folds To review before handover.",
+  },
   "ward/ward-discharge-criteria-card.tsx": { cover: "held" },
   "ward/ward-leave-paper-authority.tsx": { cover: "popup", why: "Opens only inside the bed drawer (WT-02)." },
   "ward/ward-drawer-discharge-date.tsx": { cover: "popup", why: "Opens only inside the bed drawer (WT-16)." },

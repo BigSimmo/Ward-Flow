@@ -79,7 +79,12 @@ export function BedsGapCard({ now }: { now: Instant; bedsReady?: number; condens
     </Link>
   );
   return (
-    <Card data-testid="home-beds-fit" data-folded={folded ? "true" : undefined} aria-labelledby="home-beds-fit-title">
+    <Card
+      data-testid="home-beds-fit"
+      data-folded={folded ? "true" : undefined}
+      className={folded ? styles.folded : undefined}
+      aria-labelledby="home-beds-fit-title"
+    >
       <CardHead
         id="home-beds-fit-title"
         title="Beds that fit"

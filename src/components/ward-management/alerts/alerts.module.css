@@ -119,16 +119,40 @@
   color: var(--wf-ink-1);
 }
 
-.phoneChecks .checkList > [data-zero] .mono {
-  color: var(--wf-ink-3);
-}
-
 /* The sheet is a light surface: counts, hover and the focus ring use body ink, not the hero's white. */
 .phoneChecks .check .mono,
 .phoneChecks a.check:hover,
 .phoneChecks button.check:hover,
 .phoneChecks button.check[aria-pressed="true"] {
   color: var(--wf-ink-1);
+}
+
+/* DA-023: a line between the rows, an arrow on each that opens something, and grey once nothing is found. */
+.phoneChecks .checkList > li {
+  border-bottom: 1px solid var(--wf-line);
+}
+
+.phoneChecks .checkList > li:last-child {
+  border-bottom: 0;
+}
+
+.phoneChecks .checkList > [data-zero] :is(.check, .mono) {
+  color: var(--wf-ink-3);
+}
+
+.phoneChecks .notChecked .check {
+  color: var(--wf-ink-2);
+}
+
+.checkGo {
+  display: none;
+}
+
+.phoneChecks .checkGo {
+  display: block;
+  flex: none;
+  margin-left: auto;
+  color: var(--wf-ink-3);
 }
 
 .phoneChecks .check:focus-visible {
@@ -2030,6 +2054,15 @@ button.check[aria-pressed="true"] {
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
   }
+
+  .bandShare span:empty {
+    display: none;
+  }
+
+  .bandLabel {
+    font: 600 var(--wf-fs-12) / 20px var(--wf-font);
+    color: var(--wf-hero-ink-2);
+  }
 }
 
 /* Alerts hero (#48): the lone Broadcast chip sits at the act row's right end, level with the row. */
@@ -2091,6 +2124,52 @@ button.check[aria-pressed="true"] {
   --wf-list-action: 9rem;
   /* The status column fits the whole "Seen" tick (it read "Se…" at 72px), so it never truncates. */
   --wf-list-status: 5.75rem;
+}
+
+/* DA-023: the alerts a chosen check shows get a ring, never a tint; the rest dim (act-now rows never do). */
+:is(.queueRow, .phoneRow)[data-highlighted="true"]:not([data-selected]) {
+  box-shadow: inset 0 0 0 1px var(--wf-ink-3);
+}
+
+/* DA-039: "Pull the bed" takes the same time, Seen and button columns as every other row. */
+@media (min-width: 46.5rem) {
+  .pullGroup.pullGroup [class*="hrowEnd"] {
+    display: grid;
+    grid-template-columns: 96px 5.75rem 9rem 16px;
+    align-items: start;
+    column-gap: var(--wf-s-2);
+  }
+
+  .pullGroup.pullGroup [class*="hrowAge"] {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+  }
+
+  .pullGroup.pullGroup [class*="hrowAction"] {
+    grid-column: 3;
+    margin-top: 2px;
+  }
+
+  .pullGroup.pullGroup [class*="hrowAction"] > :is(a, button) {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+.chartKey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wf-s-1) var(--wf-s-4);
+  margin: 0 0 var(--wf-s-3);
+  color: var(--wf-ink-2);
+  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+}
+
+.chartKey span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 /* Psychology audit P22 (D-373): a row past its limit still stands out, now more quietly (second visual

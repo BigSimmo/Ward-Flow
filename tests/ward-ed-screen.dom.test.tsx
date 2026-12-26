@@ -1342,7 +1342,7 @@ describe("P3-2 (Ward Lead audit, 2026-09-17): 'Under a form' counts a legal form
   it("does not count a raised referral whose legalStatus is set but which carries no legal form", () => {
     renderEd();
     const before = within(screen.getByRole("group", { name: "Filter the board" })).getByRole("button", {
-      name: /Under a form/,
+      name: /On a form/,
     }).textContent;
 
     openRaiseIntoMovementForm();
@@ -1359,7 +1359,7 @@ describe("P3-2 (Ward Lead audit, 2026-09-17): 'Under a form' counts a legal form
     expect(formCode).toBe("no-form");
 
     expect(
-      within(screen.getByRole("group", { name: "Filter the board" })).getByRole("button", { name: /Under a form/ })
+      within(screen.getByRole("group", { name: "Filter the board" })).getByRole("button", { name: /On a form/ })
         .textContent,
     ).toBe(before);
   });

@@ -611,6 +611,15 @@ select.ctl {
 .lr:first-child {
   border-top: 0;
 }
+/* D-6: the time and the button keep fixed columns, so both line up down the page. */
+@media (min-width: 46.5rem) {
+  .lr {
+    grid-template-columns: 16px minmax(0, 1fr) 110px 8rem;
+  }
+  .lr > button {
+    width: 100%;
+  }
+}
 .lr > svg {
   width: 12px;
   height: 12px;

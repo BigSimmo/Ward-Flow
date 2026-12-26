@@ -13,6 +13,7 @@ import {
   chooseOtherTier,
   nextCommand,
 } from "./helpers/ward-shared-desk";
+import { phoneMenuButton } from "./helpers/phone-menu-button";
 
 /** These journeys run through the real local backend, PostgreSQL and synthetic Auth runner. */
 let desk: Desk;
@@ -200,7 +201,7 @@ test("Activity Undo: a desk reviews its own bed closure and waits for the server
   // dock instead (a client-side step, so this desk's own commands stay in memory). Activity is one
   // panel on every page, so the closure still shows there.
   if (phone) {
-    const menu = page.getByTestId("ward-bar-phone-menu");
+    const menu = phoneMenuButton(page);
     if (!(await menu.isVisible())) {
       await page.getByTestId("ward-phone-dock-link").filter({ hasText: /^Home/u }).click();
       await expect(page).toHaveURL(/\/bedchart\/?(?:\?.*)?$/u);

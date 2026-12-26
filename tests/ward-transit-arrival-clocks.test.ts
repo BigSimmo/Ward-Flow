@@ -335,7 +335,7 @@ describe("Coordinator & ED Transit Clocks and Telemetry", () => {
 
       const badge = screen.getByTestId(`ward-ed-transit-badge-${movementEta.id}`);
       expect(badge).toBeInTheDocument();
-      expect(badge).toHaveTextContent(`⏱ ETA ${at(NOW + 45)} · St John Ambulance`);
+      expect(badge).toHaveTextContent(`ETA ${at(NOW + 45)} · St John Ambulance`);
     });
 
     it("renders overdue transit warning badge when overdue past 60 min", () => {

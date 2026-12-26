@@ -118,8 +118,8 @@ import {
   type CensusScrollPosition,
   countPeople,
   PhoneCensus,
-  ShiftSummary,
 } from "./patient-census-view";
+import { ShiftSummary } from "./census-shift-summary";
 
 import styles from "./search.module.css";
 import cs from "./census.module.css";

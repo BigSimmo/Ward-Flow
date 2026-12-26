@@ -954,20 +954,15 @@ describe("the movement drawer's one action — the urgent flag", () => {
 
   it("flags an open movement from the reason menu, and the drawer then says the patient is flagged", () => {
     const dialog = openDrawerFor(openUnflagged[0].id);
-    // Simplification (26 Nov 2026): "Flag urgent" is a menu of reasons, so a reason is chosen to flag at all.
-    const toggle = within(dialog).getByTestId("ward-movement-drawer-urgent-toggle");
-    expect(toggle).toHaveTextContent("Flag urgent");
-    expect(toggle).not.toHaveAttribute("data-flagged");
-    fireEvent.click(toggle);
+    // DA-021: the flag's reasons sit in the foot's one More menu, so a reason is chosen to flag at all.
+    expect(dialog).not.toHaveTextContent("Flagged urgent");
+    fireEvent.click(within(dialog).getByTestId("ward-movement-drawer-more"));
     fireEvent.click(screen.getByRole("menuitem", { name: changeReasonLabels.cannot_safely_prevent_leaving }));
 
     expect(
-      within(screen.getByRole("dialog")).getByTestId("ward-movement-drawer-urgent-toggle"),
+      screen.getByRole("dialog"),
       "the reason was chosen but the drawer still reads as unflagged — the click did not reach the record",
-    ).toHaveAttribute("data-flagged", "true");
-    expect(within(screen.getByRole("dialog")).getByTestId("ward-movement-drawer-urgent-toggle")).toHaveTextContent(
-      "Flagged urgent",
-    );
+    ).toHaveTextContent("Flagged urgent");
   });
 
   /**
@@ -977,16 +972,12 @@ describe("the movement drawer's one action — the urgent flag", () => {
    */
   it("clears a flag that was already set, so the seeded one is not permanent", () => {
     const dialog = openDrawerFor(flagged[0].id);
-    const toggle = within(dialog).getByTestId("ward-movement-drawer-urgent-toggle");
-    expect(toggle).toHaveTextContent("Flagged urgent");
-    fireEvent.click(toggle);
+    expect(dialog).toHaveTextContent("Flagged urgent");
+    fireEvent.click(within(dialog).getByTestId("ward-movement-drawer-more"));
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Remove" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Remove the urgent flag" }));
 
-    expect(
-      within(screen.getByRole("dialog")).getByTestId("ward-movement-drawer-urgent-toggle"),
-      "the flag survived its own remove item",
-    ).toHaveTextContent("Flag urgent");
+    expect(screen.getByRole("dialog"), "the flag survived its own remove item").not.toHaveTextContent("Flagged urgent");
   });
 
   /**
@@ -998,7 +989,7 @@ describe("the movement drawer's one action — the urgent flag", () => {
   // movement has no Flag urgent or Pull now; its closure outcome heads the pop-up instead.
   it("offers no urgent flag on a closed movement", () => {
     const dialog = openDrawerFor(closedUnflagged[0].id, true);
-    expect(within(dialog).queryByRole("button", { name: /urgent/iu })).toBeNull();
+    expect(within(dialog).queryByTestId("ward-movement-drawer-more")).toBeNull();
     expect(within(dialog).getByRole("link", { name: /Patient page/u })).toBeInTheDocument();
   });
 });
@@ -1035,7 +1026,7 @@ describe("the movement drawer resets its urgent-flag reason between patients (P2
     renderScreen();
 
     const wf001Dialog = openDrawerInPlace("WF-001");
-    const wf001Toggle = within(wf001Dialog).getByTestId("ward-movement-drawer-urgent-toggle");
+    const wf001Toggle = within(wf001Dialog).getByTestId("ward-movement-drawer-more");
     fireEvent.click(wf001Toggle);
     // Simplification (26 Nov 2026): a reason is a menu item that flags at once, so no draft reason exists
     // to carry across; the menu offers every reason unchosen.
@@ -1047,8 +1038,8 @@ describe("the movement drawer resets its urgent-flag reason between patients (P2
     expect(screen.queryByRole("dialog"), "the drawer did not actually close").toBeNull();
 
     const wf002Dialog = openDrawerInPlace("WF-002");
-    const wf002Toggle = within(wf002Dialog).getByTestId("ward-movement-drawer-urgent-toggle");
-    expect(wf002Toggle, "WF-002 must open unflagged").not.toHaveAttribute("data-flagged");
+    const wf002Toggle = within(wf002Dialog).getByTestId("ward-movement-drawer-more");
+    expect(wf002Dialog, "WF-002 must open unflagged").not.toHaveTextContent("Flagged urgent");
     fireEvent.click(wf002Toggle);
     expect(
       document.querySelectorAll('[role="menuitem"][aria-checked="true"]'),

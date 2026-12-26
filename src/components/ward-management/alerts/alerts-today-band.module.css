@@ -135,6 +135,7 @@
 }
 .lanes > .track {
   flex: 1 1 auto;
+  align-self: flex-end;
   min-width: 0;
 }
 .earlier {
@@ -142,8 +143,10 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  justify-content: space-between;
   gap: 2px;
   margin-top: var(--wf-s-1);
+  padding-bottom: 5px;
   margin-right: var(--wf-s-2);
   padding-right: var(--wf-s-2);
   border-right: 1px solid var(--wf-on-hero-line);
@@ -155,14 +158,46 @@
 }
 .earlierMarks {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: wrap-reverse;
   gap: 2px;
 }
 .earlierMarks .mark {
-  position: static;
+  position: relative;
   transform: none;
 }
 .axis[data-lane="true"] {
   /* The lane's width already holds its padding and border (border-box), so only its right margin adds. */
   margin-left: calc(var(--alerts-lane-w) + var(--wf-s-2));
+}
+.axis .axisEarlier {
+  /* C-7: "Earlier" on the time line, under its lane. */
+  left: calc(-1 * (var(--alerts-lane-w) + var(--wf-s-2)));
+  transform: none;
+  font-family: var(--wf-font);
+}
+
+/* A sideways phone: the app's 40px control floor stretched each 24px mark into an overlapping oval.
+   The mark stays round and the reach grows around it (36 x 40px alone) without covering a neighbour. */
+@media (pointer: coarse) and (max-height: 500px) and (min-width: 46.5rem) {
+  .mark.mark.mark.mark {
+    min-height: 0 !important;
+  }
+
+  .mark::before {
+    content: "";
+    position: absolute;
+    inset: -1px -6px;
+  }
+
+  .mark[data-top]::before {
+    top: -15px;
+  }
+
+  .earlierMarks {
+    row-gap: 16px;
+  }
+
+  .earlierMarks .mark::before {
+    inset: -8px -1px;
+  }
 }

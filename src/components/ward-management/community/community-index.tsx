@@ -181,8 +181,8 @@ import { SuburbLookupCard } from "./community-suburb-lookup-card";
 export const COMMUNITY_SERVICE_OPTIONS = [
   { value: "all", label: "All", short: "All" },
   { value: "NMHS", label: "North Metro (NMHS)", short: "North" },
-  { value: "SMHS", label: "South Metro (SMHS)", short: "South" },
   { value: "EMHS", label: "East Metro (EMHS)", short: "East" },
+  { value: "SMHS", label: "South Metro (SMHS)", short: "South" },
   { value: "WACHS", label: "Country Health (WACHS)", short: "WACHS" },
 ] as const;
 

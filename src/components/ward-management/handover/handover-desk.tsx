@@ -2,6 +2,8 @@
 
 import { StatusGlyph } from "@/components/wf";
 import type { WardAccess } from "@/components/ward-management/ward-role-access";
+import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
+import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { edById, edShortName } from "@/components/ward-management/ward-sites";
 import styles from "./handover-refined.module.css";
@@ -29,12 +31,29 @@ export function handoverDeskOf(access: WardAccess, units: readonly Unit[]): Hand
   return { ownWard, edDesk, edName };
 }
 
+const EMPTY_WORDS: Record<string, string> = {
+  act: "nobody on act now",
+  urg: "nobody flagged urgent",
+  rel: "no stopped transport, no beds to release",
+  bed: "nobody finding a ward",
+  acc: "nobody awaiting a move",
+  mov: "nobody moving",
+};
+
+/** The empty groups as one plain sentence ("No stopped transport, nobody awaiting a move"). */
+function emptyGroupsSentence(groups: readonly { id: string; title: string }[]): string {
+  const text = groups
+    .map((group) => EMPTY_WORDS[group.id] ?? `nothing ${group.title.replace(/^Due/u, "due")}`)
+    .join(", ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** The groups with nobody in them, named on one line instead of one empty row each. */
 export function WardDeskEmptyGroups({
   groups,
   wardDesk = true,
 }: {
-  groups: readonly { title: string; rows: readonly unknown[] }[];
+  groups: readonly { id: string; title: string; rows: readonly unknown[] }[];
   /** V2-25 (13 Dec 2026 audit): every desk names its empty groups on this one line, not as header rows. */
   wardDesk?: boolean;
 }) {
@@ -44,14 +63,26 @@ export function WardDeskEmptyGroups({
   return (
     <div className={styles.tableFoot} data-testid="ward-handover-empty-groups">
       <StatusGlyph tone="success" size={8} />
-      <span>Nothing in {empty.map((group) => group.title).join(", ")}</span>
+      <span>{emptyGroupsSentence(empty)}</span>
     </div>
   );
 }
 
-/** The ward desk's title count with its noun ("1 person to hand over"), on desktop and phone alike. */
-export function peopleToHandOver(n: number): string {
-  return `${n} ${n === 1 ? "person" : "people"} to hand over`;
+/** The page title at every width: "0 moves to hand over" on a ward, "21 of 53 moves to hand over" elsewhere. */
+export function movesToHandOver(n: number, total?: number): string {
+  return `${n}${total === undefined ? "" : ` of ${total}`} ${(total ?? n) === 1 ? "move" : "moves"} to hand over`;
+}
+
+/** A one-ward desk's own figures under the title, by the rules its Discharges and Leave pages use. */
+export function useWardFigures(): { pastDate: number; onLeave: number } | undefined {
+  const { units, bedReleases, leaveBeds } = useWardFlowSelect("units", "bedReleases", "leaveBeds");
+  const now = useWardFlowClock();
+  const id = handoverDeskOf(useEffectiveWardAccess(), units).ownWard?.id;
+  if (id === undefined) return undefined;
+  return {
+    pastDate: bedReleases.filter((r) => r.unitId === id && r.state !== "discharged" && r.expectedAt < now).length,
+    onLeave: leaveBeds.filter((leave) => leave.unitId === id && !leave.absentWithoutLeave).length,
+  };
 }
 
 /**

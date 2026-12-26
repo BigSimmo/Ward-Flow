@@ -21,6 +21,6 @@ describe("Home hero gives one answer, said once (R-HOME-1, R3 U39)", () => {
     expect(screen.queryByTestId("hero-decide-line")).toBeNull();
     // The overdue pointer, when there is one, names one referral and never repeats a count first.
     const overdue = screen.queryByTestId("hero-overdue-referral");
-    if (overdue) expect(overdue.textContent ?? "").toMatch(/^Oldest overdue: Tier /u);
+    if (overdue) expect(overdue.textContent ?? "").toMatch(/^Oldest referral to decide: Tier /u);
   });
 });
