@@ -1,5 +1,6 @@
 "use client";
 
+import { WARDS_DIFFER_NOTE } from "@/components/ward-management/statistics/ward-case-mix-note";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Clock, Activity, Filter, X } from "lucide-react";
@@ -529,7 +530,7 @@ function OverviewPhone({
         ) : null}
       </PhoneList>
       <PhoneDotKey testId="ward-statistics-overview-dot-key">
-        {`Amber dot: ${BED_ALERT_THRESHOLD_PERCENT}% or more of beds in use`}
+        {`Amber dot: ${BED_ALERT_THRESHOLD_PERCENT}% or more of beds in use. ${WARDS_DIFFER_NOTE}`}
       </PhoneDotKey>
       <PhoneSheetRow
         icon={Filter}

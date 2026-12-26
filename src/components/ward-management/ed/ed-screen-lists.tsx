@@ -234,59 +234,62 @@ export function EdFormsPhoneList({ ctx }: { ctx: EdScreenContext }) {
       {underFormPatients.length === 0 ? (
         <EmptyState icon={Inbox} title="No legal form recorded." />
       ) : (
-        <ul className={styles.lst}>
-          {underFormPatients.map((m) => {
-            // 1.1 (K1): the one current legal position; a form a person recorded as ended has no
-            // typed end in force and reads "Form 3B ended".
-            const legal = currentLegalPosition(m);
-            const due = legal.dueAt;
-            const tone = due === null || due === undefined ? "quiet" : due < now ? "danger" : "good";
-            const stamp = !legal.form
-              ? "form not recorded"
-              : legal.ended
-                ? FORM_RECORDED_ENDED.toLowerCase()
-                : due === null || due === undefined
-                  ? "no end time recorded"
-                  : due < now
-                    ? `passed ${formatInstantWithDay(due, now)}`
-                    : `ends ${formatInstantWithDay(due, now)}`;
-            const patientInfo = resolveSubjectPatient(m, {
-              patients: registryPatients,
-              referrals,
-              movements,
-            });
-            return (
-              <li key={m.id} className={styles.lstRow} data-tone={tone}>
-                <span className={styles.tick} data-tone={tone} aria-hidden="true" />
-                <span className={styles.lstMain}>
-                  <span className={styles.lstTitle}>
-                    <button type="button" className={styles.nameBtn} onClick={() => setSelectedPatientId(m.id)}>
-                      {patientInfo.displayName}
-                    </button>
-                  </span>
-                  <span className={styles.meta}>
-                    {/* Owner, 26 Sept 2026: the id button duplicated the name button above it. */}
-                    <span className={styles.umrnNote}>
-                      UMRN: <strong>{patientInfo.umrn}</strong>
+        <>
+          <p className={styles.unitMeta}>In the order recorded</p>
+          <ul className={styles.lst}>
+            {underFormPatients.map((m) => {
+              // 1.1 (K1): the one current legal position; a form a person recorded as ended has no
+              // typed end in force and reads "Form 3B ended".
+              const legal = currentLegalPosition(m);
+              const due = legal.dueAt;
+              const tone = due === null || due === undefined ? "quiet" : due < now ? "danger" : "good";
+              const stamp = !legal.form
+                ? "form not recorded"
+                : legal.ended
+                  ? FORM_RECORDED_ENDED.toLowerCase()
+                  : due === null || due === undefined
+                    ? "no end time recorded"
+                    : due < now
+                      ? `passed ${formatInstantWithDay(due, now)}`
+                      : `ends ${formatInstantWithDay(due, now)}`;
+              const patientInfo = resolveSubjectPatient(m, {
+                patients: registryPatients,
+                referrals,
+                movements,
+              });
+              return (
+                <li key={m.id} className={styles.lstRow} data-tone={tone}>
+                  <span className={styles.tick} data-tone={tone} aria-hidden="true" />
+                  <span className={styles.lstMain}>
+                    <span className={styles.lstTitle}>
+                      <button type="button" className={styles.nameBtn} onClick={() => setSelectedPatientId(m.id)}>
+                        {patientInfo.displayName}
+                      </button>
                     </span>
-                    <span className={styles.bayNumber}>{patientBay(m.id)}</span>
-                    <span>{m.cohort}</span>
-                    <span>{m.sex}</span>
+                    <span className={styles.meta}>
+                      {/* Owner, 26 Sept 2026: the id button duplicated the name button above it. */}
+                      <span className={styles.umrnNote}>
+                        UMRN: <strong>{patientInfo.umrn}</strong>
+                      </span>
+                      <span className={styles.bayNumber}>{patientBay(m.id)}</span>
+                      <span>{m.cohort}</span>
+                      <span>{m.sex}</span>
+                    </span>
+                    <span className={styles.lstWhy}>
+                      {/* Legal times only as typed (31 Oct 2026): never "passed … ago" or "… away". */}
+                      {legal.form
+                        ? `${legalFormNowWords(m)}. ${legal.ended ? `${FORM_RECORDED_ENDED}.` : due === null || due === undefined ? "No end time is recorded against it." : `${typedTimeLine(due, now, ctx.dayZero)}.`}`
+                        : `${m.legalStatus}. Form not recorded.`}
+                    </span>
                   </span>
-                  <span className={styles.lstWhy}>
-                    {/* Legal times only as typed (31 Oct 2026): never "passed … ago" or "… away". */}
-                    {legal.form
-                      ? `${legalFormNowWords(m)}. ${legal.ended ? `${FORM_RECORDED_ENDED}.` : due === null || due === undefined ? "No end time is recorded against it." : `${typedTimeLine(due, now, ctx.dayZero)}.`}`
-                      : `${m.legalStatus}. Form not recorded.`}
+                  <span className={styles.lstEnd}>
+                    <span className={styles.stamp}>{legalEndMissing(m) ? <NoEndTimeRecorded /> : stamp}</span>
                   </span>
-                </span>
-                <span className={styles.lstEnd}>
-                  <span className={styles.stamp}>{legalEndMissing(m) ? <NoEndTimeRecorded /> : stamp}</span>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
     </>
   );

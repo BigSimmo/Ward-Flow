@@ -265,8 +265,8 @@ export type DischargeAgendaEntry = { admission: Admission; detail: string; value
 
 /**
  * D-339 item 5: stays whose expected discharge falls on today or tomorrow (the Perth day, `dayOf`, as
- * the TV "Going out" panel counts it), grouped by ward in the units' own order and then by expected
- * time. The expected time is the open release's, when one is recorded, else the stay's own date. A
+ * the TV "Going out" panel counts it), by expected time, so today comes
+ * before tomorrow and the most overdue lead (card 28, 26 Dec 2026). The expected time is the open release's, when one is recorded, else the stay's own date. A
  * "Held up" reason is shown as recorded: the ward's hold, else the D-101 delay reason of a
  * clinically ready person. Read only; nothing is inferred.
  */
@@ -306,9 +306,9 @@ export function dischargesTodayAndTomorrow(
   }
   rows.sort(
     (a, b) =>
+      a.expected - b.expected ||
       (unitOrder.get(a.admission.unitId) ?? Number.MAX_SAFE_INTEGER) -
         (unitOrder.get(b.admission.unitId) ?? Number.MAX_SAFE_INTEGER) ||
-      a.expected - b.expected ||
       a.admission.id.localeCompare(b.admission.id),
   );
   return rows.map((row) => row.entry);

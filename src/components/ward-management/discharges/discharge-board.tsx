@@ -102,6 +102,7 @@ import {
 } from "./discharge-detail-panes";
 import { useDischargeDeskView } from "./discharge-desk-view";
 import { useDischargeWorkspaceState } from "./use-discharge-workspace-state";
+import { DischargeFoldCount, DischargeListOrder } from "./discharge-list-order";
 import { useConfirmReleaseDate } from "./use-confirm-release-date";
 import { copyNowSummary } from "./discharge-now-summary";
 import { onRowTap } from "@/components/ward-management/row-tap-guard";
@@ -1016,8 +1017,12 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
               </h2>
               {/* Redesign (Josh, 30 Oct): the List / Barriers switch is gone. Its Barriers view was a third
                   copy of the barrier counts; the one panel beside the list keeps that job. */}
-              {/* Josh, 30 Oct: the order line is cut; the order itself (held up first, then by stage,
-                  soonest time band first in each) stays. */}
+              <DischargeListOrder
+                population={population}
+                sortMode={base.sortMode}
+                status={status}
+                highlighted={highlight !== null}
+              />
               <span className={releaseList.headerSpacer} aria-hidden="true" />
               {highlight !== null ? (
                 <span className={pageStyles.highlightNote} data-testid="ward-discharge-highlight-note">
@@ -1500,6 +1505,9 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                         {!(isPhone && phoneGroupsFolded[key]) && shownGroups[key].length > groupCap(key) ? (
                           <tr className={releaseList.moreRow} data-testid={`ward-discharge-more-${key}`}>
                             <td colSpan={4}>
+                              {phoneGroupsOpen[key] ? null : (
+                                <DischargeFoldCount shown={groupCap(key)} total={shownGroups[key].length} />
+                              )}
                               <ShowMoreRow
                                 expanded={Boolean(phoneGroupsOpen[key])}
                                 onClick={() => setPhoneGroupsOpen((open) => ({ ...open, [key]: !open[key] }))}

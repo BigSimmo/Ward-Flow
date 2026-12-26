@@ -267,7 +267,7 @@ const MORE_SCREENS: readonly Around[] = [
       }),
       step([id("ward-officer-need"), id("ward-officer-act"), id("ward-officer-top")], {
         title: "Needs transport",
-        body: "Beds pulled with no transport logged yet, most urgent first. The list shows only while a pulled bed has none.",
+        body: "Beds pulled with no transport logged yet, most urgent first, then longest wait. The list shows only while a pulled bed has none.",
       }),
       step(named("Find transport jobs", '[role="search"]'), {
         device: "desk",

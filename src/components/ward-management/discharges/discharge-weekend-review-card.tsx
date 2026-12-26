@@ -125,6 +125,7 @@ export function DischargeWeekendReview({
           </Button>
         </div>
       ) : null}
+      <p className={styles.empty}>Soonest first{hidden > 0 ? ` · Showing ${listed.length} of ${rows.length}` : null}</p>
       <ul className={styles.rows} id="discharge-weekend-review-rows">
         {listed.map(({ stay, expectedAt, outstanding, reviewed: tick }) => {
           const ward = units.find((unit) => unit.id === stay.unitId)?.name ?? "Ward not recorded";

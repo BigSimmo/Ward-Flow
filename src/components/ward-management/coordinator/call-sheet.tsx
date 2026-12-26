@@ -50,7 +50,7 @@ function referralKey(item: CallSheetGroup["items"][number]): string {
 
 /**
  * Josh's notes 4 (9 Nov 2026), "Ward calls": wards are listed in call order by time alone (a
- * callback already due first, then the soonest callback, then the longest-waiting referral), each
+ * callback already due first, those by their oldest referral, then the soonest callback, then the longest-waiting referral), each
  * numbered, with one status tag saying why it sits where it does. Patients are counted once across
  * wards. Order is by recorded times only: no score, no clinical judgement.
  */
@@ -101,7 +101,7 @@ export function CallSheet() {
             </p>
           ) : null}
           <p className={styles.note}>
-            In call order: late callbacks, then the next callback, then the longest wait. Prepared{" "}
+            In call order: late callbacks by oldest referral, then the next callback, then the longest wait. Prepared{" "}
             {formatInstantWithDay(now, now)}. Synthetic data.
           </p>
         </div>

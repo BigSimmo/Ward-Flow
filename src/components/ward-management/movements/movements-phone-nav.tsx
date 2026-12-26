@@ -141,7 +141,7 @@ export function MovementsPhoneNav({
         open={phoneSheet === "arrivals"}
         onClose={() => setPhoneSheet(null)}
         title="Arrivals ahead"
-        description="Incoming by receiving ward, soonest first"
+        description="Incoming by receiving ward. Planned times first, then no time recorded"
         height="tall"
       >
         <ArrivalsAheadList lanes={horizonLanes} now={now} />
