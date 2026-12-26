@@ -53,7 +53,7 @@ import {
   type StatisticsCount,
 } from "./statistics-small-numbers";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
-import { occupancyShare } from "./statistics-occupancy";
+import { occupancyPercent, occupancyShare } from "./statistics-occupancy";
 
 /** One ward on the phone Summary, from the same figures the desktop pressure table reads. */
 type PhoneWard = {
@@ -289,7 +289,7 @@ function StatisticsSummaryPhoneView({
         service: list[0]?.service ?? "Service not recorded",
         ready: list.reduce((sum, ward) => sum + ward.ready, 0),
         // N-33: one rounding, from beds in use, so the hospital reads as it does on every other screen.
-        percent: beds > 0 ? Math.round((list.reduce((sum, ward) => sum + ward.inUse, 0) / beds) * 100) : 0,
+        percent: occupancyPercent({ beds, inUse: list.reduce((sum, ward) => sum + ward.inUse, 0) }),
         // The amber dot still tests the average it always did, so no hospital's flag moves.
         flagPercent: beds > 0 ? Math.round(weighted / beds) : 0,
         wards: list,

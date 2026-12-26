@@ -1,6 +1,7 @@
 "use client";
 
 import { countWardsAtBedAlertLine } from "@/components/ward-management/ward-bed-alert-wards";
+import { exactOccupancyPercent } from "@/components/ward-management/ward-occupancy";
 import { BrandMark } from "@/components/ward-management/brand-mark";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
@@ -175,7 +176,7 @@ type Panel = "menu" | "activity" | "tasks" | "tools" | "scope" | "appearance" | 
 type ExecutiveService = ExecutiveReportingFoundation["services"][number];
 
 function servicePercent(service: ExecutiveService) {
-  return service.beds.total > 0 ? (service.beds.inUse / service.beds.total) * 100 : 0;
+  return exactOccupancyPercent({ beds: service.beds.total, inUse: service.beds.inUse }) ?? 0;
 }
 
 /**
@@ -199,7 +200,7 @@ export function executiveCapacity(report: ExecutiveReportingFoundation) {
       : services.filter((service) => (METRO_HEALTH_SERVICES as readonly string[]).includes(service.service));
   const metroBeds = metro.reduce((sum, service) => sum + service.beds.total, 0);
   const metroInUse = metro.reduce((sum, service) => sum + service.beds.inUse, 0);
-  const metroPercent = metroBeds > 0 ? (metroInUse / metroBeds) * 100 : null;
+  const metroPercent = exactOccupancyPercent({ beds: metroBeds, inUse: metroInUse });
   const ranked: CapacityRow[] = services.slice(0, 3).map((service, index) => ({
     key: service.service,
     name: service.service,

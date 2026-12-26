@@ -80,6 +80,11 @@ export type OccupancyFigure = {
   percent: number | null;
 };
 
+/** Beds in use over beds as an unrounded percentage, null with no beds. Round it once, where it is shown (N-33). */
+export function exactOccupancyPercent(figure: { beds: number; inUse: number }): number | null {
+  return figure.beds > 0 ? (figure.inUse / figure.beds) * 100 : null;
+}
+
 /** The occupancy of a set of wards. */
 export function wardOccupancy(
   units: readonly Unit[],
@@ -92,7 +97,7 @@ export function wardOccupancy(
     inUse += wardBedsInUse(unit, admissions, bedReleases);
     beds += unit.beds;
   }
-  return { inUse, beds, percent: beds > 0 ? (inUse / beds) * 100 : null };
+  return { inUse, beds, percent: exactOccupancyPercent({ beds, inUse }) };
 }
 
 /** Occupancy as printed: "85%" (whole percent, CL-9), or `fallback` when there are no beds. */

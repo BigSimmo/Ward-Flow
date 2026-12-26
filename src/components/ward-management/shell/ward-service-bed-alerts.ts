@@ -21,6 +21,7 @@ import {
 import type { Referral } from "@/components/ward-management/ward-model";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
+import { exactOccupancyPercent } from "@/components/ward-management/ward-occupancy";
 import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { ReservationReferral } from "@/components/ward-management/ward-bed-states";
@@ -215,7 +216,7 @@ export function deriveServiceBedAlerts(
       code: effectiveCode,
       codeLabel: occTone.codeLabel,
       // Not rounded: it is rounded once, where it is shown (N-33).
-      occupancyPercent: s.totalBeds > 0 ? (s.occupiedBeds / s.totalBeds) * 100 : 0,
+      occupancyPercent: exactOccupancyPercent({ beds: s.totalBeds, inUse: s.occupiedBeds }) ?? 0,
       occupiedBeds: s.occupiedBeds,
       totalBeds: s.totalBeds,
       freeBeds: s.remainingBeds,
@@ -243,7 +244,7 @@ export function deriveServiceBedAlerts(
     metroTotal += row.totalBeds;
     metroFree += row.freeBeds;
   }
-  const metroOccupancyPercent = metroTotal > 0 ? (metroOccupied / metroTotal) * 100 : null;
+  const metroOccupancyPercent = exactOccupancyPercent({ beds: metroTotal, inUse: metroOccupied });
   const metroRemainingCapacityPercent = metroTotal > 0 ? roundOneDecimal((metroFree / metroTotal) * 100) : null;
 
   const mostPressing = report.mostPressingService
@@ -262,7 +263,7 @@ export function deriveServiceBedAlerts(
     totalFreeBeds,
     totalBeingMadeReady,
     metroOccupancyPercent,
-    statewideOccupancyPercent: report.totalBeds > 0 ? (report.totalOccupiedBeds / report.totalBeds) * 100 : null,
+    statewideOccupancyPercent: exactOccupancyPercent({ beds: report.totalBeds, inUse: report.totalOccupiedBeds }),
     metroRemainingCapacityPercent,
     mostPressing,
     metroEdSummary: report.metroEdSummary,
