@@ -49,7 +49,7 @@ import {
 import { AcceptedPullGroup } from "@/components/ward-management/accepted-pull-group";
 import type { useAcceptedPull } from "./accepted-pull-rows";
 import { LinkedAlertItem } from "@/components/ward-management/ward-alert-linked-group";
-import { groupLinkedAlerts } from "@/components/ward-management/ward-alert-linked-groups";
+import { groupLinkedAlerts, type LinkedQueueItem } from "@/components/ward-management/ward-alert-linked-groups";
 import { groupSameKind, KindGroup } from "@/components/ward-management/ward-alerts-queue-groups";
 import { HomeRow, PhoneRow } from "./home-rows";
 import styles from "./home-list.module.css";
@@ -348,28 +348,32 @@ export function MyListCard({
   const alertRows = (list: QueueEntry[]) => {
     const listClassName = phone ? alertStyles.phoneRows : styles.hrows;
     const items = groupLinkedAlerts([list, ...(list === act ? alsoOnRecord : [])]).sections[0] ?? [];
+    const renderMember = (queued: LinkedQueueItem<QueueEntry>) =>
+      queued.kind === "single" ? (
+        renderAlert(queued.entry)
+      ) : (
+        <LinkedAlertItem
+          key={queued.key}
+          item={queued}
+          sectionLabels={["Act now", "Waiting", "Targets running"]}
+          listClassName={listClassName}
+          renderEntry={renderAlert}
+          onOpen={handlers.onSelect}
+        />
+      );
     return (
       <ul className={listClassName}>
-        {groupSameKind(items).map((queued) =>
-          queued.kind === "single" ? (
-            renderAlert(queued.entry)
-          ) : queued.kind === "kind" ? (
+        {groupSameKind(items, { foldLinked: true }).map((queued) =>
+          queued.kind === "kind" ? (
             <KindGroup
               key={queued.key}
               group={queued}
               now={now}
               listClassName={listClassName}
-              renderEntry={renderAlert}
+              renderEntry={(entry) => renderMember(queued.members[queued.entries.indexOf(entry)]!)}
             />
           ) : (
-            <LinkedAlertItem
-              key={queued.key}
-              item={queued}
-              sectionLabels={["Act now", "Waiting", "Targets running"]}
-              listClassName={listClassName}
-              renderEntry={renderAlert}
-              onOpen={handlers.onSelect}
-            />
+            renderMember(queued)
           ),
         )}
       </ul>
