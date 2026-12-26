@@ -92,7 +92,7 @@ describe("R2-50-04: the server away with the network up", () => {
     cleanup();
     banner("unavailable");
     expect(screen.getByTestId("ward-server-away-banner")).toHaveTextContent(
-      "BedChart cannot be reached. If BedChart stops: no downtime pack printed here yet.",
+      "BedChart cannot be reached. Keep this page open. If BedChart stops: no downtime pack printed here yet.",
     );
   });
 });

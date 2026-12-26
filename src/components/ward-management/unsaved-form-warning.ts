@@ -69,7 +69,7 @@ export function watchUnsavedForms(): () => void {
         continue;
       }
       if (valueOf(field) === before.get(field)) continue;
-      if (!sent.has(field) || field.closest(FORM)?.querySelector('[aria-invalid="true"], [role="alert"]')) return true;
+      if (!sent.has(field) || field.closest(FORM)?.querySelector('[aria-invalid="true"], [role=alert]')) return true;
     }
     return false;
   };
