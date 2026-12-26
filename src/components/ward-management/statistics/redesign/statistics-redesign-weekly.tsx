@@ -201,15 +201,20 @@ export function WeeklyBody(props: WeeklyBodyProps) {
     },
     {
       name: "Bed pulls ran out",
-      sub: `given back ${pilot.holds.givenBack} · of ${pilot.holds.held} pulled`,
+      sub: `given back ${pilot.holds.givenBack} · of ${pilot.holds.held} pulled${
+        pilot.now.pullsExpired === undefined ? "" : ` · ${pilot.now.pullsExpired} expired now`
+      }`,
       value: pilot.holds.ranOut.text,
       rate: pilot.holds.ranOutRate,
       flag: pilot.holds.ranOut.positive,
       testId: "ward-pilot-holds-ran-out",
     },
     {
-      name: `Transport over ${pilot.transport.lateWindow} late`,
-      sub: `against the estimate · ${pilot.transport.cancelled} cancelled · ${pilot.transport.legalFormExceptions} moved with legal paper open`,
+      // REG-65: this counts people already collected; a job still running late is said beside it.
+      name: `Collected over ${pilot.transport.lateWindow} late`,
+      sub: `against the estimate${
+        pilot.now.transportLate === undefined ? "" : ` · ${pilot.now.transportLate} late to arrive now`
+      } · ${pilot.transport.cancelled} cancelled · ${pilot.transport.legalFormExceptions} moved with legal paper open`,
       value: pilot.transport.late.text,
       rate: `of ${pilot.transport.collections}`,
       flag: pilot.transport.late.positive,
@@ -419,7 +424,7 @@ export function WeeklyBody(props: WeeklyBodyProps) {
             foot={
               <Foot
                 how={[
-                  "Transport is measured against the estimate, as booking times are not recorded.",
+                  "Transport lateness uses the estimated time, not the booking time.",
                   ...(supportHidden > 0 ? ["A figure with too few records this week is left out."] : []),
                   "People in an ED with no bed request are not held here; the daily check on Waiting lists them.",
                 ]}
@@ -675,7 +680,7 @@ export function WeeklyBody(props: WeeklyBodyProps) {
       {isPhone ? (
         <div className={s.printRow}>
           <Button variant="sec" icon={Printer} onClick={props.onPrint} data-testid="ward-weekly-print">
-            Print the report
+            Print the one-page summary
           </Button>
         </div>
       ) : null}

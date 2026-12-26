@@ -476,6 +476,13 @@
   border-bottom: 0;
 }
 
+.note {
+  margin: 0;
+  padding: 0 var(--wf-s-4) var(--wf-s-3);
+  color: var(--wf-ink-3);
+  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+}
+
 .foldSummary {
   margin-inline-start: auto;
   color: var(--wf-ink-2);

@@ -85,7 +85,7 @@ describe("the Activity panel is consistently wired across all screens", () => {
     const { user, sheet } = await openActivityPanel();
 
     expect(within(sheet).getByRole("heading", { name: "Activity · Statewide" })).toBeInTheDocument();
-    for (const tab of [/Changes/u, /^Recent/u, /Notices/u])
+    for (const tab of [/Changes/u, /^Recent/u, /Unread notices/u])
       expect(within(sheet).getByRole("tab", { name: tab })).toBeInTheDocument();
 
     await user.click(within(sheet).getByRole("tab", { name: /^Recent/u }));

@@ -280,10 +280,9 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
   const setOpen = useCallback((next: boolean) => {
     setRailOpenPreference(next);
     document.documentElement.setAttribute("data-rail", next ? "open" : "closed");
-    announceToWardShell(next ? "The rail, open." : "The rail, closed.");
-    // Standard §7.7: "moves focus to the new control". The toggle stays the same element in both
-    // shapes, so this keeps it focused rather than handing off to a different node.
-    toggleRef.current?.focus();
+    announceToWardShell(next ? "Menu open." : "Menu closed.");
+    // Standard §7.7: "moves focus to the new control", which is drawn in a new place (DA-016).
+    window.requestAnimationFrame(() => toggleRef.current?.focus());
   }, []);
 
   // shell-next: a header action that opens its own sheet (New referral from this menu) closes it.
@@ -586,6 +585,40 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
     );
   }
 
+  // Note 3 (Josh, 8 Nov 2026): the collapsed strip has the toggle in its foot, so it ends on the person;
+  // the open rail draws it in the brand row's corner. It is written where it is drawn, so Tab follows
+  // the screen (DA-016).
+  const railToggle = (
+    <button
+      type="button"
+      ref={toggleRef}
+      className={styles.railToggle}
+      // UX audit (21 Oct 2026): "Close" alone named no object for a screen reader.
+      aria-label="Sidebar menu"
+      aria-expanded={open}
+      data-testid="ward-rail-toggle"
+      onClick={() => setOpen(!open)}
+      title={
+        open
+          ? "Collapse the menu to icons. The bracket key [ does the same."
+          : "Expand the menu. The bracket key [ does the same."
+      }
+    >
+      {open ? (
+        <ChevronLeft aria-hidden="true" className={styles.toggleIcon} strokeWidth={1.75} />
+      ) : (
+        <PanelLeftOpen aria-hidden="true" className={styles.toggleIcon} strokeWidth={1.75} />
+      )}
+      <span className={styles.toggleText}>
+        {open ? "Collapse" : "Expand"}
+        <span aria-hidden="true"> menu</span>
+      </span>
+      <kbd aria-hidden="true" className={styles.toggleKey}>
+        [
+      </kbd>
+    </button>
+  );
+
   return (
     <WardRailFrame
       className={styles.rail}
@@ -639,6 +672,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
           Menu
         </button>
       </div>
+      {shownOpen ? railToggle : null}
 
       {service ? (
         <p className={styles.serviceLine} data-testid="ward-rail-service">
@@ -756,7 +790,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
               <LayoutGrid aria-hidden="true" className={styles.railGlyph} strokeWidth={1.75} />
               <span className={styles.railText}>
                 <span className={styles.railLine}>
-                  <span className={styles.railLabel}>More</span>
+                  <span className={styles.railLabel}>More pages</span>
                 </span>
               </span>
             </button>
@@ -765,36 +799,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
       </div>
 
       <div className={styles.railFoot}>
-        {/* Note 3 (Josh, 8 Nov 2026): the toggle sits in the foot so the collapsed strip ends on the
-            person; the open rail draws it in the brand row's corner (ward-rail.module.css). */}
-        <button
-          type="button"
-          ref={toggleRef}
-          className={styles.railToggle}
-          // UX audit (21 Oct 2026): "Close" alone named no object for a screen reader.
-          aria-label="Sidebar menu"
-          aria-expanded={open}
-          data-testid="ward-rail-toggle"
-          onClick={() => setOpen(!open)}
-          title={
-            open
-              ? "Collapse the menu to icons. The bracket key [ does the same."
-              : "Expand the menu. The bracket key [ does the same."
-          }
-        >
-          {open ? (
-            <ChevronLeft aria-hidden="true" className={styles.toggleIcon} strokeWidth={1.75} />
-          ) : (
-            <PanelLeftOpen aria-hidden="true" className={styles.toggleIcon} strokeWidth={1.75} />
-          )}
-          <span className={styles.toggleText}>
-            {open ? "Collapse" : "Expand"}
-            <span aria-hidden="true"> menu</span>
-          </span>
-          <kbd aria-hidden="true" className={styles.toggleKey}>
-            [
-          </kbd>
-        </button>
+        {shownOpen ? null : railToggle}
         <div className={styles.userCardWrap}>
           {/* DK1 (Josh, 3 Nov 2026): the person opens the account menu. Sign out and Switch desk
               moved into it from their own rows; the demo's desk drawer is "Try another desk (demo)". */}

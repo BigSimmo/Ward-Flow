@@ -184,8 +184,8 @@ export function WardArrivalsCorridor({
         ...(happenedAt === undefined ? {} : { happenedAt }),
       },
       {
-        success: arrivalRecordedWords(resolvePatientIdentity(movement).displayName, movement, beds),
-        who: resolvePatientIdentity(movement).displayName,
+        success: arrivalRecordedWords(resolvePatientIdentity(movement).formalName, movement, beds),
+        who: resolvePatientIdentity(movement).formalName,
         undo: (at) => ({
           type: "UNDO_TRANSPORT_STEP",
           role: "ward",
@@ -393,7 +393,7 @@ export function WardArrivalsCorridor({
                         : movement.stage === "pulled"
                           ? `Bed pull · ${PULL_NO_LIMIT_RECORDED}` // D-187 (F-46)
                           : deliveredAwaitingWard(movement) && movement.transport?.arrivedAt !== undefined
-                            ? `Arrived at ward at ${formatInstantWithDay(movement.transport.arrivedAt, now)}, confirm arrival`
+                            ? `Arrived at ward at ${formatInstantWithDay(movement.transport.arrivedAt, now)}, check in`
                             : movement.transport?.collectedAt !== undefined
                               ? `Collected from ED at ${formatInstantWithDay(movement.transport.collectedAt, now)}`
                               : arrivalTransportFallbackLine(movement)}

@@ -91,7 +91,6 @@ describe("Summary's executive aggregate view", () => {
       "blocked-discharges-by-reason",
       "declines-by-reason",
       "pull-to-arrival",
-      "session-trends",
     ])
       expect(screen.getByTestId(`ward-statistics-${id}`)).toBeInTheDocument();
     const pressure = screen.getByTestId("ward-statistics-pressure");
@@ -218,7 +217,7 @@ describe("Summary's executive aggregate view", () => {
     expect(guard.operational).not.toHaveBeenCalled();
   });
 
-  it("shows session unavailability honestly and can display released session aggregates", () => {
+  it("leaves the session tile out while the report carries no session events, and shows released session aggregates (REG-285)", () => {
     const data = structuredClone(base);
     data.sessionTrends = {
       state: "available",
@@ -235,9 +234,9 @@ describe("Summary's executive aggregate view", () => {
       })),
     };
     const first = summary();
-    expect(
-      within(screen.getByTestId("ward-statistics-session-trends")).getByTestId("ward-statistics-unavailable"),
-    ).toBeInTheDocument();
+    // The page itself has loaded, so the missing tile is not just an empty screen.
+    expect(screen.getByTestId("ward-statistics-pull-to-arrival")).toBeInTheDocument();
+    expect(screen.queryByTestId("ward-statistics-session-trends")).not.toBeInTheDocument();
     first.unmount();
     summary(data);
     expect(

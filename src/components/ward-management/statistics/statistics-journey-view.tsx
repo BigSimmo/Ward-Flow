@@ -1,6 +1,6 @@
 "use client";
 
-import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
 import { useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
 
@@ -450,7 +450,7 @@ function OperationalJourneyView({
   );
   const totalWaiting = waitingRows.reduce((sum, row) => sum + row.entries.length, 0);
   const totalReady = hospitals.reduce((sum, row) => sum + row.ready, 0);
-  const totalPreparing = units.reduce((sum, unit) => sum + bedsPendingPreparation(unit.id, bedReleases), 0);
+  const totalPreparing = units.reduce((sum, unit) => sum + bedsPendingPreparationToOffer(unit, bedReleases), 0);
 
   return (
     <JourneyPresentation

@@ -80,6 +80,7 @@ import {
   type SupportNotificationParty,
 } from "@/components/ward-management/ward-support-notifications";
 import { usePrintableDisclosures } from "@/components/ward-management/use-printable-disclosures";
+import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import footerStyles from "@/components/ward-management/shell/ward-prototype-footer.module.css";
@@ -317,7 +318,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
     if (highlight === null) return false;
     const standing = clockStanding(movement, now, thresholds);
     if (highlight.kind === "act") return isActNow(standing);
-    if (highlight.kind === "soon") return standing === "soon";
+    if (highlight.kind === "soon") return standing === "urgent" || standing === "soon";
     if (highlight.kind === "none") return currentLegalDueAt(movement) === undefined;
     if (highlight.kind === "code") return movement.legalForm?.code === highlight.code;
     return offersGap(movement, highlight.gap);
@@ -905,7 +906,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
         </CardBody>
       </Card>
 
-      <Card aria-label="Tell people">
+      <Card id="tell-people" aria-label="Tell people">
         <CardHead
           title="Tell people"
           level={2}
@@ -919,7 +920,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
                 <li key={party} className={styles.taskRow}>
                   <span className={styles.taskLabel}>
                     <StatusGlyph tone={count > 0 ? "neutral" : "success"} size={9} />
-                    {SUPPORT_NOTIFICATION_PARTY_SHORT[party]}
+                    <SpelledCodes text={SUPPORT_NOTIFICATION_PARTY_SHORT[party]} />
                   </span>
                   <span className={styles.taskCount}>
                     <strong>{count}</strong> to do
@@ -973,7 +974,8 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
             { id: "on", value: rows.length, label: onFormLabel, testId: "ward-legal-figure-on" },
             {
               id: "soon",
-              value: reminders.withinSoon,
+              // REG-289: every form still to end inside the window, those inside the first hour included.
+              value: reminders.withinUrgent + reminders.withinSoon,
               // The number and its unit stay together where a phone wraps the label.
               label: `within ${formatReminderHours(reminders.soonHours).replace(" ", "\u00a0")}`,
               // Highlights those rows (all rows stay); the list head says how many and clears it.

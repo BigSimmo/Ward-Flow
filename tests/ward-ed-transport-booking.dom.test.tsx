@@ -2,7 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { ConfirmHost } from "@/components/wf";
+import { ConfirmHost, ToastProvider } from "@/components/wf";
 
 // Same reason as the sibling dom suites (ward-ed-screen.dom.test.tsx, ward-screen.dom.test.tsx):
 // `ClinicalRail` renders next/link anchors and this suite never checks routing, so a plain <a>
@@ -127,7 +127,9 @@ function renderEdFor(movement: Movement, { extendExpiredPull = true } = {}) {
   const expiringFixture = movement.stage === "pulled" && (movement.pullExpiresAt ?? NOW_ANCHOR) < NOW_ANCHOR;
   const view = render(
     <WardFlowProvider initialNow={NOW_ANCHOR}>
-      <EdScreen edId={movement.originEdId!} />
+      <ToastProvider>
+        <EdScreen edId={movement.originEdId!} />
+      </ToastProvider>
       <TransportProbe movementId={movement.id} />
       {expiringFixture ? <ExtendSamplePull movementId={movement.id} /> : null}
     </WardFlowProvider>,
@@ -365,6 +367,8 @@ describe("booking transport from the sending emergency department", () => {
 
     // And the popup itself is gone once booked, so there is no dialog left to trap focus in.
     expect(screen.queryByTestId(`ward-ed-book-transport-${movement.id}`)).toBeNull();
+    // FE-33: the save says so, naming the person.
+    expect(screen.getByText(/^Transport booking recorded for \S.*, \S/u)).toBeInTheDocument();
   });
 
   it("Escape asks before discarding entered answers, and reopening after discard starts blank again", async () => {

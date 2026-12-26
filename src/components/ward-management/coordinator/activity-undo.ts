@@ -80,7 +80,9 @@ export function activityUndo(
     case "UNDO_BED_STEP": {
       if (id.startsWith("leave:")) return { event: { ...base, type: record.undoType, leaveBedId: id.slice(6) } };
       const stayStep =
-        /^(leave-start|hold-up|discharge-date|seclusion-start|weekend-review|stay-escalation):(.+)$/.exec(id);
+        /^(leave-start|hold-up|discharge-date|seclusion-start|weekend-review|stay-escalation|clinically-ready):(.+)$/.exec(
+          id,
+        );
       if (stayStep)
         return {
           event: {

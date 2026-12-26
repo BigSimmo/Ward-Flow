@@ -24,6 +24,7 @@ import type { DischargeRecord, WardRecordActor } from "../ward-discharge-records
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
 import { formatInstantWithDay, perthDateTimeLocal } from "../ward-clock";
 import { typedClock } from "../ward-legal-time-as-typed";
+import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { useWardFormSave } from "../use-ward-form-save";
 import { isPhoneWidth } from "@/components/ward-management/ward-phone-width";
 import styles from "./discharges-third-edition.module.css";
@@ -183,7 +184,7 @@ export function DischargeCareJourney({ record, actor }: { record: DischargeRecor
       rejections.length > submitted &&
       rejections.at(-1)?.attempted === "RECORD_ADMISSION_CARE" ? (
         <p role="alert">
-          {rejections.at(-1)?.reason ?? "Care action was not recorded."} Reopen the current record before retrying.
+          {refusalReasonText(rejections.at(-1)?.reason ?? "")} Reopen the current record before retrying.
         </p>
       ) : careSave.error ? (
         <p role="alert">{careSave.error}</p>

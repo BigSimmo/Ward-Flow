@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MovementsScreen } from "@/components/ward-management/movements/movements-screen";
@@ -41,7 +41,7 @@ const renderMovements = () =>
 function openBiggestGroup() {
   const sized = screen.getAllByTestId(/^movements-group-toggle-/).map((toggle) => ({
     toggle,
-    people: Number(/(\d+)\s*(people|person)\s*$/.exec(toggle.textContent ?? "")?.[1] ?? 0),
+    people: Number(/(\d+)\s*(people|person)\b/.exec(toggle.textContent ?? "")?.[1] ?? 0),
   }));
   const biggest = sized.sort((a, b) => b.people - a.people)[0]!;
   if (biggest.toggle.getAttribute("aria-expanded") !== "true") fireEvent.click(biggest.toggle);
@@ -60,7 +60,7 @@ describe("Movements phone groups fold", () => {
     // The largest group in the seed: open it if it is not open already.
     const sized = toggles.map((toggle) => ({
       toggle,
-      people: Number(/(\d+)\s*(people|person)\s*$/.exec(toggle.textContent ?? "")?.[1] ?? 0),
+      people: Number(/(\d+)\s*(people|person)\b/.exec(toggle.textContent ?? "")?.[1] ?? 0),
     }));
     const biggest = sized.sort((a, b) => b.people - a.people)[0]!;
     expect(biggest.people).toBeGreaterThan(9);
@@ -96,5 +96,16 @@ describe("Movements phone groups fold", () => {
     window.dispatchEvent(new PopStateEvent("popstate"));
     renderMovements();
     expect(screen.queryByRole("button", { name: moreName })).toBeNull();
+  });
+
+  it("hides the open stages on Resolved today and shows when each move finished (DA-140)", async () => {
+    renderMovements();
+    expect(screen.getByTestId("movements-stage-band")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: /Resolved today/u }));
+    await act(async () => {});
+    expect(screen.queryByTestId("movements-stage-band")).toBeNull();
+    const outcomes = [...document.querySelectorAll("li[data-record-key] [data-outcome]")];
+    expect(outcomes.length).toBeGreaterThan(0);
+    for (const outcome of outcomes) expect(outcome.nextElementSibling).toHaveTextContent(/\d{1,2}:\d{2} [ap]m/u);
   });
 });

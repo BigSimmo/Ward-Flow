@@ -275,8 +275,8 @@ describe("Referral decision feedback", () => {
     expect(screen.getByTestId("toast")).toHaveTextContent(/^Accepted at /);
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(control.record.mock.calls[1]?.[0].type).toBe("UNDO_REFERRAL_DECISION");
-    expect(screen.queryByText("Undone: Decision")).toBeNull();
+    expect(screen.queryByText("Decision undone")).toBeNull();
     await act(() => control.accept());
-    expect(screen.getByText("Undone: Decision")).toBeInTheDocument();
+    expect(screen.getByText("Decision undone")).toBeInTheDocument();
   });
 });

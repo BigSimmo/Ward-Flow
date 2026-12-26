@@ -1,5 +1,6 @@
 "use client";
 
+import { riskFlagsWords } from "@/components/ward-management/referral-risk-flags";
 import { CircleCheck, Copy, FileText, Info, ListChecks, Phone, Printer, Send } from "lucide-react";
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
 import { formatInstant, formatInstantWithDay } from "@/components/ward-management/ward-clock";
@@ -230,10 +231,7 @@ export function ReferralConfirmation({ s }: { s: WardReferralDrawerState }) {
                   </div>
                   <div>
                     <dt>Risk flags</dt>
-                    <dd>
-                      {sentDetails.riskFlags.join(", ") ||
-                        (sentDetails.noKnownRisks ? "No known risks" : "None ticked on the referral")}
-                    </dd>
+                    <dd>{riskFlagsWords(sentDetails.riskFlags, sentDetails.noKnownRisks)}</dd>
                   </div>
                   {sentDetails.arrival ? (
                     <div>

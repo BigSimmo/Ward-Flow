@@ -12,7 +12,7 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
-const navigation = vi.hoisted(() => ({ push: vi.fn(), path: "/bedchart/wards" }));
+const navigation = vi.hoisted(() => ({ push: vi.fn(), path: "/bedchart/capacity" }));
 vi.mock("next/navigation", () => ({
   usePathname: () => navigation.path,
   useRouter: () => ({ push: navigation.push, replace: vi.fn(), refresh: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
@@ -32,7 +32,7 @@ afterEach(() => {
   setWardFeatureFlagOnDevice("role-access", null);
   resetWardAccessStoreForTests();
   navigation.push.mockClear();
-  navigation.path = "/bedchart/wards";
+  navigation.path = "/bedchart/capacity";
 });
 
 function renderDesk() {
@@ -60,6 +60,6 @@ describe("Go to Wards", () => {
     navigation.path = "/bedchart";
     renderDesk();
     await userEvent.setup().click(screen.getByTestId("ward-bar-quick-start"));
-    expect(navigation.push).toHaveBeenCalledWith("/bedchart/wards");
+    expect(navigation.push).toHaveBeenCalledWith("/bedchart/capacity#capacity-bed-map");
   });
 });

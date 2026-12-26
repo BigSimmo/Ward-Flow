@@ -916,7 +916,7 @@ describe("community hub — what it must never grow", () => {
     renderTeam(TEAM_A.id, [admission({ id: "AD-A", referralId: toA.id })], [toA]);
 
     expect(screen.getByTestId("ward-community-placeholder-notice").textContent).toContain(
-      "This team name comes from the S2015 catchment table",
+      "This team name comes from the 2015 suburb and team list",
     );
   });
 });

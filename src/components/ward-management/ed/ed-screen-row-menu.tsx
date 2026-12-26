@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
 import { Dialog, DisabledReason } from "@/components/wf";
+import type { Instant } from "@/components/ward-management/ward-clock";
 import { MOVEMENT_STAGES, type Movement } from "@/components/ward-management/ward-model";
 import { edShortName } from "@/components/ward-management/ward-sites";
 import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
@@ -107,6 +108,15 @@ export function pressEdHandoverReady(
     return;
   }
   ctx.recordEdStep({ type: "HANDOVER_READY", role: "ed", now: ctx.now, movementId: row.movement.id });
+}
+
+/** REG-5: a Form 1A receipt, saved with the time typed on the receipt form. */
+export function recordEdFormReceived(
+  movementId: string,
+  receivedAt: Instant,
+  ctx: Pick<EdScreenContext, "now" | "recordEdStep">,
+) {
+  ctx.recordEdStep({ type: "RECORD_LEGAL_FORM_RECEIVED", role: "ed", now: ctx.now, movementId, receivedAt });
 }
 
 /** The reason dialog for one row's Mark ready to move. Renders nothing until that row asks. */
@@ -389,6 +399,7 @@ export function renderEdRowMenuItems(row: EdBoardRowModel, ctx: EdScreenContext)
     legalFormExpiryOpen,
     legalFormExpiryIsExtension,
     receiptCorrectionOpen,
+    formReceivedOpen,
     isForm1A,
     primaryAction,
   } = row;
@@ -406,6 +417,7 @@ export function renderEdRowMenuItems(row: EdBoardRowModel, ctx: EdScreenContext)
     toggleLegalStatusChange,
     toggleWithdrawReferral,
     toggleReceiptCorrection,
+    setFormReceivedOpenFor,
     toggleLegalFormExpiry,
     communityReferralOpenFor,
     setCommunityReferralOpenFor,
@@ -588,8 +600,9 @@ export function renderEdRowMenuItems(row: EdBoardRowModel, ctx: EdScreenContext)
           type="button"
           data-testid={`ed-mark-form-received-${movement.id}`}
           data-action={`ed-mark-form-received-${movement.id}`}
+          aria-expanded={formReceivedOpen}
           className={styles.acceptButton}
-          onClick={() => recordEdStep({ type: "RECORD_LEGAL_FORM_RECEIVED", role: "ed", now, movementId: movement.id })}
+          onClick={() => setFormReceivedOpenFor(formReceivedOpen ? undefined : movement.id)}
         >
           Mark Form 1A received
         </button>

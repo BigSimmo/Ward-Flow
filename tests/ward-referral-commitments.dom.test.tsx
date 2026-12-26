@@ -62,10 +62,12 @@ describe("Handover carries open promises over (closing-the-loop package A)", () 
   it("lists the seeded overdue promise and the callback still to come, each linked to its referral", async () => {
     const user = userEvent.setup();
     inProvider(<HandoverPage />);
-    // Note 12: the card stays shut until the hero strip's button opens it.
-    expect(screen.queryByTestId("ward-handover-open-promises")).not.toBeInTheDocument();
     // Page tops (9 Nov 2026): the top's act row names the overdue reply; the card lists all of them.
     expect(screen.getByTestId("ward-handover-promises-act")).toHaveTextContent("1 ward reply overdue");
+    // REG-107: something is overdue, so the list is open by itself; the button still hides and shows it.
+    expect(screen.getByTestId("ward-handover-open-promises")).toBeInTheDocument();
+    await user.click(screen.getByTestId("ward-handover-promises-toggle"));
+    expect(screen.queryByTestId("ward-handover-open-promises")).not.toBeInTheDocument();
     await user.click(screen.getByTestId("ward-handover-promises-toggle"));
     const panel = screen.getByTestId("ward-handover-open-promises");
     expect(within(panel).getAllByTestId(/^ward-handover-promise-RF-/u)).toHaveLength(2);

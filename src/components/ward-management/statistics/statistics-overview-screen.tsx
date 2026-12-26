@@ -23,7 +23,7 @@ import {
   refusedAndNothingPending,
   type AdmissionStagePosition,
 } from "@/components/ward-management/statistics/statistics-derivations";
-import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
 import { readDeclinesByReason } from "@/components/ward-management/statistics/statistics-decline-reporting";
 import { statisticsSectionById } from "@/components/ward-management/statistics/statistics-sections";
 import { serviceStatisticsHref, wardStatisticsHref } from "@/components/ward-management/shell/ward-facade";
@@ -123,7 +123,7 @@ export function StatisticsOverviewScreen() {
   const stageTallies = useMemo(() => admissionStageTallies(admissions), [admissions]);
   const declinesReadout = useMemo(() => readDeclinesByReason(movements), [movements]);
   const preparingCount = useMemo(
-    () => units.reduce((sum, unit) => sum + bedsPendingPreparation(unit.id, bedReleases), 0),
+    () => units.reduce((sum, unit) => sum + bedsPendingPreparationToOffer(unit, bedReleases), 0),
     [units, bedReleases],
   );
   const refused = useMemo(() => refusedAndNothingPending(movements, units, now), [movements, units, now]);

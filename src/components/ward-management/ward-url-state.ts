@@ -74,15 +74,18 @@ export function useAddressTab<T extends string>(
   key: string,
   allowed: readonly T[],
   fallback: T,
+  /** A tab whose address word differs from its id. Its old id is still read, so old links open (REG-220). */
+  addressWords?: Partial<Record<T, string>>,
 ): [T, (next: T) => void] {
   const search = useLocationSearch();
   const value = new URLSearchParams(search).get(key);
-  const chosen = value !== null && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
+  const chosen =
+    value === null ? fallback : (allowed.find((id) => id === value || addressWords?.[id] === value) ?? fallback);
   const choose = useCallback(
     (next: T) => {
-      replaceSearchParams({ [key]: next === fallback ? null : next });
+      replaceSearchParams({ [key]: next === fallback ? null : (addressWords?.[next] ?? next) });
     },
-    [key, fallback],
+    [key, fallback, addressWords],
   );
   return [chosen, choose];
 }

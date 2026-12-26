@@ -57,8 +57,8 @@ describe("saved print provenance", () => {
 
   it("adds the same provider moment and synthetic notice to the community catchment counts print", () => {
     render(wrap(<CommunityScreen teamId="albany" />));
-    // Catchment counts is a plain button in the row since #19 (audit two, 27 Nov 2026).
-    fireEvent.click(screen.getByRole("button", { name: "Catchment counts" }));
+    // Print catchment counts is a plain button in the row since #19 (audit two, 27 Nov 2026).
+    fireEvent.click(screen.getByRole("button", { name: "Print catchment counts" }));
     const text = document.querySelector('[id="handoverModal"]')?.textContent;
     expect(text).toContain(stamp);
     expect(text).toContain("Synthetic figures, not a record of any real day");

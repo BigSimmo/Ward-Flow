@@ -56,7 +56,10 @@ export type ReferralFit = {
 export function referralFit(gates: readonly GateResult[], unit: Unit, now: Instant): ReferralFit {
   const checked = checkedGates(gates);
   const patient = checked.filter((gate) => !WARD_GATES.has(gate.gate));
-  const ward = checked.filter((gate) => WARD_GATES.has(gate.gate) && !gate.pass);
+  // R2-4-6: a bed gate that passes with no Ready bed is information, and the ward still reads that.
+  const ward = gates.filter(
+    (gate) => WARD_GATES.has(gate.gate) && (gate.info ? gate.gate === "allocatable_bed" : !gate.pass),
+  );
   // The information-only authorisation gate, marked as a need when the status needs it (D-69).
   const authorisation = gates.find(
     (gate) => (gate.gate === "authorisation" || gate.gate === "legal_status") && gate.info && gate.need,
@@ -157,11 +160,12 @@ export function oneToOneStaffRow(used: number, staffed: number): FitToCheckRow {
   };
 }
 
-/** The one-line patient sentence for a card: names what was checked, never claims a full fit. */
-export function patientFitLine(fit: ReferralFit): string {
+/** The one-line patient sentence for a card: names what was checked, never claims a full fit. `listChecks` names each check. */
+export function patientFitLine(fit: ReferralFit, listChecks = false): string {
   if (fit.patientIssues.length === 0) {
     const authorisation = fit.authorisationToCheck ? ` ${fit.authorisationToCheck}.` : "";
-    return `Passes the ${fit.patientTotal} bed checks. ${FIT_TO_CHECK_LINE}${authorisation}`;
+    const names = listChecks ? `: ${fit.patientCheckNames.join(", ")}` : "";
+    return `Passes the ${fit.patientTotal} bed checks${names}. ${FIT_TO_CHECK_LINE}${authorisation}`;
   }
   return `Does not fit this ward. ${fit.patientIssues.join(" ")}`;
 }

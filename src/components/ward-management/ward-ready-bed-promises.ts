@@ -57,6 +57,17 @@ export function readyBedsPromised(sources: PromiseSources, unitId: string, subje
   return movements + referrals;
 }
 
+/** REG-292: everyone the ward this person is going to has said yes to and not yet pulled, this person included. */
+export function acceptedAtSameWard(
+  movement: Pick<Movement, "acceptedUnitId">,
+  movements: readonly Movement[],
+  referrals: readonly Referral[],
+): number | undefined {
+  const unitId = movement.acceptedUnitId;
+  if (unitId === undefined) return undefined;
+  return readyBedsPromised({ movements, acceptedReferralIds: acceptedReferralIdsAt(referrals, unitId) }, unitId, {});
+}
+
 /**
  * Ready beds and the yeses already counting on them, when the yeses use them all up. `undefined`
  * when a bed is still free for this acceptance, or when Ready is 0 (the screens already say there

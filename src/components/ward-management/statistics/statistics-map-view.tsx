@@ -1,6 +1,6 @@
 "use client";
 
-import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, X } from "lucide-react";
@@ -443,7 +443,7 @@ function OperationalMapView({
       pct: occupancyPercent({ beds, inUse: occupied }),
       pctText: occupancyText({ beds, inUse: occupied }),
       ready: sites.reduce((sum, site) => sum + site.ready, 0),
-      preparing: units.reduce((sum, unit) => sum + bedsPendingPreparation(unit.id, bedReleases), 0),
+      preparing: units.reduce((sum, unit) => sum + bedsPendingPreparationToOffer(unit, bedReleases), 0),
       wardsOverLine: sites.reduce((sum, site) => sum + site.wardsOverLine, 0),
       edWaiting: sites.reduce((sum, site) => sum + site.edWaiting, 0),
       edOver24: sites.reduce((sum, site) => sum + site.edOver24, 0),

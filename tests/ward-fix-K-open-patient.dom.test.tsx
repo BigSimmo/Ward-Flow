@@ -74,6 +74,11 @@ describe.each([
     expect(push).not.toHaveBeenCalled();
     expect(screen.getByRole("heading", { name: "Where their time went", hidden: true })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close patient details", hidden: true })).toBeInTheDocument();
+    // REG-232: the presentation as recorded, and the stage under its own name.
+    const notes = screen.getByText("Presenting:").closest("section")!;
+    expect(notes).toHaveTextContent(/Presenting: Not recorded/u);
+    expect(notes).toHaveTextContent(/Stage: \S/u);
+    expect(notes).not.toHaveTextContent("Plan:");
   });
 });
 

@@ -16,10 +16,10 @@ import styles from "./alerts.module.css";
 export function AlertsWeeklyReportGroup() {
   return (
     <section className={styles.group} aria-label="Weekly report" data-testid="ward-alerts-weekly-report">
-      <GroupHead tone="info" label="Weekly report" count={1} aside="Mondays from 08:00" />
+      <GroupHead tone="info" label="Weekly report" count={1} aside="Mondays from 8:00 am" />
       <ul className={styles.reminderList}>
         <li>
-          <span className={styles.mono}>08:00</span>
+          <span className={styles.mono}>8:00 am</span>
           <span className={styles.historyText}>
             <span className={styles.historyTitle}>{WEEKLY_REPORT_READY_TITLE}</span>
           </span>

@@ -37,6 +37,7 @@ import { useWardClock } from "@/components/ward-management/ward-flow-provider";
 import { undoWindowUntil } from "@/components/ward-management/ward-undo-until";
 import { UNDO_WINDOW_TOAST_MS } from "@/components/ward-management/ward-operational-defaults";
 // The team desk's rail badge reads the same figure (R-STRUCT-24, D-220).
+import { setMidlandCaseloadFilter } from "./midland-caseload-filter";
 import { teamReferralsToAnswer } from "./team-referral-count";
 import { useMidlandBoardMoment } from "./use-midland-board-moment";
 import { Initials } from "./parts";
@@ -96,7 +97,7 @@ function ListRow(props: {
 function ListGroup(props: {
   tone: WfTone;
   title: string;
-  hint: string;
+  hint?: string;
   /** The act-now group: Show act now scrolls to and focuses its heading. */
   actNow?: boolean;
   children: React.ReactNode[];
@@ -105,7 +106,7 @@ function ListGroup(props: {
     <section className={t.lg}>
       <div className={t.lgHead}>
         <StatusGlyph tone={props.tone} size={12} />
-        <h3 {...(props.actNow ? { [MIDLAND_ACT_NOW_ATTR]: "", tabIndex: -1 } : {})}>{props.title}</h3>
+        <h2 {...(props.actNow ? { [MIDLAND_ACT_NOW_ATTR]: "", tabIndex: -1 } : {})}>{props.title}</h2>
         <Count n={props.children.length} />
         <span className={t.lgHint}>{props.hint}</span>
       </div>
@@ -150,7 +151,7 @@ function FlowGroup({ title, children }: { title: string; children: React.ReactNo
   return (
     <section className={home.flowGroup}>
       <div className={home.groupHead}>
-        <h3 className={home.groupTitle}>{title}</h3>
+        <h2 className={home.groupTitle}>{title}</h2>
         <Count n={children.length} />
       </div>
       <ul className={home.flowList}>{children}</ul>
@@ -291,7 +292,7 @@ export function TeamHome({ go, now }: { go: TeamGo; now: string }) {
                     />,
                   ]}
                 </ListGroup>
-                <ListGroup tone="neutral" title="This week" hint="oldest first">
+                <ListGroup tone="neutral" title="This week">
                   {[
                     <ListRow
                       key="d"
@@ -315,7 +316,10 @@ export function TeamHome({ go, now }: { go: TeamGo; now: string }) {
                       when="Wed 4 Nov"
                       whenSub="in 2 days"
                       action="Open"
-                      go={() => go("caseload")}
+                      go={() => {
+                        setMidlandCaseloadFilter("ctoDue");
+                        go("caseload");
+                      }}
                     />,
                     <ListRow
                       key="f"

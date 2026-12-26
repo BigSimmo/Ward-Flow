@@ -11,6 +11,7 @@ import {
   hhmm,
   isAnswering,
   keyLineLabel,
+  type DirectoryService,
   numberAt,
   type DirectoryEntry,
   type DirectoryTab,
@@ -61,7 +62,7 @@ function Until({ entry, minute }: { entry: DirectoryEntry; minute: number }) {
 
 function CallButton({ entry, actions, onHero }: { entry: DirectoryEntry; actions: ContactActions; onHero?: boolean }) {
   const number = numberAt(entry, actions.minute);
-  // Copy only, never a tel: link (D-189).
+  // Copy only, never a link that rings (D-189).
   if (number)
     return (
       <Button
@@ -236,6 +237,7 @@ export function PhoneDirectory({
   rows,
   tab,
   groupBy,
+  firstService,
   actions,
   isHighlighted,
   dimming = false,
@@ -249,6 +251,7 @@ export function PhoneDirectory({
   rows: readonly DirectoryEntry[];
   tab: DirectoryTab;
   groupBy: "place" | "role";
+  firstService?: DirectoryService;
   actions: ContactActions;
   isHighlighted: (entry: DirectoryEntry) => boolean;
   dimming?: boolean;
@@ -261,7 +264,7 @@ export function PhoneDirectory({
   // The open group belongs to one tab and grouping; switching either opens that view's first group.
   const scope = `${tab}:${groupBy}`;
   const [opened, setOpened] = useState<{ scope: string; key: string } | null>(null);
-  const blocks = groupRows(entries, rows, tab, groupBy);
+  const blocks = groupRows(entries, rows, tab, groupBy, firstService);
   const firstKey = blocks[0]?.groups[0]?.key;
   const openKey = opened?.scope === scope ? opened.key : firstKey;
   const byRole = (tab === "hospitals" && groupBy === "role") || tab === "mine";

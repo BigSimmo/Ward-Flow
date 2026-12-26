@@ -68,6 +68,7 @@ import {
 import { type SiteGap } from "./governance-site-gaps";
 import { EverythingTodayGroup } from "./review/todays-review-screen";
 import { AccessLog } from "./settings/access-log";
+import { RoleChangeLog } from "./settings/role-change-log";
 import { useOptionalRouter } from "@/components/ward-management/ward/ward-screen-helpers";
 
 /**
@@ -496,7 +497,12 @@ export function GovernancePhone({
         </Card>
       ) : null}
       {/* Audit two #124 (Josh, 28 Nov 2026): the Access log's one home, under the audit trail. */}
-      {phoneTab === "audit" ? <AccessLog /> : null}
+      {phoneTab === "audit" ? (
+        <>
+          <AccessLog />
+          <RoleChangeLog />
+        </>
+      ) : null}
       <p className={thirdEdition.phoneNotice}>
         <Badge variant="plain" tone="neutral">
           Safety incidents not recorded here

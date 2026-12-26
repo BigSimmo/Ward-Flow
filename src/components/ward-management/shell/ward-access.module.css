@@ -16,11 +16,6 @@
   color: var(--wf-ink-1);
 }
 
-/* The shell grows a page's last part to fill the window; this card keeps to its own words. */
-main.closed.closed {
-  flex-grow: 0;
-}
-
 .opening {
   max-width: none;
   margin: var(--wf-s-4);
@@ -50,6 +45,11 @@ main.closed.closed {
 .openingRows span:last-child {
   flex: none;
   width: 72px;
+}
+
+/* The shell grows a page's last part to fill the window; this card keeps to its own words. */
+main.closed.closed {
+  flex-grow: 0;
 }
 
 .closed h1 {

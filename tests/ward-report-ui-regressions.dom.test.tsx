@@ -49,9 +49,9 @@ describe("people-list triggers", () => {
       movements: [],
     } as JourneyStage;
     render(
-      <StagePipeline stages={[stage]} now={10} accessTarget={100} selected="placement_requested" onToggle={open} />,
+      <StagePipeline stages={[stage]} now={10} selected="placement_requested" onToggle={open} onShowPeople={vi.fn()} />,
     );
-    const button = screen.getByRole("button");
+    const button = screen.getByRole("button", { pressed: true });
     // A stage highlights its rows in the worklist (the Movements redesign), so it is a pressed toggle, not a dialog.
     expect(button).not.toHaveAttribute("aria-haspopup");
     expect(button).toHaveAttribute("aria-pressed", "true");

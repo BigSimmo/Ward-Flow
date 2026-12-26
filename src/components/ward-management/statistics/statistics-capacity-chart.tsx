@@ -20,7 +20,7 @@ import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { preloadWhenIdle } from "@/components/ward-management/preload-when-idle";
 import { EarlyMenu } from "@/components/ward-management/menu-early";
 import { BED_ALERT_THRESHOLD_PERCENT, BED_MARKER_TICK_PERCENT } from "../shell/ward-service-bed-alerts";
-import { bedsPendingPreparation } from "../ward-bed-availability";
+import { bedsPendingPreparationToOffer } from "../ward-bed-availability";
 import { BED_STATE_LABELS, bedStates, readyBedsNow, type ReservationReferral } from "../ward-bed-states";
 import type { Admission } from "../ward-admissions";
 import { siteByCode } from "../ward-sites";
@@ -187,7 +187,7 @@ export function StatisticsCapacityChart(props: CapacityInput) {
               props.leaveBeds ?? [],
               props.holds ?? [],
             ),
-            pending: bedsPendingPreparation(unit.id, props.bedReleases!),
+            pending: bedsPendingPreparationToOffer(unit, props.bedReleases!),
             available: readyBedsNow(unit, props.admissions ?? [], props.bedReleases!, props.holds ?? []),
             inUse: unheld.occupied + unheld.pulled,
           };

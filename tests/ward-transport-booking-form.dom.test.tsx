@@ -418,3 +418,21 @@ describe("a lapsed pull (Josh, 5 Dec 2026)", () => {
     expect(onSubmit.mock.calls[0]![0]).not.toHaveProperty("bedStillHeldConfirmed");
   });
 });
+
+describe("D-332 item 7: a security escort ticked on the referral shows beside the escort question", () => {
+  const escort = () => within(screen.getByTestId(id("escort", "no")).closest("fieldset")!);
+
+  it("says so in words, and chooses no answer", () => {
+    const flagged = { ...INVOLUNTARY, collectionRiskFlags: ["securityEscort"] };
+    render(<Harness record={flagged} onSubmit={vi.fn()} />);
+    expect(escort().getByTestId(id("escort", "flag"))).toHaveTextContent(
+      /security escort \(ticked on the referral\)$/iu,
+    );
+    for (const answer of escort().getAllByRole("radio")) expect(answer).not.toBeChecked();
+  });
+
+  it("says nothing when it was not ticked", () => {
+    render(<Harness record={INVOLUNTARY} onSubmit={vi.fn()} />);
+    expect(screen.queryByTestId(id("escort", "flag"))).toBeNull();
+  });
+});

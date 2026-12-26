@@ -54,7 +54,7 @@ import {
   type StatisticsCount,
 } from "./statistics-small-numbers";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
-import { occupancyShare } from "./statistics-occupancy";
+import { NO_BEDS_TEXT, occupancyShare } from "./statistics-occupancy";
 import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** One ward on the phone Summary, from the same figures the desktop pressure table reads. */
@@ -99,11 +99,12 @@ function overLine(percent: number): boolean {
   return percent >= BED_ALERT_THRESHOLD_PERCENT;
 }
 
-function InUse({ percent, where }: { percent: number; where: string }) {
+function InUse({ percent, beds, where }: { percent: number; beds: number; where: string }) {
   return (
     <span className={styles.inUse}>
       {overLine(percent) ? <StatusGlyph tone="warning" size={9} /> : null}
-      {percent}% in use{where ? ` · ${where}` : ""}
+      {beds > 0 ? `${percent}% in use` : NO_BEDS_TEXT}
+      {where ? ` · ${where}` : ""}
     </span>
   );
 }
@@ -289,6 +290,7 @@ function StatisticsSummaryPhoneView({
         service: list[0]?.service ?? "Service not recorded",
         ready: list.reduce((sum, ward) => sum + ward.ready, 0),
         percent: beds > 0 ? Math.round(weighted / beds) : 0,
+        beds,
         wards: list,
       };
     })
@@ -325,7 +327,7 @@ function StatisticsSummaryPhoneView({
       key={ward.id}
       as="li"
       name={ward.name}
-      meta={<InUse percent={ward.percent} where={siteDesk ? "" : ward.hospital} />}
+      meta={<InUse percent={ward.percent} beds={ward.beds} where={siteDesk ? "" : ward.hospital} />}
       // The count and its noun on one line, not "4" over "ready".
       value={
         <>
@@ -546,7 +548,9 @@ function StatisticsSummaryPhoneView({
                     key={hospital.name}
                     as="li"
                     name={hospital.name}
-                    meta={<InUse percent={hospital.percent} where={shortService(hospital.service)} />}
+                    meta={
+                      <InUse percent={hospital.percent} beds={hospital.beds} where={shortService(hospital.service)} />
+                    }
                     value={
                       <>
                         {hospital.ready} <small className={styles.rowUnit}>ready</small>

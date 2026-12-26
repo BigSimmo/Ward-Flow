@@ -64,7 +64,6 @@ import {
 export type { ExecutiveAggregateSnapshot, SharedWorkspaceSnapshot } from "./ward-shared-executive-snapshot";
 import * as conflict from "./ward-conflict-scope";
 import * as push from "./ward-shared-push-api";
-import type { SharedAsk } from "./ward-shared-push-api";
 export type { SharedBreakGlassOpening, SharedCoverGiven, SharedRecordView } from "./ward-shared-record-access-types";
 import type { SharedAccessRequest, SharedMembership } from "./ward-shared-access-types";
 import { readOwnRequestStatus } from "./ward-shared-own-request";
@@ -1403,7 +1402,7 @@ export class SharedWorkspaceClient {
     }
   }
   /** Phone push (feature 4): the calls live in `ward-shared-push-api.ts`. */
-  private readonly ask: SharedAsk = (path, body) => this.request(path, body);
+  private readonly ask: push.SharedAsk = (path, body) => this.request(path, body);
   pushKey = () => push.pushKey(this.ask);
   pushSubscribe = (subscription: push.PushSubscriptionShape) => push.pushSubscribe(this.ask, subscription);
   pushStatus = (endpoint: string) => push.pushStatus(this.ask, endpoint);
@@ -1466,6 +1465,7 @@ export class SharedWorkspaceClient {
     const page = await activityAudit.readActivityAuditPage(this.ask, before);
     return { ...page, events: await this.ownActivityEvents(page.events, generation, context) };
   };
+  readRoleChanges = () => activityAudit.readRoleChanges(this.ask);
   /** Compatibility for callers that only need the newest permitted audit page. */
   readActivityAudit = async () => {
     const generation = this.viewGeneration;

@@ -369,7 +369,7 @@ export function LeaveScreen() {
                           <LeaveTime instant={row.leftAt} now={now} />
                         </td>
                         <td className={`${styles.time} ${styles.back}`}>
-                          <span className={styles.phoneLabel}>Back </span>
+                          <span className={styles.phoneLabel}>Due back </span>
                           <LeaveTime instant={row.expectedReturn} now={now} />
                         </td>
                         <td className={styles.statusCell}>

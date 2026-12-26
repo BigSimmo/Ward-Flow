@@ -1,5 +1,5 @@
 import { isObservation, type Observation } from "./ward-observation";
-import { communityTeamById } from "./community/community-derivations";
+import { communityTeamById, communityTeamSlug } from "./community/community-derivations";
 import { stepUndoSubjectId } from "./ward-flow-subject-id";
 import { validCareChange, type CareChange } from "./ward-care-journey";
 import {
@@ -618,6 +618,11 @@ function deskActor(state: WardFlowState, event: WardFlowEvent, desk: NonNullable
   const typed = enumValue(FLOW_ROLES, event.role);
   const actor: AuditActor = { role, actingUnitId, attribution: "desk-session", scope };
   if (typed !== null && typed !== role && typed !== "demo" && role === "coordinator") actor.asRole = typed;
+  // PJ-09: the team comes from the signed-in desk's own scope, never from what the request claims.
+  if (role === "community" && scope.kind === "team") {
+    const team = communityTeamById(communityTeamSlug(scope.teamName));
+    if (team) actor.actingTeamId = team.id;
+  }
   if (desk.accessAdmin) actor.accessAdmin = true;
   if (desk.account !== undefined) actor.account = desk.account;
   return actor;

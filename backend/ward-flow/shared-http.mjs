@@ -606,7 +606,8 @@ export function createSharedHandler({
         const tvScreen = request.headers.get(SCREEN) === "tv" && TV_BOARD_ROLES.has(view.access.role);
         // Item 38 (30 Nov 2026 rulings): the row names the board revision this desk was sent.
         const logListRead = async (revision) => {
-          if (view.access.role !== "executive" && store.logList)
+          // REG-322: an access admin is sent no patients, so nothing says it was sent the list.
+          if (view.access.role !== "executive" && view.access.role !== "admin" && store.logList)
             await store.logList(view, tvScreen ? "tv" : "list", revision);
         };
         // `?since=<revision>`: the poll. An unchanged workspace answers with its revision and clock only.
@@ -715,11 +716,14 @@ export function createSharedHandler({
             view.access.scope.kind === "statewide")
         )
           return reply(403, { error: "The audit record is not part of your role" }, "role_denied");
-        const cursor = new URL(request.url).searchParams.get("before");
+        const search = new URL(request.url).searchParams;
+        const cursor = search.get("before");
         if (cursor !== null && (!/^[1-9][0-9]{0,18}$/.test(cursor) || BigInt(cursor) > 9223372036854775807n))
           return reply(400, { error: "Invalid audit cursor" });
         if (desk) return reply(200, await store.deskAuditPage(view, cursor));
-        if (typeof store.auditPage === "function") return reply(200, await store.auditPage(view, cursor));
+        const accessOnly = search.get("kind") === "access";
+        if (typeof store.auditPage === "function")
+          return reply(200, await store.auditPage(view, cursor, { accessOnly }));
         const events = cursor === null ? await store.audit(view) : await store.audit(view, cursor);
         const complete = events.length < 200;
         return reply(200, { events, complete, nextCursor: complete ? null : String(events.at(-1).sequence) });

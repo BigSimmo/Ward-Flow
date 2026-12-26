@@ -10,6 +10,8 @@ import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provid
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
+import { bedMapFiltersOn } from "@/components/ward-management/capacity/capacity-bed-map-filters";
+import { useBedMapFilters } from "@/components/ward-management/capacity/use-bed-map-filters";
 import type { BedRelease } from "@/components/ward-management/ward-model";
 import {
   barrierCategory,
@@ -50,6 +52,8 @@ export function HeldUpCard({ releases, now }: { releases: readonly BedRelease[];
   const patientOf = usePatientOf();
   const canOpen = useCanOpenHref();
   const [showAll, setShowAll] = useShowAll();
+  // REG-194: the bed map's Age, Bed and Gender filters narrow the map alone, so say so while one is on.
+  const [mapFilters] = useBedMapFilters();
   const { rows, later } = heldUpByTomorrow(releases, now);
   const unitName = new Map(units.map((unit) => [unit.id, unit.name]));
   const admissionOf = new Map(admissions.map((admission) => [admission.id, admission]));
@@ -57,8 +61,9 @@ export function HeldUpCard({ releases, now }: { releases: readonly BedRelease[];
   const shown = showAll || hidden === 0 ? rows : rows.slice(0, foldLimit(rows.length, HELD_ROWS));
   // "Due 14 Nov": a date said once. Without the session's day 0 (a partial test context) the
   // board's own day words stand in.
+  // REG-61: a time already passed reads "Was due", so the words say late and not the ink alone.
   const dueWords = (release: BedRelease) =>
-    `Due ${
+    `${release.expectedAt < now ? "Was due" : "Due"} ${
       dayZero
         ? perthDateLabel(release.expectedAt, dayZero, { day: "numeric", month: "short" })
         : formatInstantWithDay(release.expectedAt, now)
@@ -73,6 +78,7 @@ export function HeldUpCard({ releases, now }: { releases: readonly BedRelease[];
             <WindowWord word="by tomorrow" />
           </span>
         }
+        meta={bedMapFiltersOn(mapFilters) ? "All wards in view" : undefined}
       />
       {rows.length === 0 ? (
         <p className={styles.railEmpty}>No discharge due by tomorrow is held up.</p>

@@ -112,7 +112,9 @@ describe("referral slide-out, option B", () => {
     expect(source.getByRole("button", { name: "Emergency" })).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByLabelText("Referring service location")).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(screen.getByText("Choose the referral source", { exact: true })).toBeVisible();
+    // The box at the top lists it, and the question carries its own error.
+    expect(screen.getByRole("link", { name: "Choose the referral source" })).toBeVisible();
+    expect(screen.getAllByText("Choose the referral source", { exact: true })).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "Close referral side drawer" }));
     fireEvent.click(screen.getByRole("button", { name: "Keep draft and close" }));
     opened.unmount();
@@ -216,8 +218,13 @@ describe("referral slide-out, option B", () => {
     expect(screen.getByLabelText("Referring emergency department")).toHaveValue("RPH");
   });
 
+  it("does not call a referral open once the person is in the bed it asked for (F2)", () => {
+    renderDrawer({ initialPatientId: "PT-003" });
+    expect(screen.queryByTestId("ward-referral-already-open")).toBeNull();
+  });
+
   it("asks before Where this case is leaves a draft with answers", () => {
-    const { onClose } = renderDrawer({ initialPatientId: "PT-003" });
+    const { onClose } = renderDrawer({ initialPatientId: "PT-079" });
     const note = screen.getByTestId("ward-referral-already-open");
     fireEvent.click(steps().getByRole("button", { name: "Referral" }));
     fireEvent.change(screen.getByLabelText(/Reason for referral/), { target: { value: "Typed reason" } });

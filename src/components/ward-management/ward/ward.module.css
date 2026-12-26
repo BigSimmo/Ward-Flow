@@ -3387,13 +3387,11 @@
   }
 }
 
-/* An open ward switch or More menu lifts the ward card over the pinned view tabs below it. Only
-   while a menu is open, so the tabs still pin over the card as the page scrolls. */
+/* An open More menu stacks over the pinned view tabs below the ward card, on its own: lifting the whole
+   card instead painted its background over the tabs, so they vanished while the menu was open. */
 @media (max-width: 46.4375rem) {
   .topActionBarWrap:has([role="menu"]) {
-    position: relative;
-    top: auto;
-    z-index: 7;
+    z-index: auto;
   }
 }
 

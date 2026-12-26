@@ -78,6 +78,17 @@ describe("Audit list filters (D-331)", () => {
   });
 });
 
+describe("Audit list count (N-39)", () => {
+  it("counts every row it lists, emergency record openings included", () => {
+    act(() => setWardFeatureFlagOnDevice("role-access", true));
+    openAudit();
+    const heading = document.getElementById("governance-captured-title")!.closest("header, div")!.parentElement!;
+    expect(document.querySelector("[data-audit-row]")).not.toBeNull();
+    expect(screen.getAllByText(/^Break glass/i).length).toBeGreaterThan(0);
+    expect(heading.textContent).toContain(`Captured this session${rowCount()}`);
+  });
+});
+
 describe("Audit list export (D-331)", () => {
   it("is offered to the coordinator and downloads the filtered rows as fixed labels", async () => {
     openAudit();

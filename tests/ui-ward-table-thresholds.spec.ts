@@ -196,10 +196,9 @@ const ROUTES = [
  *
  * ⚠️ NOT THE REFERRAL BOARD'S QUEUED TABLE, MEASURED 13 Nov 2026. Its wrapper is its own size
  * container: `@container referral-queue (max-width: 44rem)` (REF-07, `referral-board.module.css`)
- * hides Needs and Fit and narrows Asking for to 7rem. Starving that wrapper to 1px fires the query,
- * so the squeeze measures a five-column table (Tier 64 + Since referral 128 + Asking for 112 =
- * 304px) while sizing the table at 1440px, where the wrapper is 1134px, measures the seven-column
- * one (384px). The two methods then measure different tables by design, which says nothing about
+ * hides Wards that fit and Decide and sizes Asking for at 9rem. Starving that wrapper to 1px fires the
+ * query, so the squeeze measures a five-column table while sizing the table at 1440px, where the
+ * wrapper is 1134px, measures the seven-column one. The two methods then measure different tables by design, which says nothing about
  * the probe. The comparisons tables have no container query; both methods read 577px on the wards
  * table in the same run.
  */

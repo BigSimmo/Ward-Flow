@@ -2,19 +2,10 @@
 
 import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { WardUnresolvedBody } from "@/components/ward-management/ward-unresolved-body";
-import {
-  ChevronLeft,
-  ChevronRight,
-  ChevronRight as RowChevron,
-  History,
-  ShieldCheck,
-  UserRound,
-  Info,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronRight as RowChevron, ShieldCheck, UserRound, Info } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 
-import { formatInstant, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import { capacityBreakdown } from "@/components/ward-management/ward-bed-availability";
+import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { pullHoldText } from "@/components/ward-management/ward-bed-hold";
 import {
   elapsedLabel,
@@ -27,16 +18,15 @@ import {
   eligibility,
   gateMark,
   wardFacingGateDetail,
+  withReadyWords,
 } from "@/components/ward-management/ward-eligibility";
 import { BED_STATE_LABELS, bedStates, networkNamedHolds } from "@/components/ward-management/ward-bed-states";
 import { awaitingWardAnswer } from "@/components/ward-management/ward-waitlist";
-import { formatWardOccupancy, wardOccupancy } from "@/components/ward-management/ward-occupancy";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { useWardModalFocus, useWardPageScrollLock } from "@/components/ward-management/ward-modal-focus";
 import { useDirtyStateGuard } from "@/components/ward-management/use-dirty-state-guard";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
-import { offeredForReady, readyPartition } from "@/components/ward-management/ward-shared-ready";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { usePermitFor } from "@/components/ward-management/shell/use-permit";
 import { dispatchPermission } from "@/components/ward-management/ward-role-permissions";
@@ -56,33 +46,13 @@ import {
 } from "@/components/ward-management/ward-model";
 import { OVERRIDE_REASONS, type OverrideReason } from "@/components/ward-management/ward-change-reasons";
 import { WARD_GATE_LABELS, wardSafeRejectionReason } from "./ward-rejection-text";
-import { siteByCode } from "@/components/ward-management/ward-sites";
+import { edById } from "@/components/ward-management/ward-sites";
 import { recordedMovementMedicalClearance } from "@/components/ward-management/ward-medical-clearance";
 import { legalFormName } from "@/components/ward-management/ward-legal-forms";
-import {
-  Badge,
-  Hero,
-  HeroStat,
-  LiveChip,
-  OccupancyRing,
-  Stepper,
-  StatusGlyph,
-  buttonClass,
-  useIsPhone,
-  PhoneSheet,
-  ShowMoreRow,
-  EmptyState,
-  TierTile,
-} from "@/components/wf";
-import { MissingValue } from "@/components/wf/missing-value";
-import { unitHealthService } from "@/components/ward-management/ward-service-scope";
-import { agoMinutes } from "@/components/ward-management/ward-ago-text";
+import { StatusGlyph, buttonClass, useIsPhone, PhoneSheet, ShowMoreRow, TierTile } from "@/components/wf";
 import { DeclineReasonText, declineReasonHintId } from "./ward-decline-reason-text";
 import { declineReasonWaitlists } from "./ward-decline-toast-text";
 import styles from "./ward-answer-view.module.css";
-import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
-import footerStyles from "@/components/ward-management/shell/ward-prototype-footer.module.css";
-import { useWardCommandCompletion, wardCommandFailure } from "./use-ward-command-completion";
 import { DeclineFailureNote, useAnswerToast, useAwaitingFocus, useDeclineFailure } from "./ward-answer-feedback";
 import {
   canSubmitDecline,
@@ -91,18 +61,14 @@ import {
   OVERRIDE_SUBMIT_UNAVAILABLE_REASON,
 } from "./ward-home-tab-model";
 import { declineTargetLeftNote } from "./decline-target-left";
+import { acceptCanPullNow } from "./use-accept-pull-offer";
 import { WardAcceptDialog } from "./ward-answer-accept-dialog";
 import { useHoldOpenForm } from "@/components/ward-management/use-hold-open-form";
 import { isConstantObservation, observationSummary } from "@/components/ward-management/ward-observation";
-import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import { identityAbsenceNote } from "./ward-screen-derivations";
-import { WardAnswerCensus } from "./ward-answer-census";
 import { isSecondRowTap, onRowTap } from "@/components/ward-management/row-tap-guard";
 import { wardRecentAnswers } from "./ward-recent-answers";
 import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-management/ward-shared-figures";
-
-const ANSWER_ALERT_LINE = CLINICAL_VALUES.bedAlertLine.value; // the hero ring's signed alert line
-const ANSWER_MARKER_TICK = CLINICAL_VALUES.bedMarkerTick.value; // D-438: the 85% marker tick only
 
 const WARD_ACTION_REJECTION_LABELS: Record<string, string> = {
   ACCEPT_IN_PRINCIPLE: "Accept",
@@ -123,11 +89,14 @@ export interface WardAnswerViewProps {
   /** The request to open on, when a link names one; otherwise the longest wait. */
   initialMovementId?: string;
   /**
-   * Simplification 26 Nov 2026 (area 3, item 2): drawn inside the Ward page's Referrals tab. No hero,
-   * no Confirm your beds form, no census and no Recent answers (the Ward hero, its Confirm numbers
-   * dialog and the tab's "This ward's answers" rail carry those); Previous and Next sit in the head.
+   * Q4 (D-330): records the accept, then the pull, as Ward home's accept box does. Given only by the
+   * ward page's Referrals tab; without it the box offers Accept alone.
    */
   embedded?: boolean;
+  /** FE-16: the tab's own accept step, so its message and Undo (D-192 item 3) outlast this panel, which
+   * goes with the last request. Left out, this view raises them. */
+  acceptStep?: ReturnType<typeof useUndoableStep>["run"];
+  onAcceptAndPull?: (movementId: string, unitId: string, extendedHold: boolean) => void;
 }
 
 /** A decline reason in the one list's wording (D-78); a value off the list shows as written. */
@@ -141,12 +110,11 @@ function declineReasonLabel(reason: DeclineReason): string {
 }
 
 /**
- * Redesign (approved by Josh, 31 Oct 2026): with nothing to answer the Bed request panel is one line;
- * the Census squares are filled by state (ready, pulled, closed, occupied) with a key of the same
- * counts. Confirm your beds keeps its stepper and Confirm; Recent answers and "writes to this ward
- * only" stay as they are.
+ * One bed request at a time, to accept or decline. Drawn in the ward page's Referrals tab and in the
+ * Referrals page's answer drawer; the separate Ward answer page went (F69, 26 Dec 2026), and the ward
+ * page's hero, Confirm numbers and "This ward's answers" carry its beds, squares and answers.
  */
-export function WardAnswerView({ unitId, initialMovementId, embedded = false }: WardAnswerViewProps) {
+export function WardAnswerView({ unitId, initialMovementId, acceptStep, onAcceptAndPull }: WardAnswerViewProps) {
   const [, startTransition] = useTransition();
   const {
     movements,
@@ -199,22 +167,8 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
   const [declineNudge, setDeclineNudge] = useState(false);
   const declinePendingRef = useRef(false);
   const [declinePending, setDeclinePending] = useState(false);
-  const [capacityDraft, setCapacityDraft] = useState<{ unitId: string; revision: number; value: string }>();
-  const capacityRevision = unit?.allocatable.revision ?? 0;
-  const completeCommand = useWardCommandCompletion();
-  const [capacitySave, setCapacitySave] = useState<{
-    unitId: string;
-    state: "saving" | "saved" | "failed";
-    at?: Instant;
-  }>();
-  // D-496 item 3: the stepper starts at and means the shared Ready. A16-25 (3.4): the ward's named
-  // holds, as its board counts them, so Ready matches Capacity.
+  // The shared Ready, with the ward's named holds as its board counts them (A16-25, 3.4).
   const holds = networkNamedHolds(movements, wardReferralInbox?.(unitId) ?? []);
-  const readyNow = unit ? readyPartition(unit, admissions, bedReleases, holds).ready : 0;
-  const capacityValue =
-    capacityDraft?.unitId === unitId && capacityDraft.revision === capacityRevision
-      ? capacityDraft.value
-      : String(readyNow);
 
   // Modal & interactive state. The accept dialog belongs to one journey id (CS-08).
   const [acceptModalFor, setAcceptModalFor] = useState<string>();
@@ -235,7 +189,6 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
   ];
   const { toastMessage, setToastMessage, triggerToast, toastDeclined } = useAnswerToast();
   const decline = useDeclineFailure(triggerToast);
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const modalRef = useRef<HTMLDivElement | null>(null);
   const declineFormRef = useRef<HTMLFormElement | null>(null);
@@ -260,15 +213,12 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
   // v10 pass 3: Accept dispatches at once and offers Undo on the layout's toast; this page's own
   // toast line carries the outcome where no toast region is mounted.
   const routeRole = useRouteRole();
-  // Desks-R2-1 (AK-A-03): the site bed manager confirms beds as itself; sent as the ward, the server
-  // refuses it ("not part of your role"), as the ward screen's own confirm already knows.
-  const raiseCapacity = useWardRaise(routeRole === "bed_manager" ? "bed_manager" : "ward");
   // Josh, 14 Nov 2026 (AK-A-03, D-192 item 5): a desk whose role may not answer referrals (the site
   // bed manager) is not shown Decline or Accept, only one quiet line naming who answers.
   // D-223: permit() asks the role and this ward's place for each request, so a desk that can never
   // answer it is not offered Decline or Accept.
   const permitFor = usePermitFor();
-  const { run: runStep } = useUndoableStep({
+  const { run: ownStep } = useUndoableStep({
     dispatch,
     rejections,
     now,
@@ -276,15 +226,9 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
     onMessage: triggerToast,
     sayRefusal: wardSafeRejectionReason,
   });
+  const runStep = acceptStep ?? ownStep;
 
-  const hasUnsavedAnswerDraft = Boolean(
-    declineReason !== undefined ||
-    overrideReason !== undefined ||
-    numConsulted ||
-    (capacityDraft?.unitId === unitId &&
-      capacityDraft.revision === capacityRevision &&
-      capacityDraft.value !== String(readyNow)),
-  );
+  const hasUnsavedAnswerDraft = Boolean(declineReason !== undefined || overrideReason !== undefined || numConsulted);
   useDirtyStateGuard({ isDirty: hasUnsavedAnswerDraft });
 
   // A1-9 (audit round 2): longest wait first, as the Referrals board orders its queue.
@@ -305,8 +249,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
   const acceptModalOpen = acceptModalMovement !== undefined;
   useWardModalFocus(acceptModalOpen, modalRef, () => {
     setAcceptModalFor(undefined);
-    setHoldChoice(undefined);
-    (openerRef.current ?? triggerRef.current)?.focus();
+    openerRef.current?.focus();
   });
   // Hooks run before the early return below; the accept sheet only opens on a ward's incoming answer.
   useWardPageScrollLock(acceptModalOpen);
@@ -314,23 +257,14 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
 
   if (!unit) {
     return (
-      <div className={styles.answerScreen} data-testid="ward-unit-screen">
-        <main id="main-content" className={styles.workspace}>
-          <WardUnresolvedBody unitId={unitId} testId="ward-unit-unresolved" />
-        </main>
+      <div className={styles.answerScreen} data-testid="ward-referrals-answer" data-embedded="true">
+        <WardUnresolvedBody unitId={unitId} testId="ward-unit-unresolved" />
       </div>
     );
   }
 
   const currentUnit = unit;
-  const breakdown = capacityBreakdown(currentUnit, bedReleases, leaveBeds, now);
-  // The ruled four boxes for the census grid below; "Held" is kept for a leave bed only.
   const states = bedStates(currentUnit, admissions, bedReleases, leaveBeds, holds);
-  // The one occupancy figure (Occupied + Pulled, `ward-occupancy.ts`), the same as the Ward page.
-  const occupancy = wardOccupancy([currentUnit], admissions, bedReleases);
-  // D-179 item 8 (Josh, 13 Nov 2026): Ready leaves out a bed still being made ready; it is counted
-  // on its own, from the same `bedStates` call, and may still be pulled (D-181 item 5).
-  const pendingPreparation = states.beingMadeReady;
   const heldIndex = incoming.findIndex((movement) => movement.id === answerSelection.id);
   const activeAnswerIndex =
     heldIndex >= 0 ? heldIndex : Math.min(answerSelection.index, Math.max(incoming.length - 1, 0));
@@ -519,46 +453,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
     setOverrideReason(undefined);
     setNumConsulted(false);
   }
-  function submitCapacity(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const parsed = Number(capacityValue);
-    if (!Number.isFinite(parsed) || parsed < 0) return;
-    setCapacitySave({ unitId: currentUnit.id, state: "saving" });
-    // R-BEDS-18: one status line, moved by the server's own answer, so it clears when the save lands.
-    completeCommand(
-      `capacity:${currentUnit.id}`,
-      () =>
-        raiseCapacity("CONFIRM_CAPACITY", {
-          unitId: currentUnit.id,
-          actingUnitId: currentUnit.id,
-          // The record keeps the offered count: beds being made ready or named are added back.
-          value: offeredForReady(currentUnit, admissions, bedReleases, holds, Math.floor(parsed)),
-          expectedRevision: capacityRevision,
-        }),
-      (outcome) =>
-        setCapacitySave(
-          wardCommandFailure(outcome)
-            ? { unitId: currentUnit.id, state: "failed" }
-            : { unitId: currentUnit.id, state: "saved", at: now },
-        ),
-    );
-  }
-
-  // The request waiting longest, for the hero's sub line.
-  // Item 2c (D-296): the oldest wait leaves out anyone with no ED arrival recorded.
-  const oldestWaiting = [...incoming]
-    .filter((movement) => edWaitStart(movement) !== undefined)
-    .sort((left, right) => left.openedAt - right.openedAt)[0];
-
-  const phoneGatesVerdict = activeMovement ? eligibility(activeMovement, unit, now) : undefined;
   const identityNote = activeMovement && identityAbsenceNote(resolvePatientIdentity(activeMovement));
-  const phoneGates = phoneGatesVerdict
-    ? {
-        pass: checkedGates(phoneGatesVerdict.gates).filter((gate) => gate.pass).length,
-        total: checkedGates(phoneGatesVerdict.gates).length,
-      }
-    : undefined;
-
   /** Phone: the ward's own gates sit under one row saying whether this patient fits; it opens them as a sheet. */
   function phoneGatesSection(section: ReactNode, pass: number, total: number) {
     if (!isPhone) return section;
@@ -600,68 +495,13 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
     );
   }
 
-  /** Phone: a panel is one row (title, one line, a count) that opens it as a bottom sheet. */
-  function phoneFold(id: string, title: string, line: ReactNode, count: ReactNode, panel: ReactNode) {
-    if (!isPhone) return panel;
-    const description =
-      id === "capacity"
-        ? `Writes to ${currentUnit.name} only`
-        : id === "history"
-          ? "Recorded acceptances and declines for this ward"
-          : id === "census"
-            ? `${currentUnit.beds} beds · ${states.ready} ready`
-            : undefined;
-    return (
-      <>
-        <button
-          type="button"
-          className={styles.phoneFold}
-          aria-haspopup="dialog"
-          data-testid={`ward-answer-fold-${id}`}
-          onClick={() => {
-            setPhoneSheet(id);
-          }}
-        >
-          <span className={styles.phoneFoldText}>
-            <span className={styles.phoneFoldTitle}>{title}</span>
-            <span className={styles.phoneFoldLine}>{line}</span>
-          </span>
-          <span className={styles.phoneFoldCount}>{count}</span>
-          <RowChevron strokeWidth={1.75} size={16} aria-hidden="true" className={styles.phoneFoldChevron} />
-        </button>
-        <PhoneSheet
-          open={phoneSheet === id}
-          onClose={() => {
-            setPhoneSheet(null);
-          }}
-          title={title}
-          description={description}
-        >
-          <div className={`${styles.phoneSheetScope} ${styles.phoneFoldBody}`}>{panel}</div>
-        </PhoneSheet>
-      </>
-    );
-  }
-
-  // Fix plan item 10: incoming patients on a constant observation level, accepted here and still open
-  // (audit 24-4 NA2-12: a closed journey is no longer incoming).
-  const activeSpeciallingCount = movements.filter(
-    (m) => isOpen(m) && isConstantObservation(m.observation) && m.acceptedUnitId === unit.id,
-  ).length;
-
   /** Previous and Next show only when there is more than one request to step through. */
-  // Audit two #60 (P61): `compact` is the pager in the referral panel's head, two ghost icon buttons
-  // either side of "2 of 5", for the Referrals tab where the embedded title went.
-  function answerNav(variant: "onHero" | "sec" | "ghost", compact = false) {
+  function answerNav() {
     return (
-      <span
-        className={compact ? `${styles.heroNav} ${styles.panelNav}` : styles.heroNav}
-        role="group"
-        aria-label="Bed request position"
-      >
+      <span className={`${styles.heroNav} ${styles.panelNav}`} role="group" aria-label="Bed request position">
         <button
           type="button"
-          className={buttonClass({ variant, size: "sm", iconOnly: compact })}
+          className={buttonClass({ variant: "ghost", size: isPhone ? "md" : "sm", iconOnly: true })}
           aria-disabled={activeAnswerIndex === 0 ? "true" : undefined}
           aria-describedby={activeAnswerIndex === 0 ? "ward-answer-prev-reason" : undefined}
           title={activeAnswerIndex === 0 ? "Already on the first request." : undefined}
@@ -674,7 +514,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
           }}
         >
           <ChevronLeft strokeWidth={1.75} size={14} aria-hidden="true" />
-          {compact ? <span className="sr-only">Previous request</span> : "Previous"}
+          <span className="sr-only">Previous request</span>
         </button>
         {activeAnswerIndex === 0 ? (
           <span id="ward-answer-prev-reason" className="sr-only">
@@ -682,12 +522,11 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
           </span>
         ) : null}
         <span className={styles.heroNavPos}>
-          {compact ? null : "Request "}
           <b>{activeAnswerIndex + 1}</b> of <b>{incoming.length}</b>
         </span>
         <button
           type="button"
-          className={buttonClass({ variant, size: "sm", iconOnly: compact })}
+          className={buttonClass({ variant: "ghost", size: isPhone ? "md" : "sm", iconOnly: true })}
           aria-disabled={activeAnswerIndex >= incoming.length - 1 ? "true" : undefined}
           aria-describedby={activeAnswerIndex >= incoming.length - 1 ? "ward-answer-next-reason" : undefined}
           title={activeAnswerIndex >= incoming.length - 1 ? "Already on the last request." : undefined}
@@ -699,7 +538,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
             selectAnswer(activeAnswerIndex + 1);
           }}
         >
-          {compact ? <span className="sr-only">Next request</span> : "Next"}
+          <span className="sr-only">Next request</span>
           <ChevronRight strokeWidth={1.75} size={14} aria-hidden="true" />
         </button>
         {activeAnswerIndex >= incoming.length - 1 ? (
@@ -711,120 +550,9 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
     );
   }
 
-  const Workspace = embedded ? "div" : "main";
-
   return (
-    <div
-      className={styles.answerScreen}
-      data-testid={embedded ? "ward-referrals-answer" : "ward-unit-screen"}
-      data-embedded={embedded ? "true" : undefined}
-    >
-      {/* Audit two #60 (P61): in the Referrals tab the tab names the panel, so the embedded title
-          went; the pager sits in the referral panel's head. */}
-      {embedded ? null : (
-        <div className={styles.answerTop}>
-          <Hero
-            level={1}
-            eyebrow={
-              isPhone
-                ? `Ward answer · ${unit.name}`
-                : `Ward answer · ${siteByCode(unit.siteCode)?.name ?? unit.siteCode}${unitHealthService(unit) ? ` · ${unitHealthService(unit)}` : ""}`
-            }
-            // One title on every device (device audit, 11 Oct 2026; the build guide's "Nothing to answer").
-            title={
-              incoming.length === 0
-                ? "Nothing to answer"
-                : `${incoming.length} ${incoming.length === 1 ? "request" : "requests"} to answer`
-            }
-            titleMeta={
-              isPhone
-                ? activeMovement
-                  ? `Tier ${activeMovement.urgency} · ${edWaitStart(activeMovement) === undefined ? ED_ARRIVAL_NOT_RECORDED : `waiting ${elapsedLabel(activeMovement, now).replace(/ waiting$/, "")}`} · from an ED`
-                  : // Round 2: the Ready figure below carries the bed count, so the line keeps only the last answer.
-                    recentAnswers[0]?.at !== undefined
-                    ? `Last answer at ${formatInstantWithDay(recentAnswers[0].at, now)}`
-                    : undefined
-                : undefined
-            }
-            stats={
-              isPhone ? (
-                <>
-                  <HeroStat value={states.ready} label="Ready" tone="success" />
-                  <HeroStat value={formatWardOccupancy(occupancy)} label="In use" />
-                  {phoneGates ? (
-                    <HeroStat
-                      value={`${phoneGates.pass}/${phoneGates.total}`}
-                      label="Gates pass"
-                      tone={phoneGates.pass === phoneGates.total ? "success" : "warning"}
-                    />
-                  ) : (
-                    <HeroStat value={recentAnswers.length} label="Answers" />
-                  )}
-                </>
-              ) : undefined
-            }
-            lead={
-              isPhone ? undefined : (
-                <OccupancyRing
-                  percent={occupancy.percent}
-                  alertAt={ANSWER_ALERT_LINE}
-                  markerAt={ANSWER_MARKER_TICK}
-                  scope={unit.name}
-                  // Ruling 4 (D-191): the figure reads "In use", as Home and Capacity; at or over the alert
-                  // line the amber dot stays, never the words "at risk".
-                  status={
-                    occupancy.percent !== null && Math.round(occupancy.percent) >= ANSWER_ALERT_LINE
-                      ? { tone: "warning", word: `In use, at or over ${ANSWER_ALERT_LINE}%` }
-                      : { tone: "success", word: `In use, under ${ANSWER_ALERT_LINE}%` }
-                  }
-                />
-              )
-            }
-            aside={
-              incoming.length > 1 ? (
-                <>
-                  {isPhone ? <LiveChip state="live" onHero /> : null}
-                  {answerNav("onHero")}
-                </>
-              ) : isPhone ? (
-                <LiveChip state="live" onHero />
-              ) : null
-            }
-            bar={
-              isPhone ? undefined : (
-                <div className={styles.heroChips} role="group" aria-label={`${unit.name} beds`}>
-                  {/* Facts, not filters: the same ruled four as the Census below, plus being made ready. */}
-                  <HeroStat inline value={states.occupied} label={BED_STATE_LABELS.occupied} />
-                  <HeroStat inline value={states.ready} label={BED_STATE_LABELS.ready} tone="success" />
-                  {/* U3: no "0 being made ready" chip; it shows only when a bed is being made ready. */}
-                  {pendingPreparation > 0 ? (
-                    <HeroStat inline value={pendingPreparation} label={BED_STATE_LABELS.beingMadeReady} />
-                  ) : null}
-                  <HeroStat inline value={states.pulled} label={BED_STATE_LABELS.pulled} />
-                  <HeroStat inline value={states.closed} label={BED_STATE_LABELS.closed} />
-                </div>
-              )
-            }
-            foot={
-              isPhone ? undefined : (
-                <span className={styles.heroFoot}>
-                  <span className={styles.heroFootMeta}>
-                    {unit.name}
-                    {oldestWaiting ? (
-                      <>
-                        {" "}
-                        · oldest <b>{elapsedLabel(oldestWaiting, now)}</b>
-                      </>
-                    ) : null}
-                  </span>
-                </span>
-              )
-            }
-          />
-        </div>
-      )}
-
-      <Workspace id={embedded ? undefined : "main-content"} className={styles.workspace}>
+    <div className={styles.answerScreen} data-testid="ward-referrals-answer" data-embedded="true">
+      <div className={styles.workspace}>
         {/* Two-Column Layout Grid */}
         <div className={styles.answerGrid}>
           {/* Left Column: SBAR Clinical Referral Panel */}
@@ -881,8 +609,9 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                 // The kit's phone button (40px, with its 48px invisible cover); the desk keeps the small one.
                 const decisionSize = isPhone ? "md" : "sm";
                 const notice = restrictionNotice(activeMovement, unit);
+                const declineLabel = `Decline for ${resolvePatientIdentity(activeMovement).formalName}`;
                 const eligibilityIssue = eligibilityWarning(activeMovement, unit, now);
-                const eligibilityVerdict = eligibility(activeMovement, unit, now);
+                const eligibilityVerdict = withReadyWords(eligibility(activeMovement, unit, now), states.ready);
                 const failedGateCount = eligibilityVerdict.gates.filter((gate) => !gate.pass).length;
                 // Information-only gates (acuity, specialling) are listed but never counted as passing.
                 const checkedGateCount = checkedGates(eligibilityVerdict.gates).length;
@@ -933,770 +662,652 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                   </>
                 );
 
+                // An urgent admission enquiry keeps its own edge and is said, beside the kit's tier tile.
+                const tierBadge = (
+                  <>
+                    <TierTile
+                      tier={activeMovement.urgency}
+                      className={styles.answerTier}
+                      data-flagged-urgent={activeMovement.flaggedUrgent ? "true" : undefined}
+                    />
+                    {activeMovement.flaggedUrgent ? <span className="sr-only">Urgent admission enquiry</span> : null}
+                  </>
+                );
+
                 return (
-                  <div className={styles.splitGrid} data-testid={`ward-incoming-${activeMovement.id}`}>
-                    <div className={styles.referralCard}>
-                      <div className={styles.panelHeader}>
-                        <div className={styles.panelHeaderLeft}>
-                          <TierTile tier={activeMovement.urgency} />
-                          <h2 className={styles.panelTitle}>Incoming referral</h2>
-                          {/* The flag has its own words, so the tier badge stays neutral (D-498). */}
-                          {activeMovement.flaggedUrgent ? <Badge tone="danger">Flagged urgent</Badge> : null}
-                        </div>
-                        {embedded && incoming.length > 1 ? answerNav("ghost", true) : null}
+                  <>
+                    {isPhone ? (
+                      <div className={styles.phoneRequestHead}>
+                        <h2 className={styles.panelTitle}>Bed request</h2>
+                        {incoming.length > 1 ? answerNav() : null}
                       </div>
-                      <div className={styles.sbarCard}>
-                        {/* Patient Dossier Header */}
-                        {isPhone ? (
-                          /* Phone (v10): the person's name and UMRN with the person tile; the facts below carry cohort and sex. */
-                          <div className={styles.phonePatientHead}>
-                            <span className={styles.phonePatientTile} aria-hidden="true">
-                              <UserRound strokeWidth={1.75} size={18} aria-hidden="true" />
-                            </span>
-                            <span className={styles.phoneFoldText}>
-                              {/* Josh, 22 Oct 2026: a ward sees who is coming before it answers. */}
-                              <span className={styles.phoneFoldTitle}>
-                                {resolvePatientIdentity(activeMovement).formalName}
-                              </span>
-                              <span className={styles.phonePatientLine}>
-                                {resolvePatientIdentity(activeMovement).umrn}
-                              </span>
-                            </span>
+                    ) : null}
+                    <div className={styles.splitGrid} data-testid={`ward-incoming-${activeMovement.id}`}>
+                      <div className={styles.referralCard}>
+                        <div className={styles.panelHeader}>
+                          <div className={styles.panelHeaderLeft}>
+                            {tierBadge}
+                            <h2 className={styles.panelTitle}>Bed request</h2>
                           </div>
-                        ) : null}
-                        {isPhone ? (
-                          <div className={styles.phonePatientChips}>
-                            <span className={styles.phonePatientChip}>
-                              <ShieldCheck strokeWidth={1.75} size={14} aria-hidden="true" />
-                              {activeMovement.legalStatus}
-                            </span>
-                            {isConstantObservation(activeMovement.observation) ? (
-                              <span className={styles.phonePatientChip}>
-                                {observationSummary(activeMovement.observation)}
+                          {incoming.length > 1 && !isPhone ? answerNav() : null}
+                        </div>
+                        <div className={styles.sbarCard}>
+                          {/* Patient Dossier Header */}
+                          {isPhone ? (
+                            /* Phone (v10): the person's name and UMRN with the person tile; the facts below carry cohort and sex. */
+                            <div className={styles.phonePatientHead}>
+                              <span className={styles.phonePatientTile} aria-hidden="true">
+                                <UserRound strokeWidth={1.75} size={18} aria-hidden="true" />
                               </span>
-                            ) : null}
-                            {activeMovement.highAcuity ? (
-                              <span className={styles.phonePatientChip}>High acuity</span>
-                            ) : null}
-                          </div>
-                        ) : (
-                          <div className={styles.patientDossierBanner}>
-                            <div>
-                              <div className={styles.patientNameLine}>
-                                {resolvePatientIdentity(activeMovement).formalName} &middot;{" "}
-                                {resolvePatientIdentity(activeMovement).umrn}
-                              </div>
-                              <div className={styles.patientMetaLine}>
-                                {/* Audit two #60 (P59): the wait only; the facts below carry cohort,
-                                    bed and sex. */}
-                                {edWaitStart(activeMovement) === undefined
-                                  ? ED_ARRIVAL_NOT_RECORDED
-                                  : elapsedLabel(activeMovement, now)}
-                              </div>
+                              <span className={styles.phoneFoldText}>
+                                {/* Josh, 22 Oct 2026: a ward sees who is coming before it answers. */}
+                                <span className={styles.phoneFoldTitle}>
+                                  {resolvePatientIdentity(activeMovement).formalName}
+                                </span>
+                                <span className={styles.phonePatientLine}>
+                                  {resolvePatientIdentity(activeMovement).umrn}
+                                </span>
+                              </span>
                             </div>
-                            <div className={styles.patientDossierBadges}>
-                              <span className={styles.badge} data-tone="danger">
+                          ) : null}
+                          {isPhone ? (
+                            <div className={styles.phonePatientChips}>
+                              {tierBadge}
+                              <span className={styles.phonePatientChip}>
+                                <ShieldCheck strokeWidth={1.75} size={14} aria-hidden="true" />
                                 {activeMovement.legalStatus}
                               </span>
                               {isConstantObservation(activeMovement.observation) ? (
-                                <span className={styles.badge} data-tone="warn">
+                                <span className={styles.phonePatientChip}>
                                   {observationSummary(activeMovement.observation)}
                                 </span>
                               ) : null}
                               {activeMovement.highAcuity ? (
-                                <span className={styles.badge} data-tone="warn">
-                                  High acuity
-                                </span>
+                                <span className={styles.phonePatientChip}>High acuity</span>
                               ) : null}
                             </div>
-                          </div>
-                        )}
-                        {/* Referral risk flags (H10), an interpreter need and, for aggression or
+                          ) : (
+                            <div className={styles.patientDossierBanner}>
+                              <div>
+                                <div className={styles.patientNameLine}>
+                                  {resolvePatientIdentity(activeMovement).formalName} &middot;{" "}
+                                  {resolvePatientIdentity(activeMovement).umrn}
+                                </div>
+                                <div className={styles.patientMetaLine}>
+                                  {/* Audit two #60 (P59): the wait only; the facts below carry cohort,
+                                    bed and sex. */}
+                                  {edWaitStart(activeMovement) === undefined
+                                    ? ED_ARRIVAL_NOT_RECORDED
+                                    : elapsedLabel(activeMovement, now)}
+                                </div>
+                              </div>
+                              <div className={styles.patientDossierBadges}>
+                                <span className={styles.badge} data-tone="danger">
+                                  {activeMovement.legalStatus}
+                                </span>
+                                {isConstantObservation(activeMovement.observation) ? (
+                                  <span className={styles.badge} data-tone="warn">
+                                    {observationSummary(activeMovement.observation)}
+                                  </span>
+                                ) : null}
+                                {activeMovement.highAcuity ? (
+                                  <span className={styles.badge} data-tone="warn">
+                                    High Acuity
+                                  </span>
+                                ) : null}
+                              </div>
+                            </div>
+                          )}
+                          {/* Referral risk flags (H10), an interpreter need and, for aggression or
                             absconding, "Plan staffing for this arrival" (D-117 item 3). FD-23: only
                             referrals sent to this ward are read; a letter riding on the movement too. */}
-                        <div className={styles.safetyTagsRow}>
-                          <CardSafetyTags
-                            movement={activeMovement}
-                            referrals={wardReferrals}
-                            patient={resolvePatientIdentity(activeMovement).patient}
-                            dayZero={dayZero}
-                            testId={`ward-answer-safety-tags-${activeMovement.id}`}
-                          />
-                          <ArrivalStaffingNote movement={activeMovement} referrals={wardReferrals} />
-                        </div>
+                          <div className={styles.safetyTagsRow}>
+                            <CardSafetyTags
+                              movement={activeMovement}
+                              referrals={wardReferrals}
+                              patient={resolvePatientIdentity(activeMovement).patient}
+                              dayZero={dayZero}
+                              testId={`ward-answer-safety-tags-${activeMovement.id}`}
+                            />
+                            <ArrivalStaffingNote movement={activeMovement} referrals={wardReferrals} />
+                          </div>
 
-                        {/* SBAR Narrative Sections */}
-                        {isPhone ? null : sbarSections}
+                          {/* SBAR Narrative Sections */}
+                          {isPhone ? null : sbarSections}
 
-                        {/* 8 Current Facts */}
-                        {/* Owner, 26 Sept 2026: the patient's name, not the WF journey number. */}
-                        <dl
-                          className={styles.answerFacts}
-                          aria-label="Current facts for this patient"
-                          data-folded={isPhone && !showAllFacts ? "true" : undefined}
-                          id="ward-answer-facts"
-                        >
-                          <div>
-                            <dt>Cohort</dt>
-                            <dd>{activeMovement.cohort}</dd>
-                          </div>
-                          <div>
-                            <dt>Bed needed</dt>
-                            <dd>{activeMovement.security === "Secure" ? "Locked" : "Open"}</dd>
-                          </div>
-                          <div>
-                            <dt>Sex</dt>
-                            <dd>{activeMovement.sex}</dd>
-                          </div>
-                          {/* Owner answer 2026-09-25 (R7, Q2): gender identity beside sex, same style.
-                              Phone (device audit, 11 Oct 2026) shows it only when it differs from sex. */}
-                          {isPhone && activeMovement.gender === activeMovement.sex ? null : (
+                          {/* 8 Current Facts */}
+                          {/* Owner, 26 Sept 2026: the patient's name, not the WF journey number. */}
+                          <dl
+                            className={styles.answerFacts}
+                            aria-label="Current facts for this patient"
+                            data-folded={isPhone && !showAllFacts ? "true" : undefined}
+                            id="ward-answer-facts"
+                          >
                             <div>
-                              <dt>Gender</dt>
-                              <dd>{activeMovement.gender ?? "Not recorded"}</dd>
+                              <dt>Cohort</dt>
+                              <dd>{activeMovement.cohort}</dd>
                             </div>
-                          )}
-                          <div>
-                            <dt>Observation level</dt>
-                            <dd>{observationSummary(activeMovement.observation)}</dd>
-                          </div>
-                          <div>
-                            <dt>High-acuity nursing</dt>
-                            <dd>{activeMovement.highAcuity ? "Requested" : "Not requested"}</dd>
-                          </div>
-                          <div>
-                            <dt>Legal status</dt>
-                            <dd>{activeMovement.legalStatus}</dd>
-                          </div>
-                          <div>
-                            <dt>From</dt>
-                            <dd>Emergency department (not named)</dd>
-                          </div>
-                          <div>
-                            <dt>Referred</dt>
-                            <dd>
-                              {/* Item 2c (D-296): no recorded ED arrival says so, never a raise-time wait. */}
-                              {activeMovement.referredAt === undefined
-                                ? edWaitStart(activeMovement) === undefined
-                                  ? `No ward-referral time recorded; ${ED_ARRIVAL_NOT_RECORDED}`
-                                  : `No ward-referral time recorded; ${elapsedLabel(activeMovement, now)} since this movement opened`
-                                : edWaitStart(activeMovement) === undefined
-                                  ? `At ${formatInstantWithDay(activeMovement.referredAt, now)}; ${ED_ARRIVAL_NOT_RECORDED}`
-                                  : `At ${formatInstantWithDay(activeMovement.referredAt, now)}, ${elapsedLabel(activeMovement, now)}`}
-                            </dd>
-                          </div>
-                        </dl>
-
-                        {isPhone ? (
-                          <ShowMoreRow
-                            expanded={showAllFacts}
-                            controls="ward-answer-facts"
-                            onClick={() => setShowAllFacts((open) => !open)}
-                          >
-                            {showAllFacts
-                              ? "Show fewer"
-                              : `Show all ${activeMovement.gender === activeMovement.sex ? 8 : 9}`}
-                          </ShowMoreRow>
-                        ) : null}
-                        {isPhone ? (
-                          <details className={styles.phoneIsbar}>
-                            <summary className={styles.phoneLinkRow}>Show ISBAR summary</summary>
-                            {sbarSections}
-                          </details>
-                        ) : null}
-
-                        {identityNote ? <p className={styles.answerIdentityAbsence}>{identityNote}</p> : null}
-                      </div>
-                    </div>
-
-                    <div className={styles.gatesCard}>
-                      {/* 11 Clinical Gates Region */}
-                      {phoneGatesSection(
-                        <section
-                          className={styles.answerGates}
-                          // Owner, 26 Sept 2026: the patient's name, not the WF journey number.
-                          aria-label="This ward's own gates for this patient"
-                        >
-                          <div className={styles.answerGatesHeading}>
-                            <h3>This ward&rsquo;s own gates</h3>
-                            <span>
-                              {checkedGateCount - failedGateCount} of {checkedGateCount} pass
-                            </span>
-                          </div>
-                          <ul>
-                            {eligibilityVerdict.gates.map((gate) => (
-                              <li key={gate.gate} data-pass={gate.pass} data-mark={gateMark(gate)}>
-                                <span className={styles.answerGateMark} aria-hidden="true">
-                                  {gateMark(gate) === "info" ? (
-                                    <Info size={12} strokeWidth={1.75} aria-hidden="true" />
-                                  ) : (
-                                    <StatusGlyph tone={gate.pass ? "success" : "closed"} size={12} />
-                                  )}
-                                </span>
-                                <span className={styles.answerGateCopy}>
-                                  <strong>{WARD_GATE_LABELS[gate.gate] ?? gate.gate}</strong>
-                                  <span>{wardFacingGateDetail(gate)}</span>
-                                </span>
-                                <strong className={styles.answerGateVerdict}>
-                                  {gateMark(gate) === "info" ? "For information" : gate.pass ? "Pass" : "Does not pass"}
-                                </strong>
-                              </li>
-                            ))}
-                          </ul>
-                        </section>,
-                        checkedGateCount - failedGateCount,
-                        checkedGateCount,
-                      )}
-
-                      {notice ? (
-                        <span
-                          className={`${styles.badge} ${styles.noticeBadge}`}
-                          data-testid={`ward-restriction-notice-${activeMovement.id}`}
-                          data-level={notice.level}
-                          data-tone="warn"
-                        >
-                          {notice.text}
-                        </span>
-                      ) : null}
-
-                      {eligibilityIssue ? (
-                        <span
-                          className={`${styles.badge} ${styles.noticeBadge}`}
-                          data-testid={`ward-eligibility-warning-${activeMovement.id}`}
-                          data-level={eligibilityIssue.level}
-                          data-tone="danger"
-                        >
-                          {eligibilityIssue.text}
-                        </span>
-                      ) : null}
-
-                      {blocked ? (
-                        <>
-                          <span id={`ward-accept-unavailable-${activeMovement.id}`} className="sr-only">
-                            {blocked}
-                          </span>
-                          <span id={`ward-decline-unavailable-${activeMovement.id}`} className="sr-only">
-                            {blocked}
-                          </span>
-                        </>
-                      ) : null}
-
-                      {lastActionRejection?.movementId === activeMovement.id ? (
-                        <p
-                          className={styles.noticeProminent}
-                          role="alert"
-                          data-testid={`ward-action-rejection-${activeMovement.id}`}
-                        >
-                          {WARD_ACTION_REJECTION_LABELS[lastActionRejection.attempted] ?? lastActionRejection.attempted}{" "}
-                          not recorded: {wardSafeRejectionReason(lastActionRejection.reason)}
-                        </p>
-                      ) : null}
-
-                      <DeclineFailureNote failure={decline.failure} movementId={activeMovement.id} />
-
-                      {/* Override Reason Form */}
-                      {lastActionRejection &&
-                      lastActionRejection.movementId === activeMovement.id &&
-                      lastActionRejection.reason.includes(OVERRIDE_REASON_REQUIRED) ? (
-                        <form
-                          className={styles.declineForm}
-                          onSubmit={(event) => submitOverride(event, activeMovement.id)}
-                          data-testid={`ward-override-form-${activeMovement.id}`}
-                        >
-                          <fieldset className={styles.declineFieldset}>
-                            <legend className={styles.declineLegend}>Record why this is going ahead anyway</legend>
-                            {OVERRIDE_REASONS.map((reason) => (
-                              <label key={reason} className={styles.declineOption}>
-                                <input
-                                  type="radio"
-                                  name={`ward-override-${activeMovement.id}`}
-                                  value={reason}
-                                  checked={overrideReason === reason}
-                                  onChange={() => setOverrideReason(reason)}
-                                  data-testid={`ward-override-option-${activeMovement.id}`}
-                                />
-                                {reason}
-                              </label>
-                            ))}
-                            {lastActionRejection.reason.includes(HIGH_ACUITY_STAFFING_REFUSAL) ? (
-                              <label className={styles.declineOption}>
-                                <input
-                                  type="checkbox"
-                                  checked={numConsulted}
-                                  onChange={(event) => setNumConsulted(event.target.checked)}
-                                  data-testid={`ward-override-num-consulted-${activeMovement.id}`}
-                                />
-                                Nurse unit manager consulted
-                              </label>
-                            ) : null}
-                            <button
-                              type="submit"
-                              className={`${styles.btn} ${styles.btnGood}`}
-                              aria-disabled={
-                                !canSubmitOverride(
-                                  overrideReason,
-                                  lastActionRejection.reason.includes(HIGH_ACUITY_STAFFING_REFUSAL),
-                                  numConsulted,
-                                )
-                                  ? "true"
-                                  : undefined
-                              }
-                              onClick={
-                                !canSubmitOverride(
-                                  overrideReason,
-                                  lastActionRejection.reason.includes(HIGH_ACUITY_STAFFING_REFUSAL),
-                                  numConsulted,
-                                )
-                                  ? ignoreUnavailableActivation
-                                  : undefined
-                              }
-                              aria-describedby={
-                                !canSubmitOverride(
-                                  overrideReason,
-                                  lastActionRejection.reason.includes(HIGH_ACUITY_STAFFING_REFUSAL),
-                                  numConsulted,
-                                )
-                                  ? `ward-override-submit-reason-${activeMovement.id}`
-                                  : undefined
-                              }
-                              title={
-                                !canSubmitOverride(
-                                  overrideReason,
-                                  lastActionRejection.reason.includes(HIGH_ACUITY_STAFFING_REFUSAL),
-                                  numConsulted,
-                                )
-                                  ? OVERRIDE_SUBMIT_UNAVAILABLE_REASON
-                                  : undefined
-                              }
-                              data-testid={`ward-override-submit-${activeMovement.id}`}
-                            >
-                              Record reason and continue
-                            </button>
-                            {!canSubmitOverride(
-                              overrideReason,
-                              lastActionRejection.reason.includes(HIGH_ACUITY_STAFFING_REFUSAL),
-                              numConsulted,
-                            ) ? (
-                              <span id={`ward-override-submit-reason-${activeMovement.id}`} className="sr-only">
-                                {OVERRIDE_SUBMIT_UNAVAILABLE_REASON}
-                              </span>
-                            ) : null}
-                          </fieldset>
-                        </form>
-                      ) : null}
-
-                      {/* Phone (v10): Decline and Accept each open a bottom sheet first. */}
-                      {isPhone ? (
-                        <>
-                          <PhoneSheet
-                            open={declineOpen && !blocked}
-                            onClose={() => toggleDecline(activeMovement.id)}
-                            title="Decline this request"
-                            description="Choose a reason. The referrer sees it."
-                            height="tall"
-                            secondary={{ label: "Cancel", onAction: () => toggleDecline(activeMovement.id) }}
-                            primary={{
-                              label: declinePending ? "Confirming decline…" : `Decline for ${answerSelection.name}`, // 24-7 CT-19
-                              disabledReason: declinePending ? "Waiting for confirmation" : undefined,
-                              onAction: () => confirmDecline(activeMovement.id),
-                            }}
-                            data-testid={`ward-decline-sheet-${activeMovement.id}`}
-                          >
-                            <div className={styles.phoneSheetScope}>
-                              <fieldset className={styles.phoneDeclineFieldset} disabled={declinePending}>
-                                <legend className={styles.phoneSheetLabel}>Decline reason</legend>
-                                {declineNudge && !canSubmitDecline(declineReason) ? (
-                                  <p className={styles.phoneSheetNudge} role="alert">
-                                    Choose a reason to confirm the decline.
-                                  </p>
-                                ) : null}
-                                {MOVEMENT_DECLINE_REASONS.map((reason, index) => (
-                                  <label key={reason} className={styles.phoneRadioRow}>
-                                    <input
-                                      type="radio"
-                                      name={`decline-reason-${activeMovement.id}`}
-                                      value={reason}
-                                      checked={declineReason === reason}
-                                      onChange={() => setDeclineReason(reason)}
-                                      aria-describedby={declineReasonHintId(activeMovement.id, reason, "sheet")}
-                                      // Visual desk, 22 Oct 2026: the sheet opens on the reasons, not on ×.
-                                      data-sheet-autofocus={
-                                        (declineReason ? declineReason === reason : index === 0) ? "true" : undefined
-                                      }
-                                    />
-                                    <DeclineReasonText
-                                      reason={reason}
-                                      label={declineReasonLabel(reason)}
-                                      hintId={declineReasonHintId(activeMovement.id, reason, "sheet")}
-                                    />
-                                  </label>
-                                ))}
-                              </fieldset>
-                              <div className={styles.phoneWaitlist}>
-                                <div className={styles.phoneWaitlistHead}>
-                                  <StatusGlyph tone="info" size={10} />
-                                  <span className={styles.phoneFoldText}>
-                                    <span className={styles.phoneFoldTitle}>Accept to the waiting list instead?</span>
-                                    <span className={styles.phoneFoldLine}>
-                                      The bed request stays open and this ward is next when a bed frees.
-                                    </span>
-                                  </span>
-                                </div>
-                                <button
-                                  type="button"
-                                  className={buttonClass({ variant: "sec", size: "md" })}
-                                  onClick={() => {
-                                    toggleDecline(activeMovement.id);
-                                    openPhoneAccept();
-                                  }}
-                                >
-                                  Accept
-                                </button>
+                            <div>
+                              <dt>Bed needed</dt>
+                              <dd>{activeMovement.security === "Secure" ? "Locked" : "Open"}</dd>
+                            </div>
+                            <div>
+                              <dt>Sex</dt>
+                              <dd>{activeMovement.sex}</dd>
+                            </div>
+                            {/* Owner answer 2026-09-25 (R7, Q2): gender identity beside sex, same style.
+                              Phone (device audit, 11 Oct 2026) shows it only when it differs from sex. */}
+                            {isPhone && activeMovement.gender === activeMovement.sex ? null : (
+                              <div>
+                                <dt>Gender</dt>
+                                <dd>{activeMovement.gender ?? "Not recorded"}</dd>
                               </div>
+                            )}
+                            <div>
+                              <dt>Observation level</dt>
+                              <dd>{observationSummary(activeMovement.observation)}</dd>
                             </div>
-                          </PhoneSheet>
-                          <PhoneSheet
-                            open={phoneSheet === "accept" && !blocked}
-                            onClose={() => setPhoneSheet(null)}
-                            title="Accept referral"
-                            description={`${resolvePatientIdentity(activeMovement).formalName} · ${activeMovement.cohort}, ${activeMovement.security === "Secure" ? "locked" : "open"}`}
-                            secondary={{ label: "Cancel", onAction: () => setPhoneSheet(null) }}
-                            primary={{
-                              label: "Accept",
-                              onAction: () => {
-                                setPhoneSheet(null);
-                                handleAccept(activeMovement.id, extendedHoldFor(activeMovement.id));
-                              },
-                            }}
-                            data-testid={`ward-accept-sheet-${activeMovement.id}`}
+                            <div>
+                              <dt>High-acuity nursing</dt>
+                              <dd>{activeMovement.highAcuity ? "Requested" : "Not requested"}</dd>
+                            </div>
+                            <div>
+                              <dt>Legal status</dt>
+                              <dd>{activeMovement.legalStatus}</dd>
+                            </div>
+                            <div>
+                              <dt>From</dt>
+                              <dd>{edById(activeMovement.originEdId)?.name ?? "Not recorded"}</dd>
+                            </div>
+                            <div>
+                              <dt>Referred</dt>
+                              <dd>
+                                {/* Item 2c (D-296): no recorded ED arrival says so, never a raise-time wait. */}
+                                {activeMovement.referredAt === undefined
+                                  ? edWaitStart(activeMovement) === undefined
+                                    ? `No ward-referral time recorded; ${ED_ARRIVAL_NOT_RECORDED}`
+                                    : `No ward-referral time recorded; ${elapsedLabel(activeMovement, now)} since this movement opened`
+                                  : edWaitStart(activeMovement) === undefined
+                                    ? `At ${formatInstantWithDay(activeMovement.referredAt, now)}; ${ED_ARRIVAL_NOT_RECORDED}`
+                                    : `At ${formatInstantWithDay(activeMovement.referredAt, now)}, ${elapsedLabel(activeMovement, now)}`}
+                              </dd>
+                            </div>
+                          </dl>
+
+                          {isPhone ? (
+                            <ShowMoreRow
+                              expanded={showAllFacts}
+                              controls="ward-answer-facts"
+                              onClick={() => setShowAllFacts((open) => !open)}
+                            >
+                              {showAllFacts
+                                ? "Show fewer"
+                                : `Show all ${activeMovement.gender === activeMovement.sex ? 8 : 9}`}
+                            </ShowMoreRow>
+                          ) : null}
+                          {isPhone ? (
+                            <details className={styles.phoneIsbar}>
+                              <summary className={styles.phoneLinkRow}>Show ISBAR summary</summary>
+                              {sbarSections}
+                            </details>
+                          ) : null}
+
+                          {identityNote ? <p className={styles.answerIdentityAbsence}>{identityNote}</p> : null}
+                        </div>
+                      </div>
+
+                      <div className={styles.gatesCard}>
+                        {/* 11 Clinical Gates Region */}
+                        {phoneGatesSection(
+                          <section
+                            className={styles.answerGates}
+                            // Owner, 26 Sept 2026: the patient's name, not the WF journey number.
+                            aria-label="This ward's own gates for this patient"
                           >
-                            <div className={styles.phoneSheetScope}>
-                              <dl className={styles.phoneAcceptFacts}>
-                                <div>
-                                  <dt>Patient</dt>
-                                  <dd>{resolvePatientIdentity(activeMovement).formalName}</dd>
-                                </div>
-                                <div>
-                                  <dt>Ward</dt>
-                                  <dd>{unit.name}</dd>
-                                </div>
-                                <div>
-                                  <dt>Bed</dt>
-                                  <dd>{states.ready > 0 ? "Ready now" : "Not ready yet"}</dd>
-                                </div>
-                              </dl>
-                              <div className={styles.phoneSheetField}>
-                                <span className={styles.phoneSheetFieldLabel} id={`ward-hold-${activeMovement.id}`}>
-                                  Pull time limit
+                            <div className={styles.answerGatesHeading}>
+                              <h3>This ward&rsquo;s own gates</h3>
+                              <span>
+                                {checkedGateCount - failedGateCount} of {checkedGateCount} pass
+                              </span>
+                            </div>
+                            <ul>
+                              {eligibilityVerdict.gates.map((gate) => (
+                                <li key={gate.gate} data-pass={gate.pass} data-mark={gateMark(gate)}>
+                                  <span className={styles.answerGateMark} aria-hidden="true">
+                                    {gateMark(gate) === "info" ? (
+                                      <Info size={12} strokeWidth={1.75} aria-hidden="true" />
+                                    ) : (
+                                      <StatusGlyph tone={gate.pass ? "success" : "closed"} size={12} />
+                                    )}
+                                  </span>
+                                  <span className={styles.answerGateCopy}>
+                                    <strong>{WARD_GATE_LABELS[gate.gate] ?? gate.gate}</strong>
+                                    <span>{wardFacingGateDetail(gate)}</span>
+                                  </span>
+                                  <strong className={styles.answerGateVerdict}>
+                                    {gateMark(gate) === "info"
+                                      ? "For information"
+                                      : gate.pass
+                                        ? "Pass"
+                                        : "Does not pass"}
+                                  </strong>
+                                </li>
+                              ))}
+                            </ul>
+                          </section>,
+                          checkedGateCount - failedGateCount,
+                          checkedGateCount,
+                        )}
+
+                        {notice ? (
+                          <span
+                            className={`${styles.badge} ${styles.noticeBadge}`}
+                            data-testid={`ward-restriction-notice-${activeMovement.id}`}
+                            data-level={notice.level}
+                            data-tone="warn"
+                          >
+                            {notice.text}
+                          </span>
+                        ) : null}
+
+                        {eligibilityIssue ? (
+                          <span
+                            className={`${styles.badge} ${styles.noticeBadge}`}
+                            data-testid={`ward-eligibility-warning-${activeMovement.id}`}
+                            data-level={eligibilityIssue.level}
+                            data-tone="danger"
+                          >
+                            {eligibilityIssue.text}
+                          </span>
+                        ) : null}
+
+                        {blocked ? (
+                          <>
+                            <span id={`ward-accept-unavailable-${activeMovement.id}`} className="sr-only">
+                              {blocked}
+                            </span>
+                            <span id={`ward-decline-unavailable-${activeMovement.id}`} className="sr-only">
+                              {blocked}
+                            </span>
+                          </>
+                        ) : null}
+
+                        {lastActionRejection?.movementId === activeMovement.id ? (
+                          <p
+                            className={styles.noticeProminent}
+                            role="alert"
+                            data-testid={`ward-action-rejection-${activeMovement.id}`}
+                          >
+                            {WARD_ACTION_REJECTION_LABELS[lastActionRejection.attempted] ??
+                              lastActionRejection.attempted}{" "}
+                            not recorded: {wardSafeRejectionReason(lastActionRejection.reason)}
+                          </p>
+                        ) : null}
+
+                        <DeclineFailureNote failure={decline.failure} movementId={activeMovement.id} />
+
+                        {/* Override Reason Form */}
+                        {lastActionRejection &&
+                        lastActionRejection.movementId === activeMovement.id &&
+                        lastActionRejection.reason.includes(OVERRIDE_REASON_REQUIRED) ? (
+                          <form
+                            className={styles.declineForm}
+                            onSubmit={(event) => submitOverride(event, activeMovement.id)}
+                            data-testid={`ward-override-form-${activeMovement.id}`}
+                          >
+                            <fieldset className={styles.declineFieldset}>
+                              <legend className={styles.declineLegend}>Record why this is going ahead anyway</legend>
+                              {OVERRIDE_REASONS.map((reason) => (
+                                <label key={reason} className={styles.declineOption}>
+                                  <input
+                                    type="radio"
+                                    name={`ward-override-${activeMovement.id}`}
+                                    value={reason}
+                                    checked={overrideReason === reason}
+                                    onChange={() => setOverrideReason(reason)}
+                                    data-testid={`ward-override-option-${activeMovement.id}`}
+                                  />
+                                  {reason}
+                                </label>
+                              ))}
+                              {lastActionRejection.reason.includes(HIGH_ACUITY_STAFFING_REFUSAL) ? (
+                                <label className={styles.declineOption}>
+                                  <input
+                                    type="checkbox"
+                                    checked={numConsulted}
+                                    onChange={(event) => setNumConsulted(event.target.checked)}
+                                    data-testid={`ward-override-num-consulted-${activeMovement.id}`}
+                                  />
+                                  Nurse unit manager consulted
+                                </label>
+                              ) : null}
+                              <button
+                                type="submit"
+                                className={`${styles.btn} ${styles.btnGood}`}
+                                aria-disabled={
+                                  !canSubmitOverride(
+                                    overrideReason,
+                                    lastActionRejection.reason.includes(HIGH_ACUITY_STAFFING_REFUSAL),
+                                    numConsulted,
+                                  )
+                                    ? "true"
+                                    : undefined
+                                }
+                                onClick={
+                                  !canSubmitOverride(
+                                    overrideReason,
+                                    lastActionRejection.reason.includes(HIGH_ACUITY_STAFFING_REFUSAL),
+                                    numConsulted,
+                                  )
+                                    ? ignoreUnavailableActivation
+                                    : undefined
+                                }
+                                aria-describedby={
+                                  !canSubmitOverride(
+                                    overrideReason,
+                                    lastActionRejection.reason.includes(HIGH_ACUITY_STAFFING_REFUSAL),
+                                    numConsulted,
+                                  )
+                                    ? `ward-override-submit-reason-${activeMovement.id}`
+                                    : undefined
+                                }
+                                title={
+                                  !canSubmitOverride(
+                                    overrideReason,
+                                    lastActionRejection.reason.includes(HIGH_ACUITY_STAFFING_REFUSAL),
+                                    numConsulted,
+                                  )
+                                    ? OVERRIDE_SUBMIT_UNAVAILABLE_REASON
+                                    : undefined
+                                }
+                                data-testid={`ward-override-submit-${activeMovement.id}`}
+                              >
+                                Record reason and continue
+                              </button>
+                              {!canSubmitOverride(
+                                overrideReason,
+                                lastActionRejection.reason.includes(HIGH_ACUITY_STAFFING_REFUSAL),
+                                numConsulted,
+                              ) ? (
+                                <span id={`ward-override-submit-reason-${activeMovement.id}`} className="sr-only">
+                                  {OVERRIDE_SUBMIT_UNAVAILABLE_REASON}
                                 </span>
-                                <div
-                                  className={styles.phoneSegment}
-                                  role="group"
-                                  aria-labelledby={`ward-hold-${activeMovement.id}`}
+                              ) : null}
+                            </fieldset>
+                          </form>
+                        ) : null}
+
+                        {/* Phone (v10): Decline and Accept each open a bottom sheet first. */}
+                        {isPhone ? (
+                          <>
+                            <PhoneSheet
+                              open={declineOpen && !blocked}
+                              onClose={() => toggleDecline(activeMovement.id)}
+                              title="Decline this request"
+                              description="Choose a reason. The referrer sees it."
+                              height="tall"
+                              secondary={{ label: "Cancel", onAction: () => toggleDecline(activeMovement.id) }}
+                              primary={{
+                                label: declinePending ? "Confirming decline…" : `Decline for ${answerSelection.name}`, // 24-7 CT-19
+                                disabledReason: declinePending ? "Waiting for confirmation" : undefined,
+                                onAction: () => confirmDecline(activeMovement.id),
+                              }}
+                              data-testid={`ward-decline-sheet-${activeMovement.id}`}
+                            >
+                              <div className={styles.phoneSheetScope}>
+                                <fieldset className={styles.phoneDeclineFieldset} disabled={declinePending}>
+                                  <legend className={styles.phoneSheetLabel}>Decline reason</legend>
+                                  {declineNudge && !canSubmitDecline(declineReason) ? (
+                                    <p className={styles.phoneSheetNudge} role="alert">
+                                      Choose a reason to confirm the decline.
+                                    </p>
+                                  ) : null}
+                                  {MOVEMENT_DECLINE_REASONS.map((reason, index) => (
+                                    <label key={reason} className={styles.phoneRadioRow}>
+                                      <input
+                                        type="radio"
+                                        name={`decline-reason-${activeMovement.id}`}
+                                        value={reason}
+                                        checked={declineReason === reason}
+                                        onChange={() => setDeclineReason(reason)}
+                                        aria-describedby={declineReasonHintId(activeMovement.id, reason, "sheet")}
+                                        // Visual desk, 22 Oct 2026: the sheet opens on the reasons, not on ×.
+                                        data-sheet-autofocus={
+                                          (declineReason ? declineReason === reason : index === 0) ? "true" : undefined
+                                        }
+                                      />
+                                      <DeclineReasonText
+                                        reason={reason}
+                                        label={declineReasonLabel(reason)}
+                                        hintId={declineReasonHintId(activeMovement.id, reason, "sheet")}
+                                      />
+                                    </label>
+                                  ))}
+                                </fieldset>
+                                <div className={styles.phoneWaitlist}>
+                                  <div className={styles.phoneWaitlistHead}>
+                                    <StatusGlyph tone="info" size={10} />
+                                    <span className={styles.phoneFoldText}>
+                                      <span className={styles.phoneFoldTitle}>Accept to the waiting list instead?</span>
+                                      <span className={styles.phoneFoldLine}>
+                                        The bed request stays open and this ward is next when a bed frees.
+                                      </span>
+                                    </span>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    className={buttonClass({ variant: "sec", size: "md" })}
+                                    onClick={() => {
+                                      toggleDecline(activeMovement.id);
+                                      openPhoneAccept();
+                                    }}
+                                  >
+                                    Accept
+                                  </button>
+                                </div>
+                              </div>
+                            </PhoneSheet>
+                            <PhoneSheet
+                              open={phoneSheet === "accept" && !blocked}
+                              onClose={() => setPhoneSheet(null)}
+                              title="Accept referral"
+                              description={`${resolvePatientIdentity(activeMovement).formalName} · ${activeMovement.cohort}, ${activeMovement.security === "Secure" ? "locked" : "open"}`}
+                              secondary={{ label: "Cancel", onAction: () => setPhoneSheet(null) }}
+                              primary={{
+                                label: "Accept",
+                                onAction: () => {
+                                  setPhoneSheet(null);
+                                  handleAccept(activeMovement.id, extendedHoldFor(activeMovement.id));
+                                },
+                              }}
+                              data-testid={`ward-accept-sheet-${activeMovement.id}`}
+                            >
+                              <div className={styles.phoneSheetScope}>
+                                <dl className={styles.phoneAcceptFacts}>
+                                  <div>
+                                    <dt>Patient</dt>
+                                    <dd>{resolvePatientIdentity(activeMovement).formalName}</dd>
+                                  </div>
+                                  <div>
+                                    <dt>Ward</dt>
+                                    <dd>{unit.name}</dd>
+                                  </div>
+                                  <div>
+                                    <dt>Bed</dt>
+                                    <dd>
+                                      {states.ready > 0
+                                        ? "Ready now"
+                                        : states.beingMadeReady > 0
+                                          ? BED_STATE_LABELS.beingMadeReady
+                                          : "Not ready yet"}
+                                    </dd>
+                                  </div>
+                                </dl>
+                                <div className={styles.phoneSheetField}>
+                                  <span className={styles.phoneSheetFieldLabel} id={`ward-hold-${activeMovement.id}`}>
+                                    Pull time limit
+                                  </span>
+                                  <div
+                                    className={styles.phoneSegment}
+                                    role="group"
+                                    aria-labelledby={`ward-hold-${activeMovement.id}`}
+                                  >
+                                    {holdChoices.map((choice) => (
+                                      <button
+                                        key={choice.label}
+                                        type="button"
+                                        aria-pressed={extendedHoldFor(activeMovement.id) === choice.extended}
+                                        onClick={() => chooseHold(activeMovement.id, choice.extended)}
+                                      >
+                                        {choice.label}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+                                <p className={styles.phoneSheetNote}>
+                                  <StatusGlyph tone="neutral" size={8} />
+                                  Acceptance in principle holds a place. Nobody is moved and no transport is booked.
+                                </p>
+                              </div>
+                            </PhoneSheet>
+                          </>
+                        ) : null}
+
+                        {/* DA-19 (design audit, 20 Oct 2026): the not-wired "Ask a question" is gone. */}
+                        {/* D-218: a desk that can never answer sees no buttons and no who-does-it line. */}
+                        {!mayDecline && !mayAccept ? null : (
+                          <div className={styles.decisionArea}>
+                            {/* D-75 item 5: the desk's one-step accept offers the same hold choice as the phone sheet. */}
+                            {isPhone || blocked || !mayAccept ? null : (
+                              <label className={styles.holdInline} htmlFor={`ward-accept-hold-${activeMovement.id}`}>
+                                <span className={styles.formLabel}>Pull time limit</span>
+                                <select
+                                  id={`ward-accept-hold-${activeMovement.id}`}
+                                  className={styles.formSelect}
+                                  value={extendedHoldFor(activeMovement.id) ? "extended" : "standard"}
+                                  onChange={(e) => chooseHold(activeMovement.id, e.target.value === "extended")}
                                 >
                                   {holdChoices.map((choice) => (
-                                    <button
-                                      key={choice.label}
-                                      type="button"
-                                      aria-pressed={extendedHoldFor(activeMovement.id) === choice.extended}
-                                      onClick={() => chooseHold(activeMovement.id, choice.extended)}
-                                    >
+                                    <option key={choice.label} value={choice.extended ? "extended" : "standard"}>
                                       {choice.label}
-                                    </button>
+                                    </option>
                                   ))}
-                                </div>
-                              </div>
-                              <p className={styles.phoneSheetNote}>
-                                <StatusGlyph tone="neutral" size={8} />
-                                Acceptance in principle holds a place. Nobody is moved and no transport is booked.
-                              </p>
-                            </div>
-                          </PhoneSheet>
-                        </>
-                      ) : null}
-
-                      {/* DA-19 (design audit, 20 Oct 2026): the not-wired "Ask a question" is gone. */}
-                      {/* D-218: a desk that can never answer sees no buttons and no who-does-it line. */}
-                      {!mayDecline && !mayAccept ? null : (
-                        <div className={styles.decisionArea}>
-                          {/* D-75 item 5: the desk's one-step accept offers the same hold choice as the phone sheet. */}
-                          {isPhone || blocked || !mayAccept ? null : (
-                            <label className={styles.holdInline} htmlFor={`ward-accept-hold-${activeMovement.id}`}>
-                              <span className={styles.formLabel}>Pull time limit</span>
-                              <select
-                                id={`ward-accept-hold-${activeMovement.id}`}
-                                className={styles.formSelect}
-                                value={extendedHoldFor(activeMovement.id) ? "extended" : "standard"}
-                                onChange={(e) => chooseHold(activeMovement.id, e.target.value === "extended")}
-                              >
-                                {holdChoices.map((choice) => (
-                                  <option key={choice.label} value={choice.extended ? "extended" : "standard"}>
-                                    {choice.label}
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-                          )}
-                          {mayDecline ? (
-                            <button
-                              type="button"
-                              data-testid={`ward-decline-toggle-${activeMovement.id}`}
-                              data-placement-action="decline"
-                              aria-disabled={blocked ? "true" : undefined}
-                              aria-describedby={blocked ? `ward-decline-unavailable-${activeMovement.id}` : undefined}
-                              title={blocked ?? undefined}
-                              aria-expanded={declineOpen}
-                              className={buttonClass({ variant: "sec", size: decisionSize })}
-                              onClick={
-                                blocked ? undefined : () => void (isSecondRowTap() || toggleDecline(activeMovement.id))
-                              }
-                            >
-                              Decline
-                            </button>
-                          ) : null}
-                          {mayAccept ? (
-                            <button
-                              type="button"
-                              data-testid={`ward-accept-${activeMovement.id}`}
-                              data-placement-action
-                              aria-disabled={blocked ? "true" : undefined}
-                              aria-describedby={blocked ? `ward-accept-unavailable-${activeMovement.id}` : undefined}
-                              title={blocked ?? undefined}
-                              className={buttonClass({ variant: "pri", size: decisionSize })}
-                              onClick={() => {
-                                if (blocked) return;
-                                if (isPhone) {
-                                  openPhoneAccept();
-                                  return;
-                                }
-                                // MR-01: the next request takes this one's place, under the same button.
-                                onRowTap(() => handleAccept(activeMovement.id, extendedHoldFor(activeMovement.id)));
-                              }}
-                            >
-                              Accept
-                            </button>
-                          ) : null}
-                        </div>
-                      )}
-
-                      {/* Inline Decline Form: below the buttons that open it, so the reasons appear in view (UX audit 21 Oct 2026). */}
-                      {declineOpen && !blocked && !isPhone ? (
-                        <form
-                          ref={declineFormRef}
-                          className={styles.declineForm}
-                          onSubmit={(event) => submitDecline(event, activeMovement.id)}
-                          data-testid={`ward-decline-form-${activeMovement.id}`}
-                        >
-                          <fieldset className={styles.declineFieldset} disabled={declinePending}>
-                            <legend className={styles.declineLegend}>Decline reason for this patient</legend>
-                            {MOVEMENT_DECLINE_REASONS.map((reason) => (
-                              <label key={reason} className={styles.declineOption}>
-                                <input
-                                  type="radio"
-                                  name={`decline-reason-${activeMovement.id}`}
-                                  value={reason}
-                                  checked={declineReason === reason}
-                                  onChange={() => setDeclineReason(reason)}
-                                  aria-describedby={declineReasonHintId(activeMovement.id, reason, "desk")}
-                                />
-                                <DeclineReasonText
-                                  reason={reason}
-                                  label={declineReasonLabel(reason)}
-                                  hintId={declineReasonHintId(activeMovement.id, reason, "desk")}
-                                />
+                                </select>
                               </label>
-                            ))}
-                          </fieldset>
-                          <button
-                            type="submit"
-                            aria-disabled={declinePending || !canSubmitDecline(declineReason) ? "true" : undefined}
-                            onClick={
-                              declinePending || !canSubmitDecline(declineReason)
-                                ? ignoreUnavailableActivation
-                                : (event) => {
-                                    if (!onRowTap()) event.preventDefault();
+                            )}
+                            {mayDecline ? (
+                              <button
+                                type="button"
+                                data-testid={`ward-decline-toggle-${activeMovement.id}`}
+                                data-placement-action="decline"
+                                aria-disabled={blocked ? "true" : undefined}
+                                aria-describedby={blocked ? `ward-decline-unavailable-${activeMovement.id}` : undefined}
+                                title={blocked ?? undefined}
+                                aria-expanded={declineOpen}
+                                className={buttonClass({ variant: "sec", size: decisionSize })}
+                                onClick={
+                                  blocked
+                                    ? undefined
+                                    : () => void (isSecondRowTap() || toggleDecline(activeMovement.id))
+                                }
+                              >
+                                Decline
+                              </button>
+                            ) : null}
+                            {mayAccept ? (
+                              <button
+                                type="button"
+                                data-testid={`ward-accept-${activeMovement.id}`}
+                                data-placement-action
+                                aria-disabled={blocked ? "true" : undefined}
+                                aria-describedby={blocked ? `ward-accept-unavailable-${activeMovement.id}` : undefined}
+                                title={blocked ?? undefined}
+                                className={buttonClass({ variant: "pri", size: decisionSize })}
+                                onClick={(event) => {
+                                  if (blocked) return;
+                                  if (isPhone) {
+                                    openPhoneAccept();
+                                    return;
                                   }
-                            }
-                            aria-describedby={
-                              !canSubmitDecline(declineReason)
-                                ? `ward-decline-submit-reason-${activeMovement.id}`
-                                : undefined
-                            }
-                            title={!canSubmitDecline(declineReason) ? DECLINE_SUBMIT_UNAVAILABLE_REASON : undefined}
-                            className={`${styles.btn} ${styles.btnDanger}`}
+                                  // DA-070: the same Accept referral box as Ward home; nothing is recorded until its
+                                  // Accept. MR-01: the next request takes this one's place, under the same button.
+                                  const opener = event.currentTarget;
+                                  onRowTap(() => {
+                                    openerRef.current = opener;
+                                    setAcceptModalFor(activeMovement.id);
+                                  });
+                                }}
+                              >
+                                Accept
+                              </button>
+                            ) : null}
+                          </div>
+                        )}
+
+                        {/* Inline Decline Form: below the buttons that open it, so the reasons appear in view (UX audit 21 Oct 2026). */}
+                        {declineOpen && !blocked && !isPhone ? (
+                          <form
+                            ref={declineFormRef}
+                            className={styles.declineForm}
+                            onSubmit={(event) => submitDecline(event, activeMovement.id)}
+                            data-testid={`ward-decline-form-${activeMovement.id}`}
                           >
-                            {declinePending ? "Confirming decline…" : `Decline for ${answerSelection.name}`}
-                          </button>
-                          {!canSubmitDecline(declineReason) ? (
-                            <span id={`ward-decline-submit-reason-${activeMovement.id}`} className="sr-only">
-                              {DECLINE_SUBMIT_UNAVAILABLE_REASON}
-                            </span>
-                          ) : null}
-                        </form>
-                      ) : null}
+                            <fieldset className={styles.declineFieldset} disabled={declinePending}>
+                              <legend className={styles.declineLegend}>Decline reason for this patient</legend>
+                              {MOVEMENT_DECLINE_REASONS.map((reason) => (
+                                <label key={reason} className={styles.declineOption}>
+                                  <input
+                                    type="radio"
+                                    name={`decline-reason-${activeMovement.id}`}
+                                    value={reason}
+                                    checked={declineReason === reason}
+                                    onChange={() => setDeclineReason(reason)}
+                                    aria-describedby={declineReasonHintId(activeMovement.id, reason, "desk")}
+                                  />
+                                  <DeclineReasonText
+                                    reason={reason}
+                                    label={declineReasonLabel(reason)}
+                                    hintId={declineReasonHintId(activeMovement.id, reason, "desk")}
+                                  />
+                                </label>
+                              ))}
+                            </fieldset>
+                            <button
+                              type="submit"
+                              aria-disabled={declinePending || !canSubmitDecline(declineReason) ? "true" : undefined}
+                              onClick={
+                                declinePending || !canSubmitDecline(declineReason)
+                                  ? ignoreUnavailableActivation
+                                  : (event) => {
+                                      if (!onRowTap()) event.preventDefault();
+                                    }
+                              }
+                              aria-describedby={
+                                !canSubmitDecline(declineReason)
+                                  ? `ward-decline-submit-reason-${activeMovement.id}`
+                                  : undefined
+                              }
+                              title={!canSubmitDecline(declineReason) ? DECLINE_SUBMIT_UNAVAILABLE_REASON : undefined}
+                              className={`${styles.btn} ${styles.btnDanger}`}
+                            >
+                              {declinePending ? "Confirming decline…" : declineLabel}
+                            </button>
+                            {!canSubmitDecline(declineReason) ? (
+                              <span id={`ward-decline-submit-reason-${activeMovement.id}`} className="sr-only">
+                                {DECLINE_SUBMIT_UNAVAILABLE_REASON}
+                              </span>
+                            ) : null}
+                          </form>
+                        ) : null}
+                      </div>
                     </div>
-                  </div>
+                  </>
                 );
               })()
             ) : null}
           </section>
-
-          {/* Right Column: Bed Map Census & Operations */}
-          {embedded ? null : (
-            <div className={styles.lowerRow}>
-              {/* Confirm Your Beds (Capacity Form) */}
-              {phoneFold(
-                "capacity",
-                "Confirm your beds",
-                `Ready now ${states.ready} · ${agoMinutes(now - unit.allocatable.confirmedAt)} since confirmed`,
-                states.ready,
-                <section className={styles.panel} data-answer-panel="capacity" aria-label="Confirm your beds">
-                  <div className={styles.panelHeader}>
-                    <h2 className={styles.panelTitle}>Confirm your beds</h2>
-                  </div>
-                  <div className={styles.capacityPanelBody}>
-                    <dl className={styles.capacityFacts} aria-label={`Current bed facts for ${unit.name}`}>
-                      {/* D-496 item 3: Ready now leads, the one Ready figure the form below sets; the
-                        discharge figures use the app's labels, as they count tomorrow too. */}
-                      <div>
-                        <dt>Ready now</dt>
-                        <dd>{states.ready}</dd>
-                      </div>
-                      {/* Audit three #56 (28 Nov 2026): plain names on this page. The
-                        two discharge rows still count tomorrow (Audit 6), so they say so. */}
-                      <div>
-                        <dt>Empty, ready or not</dt>
-                        <dd>{unit.empty.value}</dd>
-                      </div>
-                      <div>
-                        <dt>Confirmed to leave by tomorrow</dt>
-                        <dd>{breakdown.confirmedToday}</dd>
-                      </div>
-                      <div>
-                        <dt>Expected to leave by tomorrow</dt>
-                        <dd>{breakdown.expectedToday}</dd>
-                      </div>
-                    </dl>
-                    {pendingPreparation > 0 ? (
-                      <p className={styles.bedsPendingPreparation} data-testid="ward-answer-beds-pending">
-                        <strong>
-                          {states.ready} ready, {pendingPreparation} being made ready at {unit.name}.
-                        </strong>{" "}
-                        A bed being made ready is not counted as ready until it is marked Ready.
-                      </p>
-                    ) : null}
-                    <form className={styles.capacityForm} onSubmit={submitCapacity} data-testid="ward-capacity-form">
-                      <span className={styles.capacityLabel} id="ward-capacity-label">
-                        Ready beds now, for {unit.name}
-                      </span>
-                      <div className={styles.capacityRow}>
-                        {/* v10: one control only, a stepper; no slider and no free number box. */}
-                        <Stepper
-                          value={Number(capacityValue) || 0}
-                          min={0}
-                          max={unit.beds}
-                          noun="ready beds"
-                          valueTestId="ward-capacity-input"
-                          onChange={(next) =>
-                            setCapacityDraft({ unitId, revision: capacityRevision, value: String(next) })
-                          }
-                        />
-                        <button
-                          type="submit"
-                          data-testid="ward-capacity-submit"
-                          // R-BEDS-16: the panel's one filled button, named for what it does. UX review
-                          // 20 Nov 2026 (broken item 5): the kit's primary button, not bare filled text.
-                          className={`${buttonClass({ variant: "pri", size: "md" })} ${styles.capacitySubmit}`}
-                        >
-                          Confirm {Number(capacityValue) || 0} ready
-                        </button>
-                      </div>
-                      <p className={styles.capacityConfirmed} data-testid="ward-capacity-checked">
-                        Checked {formatInstant(unit.allocatable.confirmedAt)} ·{" "}
-                        {Math.max(0, Math.floor(now - unit.allocatable.confirmedAt))} min ago. Changes {unit.name} only.
-                      </p>
-                      {capacitySave?.unitId === unitId ? (
-                        <p className={styles.capacityConfirmed} role="status" data-testid="ward-capacity-save-status">
-                          {capacitySave.state === "saving"
-                            ? "Saving…"
-                            : capacitySave.state === "saved"
-                              ? `Saved ${formatInstantWithDay(capacitySave.at ?? now, now)}`
-                              : "Not saved · "}
-                          {capacitySave.state === "failed" ? (
-                            <button type="submit" className={styles.btn}>
-                              Retry
-                            </button>
-                          ) : null}
-                        </p>
-                      ) : null}
-                    </form>
-                  </div>
-                </section>,
-              )}
-
-              {/* Unit Bed Map Census */}
-              {phoneFold(
-                "census",
-                "Census",
-                `${states.occupied} occupied · ${states.ready} ready · ${states.pulled} pulled · ${states.closed} closed`,
-                unit.beds,
-                <WardAnswerCensus
-                  unit={unit}
-                  states={states}
-                  requestOpen={Boolean(activeMovement)}
-                  activeSpeciallingCount={activeSpeciallingCount}
-                  onReadySquare={(e) => {
-                    if (!activeMovement) return;
-                    openerRef.current = e.currentTarget;
-                    selectAnswer(activeAnswerIndex);
-                    setHoldChoice(undefined);
-                    setAcceptModalFor(activeMovement.id);
-                  }}
-                />,
-              )}
-
-              {/* Recent Answers (History Ledger) */}
-              {phoneFold(
-                "history",
-                "Recent answers",
-                recentAnswers[0]
-                  ? `${recentAnswers[0].outcome}${recentAnswers[0].at !== undefined ? ` at ${formatInstantWithDay(recentAnswers[0].at, now)}` : ""}`
-                  : "None recorded yet",
-                recentAnswers.length,
-                <section className={styles.panel} data-answer-panel="history" aria-label="Recent answers">
-                  <div className={styles.panelHeader}>
-                    <h2 className={styles.panelTitle}>Recent answers</h2>
-                  </div>
-                  <div className={styles.historyPanelBody}>
-                    {recentAnswers.length === 0 ? (
-                      <EmptyState title="No answers yet." icon={History} className={styles.historyEmpty} />
-                    ) : (
-                      <ul className={styles.historyList} data-testid="ward-answer-history">
-                        {recentAnswers.map((answer) => (
-                          <li key={answer.key} data-testid={`ward-answer-history-${answer.key}`}>
-                            {/* D-39 through the provider's identity projection, so a referral-linked journey keeps its UMRN. */}
-                            {/* R-BEDS-17: the person's name leads, time right-aligned, then the UMRN check and outcome. */}
-                            <strong>{resolvePatientIdentity({ movementId: answer.movementId }).formalName}</strong>
-                            {answer.at === undefined ? (
-                              <MissingValue reason="not_recorded" className={styles.historyTime} />
-                            ) : (
-                              <time className={styles.historyTime}>{formatInstantWithDay(answer.at, now)}</time>
-                            )}
-                            <span>
-                              {resolvePatientIdentity({ movementId: answer.movementId }).umrn} · {answer.outcome}
-                              {answer.reason ? ` · ${declineReasonLabel(answer.reason)}` : ""}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                </section>,
-              )}
-            </div>
-          )}
         </div>
-      </Workspace>
+      </div>
 
       {/* Accept in principle dialog, bound to the journey it was opened for (CS-08). WP-09 (Audit 1,
           Josh 20 Oct): the census cells are counts, not numbered beds, so no bed number is sent and
@@ -1705,6 +1316,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
         <WardAcceptDialog
           movement={acceptModalMovement}
           patientName={resolvePatientIdentity(acceptModalMovement).formalName}
+          patientUmrn={resolvePatientIdentity(acceptModalMovement).umrn.trim() || undefined}
           unitName={unit.name}
           now={now}
           extended={extendedHoldFor(acceptModalMovement.id)}
@@ -1713,18 +1325,37 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
           onChooseHold={(extended) => chooseHold(acceptModalMovement.id, extended)}
           onCancel={() => {
             setAcceptModalFor(undefined);
-            setHoldChoice(undefined);
-            (openerRef.current ?? triggerRef.current)?.focus();
+            openerRef.current?.focus();
           }}
           onConfirm={() => {
             const opener = openerRef.current;
             handleAccept(acceptModalMovement.id, extendedHoldFor(acceptModalMovement.id));
             if (opener && document.body.contains(opener) && !opener.hasAttribute("disabled")) {
               opener.focus();
-            } else {
-              triggerRef.current?.focus();
             }
           }}
+          canPullNow={
+            dispatchPermission(routeRole, "PULL_PATIENT").allowed &&
+            acceptCanPullNow({
+              unit,
+              movement: acceptModalMovement,
+              readyNow: states.ready,
+              blockedReason: referralAnswerBlocked(acceptModalMovement, unit),
+              needsOverride: lastActionRejection?.movementId === acceptModalMovement.id,
+            })
+          }
+          onConfirmAndPull={
+            onAcceptAndPull
+              ? () => {
+                  const movementId = acceptModalMovement.id;
+                  markAccepted(0);
+                  setPriorRejectionCount(rejections.length);
+                  setAnsweredHereId(movementId);
+                  setAcceptModalFor(undefined);
+                  onAcceptAndPull(movementId, currentUnit.id, extendedHoldFor(movementId));
+                }
+              : undefined
+          }
         />
       ) : null}
 
@@ -1751,14 +1382,6 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
           </div>
         ) : null}
       </div>
-      {embedded ? null : (
-        <WardPrototypeFooter
-          testId="ward-unit-governance"
-          // Audit four #90: inside the page margins, the standard card footer.
-          className={footerStyles.inset}
-          note={`Scoped to ${unit.name} · Bed decisions remain human-confirmed · Not approved for clinical use`}
-        />
-      )}
     </div>
   );
 }

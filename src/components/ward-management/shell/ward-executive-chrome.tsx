@@ -410,7 +410,7 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
                     aria-current={inMore ? "true" : undefined}
                   >
                     <LayoutGrid aria-hidden="true" className={rail.railGlyph} />
-                    <span className={rail.railText}>More</span>
+                    <span className={rail.railText}>More pages</span>
                   </button>
                 )}
               </nav>

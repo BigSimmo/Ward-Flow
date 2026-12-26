@@ -79,7 +79,7 @@ describe("PhoneFocal, the hero's bed flow card", () => {
     fireEvent.click(screen.getByRole("radio", { name: "CAHS" }));
     expect(screen.getByRole("radio", { name: "CAHS" })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("radio", { name: "State" })).toHaveAttribute("aria-checked", "false");
-    expect(screen.getByText("CAHS bed flow")).toBeInTheDocument();
+    expect(screen.getByText("Child and Adolescent bed flow")).toBeInTheDocument();
     expect(screen.getByText(numberAt(entry("cahs-bfc"), NOW_ANCHOR)!)).toBeInTheDocument();
     expect(screen.getByText("then closed")).toBeInTheDocument();
   });

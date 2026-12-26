@@ -30,7 +30,7 @@ import { type WfTone } from "@/components/wf";
 import { Tooltip } from "@/components/wf/tooltip";
 import { agoText } from "@/components/ward-management/ward-ago-text";
 import { Glyph } from "./delays-board-parts";
-import { OVER_24H, OVER_8H, rowEvents, type BoardRow } from "./delays-board-model";
+import { OVER_24H, OVER_8H, rowEvents, waitText, type BoardRow } from "./delays-board-model";
 import { standingSuffix, typedTimeStanding } from "@/components/ward-management/legal-forms/legal-forms-view";
 import {
   typedClock,
@@ -218,7 +218,8 @@ export function phoneUpdate(row: BoardRow): string {
 
 /** Active time solid, quiet time striped (grey once quiet 2h or more), on a 24 hour scale. */
 export function WaitBar({ row }: { row: BoardRow }) {
-  const total = Math.min(row.waited, OVER_24H);
+  // N-08: with no arrival time there is no wait to draw, so the bar shows the quiet time alone.
+  const total = Math.min(row.arrivalNotRecorded ? row.quiet : row.waited, OVER_24H);
   const quiet = Math.min(row.quiet, total);
   const pct = (minutes: number) => `${((minutes / OVER_24H) * 100).toFixed(2)}%`;
   return (
@@ -226,7 +227,7 @@ export function WaitBar({ row }: { row: BoardRow }) {
       <span
         className={styles.wbar}
         role="img"
-        aria-label={`Waited ${splitDuration(row.waited)}, nothing recorded for ${splitDuration(row.quiet)}`}
+        aria-label={`${row.arrivalNotRecorded ? waitText(row) : `Waited ${waitText(row)}`}, nothing recorded for ${splitDuration(row.quiet)}`}
       >
         <span className={styles.wbAct} style={{ width: pct(total - quiet) }} />
         <span
@@ -244,16 +245,18 @@ export function RowTimeline({ row, units, now }: { row: BoardRow; units: Unit[];
   const thresholds = useDueSoonThresholds();
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   const standing = typedTimeStanding(row.movement, now, thresholds);
+  // N-08: with no arrival time the line runs from when the request was raised.
+  const span = row.arrivalNotRecorded ? Math.max(row.quiet, now - row.movement.openedAt) : row.waited;
   const all = rowEvents(row, units, now);
   const keep = all.length <= 3 ? all : [all[0], ...all.slice(-2)];
   // Only a time still ahead is drawn as due; one already passed is marked once by the block below.
   const due = row.dueIn !== undefined && row.dueIn >= 0 ? row.dueIn : undefined;
-  const capped = due !== undefined && due > row.waited * 0.6;
-  const total = Math.max(1, due === undefined ? row.waited : capped ? row.waited * 1.32 : row.waited + due);
+  const capped = due !== undefined && due > span * 0.6;
+  const total = Math.max(1, due === undefined ? span : capped ? span * 1.32 : span + due);
   const at = (minutes: number) => Math.min(100, (minutes / total) * 100);
-  const nowP = at(row.waited);
-  const lastP = at(row.waited - row.quiet);
-  const dueP = due === undefined ? null : capped ? 100 : at(row.waited + due);
+  const nowP = at(span);
+  const lastP = at(span - row.quiet);
+  const dueP = due === undefined ? null : capped ? 100 : at(span + due);
   const opened = row.movement.openedAt;
   const labels: { p: number; time: string; text: string; tone?: WfTone }[] = keep.map((event) => ({
     p: at(event.offset),
@@ -275,7 +278,7 @@ export function RowTimeline({ row, units, now }: { row: BoardRow; units: Unit[];
     });
   // A recorded legal time that has already passed stays on the journey, marked where it fell.
   const passed = row.dueIn !== undefined && row.dueIn < 0 && row.movement.legalForm ? -row.dueIn : undefined;
-  const passedP = passed === undefined ? null : at(Math.max(0, row.waited - passed));
+  const passedP = passed === undefined ? null : at(Math.max(0, span - passed));
   if (passed !== undefined && passedP !== null && row.movement.legalForm)
     labels.push({
       p: passedP,

@@ -248,6 +248,7 @@
   gap: 2px;
   min-width: 1.75rem;
   padding: 0 6px;
+  white-space: nowrap;
   border-radius: var(--wf-r-pill);
   background: color-mix(in srgb, var(--wf-hero-ink) 16%, var(--wf-hero-2));
 }
@@ -626,64 +627,76 @@ button.runwayCardRow:focus-visible {
   table-layout: fixed;
 }
 
+/* The first four columns are shared with Offered to wards (ward-offers-table.tsx), so a wait and a
+   hospital sit in one line down the page. "Asking for" takes what is left. */
 .colTier {
-  width: 4rem;
+  width: 46px;
 }
 
 .colPatient {
-  width: auto;
+  width: 21.5%;
 }
 
 .colWait {
-  width: 8rem;
+  width: 132px;
 }
 
 .colFrom {
-  width: 12%;
-}
-
-.colAsk {
-  width: 14%;
-}
-
-.colNeeds {
-  width: 4.75rem;
+  width: 54px;
 }
 
 .colFit {
   /* U52 (Josh, 1 Dec 2026): room for "Wards that fit" and "No bed needed" on one line. */
-  width: 8rem;
+  width: 7.5rem;
 }
 
-/* Layout sweep (REF-07): with a referral open on a tablet or small desktop the queue column is
-   narrower than the table's 44rem floor, which cut the Needs icons and hid Fit off to the side.
-   There the two icon columns step out (the open referral shows its needs and fit) and the floor
-   drops, so every remaining column is on the screen. */
+/* Layout sweep (REF-07): with a referral open the queue column is narrower than the table's 44rem
+   floor. There Wards that fit and Decide step out (the open referral shows both) and the floor drops,
+   so every remaining column is on the screen. */
 @container referral-queue (max-width: 44rem) {
   .table {
     --ward-table-min-width: 30rem;
   }
 
-  .colAsk {
-    width: 7rem;
+  .colPatient {
+    width: auto;
   }
 
-  /* Fit steps out here; Decide (seventh) steps out below 56rem (rule after this one). */
-  .colNeeds,
-  .colFit,
-  .table thead th:nth-child(6),
-  .table tbody td:nth-child(6) {
+  .table colgroup col:nth-child(5) {
+    width: 9rem;
+  }
+
+  .table colgroup col:nth-child(n + 6),
+  .table thead th:nth-child(n + 6),
+  .table tbody td:nth-child(n + 6) {
     display: none;
   }
 }
 
-/* Visual review (13 Dec 2026): on a tablet (820) the Decide column squeezed Patient until names broke
-   mid-word and the asks stacked. Below a desktop-wide queue the column steps out, as before V3-2: the
-   patient's name is the row's button and opens the referral, so nothing is lost. */
+/* A tablet keeps Decide on every row: the button takes its own width and the chevron goes. */
 @container referral-queue (max-width: 56rem) {
-  .table colgroup col:nth-child(7),
-  .table thead th:nth-child(7),
-  .table tbody td:nth-child(7) {
+  .colPatient {
+    width: 27%;
+  }
+
+  .colWait {
+    width: 124px;
+  }
+
+  .colFit {
+    width: 98px;
+  }
+
+  .colDecide.colDecide {
+    width: 92px;
+  }
+
+  .decideCell.decideCell {
+    --wf-list-action: 76px;
+    grid-template-columns: var(--wf-list-action);
+  }
+
+  .decideCell > :not(button) {
     display: none;
   }
 }
@@ -702,6 +715,19 @@ button.runwayCardRow:focus-visible {
   vertical-align: middle;
   min-width: 0;
   overflow: hidden;
+}
+
+.table.table.table thead th,
+.table.table.table tbody td {
+  padding-inline: var(--wf-s-2);
+}
+
+.table.table.table tr > :first-child {
+  padding-inline-start: 14px;
+}
+
+.table.table.table tr > :nth-child(3) {
+  padding-inline-end: var(--wf-s-4);
 }
 
 .row {
@@ -933,6 +959,10 @@ html .armNo[data-all-declined="true"] {
   text-align: end;
 }
 
+.numCell .wait {
+  align-items: flex-end;
+}
+
 .numCell .fit {
   justify-content: flex-end;
 }
@@ -1030,6 +1060,11 @@ html .armNo[data-all-declined="true"] {
 .cardFacts {
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
+}
+
+.cardUmrn {
+  color: var(--wf-ink-3);
+  font: 400 var(--wf-fs-12) / 16px var(--wf-mono);
 }
 
 .cardClock {

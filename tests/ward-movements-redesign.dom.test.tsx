@@ -92,7 +92,10 @@ describe("Movements redesign: the coordinator's board", () => {
   it("draws one stage pipeline whose stages filter the worklist to their people, in place of the hero's stage chips", () => {
     renderScreen();
     const pipeline = screen.getByRole("navigation", { name: "Stages" });
-    const stages = within(pipeline).getAllByRole("button");
+    // SA-02: the waiting-time counts are buttons too, but only a stage is a pressed toggle.
+    const stages = within(pipeline)
+      .getAllByRole("button")
+      .filter((button) => button.hasAttribute("aria-pressed"));
     expect(stages.length).toBe(6);
     for (const stage of stages) {
       expect(stage).toHaveAttribute("aria-pressed", "false");

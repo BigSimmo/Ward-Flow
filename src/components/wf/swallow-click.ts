@@ -7,6 +7,8 @@ const SWALLOW_REPEAT_RADIUS_PX = 24;
 
 const INTERACTIVE = "a,button,input,select,textarea,label,summary,[role=button],[role=menuitem],[role=link],[tabindex]";
 const POPUP_TRIGGER = "[aria-haspopup],[aria-expanded]";
+/** FE-29: the idle lock covers everything, so its button works first time even with a menu left open behind. */
+const IDLE_LOCK = '[aria-labelledby="ward-idle-lock-title"]';
 const OPEN_LAYER = '[role="dialog"],[role="alertdialog"],dialog[open]';
 /** An overlay's own surface: the portal it renders into, or a sheet's in-place backdrop. */
 const LAYER_SURFACE = `[data-overlay-layer],[data-wf-layer-surface],${OPEN_LAYER}`;
@@ -28,7 +30,7 @@ function owner(target: EventTarget | null): Element | null {
 export function swallowClickAfterPress(event: Event): void {
   if (typeof document === "undefined") return;
   const pressed = owner(event.target);
-  if (!pressed || pressed.closest(POPUP_TRIGGER)) return;
+  if (!pressed || pressed.closest(POPUP_TRIGGER) || pressed.closest(IDLE_LOCK)) return;
   cancelPending?.();
   let timer: number | undefined;
   const remove = () => {

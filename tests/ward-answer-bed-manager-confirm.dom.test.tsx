@@ -1,7 +1,7 @@
 // Desks-R2-1 (master stress test, 14 Nov 2026), synthetic seed only. AK-A-03: the site bed manager
-// confirms beds. The answer page's Confirm sent the command as the ward, which the signed-in server
+// confirms beds. The old answer page's Confirm sent the command as the ward, which the signed-in server
 // refuses for a bed manager ("not part of your role"); it now goes under the desk's own role.
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -21,6 +21,7 @@ vi.mock("next/link", () => ({
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { setDeskRole } from "@/components/ward-management/ward-role-gate";
 import { NOW_ANCHOR, unitById } from "@/components/ward-management/ward-sites";
+import { WardAnswerView } from "@/components/ward-management/ward/ward-answer-view";
 import { WardScreen } from "@/components/ward-management/ward/ward-screen";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { awaitingWardAnswer } from "@/components/ward-management/ward-waitlist";
@@ -43,17 +44,18 @@ afterEach(() => {
   setDeskRole("coordinator");
 });
 
-describe("the site bed manager confirms beds from the answer page as itself (AK-A-03)", () => {
-  it("records the confirmation under the bed manager's role", () => {
+describe("the site bed manager confirms beds from the ward page as itself (AK-A-03)", () => {
+  it("records the confirmation under the bed manager's role", async () => {
     setDeskRole("bed_manager");
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <WardScreen unitId={UNIT.id} presentation="answer" />
+        <WardScreen unitId={UNIT.id} />
         <ConfirmedByProbe />
       </WardFlowProvider>,
     );
-    const capacityPanel = screen.getByRole("region", { name: "Confirm your beds" });
-    fireEvent.click(within(capacityPanel).getByTestId("ward-capacity-submit"));
+    fireEvent.click(screen.getByTestId("ward-confirm-numbers"));
+    await screen.findByTestId("ward-capacity-input");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: /^Confirm beds and morning numbers/ })));
     expect(screen.getByTestId("rejections").textContent).toBe("");
     expect(screen.getByTestId("confirmed-by").textContent).toBe("bed_manager");
   });
@@ -71,7 +73,7 @@ describe("the site bed manager is not shown referral answers it may not give (Jo
   function renderAnswer() {
     return render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <WardScreen unitId={askedUnit.id} presentation="answer" />
+        <WardAnswerView unitId={askedUnit.id} />
       </WardFlowProvider>,
     );
   }

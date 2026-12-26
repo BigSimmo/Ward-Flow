@@ -33,6 +33,7 @@ import {
 
 import { type ListPrintChoice } from "@/components/ward-management/ward-list-print-menu";
 import { DownloadRefusedError } from "@/components/ward-management/ward-download";
+import { LegalMismatchChip } from "@/components/ward-management/legal-mismatch-badge";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
 import { printPage, usePrinting } from "@/components/ward-management/use-printing";
 import {
@@ -726,6 +727,7 @@ const CensusTableRow = memo(function CensusTableRow({
             <b>{row.legal}</b>
             <span>{row.formEndMissing ? <NoEndTimeRecorded /> : row.legalSub}</span>
           </span>
+          {row.legalMismatch ? <LegalMismatchChip id={row.key} /> : null}
         </td>
       )}
       <td className={styles.num}>
@@ -1398,7 +1400,8 @@ export function PhoneCensus(props: PhoneCensusProps) {
                             <span className={cx(styles.phoneMeta, styles.phoneMetaWrap)}>
                               {row.next}
                               {row.formCode ? ` · Form ${row.formCode}` : ""}{" "}
-                              {row.formEndMissing ? <NoEndTimeRecorded /> : null}
+                              {row.formEndMissing ? <NoEndTimeRecorded /> : null}{" "}
+                              {row.legalMismatch ? <LegalMismatchChip id={row.key} /> : null}
                             </span>
                           </span>
                           <span className={styles.phoneEnd}>

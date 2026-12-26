@@ -80,6 +80,6 @@ describe("Home's Accepted, bed not pulled group", () => {
     fireEvent.click(
       within(screen.getByRole("heading", { name: /^Act now/u })).getByRole("button", { name: "About this order" }),
     );
-    expect(screen.getByText("Order: yours first, not yet seen first, then oldest first.")).toBeInTheDocument();
+    expect(screen.getByText("Order: yours, then not yet seen, then oldest.")).toBeInTheDocument();
   });
 });

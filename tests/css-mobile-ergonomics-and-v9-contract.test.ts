@@ -22,7 +22,7 @@ describe("Mobile 16px input floor, 44x44px touch targets, 320px DOB overflow & v
       "src/components/ward-management/movements/movement-drawer.module.css",
       "src/components/ward-management/movements/movement-workspace-cockpit.module.css",
       "src/components/ward-management/referrals/ward-referral-drawer.module.css",
-      "src/components/ward-management/ward/ward-answer-view.module.css",
+      // ward-answer-view.module.css left this list on 26 Dec 2026 (F69): its bed count box went, and it has no text box.
       "src/components/ward-management/ward-global-search.module.css",
       // census.module.css left this list with the Patients redesign (D-91): its search and date of birth
       // boxes are the kit's SearchField and DateField, whose `.control` carries the floor above.

@@ -13,7 +13,7 @@ export type ListExportProvenance = NonNullable<Parameters<typeof downloadCsv>[2]
  */
 export type DelaysExportRow = Pick<
   BoardRow,
-  "cause" | "owner" | "waited" | "sinceReferral" | "quiet" | "locked" | "origin"
+  "cause" | "owner" | "waited" | "arrivalNotRecorded" | "sinceReferral" | "quiet" | "locked" | "origin"
 > & { readonly movement: Pick<Movement, "id" | "originEdId" | "legalStatus" | "urgency"> };
 
 export type DelaysExportContext<R extends DelaysExportRow = DelaysExportRow> = {
@@ -55,7 +55,7 @@ export function delaysExportLines<R extends DelaysExportRow>(
       ctx.serviceName(row),
       ctx.causeTitle(row),
       ctx.ownerName(row),
-      splitDuration(row.waited),
+      row.arrivalNotRecorded ? "Not recorded" : splitDuration(row.waited),
       row.sinceReferral === undefined ? "Not recorded" : splitDuration(row.sinceReferral),
       splitDuration(row.quiet),
       row.movement.urgency,

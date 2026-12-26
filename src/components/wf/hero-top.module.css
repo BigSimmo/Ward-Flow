@@ -481,6 +481,14 @@ a.figLink::after,
   min-width: 0;
 }
 
+.cell[data-below] {
+  flex-direction: column;
+}
+
+.cell[data-below] .cellNote {
+  white-space: normal;
+}
+
 .cellBody {
   display: flex;
   flex: 1 1 auto;
@@ -1076,6 +1084,16 @@ a.cellBody {
   }
 }
 
+/* On paper only the facts print: the chips and pill actions are controls. */
+@media print {
+  .top .chips,
+  .top .pillAction,
+  .top .actButton,
+  .top .band:has(button) {
+    display: none;
+  }
+}
+
 /* The bed meeting TV: the top's words match the smallest text below them (`--tv-least`), and the figures
    grow with the screen. Below 1440px wide the kit sizes above stay. */
 @media (min-width: 90rem) {
@@ -1094,15 +1112,5 @@ a.cellBody {
   :global([data-wf-tv-clean]) .chip {
     height: auto;
     min-height: 36px;
-  }
-}
-
-/* On paper only the facts print: the chips and pill actions are controls. */
-@media print {
-  .top .chips,
-  .top .pillAction,
-  .top .actButton,
-  .top .band:has(button) {
-    display: none;
   }
 }

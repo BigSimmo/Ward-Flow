@@ -1,5 +1,6 @@
 "use client";
 
+import { refocusIfLost } from "@/components/ward-management/refocus-if-lost";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { AlarmClock, Check } from "lucide-react";
@@ -18,10 +19,12 @@ import {
   legalTypedEnd,
   minutesText,
   shownAgeFrom,
+  silentWardAskedAt,
   type AlertAction,
   type AlertGroup,
   type AlertSubject,
 } from "./alerts-model";
+import { useCanUseAlertAction } from "./use-can-use-alert-action";
 import styles from "./alerts.module.css";
 import homeStyles from "@/components/ward-management/coordinator/home-list.module.css";
 
@@ -104,6 +107,7 @@ export function pastLimit(entry: QueueEntry): boolean {
 }
 
 function RowAction({ entry, handlers, size = "sm" }: { entry: QueueEntry; handlers: QueueHandlers; size?: "sm" }) {
+  const canUse = useCanUseAlertAction();
   // Only a row past its limit has a filled action (P22); with no first in line, the row keeps its usual look.
   const variant =
     handlers.firstInLineId === undefined ? undefined : pastLimit(entry) ? ("pri" as const) : ("sec" as const);
@@ -120,6 +124,7 @@ function RowAction({ entry, handlers, size = "sm" }: { entry: QueueEntry; handle
       </Button>
     );
   }
+  if (!canUse(entry.action, entry.movement)) return null;
   if (entry.action.kind === "release") {
     return (
       <Button
@@ -166,6 +171,7 @@ function ageNoteFor(entry: QueueEntry, age: string | undefined, now: Instant, da
   if (entry.snooze) return snoozedLine(entry.snooze, now);
   const ended = legalTypedEnd(entry.item);
   if (ended !== undefined) return typedTimeLine(ended, now, dayZero);
+  if (silentWardAskedAt(entry.item) !== undefined) return "since asked";
   if (entry.raised === undefined) return "Time not recorded";
   const overdue = extractOverdue(entry.item.detail);
   if (!overdue) return `since ${formatInstantWithDay(entry.raised, now)}`;
@@ -271,7 +277,10 @@ export function AlertRow({
               className={styles.seenTick}
               aria-label={`Mark ${entry.item.title} for ${subject.displayName} seen`}
               data-testid="alerts-row-seen"
-              onClick={() => handlers.onSeen?.(entry)}
+              onClick={(event) => {
+                refocusIfLost(nextSeenButton(event.currentTarget));
+                handlers.onSeen?.(entry);
+              }}
             >
               Seen
             </Button>
@@ -281,6 +290,17 @@ export function AlertRow({
       />
     </li>
   );
+}
+
+/** REG-160: once a row is seen, focus goes to Seen on the row now in its place, else to that row's own name. */
+function nextSeenButton(pressed: HTMLElement): () => HTMLElement | null {
+  const shown = (testId: string) =>
+    [...document.querySelectorAll<HTMLElement>(`[data-testid="${testId}"]`)].filter((button) => button.offsetParent);
+  const place = shown("alerts-row-seen").indexOf(pressed);
+  return () => {
+    const left = shown("alerts-row-seen");
+    return left[Math.min(Math.max(place, 0), left.length - 1)] ?? shown("ward-alerts-open")[0] ?? null;
+  };
 }
 
 export function GroupHead({

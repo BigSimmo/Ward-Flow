@@ -88,6 +88,7 @@ import { GAP_KEYS, GAP_LABEL, GapPill, cellTone, siteGaps } from "./governance-s
 import { coverEvents, isPattern, openingEvents, viewsOfRecord } from "./governance-access-review";
 import { WhoOpenedList } from "./governance-record-views";
 import { AccessLog } from "./settings/access-log";
+import { RoleChangeLog } from "./settings/role-change-log";
 import { deskHidesPart } from "./desk-inapplicable-parts";
 import { useOpenAccessRequestCount } from "./settings/access-settings";
 import { useGovernanceAccessReview } from "./use-governance-access-review";
@@ -393,7 +394,7 @@ function GovernanceSession({
       {
         asAt: formatSheetMoment(now, dayZero ?? new Date(0), { includeYearAndZone: true }),
         scope: filtered
-          ? `Audit events; the ${visible.length} of ${events.length} the current filters show`
+          ? `Audit events; the ${visible.length} of ${rows.length} the current filters show`
           : "Audit events; everything captured this session, no filter applied",
       },
     );
@@ -1187,7 +1188,7 @@ function GovernanceSession({
                 title="Captured this session"
                 meta={
                   <span className={thirdEdition.metaRow}>
-                    <Count n={allowed ? events.length : "–"} />
+                    <Count n={allowed ? rows.length : "–"} />
                     <span>resets with demo</span>
                   </span>
                 }
@@ -1293,9 +1294,9 @@ function GovernanceSession({
                 empty={
                   <div className={thirdEdition.emptyBlock}>
                     <ClipboardList aria-hidden="true" size={16} />
-                    <h3>{events.length ? "No matching events" : "No events captured yet"}</h3>
-                    {events.length ? <p>Change the filters to see other captured events.</p> : null}
-                    {events.length > 0 &&
+                    <h3>{rows.length ? "No matching events" : "No events captured yet"}</h3>
+                    {rows.length ? <p>Change the filters to see other captured events.</p> : null}
+                    {rows.length > 0 &&
                     (category !== "all" ||
                       outcome !== "all" ||
                       reviewFilter !== "all" ||
@@ -1334,6 +1335,7 @@ function GovernanceSession({
           {/* Audit two #124 (Josh, 28 Nov 2026): the Access log's one home. The card and the log it
               reads are unchanged; it replaces the Record views filter and the Staff access card. */}
           <AccessLog />
+          <RoleChangeLog />
         </div>
       ) : null}
 

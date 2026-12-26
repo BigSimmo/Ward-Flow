@@ -203,7 +203,7 @@ describe("Referral later steps: error summary", () => {
     return document.getElementById(document.querySelector("[data-error-summary]")!.closest("[id]")!.id)!;
   }
 
-  it("leads a refused Clearance step with every documentation answer still needed", async () => {
+  it("takes a refused Clearance step straight to its one missed question", async () => {
     await openWithPatientDone();
     fireEvent.click(screen.getByRole("button", { name: /^Next$/ }));
     await waitFor(() => expect(step("Referral")).toHaveAttribute("aria-pressed", "true"));
@@ -213,13 +213,15 @@ describe("Referral later steps: error summary", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Next$/u }));
     await waitFor(() => expect(step("Clearance")).toHaveAttribute("aria-pressed", "true"));
     fireEvent.click(screen.getByRole("button", { name: /^Next$/u }));
-    const heading = await screen.findByRole("heading", { name: "1 thing to fix before the next step" });
-    expect(currentPanel().id).toMatch(/-documentation$/u);
-    await waitFor(() => expect(heading).toHaveFocus());
-    fireEvent.click(screen.getByRole("link", { name: "Answer whether the patient has been medically cleared" }));
-    expect(screen.getByRole("group", { name: "Has the patient been medically cleared?" })).toContainElement(
-      document.activeElement as HTMLElement,
-    );
+    // DA-062: one missed question has no box; focus goes to it, with its error beside it.
+    const question = screen.getByRole("group", { name: "Has the patient been medically cleared?" });
+    await waitFor(() => expect(question).toContainElement(document.activeElement as HTMLElement));
+    expect(screen.queryByRole("heading", { name: /to fix before the next step/u })).not.toBeInTheDocument();
+    expect(screen.getByText("Answer whether the patient has been medically cleared")).toBeVisible();
+    // DA-057: the footer's red line goes once the question is answered, before Next is pressed again.
+    expect(screen.getByText("Answer whether medical clearance is complete.")).toBeVisible();
+    fireEvent.click(within(question).getByLabelText("Yes"));
+    expect(screen.queryByText("Answer whether medical clearance is complete.")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /medication chart/u })).not.toBeInTheDocument();
   });
 

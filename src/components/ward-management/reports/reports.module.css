@@ -418,6 +418,7 @@
    so every column stays inside its card instead of being cut at the edge. */
 @media (max-width: 64rem) {
   .page .packTable thead th,
+  .page .packTable thead th.num,
   .page .packTable .time,
   .page .packTable .edCell,
   .page .packTable tbody th[scope="row"] {

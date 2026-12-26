@@ -90,11 +90,13 @@ function gateRefusalText(reason: string): string | undefined {
   if (!match) return undefined;
   const [, ward, gate, detail] = match;
   if (gate === "capacity_freshness") {
-    const minutes = /(\d+) min/u.exec(detail)?.[1];
+    const age = /confirmed (\d+ (?:min|h|days)) ago/u.exec(detail)?.[1];
+    // A refusal saved before N-35 still holds raw minutes.
+    const minutes = age === undefined ? undefined : /^(\d+) min$/u.exec(age)?.[1];
     return refusalLine(
-      minutes === undefined
+      age === undefined
         ? `${ward}'s bed count is out of date`
-        : `Bed count ${bedCountAgeWords(Number(minutes))} old`,
+        : `Bed count ${minutes === undefined ? age : bedCountAgeWords(Number(minutes))} old`,
       // A placement can still go ahead with a recorded reason, so the line names that route too. A
       // planned admission's booking has no reason field yet (X2-4), so it is not offered there.
       /This placement needs a recorded override reason/u.test(reason)
@@ -142,3 +144,6 @@ export function refusedActionText(attempted: string): string {
   if (!/^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/.test(attempted)) return attempted;
   return capitalised(attempted.toLowerCase().split("_").join(" "));
 }
+
+/** A save that lost to another desk's earlier one: Governance and the Recent list say it the same way (R2-15-05). */
+export const STALE_OUTCOME_LABEL = "Record changed before the request was saved";

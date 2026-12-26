@@ -137,6 +137,8 @@ export function DischargeWeekendPrep({
       group.rows.filter(({ release }) => release.expectedAt < group.closure.reopensAt).map(({ release }) => release.id),
     ),
   ).size;
+  const closedNow = groups.filter((group) => group.closure.closesAt === null).length;
+  const closesLater = groups.length - closedNow;
   const holidays = [...new Set(groups.flatMap((group) => group.closure.closedFor))].filter((day) => day !== "Weekend");
   // "Boxing Day (additional day)" beside Boxing Day says nothing more, so the title names each holiday once.
   const named = [...new Set(holidays.map((day) => day.replace(/ \(.*\)$/u, "")))];
@@ -152,7 +154,15 @@ export function DischargeWeekendPrep({
       <span className={styles.summaryPart}>
         {sameDay
           ? `${servicesWords} ${many ? "reopen" : "reopens"} ${perthDayLabel(firstReopens, dayZero)}`
-          : `${servicesWords} closed`}
+          : [
+              // R2-24-13: a service still open now is never counted as closed.
+              closedNow > 0 ? `${closedNow} ${closedNow === 1 ? "service" : "services"} closed now` : "",
+              closesLater > 0
+                ? `${closesLater} ${closedNow > 0 ? "" : closesLater === 1 ? "service " : "services "}${closesLater === 1 ? "closes" : "close"} later`
+                : "",
+            ]
+              .filter(Boolean)
+              .join(", ")}
       </span>
       <span className={styles.summarySep}> · </span>
       <span className={styles.summaryPart}>

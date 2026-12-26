@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { networkTotals, networkWardRows } from "@/components/ward-management/capacity/capacity-derivations";
+import { toHandoverWard } from "@/components/ward-management/handover/handover-model";
 import { bedStates } from "@/components/ward-management/ward-bed-states";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { BedRelease } from "@/components/ward-management/ward-model";
@@ -41,5 +42,11 @@ describe("L6: being made ready leaves out a ward closed to admissions, as Ready 
     expect(row.pendingPreparation).toBe(0);
     expect(bedStates(closed, seed.admissions, releases, [], holds).beingMadeReady).toBe(0);
     expect(networkTotals([row]).pendingPreparation).toBe(0);
+  });
+
+  it("N-14: Handover's ward row leaves it out too", () => {
+    const row = (unit: typeof open) => toHandoverWard(unit, seed.admissions, NOW_ANCHOR, releases, holds);
+    expect(row(open).pendingPreparation).toBeGreaterThan(0);
+    expect(row(closed).pendingPreparation).toBe(0);
   });
 });

@@ -1,7 +1,11 @@
 import { formatInstantWithDay, pastInstantFromClockText, type Instant } from "@/components/ward-management/ward-clock";
 import type { WardFlowEvent, WardFlowRole } from "@/components/ward-management/ward-flow-events";
+import {
+  latestOutage,
+  standingOutages,
+  type OutageWindowRecord,
+} from "@/components/ward-management/ward-outage-catch-up";
 import type { Movement } from "@/components/ward-management/ward-model";
-import type { OutageWindowRecord } from "@/components/ward-management/ward-outage-catch-up";
 
 /**
  * ENTERED LATE (D-339 item 3, Josh, 1 Dec 2026; always offered since 26 Dec 2026). A person may type
@@ -30,11 +34,10 @@ export function enteredLateOutage(
   windows: readonly OutageWindowRecord[] | undefined,
   now: Instant,
 ): OutageWindowRecord | null {
-  let latest: OutageWindowRecord | null = null;
-  for (const window of windows ?? [])
-    if (window.to <= now && now - window.to <= ENTERED_LATE_OFFER_MINUTES && (latest === null || window.to > latest.to))
-      latest = window;
-  return latest;
+  return latestOutage(
+    standingOutages(windows).filter((window) => now - window.to <= ENTERED_LATE_OFFER_MINUTES),
+    now,
+  );
 }
 
 /**
@@ -51,7 +54,9 @@ export function enteredLateRefusal(
   if (typeof happenedAt !== "number" || !Number.isSafeInteger(happenedAt))
     return "The time it happened must be a typed time";
   if (happenedAt > now) return "The time it happened cannot be later than now";
-  const inside = (state.outageWindows ?? []).some((window) => happenedAt >= window.from && happenedAt <= window.to);
+  const inside = standingOutages(state.outageWindows).some(
+    (window) => happenedAt >= window.from && happenedAt <= window.to,
+  );
   if (!inside && now - happenedAt > ENTERED_LATE_OFFER_MINUTES)
     return "The time it happened must be in the last 24 hours";
   if (typeof notBefore?.at === "number" && happenedAt < notBefore.at) return notBefore.message;

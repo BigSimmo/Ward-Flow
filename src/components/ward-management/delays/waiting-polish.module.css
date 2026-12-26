@@ -1342,6 +1342,9 @@ button.strip:disabled {
     min-height: 44px;
     padding-block: 8px;
   }
+  .groupRow > td:has(> .ginStack) {
+    height: auto;
+  }
   .ginStack.ginStack > :last-child {
     flex: 1 1 100%;
     margin-left: 43px;

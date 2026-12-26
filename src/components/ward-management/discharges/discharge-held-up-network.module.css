@@ -159,8 +159,14 @@
   }
 }
 
-/* The people are buttons on screen; on paper they are plain rows. */
+/* The reasons and people are buttons on screen; on paper they are plain rows. */
 @media print {
+  .reasonToggle {
+    display: flex !important;
+  }
+  .reasonToggle > svg {
+    display: none;
+  }
   .row {
     display: grid !important;
   }

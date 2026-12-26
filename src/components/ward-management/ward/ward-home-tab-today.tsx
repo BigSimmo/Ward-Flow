@@ -90,6 +90,7 @@ export function WardHomeTileText({
   days,
   outage = false,
   pulledFor = false,
+  umrn,
 }: {
   name: string | null;
   label: string;
@@ -99,6 +100,8 @@ export function WardHomeTileText({
   outage?: boolean;
   /** FM-11: a pulled bed is held for the person named, so "For" sits above the name. */
   pulledFor?: boolean;
+  /** Shown after the given name when someone else on the ward shares the surname. */
+  umrn?: string;
 }) {
   const parts = name === null ? null : formalParts(name);
   const shownNote = tileNoteShown(note);
@@ -115,6 +118,7 @@ export function WardHomeTileText({
       {parts ? (
         <span className={styles.bedTileGiven} aria-hidden="true">
           {` ${parts.given}`}
+          {umrn ? ` · ${umrn}` : null}
         </span>
       ) : null}{" "}
       <span className={styles.bedTileState} aria-hidden="true">

@@ -21,17 +21,17 @@ import {
   HeroQuickChips,
   HeroTop,
   Spinner,
+  SrOnly,
   cx,
   useIsPhone,
 } from "@/components/wf";
 import {
   blockedDischargesByReason,
-  bedsBeingPrepared,
   pullToArrival,
   refusedAndNothingPending,
 } from "@/components/ward-management/statistics/statistics-derivations";
 import { serviceStatisticsHref } from "@/components/ward-management/shell/ward-facade";
-import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
 import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
 import { allEmergencyDepartments, siteByCode } from "@/components/ward-management/ward-sites";
 import type { Admission } from "@/components/ward-management/ward-admissions";
@@ -252,7 +252,7 @@ function ExecutiveStatisticsScreen() {
           togglePause: control.togglePause,
           scopeLabel,
           refused: { count: people.refused, openMovementCount: people.stillOpen, escalatedCount: people.escalated },
-          preparingCount: data.capacity.preparingCount,
+          preparingCount: data.capacity.pendingPreparation,
           arrivals: details.arrivals,
           declinesReadout: {
             ok: true,
@@ -278,6 +278,11 @@ function ExecutiveStatisticsScreen() {
           inUseCount: beds.inUse,
           occupiedPct: beds.total ? Math.round((beds.inUse / beds.total) * 100) : null,
           availableNow: beds.ready,
+          // REG-282: the report's time is not the counts' time, so the oldest ward count is named.
+          readyCountMarker: oldestBedCountMarker(
+            data.wards.map((ward) => ward.confirmedAt),
+            now,
+          ),
           pendingPreparation: data.capacity.pendingPreparation,
           waitingCount: people.edJourneysOpen,
           stillOpenCount: people.stillOpen,
@@ -362,7 +367,6 @@ function OperationalStatisticsScreen({
   const sourceMovements = movements ?? liveMovements;
 
   const refused = refusedAndNothingPending(sourceMovements, units, now);
-  const preparingCount = bedsBeingPrepared(sourceBedReleases);
   const arrivals = pullToArrival(sourceAdmissions);
   const declinesReadout = readDeclinesByReason(sourceMovements);
   const blocked = blockedDischargesByReason(sourceAdmissions);
@@ -381,7 +385,7 @@ function OperationalStatisticsScreen({
   const namedHolds = useMemo(() => [...sourceMovements, ...sourceReferrals], [sourceMovements, sourceReferrals]);
   const availableNow = totalReadyBedsNow(siteUnits, sourceAdmissions, sourceBedReleases, namedHolds);
   // Ready beds still being cleaned count as ready (the owner's ruling); the label says how many.
-  const pendingPreparation = siteUnits.reduce((sum, u) => sum + bedsPendingPreparation(u.id, sourceBedReleases), 0);
+  const pendingPreparation = siteUnits.reduce((sum, u) => sum + bedsPendingPreparationToOffer(u, sourceBedReleases), 0);
   // Open ED-origin journeys retain accountability through transit; Still open also includes other origins.
   // FLOW-1: accepted, bed-not-pulled people in an ED count as on Home (same helper).
   const acceptedPulls = acceptedReferralsAwaitingPull(sourceReferrals, units, sourceMovements);
@@ -437,7 +441,7 @@ function OperationalStatisticsScreen({
         hospital: siteByCode(u.siteCode)?.name ?? u.siteCode,
         beds: u.beds,
         ready: readyBedsNow(u, sourceAdmissions, sourceBedReleases, namedHolds),
-        pendingPreparation: bedsPendingPreparation(u.id, sourceBedReleases),
+        pendingPreparation: bedsPendingPreparationToOffer(u, sourceBedReleases),
         occupancyRate,
         referred: wardReferralTally(sourceMovements, u.id).askedAndWaiting,
       };
@@ -496,7 +500,7 @@ function OperationalStatisticsScreen({
           networkUnitRows(units, sourceAdmissions, sourceBedReleases, leaveBeds, namedHolds),
         ),
         refused,
-        preparingCount,
+        preparingCount: pendingPreparation,
         arrivals,
         declinesReadout,
         blocked,
@@ -1043,9 +1047,17 @@ function StatisticsSummaryView({
         />
         {/* The phone summary closes the page's main landmark, so this card is its own landmark. Three
             hours and no total fit a phone's width without a sideways scroll. */}
-        <aside className={trendStyles.phoneSlot} aria-label="This session">
-          <StatisticsSessionTrendsCard now={now} eventLog={eventLog} hours={3} showTotal={false} />
-        </aside>
+        <StatisticsSessionTrendsCard
+          now={now}
+          eventLog={eventLog}
+          hours={3}
+          showTotal={false}
+          frame={(card) => (
+            <aside className={trendStyles.phoneSlot} aria-label="This session">
+              {card}
+            </aside>
+          )}
+        />
       </>
     );
   }
@@ -1076,7 +1088,13 @@ function StatisticsSummaryView({
                       {
                         id: "in-use",
                         value: inUseCount,
-                        unit: <> / {totalBeds}</>,
+                        unit: (
+                          <>
+                            <span aria-hidden="true"> / </span>
+                            <SrOnly> of </SrOnly>
+                            {totalBeds}
+                          </>
+                        ),
                         label: `in use, ${occupancyShare(occupiedPct)}`,
                       },
                       {

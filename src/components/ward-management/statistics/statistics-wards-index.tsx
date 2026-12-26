@@ -31,7 +31,7 @@ import {
   BED_MARKER_TICK_PERCENT,
 } from "@/components/ward-management/shell/ward-service-bed-alerts";
 import { bedIsOccupied, daysInBed } from "@/components/ward-management/ward-admissions";
-import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
 import { BED_STATE_LABELS, bedStates, networkNamedHolds } from "@/components/ward-management/ward-bed-states";
 import {
   IN_USE_CAPTION,
@@ -217,7 +217,7 @@ function OperationalWardsIndex() {
           inUse: wardBedsInUse(unit, admissions, bedReleases),
           rate: unit.beds > 0 ? Math.round((wardBedsInUse(unit, admissions, bedReleases) / unit.beds) * 100) : 0,
           ready: states.ready,
-          pending: bedsPendingPreparation(unit.id, bedReleases),
+          pending: bedsPendingPreparationToOffer(unit, bedReleases),
           pulled: states.pulled,
           closed: states.closed,
           blocked: current.filter((admission) => admission.blockReason !== null).length,
@@ -741,7 +741,7 @@ function WardsIndexView({
                 <p className={redesign.empty}>Nobody with a recorded arrival is in a bed.</p>
               ) : (
                 <Bars
-                  label="Mean stay so far of the people in a bed now, by ward, top ten"
+                  label={`Mean stay so far of the people in a bed now, by ward, top ${stayAll ? byMean.length : Math.min(FIRST_ROWS, byMean.length)}`}
                   rows={(stayAll ? byMean : byMean.slice(0, FIRST_ROWS)).map((row) => ({
                     name: row.name,
                     value: row.mean,

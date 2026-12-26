@@ -404,7 +404,7 @@ export function HandoverPhone({
                 {
                   id: "urg",
                   value: urgentCount,
-                  label: "urgent",
+                  label: "flagged urgent",
                   onClick: () => onPill("urg"),
                   pressed: pill === "urg",
                 },

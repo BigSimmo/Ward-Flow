@@ -3629,7 +3629,7 @@
   color: var(--good);
   margin-top: 4px;
 }
-.boardTable .noPatientMatches {
+.noPatientMatches {
   padding: 18px;
   color: var(--muted);
   font-size: 13px;

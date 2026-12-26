@@ -20,6 +20,7 @@ import { contactForTeam } from "@/components/ward-management/community/community
 import { communityRosterCounts } from "./community-screen-panels";
 import { DEMO_FIGURES, MIDLAND_SAMPLE_PEOPLE } from "./team-2026/midland-demo";
 import { useMidlandLiveFigures } from "./team-2026/midland-live-figures";
+import { setMidlandCaseloadFilter } from "./team-2026/midland-caseload-filter";
 import { useMidlandDay } from "./team-2026/use-midland-demo";
 import { nextHomeWhen, type ActiveTabType } from "./community-screen-helpers";
 import v6 from "./community-team-v6.module.css";
@@ -149,7 +150,10 @@ export function CommunityScreenDesktopHero({ view }: { view: CommunityScreenView
                 command
                 value={f.ctoReviewsDue}
                 label="CTO reviews due"
-                onToggle={() => openTeamSection("caseload")}
+                onToggle={() => {
+                  setMidlandCaseloadFilter("ctoDue");
+                  openTeamSection("caseload");
+                }}
               />
             ) : null}
           </div>
@@ -361,7 +365,7 @@ export function CommunityScreenTabRow({
         {/* #19 (audit two, 27 Nov 2026): "CTO register" and "How to reach the team" only jumped to tabs in
             this row, so the More menu goes and its one real action is a plain button in its slot. */}
         <Button variant="ghost" size="sm" icon={MapPin} onClick={() => setActiveModalType("handover")}>
-          Catchment counts
+          Print catchment counts
         </Button>
       </div>
     </nav>

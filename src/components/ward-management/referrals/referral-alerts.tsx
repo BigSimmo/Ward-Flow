@@ -5,6 +5,7 @@
 
 import type { ReactNode } from "react";
 
+import { riskFlagLabel } from "@/components/ward-management/referral-risk-flags";
 import type { Referral } from "@/components/ward-management/ward-model";
 import { StatusGlyph, cx } from "@/components/wf";
 import styles from "./referral-board.module.css";
@@ -29,7 +30,7 @@ export function ReferralAlerts({
       {risks.map((risk) => (
         <span key={risk} className={styles.alert}>
           <StatusGlyph tone="warning" size={9} />
-          {risk.charAt(0).toUpperCase() + risk.slice(1)} risk
+          {riskFlagLabel(risk)}
         </span>
       ))}
       {readmission}

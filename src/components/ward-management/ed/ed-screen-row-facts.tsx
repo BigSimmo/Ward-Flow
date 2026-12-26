@@ -446,7 +446,9 @@ export function renderEdRowExpandedCards(row: EdBoardRowModel, ctx: EdScreenCont
               .reverse()
               .map((event, index) => (
                 <li key={index} className={styles.upToRow}>
-                  <span className={styles.upToAt}>{formatInstantWithDay(event.min, now)}</span>
+                  <span className={styles.upToAt}>
+                    {event.timeNotRecorded ? "Time not recorded" : formatInstantWithDay(event.min, now)}
+                  </span>
                   <span className={styles.upToMark} data-tone={event.tone ?? "quiet"} aria-hidden="true">
                     <StatusGlyph
                       tone={

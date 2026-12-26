@@ -944,7 +944,7 @@ test.describe("@mockup Ward referrals — the front door, phone to board to acce
     // One addressed ward is reviewed at a time, so the count covers that ward alone (see
     // `REVIEWED_UNITS` for why this was "13 of 22" before 8 October 2026).
     await expect(page.getByTestId("ward-referral-match-accepting-count")).toHaveText(
-      `${REVIEWED_ACCEPTING} of ${REVIEWED_UNITS} units accept this referral right now.`,
+      `${REVIEWED_ACCEPTING} of ${REVIEWED_UNITS} wards fit this referral and have a bed ready now.`,
     );
     // Every unit under review is listed, never a shortlist (D10). D-77: desktop uses the phone's
     // one list of radio rows in three fit groups; "Show n more" opens the rest of the fits.
@@ -968,7 +968,7 @@ test.describe("@mockup Ward referrals — the front door, phone to board to acce
     // the slide-out (asserted at its Wards step), so its refusal is not reached here.
     await reviewWard.selectOption(FEMALE_ONLY_UNIT_ID);
     await expect(page.getByTestId("ward-referral-match-accepting-count")).toHaveText(
-      `0 of ${REVIEWED_UNITS} units accept this referral right now.`,
+      `0 of ${REVIEWED_UNITS} wards fit this referral and have a bed ready now.`,
     );
     await showEveryWard();
     // M14(a) (D-210, Josh 14 Nov 2026): Clinical override is offered only for checks a recorded

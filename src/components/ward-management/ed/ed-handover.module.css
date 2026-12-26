@@ -58,6 +58,9 @@
   flex: 0 1 15rem;
   min-width: 10rem;
 }
+.handoverFilters > :first-child {
+  flex: 1 1 auto;
+}
 .handoverFilters > * {
   border-bottom: 0;
   padding-bottom: 6px;
@@ -99,6 +102,10 @@
 }
 .handoverTable td {
   height: 60px;
+}
+/* REG-237: a search scrolls to its first match, which stops clear of the pinned column heads. */
+.handoverTable tbody tr {
+  scroll-margin-block: calc(var(--wf-header-height, 3.75rem) + 48px) 24px;
 }
 .handoverTable td:has(> [class*="a2Referral"]) {
   white-space: normal;

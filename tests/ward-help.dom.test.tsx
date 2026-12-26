@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -37,6 +37,8 @@ import { COLOUR_LEGEND } from "@/components/ward-management/help/ward-help-legen
 import { DESK_GUIDES, SAVED_OR_NOT, WHEN_IT_IS_DOWN } from "@/components/ward-management/help/ward-help-guide";
 import { WF_PHONE_QUERY } from "@/components/wf/use-is-phone";
 import { WardBarHelpButton } from "@/components/ward-management/shell-next/next-bar-help";
+import { useWardHelpRow } from "@/components/ward-management/help/ward-help-link";
+import { HELP_OPENED_STORAGE_KEY } from "@/components/ward-management/help/ward-help-opened";
 import { WardHelpSheet } from "@/components/ward-management/help/ward-help-sheet";
 import { WHATS_NEW } from "@/components/ward-management/help/ward-whats-new";
 import {
@@ -127,6 +129,15 @@ function sheet(view: HelpView, extra: { onView?: (view: HelpView) => void; onTou
 }
 
 describe("help sheet", () => {
+  it("clears the New mark the first time Help opens, before the tour is seen (REG-250)", () => {
+    window.localStorage.removeItem(HELP_OPENED_STORAGE_KEY);
+    const row = renderHook(() => useWardHelpRow());
+    expect(row.result.current).toMatchObject({ isNew: true, label: "Help, new" });
+    sheet("tasks");
+    expect(row.result.current).toMatchObject({ isNew: false, label: "Help" });
+    expect(window.localStorage.getItem(TOUR_SEEN_STORAGE_KEY)).toBeNull();
+  });
+
   it("shows the current screen's purpose, with its main actions folded under How this screen works", () => {
     sheet("screen");
     const here = screen.getByTestId("ward-help-tasks-here");
