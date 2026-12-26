@@ -28,6 +28,7 @@ import {
 import { OVERDUE_AFTER_MINUTES_BY_TIER } from "@/components/ward-management/ward-operational-defaults";
 import { durMinutes } from "@/components/wf";
 
+import { bedCountAgeWords } from "@/components/ward-management/ward-clock";
 import type { BedsReadySummary } from "./referral-board-parts";
 import pageTop from "../page-top-hero.module.css";
 import top from "./referral-board-top.module.css";
@@ -40,6 +41,7 @@ export function ReferralCoordinatorTop({
   titleMeta,
   overdueCount,
   overdueHighlighted,
+  wardAnswers,
   onOverdueFigure,
   nextOverdue,
   onNextOverdue,
@@ -67,6 +69,8 @@ export function ReferralCoordinatorTop({
   titleMeta: ReactNode;
   overdueCount: number;
   overdueHighlighted: boolean;
+  /** REG-13: requests a ward has not answered in time. `tier1` names the longest waiting Tier 1 person. */
+  wardAnswers: { count: number; tier1: string | undefined };
   onOverdueFigure: () => void;
   /** The referral Next overdue opens: how long overdue, and who (named on a desktop). */
   nextOverdue: { by: string; name: string } | undefined;
@@ -139,20 +143,29 @@ export function ReferralCoordinatorTop({
                   onClick: overdueCount > 0 || overdueHighlighted ? onOverdueFigure : undefined,
                   testId: "ward-referral-figure-overdue",
                 },
-                // V3-5 (D-436): the longest wait is not a second figure; the Next overdue banner carries it.
-                // Desktop: the Beds ready band below carries the same total with type and stale age.
-                ...(isPhone
+                ...(wardAnswers.count > 0
                   ? [
                       {
-                        id: "beds",
-                        value: beds.total,
-                        label: "Beds ready",
-                        onClick: onBeds,
-                        linkTestId: "ward-referral-phone-beds",
-                        testId: "ward-referral-figure-beds",
+                        id: "ward-answers",
+                        value: wardAnswers.count,
+                        label: wardAnswers.count === 1 ? "Ward answer overdue" : "Ward answers overdue",
+                        tone: "danger" as const,
+                        sub: wardAnswers.tier1,
+                        testId: "ward-referral-figure-ward-answers",
                       },
                     ]
                   : []),
+                // V3-5 (D-436): the longest wait is not a second figure; the Next overdue banner carries it.
+                // Desktop opens Capacity, which holds the split by kind; a phone opens it in a sheet.
+                {
+                  id: "beds",
+                  value: beds.total,
+                  label: "Beds ready",
+                  sub: updated === undefined ? undefined : `oldest count ${bedCountAgeWords(updated)} ago`,
+                  ...(isPhone ? { onClick: onBeds } : { href: "/bedchart/capacity" }),
+                  linkTestId: isPhone ? "ward-referral-phone-beds" : "ward-referral-beds-ready",
+                  testId: "ward-referral-figure-beds",
+                },
               ]}
             />
           }
@@ -169,57 +182,7 @@ export function ReferralCoordinatorTop({
             )
           }
           chips={chipItems.length > 0 ? <HeroQuickChips label="Referral highlights" items={chipItems} /> : undefined}
-          band={
-            <>
-              {isPhone ? (
-                <button
-                  type="button"
-                  className={top.dueLine}
-                  aria-expanded={axisOpen}
-                  onClick={onAxis}
-                  data-testid="ward-referral-phone-axis"
-                >
-                  <span>
-                    Due T1 <b>{OVERDUE_AFTER_MINUTES_BY_TIER[1] / 60}</b> h · T2{" "}
-                    <b>{OVERDUE_AFTER_MINUTES_BY_TIER[2] / 60}</b> h · T3 <b>{OVERDUE_AFTER_MINUTES_BY_TIER[3] / 60}</b>{" "}
-                    h
-                  </span>
-                  <span className="sr-only">, waiting time against due times</span>
-                  <ChevronRight size={16} aria-hidden="true" />
-                </button>
-              ) : (
-                <div className={top.runway}>{runway}</div>
-              )}
-              <HeroBand
-                title="Beds ready"
-                fitPhone
-                // Audit three #57: the stamp says whose count is old, so it is not read against Capacity's time.
-                aside={updated === undefined ? undefined : `oldest ward count confirmed ${durMinutes(updated)} ago`}
-                testId="ward-referral-beds-ready"
-                cells={[
-                  // V3-6 (D-436, refining P29 D-375): Locked and Being made ready are parts of the total;
-                  // each is named plainly with a small "of the N ready" line.
-                  ...beds.cells.map((cell) => ({
-                    id: cell.label,
-                    label: cell.label,
-                    value: cell.value,
-                    // The "of the N ready" line is a sans note, as the cells beside it read.
-                    note: cell.label === "Locked" ? `of the ${beds.total} ready` : undefined,
-                  })),
-                  ...(beds.preparing > 0
-                    ? [
-                        {
-                          id: "preparing",
-                          label: "Being made ready",
-                          value: beds.preparing,
-                          tone: "warning" as const,
-                        },
-                      ]
-                    : []),
-                ]}
-              />
-            </>
-          }
+          band={<ReferralRunwayBand isPhone={isPhone} runway={runway} axisOpen={axisOpen} onAxis={onAxis} />}
         />
       </Hero>
       <FolderTabs className={top.tabs} label="Referral views" value={view} testId="ward-referral-tabs" more={tabsAside}>
@@ -304,7 +267,7 @@ export function ReferralDeskTop({
 /** ROLE BRANCH (bed_manager): the title carries the site, as the coordinator's carries the count. */
 export function siteDeskTitle(count: number, siteName: string | undefined): string {
   const where = siteName ? ` at ${siteName} wards` : "";
-  return count === 0 ? `Nothing to decide${where}` : `${count} to decide${where}`;
+  return count === 0 ? `Nothing to decide${where}` : `${count} waiting on a ward${where}`;
 }
 
 /** The coordinator's Beds ready band, for a desk that places (the ED desk). */

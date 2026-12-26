@@ -3,10 +3,11 @@
 import type { ReactNode } from "react";
 
 import type { BedMeetingSheet } from "@/components/ward-management/capacity/bed-meeting-derivations";
+import { heldUpBeside } from "@/components/ward-management/ward-releases-expected-to-free";
 import { splitDuration } from "@/components/ward-management/ward-clock";
 import { LONG_WAIT_TEXT } from "@/components/ward-management/ward-operational-defaults";
 import { Hero, HeroAct, HeroFigures, HeroQuickChips, HeroTop, SrOnly, cx, type HeroChipItem } from "@/components/wf";
-import { LocalSettingsNote } from "@/components/ward-management/shell/local-settings-note";
+import { LocalSettingsNote } from "@/components/ward-management/shell/local-settings-note-on-change";
 import pageTop from "../page-top-title.module.css";
 import styles from "./bed-meeting-tv-top.module.css";
 import { TvChangeMark, useTvChangeMarks } from "./tv-change-mark";
@@ -93,7 +94,7 @@ export function MeetingTvTop({
         aside={
           live ? (
             <span
-              className={pageTop.pill}
+              className={cx(pageTop.pill, styles.pill)}
               data-wf-live={demoClock === null ? "" : undefined}
               data-testid="bed-meeting-tv-as-at"
             >
@@ -125,6 +126,7 @@ export function MeetingTvTop({
                   // A14-11, F-105: the same figure and words as the on-screen sheet's headline
                   // ("Expected to leave · today", R-FIGS-12), so TV and sheet match.
                   label: labelOf("discharges", "expected to leave today"),
+                  sub: heldUpBeside(discharges.heldUpToday),
                   testId: "bed-meeting-tv-discharges",
                 },
                 {

@@ -3,6 +3,7 @@
 // The ED screen's wider-screen board row: one row of the full board table, read-only, with one Next
 // button and every edit in the person sheet. Split out of `ed-screen.tsx` unchanged (fix list 2.5
 // and 9.6, 15 Oct 2026).
+import { leftForWardWords } from "@/components/ward-management/ward-stage-copy";
 import { currentExpectedBedTime, expectedBedTimeLine } from "@/components/ward-management/ward-expected-bed-time";
 import { holdLiveRowPress } from "../ward-live-row-press";
 import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-management/ward-shared-figures";
@@ -30,7 +31,6 @@ import {
   examinationRevokedWhileBedHeld,
 } from "@/components/ward-management/ward-derivations";
 import { noFormWords as formNotHeldWords } from "@/components/ward-management/ward-legal-status";
-import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { examinationOutcomeShort } from "@/components/ward-management/ward-legal-forms";
 import { interimPlanOf } from "@/components/ward-management/ward-interim-plan";
 import { edWaitStep } from "@/components/ward-management/ward-ed-wait-steps";
@@ -39,7 +39,7 @@ import {
   EscalationStepCall,
   InterimPlanInPlace,
 } from "@/components/ward-management/escalation-step-call";
-import { buttonClass, StatusGlyph } from "@/components/wf";
+import { buttonClass, StatusGlyph, Units } from "@/components/wf";
 import { CardSafetyTagsLazy as CardSafetyTags } from "@/components/ward-management/patients/card-safety-tags-lazy";
 import { EdActionsMenu } from "./ed-board-controls";
 import { edJourneyState, edJourneyWords } from "./ed-bed-search-step";
@@ -50,9 +50,10 @@ import { edRowReferralStatus } from "./ed-referral-status";
 import type { EdRowFacts } from "./ed-screen-row-facts";
 import { SameNameTag } from "./ed-standing-groups";
 import { moveLateWords } from "@/components/ward-management/ward-wait-colour";
+import { EdFormLine } from "./ed-form-line";
 import styles from "./ed.module.css";
 import handover from "./ed-handover.module.css";
-import { ChecksCell, FormCell, PresentationCell, TierBars } from "./ed-handover-cells";
+import { ChecksCell, FormCell, PresentationCell, EdTier } from "./ed-handover-cells";
 
 /** One board row as a row of the board table. */
 export function renderEdBoardTableRow(
@@ -124,8 +125,6 @@ export function renderEdBoardTableRow(
   // 1.1 (K1) and A1: the one current legal position, so this row reads as every other screen: the
   // form as recorded until a person records that it ended.
   const legal = currentLegalPosition(movement);
-  const writtenWords = formWrittenWords(movement, now, dayZero);
-  const formWords = legalFormNowWords(movement) ?? formNotHeldWords(movement.legalStatus);
   // CS-11 (Audit 1, Josh 20 Oct 2026): past the expiry typed on the form shows in words with the
   // danger mark, never the same amber dot as "close". The typed time only: nothing is computed.
   const formExpiryPassed = legal.dueAt !== undefined && clockState(legal.dueAt, now, thresholds) === "breached";
@@ -210,7 +209,7 @@ export function renderEdBoardTableRow(
     ) : (
       <span className={styles.a2Next}>
         {row.standing === "left" ? (
-          <span className={styles.a2Quiet}>On the way</span>
+          <span className={styles.a2Quiet}>{leftForWardWords(movement)}</span>
         ) : nextAction && !movement.closure ? (
           <>
             <button
@@ -245,6 +244,8 @@ export function renderEdBoardTableRow(
             title={PULL_EXPIRED_SENDER_STEP}
           >
             <StatusGlyph tone="danger" size={8} /> Pull expired
+            {/* R2-23-5: the booking is still owed, so the row keeps saying so. */}
+            {movement.transportNeed?.needed === false ? null : <> · No transport is booked</>}
             <span className="sr-only">. {PULL_EXPIRED_SENDER_STEP}.</span>
           </span>
         ) : journey === "declined" && !movement.closure && movement.edOutcome === undefined ? null : ( // the Next cell keeps only the row menu, so the fact shows once per column, not three times. // L11-4: the wait step and the Referral column already say "Coordinator deciding";
@@ -289,22 +290,15 @@ export function renderEdBoardTableRow(
       data-selected={sheetOpen ? "true" : undefined}
     >
       {/* Mock-up round 3 (Josh, 1 Nov 2026): no T column on the handover table. The tier is the
-          bars before the name; tablet portrait keeps its column. */}
+          badge before the name (D-498); tablet portrait keeps its column. */}
       {isTabletPortrait ? (
-        <td className={styles.a2Tier}>
-          <span
-            className={styles.phoneTier}
-            data-urgency={movement.urgency}
-            data-testid={`ward-ed-tier-${movement.id}`}
-          >
-            <span aria-hidden="true">T{movement.urgency}</span>
-            <span className="sr-only">{urgencyTierLabel(movement.urgency)}</span>
-          </span>
+        <td className={handover.tierCell}>
+          <EdTier urgency={movement.urgency} testId={`ward-ed-tier-${movement.id}`} />
         </td>
       ) : null}
       <td className={styles.a2Patient}>
         <span className={handover.nameLine}>
-          {isTabletPortrait ? null : <TierBars urgency={movement.urgency} testId={`ward-ed-tier-${movement.id}`} />}
+          {isTabletPortrait ? null : <EdTier urgency={movement.urgency} testId={`ward-ed-tier-${movement.id}`} />}
           <button
             type="button"
             className={styles.a2Name}
@@ -322,15 +316,24 @@ export function renderEdBoardTableRow(
         <span className={styles.a2Sub}>
           <span className="sr-only">UMRN </span>
           {isTabletPortrait
-            ? [
-                patientInfo.umrn,
-                phoneBay,
-                formWords,
-                medicalClearance === undefined ? "Clearance due" : clearedWords,
-                movement.examination ? "Reviewed" : "Review due",
-              ].join(" · ")
+            ? `${patientInfo.umrn} · ${phoneBay}`
             : `${patientInfo.umrn} · ${movement.cohort} · ${movement.security === "Secure" ? "Locked" : movement.security}`}
         </span>
+        {isTabletPortrait ? (
+          <>
+            <EdFormLine movement={movement} ctx={ctx} />
+            <span className={styles.a2Sub}>{movement.edPresentations?.join(", ") || "Presentation not recorded"}</span>
+            <span className={styles.a2Sub}>
+              {[
+                legalFormNowWords(movement) ? undefined : formNotHeldWords(movement.legalStatus),
+                medicalClearance === undefined ? "Clearance due" : clearedWords,
+                movement.examination ? "Reviewed" : "Review due",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          </>
+        ) : null}
         {/* Referral risk flags (H10 conditions) and an interpreter need, as small worded tags. */}
         <CardSafetyTags
           movement={movement}
@@ -354,7 +357,9 @@ export function renderEdBoardTableRow(
       <td className={styles.a2Wait}>
         <span className={styles.a2Value}>
           <b className={styles.a2Mono}>
-            {minutesInDepartment === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(minutesInDepartment)}
+            <Units>
+              {minutesInDepartment === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(minutesInDepartment)}
+            </Units>
           </b>
         </span>
         {moveLate ? (
@@ -476,9 +481,9 @@ export function renderEdBoardTableRow(
                 </span>
               ) : null}
               {/* REG-6 (sitting, 26 Dec 2026): the date written on the form, so an old one is seen. */}
-              {writtenWords ? (
+              {formWrittenWords(movement, now, dayZero) ? (
                 <span className={handover.formNote} data-testid={`ward-ed-form-written-${movement.id}`}>
-                  {writtenWords}
+                  {formWrittenWords(movement, now, dayZero)}
                 </span>
               ) : null}
             </FormCell>

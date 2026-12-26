@@ -181,7 +181,11 @@ describe("weeklyOperationsReport", () => {
       state: "departed",
     });
     const report = weeklyOperationsReport(inputOf(f, { admissions: [far, near] }), week);
-    expect(report.outOfArea).toEqual({ bedDays: 7, people: 1 });
+    expect(report.outOfArea).toMatchObject({ bedDays: 7, people: 1 });
+    // R2-39-03: a stay with no reason saved keeps its days under Not recorded.
+    expect(report.outOfArea.byReason.filter((row) => row.stays > 0)).toEqual([
+      { reason: "Not recorded", bedDays: 7, stays: 1 },
+    ]);
     expect(report.delayedDischarge).toEqual({ bedDays: 1.5, people: 1, recordedFrom: null, unmeasuredStays: 0 });
     expect(report.occupancy.occupiedBedDays).toBe(7 + 3.5);
     expect(report.occupancy.averagePercent).toBe(Math.round(((7 + 3.5) / (f.unit.beds * 7)) * 100));

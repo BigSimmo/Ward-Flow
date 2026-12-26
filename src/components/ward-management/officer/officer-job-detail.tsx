@@ -5,6 +5,7 @@
 // state it reads, passed as `OfficerJobDetailContext`.
 
 import { formEndWords } from "@/components/ward-management/ward-recorded-facts";
+import { MovementStatusSentence } from "@/components/ward-management/movements/movement-status-sentence";
 import { CAD_TO_FOLLOW, cadNumberToFollow, providerNeedsCadNumber } from "@/components/ward-management/ward-cad-number";
 import { TransportCadToFollow } from "@/components/ward-management/transport/transport-cad-to-follow";
 import { TransportBookingAmend } from "@/components/ward-management/transport-booking-amend";
@@ -355,6 +356,8 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
             "No ETA yet"
           )}
         </p>
+        {/* REG-24 (26 Dec 2026): the one move sentence, the same on Home and Waiting. */}
+        <MovementStatusSentence movement={movement} className={styles.routeMeta} />
         {roadRoute ? <p className={styles.routeCaveat}>{REFERENCE_DISTANCE_CAVEAT}</p> : null}
       </div>
 

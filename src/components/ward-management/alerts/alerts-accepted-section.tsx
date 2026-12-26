@@ -17,6 +17,7 @@ import type { Instant } from "@/components/ward-management/ward-clock";
 import { waitStart } from "./alerts-model";
 import { AlertPullPhoneRows } from "./alerts-pull-phone-rows";
 import type { QueueEntry } from "./alerts-queue";
+import styles from "./alerts.module.css";
 
 /** Accepted alert rows, ready to sit among the accepted referrals. */
 export function acceptedExtraRows(
@@ -65,15 +66,9 @@ export function AlertsAcceptedSection({
           {total > 0 ? <AlertPullPhoneRows {...shared} toPull={toPull} extra={extra} testId={testId} /> : null}
         </>
       ) : (
-        <AcceptedPullGroup
-          {...shared}
-          {...kept}
-          capped={false}
-          toPull={toPull}
-          extra={extra}
-          phone={false}
-          testId={testId}
-        />
+        <div className={styles.pullGroup}>
+          <AcceptedPullGroup {...shared} {...kept} toPull={toPull} extra={extra} phone={false} testId={testId} />
+        </div>
       )}
     </section>
   );

@@ -294,10 +294,10 @@ describe("accept in principle is checked when it is saved (M2)", () => {
     await waitFor(() => expect(server.sent).toHaveLength(1));
     // Said in the shared status bar only, and without the patient's name: see the to-do below.
     // The stand-in answers a clash as postgres.mjs does (code "stale", the record type), so the
-    // client names the record type it changed, never the person.
+    // client names the desk, time and change from the refreshed board, never the person.
     await waitFor(() =>
       expect(statusBar()).toMatch(
-        /Another desk changed this movement while you were looking\. Your action was not applied\./u,
+        /Bed coordinator changed this movement at \d{1,2}:\d{2} [ap]m: Ward shortlist request withdrawn\. Your action was not saved: /u,
       ),
     );
     expect(name).not.toBe("");

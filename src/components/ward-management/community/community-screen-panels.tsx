@@ -16,8 +16,13 @@ import { currentShiftStartInstant } from "@/components/ward-management/ward-boar
 import { SinceYouLooked, StatusGlyph, type WfTone } from "@/components/wf";
 import { ratifiedSameServiceNames } from "@/components/ward-management/community/community-ratified-aliases";
 import { referralWaitLine } from "@/components/ward-management/referrals/referral-wait";
-import { daysBetween, formatInstant, formatInstantWithDay } from "@/components/ward-management/ward-clock";
-import { withUmrnInPlaceOfMovementIds } from "@/components/ward-management/ward-patient-resolver";
+import {
+  daysBetween,
+  formatInstant,
+  formatInstantWithDay,
+  perthDayLabel,
+} from "@/components/ward-management/ward-clock";
+import { withoutRecordNumbers, withUmrnInPlaceOfMovementIds } from "@/components/ward-management/ward-patient-resolver";
 import { WARD_REFERRAL_INTAKE_HREF } from "@/components/ward-management/ward-nav";
 import {
   contactDecisionFor,
@@ -28,7 +33,9 @@ import styles from "./community.module.css";
 import phoneCss from "./community-team-phone.module.css";
 import v6 from "./community-team-v6.module.css";
 import { DEMO_COMMUNITY_STAFF } from "./community-demo-cohort";
-import { teamSinceItems, elapsedSinceOrUnderADay } from "./community-screen-helpers";
+import { sentAgo, sentMatches } from "./community-sent-referrals";
+import { registerDateLabel } from "@/components/ward-management/reference/register-date-label";
+import { ALL_TEAMS_HREF, teamSinceItems, elapsedSinceOrUnderADay } from "./community-screen-helpers";
 import type { CommunityScreenView } from "./community-screen";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 import { DemoPhoneNumber } from "@/components/ward-management/demo-phone-number";
@@ -127,6 +134,7 @@ export function communityPhoneAttentionItems(view: CommunityScreenView) {
   const {
     now,
     lists,
+    sentReferrals,
     waitingReferrals,
     pastPlannedDateCount,
     admittedWhileAlreadyWithTeam,
@@ -145,6 +153,18 @@ export function communityPhoneAttentionItems(view: CommunityScreenView) {
         <strong>Waiting {referralWaitLine(oldest, now)} for an answer</strong>
         <span className={phoneCss.attentionMeta}>
           {phoneName(person, "No person on file")} · longest of {waitingReferrals.length} waiting
+        </span>
+      </>,
+    );
+  }
+  const sentWaiting = sentReferrals.sent.filter((referral) => sentMatches(referral, "waiting"));
+  if (sentWaiting.length > 0) {
+    const longest = sentWaiting[sentWaiting.length - 1]!;
+    phoneAttentionItems.push(
+      <>
+        <strong>Sent, waiting: {sentWaiting.length}</strong>
+        <span className={phoneCss.attentionMeta}>
+          {phoneName(phonePerson(longest.patientId), "No person on file")} · sent {sentAgo(longest.raisedAt, now)}
         </span>
       </>,
     );
@@ -177,7 +197,27 @@ export function communityPhoneAttentionItems(view: CommunityScreenView) {
 
 /** This team's notices, newest first, or null when there are none. */
 export function communityNoticesSection(view: CommunityScreenView) {
-  const { now, umrnLookup, teamNotices, unreadTeamNoticeCount, markTeamNoticeRead } = view;
+  const {
+    now,
+    dayZero,
+    umrnLookup,
+    teamNotices,
+    unreadTeamNoticeCount,
+    markTeamNoticeRead,
+    sentReferrals,
+    identityOf,
+  } = view;
+  // An answer to a referral this team sent names the person, never the referral's number (D-39).
+  const sentence = (notice: (typeof teamNotices)[number]) => {
+    const said = withoutRecordNumbers(withUmrnInPlaceOfMovementIds(notice.sentence, umrnLookup));
+    const patientId = sentReferrals.sent.find((referral) => referral.id === notice.about.referralId)?.patientId;
+    return patientId ? `${identityOf({ patientId })}: ${said}` : said;
+  };
+  // Question 26 (Josh, 26 Dec 2026): an answer to a referral this team sent carries its date only.
+  const when = (notice: (typeof teamNotices)[number]) =>
+    dayZero && sentReferrals.sent.some((referral) => referral.id === notice.about.referralId)
+      ? perthDayLabel(notice.raisedAt, dayZero)
+      : formatInstantWithDay(notice.raisedAt, now);
   const noticesSection =
     teamNotices.length > 0 ? (
       <section aria-label="Notices for this team" data-testid="ward-community-notices">
@@ -189,9 +229,9 @@ export function communityNoticesSection(view: CommunityScreenView) {
             const isRead = notice.readAt !== undefined;
             return (
               <li key={notice.id} data-notice-read={isRead}>
-                <time>{formatInstantWithDay(notice.raisedAt, now)}</time>
+                <time>{when(notice)}</time>
                 <div className={styles.teamNoticeContent}>
-                  <span>{withUmrnInPlaceOfMovementIds(notice.sentence, umrnLookup)}</span>
+                  <span>{sentence(notice)}</span>
                   {isRead ? (
                     <span className={styles.teamNoticeReadLabel}>
                       <span className={styles.readDot} aria-hidden="true" />
@@ -223,17 +263,21 @@ export function communityNoticesSection(view: CommunityScreenView) {
 }
 
 /** Since the start of this shift, folded to one quiet line when nothing changed. */
-export function communitySinceElement(view: CommunityScreenView) {
-  const { now, team, toast, sourceReferrals, waitingReferrals } = view;
-  // Device audit option A: a digest of all zeros folds to one quiet line.
-  const sinceQuiet = teamSinceItems(
+export function teamUnchangedThisShift(view: CommunityScreenView): boolean {
+  const { now, team, sourceReferrals, waitingReferrals } = view;
+  return teamSinceItems(
     sourceReferrals,
     [team.name, ...ratifiedSameServiceNames(team.name)],
     currentShiftStartInstant(now),
     now,
     waitingReferrals.length,
   ).every((item) => item.value === 0);
-  const sinceElement = sinceQuiet ? (
+}
+
+export function communitySinceElement(view: CommunityScreenView) {
+  const { now, team, toast, sourceReferrals, waitingReferrals } = view;
+  // Device audit option A: a digest of all zeros folds to one quiet line.
+  const sinceElement = teamUnchangedThisShift(view) ? (
     <p className={phoneCss.quietLine} id="ward-community-since" data-testid="ward-community-since-quiet">
       <StatusGlyph tone="neutral" size={9} /> No changes since the start of this shift.
     </p>
@@ -285,7 +329,7 @@ export function communityHowToReachPanel(view: CommunityScreenView) {
             </div>
             <div className={v6.sideBody} role="region" aria-label="How to reach this team details">
               {contact === null ? (
-                <p className={v6.sideNote}>No contact detail is recorded for this name.</p>
+                <p className={v6.sideNote}>No contact detail is recorded for this team.</p>
               ) : (
                 <>
                   <dl className={v6.keyValues} data-testid="ward-community-contact-detail">
@@ -321,10 +365,13 @@ export function communityHowToReachPanel(view: CommunityScreenView) {
                   {/* Redesign (31 Oct 2026): the caveat and the recorded and paired lines are one
                       footnote under the details, in the same words, on phone and desktop. */}
                   <p className={styles.contactFootnote}>
-                    {REFERENCE_TEAM_CAVEAT} Recorded {contact.recordedOn ?? "on a date the register does not give"}
+                    {REFERENCE_TEAM_CAVEAT} Recorded{" "}
+                    {contact.recordedOn
+                      ? registerDateLabel(contact.recordedOn)
+                      : "on a date the register does not give"}
                     {decision === null
                       ? "."
-                      : `. Paired with ${decision.serviceName} by ${decision.decidedBy} on ${decision.decidedOn}.`}
+                      : `. Paired with ${decision.serviceName} by ${decision.decidedBy} on ${registerDateLabel(decision.decidedOn)}.`}
                   </p>
                 </>
               )}
@@ -526,6 +573,7 @@ export function communityOnDutyPanel(view: CommunityScreenView) {
  */
 export function communityCoveragePanel(view: CommunityScreenView) {
   const {
+    canOpenHref,
     team,
     isDemoMode,
     unattributable,
@@ -561,13 +609,14 @@ export function communityCoveragePanel(view: CommunityScreenView) {
                 Back in the community lists recorded discharges into the community.
               </li>
               <li>
-                <strong>Referrals raised.</strong> Community sources carry no team name.
+                <strong>Referrals raised.</strong> A referral sent before the team was recorded does not name its team.
               </li>
               <li>
-                <strong>Population.</strong> This is a destination-team view, not a geographic population view.
+                <strong>Population.</strong> This page lists people referred to this team, not everyone who lives in its
+                area.
               </li>
               <li>
-                <strong>Dates.</strong> Elapsed time is shown instead of synthetic calendar dates.
+                <strong>Dates.</strong> Times say how long ago something happened, not its date.
               </li>
             </ul>
           </div>
@@ -577,7 +626,7 @@ export function communityCoveragePanel(view: CommunityScreenView) {
         <div className={styles.cardPanel} data-testid="ward-community-facts">
           <div className={styles.panelHead}>
             <h3 className={styles.panelTitle}>
-              <span>This team facts</span>
+              <span>About this team</span>
             </h3>
           </div>
           <div className={styles.panelBody} role="region" aria-label="This team details" tabIndex={0}>
@@ -589,7 +638,7 @@ export function communityCoveragePanel(view: CommunityScreenView) {
               <div className={styles.factsRow}>
                 <dt>Suburbs naming it</dt>
                 <dd data-testid="ward-community-suburb-count">
-                  {suburbsNamingTeam === undefined ? "Not derivable from the catchment table" : suburbsNamingTeam}
+                  {suburbsNamingTeam === undefined ? "Not known" : suburbsNamingTeam}
                 </dd>
               </div>
               <div className={styles.factsRow}>
@@ -613,11 +662,14 @@ export function communityCoveragePanel(view: CommunityScreenView) {
           </div>
           <div className={styles.panelBody} role="region" aria-label="Go to links" tabIndex={0}>
             <ul className={styles.linksList}>
-              <li>
-                <Link className={styles.linksItem} href="/bedchart/hub/catchments">
-                  All community teams
-                </Link>
-              </li>
+              {/* SA-30: a desk held to one team may not open the list of every team. */}
+              {canOpenHref(ALL_TEAMS_HREF) ? (
+                <li>
+                  <Link className={styles.linksItem} href={ALL_TEAMS_HREF}>
+                    All community teams
+                  </Link>
+                </li>
+              ) : null}
               <li>
                 <Link className={styles.linksItem} href={WARD_REFERRAL_INTAKE_HREF}>
                   New referral
@@ -641,8 +693,8 @@ export function communityCoveragePanel(view: CommunityScreenView) {
         >
           <div className={styles.noticeGroup}>
             <p className={styles.notice} data-testid="ward-community-placeholder-notice">
-              <strong>This team name comes from the S2015 catchment table.</strong> It is referral vocabulary, not a
-              current roster of Western Australian community services. No team has agreed to be represented.{" "}
+              <strong>This team name comes from the 2015 suburb and team list.</strong> It is not a current roster of
+              Western Australian community services. No team has agreed to be represented.{" "}
               {nearDuplicates.length > 0 ? (
                 <strong data-testid="ward-community-near-duplicate-warning">
                   {" "}

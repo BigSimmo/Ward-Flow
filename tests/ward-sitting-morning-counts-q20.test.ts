@@ -34,6 +34,7 @@ describe("morning discharge counts", () => {
     );
     expect(counts).toEqual({
       dueToday: 1,
+      heldUpToday: 0,
       overdue: 2,
       dueTomorrow: 1,
       heldUp: 1,

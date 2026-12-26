@@ -24,6 +24,7 @@ import { admissionsForUnit } from "@/components/ward-management/ward-admissions"
 import { arrowTargets, sinceYesterday } from "@/components/ward-management/ward-board-derivations";
 import { releaseBand } from "@/components/ward-management/ward-bed-availability";
 import { derivedBedReleases } from "@/components/ward-management/ward-discharge-dates";
+import { leavingTodayLine, morningDischargeCounts } from "@/components/ward-management/ward/ward-morning-discharges";
 import { HELD_UP_WINDOW } from "@/components/ward-management/ward-held-up";
 import { CAPACITY_FIGURE_LABELS } from "@/components/ward-management/ward-morning-rollup";
 
@@ -246,6 +247,8 @@ export type WardDailySheetProps = {
   shiftTimestamp?: string | null;
   /** Optional unit for automatic derivations */
   unit?: Unit;
+  /** The board's ward, when `unit` is not given: whose releases the "leave today" line counts. */
+  unitId?: string;
   /** Optional interactive print trigger callback */
   onPrint?: () => void;
   onClose?: () => void;
@@ -305,6 +308,7 @@ export function WardDailySheet({
   now,
   shiftTimestamp,
   unit,
+  unitId = unit?.id,
   onPrint,
   onClose,
   embedded,
@@ -380,6 +384,16 @@ export function WardDailySheet({
     () => heldUpStayKeys(liveBedReleases ?? derivedBedReleases([...admissionSource], currentNow), currentNow),
     [liveBedReleases, admissionSource, currentNow],
   );
+  const leavingLine = useMemo(() => {
+    if (unitId === undefined) return null;
+    const releases = liveBedReleases ?? derivedBedReleases([...admissionSource], currentNow);
+    return leavingTodayLine(
+      morningDischargeCounts(
+        releases.filter((release) => release.unitId === unitId),
+        currentNow,
+      ),
+    );
+  }, [unitId, liveBedReleases, admissionSource, currentNow]);
   const groups = dailySheetGroups(resolvedPeople, heldUpStays);
   const incomingTotal = resolvedIncomingPulled + resolvedIncomingWaitlisted;
 
@@ -437,7 +451,7 @@ export function WardDailySheet({
       {unit ? <WardShiftBriefHandover unit={unit} now={currentNow} /> : null}
 
       <div className={styles.groups}>
-        {/* WHO CAME IN. The two states are kept apart on the sheet exactly as they are on the board:
+        {/* COMING IN (N-31: nobody on this list has arrived yet). The two states are kept apart on the sheet exactly as they are on the board:
           a pulled bed is already gone from this ward's count while a waitlisted person holds
           nothing, and one undifferentiated "incoming" number would let a meeting plan against a bed
           that is already spoken for. */}
@@ -450,7 +464,7 @@ export function WardDailySheet({
             level={3}
             eyebrow
             id={`${baseId}-ward-daily-sheet-in-heading`}
-            title="Who came in"
+            title="Coming in"
             meta={<CountBubble n={incomingTotal} />}
             className={styles.groupHead}
           />
@@ -503,10 +517,21 @@ export function WardDailySheet({
               <p className={styles.rowLead} data-testid="ward-daily-sheet-out-count" style={TNUM}>
                 <span className={styles.rowLeadText}>
                   {resolvedOutgoingBasis}: <span style={TNUM}>{resolvedOutgoingCount}</span> bed
-                  {resolvedOutgoingCount === 1 ? "" : "s"} expected to free today.
+                  {resolvedOutgoingCount === 1 ? "" : "s"}.
                 </span>
               </p>
             </li>
+            {/* N-03 (26 Dec 2026): today by the shared rule, with overdue, tomorrow and held up said apart. */}
+            {leavingLine ? (
+              <li className={styles.row}>
+                <span className={styles.rowGlyph}>
+                  <StatusGlyph tone="neutral" />
+                </span>
+                <p className={styles.rowLead} data-testid="ward-daily-sheet-leaving-today" style={TNUM}>
+                  <span className={styles.rowLeadText}>{leavingLine}</span>
+                </p>
+              </li>
+            ) : null}
           </ul>
           {resolvedDestinations.length === 0 ? (
             <EmptyState

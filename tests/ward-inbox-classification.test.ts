@@ -26,6 +26,7 @@ import {
   type InboxItemKind,
 } from "../src/components/ward-management/ward-flow-reducer";
 import { legalEndInboxItems } from "../src/components/ward-management/ward-legal-end-alerts";
+import { nurseInChargeItems } from "../src/components/ward-management/ward-nurse-in-charge-rows";
 import { stuckRowItems } from "../src/components/ward-management/ward-stuck-rows";
 import { type Decline, type Movement } from "../src/components/ward-management/ward-model";
 import { wardMovements } from "../src/components/ward-management/ward-movements";
@@ -55,6 +56,8 @@ const BED_AGREED_CATEGORIES = 1;
 const TIMED_REMINDER_CATEGORIES = 2;
 /** Clinical sitting 26 Dec 2026, Q19: `stuckRowItems` (`ward-stuck-rows.ts`) emits three categories. */
 const STUCK_ROW_CATEGORIES = 3;
+/** REG-31, BL-31 and PJ-13 (26 Dec 2026): `nurseInChargeItems` (`ward-nurse-in-charge-rows.ts`) emits three. */
+const NURSE_IN_CHARGE_CATEGORIES = 3;
 /** Same sitting, Q9 and Q10: `legalEndInboxItems` (`ward-legal-end-alerts.ts`) emits five categories. */
 const FORM_END_CATEGORIES = 5;
 /**
@@ -229,6 +232,8 @@ function allInboxRows(movements: Movement[]): InboxItem[] {
     ),
     // Clinical sitting 26 Dec 2026, Q19: no ward asked and no arrival time in the seed, and a booking no crew took.
     ...stuckRowItems({ movements: stuckMovements(), units: allUnits() }, NOW),
+    // REG-31, BL-31 and PJ-13: every ward's reminders from the seed, and a delivered person not checked in.
+    ...nurseInChargeItems(nurseInChargeRecords(), NOW),
     // Same sitting, Q9 and Q10: a typed end time soon and near, for the form on file and a replaced one.
     ...legalEndInboxItems({ movements: formEndMovements(), configuration: defaultWardConfiguration() }, NOW),
   ];
@@ -240,6 +245,16 @@ function stuckMovements(): Movement[] {
     ...seedWardFlowState().movements,
     { ...booked, id: "WF-T15", transport: { ...booked.transport!, bookedAt: NOW - 24 * 60, acceptedAt: undefined } },
   ];
+}
+
+function nurseInChargeRecords() {
+  const seed = seedWardFlowState();
+  const collected = seed.movements.find((movement) => movement.stage === "moving" && movement.transport)!;
+  return {
+    ...seed,
+    movements: [{ ...collected, transport: { ...collected.transport!, arrivedAt: NOW - 5, diversion: undefined } }],
+    ownWardIds: allUnits().map((unit) => unit.id),
+  };
 }
 
 function formEndMovements(): Movement[] {
@@ -502,7 +517,8 @@ describe("every action-inbox category is classified as a fact or a commitment", 
         BED_AGREED_CATEGORIES -
         TIMED_REMINDER_CATEGORIES -
         STUCK_ROW_CATEGORIES -
-        FORM_END_CATEGORIES,
+        FORM_END_CATEGORIES -
+        NURSE_IN_CHARGE_CATEGORIES,
     );
   });
 

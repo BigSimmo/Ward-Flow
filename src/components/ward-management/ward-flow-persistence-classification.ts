@@ -200,6 +200,8 @@ const WARD_FLOW_TEXT_SAFE_EVENT_TYPE_TUPLE = [
   "RECORD_WARD_INCIDENT",
   // Clinical sitting 26 Dec 2026, Q11 and Q28g: ids, choices from fixed lists and instants. No typed text.
   "CORRECT_EXAMINATION",
+  // Josh, 26 Dec 2026: a movement id and a choice from a fixed list. No typed text.
+  "RECORD_AFTER_EXAMINATION",
   "CORRECT_RESTRICTIVE_PRACTICE",
   "CORRECT_WARD_INCIDENT",
   "RECORD_PLACE_WISH",
@@ -394,6 +396,8 @@ const WARD_FLOW_TEXT_SAFE_EVENT_TYPE_TUPLE = [
   "MARK_CARER_CALLBACK_MADE",
   // Out of area "Flag early" (3 Nov 2026): an admission id and a site code the reducer checks. No typed text.
   "FLAG_RETURN_EARLY",
+  // R2-39-03 (26 Dec 2026): an admission id and one of `OUT_OF_AREA_REASONS`, checked by the reducer. No typed text.
+  "RECORD_OUT_OF_AREA_REASON",
   "SET_DISCHARGE_BARRIER",
   // Item 5: an admission id, a day's instant and one reason from DELAYED_DISCHARGE_REASONS,
   // membership-checked by the reducer. No typed text.
@@ -564,6 +568,8 @@ type WardFlowReviewedStringOrUnknownKey =
   | "unitId"
   // Explicit accepted-referral continuation resolves this id against the live accepted ward.
   | "acceptedUnitId"
+  // MR-24: the ward a transferred stay went to; the engine refuses one it does not hold.
+  | "receivingUnitId"
   // MARK_REFERRAL_INFORMATION_MET: the ward whose referral copy asked, a unit id like `unitId`.
   | "wardUnitId"
   | "admissionId"

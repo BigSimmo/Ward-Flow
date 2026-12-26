@@ -304,7 +304,7 @@ describe("PR15 discharge and referral provenance", () => {
     expect(detail.textContent).not.toMatch(
       /Medical Summary Signed|TTO Dispensed|Clinical Pharmacist|Dr\. C\. Vance|Carrier Booked|Dispatch ready|Environmental Services Turnover/,
     );
-    fireEvent.click(within(detail).getByRole("tab", { name: "Transport" }));
+    expect(within(detail).queryByRole("tab", { name: "Transport" })).toBeNull();
     expect(detail.textContent).not.toMatch(/TRN-2026|St John|Route Planned|Community Discharge/);
     expect(detail.textContent).toContain("Not recorded");
   });
@@ -332,8 +332,8 @@ describe("PR15 discharge and referral provenance", () => {
     const detail = screen.getByRole("region", { name: "Selected discharge details" });
     expect(detail.textContent).toContain("Release stage recorded");
     expect(detail.textContent).toContain("expected");
-    // r10: "Bed preparation: in progress, reason not recorded".
-    expect(detail.textContent).toContain("Bed preparation: in progress, reason not recorded");
+    // The bed preparation row: its label, then its words.
+    expect(detail.textContent).toContain("Bed preparationIn progress, reason not recorded");
     expect(detail.textContent).not.toMatch(
       /Clinical summary document signed|Pack ready|Bed released|Medical Summary Signed|Standard Egress|Standby/,
     );
@@ -423,7 +423,8 @@ describe("PR15 discharge and referral provenance", () => {
     // D-77 change 5: the Board now rail is gone; the passed form says so in its own row.
     const hud = screen.getByTestId("ward-legal-hud-island");
     const row = document.querySelector(`[data-record-key="${movement.id}"]`) as HTMLElement;
-    expect(within(row).getByText("Passed")).toBeInTheDocument();
+    // Clinical sitting 26 Dec 2026, Q10: one instruction for a passed end time on every page.
+    expect(within(row).getByText("Recorded end time passed. Check the paper form.")).toBeInTheDocument();
     // Page tops (9 Nov 2026): the top's first figure counts the open movements on a form.
     expect(hud.textContent).toContain("on a form");
     expect(hud.textContent).not.toContain("statutory deadline");

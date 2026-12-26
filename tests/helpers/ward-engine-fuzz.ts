@@ -7,6 +7,8 @@
  * sent under a role the event does not permit, or with a stale or invented id, so the refusal
  * paths are exercised as well as the success paths. Synthetic seeded worlds only.
  */
+import { OUT_OF_AREA_REASONS } from "@/components/ward-management/ward-clinical-reasons";
+import { stayIsOutOfArea } from "@/components/ward-management/out-of-area/out-of-area-reason";
 import { PULL_HOLD_EXTENSION_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { upcomingWeekendWindow } from "@/components/ward-management/discharges/discharge-weekend-review";
 import { perthMidnight } from "@/components/ward-management/ward-clock";
@@ -1810,6 +1812,14 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
   ],
   [
     1,
+    (state, random) => ({
+      type: "RECORD_AFTER_EXAMINATION",
+      movementId: id(prefer(random, state.movements, (candidate) => candidate.examination?.outcome === "revoked")),
+      decision: pick(random, ["going_ahead_voluntary", "not_going_ahead"] as const),
+    }),
+  ],
+  [
+    1,
     movementEvent("RECORD_EXAMINATION", ["placement_requested", "destination_review"], (_state, random) => ({
       outcome: pick(random, EXAMINATION_OUTCOMES),
     })),
@@ -2544,6 +2554,15 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
       type: "FLAG_RETURN_EARLY",
       admissionId: id(stayFor(state, random, occupied)),
       homeHospital: chance(random, 0.95) ? pick(random, SITE_CODES) : MISSING_ID,
+    }),
+  ],
+  // R2-39-03 (26 Dec 2026): a current stay and a listed reason.
+  [
+    0.5,
+    (state, random) => ({
+      type: "RECORD_OUT_OF_AREA_REASON",
+      admissionId: id(stayFor(state, random, (stay) => occupied(stay) && stayIsOutOfArea(stay, state.units))),
+      reason: pick(random, OUT_OF_AREA_REASONS)!,
     }),
   ],
   [

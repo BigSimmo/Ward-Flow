@@ -8,6 +8,7 @@ import type { absentOnOrder } from "@/components/ward-management/ward-absence-ta
 import type { resolveSubjectPatient, ResolvedPatientInfo } from "@/components/ward-management/ward-patient-resolver";
 import type { BedItem } from "./ward-bed-tone";
 import type { ComingRowUndo } from "./ward-coming-and-going";
+import type { ComingRow } from "./ward-coming-and-going-rows";
 import type { WardBedFilter } from "./ward-telemetry-ribbon";
 import type { WardFlowTab, WardShiftView } from "./ward-home-tab-model";
 
@@ -24,9 +25,6 @@ export interface WardHomeTabProps {
   withdrawn: Movement[];
   overridesHere: OverrideEntry[];
   now: Instant;
-  presentation: "overview" | "answer";
-  activeAnswerIndex: number;
-  setAnswerIndex: React.Dispatch<React.SetStateAction<number>>;
   visibleIncoming: Movement[];
   declineOpenFor: string | null | undefined;
   toggleDecline: (movementId: string) => void;
@@ -46,7 +44,7 @@ export interface WardHomeTabProps {
   resolvePatientIdentity: (movementOrAdmission: Parameters<typeof resolveSubjectPatient>[0]) => ResolvedPatientInfo;
   lastActionRejection: Rejection | null | undefined;
   overrideReasonForm: (movementId: string) => React.ReactNode;
-  onAcceptInPrinciple?: (movementId: string, unitId: string, extendedHold?: boolean) => void;
+  onAcceptInPrinciple?: (movementId: string, unitId: string, extendedHold?: boolean, bedFromAt?: number) => void;
   /** Q4 (D-330): the accept dialog's "Accept and pull bed": records the accept, then the pull. */
   onAcceptAndPull?: (movementId: string, unitId: string, extendedHold: boolean) => void;
   /** Why this desk may not answer the ward's referrals at all, such as the site bed manager (D-80). */
@@ -84,6 +82,8 @@ export interface WardHomeTabProps {
   refreshMark?: React.ReactNode;
   /** Wave 4 (W7): the inline Undo on an arrival row just pulled ("Undo pull · until 10:46"). */
   undoPullFor?: (movementId: string) => ComingRowUndo | null;
+  /** FE-28: "Record return" on a leave row; absent for a desk that may not. */
+  onRecordReturn?: (row: ComingRow) => void;
   /** Ruling 11 (D-191): Confirm arrival with no pulled bed opens the pull step, then the arrival. */
   onPullThenArrive?: (movementId: string) => void;
   /** The bed board's filter, owned by the screen so the hero pills can set it. */
@@ -141,6 +141,12 @@ export interface WardHomeTabProps {
 export function referralsEmptyLine(inboxWaiting: number): string {
   if (inboxWaiting <= 0) return "No referrals waiting.";
   return `${inboxWaiting} ${inboxWaiting === 1 ? "referral is" : "referrals are"} waiting in the Referrals tab.`;
+}
+
+/** The link under the listed bed requests: it counts the inbox referrals the list leaves out (R2-10-16, R2-23-2). */
+export function referralsLinkText(inboxWaiting: number): string {
+  if (inboxWaiting <= 0) return "Answer one by one";
+  return `${inboxWaiting} more ${inboxWaiting === 1 ? "is" : "are"} waiting in the Referrals tab`;
 }
 
 /** The "Unanswered referrals: none waiting" tick: clear only when nothing is incoming and the inbox is empty (FLOW-2). */

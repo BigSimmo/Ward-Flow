@@ -160,7 +160,7 @@ export function TodayChart({
       lastX[lane] = px;
       return { ...point, px, y: lanes[lane]! };
     });
-  return (
+  const chart = (
     <div ref={frameRef} className={styles.chartFrame}>
       <svg
         className={styles.chart}
@@ -226,6 +226,21 @@ export function TodayChart({
         {nowLine}
       </svg>
     </div>
+  );
+  return (
+    <>
+      <p className={styles.chartKey}>
+        {(["act", "wait"] as const).map((shape) => (
+          <span key={shape}>
+            <svg width={14} height={14} viewBox="-7 -7 14 14" aria-hidden="true">
+              {SHAPES[shape]}
+            </svg>
+            {shape === "act" ? "Act now raised" : "Waiting raised"}
+          </span>
+        ))}
+      </p>
+      {chart}
+    </>
   );
 }
 

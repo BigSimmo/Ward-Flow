@@ -23,6 +23,7 @@ import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { referralDraftBlockedReason } from "./ed-blocked-reasons";
 import { readEdArrival } from "@/components/ward-management/ward-ed-arrival-time";
 import { usePrinting } from "@/components/ward-management/use-printing";
+import { legalFormStepAbout } from "@/components/ward-management/ward-undo-journey-toasts";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { allEmergencyDepartments, edById, siteByCode } from "@/components/ward-management/ward-sites";
 import dynamic from "next/dynamic";
@@ -174,6 +175,9 @@ export function EdScreen({ edId }: EdScreenProps) {
   const { run: runStep, offer: offerStep } = useUndoableStep({ dispatch, rejections, now, routeRole: "ed", toast });
   // Each step's toast names its person (surname first), so stacked toasts never Undo the wrong one.
   const patientOf = usePatientOf();
+  // FE-33: a save with no Undo says it saved, in the words Forms and Transport use.
+  const sayRecorded = (what: string) => (movementId: string) =>
+    toast?.push({ tone: "success", title: `${what} recorded for ${patientOf({ movementId }).formalName}` });
   const referralSave = useEdReferralSave(referralDraft, edId);
   const expirySave = useEdExpirySave({ dispatch, now, dayZero, panels: rowPanels, offerStep });
   const examinationSave = useEdExaminationSave({ dispatch, movements, rejections, now, panels: rowPanels, offerStep });
@@ -230,6 +234,7 @@ export function EdScreen({ edId }: EdScreenProps) {
       offerStep(
         {
           success: `Form ${input.formCode} recorded for ${who}`,
+          refusalAbout: legalFormStepAbout("written", input.movementId, input.formCode),
           undo: (at) => ({
             type: "UNDO_LEGAL_FORM_RECORD",
             role: ED_ROUTE_ROLE,
@@ -408,6 +413,7 @@ export function EdScreen({ edId }: EdScreenProps) {
     submitLegalFormExpiry: expirySave.submitLegalFormExpiry,
     recordSave,
     panels: rowPanels,
+    onTransportBooked: sayRecorded("Transport booking"),
   });
 
   function submitReferral(event: FormEvent<HTMLFormElement>) {
@@ -577,7 +583,7 @@ export function EdScreen({ edId }: EdScreenProps) {
                 (movement) => {
                   const person = resolveSubjectPatient(movement, { patients: registryPatients, referrals, movements });
                   return person.patient
-                    ? { name: person.formalName, href: patientHref(person.patient.id) }
+                    ? { name: person.formalName, umrn: person.umrn, href: patientHref(person.patient.id) }
                     : { name: "Name not recorded" };
                 },
                 now,

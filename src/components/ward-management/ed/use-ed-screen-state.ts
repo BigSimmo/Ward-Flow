@@ -157,6 +157,8 @@ export function useEdRowPanels() {
   const [receiptCorrectionReasonDraft, setReceiptCorrectionReasonDraft] = useState<
     LegalFormReceiptCorrectionReason | undefined
   >(undefined);
+  // REG-5: the time received is asked before a Form 1A receipt is saved.
+  const [formReceivedOpenFor, setFormReceivedOpenFor] = useState<string | undefined>(undefined);
   const [communityReferralOpenFor, setCommunityReferralOpenFor] = useState<string | undefined>(undefined);
   const [communityTeamChoice, setCommunityTeamChoice] = useState<string>("");
   // D-74: what the community referral is for. Unset until the clinician chooses.
@@ -242,6 +244,8 @@ export function useEdRowPanels() {
     setReceiptCorrectionOpenFor,
     receiptCorrectionReasonDraft,
     setReceiptCorrectionReasonDraft,
+    formReceivedOpenFor,
+    setFormReceivedOpenFor,
     communityReferralOpenFor,
     setCommunityReferralOpenFor,
     communityTeamChoice,
@@ -395,7 +399,7 @@ export function useEdRaiseAnnouncement({
         : [];
     const raised = candidates.length === 1 ? candidates[0] : undefined;
     if (raised && movements && registryPatients && referrals && setSelectedPatientId) {
-      const name = resolveSubjectPatient(raised, { patients: registryPatients, referrals, movements }).displayName;
+      const name = resolveSubjectPatient(raised, { patients: registryPatients, referrals, movements }).formalName;
       toast?.push({
         tone: "success",
         title: "Referral raised",

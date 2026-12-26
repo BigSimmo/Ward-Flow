@@ -70,6 +70,14 @@ function renderInProvider(node: ReactNode, initialDayZero = PINNED_DAY_ZERO) {
 }
 
 // The report opens on this week so far (14 Nov 2026); these cases read the last full week.
+/** On a phone the weekly report's lower cards are folded to one line until tapped. */
+function openEdWaits() {
+  const fold = screen.getByRole("button", { name: /^ED waits first passing/u });
+  expect(fold).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(fold);
+  expect(fold).toHaveAttribute("aria-expanded", "true");
+}
+
 function chooseLastFullWeek() {
   fireEvent.click(screen.getByRole("radio", { name: "Last full week" }));
 }
@@ -94,6 +102,7 @@ describe("Weekly ED waits (stats-9)", () => {
       </ToastProvider>,
     );
     chooseLastFullWeek();
+    openEdWaits();
     // The seeded last full week has long waits, one still open (the audit's own example).
     const list = screen.getByRole("table", { name: /^ED waits first passing/u });
     const rows = within(list).getAllByRole("row").slice(1);
@@ -124,6 +133,7 @@ describe("Weekly ED waits (stats-9)", () => {
       monday,
     );
     chooseLastFullWeek();
+    openEdWaits();
     const rows = within(screen.getByRole("table", { name: /^ED waits first passing/u }))
       .getAllByRole("row")
       .slice(1);

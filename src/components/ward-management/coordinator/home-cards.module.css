@@ -36,8 +36,6 @@
   padding: var(--wf-s-2) var(--wf-s-4);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   text-align: end;
   color: var(--wf-ink-3);
 }
@@ -91,6 +89,11 @@
 
 /* Final check (30 Oct 2026): in the placement region, a referral's "Tier 3 · least urgent" tag uses
    the normal font on a phone, as on desktop, not the monospace. */
+
+/* Folded, the card ends at its own edge: no second line under the head. */
+.folded > [data-wf-card-head] {
+  border-bottom: 0;
+}
 
 /* Beds that fit, folded while someone is chosen: Capacity and a chevron that opens the table. */
 .foldActions {
@@ -233,4 +236,9 @@
     margin-block: -12px;
     padding-block: 12px;
   }
+}
+
+/* Folded, the head is the whole card, so it has no line under it. */
+[data-folded="true"] > [data-wf-card-head]:has(.foldToggle) {
+  border-bottom: 0;
 }

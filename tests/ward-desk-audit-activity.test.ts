@@ -29,6 +29,12 @@ describe("P056: Activity from the server audit", () => {
     expect(JSON.stringify(shown)).not.toMatch(/CLOSE_UNIT|CONFIRM_CAPACITY/);
   });
 
+  it("R2-15-05: says another desk saved first, never that a rule refused it", () => {
+    const shown = auditActivity([row("6", "CONFIRM_CAPACITY", "stale", "2026-10-27T12:00:00.000Z")], now, dayZero);
+    expect(shown.changes[0]?.text).toBe("Confirm capacity: Record changed before the request was saved.");
+    expect(shown.tones["audit:6"]).toBe("danger");
+  });
+
   it("leaves out a row with an unreadable time and shows at most 20", () => {
     const many = Array.from({ length: 25 }, (_, index) =>
       row(String(index + 1), "CLOSE_UNIT", "accepted", new Date(wallNow - index * 60_000).toISOString()),
@@ -78,7 +84,7 @@ describe("shared Activity clock and refused outcomes", () => {
     expect(shown.changes[0]?.time).toContain("yesterday");
   });
 
-  it.each(["rejected", "stale", "denied"])("shows a %s command as refused", (outcome) => {
+  it.each(["rejected", "denied"])("shows a %s command as refused", (outcome) => {
     const shown = auditActivity([row("1", "CONFIRM_CAPACITY", outcome, "2026-10-27T12:00:00.000Z")], now, dayZero);
     expect(shown.changes[0]?.text).toBe("Confirm capacity was refused.");
     expect(shown.tones["audit:1"]).toBe("danger");

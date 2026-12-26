@@ -7,10 +7,8 @@
 // transport list. Nothing is chosen until the person answers; someone who did not return is not
 // on site, so it is never asked for them.
 import { departureNeedsPaperAuthority, type DepartureEntry } from "@/components/ward-management/ward-discharge-records";
-import {
-  PAPER_FIRST_ELSEWHERE,
-  useAlreadyLeftChoice,
-} from "@/components/ward-management/ward/ward-already-left-choice";
+import { PAPER_FIRST_ELSEWHERE } from "@/components/ward-management/ward/ward-already-left-choice";
+import { asksReceivingWard, useDepartureChoice } from "@/components/ward-management/ward/ward-departure-choice";
 import { useState } from "react";
 import { Button, Field, Menu, Segmented, Select } from "@/components/wf";
 import { LEAVING_DESTINATIONS, type LeavingDestination } from "@/components/ward-management/ward-admissions";
@@ -21,6 +19,7 @@ import {
   transportPendingFor,
 } from "@/components/ward-management/ward-left-ward";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { departureFloor } from "@/components/ward-management/ward-entered-late";
 import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import pageStyles from "./discharges-third-edition.module.css";
 
@@ -45,11 +44,12 @@ export function useDischargeDepartureField(
     "movements",
     "plannedAdmissions",
   );
-  // D-339 item 3, Q12 (26 Dec 2026): the real time they left may be typed at any time.
-  const late = useEnteredLateField("ward-discharge-departure-happened-at", release?.id);
+  // The same reading as the ward board and the reducer: the stay's own hold-up counts too.
   const stay = release ? admissions.find((admission) => admission.id === release.admissionId) : undefined;
+  // D-339 item 3: the real time they left may be typed.
+  const late = useEnteredLateField("ward-discharge-departure-happened-at", release?.id, departureFloor(stay));
   // Q27e (26 Dec 2026): an involuntary stay waits for its paper, or a reason when they have already left.
-  const alreadyLeft = useAlreadyLeftChoice(stay, destination || null, "ward-discharge-departure-already-left");
+  const leaving = useDepartureChoice(stay, destination || null, "ward-discharge-departure");
   const needsPaperFor = (next: LeavingDestination) =>
     stay !== undefined && departureNeedsPaperAuthority({ patients, movements, plannedAdmissions }, stay, next);
   if (!release)
@@ -62,7 +62,6 @@ export function useDischargeDepartureField(
       needsPaperFor: () => false,
       lateBlock: undefined,
     };
-  // The same reading as the ward board and the reducer: the stay's own hold-up counts too.
   const pending = stay ? transportPendingFor(stay, [release]) : releaseTransportPending(release);
   // F-45: nothing is asked about transport until a destination is chosen.
   const asks = pending && destination !== "" && leftWardAllowedFor(destination);
@@ -98,19 +97,19 @@ export function useDischargeDepartureField(
           />
         </div>
       ) : null}
-      {alreadyLeft.field ? <div className={pageStyles.departDest}>{alreadyLeft.field}</div> : null}
+      {leaving.field ? <div className={pageStyles.departDest}>{leaving.field}</div> : null}
       <div className={pageStyles.departDest}>{late.field}</div>
     </>
   );
   return {
     field,
-    late: { ...late.entry, ...alreadyLeft.entry },
-    lateBlock: alreadyLeft.held ? PAPER_FIRST_ELSEWHERE : late.block,
+    late: { ...late.entry, ...leaving.entry },
+    lateBlock: leaving.held ? PAPER_FIRST_ELSEWHERE : late.block,
     needsPaperFor,
     unanswered: destination === "" || (asks && waiting === undefined),
     awaitingTransport: waiting === true,
     /** Audit three #32: whether choosing `next` would still leave the transport question to answer. */
-    asksFor: (next: LeavingDestination) => pending && leftWardAllowedFor(next),
+    asksFor: (next: LeavingDestination) => (pending && leftWardAllowedFor(next)) || asksReceivingWard(next),
   };
 }
 

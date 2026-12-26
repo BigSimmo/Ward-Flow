@@ -1,6 +1,6 @@
 "use client";
 
-import { StatusGlyph } from "@/components/wf";
+import { ListPicker, StatusGlyph } from "@/components/wf";
 import {
   LOCKED_VOLUNTARY_NOTE,
   LOCKED_VOLUNTARY_TITLE,
@@ -8,7 +8,6 @@ import {
   type WardChoiceReasons,
 } from "@/components/ward-management/ward-choice-checks";
 import type { Unit } from "@/components/ward-management/ward-model";
-import { Field, SelectBox } from "./ward-referral-drawer-fields";
 import styles from "./ward-referral-drawer.module.css";
 import type { WardReferralDrawerState } from "./use-ward-referral-drawer-state";
 
@@ -59,30 +58,22 @@ export function WardChoiceChecks({ s, unit }: { s: WardReferralDrawerState; unit
             ) : (
               <p>This person is on {legalStatus}.</p>
             )}
-            <Field label={check.kind === "otherSex" ? "Reason" : "Reason for choosing this ward"} htmlFor={id} required>
-              <SelectBox>
-                <select
-                  id={id}
-                  autoComplete="off"
-                  className={styles.fieldSelect}
-                  value={given?.[check.kind] ?? ""}
-                  onChange={(event) => {
-                    const reason = event.target.value;
-                    setChoiceReasons((all) => {
-                      const next: WardChoiceReasons = { ...all[unit.id] };
-                      if (reason) Object.assign(next, { [check.kind]: reason });
-                      else delete next[check.kind];
-                      return { ...all, [unit.id]: next };
-                    });
-                  }}
-                >
-                  <option value="">Choose a reason</option>
-                  {check.reasons.map((reason) => (
-                    <option key={reason}>{reason}</option>
-                  ))}
-                </select>
-              </SelectBox>
-            </Field>
+            <ListPicker
+              id={id}
+              label={check.kind === "otherSex" ? "Reason" : "Reason for choosing this ward"}
+              placeholder="Choose a reason"
+              value={given?.[check.kind] ?? null}
+              onChange={(reason) =>
+                setChoiceReasons((all) => {
+                  const next: WardChoiceReasons = { ...all[unit.id] };
+                  if (reason) Object.assign(next, { [check.kind]: reason });
+                  else delete next[check.kind];
+                  return { ...all, [unit.id]: next };
+                })
+              }
+              options={check.reasons.map((reason) => ({ value: reason, label: reason }))}
+              required
+            />
             <p className={styles.fieldHint}>The reason is kept on the referral.</p>
           </div>
         );

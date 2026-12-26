@@ -365,7 +365,7 @@
 }
 
 .kind:disabled {
-  border-style: dashed;
+  border-color: var(--wf-line-2);
   color: var(--wf-ink-off);
   cursor: default;
 }
@@ -503,8 +503,6 @@
   height: 26px;
   padding: 0 10px;
   font: 600 var(--wf-fs-11) / var(--wf-lh-11) var(--wf-font);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 
@@ -638,7 +636,7 @@
 
 .umrn {
   flex: none;
-  font-family: var(--wf-mono);
+  font-family: var(--wf-mono-code);
   font-feature-settings:
     "tnum" 1,
     "zero" 1;
@@ -2037,4 +2035,23 @@ a.askChip {
   .popup.popup .actionHint {
     display: none;
   }
+}
+
+/* Phone: search did not load after a tap. The line hangs below the bar, never inside it. */
+.loadFailed {
+  position: absolute;
+  top: 100%;
+  /* Sized from the screen: the search button around it is only 48px wide. */
+  right: var(--wf-s-2);
+  width: min(20rem, calc(100vw - 6rem));
+  z-index: 5;
+  margin: var(--wf-s-1) 0 0;
+  padding: var(--wf-s-3);
+  border: 1px solid var(--wf-line-2);
+  border-radius: var(--wf-r-md);
+  background: var(--wf-surface);
+  box-shadow: var(--wf-e2);
+  color: var(--wf-ink-1);
+  font: 400 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+  white-space: normal;
 }

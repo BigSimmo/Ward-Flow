@@ -208,7 +208,9 @@ describe("Go further (5 Nov 2026)", () => {
     );
     expect(desk.find((step) => step.id === "further-discharges")?.body).toContain("Discharges, under More,");
     for (const step of goFurtherSteps("coordinator", "tablet", FULL)) {
-      expect(step.target?.sel, step.id).toBe('[data-testid="ward-bar-phone-menu"]');
+      expect(step.target?.sel, step.id).toBe(
+        '[data-testid="ward-bar-phone-menu"], [data-testid="ward-phone-dock-menu"]',
+      );
     }
     const phone = goFurtherSteps("ward", "phone", FULL);
     expect(phone.find((step) => step.id === "further-referrals")?.body).toContain("in the tab bar");

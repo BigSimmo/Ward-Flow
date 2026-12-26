@@ -9,7 +9,7 @@
   left: var(--choice-left, 8px);
   display: grid;
   gap: 2px;
-  width: min(340px, calc(100vw - 16px));
+  width: min(368px, calc(100vw - 16px));
   box-sizing: border-box;
   padding: var(--wf-s-1) var(--wf-s-1) var(--wf-s-2);
   border: 1px solid var(--wf-line-2);
@@ -39,8 +39,6 @@
   padding: var(--wf-s-2) var(--wf-s-2) var(--wf-s-1);
   font-size: var(--wf-fs-12);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 
@@ -70,6 +68,19 @@
 .row:focus-visible {
   outline: 2px solid var(--wf-focus-ring);
   outline-offset: -2px;
+}
+
+/* The thin line between making something new and going to a page. */
+.panel .row[data-pages-start] {
+  margin-top: 13px;
+}
+
+.panel .row[data-pages-start]::before {
+  content: "";
+  position: absolute;
+  inset: -8px var(--wf-s-2) auto;
+  height: 1px;
+  background: var(--wf-line-2);
 }
 
 .tile {

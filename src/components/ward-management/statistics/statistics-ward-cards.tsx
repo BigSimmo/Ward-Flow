@@ -2,9 +2,7 @@
 // Two of one ward's statistics cards, split out of statistics-ward-screen.tsx to keep it under the
 // line cap. The coordinator and the ward desk lay them out differently (statistics-ward-screen.tsx).
 
-import { Users } from "lucide-react";
-
-import { CardBody, SrOnly, StatusGlyph, cx } from "@/components/wf";
+import { CardBody, SrOnly, cx } from "@/components/wf";
 import { splitDuration } from "@/components/ward-management/ward-clock";
 import type { WardDetailModel } from "./statistics-wards-index";
 import { StatCard } from "./statistics-hero";
@@ -32,38 +30,35 @@ export function ReferralsCard({
   const excludedShown = small(statistics.emptyBedIncoherentCount);
   return (
     <StatCard
-      icon={Users}
       title="Referrals into ward"
       meta="Now and on record"
       className={ward.tightHead}
       id="ward-referrals"
       data-testid="ward-statistics-ward-referrals-panel"
     >
-      <CardBody className={styles.bodyStack}>
+      <CardBody className={cx(styles.bodyStack, !halfWidth && ward.requestsRow)}>
         <section data-testid="ward-stat-referrals" aria-label="Referrals into this ward">
-          <dl className={styles.figures}>
-            <div className={styles.figure}>
-              <dd className={styles.figureValue} data-testid="ward-stat-referrals-asked">
+          <h3 className={ward.tilesHead}>Requests</h3>
+          <dl className={cx(styles.tiles, ward.requestTiles)}>
+            <div className={styles.tile}>
+              <dt className={styles.tileLabel}>Asking now</dt>
+              <dd className={styles.tileValue} data-testid="ward-stat-referrals-asked">
                 {small(referrals.askedAndWaiting)}
               </dd>
-              <dt className={styles.figureLabel}>Asking now</dt>
             </div>
-            <div className={styles.figure}>
-              <dd className={styles.figureValue} data-testid="ward-stat-referrals-accepted">
-                {small(referrals.everAccepted)}
-              </dd>
+            <div className={styles.tile}>
               {/* Not "Accepted" alone: that reads as waiting to arrive, and an acceptance stands after the
                   person arrives (tests/ward-statistics-ward-referrals-section.dom.test.tsx). */}
-              <dt className={styles.figureLabel}>Acceptances still standing</dt>
+              <dt className={styles.tileLabel}>Acceptances still standing</dt>
+              <dd className={styles.tileValue} data-testid="ward-stat-referrals-accepted">
+                {small(referrals.everAccepted)}
+              </dd>
             </div>
-            <div className={styles.figure}>
-              <dd className={styles.figureValue} data-testid="ward-stat-referrals-declined">
+            <div className={styles.tile}>
+              <dt className={styles.tileLabel}>Ever declined</dt>
+              <dd className={styles.tileValue} data-testid="ward-stat-referrals-declined">
                 {small(referrals.everDeclined)}
               </dd>
-              <dt className={styles.figureLabel}>
-                <StatusGlyph tone="closed" size={9} />
-                Ever declined
-              </dt>
             </div>
           </dl>
           <SrOnly>
@@ -74,7 +69,7 @@ export function ReferralsCard({
         </section>
         {statistics.averageEmptyBedMinutes !== null || positive(statistics.emptyBedIncoherentCount) ? (
           <div data-testid="ward-statistics-ward-admissions-discharges">
-            <h3 className={ward.subHead}>Pull to arrival</h3>
+            <h3 className={ward.tilesHead}>Pull to arrival</h3>
             <div className={cx(styles.tiles, halfWidth && compact.tilesTwoRows)}>
               <div className={styles.tile} data-testid="ward-stat-empty-bed-minutes">
                 <span className={styles.tileLabel}>Average</span>

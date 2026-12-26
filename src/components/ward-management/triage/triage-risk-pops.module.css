@@ -54,10 +54,10 @@
   margin-left: var(--wf-s-2);
   padding: 1px 6px;
   border-radius: 999px;
-  background: var(--wf-accent-tint);
-  color: var(--wf-accent-ink);
   font-size: var(--wf-fs-12);
-  font-weight: 600;
+  border: 1px solid var(--wf-line-3);
+  color: var(--wf-ink-2);
+  font-weight: 500;
 }
 
 .popQuiet {

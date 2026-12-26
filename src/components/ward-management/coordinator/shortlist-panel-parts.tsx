@@ -17,7 +17,6 @@ import {
   type Unit,
 } from "@/components/ward-management/ward-model";
 import { withSendingTeam } from "@/components/ward-management/referrals/referral-sending-team";
-import { isAwaitingAnswer, COORDINATOR_TO_PLACE } from "@/components/ward-management/ward-referrals";
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { StatusGlyph, durMinutes } from "@/components/wf";
 import { stalePreparingReleases } from "@/components/ward-management/ward-bed-availability";
@@ -194,21 +193,6 @@ export function staleCleaningNotes(
     const bed = bedNumber === undefined ? "A bed" : `Bed ${String(bedNumber).padStart(2, "0")}`;
     return `${bed} being made ready, ${durMinutes(minutes)}`;
   });
-}
-
-/** The wards a referral still waits on, as Home's list names them (H9, Josh 3 Nov 2026). */
-export function referralAsked(referral: Referral, units: readonly Unit[]): string {
-  const names = referral.destinations.filter(isAwaitingAnswer).map((arm) => {
-    const destination = arm.destination;
-    // Item 28 (D-305): the referrer found no ward; legacy broad arms keep "Any suitable ward".
-    if (destination.kind === "psychiatric_ward" && destination.coordinatorToPlace && !destination.unitId)
-      return COORDINATOR_TO_PLACE;
-    if (destination.kind !== "psychiatric_ward" || !destination.unitId) return "Any suitable ward";
-    const unitId = destination.unitId;
-    return units.find((unit) => unit.id === unitId)?.name ?? "Ward not recorded";
-  });
-  if (names.length === 0) return "No ward asked";
-  return names.length === 1 ? names[0]! : `${names[0]} and ${names.length - 1} more`;
 }
 
 /** Where a referral came from: the sending site, and its team when one is named. */

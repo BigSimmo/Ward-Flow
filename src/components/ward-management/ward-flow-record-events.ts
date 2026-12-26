@@ -1,4 +1,6 @@
+import { examinationStopsMove } from "@/components/ward-management/ward-after-examination";
 import { type AuditDecision, finiteInstant } from "./ward-audit";
+import { endSearchAfterExamination, reduceAfterExamination } from "./ward-flow-after-examination-events";
 import { cancelRetainedTransport, officerTransportCancellationAbout } from "./ward-transport-cancellation";
 import { journeySentByKind } from "@/components/ward-management/ward-journey-sender";
 import type {
@@ -18,7 +20,6 @@ import type {
   patientRecordIsInvoluntary,
   recordedByLabel,
   reduceClinicalEvent,
-  referralReferrer,
   reject,
   releasePulledBedAndAdmission,
   withoutReferralBedHold,
@@ -51,7 +52,7 @@ import {
 } from "@/components/ward-management/ward-change-reasons";
 import { WARD_FLOW_ROLE_LABELS, type WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import { isLegalClockFormCode } from "@/components/ward-management/ward-legal-clock";
-import { examinationOutcomeInSentence } from "@/components/ward-management/ward-legal-forms";
+import type { referralReferrer } from "./ward-referral-addressee";
 import { isExaminationAwaitingReleaseBlocker } from "@/components/ward-management/ward-examination-hold-up";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import {
@@ -92,6 +93,7 @@ export type RecordedFactEvent = Extract<
       | "RECORD_LEFT_DEPARTMENT"
       | "RECORD_EXAMINATION"
       | "CORRECT_EXAMINATION"
+      | "RECORD_AFTER_EXAMINATION"
       | "RECORD_PLACE_WISH"
       | "RECORD_LEAVING"
       | "MARK_TRANSPORT_COLLECTED"
@@ -561,7 +563,7 @@ export function reduceRecordedFactEvent(
       if (movement.leftDepartmentAt !== undefined) {
         return reject(state, event, `movement ${movement.id} has already been recorded as left department`);
       }
-      // Clinical sitting 26 Dec 2026, Q13: a person still in the department after "No order made", or
+      // Clinical sitting 26 Dec 2026, Q13: a person still in the department after "No treatment order made", or
       // back in it after transport stopped, is taken off the board only by this step.
       if (movement.edOutcome === undefined && !stillInEdAfterClosure(movement)) {
         return reject(
@@ -686,79 +688,26 @@ export function reduceRecordedFactEvent(
             { role: "ward", placeId: movement.acceptedUnitId },
             { movementId: movement.id, unitId: movement.acceptedUnitId },
             transportAlreadyCommitted
-              ? `The examination for ${movement.id} made no order after transport was booked. The bed stays pulled until a person decides whether to release it.`
-              : `The examination for ${movement.id} made no order. The bed stays pulled until a person decides whether to release it.`,
+              ? `The examination for ${movement.id} made no treatment order after transport was booked. The bed stays pulled until a person decides whether to release it.`
+              : `The examination for ${movement.id} made no treatment order. The bed stays pulled until a person decides whether to release it.`,
           ),
         ]);
       }
 
-      // `community_order` at any other stage (in practice `pulled`), or `revoked` on a movement
-      // that holds no bed: the patient does not proceed, so the record closes. The form is
-      // deliberately left as it is. The closure must unwind an in-flight transport job and any
-      // pulled bed, not just stop further progress.
-      //
-      // T7: uses the shared `releasePulledBedAndAdmission`, the one place that knows how to give a
-      // pulled bed back. The shared close step (TASK-L3-06) clears this movement's own
-      // `admissionId` whenever the helper would have released (including after a step-back, WFA-004).
-      const withoutPulledBed = releaseMovementBed(state, movement, event.now);
-      const acceptingUnitId = movement.acceptedUnitId;
-      const hadLiveTransportJob = movement.transport !== undefined && movement.transport.cancelledAt === undefined;
-      const updated: Movement = {
-        ...movement,
-        examination,
-        supersededExaminations,
-        examRevoked: event.outcome === "revoked" ? true : movement.examRevoked,
-        // S1-5 and TASK-L3-06: the shared close step, so the closed movement does not linger as
-        // live at any ward, a booked job is cancelled and nothing is left blocking.
-        ...endedBedSearch(movement, event.now, "ed_outcome_recorded", {
-          // F-15 (A3-4): the plain outcome words, never the stored code.
-          reason: `Examination recorded (${examinationOutcomeInSentence(event.outcome)})`,
-        }),
-      };
-      const next = replaceMovement(withoutPulledBed, movement.id, updated);
-      const outcomeNotices: Notice[] = [];
-      let noticeCount = withoutPulledBed.notices.length;
-      if (acceptingUnitId !== undefined && event.outcome === "revoked") {
-        outcomeNotices.push(
-          makeNotice(
-            event.now,
-            noticeCount++,
-            "examination_revoked_ward",
-            { role: "ward", placeId: acceptingUnitId },
-            { movementId: movement.id, unitId: acceptingUnitId },
-            // Audit 24-1 decision 3: a revoked examination reaches this closing path only when no
-            // bed is held, so this notice never claims a release.
-            // D-170 item 3: "The examination made no order. The patient is not coming."
-            `The examination for ${movement.id} made no order. The patient is not coming.`,
-          ),
-        );
-      }
-      if (hadLiveTransportJob) {
-        outcomeNotices.push(
-          makeNotice(
-            event.now,
-            noticeCount++,
-            "transport_cancelled_officer",
-            { role: "officer" },
-            officerTransportCancellationAbout(movement, state.admissions, acceptingUnitId),
-            `Transport for ${movement.id} was cancelled (examination recorded: ${examinationOutcomeInSentence(event.outcome)}); no bed is pulled and nothing has been rebooked.`,
-          ),
-        );
-      }
-      for (const unitId of movement.referredUnitIds) {
-        if (unitId === acceptingUnitId) continue;
-        outcomeNotices.push(
-          makeNotice(
-            event.now,
-            noticeCount++,
-            "ward_request_withdrawn",
-            { role: "ward", placeId: unitId },
-            { movementId: movement.id, unitId },
-            `The request for ${movement.id} was withdrawn: examination recorded (${examinationOutcomeInSentence(event.outcome)}).`,
-          ),
-        );
-      }
-      return appendNotices(next, outcomeNotices);
+      // Josh, 26 Dec 2026 (replaces D-170 item 3): no treatment order and no bed held keeps the search
+      // open until staff record "Going ahead as voluntary" or "Not going ahead"
+      // (`RECORD_AFTER_EXAMINATION`). Only the second ends it and tells the accepting ward.
+      if (event.outcome === "revoked")
+        return replaceMovement(state, movement.id, {
+          ...movement,
+          examination,
+          supersededExaminations,
+          examRevoked: true,
+        });
+
+      // `community_order` before transport: the patient does not proceed, so the record closes, an
+      // in-flight transport job is cancelled and any pulled bed is given back.
+      return endSearchAfterExamination(state, movement, event.now, { examination, supersededExaminations }, helpers);
     }
 
     case "RECORD_MOVEMENT_BLOCKER": {
@@ -768,10 +717,7 @@ export function reduceRecordedFactEvent(
       if (movement.closure) {
         return reject(state, event, `cannot record a blocker for a closed movement (${movement.closure.reason})`);
       }
-      const examinationOutcome = movement.examination?.outcome;
-      const examinationRevokedHoldingBed =
-        (examinationOutcome === "community_order" || examinationOutcome === "revoked") &&
-        movementHoldsBedByStage(movement);
+      const examinationRevokedHoldingBed = examinationStopsMove(movement) && movementHoldsBedByStage(movement);
       const awaitingRelease = isExaminationAwaitingReleaseBlocker(movement.blocker);
       if (examinationRevokedHoldingBed || awaitingRelease) {
         return reject(
@@ -1452,6 +1398,8 @@ export function reduceRecordedFactEvent(
     // Clinical sitting 26 Dec 2026, Q11: correcting a recorded examination outcome.
     case "CORRECT_EXAMINATION":
       return reduceExaminationCorrection(state, event, decision, helpers);
+    case "RECORD_AFTER_EXAMINATION":
+      return reduceAfterExamination(state, event, decision, helpers);
 
     // Legal forms and orders: typed expiries, forms written, country extensions, continuations and
     // community treatment orders.

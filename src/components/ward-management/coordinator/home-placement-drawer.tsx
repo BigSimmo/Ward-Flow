@@ -23,6 +23,7 @@ import { useId, useState } from "react";
 
 import { ownerShort, type QueueEntry } from "@/components/ward-management/alerts/alerts-queue";
 import d from "@/components/ward-management/movements/movement-drawer.module.css";
+import { MovementStatusSentence } from "@/components/ward-management/movements/movement-status-sentence";
 import { movementHref, patientHref, wardBoardHref } from "@/components/ward-management/shell/ward-facade";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { formatInstantWithDay, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
@@ -37,6 +38,8 @@ import {
   PanelDrawer,
   StatusGlyph,
   type DrawerPagerProps,
+  TierTile,
+  Units,
 } from "@/components/wf";
 
 import type { AcceptedAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
@@ -206,14 +209,16 @@ export function HomePlacementDrawer({
       ]}
       tag={
         tier !== undefined ? (
-          <span className={d.tier} data-tier={tier} title={`Urgency tier ${tier}`}>
-            <span className="sr-only">Urgency tier </span>
-            <span aria-hidden="true">T</span>
-            {tier}
-          </span>
+          <TierTile
+            tier={tier}
+            label="Urgency tier"
+            className={d.tierTile}
+            data-tier={tier}
+            title={`Urgency tier ${tier}`}
+          />
         ) : undefined
       }
-      closeLabel="Close placement and clear selection"
+      closeLabel="Close placement"
       testId="home-placement-drawer"
       // Tests and journeys find Placement by this region and prove which movement it is for.
       region={{ label: title, testId: "ward-home-placement", "data-subject-movement": movement?.id }}
@@ -293,7 +298,9 @@ function WaitStatus({ movement, now }: { movement: Movement; now: Instant }) {
         <strong>Waiting in ED</strong>
         <span className={d.spacer} />
         {tone ? <StatusGlyph tone={tone} size={9} /> : null}
-        <span className={d.waitValue}>{waited === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waited)}</span>
+        <span className={d.waitValue}>
+          <Units>{waited === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waited)}</Units>
+        </span>
         {waited === undefined && tone !== "danger" ? null : (
           <span className={d.waitWord} data-tone={tone}>
             {tone === "danger" ? "over target" : "waited"}
@@ -325,7 +332,6 @@ function WaitStatus({ movement, now }: { movement: Movement; now: Instant }) {
 
 function Journey({ movement }: { movement: Movement }) {
   const current = STEPS.findIndex((step) => step.stage === movement.stage);
-  const next = current >= 0 ? STEPS[current + 1] : undefined;
   return (
     <div className={p.stage}>
       <ol className={p.stageBars} aria-label="Journey stage">
@@ -346,8 +352,9 @@ function Journey({ movement }: { movement: Movement }) {
             Step {current + 1} of {STEPS.length}
           </span>
         ) : null}
-        {next ? <span>Next: {next.label}</span> : null}
       </p>
+      {/* REG-24 (26 Dec 2026): the one move sentence, the same on Waiting and Transport. */}
+      <MovementStatusSentence movement={movement} className={p.stageLine} />
     </div>
   );
 }

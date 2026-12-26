@@ -52,9 +52,9 @@ describe("A5-07 Waiting: the wait figure is never cut", () => {
     expect(label).toMatch(/white-space:\s*normal/u);
   });
 
-  it("the phone row's wait shrinks to its 7rem column, so a long in-transit label wraps", () => {
-    // The phone row's column rules live in the later phone block that sets the time column (7rem since 5 Dec).
-    const at = css.indexOf("grid-template-columns: auto minmax(0, 1fr) 7rem;");
+  it("the phone row's wait keeps its own column at the right edge, wide enough for the whole figure", () => {
+    // B-14 (26 Dec 2026): the time column takes the figure's own width; the referral clock left it for the status line.
+    const at = css.indexOf("grid-template-columns: 2.25rem minmax(0, 1fr) auto;");
     expect(at).toBeGreaterThan(-1);
     const phone = css.slice(css.lastIndexOf("@media (max-width: 46.4375rem) {", at));
     expect(rule(phone, ".r .wt")).toMatch(/flex:\s*0 1 auto/u);
@@ -91,8 +91,8 @@ describe("A5-01 the left-hand menu fits a laptop-height window", () => {
     expect(fold).toMatch(
       /\.rail\[data-rail="open"\] \.capacityPulseStrip \.capacityFold,\s*\.rail\[data-rail="open"\] \.capacityPulseStrip \.alertsEyebrow:has\(\+ \.alertsChip\[data-alert\]\)\s*\{\s*display:\s*none;/u,
     );
-    // Both the place rows and the ready line carry the fold class.
-    expect(tsx.match(/\$\{styles\.capacityFold\}/gu)?.length).toBe(2);
+    // Josh, 26 Dec 2026: the live menu has no such card; only the retired rail still folds.
+    expect(tsx).not.toMatch(/capacityFold/u);
   });
 
   it("under 700px tall the counted rows drop their quiet second line and its height", () => {

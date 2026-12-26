@@ -91,13 +91,19 @@ export function patientNextStep(
     if (admission.dischargeConfirmedAt === null)
       return {
         key: "confirm-discharge",
-        title: "Confirm discharge date",
+        // REG-119: with a link the step opens the ward's list, so its name says that; it confirms nothing itself.
+        title: options.confirmHref ? "Open discharges to confirm" : "Confirm discharge date",
         detail: options.confirmHref
           ? `Expected ${day}, not yet confirmed. The ward confirms it on its discharges list.`
           : `Expected ${day}, not yet confirmed. The ward confirms it on its own discharges list.`,
         tone: "info",
         action: options.confirmHref
-          ? { label: "Confirm discharge date", icon: DoorOpen, event: "CONFIRM_BED_RELEASE", href: options.confirmHref }
+          ? {
+              label: "Open discharges to confirm",
+              icon: DoorOpen,
+              event: "CONFIRM_BED_RELEASE",
+              href: options.confirmHref,
+            }
           : undefined,
       };
     // SA-27 and MR-24 (26 Dec 2026): a confirmed date can pass, or be held up. Whole days, as the

@@ -173,7 +173,7 @@ describe("kit typed date and time (DD/MM/YYYY plus HH:MM)", () => {
     const time = screen.getByRole("textbox", { name: "When time, for example 2:30 pm or 14:30" });
     const hidden = container.querySelector<HTMLInputElement>('input[type="hidden"][name="when"]');
     expect(date).toHaveAttribute("placeholder", "DD/MM/YYYY");
-    expect(time).toHaveAttribute("placeholder", "HH:MM");
+    expect(time).toHaveAttribute("placeholder", "HH:MM or am/pm");
 
     fireEvent.change(date, { target: { value: "01/11/2026" } });
     expect(seen.at(-1)).toBe("");

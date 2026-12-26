@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useContext } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
@@ -10,6 +10,7 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { WardRecoveryNoticeContext } from "@/components/ward-management/shell/ward-recovery-notice";
 import {
   OTHER_TAB_DAY_NOTICE,
+  USE_OTHER_TAB_DAY,
   WardOtherTabDayNote,
   resetOtherTabDayForTests,
 } from "@/components/ward-management/shell/ward-other-tab-day";
@@ -160,6 +161,18 @@ describe("two demo tabs that have both acted", () => {
     // This tab keeps its own day, and now says the tabs have split.
     expect(savedOffset()).toBe(30);
     expect(screen.getByTestId("ward-other-tab-day")).toHaveTextContent(OTHER_TAB_DAY_NOTICE);
+
+    // REG-173: the note's button takes the other tab's day, once the person has said yes to losing this one's.
+    const ask = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const use = () => screen.getByRole("button", { name: USE_OTHER_TAB_DAY });
+    fireEvent.click(use());
+    await settle();
+    expect(savedOffset()).toBe(30);
+    fireEvent.click(use());
+    await settle();
+    expect(ask).toHaveBeenCalledTimes(2);
+    expect(savedOffset()).toBe(45);
+    ask.mockRestore();
   });
 
   it("stays quiet when the other tab's save is this tab's own day", async () => {

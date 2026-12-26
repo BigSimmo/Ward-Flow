@@ -42,7 +42,7 @@ export function handoverSignOffChecks({
   // past that figure's own limit, the rule the Wards page counts by (allocatable), so sign-off can
   // never say every feed is current while Wards shows a stale ward.
   const staleWards = wards.filter(
-    (ward) => wardIsStale(ward, now) || isBedCountStale(ward.unit.allocatable.confirmedAt, now),
+    (ward) => wardIsStale(ward, now) || isBedCountStale(ward.unit.empty.confirmedAt, now),
   );
   const actRows = rows.filter((row) => groupOf(row, now, cutoff) === "act");
   // Flagged urgent rows need an owner too; they are counted on their own line.

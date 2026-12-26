@@ -13,6 +13,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { Ambulance, BedSingle, Copy, FileText, RotateCcw } from "lucide-react";
+import { finishedStaysNotListed } from "./patient-history-count";
 import { PatientRecordOverview } from "./patient-record-overview";
 import { callRows, type CallTarget } from "./patient-call-list";
 import { PatientNowLayout, PatientSheetRow, PatientSheetRows } from "./patient-now-layouts";
@@ -204,6 +205,7 @@ export function PatientNowPanel(props: PatientNowPanelProps) {
         // Opened chip at 1280px.
         title="Reason"
         chip={`Opened ${formatInstantWithDay(liveMovement.openedAt, now)}`}
+        reason={resolved.liveReferral?.intake?.reasonForReferral}
         history={resolved.liveReferral?.history}
         fallback={record.reason}
         movement={liveMovement}
@@ -433,7 +435,12 @@ export function PatientNowPanel(props: PatientNowPanelProps) {
             </>
           ) : null}
           {(mode === "idle" || mode === "cto") && !isPhone ? (
-            <PatientRecordOverview patient={livePatient} record={record} onOpen={openTab} />
+            <PatientRecordOverview
+              patient={livePatient}
+              record={record}
+              finishedStays={finishedStaysNotListed(resolved)}
+              onOpen={openTab}
+            />
           ) : null}
           {/* Device audit (11 Oct 2026): the journey ribbon sits below the body, not in the hero, so
               the hero holds the status and the steps only. The phone keeps its own card above. */}

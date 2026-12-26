@@ -374,7 +374,7 @@ describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
     const row = screen.getByTestId("home-accepted-to-pull").querySelector(`[data-referral-id="${entry.referral.id}"]`);
     expect(
       within(row as HTMLElement)
-        .getAllByRole("link", { name: /^Pull the bed for / })
+        .getAllByRole("link", { name: /^Open ward to pull for / })
         .at(-1),
     ).toHaveAttribute("href", `${unitHref(entry.unitId)}?tab=board`);
   });
@@ -400,6 +400,8 @@ describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
     expect(within(accepted).getByRole("heading", { name: /Accepted, bed not pulled/u })).toHaveTextContent(
       String(toPull.length + agreed),
     );
+    // DA-050: five rows, then "Show all N".
+    fireEvent.click(screen.getByRole("button", { name: /^Show all \d+$/u }));
     for (const entry of toPull) {
       expect(rows.querySelector(`[data-referral-id="${entry.referral.id}"]`)).not.toBeNull();
     }
@@ -407,7 +409,7 @@ describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
     for (const entry of toPull.filter((item) => !item.startsJourney)) {
       const row = rows.querySelector(`[data-referral-id="${entry.referral.id}"]`) as HTMLElement;
       expect(within(row).queryByRole("button", { name: /^Pull the bed for / })).toBeNull();
-      expect(within(row).getAllByRole("link", { name: /^Pull (the )?bed for / }).length).toBeGreaterThan(0);
+      expect(within(row).getAllByRole("link", { name: /^Open ward to pull for / }).length).toBeGreaterThan(0);
     }
     const firstEntry = toPull.find((item) => item.startsJourney)!;
     const first = rows.querySelector(`[data-referral-id="${firstEntry.referral.id}"]`) as HTMLElement;

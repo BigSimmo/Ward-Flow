@@ -28,14 +28,13 @@ import {
   HeroTop,
   PhoneListRow,
   ScrollRow,
-  PillTabs,
   Segmented,
   SrOnly,
   folderTabClasses,
   useIsPhone,
+  Units,
 } from "@/components/wf";
 import {
-  ED_HELD_STAGES,
   ED_HOME_SERVICE_BAND_ORDER,
   ED_LEAVING_STAGES,
   ED_STAGE_LABELS,
@@ -60,7 +59,14 @@ import { edHref, patientHref } from "@/components/ward-management/shell/ward-fac
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";
 
-import { rowHighlighted, waitLine, type EdPerson, type EdRow, type Highlight } from "./ed-index-parts";
+import {
+  rowHighlighted,
+  waitLine,
+  type EdPerson,
+  type EdRow,
+  type Highlight,
+  ED_INDEX_ACCEPTED_STAGES,
+} from "./ed-index-parts";
 import { PeoplePips } from "./ed-index-pips";
 import { EdPreview, EdPreviewFoot } from "./ed-index-preview-load";
 import styles from "./ed-index.module.css";
@@ -77,6 +83,15 @@ import pageTop from "@/components/ward-management/page-top-title.module.css";
 
 type ServiceFilter = "all" | HealthService;
 type StatusFilter = "all" | "past-target" | "waiting" | "clear";
+/** DA-003: the service order Find's filter rows share: North, East, South, then the rest. */
+const FIND_SERVICE_ORDER: readonly HealthService[] = [
+  "North Metro",
+  "East Metro",
+  "South Metro",
+  "WACHS",
+  "CAHS",
+  "Private",
+];
 const SERVICE_FILTERS: readonly ServiceFilter[] = ["all", ...HEALTH_SERVICES];
 const STATUS_FILTERS: readonly StatusFilter[] = ["all", "past-target", "waiting", "clear"];
 type OrderBy = "longest" | "most";
@@ -87,7 +102,7 @@ const VIEWS: readonly ViewMode[] = ["cards", "table", "lanes"];
 type PhoneView = "list" | "lanes" | "snapshot";
 
 const STAGE_LABEL = ED_STAGE_LABELS;
-const HELD = ED_HELD_STAGES;
+const HELD = ED_INDEX_ACCEPTED_STAGES;
 const LEAVING = ED_LEAVING_STAGES;
 
 /** Page tops (Josh, 9 Nov 2026): the figures read longest-first, as the page does. */
@@ -145,10 +160,8 @@ export function EdIndex({
     // FLOW-1 (D-420): people in an ED accepted into a ward, bed not pulled, wait here too (no movement yet).
     const acceptedInEd = acceptedNotPulledInEd(acceptedReferralsAwaitingPull(referrals, units, movements));
     return edHomeSummaries(movements, now, accessTarget).map((movementSummary) => {
-      const summary = {
-        ...movementSummary,
-        waiting: movementSummary.waiting + acceptedInEdAt(acceptedInEd, movementSummary.ed.siteCode),
-      };
+      const acceptedNoMovement = acceptedInEdAt(acceptedInEd, movementSummary.ed.siteCode);
+      const summary = { ...movementSummary, waiting: movementSummary.waiting + acceptedNoMovement };
       const people = summary.open
         .map((movement): EdPerson => {
           // Item 2 (30 Nov 2026 rulings): no recorded ED arrival is never past a wait line.
@@ -173,7 +186,10 @@ export function EdIndex({
             destination,
           };
         })
-        .sort((a, b) => b.wait - a.wait);
+        // R2-10-04 (Josh, 26 Dec 2026): no recorded arrival goes first, as on Waiting.
+        .sort(
+          (a, b) => Number(b.arrivalNotRecorded ?? false) - Number(a.arrivalNotRecorded ?? false) || b.wait - a.wait,
+        );
       const trend = edWaitingSeries(movements, summary.ed.id, now);
       // The last point is now: it reads the same open count as the card, by construction.
       trend[trend.length - 1] = summary.waiting;
@@ -187,7 +203,7 @@ export function EdIndex({
         severe: people.filter((person) => person.clock !== "in").length,
         // S-19: the one "No bed yet" rule the ED board uses.
         noBed: people.filter((person) => edHasNoBedYet(person.movement)).length,
-        held: inStages(HELD),
+        held: inStages(HELD) + acceptedNoMovement,
         leaving: inStages(LEAVING),
         forms: people.filter((person) => isUnderAForm(person.movement)).length,
         trend,
@@ -232,9 +248,9 @@ export function EdIndex({
 
   // Each service count applies the other active filters, so it matches the EDs that option keeps solid.
   const otherFilters = (row: EdRow) => byStatus(row);
-  const services = ED_HOME_SERVICE_BAND_ORDER.filter((name) => rows.some((row) => row.summary.service === name));
+  const services = FIND_SERVICE_ORDER.filter((name) => rows.some((row) => row.summary.service === name));
   const serviceItems = [
-    { id: "all" as ServiceFilter, label: "All EDs", count: rows.filter(otherFilters).length },
+    { id: "all" as ServiceFilter, label: "All", count: rows.filter(otherFilters).length },
     ...services.map((name) => ({
       id: name as ServiceFilter,
       label: serviceShortName(name),
@@ -418,7 +434,15 @@ export function EdIndex({
                 <HeroAct
                   // Q15 (26 Dec 2026): the longest wait leads, in plain words and no colour.
                   tone="calm"
-                  title={`${longestRow.short} · ${splitDuration(longest)}${isPhone ? "" : ` · ${longestRow.summary.waiting} waiting`}`}
+                  title={
+                    <>
+                      {`${longestRow.short} · `}
+                      <span className={styles.whole}>
+                        <Units>{splitDuration(longest)}</Units>
+                      </span>
+                      {isPhone ? null : ` · ${longestRow.summary.waiting} waiting`}
+                    </>
+                  }
                   action={{
                     label: "Open next: longest wait",
                     phoneLabel: "Open next",
@@ -473,12 +497,13 @@ export function EdIndex({
             <>
               {/* Audit three #15: the view modes are a switch on the list head; these tabs filter. */}
               <div className={folderTabClasses.filters}>
-                <PillTabs
-                  className={styles.serviceTabs}
+                <Segmented
+                  className={styles.serviceSeg}
                   label="Health service"
                   items={serviceItems}
                   value={service}
-                  onChange={(id) => setService(id as ServiceFilter)}
+                  onChange={setService}
+                  size="md"
                 />
               </div>
             </>
@@ -598,7 +623,7 @@ export function EdIndex({
         ) : view === "lanes" ? (
           <EdLanes rows={shown} services={services} accessTarget={accessTarget} isDim={isDim} highlight={highlight} />
         ) : (
-          <EdCardsView shown={shown} isDim={isDim} highlight={highlight} onPreview={setPreviewId} />
+          <EdCardsView shown={shown} isDim={isDim} highlight={highlight} onPreview={setPreviewId} now={now} />
         )}
 
         {/* Audit four #98: the ED preview is a record of a department, so it opens in the kit PanelDrawer
@@ -694,7 +719,7 @@ function PhoneEdList({
             item.summary.waiting > 0 ? (
               <span className={styles.longest}>
                 <span className="sr-only">Longest wait </span>
-                {splitDuration(item.summary.longestWaitMinutes)}
+                <Units>{splitDuration(item.summary.longestWaitMinutes)}</Units>
               </span>
             ) : (
               "Clear"

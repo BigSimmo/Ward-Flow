@@ -6,6 +6,7 @@ import {
 } from "../src/components/ward-management/ward-shared-client";
 import type { WardFlowEvent } from "../src/components/ward-management/ward-flow-events";
 import { seedWardFlowStateAt } from "../src/components/ward-management/ward-flow-reducer";
+import { movedValuesText } from "@/components/ward-management/ward-conflict-words";
 
 // P058: a "changed first" refusal cancels only the queued actions on the record it clashed on.
 const state = JSON.parse(JSON.stringify(seedWardFlowStateAt(0))) as SharedSnapshot["payload"]["state"];
@@ -72,7 +73,7 @@ describe("P058 conflict scope", () => {
     expect((await otherWard).status).toBe("accepted");
     expect(sent).toEqual(["ward-1", "ward-2"]);
     expect(refused.message).toBe(
-      "Another desk changed this bed while you were looking. Your action was not applied. Check the latest details, then try again.",
+      "Another desk changed this bed while you were looking. Your action was not saved: Ward asked to update its bed numbers. Check the latest details, then try again.",
     );
     client.dispose();
   });
@@ -215,9 +216,90 @@ describe("P058 conflict scope", () => {
     const refused = await later;
     expect(refused.status).toBe("refused");
     expect(refused.message).toBe(
-      "Ward desk changed this bed while you were looking. Your action was not applied. Check the latest details, then try again.",
+      "Ward desk changed this bed while you were looking. Your action was not saved: Ward asked to update its bed numbers. Check the latest details, then try again.",
     );
     expect(view?.error).toBe(refused.message);
     client.dispose();
+  });
+});
+
+describe("P1: a clash message says who, when and what", () => {
+  const line = (sequence: number, unitId: string, over: object = {}) => ({
+    id: `audit-${sequence}`,
+    sequence,
+    generation: state.worldGeneration,
+    at: 641,
+    actor: {
+      role: "ward",
+      actingUnitId: unitId,
+      attribution: "desk-session",
+      scope: { kind: "ward", unitIds: [unitId] },
+    },
+    subject: { kind: "unit", unitId },
+    outcome: "accepted",
+    reasonCode: "none",
+    origin: "captured-this-session",
+    category: "capacity",
+    action: "CONFIRM_CAPACITY",
+    details: { kind: "history-line", line: null },
+    ...over,
+  });
+  const unit = state.units[0]!;
+  const base = state.auditSequence;
+  const refusedWith = async (lines: object[], known = 0) => {
+    const client = new SharedWorkspaceClient({
+      baseUrl: "https://example.test",
+      token: async () => "test",
+      changed: () => {},
+      fetch: async (_url, options) => {
+        const board = (revision: number, held: object[]) => {
+          const next = snapshot(revision);
+          const auditEvents = [...state.auditEvents, ...held] as typeof state.auditEvents;
+          next.payload = { ...next.payload, state: { ...state, auditSequence: base + held.length, auditEvents } };
+          return next;
+        };
+        if (!options?.body) return Response.json({ snapshot: board(1, lines.slice(0, known)) });
+        return Response.json(
+          { code: "stale", recordType: "bed", error: "stale", snapshot: board(2, lines) },
+          { status: 409 },
+        );
+      },
+    });
+    await client.refresh();
+    const { message } = await client.dispatch(on(unit.id));
+    client.dispose();
+    return message;
+  };
+
+  it("names the desk, the time, the change and the action that was not saved", async () => {
+    expect(await refusedWith([line(base + 1, unit.id)])).toMatch(
+      new RegExp(
+        `^${unit.name} nurse in charge changed this bed at 10:41 am: .+\\. Your action was not saved: Ward asked to update its bed numbers\\. Check the latest details, then try again\\.$`,
+        "u",
+      ),
+    );
+  });
+
+  it("says the old and new value when the record the desk was looking at moved", async () => {
+    const leave = state.leaveBeds[0]!;
+    const now = 642;
+    const moved = {
+      ...state,
+      leaveBeds: state.leaveBeds.map((bed) => (bed.id === leave.id ? { ...bed, expectedReturn: 870 } : bed)),
+    };
+    const event = { type: "END_LEAVE_BED", role: "ward", leaveBedId: leave.id } as unknown as WardFlowEvent;
+    const seen = { ...state, leaveBeds: state.leaveBeds.map((bed) => ({ ...bed, expectedReturn: 822 })) };
+    expect(movedValuesText(seen, moved, event, now)).toBe("The return time was 1:42 pm and is now 2:30 pm.");
+    expect(movedValuesText(moved, moved, event, now)).toBeNull();
+    expect(movedValuesText({ ...seen, worldGeneration: seen.worldGeneration + 1 }, moved, event, now)).toBeNull();
+  });
+
+  it("names nobody when the board only shows another record, a refusal or an older change", async () => {
+    const other = state.units[1]!.id;
+    const generic = /^Another desk changed this bed while you were looking\./u;
+    expect(await refusedWith([line(base + 1, other)])).toMatch(generic);
+    expect(await refusedWith([line(base + 1, unit.id, { outcome: "denied", reasonCode: "scope" })])).toMatch(generic);
+    // Already on the board the person acted on, so it is not what changed since.
+    expect(await refusedWith([line(base + 1, unit.id)], 1)).toMatch(generic);
   });
 });

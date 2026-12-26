@@ -67,7 +67,7 @@ export function EdMyList({ ctx }: { ctx: EdScreenContext }) {
         <EmptyState
           icon={Check}
           title="Nothing on your list"
-          meta="Nothing needs action, and nobody here is awaiting review, expected, under a form or referred onward."
+          meta="Nothing needs action, and nobody here is awaiting review, expected, on a form or referred onward."
         />
       ) : (
         shown.map((part) => (

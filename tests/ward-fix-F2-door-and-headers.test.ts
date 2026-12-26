@@ -69,7 +69,7 @@ describe("A15-21 the door answers before old addresses", () => {
 describe("A15-04 the demo-code door describes the demo", () => {
   it("says any desk can be picked, the screen covers when idle and the code's real life", () => {
     const demo = doorPoints(true);
-    expect(demo.role.body).toBe("Pick any desk to see its view.");
+    expect(demo.role.body).toBe("See what each role sees.");
     expect(demo.lock.body).toBe(
       `Covers the screen after ${IDLE_MINUTES} minutes without use. A code lasts ${DEMO_PASS_HOURS} hours.`,
     );

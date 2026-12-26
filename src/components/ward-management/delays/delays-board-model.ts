@@ -12,12 +12,15 @@ import { pullLapsedBeforeBooking } from "@/components/ward-management/ward-bed-h
 import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { placeDisplayName } from "@/components/ward-management/ward-place-names";
 import {
+  ED_ARRIVAL_NOT_RECORDED,
+  leftEdLast,
   minutesInEd,
   minutesInEdToDeparture,
   minutesSinceReferral,
 } from "@/components/ward-management/ward-shared-figures";
+import { awaitingWardAnswer } from "@/components/ward-management/ward-waitlist";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
-import type { DueSoonThresholds, Instant } from "@/components/ward-management/ward-clock";
+import { splitDuration, type DueSoonThresholds, type Instant } from "@/components/ward-management/ward-clock";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
 import { HEALTH_SERVICES } from "@/components/ward-management/ward-model";
 import {
@@ -97,7 +100,7 @@ export type BoardRow = {
   severe: boolean;
   /** Minutes in ED from `openedAt` — timeline and quiet bars stay on this clock. */
   waited: number;
-  /** Item 2 (30 Nov 2026 rulings): no ED arrival time recorded; `waited` is then 0 and never shown. */
+  /** Item 2 (30 Nov 2026 rulings): no ED arrival time recorded; `waited` is then 0 and never shown (`waitText`). */
   arrivalNotRecorded?: true;
   /** WF-02: minutes since referral when known; the main figure on the row. */
   sinceReferral: number | undefined;
@@ -133,8 +136,15 @@ export function boardRows(groups: readonly DelayGroup[], now: Instant, actNowIds
         accepted !== undefined && (recorded === undefined || accepted.at > recorded.at) ? accepted : recorded;
       const activity = latest === undefined || latest.what === "the movement opened" ? undefined : latest;
       // Quiet runs to now, so it is not cut short by a wait that stopped at departure.
-      const elapsed = minutesInEd(movement, now) ?? 0;
-      const quiet = activity === undefined ? elapsed : Math.min(elapsed, Math.max(0, now - activity.at));
+      // N-08: with no arrival recorded there is no wait to cap the last update by, so it counts in full.
+      const elapsed = minutesInEd(movement, now);
+      const sinceActivity = activity === undefined ? undefined : Math.max(0, now - activity.at);
+      const quiet =
+        sinceActivity === undefined
+          ? (elapsed ?? 0)
+          : elapsed === undefined
+            ? sinceActivity
+            : Math.min(elapsed, sinceActivity);
       return {
         movement,
         cause: group.cause,
@@ -152,6 +162,23 @@ export function boardRows(groups: readonly DelayGroup[], now: Instant, actNowIds
         forHandover: isForHandover(movement, now, actNowIds?.has(movement.id)),
       };
     }),
+  );
+}
+
+/** N-08: a row's wait in words, or that no ED arrival time is recorded. Never "0 min" for an unknown wait. */
+export function waitText(row: Pick<BoardRow, "waited" | "arrivalNotRecorded">, suffix = ""): string {
+  return row.arrivalNotRecorded ? ED_ARRIVAL_NOT_RECORDED : `${splitDuration(row.waited)}${suffix}`;
+}
+
+/**
+ * Longest wait first, with people already on their way after those still in an ED (REG-18). A person
+ * with no ED arrival time recorded comes first, never last as if they had not waited (R2-10-04, 26 Dec 2026).
+ */
+export function byWait(a: BoardRow, b: BoardRow): number {
+  return (
+    leftEdLast(a.movement, b.movement) ||
+    Number(b.arrivalNotRecorded ?? false) - Number(a.arrivalNotRecorded ?? false) ||
+    b.waited - a.waited
   );
 }
 
@@ -221,6 +248,17 @@ export function boardCatchments(rows: readonly BoardRow[]): CatchmentOrigin[] {
   return [...PRIMARY_ORIGINS, ...rest];
 }
 
+/**
+ * REG-77: whether one of these wards is the one holding the person up: the ward that accepted them, or
+ * while none has, a ward asked and still to answer. A site desk's "your wards" figures count only these.
+ */
+export function waitsOnWards(row: Pick<BoardRow, "movement" | "owner">, unitIds: ReadonlySet<string>): boolean {
+  const { movement } = row;
+  if (row.owner !== "wards") return false;
+  if (movement.acceptedUnitId !== undefined) return unitIds.has(movement.acceptedUnitId);
+  return movement.referredUnitIds.some((unitId) => unitIds.has(unitId) && awaitingWardAnswer(movement, unitId));
+}
+
 export type OwnerTile = {
   owner: DelayOwnerId;
   name: string;
@@ -251,7 +289,7 @@ export function ownerTiles(rows: readonly BoardRow[]): OwnerTile[] {
 /* ---------- filters ---------- */
 
 const WAIT_THRESHOLDS = [0, OVER_8H, OVER_12H, OVER_24H] as const;
-export const WAIT_THRESHOLD_LABELS = ["All", "8h+", "12h+", "24h+"] as const;
+export const WAIT_THRESHOLD_LABELS = ["All", "8 h+", "12 h+", "24 h+"] as const;
 type WaitThreshold = 0 | 1 | 2 | 3;
 
 export type BoardFilters = {
@@ -335,7 +373,10 @@ export function isOver8hInEd(row: BoardRow): boolean {
 
 /** Item 76: people still in an ED and under 8h, the next to pass it first (the hero's "next" chip). */
 export function under8hInEd(rows: readonly BoardRow[]): BoardRow[] {
-  return rows.filter((row) => isWaitingInEd(row.movement) && row.waited < OVER_8H).sort((x, y) => y.waited - x.waited);
+  // N-08: with no arrival time, when they pass 8h is not known.
+  return rows
+    .filter((row) => isWaitingInEd(row.movement) && !row.arrivalNotRecorded && row.waited < OVER_8H)
+    .sort((x, y) => y.waited - x.waited);
 }
 
 function rowMatchesFilters(
@@ -410,7 +451,11 @@ export function runwayBins(rows: readonly BoardRow[]): RunwayBin[] {
     // BUGFIX (item 76): only someone still waiting in an ED can pass 8h or 24h in ED, as the hero's
     // "over 8h in ED" and "over 24h" count; a person in transit keeps the clock but leaves the ED.
     const crosses = (limit: number) => (row: BoardRow) =>
-      isWaitingInEd(row.movement) && row.waited < limit && row.waited + to >= limit && row.waited + from < limit;
+      isWaitingInEd(row.movement) &&
+      !row.arrivalNotRecorded &&
+      row.waited < limit &&
+      row.waited + to >= limit &&
+      row.waited + from < limit;
     const cross8 = rows.filter(crosses(OVER_8H));
     const cross24 = rows.filter(crosses(OVER_24H));
     const formDue = rows.filter((row) => row.dueIn !== undefined && row.dueIn > from && row.dueIn <= to);
@@ -549,7 +594,8 @@ export function candidateWards(movement: Movement, units: Unit[], now: Instant):
       text: candidateText(candidate),
       // Q27d (clinical sitting 26 Dec 2026): the same "Locked" label as the patient page.
       ...(readsLocked(movement, candidate.unit) ? { locked: true as const } : {}),
-      waitlist: candidate.waitlist === true,
+      // R2-1-4: only for a person who needs a locked bed, at a ward that has locked beds.
+      waitlist: candidate.waitlist === true && movement.security === "Secure" && candidate.unit.lockedBeds > 0,
     }));
   const unavailable = fresh
     .filter((candidate) => candidate.availability === "unavailable")

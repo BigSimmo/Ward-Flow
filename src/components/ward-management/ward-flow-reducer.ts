@@ -1,3 +1,5 @@
+import { examinationHoldsBed } from "@/components/ward-management/ward-examination-hold-lifted";
+import { referralReferrer } from "./ward-referral-addressee";
 import { holdPullBedNumber, journeyHalfOf } from "./ward-flow-pull-bed-number";
 import type { ClinicalFollowUp } from "./ward-clinical-follow-up";
 import { movementWithUrgentFlagCleared } from "@/components/ward-management/ward-urgent-flag-clear";
@@ -30,6 +32,7 @@ export {
 };
 // Closing-the-loop (package E): return requested vs home service agreed.
 import { reduceHomeServiceReturn, type HomeServiceReturnRecord } from "./out-of-area/home-service-return";
+import { reduceOutOfAreaReason } from "./out-of-area/out-of-area-reason";
 import { reduceFlagReturnEarly, type ReturnEarlyFlagRecord, type ReturnEarlyNotice } from "./out-of-area/return-early";
 import { withDischargeMoveDemo } from "./coordinator/since-last-look-seed";
 import { reduceDirectoryCheck, type DirectoryCheckRecord } from "./on-call/on-call-checks";
@@ -44,7 +47,6 @@ import { authorisationBlocksPlacement } from "@/components/ward-management/ward-
 import {
   EXAMINATION_COMMUNITY_ORDER_AWAITING_RELEASE,
   EXAMINATION_NO_ORDER_AWAITING_RELEASE,
-  isExaminationAwaitingReleaseBlocker,
 } from "@/components/ward-management/ward-examination-hold-up";
 import { appendRefreshRequest } from "./ward/ward-buzz-keys";
 import { referralState } from "./ward-referrals";
@@ -144,7 +146,6 @@ import {
 } from "@/components/ward-management/ward-model";
 import type {
   MovementId,
-  Addressee,
   BedRelease,
   LeaveBed,
   Movement,
@@ -174,7 +175,6 @@ import {
 } from "@/components/ward-management/ward-movements";
 import { applyRulingsDemoOverlay } from "@/components/ward-management/ward-rulings-demo";
 
-import { siteByCode } from "@/components/ward-management/ward-sites";
 import {
   WARD_SCENARIOS,
   scenarioNetwork,
@@ -1209,21 +1209,6 @@ function unitName(state: WardFlowState, unitId: string): string {
 }
 
 /**
- * Who referred this front-door request, resolved to a role at a place, or `undefined`. Only
- * `ed_medical` resolves (to `ed` at the origin site's emergency department, which
- * `RECEIVE_REFERRAL` guarantees exists).
- *
- * The other sources are left unresolved on purpose: none names a specific team this application can
- * address, and FD-23 (addendum §1.3) requires a decline to reach the referrer's own team and no
- * other. Absent is safer than wrong.
- */
-export function referralReferrer(referral: Referral): Addressee | undefined {
-  if (referral.source !== "ed_medical") return undefined;
-  const edId = siteByCode(referral.originSiteCode)?.emergencyDepartment?.id;
-  return edId === undefined ? undefined : { role: "ed", placeId: edId };
-}
-
-/**
  * Whether a patient record's free-text legal status is involuntary, for the two discharge guards
  * below. Deliberately wide: anything starting "Involuntary", plus "Detained awaiting examination".
  * Refusing a discharge that needs a revocation first is the conservative failure.
@@ -1846,6 +1831,7 @@ export function reduceClinicalEvent(
     case "RECORD_LEFT_DEPARTMENT":
     case "RECORD_EXAMINATION":
     case "CORRECT_EXAMINATION":
+    case "RECORD_AFTER_EXAMINATION":
     case "RECORD_PLACE_WISH":
     case "RECORD_LEAVING":
     case "MARK_TRANSPORT_COLLECTED":
@@ -2119,12 +2105,7 @@ export function reduceClinicalEvent(
       if (movement.closure) {
         return reject(state, event, `cannot clear the blocker on a closed movement (${movement.closure.reason})`);
       }
-      const examinationOutcome = movement.examination?.outcome;
-      const examinationRevokedHoldingBed =
-        (examinationOutcome === "community_order" || examinationOutcome === "revoked") &&
-        movementHoldsBedByStage(movement);
-      const awaitingRelease = isExaminationAwaitingReleaseBlocker(movement.blocker);
-      if (examinationRevokedHoldingBed || awaitingRelease) {
+      if (examinationHoldsBed(movement, movementHoldsBedByStage(movement))) {
         return reject(
           state,
           event,
@@ -2146,11 +2127,7 @@ export function reduceClinicalEvent(
       if (BLOCKERS_MEANING_NOTHING_IS_BLOCKING.some((inactive) => inactive === movement.blocker.trim())) {
         return reject(state, event, `movement ${movement.id} already records that nothing is holding it up`);
       }
-      return replaceMovement(state, movement.id, {
-        ...movement,
-        blocker: "None — cleared",
-        examRevoked: movement.examRevoked,
-      });
+      return replaceMovement(state, movement.id, { ...movement, blocker: "None — cleared" });
     }
 
     /**
@@ -2373,6 +2350,8 @@ export function reduceClinicalEvent(
     // Out of area "Flag early" (3 Nov 2026); its Undo is a step undo above.
     case "FLAG_RETURN_EARLY":
       return reduceFlagReturnEarly(state, event, reject);
+    case "RECORD_OUT_OF_AREA_REASON":
+      return reduceOutOfAreaReason(state, event, reject);
     // Q61 (31 Oct 2026): a site handover sign-off; its Undo is a step undo above.
     case "RECORD_SITE_HANDOVER_SIGN_OFF":
       return reducerSlices().reduceSiteHandoverSignOff(state, event, reject);

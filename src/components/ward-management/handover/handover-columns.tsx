@@ -3,7 +3,7 @@
  * disagree. `cell` renders the screen cell; `paper` is the plain text the printed copy carries.
  */
 import type { ReactNode } from "react";
-import { durMinutes, SrOnly, StatusGlyph, type WfTone } from "@/components/wf";
+import { durMinutes, StatusGlyph, TierTile, type WfTone, Units } from "@/components/wf";
 import { formatInstantWithDay, type DueSoonThresholds, type Instant } from "@/components/ward-management/ward-clock";
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { edWaitStart, edWaitWords } from "@/components/ward-management/ward-shared-figures";
@@ -82,10 +82,7 @@ export const HANDOVER_COLUMNS: HandoverColumn[] = [
         <b className={styles.trunc}>{row.name}</b>
         <span className={styles.sub}>
           <span className={styles.mono}>{row.umrn}</span>
-          <span className={styles.tier}>
-            <span aria-hidden="true">T{row.tier}</span>
-            <SrOnly>Tier {row.tier}</SrOnly>
-          </span>
+          <TierTile tier={row.tier} size="sm" />
         </span>
       </span>
     ),
@@ -119,7 +116,9 @@ export const HANDOVER_COLUMNS: HandoverColumn[] = [
       const start = edWaitStart(row);
       return (
         <span className={styles.two}>
-          <b className={styles.mono}>{edWaitWords(row.movement, ctx.now, durMinutes)}</b>
+          <b className={styles.mono}>
+            <Units>{edWaitWords(row.movement, ctx.now, durMinutes)}</Units>
+          </b>
           {start === undefined ? null : (
             <span
               className={`${styles.sub} ${styles.mono} ${styles.trunc}`}

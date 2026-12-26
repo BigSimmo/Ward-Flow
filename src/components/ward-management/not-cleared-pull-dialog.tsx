@@ -6,7 +6,7 @@ import {
   NOT_CLEARED_PULL_REASONS,
   type NotClearedPullReason,
 } from "@/components/ward-management/ward-clinical-reasons";
-import { Button, Dialog, DisabledReason, Field, Select } from "@/components/wf";
+import { Button, Dialog, DisabledReason, ListPicker } from "@/components/wf";
 
 import styles from "./not-cleared-pull-dialog.module.css";
 
@@ -32,20 +32,15 @@ export function NotClearedPullDialog({
           ED has recorded <strong>{name}</strong> as not medically cleared.
         </p>
         <p className={styles.sub}>You can still pull the bed. A reason is needed.</p>
-        <Field label="Reason">
-          <Select
-            value={reason}
-            data-testid="not-cleared-pull-reason"
-            onChange={(event) => setReason(event.target.value as NotClearedPullReason | "")}
-          >
-            <option value="">Choose a reason</option>
-            {NOT_CLEARED_PULL_REASONS.map((choice) => (
-              <option key={choice} value={choice}>
-                {choice}
-              </option>
-            ))}
-          </Select>
-        </Field>
+        <ListPicker
+          label="Reason"
+          placeholder="Choose a reason"
+          value={reason === "" ? null : reason}
+          onChange={(next) => setReason(NOT_CLEARED_PULL_REASONS.find((choice) => choice === next) ?? "")}
+          options={NOT_CLEARED_PULL_REASONS.map((choice) => ({ value: choice, label: choice }))}
+          required
+          testId="not-cleared-pull-reason"
+        />
         <div className={styles.actions}>
           <Button variant="ghost" onClick={onCancel}>
             Cancel

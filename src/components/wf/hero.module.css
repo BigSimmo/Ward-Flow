@@ -62,8 +62,6 @@
  * desktop check, 31 Oct 2026), as it already did on phone. */
 .eyebrow {
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-hero-ink-3);
   white-space: normal;
   overflow-wrap: break-word;
@@ -808,8 +806,8 @@
   }
 
   /* Kit (#1118 handover, build suggestion 4): every page prints through the Hero, which printed as
-     a dark band with a squeezed title. On paper it is a plain bordered box in black ink, the title
-     takes the full first line and the counts wrap under it. Status colours keep their day values. */
+     a dark band with a squeezed title. On paper it is a plain title, its figures and a thin line in
+     black ink, so the list starts high on the first page. Status colours keep their day values. */
   .hero.hero {
     --wf-hero-ink: #000;
     --wf-hero-ink-2: #222;
@@ -819,11 +817,26 @@
     --wf-success: var(--wf-success-ink, #1d6b45);
     --wf-info: var(--wf-info-ink, #1f5a8a);
     --wf-focus-ring: #000;
+    gap: 6px;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    min-height: 0;
+    margin: 0 0 12px !important;
+    padding: 0 0 8px !important;
     background: none;
-    border: 1px solid #999;
+    border: 0;
+    border-bottom: 1px solid #000;
+    border-radius: 0;
     box-shadow: none;
     color: #000;
     break-inside: avoid;
+  }
+  .hero.hero * {
+    min-height: 0;
+  }
+  .hero.hero [data-wf-live] {
+    display: none;
   }
   .row {
     flex-wrap: wrap;

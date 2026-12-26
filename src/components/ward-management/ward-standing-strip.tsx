@@ -1,5 +1,6 @@
 "use client";
 
+import { isLeavingToday } from "@/components/ward-management/ward-releases-expected-to-free";
 import { RECORDED_END_TIME_PASSED_SHORT } from "@/components/ward-management/ward-legal-end-time";
 import { bedCountMarker, oldestBedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
 import { ChevronDown, ChevronUp } from "lucide-react";
@@ -13,7 +14,7 @@ import { clockState, type DueSoonThresholds, type Instant } from "@/components/w
 import { elapsedLabel, isOpen } from "@/components/ward-management/ward-derivations";
 import { edWaitStart } from "@/components/ward-management/ward-shared-figures";
 import { remainingSpeciallingCapacity } from "@/components/ward-management/ward-admissions";
-import { bedsPendingPreparation, capacityBreakdown } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparationToOffer, capacityBreakdown } from "@/components/ward-management/ward-bed-availability";
 import { serviceRollup } from "@/components/ward-management/ward-morning-rollup";
 import { edPressure } from "@/components/ward-management/ward-pressure";
 import {
@@ -25,7 +26,7 @@ import {
 } from "@/components/ward-management/ward-flow-provider";
 import type { WardNetwork } from "@/components/ward-management/ward-sites";
 import { wardChromeRole, type WardChromeRole } from "@/components/ward-management/ward-chrome-role";
-import type { Movement } from "@/components/ward-management/ward-model";
+import type { Movement, Unit } from "@/components/ward-management/ward-model";
 
 import styles from "./ward-standing-strip.module.css";
 
@@ -104,7 +105,7 @@ function longestOpen(open: Movement[], now: Instant): StandingFigure {
   );
   return {
     key: "longest",
-    label: "Longest wait",
+    label: "Longest in ED",
     value: worst === undefined ? "—" : elapsedLabel(worst, now),
     sub: worst?.id,
   };
@@ -151,13 +152,13 @@ export function standingFigures(
    * caveat printed on every screen every day stops being read — the failure this strip's flagging
    * rules are written against.
    */
-  const pendingAt = (unitId: string) => bedsPendingPreparation(unitId, [...bedReleases]);
+  const pendingAt = (unit: Unit) => bedsPendingPreparationToOffer(unit, [...bedReleases]);
   const countAgeEverywhere = oldestBedCountMarker(
     units.flatMap((unit) => (unit.allocatable ? [unit.allocatable.confirmedAt] : [])),
     now,
     units.filter((unit) => !unit.allocatable).length,
   );
-  const pendingEverywhere = units.reduce((total, unit) => total + pendingAt(unit.id), 0);
+  const pendingEverywhere = units.reduce((total, unit) => total + pendingAt(unit), 0);
   /*
    * D-179 item 8 and D-181 item 5 (Josh, 13 Nov 2026): Ready now leaves out a pending bed, and a
    * pending bed may still be pulled, so the old "N can be pulled into" clause no longer holds. The
@@ -188,6 +189,11 @@ export function standingFigures(
       flagged: legal.withinHour > 0,
     },
   ];
+
+  // N-03 (26 Dec 2026): "Out today" is the shared due-today rule, confirmed or not.
+  const leavingTodayAt = (wards: readonly Unit[]) =>
+    bedReleases.filter((release) => wards.some((ward) => ward.id === release.unitId) && isLeavingToday(release, now))
+      .length;
 
   if (chromeRole === "ed") {
     const departments = edPressure(now, movements);
@@ -239,11 +245,11 @@ export function standingFigures(
           label: "Ready here",
           value: String(breakdown.availableNow),
           sub: withSub(
-            withSub(unit.name, preparationNote(pendingAt(unit.id))),
+            withSub(unit.name, preparationNote(pendingAt(unit))),
             unit.allocatable ? bedCountMarker(unit.allocatable.confirmedAt, now) : undefined,
           ),
         },
-        { key: "out-today", label: "Out today", value: String(breakdown.expectedToday) },
+        { key: "out-today", label: "Out today", value: String(leavingTodayAt([unit])) },
         /*
          * ⚠️ **"FREE OF STAFFED", never "staffed" alone.** A bare "2" beside a bed figure reads as
          * headroom; `remainingSpeciallingCapacity` is the only derivation that can answer it, and it
@@ -294,7 +300,7 @@ export function standingFigures(
       value: String(rollup.service.availableNow),
       sub: withSub(withSub(undefined, preparationNote(pendingEverywhere)), countAgeEverywhere),
     },
-    { key: "out-today", label: "Out today", value: String(rollup.service.expectedToday) },
+    { key: "out-today", label: "Out today", value: String(leavingTodayAt(units)) },
     { key: "waiting", label: "Waiting", value: String(open.length) },
     /*
      * "From ED", not "In ED": `edPressure` buckets on `originEdId`, which is where a patient came

@@ -91,10 +91,36 @@
 .figLink,
 .figButton {
   color: var(--wf-hero-ink-2);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--wf-hero-ink-2) 50%, transparent);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
+  text-decoration: none;
+}
+
+/* Josh, 26 Dec 2026 (replaces the D-436 underline): a figure you can press has no line. A soft tile
+   shows behind the number and its label on hover and press, inside the hairlines. */
+.fig:has(> a.figLink, > .figButton:not([aria-pressed="true"])) {
+  position: relative;
+  isolation: isolate;
+}
+
+.fig:has(> a.figLink, > .figButton:not([aria-pressed="true"]))::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -6px 2px -6px 4px;
+  border-radius: 10px;
+}
+
+.fig:first-child:has(> a.figLink, > .figButton)::before {
+  left: -8px;
+}
+
+.fig:has(> a.figLink:active, > .figButton:active)::before {
+  background: var(--wf-on-hero-hl);
+}
+
+@media (hover: hover) {
+  .fig:has(> a.figLink:hover, > .figButton:hover)::before {
+    background: var(--wf-on-hero-hl);
+  }
 }
 
 /* Audit two (#109, #128): a figure's one quiet line under its label. */
@@ -107,20 +133,6 @@
 a.figLink:hover,
 .figButton:hover {
   color: var(--wf-hero-ink);
-}
-
-/* V2-7 (D-436): every clickable hero figure (a link or a filter) is underlined alike and lifts a
-   pixel on hover; a figure that is not clickable stays plain. */
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  a.figLink,
-  .figButton {
-    transition: transform var(--wf-t-micro, 120ms) var(--wf-ease-out, ease-out);
-  }
-
-  a.figLink:hover,
-  .figButton:hover {
-    transform: translateY(-1px);
-  }
 }
 
 .figButton {
@@ -145,6 +157,14 @@ a.figLink::after,
   inset: -4px -4px;
 }
 
+/* A phone on its side: the cover, not the drawn label, is the 40px tap height. */
+@media (pointer: coarse) and (max-height: 500px) and (min-width: 46.5rem) {
+  a.figLink::after,
+  .figButton::after {
+    inset: -20px -4px -4px;
+  }
+}
+
 .figLink:focus-visible,
 .figButton:focus-visible {
   outline: 2px solid var(--wf-hero-ink);
@@ -154,7 +174,7 @@ a.figLink::after,
 
 /* A figure that filters the list below (Out of area, Leave) shows it is on as the band's pressed
    cell does: a soft tile behind the value and label. The margin takes back the padding, so nothing
-   moves when it turns on or off. The label drops its underline and takes the full ink. */
+   moves when it turns on or off. The label takes the full ink. */
 .fig:has(> .figButton[aria-pressed="true"]) {
   margin: -6px -10px;
   padding: 6px 10px;
@@ -165,7 +185,6 @@ a.figLink::after,
 
 .figButton[aria-pressed="true"] {
   color: var(--wf-hero-ink);
-  text-decoration: none;
 }
 
 /* The act row: one slim soft card, one light button. */
@@ -401,8 +420,6 @@ a.figLink::after,
 .bandTitle {
   margin: 0;
   font: 600 var(--wf-fs-12) / 16px var(--wf-font);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--wf-hero-ink-3);
 }
 
@@ -462,6 +479,14 @@ a.figLink::after,
   display: flex;
   flex: none;
   min-width: 0;
+}
+
+.cell[data-below] {
+  flex-direction: column;
+}
+
+.cell[data-below] .cellNote {
+  white-space: normal;
 }
 
 .cellBody {
@@ -529,8 +554,6 @@ a.cellBody {
 
 .cellLabel {
   font: 600 var(--wf-fs-12) / 16px var(--wf-font);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--wf-hero-ink-2);
 }
 
@@ -937,6 +960,32 @@ a.cellBody {
     min-width: 0;
   }
 
+  /* Figures too wide for a small tablet wrap onto a second row, so the last one is always in view.
+     Each figure draws its own hairline; the row starts one gap to the left and that gap is clipped, so
+     whichever figure leads a row has no hairline and lines up with the title. */
+  .figs {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 14px;
+    margin-left: -19px;
+    clip-path: inset(-8px -12px -8px 8px);
+  }
+
+  .fig:first-child {
+    padding-left: 18px;
+    border-left: 1px solid transparent;
+  }
+
+  .fig:has(> .figButton[aria-pressed="true"]) {
+    margin: -6px 14px -6px 9px;
+    padding: 6px 10px;
+    border-left: 0;
+  }
+
+  .fig:last-child:has(> .figButton[aria-pressed="true"]) {
+    margin-right: -10px;
+  }
+
   .cells {
     overflow-x: auto;
     overflow-y: hidden;
@@ -946,6 +995,15 @@ a.cellBody {
 
   .cells::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/* Five figures on a small tablet sit three to a row, in columns. */
+@media (min-width: 46.5rem) and (max-width: 55.99rem) {
+  .figs:has(> .fig:nth-child(5)) {
+    display: grid;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, max-content);
   }
 }
 
@@ -1023,5 +1081,36 @@ a.cellBody {
 
   .cells[data-variant="wrap"] .cellTop {
     white-space: normal;
+  }
+}
+
+/* On paper only the facts print: the chips and pill actions are controls. */
+@media print {
+  .top .chips,
+  .top .pillAction,
+  .top .actButton,
+  .top .band:has(button) {
+    display: none;
+  }
+}
+
+/* The bed meeting TV: the top's words match the smallest text below them (`--tv-least`), and the figures
+   grow with the screen. Below 1440px wide the kit sizes above stay. */
+@media (min-width: 90rem) {
+  :global([data-wf-tv-clean]) .figLabel,
+  :global([data-wf-tv-clean]) .actTitle,
+  :global([data-wf-tv-clean]) .chip {
+    font-size: var(--tv-least);
+    line-height: 1.4;
+  }
+
+  :global([data-wf-tv-clean]) .figValue {
+    font-size: clamp(var(--wf-fs-20), 1.46vw, 3.5rem);
+    line-height: 1.3;
+  }
+
+  :global([data-wf-tv-clean]) .chip {
+    height: auto;
+    min-height: 36px;
   }
 }

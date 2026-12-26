@@ -8,10 +8,11 @@ import { seedWardFlowState } from "@/components/ward-management/ward-flow-reduce
 describe("MR-19: closed and one-sex wards", () => {
   const unit = { ...seedWardFlowState().units[0]!, isClosed: false, admissionsClosure: undefined };
 
-  it("keeps Mixed for some locked beds, and names the locks when the ward takes one sex", () => {
+  // FE-63 (Josh, 26 Dec 2026): "Mixed" read as men and women, so both kinds of bed are named.
+  it("names open and locked beds, with the sex rule after when the ward takes one sex", () => {
     const ward = { cohort: "Adult", beds: 20, lockedBeds: 8 };
-    expect(bedSquaresTag({ ...ward, sexDesignation: "Undesignated" })).toBe("Adult · Mixed");
-    expect(bedSquaresTag({ ...ward, sexDesignation: "Male only" })).toBe("Adult · Locked and open · Male only");
+    expect(bedSquaresTag({ ...ward, sexDesignation: "Undesignated" })).toBe("Adult · open and locked beds");
+    expect(bedSquaresTag({ ...ward, sexDesignation: "Male only" })).toBe("Adult · open and locked beds · Male only");
   });
 
   it("says the closure and the sex rule together, and nothing when neither applies", () => {

@@ -1,6 +1,7 @@
 // The examination as the record keeps it (clinical sitting 26 Dec 2026, Q11, Q12 and Q28d): what was
 // decided, when the person was examined, by which role, and which desk entered it. The paper form
 // stays the legal record. No name and no typed text.
+import type { AfterExaminationDecision } from "@/components/ward-management/ward-after-examination";
 import type { EntryCorrectionReason, LateEntryReason } from "@/components/ward-management/ward-clinical-reasons";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
@@ -56,6 +57,11 @@ export type ExaminationRecord = ExaminationFacts & {
   recordedAt?: Instant;
   /** The desk that entered it. Absent on a record saved before 26 Dec 2026. */
   enteredBy?: { by: WardFlowRole; placeId?: string };
+  /**
+   * What happens next after "No treatment order made" (Josh, 26 Dec 2026), chosen from a list. Absent
+   * until a person records it, and on a record saved before then.
+   */
+  afterwards?: { decision: AfterExaminationDecision; at: Instant; by: WardFlowRole };
   /** Why it was entered more than 24 hours late. */
   lateReason?: LateEntryReason;
 };

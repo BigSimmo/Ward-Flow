@@ -73,9 +73,9 @@ export function drawerFootStatus(f: {
     tone: f.itemsLeft ? "neutral" : f.warningCount ? "warning" : "success",
     // Audit 11 Oct 2026: the same unit as Ready to send, so "4 of 9" and this line agree.
     // Audit three #40: while items are still needed the stepper and the checklist say how many, so
-    // the foot names only who it goes to. D-339 smalls (55): half-typed work says "Not saved yet",
-    // because it stays in this tab and does not follow the person to another device.
-    first: [progress, f.dirty ? "Not saved yet" : ""].filter(Boolean).join(" · "),
+    // the foot names only who it goes to. D-339 smalls (55): half-typed work says "Not sent yet"
+    // (DA-066): the rail says the draft is kept in this tab, so "not saved" was untrue.
+    first: [progress, f.dirty ? "Not sent yet" : ""].filter(Boolean).join(" · "),
     second,
   };
 }

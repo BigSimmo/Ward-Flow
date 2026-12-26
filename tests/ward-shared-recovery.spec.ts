@@ -13,6 +13,7 @@ import {
   chooseOtherTier,
   nextCommand,
 } from "./helpers/ward-shared-desk";
+import { phoneMenuButton } from "./helpers/phone-menu-button";
 
 /** These journeys run through the real local backend, PostgreSQL and synthetic Auth runner. */
 let desk: Desk;
@@ -172,8 +173,8 @@ test("Activity Undo: a desk reviews its own bed closure and waits for the server
     const number = /Bed\s*(\d+)/u.exec((await bed.textContent()) ?? "")?.[1];
     expect(number).toBeDefined();
     phoneReadyName = new RegExp(`^Bed ${number} Ready\\b`, "u");
+    // An empty bed opens its own panel in one tap; there is nobody in it to review.
     await bed.click();
-    await page.getByRole("button", { name: "Update this bed", exact: true }).click();
   } else {
     await page.getByRole("button", { name: "Full bed list", exact: true }).click();
     const bed = page.locator('[data-testid^="ward-bed-card-"][data-state="ready"]').first();
@@ -200,7 +201,7 @@ test("Activity Undo: a desk reviews its own bed closure and waits for the server
   // dock instead (a client-side step, so this desk's own commands stay in memory). Activity is one
   // panel on every page, so the closure still shows there.
   if (phone) {
-    const menu = page.getByTestId("ward-bar-phone-menu");
+    const menu = phoneMenuButton(page);
     if (!(await menu.isVisible())) {
       await page.getByTestId("ward-phone-dock-link").filter({ hasText: /^Home/u }).click();
       await expect(page).toHaveURL(/\/bedchart\/?(?:\?.*)?$/u);

@@ -61,9 +61,7 @@
   color: var(--pack-ink-2);
   font-size: var(--wf-fs-11);
   font-weight: 600;
-  letter-spacing: var(--wf-tr-caps);
   line-height: var(--wf-lh-11);
-  text-transform: uppercase;
 }
 
 .title {
@@ -117,9 +115,7 @@
   color: var(--pack-ink-2);
   font-size: var(--wf-fs-11);
   font-weight: 600;
-  letter-spacing: var(--wf-tr-caps);
   line-height: var(--wf-lh-11);
-  text-transform: uppercase;
 }
 
 .rows {

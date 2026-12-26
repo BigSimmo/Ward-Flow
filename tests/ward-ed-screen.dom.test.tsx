@@ -36,6 +36,7 @@ import {
   markNotYetIdentified,
   openRaiseIntoMovementForm,
 } from "./helpers/ed-raise-into-movement";
+import { typeDate } from "./helpers/type-date-time";
 import { chooseTransportLegal } from "./helpers/transport-legal-choice";
 
 /**
@@ -1121,8 +1122,21 @@ describe("Form 1A receipt handling (T2r fix round, finding 10: renamed — the s
     expect(expiryLine.textContent ?? "").not.toMatch(/\b(72|24)h\b|remaining \(/);
     expect(screen.queryByTestId("ward-ed-form-expiry-warning-WF-001")).not.toBeInTheDocument();
 
-    // Click mark received
+    // REG-5: the press asks when it was received, filled with now, and saves nothing yet.
     fireEvent.click(markReceivedBtn);
+    expect(screen.getAllByTestId("ed-mark-form-received-WF-001").length).toBeGreaterThan(0);
+    const received = screen.getByTestId("ed-form-received-WF-001");
+    const time = within(received).getByTestId("ed-form-received-time-WF-001");
+    expect(time).not.toHaveValue("");
+    // A time after now is refused with its reason; one before midnight is kept as yesterday's.
+    fireEvent.change(time, { target: { value: "23:59" } });
+    expect(screen.getByTestId("ed-form-received-save-WF-001")).toHaveAttribute("aria-disabled", "true");
+    expect(received).toHaveTextContent("The time received can't be later than now.");
+    const date = within(received).getByTestId<HTMLInputElement>("ed-form-received-date-WF-001");
+    const [day, month, year] = date.value.split("/").map(Number);
+    typeDate(date, new Date(Date.UTC(year!, month! - 1, day! - 1)).toISOString().slice(0, 10));
+    expect(screen.getByTestId("ed-form-received-save-WF-001")).not.toHaveAttribute("aria-disabled");
+    fireEvent.click(screen.getByTestId("ed-form-received-save-WF-001"));
 
     // Button disappears once marked received
     expect(screen.queryByTestId("ed-mark-form-received-WF-001")).not.toBeInTheDocument();
@@ -1248,7 +1262,7 @@ describe("emergency department — repeat examination (owner item 7)", () => {
 
     expect(screen.getByRole("radio", { name: "Inpatient treatment order" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Community treatment order" })).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "No order made, does not proceed" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "No treatment order made" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Further examination ordered" })).toBeInTheDocument();
   });
 
@@ -1314,11 +1328,11 @@ describe("emergency department — repeat examination (owner item 7)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Mark ready to move, record reason" }));
 
     fireEvent.click(screen.getByTestId(`ward-ed-examine-toggle-${revokedId}`));
-    fireEvent.click(screen.getByRole("radio", { name: "No order made, does not proceed" }));
+    fireEvent.click(screen.getByRole("radio", { name: "No treatment order made" }));
     fireEvent.click(screen.getByRole("button", { name: "Save outcome" }));
 
     const flag = screen.getByTestId(`ward-ed-examination-revoked-flag-${revokedId}`);
-    expect(flag).toHaveTextContent("The examination made no order and this movement still has a bed pulled.");
+    expect(flag).toHaveTextContent("The examination made no treatment order and this movement still has a bed pulled.");
 
     // A second, freshly pulled movement with NO examination must not show the flag — the
     // anti-vacuity half: a flag that always renders would pass the assertion above for the
@@ -1342,7 +1356,7 @@ describe("P3-2 (Ward Lead audit, 2026-09-17): 'Under a form' counts a legal form
   it("does not count a raised referral whose legalStatus is set but which carries no legal form", () => {
     renderEd();
     const before = within(screen.getByRole("group", { name: "Filter the board" })).getByRole("button", {
-      name: /Under a form/,
+      name: /On a form/,
     }).textContent;
 
     openRaiseIntoMovementForm();
@@ -1359,7 +1373,7 @@ describe("P3-2 (Ward Lead audit, 2026-09-17): 'Under a form' counts a legal form
     expect(formCode).toBe("no-form");
 
     expect(
-      within(screen.getByRole("group", { name: "Filter the board" })).getByRole("button", { name: /Under a form/ })
+      within(screen.getByRole("group", { name: "Filter the board" })).getByRole("button", { name: /On a form/ })
         .textContent,
     ).toBe(before);
   });

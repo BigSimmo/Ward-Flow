@@ -72,7 +72,7 @@ export const QUICK_BAR: Record<WardAccessRole, readonly QuickControl[]> = {
     tool("remind", "Remind me", "A nudge"),
   ],
   executive: [
-    tool("figures", "Key figures", "Beds and flow"),
+    tool("figures", "Statistics", "Beds and flow"),
     tool("messages", "Bed summary", "Copy text"),
     tool("contacts", "On-call", "Who is on"),
   ],

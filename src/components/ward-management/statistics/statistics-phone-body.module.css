@@ -65,8 +65,6 @@
 
 .listHead > * > span:first-child :global(*) {
   font-size: var(--wf-fs-12);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .showAllItem {

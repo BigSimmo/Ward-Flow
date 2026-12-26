@@ -22,6 +22,8 @@ import { recordExtrasFor } from "./patient-record-extras";
 import { handoverPackAvailable, type HandoverContact, type HandoverPackInput } from "./patient-handover-pack";
 import { handoverReferralFacts } from "./patient-referral-safety";
 import { PatientHandoverPackButton } from "./patient-handover-pack-button";
+import { useRouteRole } from "@/components/ward-management/ward-role-gate";
+import { PatientArrivalChecksDone } from "./patient-arrival-checks-done";
 import { PatientHoursBreakdown } from "./patient-hours-breakdown";
 import { PatientCarerPageButton } from "../patient-carer-page";
 
@@ -63,6 +65,8 @@ export function PatientJourneyExtras({
     "supportNotifications",
     "units",
   );
+  const routeRole = useRouteRole();
+  const checklist = admissionChecklist(movement, referrals, undefined, { patient, supportNotifications, now });
   let pack: HandoverPackInput | undefined;
   if (handoverPackAvailable(movement)) {
     const edContacts: HandoverContact[] = callRows(
@@ -103,12 +107,13 @@ export function PatientJourneyExtras({
       paperExpiryAt: currentLegalDueAt(movement),
       edContacts,
       careContacts,
-      checklist: admissionChecklist(movement, referrals, undefined, { patient, supportNotifications, now }),
+      checklist,
       now,
     };
   }
   return (
     <>
+      {routeRole === "ward" && acceptingUnit ? <PatientArrivalChecksDone checklist={checklist} /> : null}
       {pack ? <PatientHandoverPackButton input={pack} dayZero={dayZero} /> : null}
       <PatientCarerPageButton movement={movement} units={units} />
     </>

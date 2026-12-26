@@ -1,3 +1,4 @@
+import { referrerAnswerSentence } from "./ward-referral-addressee";
 import { numberedBedPlacementRefusal } from "./ward-bed-numbers";
 import { closedToAdmissionsRefusal } from "./capacity/ward-closure";
 import { RISK_ANSWER_REFUSED } from "./referral-risk-flags";
@@ -11,6 +12,7 @@ import { type Instant } from "@/components/ward-management/ward-clock";
 import { isTentativeDiagnosisBlock } from "@/components/ward-management/ward-diagnosis";
 import { isCommunityReferralPurpose } from "@/components/ward-management/ward-model-referral-parts";
 import { eligibility, movementWaitsForBed } from "@/components/ward-management/ward-eligibility";
+import { BED_TIME_NOT_LISTED, expectedBedTimeAllowed } from "@/components/ward-management/ward-expected-bed-time";
 import { sharedReadyLookup } from "@/components/ward-management/ward-shared-ready";
 import {
   WARD_FLOW_ROLE_LABELS,
@@ -191,6 +193,9 @@ export function reduceReferralAnswerEvent(
           });
         if (bedRefusal) return reject(state, event, bedRefusal);
       }
+      // FE-27: the same listed hours as "Bed from about" on the acceptance later (item 119).
+      if (event.bedFromAt !== undefined && !expectedBedTimeAllowed(event.bedFromAt, event.now))
+        return reject(state, event, BED_TIME_NOT_LISTED);
       // An override is filed only when it is new: a gate genuinely fails for this unit and no
       // override already on the movement covers it (tests/ward-audit.test.ts).
       const overrideApplied =
@@ -233,6 +238,17 @@ export function reduceReferralAnswerEvent(
         acceptedAt: event.now,
         // D-72: the extra-travel bed hold belongs to this acceptance only. See `Movement.extendedHoldAt`.
         extendedHoldAt: event.extendedHold === true ? event.now : undefined,
+        ...(event.bedFromAt === undefined
+          ? {}
+          : {
+              expectedBedTime: {
+                at: event.bedFromAt,
+                saidAt: event.now,
+                unitId: event.unitId,
+                acceptedAt: event.now,
+                by: WARD_FLOW_ROLE_LABELS[event.role],
+              },
+            }),
         stage: "accepted_awaiting_bed",
         referredUnitIds: [],
         withdrawnReferrals: [...movement.withdrawnReferrals, ...withdrawn],
@@ -1233,7 +1249,7 @@ export function reduceReferralAnswerEvent(
             "referral_accepted_referrer",
             referrer,
             { referralId: referral.id },
-            `${acceptedBy} accepted referral ${referral.id}.`,
+            referrerAnswerSentence(referrer, referral, "accepted", `${acceptedBy} accepted referral ${referral.id}.`),
           ),
         );
       }
@@ -1408,7 +1424,12 @@ export function reduceReferralAnswerEvent(
           "referral_declined",
           referrer,
           { referralId: referral.id },
-          `${event.destinationKind.replace(/_/g, " ")} declined referral ${referral.id} (${declineLabel}).`,
+          referrerAnswerSentence(
+            referrer,
+            referral,
+            "declined",
+            `${event.destinationKind.replace(/_/g, " ")} declined referral ${referral.id} (${declineLabel}).`,
+          ),
         ),
       ]);
     }
@@ -1476,7 +1497,12 @@ export function reduceReferralAnswerEvent(
             "acceptance_withdrawn_referrer",
             referrer,
             { referralId: referral.id },
-            `The coordinator withdrew ${unitId === undefined ? "the ward" : unitName(state, unitId)}'s acceptance of this referral (${reasonText}). It is waiting for an answer again.`,
+            referrerAnswerSentence(
+              referrer,
+              referral,
+              "acceptance withdrawn",
+              `The coordinator withdrew ${unitId === undefined ? "the ward" : unitName(state, unitId)}'s acceptance of this referral (${reasonText}). It is waiting for an answer again.`,
+            ),
           ),
         );
       }

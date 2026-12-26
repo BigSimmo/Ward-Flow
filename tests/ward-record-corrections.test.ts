@@ -97,7 +97,14 @@ describe("correcting an examination outcome", () => {
   });
 
   it("never reopens a bed search the wrong outcome ended", () => {
-    const state = run(seedWardFlowState(), examined(OPEN, "revoked"));
+    // Josh, 26 Dec 2026 (replaces D-170 item 3): only "Not going ahead" ends the search.
+    const state = run(run(seedWardFlowState(), examined(OPEN, "revoked")), {
+      type: "RECORD_AFTER_EXAMINATION",
+      role: "ed",
+      now: NOW,
+      movementId: OPEN,
+      decision: "not_going_ahead",
+    });
     const closed = journey(state, OPEN);
     expect(closed.closure, "the outcome must have ended the search").toBeDefined();
     const next = run(state, correct(state, OPEN, "inpatient_order"));
@@ -128,9 +135,13 @@ describe("correcting an examination outcome", () => {
 
   it("ends an open search when the corrected outcome ends it", () => {
     const state = run(seedWardFlowState(), examined(OPEN, "inpatient_order"));
-    const next = run(state, correct(state, OPEN, "revoked"));
+    const next = run(state, correct(state, OPEN, "community_order"));
     expect(journey(next, OPEN).closure).toBeDefined();
     expect(journey(next, OPEN).examinationCorrections).toHaveLength(1);
+    // Josh, 26 Dec 2026: "No treatment order made" waits for what happens next, then can still be corrected.
+    const undecided = run(state, correct(state, OPEN, "revoked"));
+    expect(journey(undecided, OPEN).closure).toBeUndefined();
+    expect(journey(run(undecided, correct(undecided, OPEN, "community_order")), OPEN).closure).toBeDefined();
   });
 
   it("only the ED that recorded it, or the coordinator", () => {

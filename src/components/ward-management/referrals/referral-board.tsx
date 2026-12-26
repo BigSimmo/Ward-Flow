@@ -37,9 +37,13 @@ import type { WardCommandDispatch } from "@/components/ward-management/ward-shar
 import { createReadmissionIndex, referralReadmissionFlag } from "@/components/ward-management/ward-readmission";
 import { ReadmissionFlag, useReadmissionFlagVisible } from "@/components/ward-management/ward-readmission-flag";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
-import { queueWaitStartedAt, urgencyTierLabel } from "@/components/ward-management/ward-priority";
+import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { siteByCode } from "@/components/ward-management/ward-sites";
-import { acceptedAddressing, referralClocks } from "@/components/ward-management/ward-referrals";
+import {
+  acceptedAddressing,
+  RECENTLY_DECIDED_DISPLAY_LIMIT,
+  referralClocks,
+} from "@/components/ward-management/ward-referrals";
 import {
   Button,
   Card,
@@ -98,6 +102,7 @@ import { LiveDecisionClock, personLine } from "./referral-panel-parts";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { WardDeskEmptyQueue, useWardDeskPlace, wardDeskTitle } from "./referral-ward-desk";
 import { referralDeskCount, wardOffersOutsideQueue } from "./home-ward-offers";
+import { tier1OverdueWords, wardAnswersOverdue } from "./ward-answers-overdue";
 import { movementOfferNoReplyWaits } from "./referral-no-reply";
 import desk from "./referral-desk.module.css";
 import panel from "./referral-panel.module.css";
@@ -166,7 +171,7 @@ import {
 import { focusAfterDecision, focusQueueFallback, nextQueuedId } from "./referral-focus-fallback";
 import mph from "./referral-match-phone.module.css";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
-import { ListExportButton } from "@/components/ward-management/ward-list-export-button";
+import { ListShareMenu } from "@/components/ward-management/ward-list-share-menu-lazy";
 import { movementHref, patientHref } from "@/components/ward-management/shell/ward-facade";
 import { recordIdFromParam } from "@/components/ward-management/shell/ward-record-address";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
@@ -452,7 +457,11 @@ export function ReferralBoard({
       },
     );
 
-  const decided = presentationLists.recentlyDecided.filter((referral) => !declinedStayIds.has(referral.id));
+  // Clinical sitting 26 Dec 2026, Q13: rows kept in the queue come out before the cap, so History
+  // still shows its ten most recent.
+  const decided = presentationLists.decidedNewestFirst
+    .filter((referral) => !declinedStayIds.has(referral.id))
+    .slice(0, RECENTLY_DECIDED_DISPLAY_LIMIT);
   // The DENOMINATOR, uncapped. `decided` above is already truncated to the display limit, so its
   // length names how many rows are shown and cannot name how many have been decided.
   const allDecided = presentationLists.decided.filter((referral) => !declinedStayIds.has(referral.id));
@@ -597,7 +606,9 @@ export function ReferralBoard({
     lastDecisionAtRef.current = Date.now();
     setSelectedReferralId(referral.id);
     setDecidedHereId(referral.id);
-    watchDecision(referral.id, `${title} · ${nameOf(referral)}`, completion);
+    // RR-03: the message names the person by UMRN too, so two people of one name are not confused.
+    const { formalName, umrn } = resolveSubjectPatient(referral, resolverState);
+    watchDecision(referral.id, `${title} · ${formalName} · ${umrn}`, completion);
     // BA-1: the pressed Accept or Decline is gone, so focus moves to the next referral or the outcome.
     focusAfterDecision(
       nextQueuedId(
@@ -837,7 +848,8 @@ export function ReferralBoard({
     : queued.length + deskOffers.length;
   const deskOldestMinutes = Math.max(
     oldestClocks ? oldestClocks.sinceReferral : -1,
-    deskOffers[0] ? now - queueWaitStartedAt(deskOffers[0]) : -1,
+    // REG-136: only from a recorded referral time (D-210 item 4), never from when the person came to ED.
+    ...deskOffers.map((offer) => (offer.referredAt === undefined ? -1 : now - offer.referredAt)),
   );
   const deskOldest = edDesk
     ? edDeskView.oldestWait
@@ -846,9 +858,17 @@ export function ReferralBoard({
       : undefined;
   const deskOverdue = overdueQueued.length + deskOverdueOffers;
   // Highlights dim queue rows; the ward and community desks keep none (Josh, 31 Oct 2026).
+  // REG-13: a separate figure, so an overdue Tier 1 request sitting with a ward is never unseen.
+  const lateAnswers = coordinatorTop
+    ? wardAnswersOverdue(movements, referrals, now, configuration, units)
+    : { count: 0, tier1: [] };
+  const wardAnswers = {
+    count: lateAnswers.count,
+    tier1: tier1OverdueWords(lateAnswers.tier1, (subject) => resolveSubjectPatient(subject, resolverState).formalName),
+  };
   const deskHighlights = (edDesk && !edQueueEmpty) || (siteManager && !siteEmpty);
   const deskTitle = edDesk
-    ? edDeskView.heroTitle
+    ? edDeskView.heroTitle(queued.length)
     : community
       ? communityQueueTitle(queued.length, community.teamLabel, community.teamToAnswer)
       : wardDesk
@@ -890,7 +910,7 @@ export function ReferralBoard({
           {
             id: "oldest",
             value: deskOldest,
-            label: edDesk ? "Longest in ED" : "Longest referral wait",
+            label: edDesk ? "Longest since referral" : "Longest referral wait",
             testId: "ward-referral-figure-oldest",
           },
         ]
@@ -1016,21 +1036,16 @@ export function ReferralBoard({
       ) : view === "queue" && !siteEmpty && !emptyWardQueue && !edQueueEmpty ? (
         // Redesign (Josh, 30 Oct 2026): History is newest decision first, so the queue's
         // order note shows on the queue only. ROLE BRANCH (ward): none on an empty ward queue.
-        <span
-          className={a.orderNote}
-          data-testid="ward-referral-board-order-note"
-          title="Longest wait first, tier breaks ties"
-        >
+        <span className={a.orderNote} data-testid="ward-referral-board-order-note">
           Longest wait first
-          <span className={a.orderTie}> · tier breaks ties</span>
         </span>
       ) : null}
     </span>
   );
-  // Export (feature 44, #1559) sits with the queue it exports, after the toolbar note.
-  const exportButton =
+  // Share (feature 44, #1559) sits with the queue it exports and prints, after the toolbar note.
+  const shareButton =
     !phoneLayout && view === "queue" && queued.length > 0 ? (
-      <ListExportButton load={exportQueue} testId="ward-referral-export" />
+      <ListShareMenu load={exportQueue} testId="ward-referral-share" />
     ) : null;
   const phoneSheetNode = (
     <Sheet
@@ -1089,6 +1104,7 @@ export function ReferralBoard({
             )}
             overdueCount={overdueQueued.length}
             overdueHighlighted={highlight === "overdue"}
+            wardAnswers={wardAnswers}
             onOverdueFigure={() => setHighlight((current) => (current === "overdue" ? null : "overdue"))}
             nextOverdue={
               nextOverdueReferral
@@ -1133,7 +1149,7 @@ export function ReferralBoard({
             tabsAside={
               <>
                 {toolbarNote}
-                {exportButton}
+                {shareButton}
               </>
             }
           >
@@ -1155,7 +1171,7 @@ export function ReferralBoard({
             tabsAside={
               <>
                 {toolbarNote}
-                {exportButton}
+                {shareButton}
               </>
             }
           >
@@ -1202,6 +1218,7 @@ export function ReferralBoard({
                     queued={listedQueued}
                     searchMiss={phoneFiltered && listedQueued.length === 0 && queued.length > 0}
                     filterMiss={phoneFiltered}
+                    readOnly={siteManager}
                     now={now}
                     selectedId={selectedReferralId}
                     onSelect={handleRowPick}
@@ -1278,7 +1295,7 @@ export function ReferralBoard({
                   {/* v10 phone: the order note sits under the queue instead of in the toolbar. */}
                   {view === "queue" && !siteEmpty ? (
                     <span className={a.phoneFootNote} aria-hidden="true">
-                      Longest wait first · tier breaks ties
+                      Longest wait first
                     </span>
                   ) : null}
                 </div>
@@ -1410,8 +1427,14 @@ export function ReferralBoard({
                   pager={
                     queued.length < 2
                       ? undefined
-                      : // eslint-disable-next-line react-hooks/refs -- onStep runs on a press, never in render; selecting only records the opener ref
-                        { index: position, total: queued.length, noun: "referral", onStep: selectAt }
+                      : {
+                          index: position,
+                          total: queued.length,
+                          noun: "referral",
+                          list: "in the queue",
+                          // eslint-disable-next-line react-hooks/refs -- onStep runs on a press, never in render; selecting only records the opener ref
+                          onStep: selectAt,
+                        }
                   }
                   closeLabel="Close referral detail (Esc)"
                   tabs={

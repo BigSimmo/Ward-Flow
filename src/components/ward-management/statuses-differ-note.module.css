@@ -1,0 +1,80 @@
+/* The "Statuses differ" label and its note (statuses-differ-note.tsx). Tokens only. */
+.trigger {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  border-radius: var(--wf-r-pill);
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.trigger::after {
+  position: absolute;
+  inset: -4px;
+  content: "";
+}
+
+.trigger:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: 2px;
+}
+
+.trigger .chevron {
+  display: inline-block;
+  margin-left: 4px;
+  vertical-align: -2px;
+}
+
+@media (pointer: coarse) {
+  .trigger::after {
+    inset: -13px -6px;
+  }
+}
+
+.note {
+  position: fixed;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 1rem));
+  padding: var(--wf-s-3) var(--wf-s-4);
+  border: 1px solid var(--wf-line-2);
+  border-radius: var(--wf-r-md);
+  background: var(--wf-surface);
+  box-shadow: var(--wf-e2);
+  color: var(--wf-ink-1);
+  font: 400 var(--wf-fs-13) / 20px var(--wf-font);
+  pointer-events: auto;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px var(--wf-s-3);
+  margin: 0;
+}
+
+.pair dt,
+.check {
+  color: var(--wf-ink-2);
+}
+
+.pair dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.check {
+  margin: 6px 0 0;
+}
+
+@media print {
+  .chevron,
+  .note {
+    display: none;
+  }
+}

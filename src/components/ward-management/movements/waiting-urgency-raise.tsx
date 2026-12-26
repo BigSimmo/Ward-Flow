@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
-import { Button, Field, Select } from "@/components/wf";
+import { useState, type FormEvent } from "react";
+import { Button, ListPicker } from "@/components/wf";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 import {
   changeReasonLabels,
@@ -30,7 +30,6 @@ export function WaitingUrgencyRaise({
 }) {
   const { dispatch, worldGeneration } = useWardFlowSelect("dispatch", "worldGeneration");
   const now = useWardFlowClock();
-  const baseId = useId();
   const [open, setOpen] = useState(false);
   const [level, setLevel] = useState<"" | 1 | 2 | 3>("");
   const [reason, setReason] = useState<UrgencyChangeReason | "">("");
@@ -78,34 +77,24 @@ export function WaitingUrgencyRaise({
       )}
       {open ? (
         <form className={styles.form} onSubmit={submit}>
-          <Field label={`More urgent level for ${patientWho}`} id={`${baseId}-level`}>
-            <Select
-              disabled={save.pending}
-              value={level}
-              onChange={(event) => setLevel(event.target.value === "" ? "" : (Number(event.target.value) as 1 | 2 | 3))}
-            >
-              <option value="">Choose a level</option>
-              {options.map((option) => (
-                <option key={option} value={option}>
-                  {urgencyTierLabel(option)}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Reason" id={`${baseId}-reason`}>
-            <Select
-              disabled={save.pending}
-              value={reason}
-              onChange={(event) => setReason(event.target.value as UrgencyChangeReason | "")}
-            >
-              <option value="">Choose a reason</option>
-              {URGENCY_CHANGE_REASONS.map((option) => (
-                <option key={option} value={option}>
-                  {changeReasonLabels[option]}
-                </option>
-              ))}
-            </Select>
-          </Field>
+          <ListPicker
+            label={`More urgent level for ${patientWho}`}
+            value={level === "" ? null : String(level)}
+            onChange={(value) => setLevel(value === null ? "" : (Number(value) as 1 | 2 | 3))}
+            options={options.map((option) => ({ value: String(option), label: urgencyTierLabel(option) }))}
+            placeholder="Choose a level"
+            disabled={save.pending}
+            testId={`waiting-urgency-level-${referral.id}`}
+          />
+          <ListPicker
+            label="Reason"
+            value={reason === "" ? null : reason}
+            onChange={(value) => setReason((value ?? "") as UrgencyChangeReason | "")}
+            options={URGENCY_CHANGE_REASONS.map((option) => ({ value: option, label: changeReasonLabels[option] }))}
+            placeholder="Choose a reason"
+            disabled={save.pending}
+            testId={`waiting-urgency-reason-${referral.id}`}
+          />
           <Button
             type="submit"
             variant="pri"

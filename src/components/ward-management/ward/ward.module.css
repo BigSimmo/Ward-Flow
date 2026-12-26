@@ -113,8 +113,6 @@
   color: var(--ink);
   font-size: var(--t-0);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .bedSection,
@@ -535,7 +533,7 @@
    * including the one that will actually print the page, so the result should carry over.
    */
   .screen,
-  .screen * {
+  .screen *:not(:empty) {
     color-scheme: light;
     color: CanvasText !important;
     /*
@@ -722,7 +720,7 @@
 .main {
   display: flex;
   gap: 1rem;
-  padding: 1rem clamp(0.75rem, 2vw, 1.5rem) 2rem;
+  padding: 1rem var(--wf-s-4) 2rem;
 }
 
 .main > * {
@@ -935,8 +933,6 @@
   font-family: var(--mono);
   font-size: var(--t-0);
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .unitFacts dd {
@@ -1026,8 +1022,6 @@
 .bedGrid .bedChip > span {
   color: var(--muted);
   font-size: var(--t-0);
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
 }
 .bedGrid .bedChip > strong {
   color: var(--ink);
@@ -1291,8 +1285,6 @@
   margin: 0;
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--muted);
 }
 
@@ -1335,8 +1327,6 @@
 .actionClusterLabel {
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--muted);
   margin-right: 2px;
 }
@@ -2049,16 +2039,15 @@
 .badgePill {
   font-family: var(--mono, monospace);
   font-size: var(--t-0, 12px);
-  font-weight: 600;
   padding: 2px 8px;
   border-radius: var(--wf-r-tag);
-  background: var(--sunk);
-  color: var(--muted);
-  border: 1px solid var(--line);
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
   display: inline-flex;
   align-items: center;
+  border: 1px solid var(--wf-line-3);
+  color: var(--wf-ink-2);
+  font-weight: 500;
 }
 
 .panelBody {
@@ -2265,8 +2254,6 @@
 .metaLbl {
   font-size: var(--t-0, 12px);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--muted);
 }
 
@@ -2467,8 +2454,6 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   margin-right: 4px;
 }
 
@@ -2592,8 +2577,6 @@
   font-size: var(--t-1, 13px);
   font-weight: 700;
   color: var(--ink);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .breakdownStatsGrid {
@@ -2617,8 +2600,6 @@
 .statBoxLabel {
   font-size: var(--t-0, 0.75rem);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -2754,7 +2735,6 @@
 .cardWaitingLabel {
   font-size: var(--t-0, 0.75rem);
   font-weight: 600;
-  text-transform: uppercase;
   color: var(--muted);
 }
 
@@ -3407,13 +3387,11 @@
   }
 }
 
-/* An open ward switch or More menu lifts the ward card over the pinned view tabs below it. Only
-   while a menu is open, so the tabs still pin over the card as the page scrolls. */
+/* An open More menu stacks over the pinned view tabs below the ward card, on its own: lifting the whole
+   card instead painted its background over the tabs, so they vanished while the menu was open. */
 @media (max-width: 46.4375rem) {
   .topActionBarWrap:has([role="menu"]) {
-    position: relative;
-    top: auto;
-    z-index: 7;
+    z-index: auto;
   }
 }
 

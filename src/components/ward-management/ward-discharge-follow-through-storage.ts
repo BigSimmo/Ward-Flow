@@ -38,6 +38,8 @@ export const dischargeFollowThroughFields = {
   ),
   // Q27e (26 Dec 2026): absent in older saves.
   alreadyLeftReason: z.optional(z.enum(ALREADY_LEFT_REASONS)),
+  // MR-24 (26 Dec 2026): a ward id, absent in older saves.
+  receivingUnitId: z.optional(z.string().check(z.minLength(1))),
   // Item 18: left the ward, waiting for transport. Absent in older saves; a time and a known role only.
   waitingForTransport: z.optional(
     z.strictObject({ since: z.number(), by: z.enum(Object.keys(WARD_FLOW_ROLE_LABELS) as [string, ...string[]]) }),

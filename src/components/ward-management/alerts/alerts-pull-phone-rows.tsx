@@ -11,10 +11,11 @@ import { usePatientNameDisplay } from "@/components/ward-management/settings/dis
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { unitHref } from "@/components/ward-management/shell/ward-facade";
-import { Badge, Button, Count, StatusGlyph, buttonClass } from "@/components/wf";
+import { InfoTip, Badge, Button, Count, ShowMoreRow, StatusGlyph, buttonClass } from "@/components/wf";
 import Link from "next/link";
-import { useId } from "react";
+import { useId, useState } from "react";
 
+import { ACCEPTED_ORDER_LINE, acceptedPullShown } from "@/components/ward-management/accepted-pull-group";
 import { ACCEPTED_PULL_TONE } from "@/components/ward-management/accepted-pull-tone";
 import homeStyles from "@/components/ward-management/coordinator/home-list.module.css";
 
@@ -55,6 +56,10 @@ export function AlertPullPhoneRows({
   const nameFor = usePatientNameDisplay();
   const headId = useId();
   const units = useOptionalWardFlowSelect("units")?.units ?? [];
+  // DA-050: five rows then "Show all N", as on Home and the desk.
+  const [all, setAll] = useState(false);
+  const merged = mergedAccepted(toPull, extra);
+  const folds = acceptedPullShown(merged, false).length < merged.length;
   // Second visual review (13 Dec 2026): one "Accepted, bed not pulled" header carries the tag and the
   // count once, as on the desk and on Home; the rows below leave the tag out.
   return (
@@ -64,20 +69,22 @@ export function AlertPullPhoneRows({
           <StatusGlyph tone={ACCEPTED_PULL_TONE} />
         </span>
         <Badge size="sm">Accepted, bed not pulled</Badge>
-        <Count n={toPull.length + extra.length} />
-        <span className={homeStyles.pullHeadAside}>longest first</span>
+        <Count n={merged.length} />
+        <span className={homeStyles.pullHeadAside}>
+          <InfoTip about="this order">{ACCEPTED_ORDER_LINE}</InfoTip>
+        </span>
       </h3>
-      <ul className={styles.phoneRows} data-testid={testId}>
-        {mergedAccepted(toPull, extra).map((row) => {
+      <ul className={styles.phoneRows} data-testid={testId} id={`${headId}-rows`}>
+        {acceptedPullShown(merged, all).map((row) => {
           if ("node" in row) return row.node;
           const { entry } = row;
           const { referral } = entry;
           const who = patientOf(referral);
           const name = nameFor(who.formalName, who.umrn);
           const decidedAt = acceptedAt(entry);
-          const openLabel = `Pull the bed for ${name} at ${entry.unitName}`;
           // Mechanism review Q1: no journey can start from this referral, so the action is the ward link.
           const holdHref = entry.startsJourney ? undefined : `${unitHref(entry.unitId)}?tab=board`;
+          const openLabel = `${holdHref ? "Open ward to pull" : "Pull the bed"} for ${name} at ${entry.unitName}`;
           // FS-7: the place in words, as Home says it.
           const from = withSendingTeam(`from ${originPlace(referral)}`, referral);
           return (
@@ -123,10 +130,10 @@ export function AlertPullPhoneRows({
                     className={`${buttonClass({ variant: "sec", size: "sm" })} ${styles.btn}`}
                     title={`Open ${entry.unitName} bed board`}
                     data-placement-action
-                    aria-label={`Pull the bed for ${name} at ${entry.unitName}`}
+                    aria-label={openLabel}
                   >
-                    {/* Audit tidy (13 Dec 2026): one label for this step, "Pull the bed" as the rest of the app; the link still opens the bed board. */}
-                    Pull the bed
+                    {/* REG-272: a link that opens the ward's board says so; the button pulls here. */}
+                    Open ward to pull
                   </Link>
                 ) : (
                   <Button
@@ -135,7 +142,7 @@ export function AlertPullPhoneRows({
                     variant="sec"
                     className={styles.btn}
                     data-placement-action
-                    aria-label={`Pull the bed for ${name} at ${entry.unitName}`}
+                    aria-label={openLabel}
                     onClick={() => setPulling(entry)}
                   >
                     Pull the bed
@@ -147,6 +154,14 @@ export function AlertPullPhoneRows({
           );
         })}
       </ul>
+      {folds ? (
+        <ShowMoreRow
+          expanded={all}
+          controls={`${headId}-rows`}
+          total={merged.length}
+          onClick={() => setAll((open) => !open)}
+        />
+      ) : null}
     </div>
   );
 }

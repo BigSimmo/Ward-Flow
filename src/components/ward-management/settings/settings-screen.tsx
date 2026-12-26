@@ -1539,7 +1539,8 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
                 data-pane={section}
                 hidden={section !== shownSection}
               >
-                <h2 className={styles.srOnly}>{SECTION_LABELS[section]}</h2>
+                {/* REG-259: the Display card carries this heading itself, so it is not said twice. */}
+                {section === "display" ? null : <h2 className={styles.srOnly}>{SECTION_LABELS[section]}</h2>}
                 {sectionContent[section]}
               </section>
             ))}

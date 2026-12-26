@@ -203,7 +203,7 @@ export function whereNowLine(row: Pick<CensusRow, "where" | "whereSub">): string
   return [row.where, row.whereSub].filter((part) => part.trim().length > 0).join(" · ");
 }
 
-/** "Find a bed · Bed desk", or `undefined` when the census records no step to take. */
+/** "Find a bed · State bed desk", or `undefined` when the census records no step to take. */
 export function nextStepLine(row: Pick<CensusRow, "next" | "nextWho" | "group">): string | undefined {
   if (row.group === "off" || row.next.trim().length === 0 || row.next === "On ward") return undefined;
   return [row.next, row.nextWho].filter((part) => part.trim().length > 0).join(" · ");

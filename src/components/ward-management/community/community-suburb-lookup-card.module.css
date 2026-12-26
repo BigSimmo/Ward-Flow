@@ -299,3 +299,53 @@
 .hintEmpty > svg {
   flex: none;
 }
+
+/* The page owns the field and nothing is typed: what to type, and three searches to tap. */
+.ask[data-empty] {
+  display: none;
+}
+
+.start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: var(--wf-s-1) 0;
+}
+
+.startIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--wf-line-2);
+  border-radius: 50%;
+  color: var(--wf-ink-3);
+}
+
+.startText {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.startTitle {
+  margin: 0;
+  color: var(--wf-ink-1);
+  font: 600 var(--wf-fs-14) / 20px var(--wf-font);
+}
+
+.startLine {
+  margin: 0;
+  color: var(--wf-ink-3);
+  font: 400 var(--wf-fs-13) / 18px var(--wf-font);
+}
+
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wf-s-2);
+  color: var(--wf-ink-3);
+  font: 400 var(--wf-fs-13) / 18px var(--wf-font);
+}

@@ -358,7 +358,7 @@ export const OPERATIONAL_DEFAULTS: readonly OperationalDefault[] = [
     name: "Referral shown as overdue after",
     display: `${hoursText(OVERDUE_AFTER_MINUTES_BY_TIER[1])} (tier 1), ${hoursText(OVERDUE_AFTER_MINUTES_BY_TIER[2])} (tier 2), ${hoursText(OVERDUE_AFTER_MINUTES_BY_TIER[3])} (tier 3), ${hoursText(OVERDUE_AFTER_ANY_TIER_MINUTES)} (any tier)`,
   },
-  { name: "Shift pattern (every screen)", display: "07:00, 15:00 and 23:00" },
+  { name: "Shift pattern (every screen)", display: "7:00 am, 3:00 pm and 11:00 pm" },
   { name: "Leave bed flagged to consider opening after", display: hoursText(LEAVE_BED_OPEN_WARNING_MINUTES) },
   // Audit settings-17 (Josh, 13 Oct 2026): one hold length, the Pull hold rule. The marker every
   // page shows is derived from it (`ward-bed-hold.ts`), so this line names that, not a second timer.
@@ -380,8 +380,8 @@ export const OPERATIONAL_DEFAULTS: readonly OperationalDefault[] = [
     name: "Transport job shown as delayed if not accepted after",
     display: `${TRANSPORT_ACCEPT_DELAY_MINUTES} minutes`,
   },
-  { name: "Morning handover", display: "08:00" },
-  { name: "Discharge board's Tonight group", display: "16:00 until midnight; later days show under Tomorrow" },
+  { name: "Morning handover", display: "8:00 am" },
+  { name: "Discharge board's Tonight group", display: "4:00 pm until midnight; later days show under Tomorrow" },
   {
     name: "Reminders when a ward has not answered",
     display: `${hoursText(SILENT_WARD_FIRST_REMINDER_MINUTES)}, ${hoursText(SILENT_WARD_SECOND_REMINDER_MINUTES)}, then the end of the shift`,

@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 // never sees tests/setup/jsdom.setup.ts's global jest-dom matcher augmentation.
 import "@testing-library/jest-dom/vitest";
 
+import { acceptedWithNoBedNamed } from "@/components/ward-management/capacity/capacity-accepted-not-pulled";
 import { CapacityScreen } from "@/components/ward-management/capacity/capacity-screen";
 import { BEDS_FORECAST_LIMITS, bedsForecast } from "@/components/ward-management/capacity/beds-forecast";
 import {
@@ -187,17 +188,20 @@ describe("the Capacity screen", () => {
   // What the hero states is the network's ready beds of all beds, the real sums.
   it("shows the network's ready beds in the hero, whose numbers are the real sums, never invented", () => {
     const totalReady = netTotals.ready;
+    // FE-65 (26 Dec 2026): people accepted with no bed pulled are said beside Ready, never taken off it.
+    const notPulled = acceptedWithNoBedNamed(seed.units, seed.movements, seed.referrals);
+    expect(notPulled).toBeGreaterThan(0);
     expect(totalReady, "no ready bed in the fixture — this guard proved nothing").toBeGreaterThan(0);
     renderScreen();
     // Wave 4 (D-191): the count label is "Ready" (r10 dropped "· now"). D-179 item 8: the beds
     // still being made ready are said beside it, as the Ward hero says them.
     expect(heroReady()).toBe(
-      `${totalReady}/ ${netTotals.beds} Ready${netTotals.pendingPreparation ? `, ${netTotals.pendingPreparation} being made ready` : ""}`,
+      `${totalReady}/ ${netTotals.beds} Ready${netTotals.pendingPreparation ? `, ${netTotals.pendingPreparation} being made ready` : ""}, ${notPulled} accepted, bed not pulled`,
     );
     if (netTotals.pendingPreparation) {
       // The window word went from the label (r10); the comma rides with "Ready,", so no line starts with it.
-      expect(heroReady()).toMatch(/Ready, \d+ being made ready$/u);
-      expect(screen.getByTestId("capacity-hero-being-made-ready").textContent).toMatch(/^ \d+ being made ready$/u);
+      expect(heroReady()).toMatch(/Ready, \d+ being made ready, \d+ accepted, bed not pulled$/u);
+      expect(screen.getByTestId("capacity-hero-being-made-ready").textContent).toMatch(/^ \d+ being made ready,$/u);
     }
   });
 
@@ -210,8 +214,10 @@ describe("the Capacity screen", () => {
       expect(tile, `tile ${row.id}`).toHaveTextContent(`${row.waiting} waiting`);
       const name = tile.getAttribute("aria-label") ?? "";
       expect(name, `tile ${row.id}`).toContain(`${row.waiting} waiting`);
-      expect(tile, `tile ${row.id}`).toHaveTextContent(`${row.waiting} waiting · ${row.bedsThatFit} fit`);
-      expect(name, `tile ${row.id}`).toContain(`${row.bedsThatFit} fit`);
+      expect(tile, `tile ${row.id}`).toHaveTextContent(
+        `${row.waiting} waiting · ${row.bedsThatFit === 1 ? "1 bed fits" : `${row.bedsThatFit} beds fit`}`,
+      );
+      expect(name, `tile ${row.id}`).toContain(row.bedsThatFit === 1 ? "1 bed fits" : `${row.bedsThatFit} beds fit`);
       // Label in name (WCAG 2.5.3): the spoken name starts with the cell's visible bed type.
       expect(name.startsWith(`${shortNeed(row.need)}: `), `tile ${row.id}`).toBe(true);
     }

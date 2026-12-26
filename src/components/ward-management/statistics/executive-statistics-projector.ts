@@ -34,6 +34,7 @@ import {
   executiveEdSummary,
   executiveWardSummary,
   executiveWeeklySummaries,
+  withholdDelayedDays,
   executiveJourney,
   executiveSites,
   executiveServices,
@@ -51,7 +52,7 @@ import { admissionsWithNoCommunityTeam, COMMUNITY_SERVICE_PAGES } from "../commu
 import { edJourneyWaitFigures, edStatisticsFigures, edWaitFigures, ED_WAIT_BANDS } from "./statistics-ed-waits";
 import { ED_SEVERE_PRESSURE_WAIT_MINUTES, LONG_WAIT_MINUTES } from "../ward-operational-defaults";
 import { isAwaitingAnswer } from "../ward-referrals";
-import { bedsPendingPreparation, openBedsNow } from "../ward-bed-availability";
+import { bedsPendingPreparationToOffer, openBedsNow } from "../ward-bed-availability";
 import { bedsBeingPrepared } from "./statistics-derivations";
 import { executiveSessionTrends } from "./executive-statistics-derivations";
 import type { EventLogEntry } from "../ward-event-log";
@@ -589,6 +590,12 @@ export function projectExecutiveReportingFoundation(
   }
   const weeks = executiveWeeklySummaries(input, options.dayZero, release);
   const recordedMovements = c("movements:recorded", input.movements.length, 0);
+  // REG-300: every recorded movement is open or ended, so the ended count can be taken from the two
+  // shown totals. When that count is small the recorded total is not shown at all. (Linking the two
+  // cells instead left a service with no safe set of figures, so its whole report was refused.)
+  const endedMovements = input.movements.length - open.length;
+  const movementsExamined =
+    endedMovements > 0 && endedMovements < release.threshold ? { kind: "withheld" as const } : recordedMovements;
   release.subset(
     recordedMovements,
     release.sum(
@@ -625,8 +632,8 @@ export function projectExecutiveReportingFoundation(
       weeks.map((week) => week.report.declines.placement),
     ),
   );
-  // Every stay that ended today, of which the sites' "Gone today" are the discharges: a transfer to
-  // another psychiatric ward ended a stay but is a move, not a discharge (M35, Josh, 10 Nov 2026).
+  // Every stay that ended today; the sites' "left" is the same rule, moves to another ward included
+  // (N-21, 26 Dec 2026).
   release.subset(
     endedToday,
     release.sum(
@@ -739,12 +746,13 @@ export function projectExecutiveReportingFoundation(
         emergencyDepartments.map((ed) => ed.bands[index]!.count),
       ),
     })),
+    arrivalNotRecorded: release.sum(
+      "edIndex:arrivalNotRecorded",
+      emergencyDepartments.map((ed) => ed.arrivalNotRecorded),
+    ),
   };
   release.partition(journeyWaiting, [edIndex.stillInEd, edIndex.inTransit]);
-  release.partition(
-    listedPhysicalWaiting,
-    edIndex.bands.map((band) => band.count),
-  );
+  release.partition(listedPhysicalWaiting, [...edIndex.bands.map((band) => band.count), edIndex.arrivalNotRecorded]);
   release.subset(urgentOpen, edIndex.urgent);
   release.subset(unplacedOpen, edIndex.unplaced);
   release.subset(over24h, edIndex.over48);
@@ -780,7 +788,7 @@ export function projectExecutiveReportingFoundation(
       empty: units.reduce((sum, unit) => sum + unit.empty.value, 0),
       allocatable: units.reduce((sum, unit) => sum + unit.allocatable.value, 0),
       openNow: units.reduce((sum, unit) => sum + openBedsNow(unit, input.bedReleases), 0),
-      pendingPreparation: units.reduce((sum, unit) => sum + bedsPendingPreparation(unit.id, input.bedReleases), 0),
+      pendingPreparation: units.reduce((sum, unit) => sum + bedsPendingPreparationToOffer(unit, input.bedReleases), 0),
       preparingCount: bedsBeingPrepared(input.bedReleases),
     },
     sessionTrends: executiveSessionTrends(options.sessionEvents, input.now, release),
@@ -851,7 +859,7 @@ export function projectExecutiveReportingFoundation(
       declines: {
         total: declineTotal,
         movementsWithDeclines: c("declines:movements", declinesRaw.movementsWithDeclinesCount),
-        movementsExamined: c("movements:recorded", declinesRaw.movementCount),
+        movementsExamined,
         byReason: declineReasons,
       },
       blocked: {
@@ -863,6 +871,7 @@ export function projectExecutiveReportingFoundation(
     referralMatrix,
     weeks,
   });
+  withholdDelayedDays(dto);
   if (!isExecutiveReportingFoundation(dto)) throw new Error("Invalid executive reporting bundle.");
   return dto;
 }

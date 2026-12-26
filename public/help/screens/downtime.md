@@ -6,7 +6,7 @@ A printable copy of the last snapshot, for when the system is down: beds by ward
 
 ## What is on the screen
 
-1. When it was taken. The pack is a copy from this time. It does not update by itself.
+1. When it was taken. The pack is a copy from this time. It is remade every hour and at each shift change while BedChart is open.
 2. Pack totals. Beds ready, occupied and being made ready in this copy.
 3. Print or save PDF. Prints every table in full, whichever one is open. Save the PDF to your service's approved downtime location.
 4. New snapshot. The bed coordinator takes a new snapshot. Other desks see when the last one was taken.

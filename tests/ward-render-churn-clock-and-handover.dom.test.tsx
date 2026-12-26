@@ -62,8 +62,7 @@ describe("Task 6: Background render-churn elimination & HandoverPage timer isola
     );
 
     // 1 Nov 2026 redesign: the Since card became one header line; Ward promises to chase is the h2.
-    // Note 12: the card opens from the hero's promises strip.
-    fireEvent.click(screen.getByTestId("ward-handover-promises-toggle"));
+    // REG-107: the seed has an overdue reply, so the card is open by itself.
     const promisesHeading = screen.getByRole("heading", { name: /Ward replies due/i });
     expect(promisesHeading.tagName).toBe("H2");
 

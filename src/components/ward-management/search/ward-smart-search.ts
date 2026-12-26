@@ -8,7 +8,7 @@
  * - Wards (`allUnits` from `ward-sites.ts`) - name, siteCode, site name, ready bed count
  * - Emergency Departments (`allEmergencyDepartments` from `ward-sites.ts`) - name, siteCode
  * - Community Teams (`COMMUNITY_TEAM_PAGES` from `community/community-derivations.ts`) - name
- * - Legal Forms (`SELECTABLE_LEGAL_FORMS` from `ward-legal-forms.ts`) - code, official title via `legalFormName`
+ * - Legal Forms (`SEARCHABLE_LEGAL_FORMS` from `ward-legal-forms.ts`) - code, official title via `legalFormName`
  * - Core Views/Tools (`CORE_SEARCH_VIEWS`) - navigation routes and tool pages
  * - Action Inbox Tasks (`buildActionInbox(movements.filter(isOpen), now ?? 0, units)`) - task summary, title, keyword "task"
  * - Queued referrals still awaiting an answer - the patient's name and UMRN, referral id, origin and region
@@ -32,7 +32,11 @@ import {
   type InboxItem,
   type MovementSearchQuery,
 } from "@/components/ward-management/ward-derivations";
-import { SELECTABLE_LEGAL_FORMS, legalFormName } from "@/components/ward-management/ward-legal-forms";
+import {
+  LEGAL_FORM_SHORT_WORDS,
+  SEARCHABLE_LEGAL_FORMS,
+  legalFormName,
+} from "@/components/ward-management/ward-legal-forms";
 import { readyBedsNow, type ReservationReferral } from "@/components/ward-management/ward-bed-states";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type {
@@ -67,112 +71,10 @@ import type { ExecutiveReportingFoundation } from "../statistics/executive-stati
 import { isReadyBedQuery, searchBeds, type BedSearchResult } from "./search-places";
 import { searchContacts, searchSuburbs, type ContactSearchResult, type SuburbSearchResult } from "./search-directory";
 import { fieldsMatchEveryWord, fieldsNearlyMatch } from "./search-text";
-import { wardShortNames } from "./ward-short-names";
+import { CORE_SEARCH_VIEWS, type CoreSearchView } from "./ward-search-views";
+import { wardCodeNames } from "./ward-short-names";
 
-export type CoreSearchView = {
-  key: string;
-  title: string;
-  href: string;
-  keywords?: string[];
-  description?: string;
-};
-
-export const CORE_SEARCH_VIEWS: readonly CoreSearchView[] = [
-  {
-    key: "handover",
-    title: "Handover",
-    href: "/bedchart/handover",
-    keywords: ["handover", "shift", "shift handover", "nursing", "notes"],
-    description: "Handover notes",
-  },
-  {
-    key: "capacity",
-    title: "Capacity",
-    href: "/bedchart/capacity",
-    keywords: ["capacity", "bed map", "beds", "occupancy", "capacity bed map"],
-    description: "Beds and occupancy",
-  },
-  {
-    key: "delays",
-    title: "Waiting",
-    href: "/bedchart/waiting",
-    keywords: ["waiting", "waiting list", "delays", "transfer delays", "past due", "wait"],
-    description: "Waiting list and transfer delays",
-  },
-  {
-    key: "movements",
-    title: "Movements",
-    href: "/bedchart/movements",
-    keywords: ["movements", "horizon", "intake", "transfers"],
-    description: "Open movements",
-  },
-  {
-    key: "escalation",
-    title: "Waiting",
-    href: "/bedchart/escalation",
-    keywords: ["escalation", "desk", "escalation desk", "priority", "alerts"],
-    description: "Same as Waiting",
-  },
-  {
-    key: "statistics",
-    title: "Statistics",
-    href: "/bedchart/statistics",
-    keywords: ["statistics", "stats", "reports", "metrics", "system statistics"],
-    description: "Figures for this demo",
-  },
-  {
-    key: "on-call",
-    title: "On-call",
-    href: "/bedchart/on-call",
-    keywords: ["on-call", "on call", "oncall", "roster", "specialist", "doctors", "registrar", "consultant"],
-    description: "Contacts — no roster in this prototype",
-  },
-  {
-    key: "hub",
-    title: "Places",
-    href: "/bedchart/hub",
-    keywords: ["hub", "facilities", "facilities hub", "site overview"],
-    description: "Wards, ED and teams",
-  },
-  {
-    key: "settings",
-    title: "Settings",
-    href: "/bedchart/settings",
-    keywords: ["settings", "configuration", "preferences", "system settings"],
-    description: "This browser",
-  },
-  {
-    key: "legal-forms",
-    title: "Forms",
-    href: "/bedchart/legal-forms",
-    keywords: ["legal-forms", "legal forms", "forms", "mha", "mental health act", "mental health act forms"],
-    description: "Recorded forms (demo)",
-  },
-  {
-    // Feature 23: the Leave page, also reached from the Tools sheet's Leave due ("See all leave").
-    key: "leave",
-    title: "Leave",
-    href: "/bedchart/leave",
-    keywords: ["leave", "on leave", "due back", "overdue", "absent", "absent without leave", "awol"],
-    description: "Everyone on leave and due back",
-  },
-  {
-    key: "referrals",
-    title: "Referrals",
-    href: "/bedchart/referrals",
-    keywords: ["referrals", "intake", "board", "queue"],
-    // The rail's count noun (ward-nav-counts.ts), so a page is described one way (UX audit).
-    description: "Awaiting a decision",
-  },
-  {
-    key: "community",
-    // PL1 (3 Nov 2026): the community team list is Places' Catchments tab.
-    title: "Catchments",
-    href: "/bedchart/hub/catchments",
-    keywords: ["community", "teams", "directory", "clinics", "catchment", "suburb"],
-    description: "Which community team covers a suburb",
-  },
-];
+export { CORE_SEARCH_VIEWS, type CoreSearchView };
 
 type WardSearchResult = {
   unit: Unit;
@@ -280,9 +182,8 @@ function searchWards(
   const wardFields = (unit: Unit) => [
     unit.name,
     unit.siteCode,
-    unit.id,
     siteByCode(unit.siteCode)?.name ?? "",
-    ...wardShortNames(unit),
+    ...wardCodeNames(unit, query),
   ];
   const exact = candidateUnits.filter((unit) => {
     if (readyOnly) return (unitReadyBedCount(unit, admissions, referrals, bedReleases) ?? 0) > 0;
@@ -348,7 +249,8 @@ function searchCommunityTeams(
 }
 
 /**
- * Matches legal forms by code (e.g. "1A", "3A", "Form 1A") or official register title.
+ * Matches legal forms by code (e.g. "1A", "3A", "Form 1A"), official register title, or the two
+ * short words staff say, "CTO" and "ITO" (R2-30-8).
  */
 function searchLegalForms(query: string, nearly: boolean): LegalFormSearchResult[] {
   const needle = query.trim().toLowerCase();
@@ -362,7 +264,11 @@ function searchLegalForms(query: string, nearly: boolean): LegalFormSearchResult
     needle === "legal form" ||
     needle === "legal forms";
 
-  const exact = SELECTABLE_LEGAL_FORMS.filter((form) => {
+  const shortWord = Object.hasOwn(LEGAL_FORM_SHORT_WORDS, strippedCode)
+    ? LEGAL_FORM_SHORT_WORDS[strippedCode]
+    : undefined;
+  const exact = SEARCHABLE_LEGAL_FORMS.filter((form) => {
+    if (shortWord !== undefined) return form.code === shortWord;
     if (isFormKeyword) return true;
     const code = form.code.toLowerCase();
     const formTitle = legalFormName(form).toLowerCase();
@@ -379,7 +285,7 @@ function searchLegalForms(query: string, nearly: boolean): LegalFormSearchResult
       matchesSearchWords(query, [code, formTitle], ["form", "forms"])
     );
   });
-  return withNearSpellings(nearly, SELECTABLE_LEGAL_FORMS, exact, query, (form) => [legalFormName(form)], [
+  return withNearSpellings(nearly, SEARCHABLE_LEGAL_FORMS, exact, query, (form) => [legalFormName(form)], [
     "form",
     "forms",
   ]).map((form) => ({
@@ -1026,7 +932,7 @@ export function searchWardFlow(input: SmartSearchInput): SmartSearchResults {
         input.bedReleases,
       ),
       query,
-      (ward) => [ward.unit.name, ward.unit.siteCode, ward.unit.id, ward.siteName, ...wardShortNames(ward.unit)],
+      (ward) => [ward.unit.name, ward.unit.siteCode, ward.siteName, ...wardCodeNames(ward.unit, query)],
     );
   const edsFor = (query: string, similar: boolean) =>
     rankGroup("eds", searchEmergencyDepartments(query, undefined, similar), query, (department) => [

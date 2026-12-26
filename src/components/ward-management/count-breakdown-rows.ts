@@ -1,12 +1,13 @@
 /**
  * Rows for a count breakdown (feature plan item 5), built from the very list a figure counts. Pure.
- * Each builder keeps every item it is given, in the order given, so the rows add up to the figure;
- * nothing here filters, ranks or reorders anybody (D-71).
+ * Each builder keeps every item it is given, so the rows add up to the figure. People in an ED are
+ * listed by recorded wait, longest first (D-71: wait order only); every other list keeps its order.
  */
-import { durMinutes } from "@/components/wf";
-import type { Instant } from "@/components/ward-management/ward-clock";
+import type { AcceptedAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
+import { isBedCountStale } from "@/components/ward-management/ward-clinical-values";
+import { formatInstantWithDay, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
 import type { BedRelease, LeaveBed, Movement, Unit } from "@/components/ward-management/ward-model";
-import { ED_ARRIVAL_NOT_RECORDED, minutesInEd } from "@/components/ward-management/ward-shared-figures";
+import { ED_ARRIVAL_NOT_RECORDED, minutesInEdToDeparture } from "@/components/ward-management/ward-shared-figures";
 import { edById, siteByCode } from "@/components/ward-management/ward-sites";
 import { movementHref, wardBoardHref } from "@/components/ward-management/shell/ward-facade";
 
@@ -14,26 +15,52 @@ import type { BreakdownRow } from "./count-breakdown-model";
 
 /** A person's name as a list shows it (D-83: formal name), and their patient id when linked. */
 /** The person a row names, and the address of their page when the caller may link to it. */
-export type BreakdownPerson = { name: string; href?: string };
+export type BreakdownPerson = { name: string; href?: string; umrn?: string };
 
-/** One row per movement, opening the movement's record. */
+/**
+ * One row per movement, longest ED wait first (nobody's arrival recorded: last), opening the
+ * movement's record. The ED is named only when the list holds more than one.
+ */
 export function movementBreakdownRows(
   movements: readonly Movement[],
   personOf: (movement: Movement) => BreakdownPerson,
   now: Instant,
   canOpen: (href: string) => boolean = () => true,
 ): BreakdownRow[] {
-  return movements.map((movement) => {
-    const ed = edById(movement.originEdId);
+  const oneEd = new Set(movements.map((movement) => movement.originEdId)).size === 1;
+  const waits = movements.map((movement) => ({ movement, inEd: minutesInEdToDeparture(movement, now) }));
+  waits.sort((a, b) => (b.inEd ?? -1) - (a.inEd ?? -1));
+  return waits.map(({ movement, inEd }) => {
+    const person = personOf(movement);
     const href = movementHref(movement.id);
-    const inEd = minutesInEd(movement, now);
     // Item 2 (30 Nov 2026 rulings): the row says so when no ED arrival time is recorded.
-    const parts = [ed?.name, inEd === undefined ? ED_ARRIVAL_NOT_RECORDED : `open ${durMinutes(inEd)}`].filter(Boolean);
+    const parts = [
+      person.umrn,
+      oneEd ? undefined : edById(movement.originEdId)?.name,
+      inEd === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(inEd),
+    ].filter(Boolean);
     return {
       id: movement.id,
-      label: personOf(movement).name,
+      label: person.name,
       detail: parts.join(" · "),
       href: canOpen(href) ? href : undefined,
+    };
+  });
+}
+
+/** FLOW-1: one row per person a ward accepted whose bed is not pulled, opening their page. */
+export function acceptedNotPulledRows(
+  accepted: readonly AcceptedAwaitingPull[],
+  personOf: (item: AcceptedAwaitingPull) => BreakdownPerson,
+  canOpen: (href: string) => boolean = () => true,
+): BreakdownRow[] {
+  return accepted.map((item) => {
+    const { name, umrn, href } = personOf(item);
+    return {
+      id: item.referral.id,
+      label: name,
+      detail: [umrn, `accepted by ${item.unitName}`].filter(Boolean).join(" · "),
+      href: href && canOpen(href) ? href : undefined,
     };
   });
 }
@@ -55,6 +82,27 @@ export function wardReadyBreakdownRows(
         count: ready,
       };
     });
+}
+
+/** One row per ward with the time it last confirmed its bed count, opening the ward's bed board. */
+export function wardConfirmedBreakdownRows(
+  units: readonly Unit[],
+  now: Instant,
+  canOpen: (href: string) => boolean = () => true,
+): BreakdownRow[] {
+  return units.map((unit) => {
+    const href = wardBoardHref(unit.id);
+    return {
+      id: unit.id,
+      label: unit.name,
+      detail: siteByCode(unit.siteCode)?.name,
+      href: canOpen(href) ? href : undefined,
+      time: {
+        label: isBedCountStale(unit.allocatable.confirmedAt, now) ? "Out of date" : "Confirmed",
+        at: formatInstantWithDay(unit.allocatable.confirmedAt, now),
+      },
+    };
+  });
 }
 
 /**
@@ -90,15 +138,10 @@ export function leaveStays(leave: readonly LeaveBed[]) {
 
 /**
  * One fact line above a breakdown's list: a part of the figure and how many it holds. Not a row of
- * the list, so the list still adds up to the figure on its own.
+ * the list, so the list still adds up to the figure on its own. A fact with a `note` reads as that
+ * sentence under the facts.
  */
-export type BreakdownFact = {
-  id: string;
-  label: string;
-  value: number;
-  /** A share of the fact line above it, already counted there: set in and quiet, never added again. */
-  partOfAbove?: boolean;
-};
+export type BreakdownFact = { id: string; label: string; value: number; note?: string };
 
 /**
  * Audit two #91 (T11, P65): the split a first figure used to carry on the screen ("45 Waiting,
@@ -120,13 +163,18 @@ export function waitingTransitFacts(counts: {
 }
 
 /**
- * FLOW-1: a figure that counts accepted, bed-not-pulled patients (no movement yet) lists one fewer
- * row than its number; this fact line says how many, so the rows and the figure still add up. It sits
- * under Waiting, which already counts them, so Waiting and In transit alone make the figure
- * (clinical sitting 26 Dec 2026, Q14).
+ * FLOW-1: a figure that counts accepted, bed-not-pulled patients (no movement yet) says how many,
+ * and where the bed is pulled. The people are listed by `acceptedNotPulledRows`.
  */
 function acceptedNotPulledFacts(count: number): BreakdownFact[] {
   return count > 0
-    ? [{ id: "accepted-not-pulled", label: "Includes accepted, bed not pulled", value: count, partOfAbove: true }]
+    ? [
+        {
+          id: "accepted-not-pulled",
+          label: "Accepted, bed not pulled",
+          value: count,
+          note: `Includes ${count} accepted, bed not pulled; pull the bed from Home.`,
+        },
+      ]
     : [];
 }

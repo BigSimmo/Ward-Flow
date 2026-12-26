@@ -10,7 +10,7 @@ import type { Instant } from "@/components/ward-management/ward-clock";
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import type { WardChromeRole } from "@/components/ward-management/ward-chrome-role";
 import type { WardFlowState } from "@/components/ward-management/ward-flow-reducer";
-import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
+import { INBOX_CATEGORIES, wardReminderUnitId } from "@/components/ward-management/ward-inbox-reducer";
 import { currentInboxOwner } from "@/components/ward-management/ward-inbox-snooze";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { SILENT_WARD_SECOND_REMINDER_MINUTES } from "@/components/ward-management/ward-operational-defaults";
@@ -83,6 +83,10 @@ export const ALERT_OWNER_RULES: Record<AlertKindKey, AlertOwnerRule> = {
   planned_arrival_overdue: "ward",
   support_notification_arrival: "ward",
   support_notification_discharge: "ward",
+  // REG-31, BL-31 and PJ-13 (26 Dec 2026).
+  morning_numbers_late: "ward",
+  discharge_date_prompt: "ward",
+  arrived_not_checked_in: "ward",
   bed_meeting_action: "as_agreed",
 };
 
@@ -148,6 +152,8 @@ function admittedWard(source: AlertOwnerSource, movement: Movement): string | un
 
 function wardOfRow(source: AlertOwnerSource, item: InboxItem, rest: string): string | undefined {
   if (item.plannedAdmission) return item.plannedAdmission.unitId;
+  const wardId = wardReminderUnitId(item.id);
+  if (wardId !== undefined) return source.units.find((unit) => unit.id === wardId)?.id;
   const leaveBed = source.leaveBeds?.find((bed) => bed.id === rest || bed.admissionId === rest);
   const stay = source.admissions?.find((admission) => admission.id === (item.admissionId ?? rest));
   const movement = source.movements.find((candidate) => candidate.id === item.movementId);
@@ -263,7 +269,10 @@ export function deskCountsAlert(
  * other wards asked (FD-23), so its copy cannot say "No ward asked yet" and the row is left out there.
  */
 export function deskCanReadRow(item: Pick<InboxItem, "id">, role: WardAccess["role"]): boolean {
-  return alertKindKeyOf(item.id) !== "no_ward_asked" || role === "coordinator" || role === "ed";
+  const key = alertKindKeyOf(item.id);
+  // D-210 item 8: a held bed row names where else the person is, so it stays with the coordinator.
+  if (key === "bed_held_elsewhere") return role === "coordinator";
+  return key !== "no_ward_asked" || role === "coordinator" || role === "ed";
 }
 
 /**
@@ -287,6 +296,8 @@ const NEVER_PUSHED: ReadonlySet<AlertKindKey> = new Set([
   "destinations_declined",
   "no_crew_accepted",
   "no_arrival_time",
+  // BL-31: the discharge date prompt is only ever a prompt.
+  "discharge_date_prompt",
 ]);
 
 export function alertMayPush(item: Pick<InboxItem, "id" | "tone">): boolean {

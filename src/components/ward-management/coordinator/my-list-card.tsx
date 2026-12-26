@@ -33,7 +33,7 @@ import { formatInstantWithDay, type Instant } from "@/components/ward-management
 import type { Referral, Unit } from "@/components/ward-management/ward-model";
 import { changeReasonLabels } from "@/components/ward-management/ward-change-reasons";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
-import { isAwaitingAnswer, COORDINATOR_TO_PLACE } from "@/components/ward-management/ward-referrals";
+import { referralAsked } from "@/components/ward-management/referral-asked-words";
 import type { AcceptedAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
 import { alertsNowFigures } from "@/components/ward-management/ward-alerts-figures";
 import { acceptedExtraRows } from "@/components/ward-management/alerts/alerts-accepted-section";
@@ -222,20 +222,6 @@ function DeskAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Instan
   );
 }
 
-function referralTo(referral: Referral, units: readonly Unit[]): string {
-  const names = referral.destinations.filter(isAwaitingAnswer).map((arm) => {
-    const destination = arm.destination;
-    // Item 28 (D-305): the referrer found no ward; legacy broad arms keep "Any suitable ward".
-    if (destination.kind === "psychiatric_ward" && destination.coordinatorToPlace && !destination.unitId)
-      return COORDINATOR_TO_PLACE;
-    if (destination.kind !== "psychiatric_ward" || !destination.unitId) return "Any suitable ward";
-    const unitId = destination.unitId;
-    return units.find((unit) => unit.id === unitId)?.name ?? "Ward not recorded";
-  });
-  if (names.length === 0) return "No ward asked";
-  return names.length === 1 ? names[0]! : `${names[0]} and ${names.length - 1} more`;
-}
-
 function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Instant; handlers: QueueHandlers }) {
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   const { subject } = entry;
@@ -411,7 +397,7 @@ export function MyListCard({
       {shownReferrals.map((referral) => {
         const who = patientOf(referral);
         const name = nameFor(who.formalName, who.umrn);
-        const title = `Tier ${referral.urgency} · ${referralTo(referral, units)}`;
+        const title = `Tier ${referral.urgency} · ${referralAsked(referral, units)}`;
         const from = withSendingTeam(`from ${originPlace(referral)}`, referral);
         const profile = referral.homeRegion ? `${referral.ageBand}, ${referral.homeRegion}` : referral.ageBand;
         const age = minutesText(Math.max(0, now - referral.raisedAt));
@@ -484,7 +470,7 @@ export function MyListCard({
         tone={actCount > 0 ? "danger" : "neutral"}
         label="Act now"
         count={actCount}
-        aside={actCount > 0 ? ACT_NOW_ORDER_LINE : undefined}
+        order={actCount > 0 ? ACT_NOW_ORDER_LINE : undefined}
       />
       {act.length > 0 ? alertRows(act) : <CalmEmpty>{NOTHING_TO_ACT_ON}</CalmEmpty>}
     </section>
@@ -492,7 +478,7 @@ export function MyListCard({
   const noWardGroup =
     noWardFound.length > 0 ? (
       <section className={alertStyles.group} aria-label="No ward found" data-testid="home-no-ward-found">
-        <GroupHead tone="warning" label="No ward found" count={noWardFound.length} aside="longest wait first" />
+        <GroupHead tone="warning" label="No ward found" count={noWardFound.length} order="longest wait first" />
         {alertRows(noWardFound)}
       </section>
     ) : null;
@@ -523,7 +509,7 @@ export function MyListCard({
     ) : null;
   const decideGroup = (
     <section className={alertStyles.group} aria-label="Referrals to decide">
-      <GroupHead tone="info" label="Referrals to decide" count={referrals.length} aside="longest wait first" />
+      <GroupHead tone="info" label="Referrals to decide" count={referrals.length} order="longest wait first" />
       {referrals.length > 0 ? referralRows : <CalmEmpty>No referral is waiting on a decision.</CalmEmpty>}
       {referralCap !== undefined && referrals.length > referralCap ? (
         <button

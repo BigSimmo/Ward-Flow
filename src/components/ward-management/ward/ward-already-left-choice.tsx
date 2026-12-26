@@ -5,7 +5,8 @@ import type { Admission } from "@/components/ward-management/ward-admissions";
 import { ALREADY_LEFT_REASONS, type AlreadyLeftReason } from "@/components/ward-management/ward-clinical-reasons";
 import { departureNeedsPaperAuthority } from "@/components/ward-management/ward-discharge-records";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
-import { Field, Select } from "@/components/wf";
+import { ListPicker } from "@/components/wf";
+import styles from "./ward-already-left-choice.module.css";
 
 /** What the held step says. `where` names the part of the screen that records the paper. */
 export const paperFirstWords = (where: string) => `Record the paper, or say they have already left, under ${where}`;
@@ -48,23 +49,20 @@ export function useAlreadyLeftChoice(
     entry: reason === undefined ? {} : { alreadyLeftReason: reason },
     field:
       needsPaper && admission ? (
-        <Field label="If they have already left, say why" hint="This does not end the order. Record the paper as well.">
-          <Select
-            data-testid={testId}
-            value={reason ?? ""}
-            onChange={(event) => {
-              const next = ALREADY_LEFT_REASONS.find((option) => option === event.target.value);
-              setChoice(next ? { admissionId: admission.id, reason: next } : null);
+        <div>
+          <ListPicker
+            label="If they have already left, say why"
+            placeholder="They have not left yet"
+            value={reason ?? null}
+            onChange={(next) => {
+              const picked = ALREADY_LEFT_REASONS.find((option) => option === next);
+              setChoice(picked ? { admissionId: admission.id, reason: picked } : null);
             }}
-          >
-            <option value="">They have not left yet</option>
-            {ALREADY_LEFT_REASONS.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </Select>
-        </Field>
+            options={ALREADY_LEFT_REASONS.map((option) => ({ value: option, label: option }))}
+            testId={testId}
+          />
+          <p className={styles.hint}>This does not end the order. Record the paper as well.</p>
+        </div>
       ) : null,
   };
 }

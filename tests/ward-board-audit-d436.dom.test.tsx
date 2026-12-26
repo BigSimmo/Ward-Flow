@@ -24,6 +24,12 @@ describe("ward hero More pill (D-436 item 3)", () => {
       "switch",
     ]);
     expect(wardHeroMoreItems({ unitName: "Ward 1" }, go)).toEqual([]);
+    // REG-106: Notices, Shift brief and Ward handover follow the ward's own actions, in the one menu.
+    const notices = { id: "notices", label: "Notices", onSelect: () => {} };
+    expect(wardHeroMoreItems({ unitName: "Ward 1", staffNeeded: () => {}, pages: [notices] }, go)).toEqual([
+      expect.objectContaining({ id: "staff-needed" }),
+      notices,
+    ]);
   });
 
   it("draws nothing when it would be empty, and a menu named More ward actions otherwise", () => {
@@ -32,6 +38,8 @@ describe("ward hero More pill (D-436 item 3)", () => {
     const staff = vi.fn();
     render(<WardHeroMore unitName="Ward 1" staffNeeded={staff} />);
     fireEvent.click(screen.getByRole("button", { name: "More ward actions" }));
+    // DA-085: placing the panel takes no transition, so reduced motion cannot leave it off the screen.
+    expect(screen.getByRole("menu").style.transitionProperty).toBe("none");
     fireEvent.click(screen.getByRole("menuitem", { name: "Staff needed" }));
     expect(staff).toHaveBeenCalledTimes(1);
   });

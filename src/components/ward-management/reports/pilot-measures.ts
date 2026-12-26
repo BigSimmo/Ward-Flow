@@ -1,8 +1,18 @@
 import { dayOf, minuteOfDay, type Instant } from "@/components/ward-management/ward-clock";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import { MINIMUM_EFFECTIVENESS_SAMPLE } from "@/components/ward-management/ward-derivations-records";
+import { allEmergencyDepartments } from "@/components/ward-management/ward-sites";
+import { isArrivalLate } from "@/components/ward-management/ward-derivations";
+import { bedHoldLapsed } from "@/components/ward-management/ward-bed-hold";
+import { extendedPullExpiry } from "@/components/ward-management/ward-bed-hold-extension";
+import { edWaitFigures } from "@/components/ward-management/statistics/statistics-ed-waits";
 import { movementPersonId } from "@/components/ward-management/coordinator/missed-requests-check";
-import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
+import {
+  EXTRA_TRAVEL_HOLD_MINUTES,
+  type Movement,
+  type Referral,
+  type Unit,
+} from "@/components/ward-management/ward-model";
 import type { Patient } from "@/components/ward-management/ward-patients";
 
 import type { ReportWeek } from "./weekly-report";
@@ -17,6 +27,10 @@ import type { ReportWeek } from "./weekly-report";
  *   3. Bed figures on time — `bedFigures`, today's confirmations against the roll-up time. Ward Flow
  *      keeps only each ward's latest confirmation, so this is today's figure, not a week's.
  *   4. Wrong-patient and lost-change events — counted on paper through the incident route.
+ *
+ * R2-39-04 (Josh, 26 Dec 2026): a pilot also reports readmission within 28 days
+ * (`readmissionsArrivedIn`) and delayed discharge days (`delayedBedDaysByReason`), both already on the
+ * weekly report. A comparison ward is chosen when a pilot is planned.
  *
  * Everything else here (request to bed pulled, missed requests, pulls, transport, completeness)
  * is a supporting figure.
@@ -90,6 +104,11 @@ export type PilotMeasures = {
   };
   /** Supporting measure 7: arrivals in the week with every step time recorded. */
   completeness: { arrivals: number; complete: number };
+  /**
+   * REG-299: the same trouble still going at the report time, whichever week it started in, so a
+   * week's nought never reads as "no problem now".
+   */
+  now: { waitingOver24h: number; pullsExpired: number; transportLate: number };
 };
 
 export type PilotMeasuresInput = {
@@ -193,7 +212,11 @@ function openAt(movement: Movement, at: Instant): boolean {
  * being sorted (which clears the countdown in the reducer). `stoppedAt` is `undefined` while the
  * hold is still counting down.
  */
-function holdEpisodes(movement: Movement): { heldAt: Instant; stoppedAt: Instant | undefined; givenBack: boolean }[] {
+function holdEpisodes(
+  movement: Movement,
+  pullHoldMinutes: number,
+): { heldAt: Instant; stoppedAt: Instant | undefined; givenBack: boolean; expiresAt: Instant }[] {
+  const lastPull = movement.stageChanges.findLastIndex((change) => change.to === "pulled");
   return movement.stageChanges.flatMap((change, index) => {
     if (change.to !== "pulled") return [];
     const heldAt = change.at;
@@ -216,8 +239,28 @@ function holdEpisodes(movement: Movement): { heldAt: Instant; stoppedAt: Instant
       .filter((at): at is Instant => at !== undefined);
     const stoppedAt = stops.length > 0 ? Math.min(...stops) : undefined;
     // Given back: a recorded release is what stopped THIS hold, not a later hold's release.
-    return [{ heldAt, stoppedAt, givenBack: stoppedAt !== undefined && releases.includes(stoppedAt) }];
+    const givenBack = stoppedAt !== undefined && releases.includes(stoppedAt);
+    return [
+      { heldAt, stoppedAt, givenBack, expiresAt: holdLimit(movement, heldAt, index === lastPull, pullHoldMinutes) },
+    ];
   });
+}
+
+/**
+ * REG-299: when this pull's own time ran out. Only the latest pull keeps its limit, its extensions and
+ * its extra-travel time on the record; an earlier one is measured by the configured length.
+ */
+function holdLimit(movement: Movement, heldAt: Instant, latest: boolean, pullHoldMinutes: number): Instant {
+  if (!latest) return heldAt + pullHoldMinutes;
+  if (movement.pullExpiresAt !== undefined) return movement.pullExpiresAt;
+  const travel =
+    movement.extendedHoldAt !== undefined && movement.extendedHoldAt === movement.acceptedAt
+      ? EXTRA_TRAVEL_HOLD_MINUTES
+      : 0;
+  return (movement.pullExtensions ?? []).reduce(
+    (limit, extension) => extendedPullExpiry(limit, extension.minutes, extension.at),
+    heldAt + pullHoldMinutes + travel,
+  );
 }
 
 /** The earlier request for the same moment: opened first, or the same minute with the lower id. */
@@ -348,20 +391,20 @@ export function pilotMeasures(input: PilotMeasuresInput, week: ReportWeek): Pilo
   }).length;
 
   // Supporting measure 5: holds. Each hold is counted on its own, so a bed held, given back and
-  // held again is two holds. A hold "ran out" when it was still counting down at its configured
-  // length; "given back" is a recorded release of the held bed.
+  // held again is two holds. A hold "ran out" when it was still counting down at its own
+  // limit, extensions included; "given back" is a recorded release of the held bed.
   const counted = Math.min(now, week.countedEnd);
-  const holdsInWeek = movements.flatMap(holdEpisodes).filter((episode) => inWeek(episode.heldAt, week));
+  const holdsInWeek = movements
+    .flatMap((movement) => holdEpisodes(movement, pullHoldMinutes))
+    .filter((episode) => inWeek(episode.heldAt, week));
   const ranOut = holdsInWeek.filter((episode) => {
-    const expires = episode.heldAt + pullHoldMinutes;
     // Only what had run out by the end of the counted week, whenever the hold later stopped.
-    return expires < Math.min(episode.stoppedAt ?? counted, counted);
+    return episode.expiresAt < Math.min(episode.stoppedAt ?? counted, counted);
   }).length;
   // The same holds as `held`, so the rate compares like with like.
   const givenBack = holdsInWeek.filter((episode) => episode.givenBack).length;
 
-  // Supporting measure 6: transport. Ward Flow records no booking time, so booked-to-collected
-  // cannot be counted; lateness is measured against the estimate instead.
+  // Supporting measure 6: transport. Lateness is measured against the estimated time.
   const jobs = movements.map((movement) => movement.transport).filter((job) => job !== undefined);
   const collectedInWeek = jobs.filter((job) => inWeek(job.collectedAt, week));
   const lateCollections = collectedInWeek.filter(
@@ -429,6 +472,19 @@ export function pilotMeasures(input: PilotMeasuresInput, week: ReportWeek): Pilo
       legalFormExceptions,
     },
     completeness: { arrivals: arrivals.length, complete },
+    now: {
+      waitingOver24h: allEmergencyDepartments().reduce(
+        (sum, ed) => sum + edWaitFigures(movements, ed.id, now).over24h,
+        0,
+      ),
+      pullsExpired: movements.filter(
+        (movement) =>
+          (movement.stage === "pulled" || movement.stage === "handover_ready") &&
+          bedHoldLapsed(movement.pullExpiresAt, now),
+      ).length,
+      transportLate: movements.filter((movement) => movement.transport !== undefined && isArrivalLate(movement, now))
+        .length,
+    },
   };
 }
 

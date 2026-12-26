@@ -37,7 +37,11 @@ export const HIGHLIGHT_LABELS: readonly (readonly [Exclude<HighlightKey, "refuse
  * hero's "awaiting decision" count. P154: desktop pills use the same rule as the phone chips.
  */
 function askedKinds(referral: Referral): Set<string> {
-  return new Set(openArms(referral).map((arm) => arm.destination.kind));
+  const open = openArms(referral);
+  // Clinical sitting 26 Dec 2026, Q13: a referral every ward declined stays in the queue with nothing
+  // open, so it counts under the kinds of place it asked.
+  const asked = open.length > 0 ? open : declinedAddressings(referral);
+  return new Set(asked.map((arm) => arm.destination.kind));
 }
 
 function typeTest(key: "ward" | "ed" | "both" | "community", referral: Referral): boolean {

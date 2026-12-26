@@ -18,11 +18,14 @@ import {
   placeQuestion,
   BOARD_RESTING_SAY,
   type BoardPick,
+  lookAlikeKeys,
   nameParts,
 } from "./ward-bed-board-logic";
 import { BED_BOARD_CHIP_WAIT_WARNING_MINUTES } from "../ward-operational-defaults";
-import { surnamesClash } from "../ward-same-name";
-import { bedGlyphTone, NOT_BACK_FROM_LEAVE, type BedItem } from "./ward-bed-tone";
+import { bedGlyphTone, NOT_BACK_FROM_LEAVE, stayWord, type BedItem } from "./ward-bed-tone";
+import { isLeavingToday } from "@/components/ward-management/ward-releases-expected-to-free";
+import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { morningDischargeCounts, notDueTodayWords } from "./ward-morning-discharges";
 import { CriteriaLedTag } from "./ward-criteria-led-tag";
 import styles from "./ward-bed-board.module.css";
 
@@ -39,6 +42,8 @@ export type WaitingReferral = {
   accepted?: boolean;
   /** P-611: an ED, ambulance or community referral, pulled through the Pull the bed sheet. */
   startsJourney?: boolean;
+  /** The bed already held for an accepted person, not yet pulled. */
+  heldBed?: number;
   id: string;
   name: string;
   /** For Discreet names on phone (A2-20): initials plus UMRN in place of the name. */
@@ -102,33 +107,6 @@ function occupantParts(
     return { surname: last, given: `${given}${umrnTail}` };
   }
   return { surname: last, given };
-}
-
-/**
- * The "surname|given" keys of occupants who look alike on this board: the same surname, or (Audit 1,
- * Josh 20 Oct, CS-16) one surname the start of the other, as Kestrel and Kestrelworth. H-23 (5 Dec
- * 2026): the given name no longer has to match. Each of them then shows the UMRN's last two digits after the given name.
- */
-export function lookAlikeKeys(beds: readonly BedItem[]): Set<string> {
-  const occupants: { key: string; last: string; given: string }[] = [];
-  for (const bed of beds) {
-    if (bed.status === "ready" || bed.status === "closed" || bed.status === "incoming") continue;
-    const split = bed.patientAlias ? nameParts(bed.patientAlias) : null;
-    if (split === null) continue;
-    const last = split.last.toLowerCase();
-    const given = split.given.toLowerCase();
-    occupants.push({ key: `${last}|${given}`, last, given });
-  }
-  const set = new Set<string>();
-  occupants.forEach((one, index) => {
-    for (const other of occupants.slice(index + 1)) {
-      // Clinical hazard H-23 (5 Dec 2026): any two occupants of the ward with one surname look alike,
-      // whatever their given names, so the given-name test is gone.
-      if (!surnamesClash(one.last, other.last)) continue;
-      set.add(one.key).add(other.key);
-    }
-  });
-  return set;
 }
 
 function CellWord({ bed, collidingPairs }: { bed: BedItem; collidingPairs?: ReadonlySet<string> }) {
@@ -207,7 +185,8 @@ export function cellWord(bed: BedItem): string {
   if (bed.status === "ready") {
     if (!bed.heldFor) return "Ready";
     const held = occupantParts(bed.heldFor);
-    return held ? `Pulled, ${held.surname}, ${held.given}` : `Pulled, ${surname(bed.heldFor)}`;
+    const word = bed.heldNotPulled ? "Held" : "Pulled";
+    return held ? `${word}, ${held.surname}, ${held.given}` : `${word}, ${surname(bed.heldFor)}`;
   }
   if (bed.status === "closed") return "Closed";
   if (bed.status === "incoming") {
@@ -223,14 +202,16 @@ function cellSub(bed: BedItem): string {
     return bed.heldFor
       ? bed.heldLegalChanged
         ? "Legal status changed"
-        : "Not yet arrived"
+        : bed.heldNotPulled
+          ? "Not yet pulled"
+          : "Not yet arrived"
       : bed.preparing
         ? "Not offered yet"
         : "Ready to place";
   if (bed.status === "closed") return "Not offered";
   if (bed.status === "incoming") return "Not yet arrived";
   if (bed.status === "occupied" && bed.inUse) return bed.inUse.title;
-  const days = typeof bed.stayDays === "number" ? `${bed.stayDays}d` : null;
+  const days = stayWord(bed);
   // Live ward desk review (20 Dec 2026): past the typed return time, as Tools > Due back says.
   if (bed.status === "leave" && bed.leaveBack?.returnPassed && !bed.leaveBack.absentWithoutLeave)
     return NOT_BACK_FROM_LEAVE;
@@ -301,6 +282,7 @@ export function WardBedBoard({
   onOpenList,
 }: WardBedBoardProps) {
   const isPhone = useIsPhone();
+  const flow = useOptionalWardFlowSelect("bedReleases", "now");
   const nameFor = usePatientNameDisplay();
   // D-151: a bed a save waiting on this page will change says so on its tile, as in the bed list.
   const waitingList = useWardSharedSave()?.waitingBeds;
@@ -314,12 +296,14 @@ export function WardBedBoard({
   const readyCounts = boardReadyCounts(beds);
   const free = readyCounts.ready;
   const beingMadeReady = readyCounts.beingMadeReady;
+  // N-03 (26 Dec 2026): "today" is the shared rule, so a past date, tomorrow and held up are said apart.
+  const releases = flow?.bedReleases.filter((release) => release.unitId === unit.id) ?? [];
+  const now = flow?.now ?? 0;
+  const dueToday = new Set(releases.filter((release) => isLeavingToday(release, now)).map((each) => each.admissionId));
   const leavingToday = beds.filter(
-    (bed) =>
-      bed.status !== "ready" &&
-      bed.status !== "closed" &&
-      (bed.dischargeConfirmed === true || (bed.expectedDays != null && bed.expectedDays <= 0)),
+    (bed) => bed.status !== "ready" && bed.status !== "closed" && dueToday.has(bed.admissionId ?? ""),
   );
+  const alsoDue = notDueTodayWords(morningDischargeCounts(releases, now));
 
   // The one confirm (WH8): the bed chosen for the current pick, asked before anything is sent.
   const [confirm, setConfirm] = useState<{ pick: BoardPick; bed: BedItem } | null>(null);
@@ -352,6 +336,8 @@ export function WardBedBoard({
           name: referral.name,
           umrn: referral.umrn,
           secureBedNeeded: referral.secureBedNeeded,
+          accepted: referral.accepted,
+          heldBed: referral.heldBed,
         }
       : {
           kind: "referral",
@@ -407,12 +393,10 @@ export function WardBedBoard({
               <span className={styles.chipMeta}>
                 {referral.sex} · waited <span className={styles.mono}>{durMinutes(referral.waitedMinutes)}</span>
               </span>
-              {referral.accepted || referral.secureBedNeeded ? (
-                <span className={styles.chipTags}>
-                  {referral.accepted ? <span className={styles.pill}>Accepted</span> : null}
-                  {referral.secureBedNeeded ? <span className={styles.pill}>Needs a locked bed</span> : null}
-                </span>
-              ) : null}
+              <span className={styles.chipTags}>
+                <span className={styles.pill}>{referral.accepted ? "Accepted" : "Not decided yet"}</span>
+                {referral.secureBedNeeded ? <span className={styles.pill}>Needs a locked bed</span> : null}
+              </span>
             </button>
             {referral.blockedReason ? <DisabledReason id={reasonId}>{referral.blockedReason}</DisabledReason> : null}
           </li>
@@ -627,7 +611,7 @@ export function WardBedBoard({
     <div className={styles.soon}>
       <span className={styles.stepLabel}>Leaving today</span>
       {leavingToday.length === 0 ? (
-        <span className={styles.none}>Nothing else today</span>
+        <span className={styles.none}>Nobody else today</span>
       ) : (
         leavingToday.map((bed) => (
           <button
@@ -643,6 +627,11 @@ export function WardBedBoard({
           </button>
         ))
       )}
+      {alsoDue.length > 0 ? (
+        <span className={styles.none} data-testid="ward-bed-board-also-due">
+          {alsoDue.join(", ")}
+        </span>
+      ) : null}
     </div>
   );
 

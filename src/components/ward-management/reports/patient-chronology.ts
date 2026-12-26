@@ -1,3 +1,4 @@
+import { AFTER_EXAMINATION_LABEL } from "@/components/ward-management/ward-after-examination";
 import {
   observationSummary,
   sameObservation,
@@ -139,7 +140,7 @@ const EXAMINATION_LABELS: Record<NonNullable<Movement["examination"]>["outcome"]
   inpatient_order: "Inpatient order",
   community_order: "Community order",
   // D-170 item 3: an examination is never "revoked"; the stored code stays.
-  revoked: "No order made",
+  revoked: "No treatment order made",
   further_examination_ordered: "Further examination ordered",
 };
 
@@ -233,6 +234,7 @@ const ACTION_EVENT_TYPES: ReadonlyMap<string, readonly string[]> = new Map<strin
     "Acceptance withdrawn": ["WITHDRAW_ACCEPTANCE"],
     Escalated: ["RECORD_ESCALATION"],
     "Examination outcome recorded": ["RECORD_EXAMINATION"],
+    "Decision after the examination recorded": ["RECORD_AFTER_EXAMINATION"],
     "Medical clearance recorded": ["RECORD_MOVEMENT_MEDICAL_CLEARANCE", "RECORD_MEDICAL_CLEARANCE"],
     "Form extension recorded": ["RECORD_COUNTRY_EXTENSION", "RECORD_LEGAL_FORM_EXPIRY"],
     "Form end time recorded": ["RECORD_LEGAL_FORM_EXPIRY", "RECORD_LEGAL_FORM_CONTINUATION"],
@@ -253,7 +255,13 @@ const ACTION_EVENT_TYPES: ReadonlyMap<string, readonly string[]> = new Map<strin
     "Transport diverted": ["RECORD_DIVERSION"],
     "Transport stopped": ["STOP_TRANSPORT"],
     "Person lost on the way found": ["RECORD_FOUND_AFTER_TRANSPORT"],
-    "Transport job closed": ["WITHDRAW_REFERRAL", "RECORD_EXAMINATION", "STOP_TRANSPORT", "RELEASE_DIVERTED_BED"],
+    "Transport job closed": [
+      "WITHDRAW_REFERRAL",
+      "RECORD_EXAMINATION",
+      "RECORD_AFTER_EXAMINATION",
+      "STOP_TRANSPORT",
+      "RELEASE_DIVERTED_BED",
+    ],
     "Document recorded": ["UPLOAD_PATIENT_FORM"],
     "Referral withdrawn by referrer": ["RECORD_REFERRER_WITHDRAWAL"],
     "Bed pulled": ["PULL_PATIENT"],
@@ -460,6 +468,13 @@ function movementRows(movement: Movement, units: readonly Unit[], dayZero: Date,
       ].join(", "),
       ...(examination.lateReason ? { reason: examination.lateReason } : {}),
     });
+    if (examination.afterwards)
+      add({
+        recordedAt: finite(examination.afterwards.at),
+        who: whoLabel(examination.afterwards.by),
+        action: "Decision after the examination recorded",
+        after: AFTER_EXAMINATION_LABEL[examination.afterwards.decision],
+      });
   }
   // Q11 (clinical sitting 26 Dec 2026): each correction with what the entry said before.
   for (const [index, correction] of (movement.examinationCorrections ?? []).entries()) {

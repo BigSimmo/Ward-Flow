@@ -2,7 +2,7 @@
 
 /**
  * The patient list pop-up (Movements M1 to M4, 3 Nov 2026). A hero figure, a stage tile, a
- * "Where they wait" square, a corridor or a transport tile opens the patients behind it here,
+ * count on it, a corridor or a transport tile opens the patients behind it here,
  * longest wait first, rather than marking rows somewhere down the worklist. A row opens that
  * patient's usual movement pop-up.
  */
@@ -31,18 +31,17 @@ import {
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { edById } from "@/components/ward-management/ward-sites";
-import { STAGE_SHORT, transportRouteLabels } from "./movements-screen-helpers";
+import { transportRouteLabels } from "./movements-screen-helpers";
 import { OVER_24H, WAIT_BANDS } from "@/components/ward-management/delays/delays-board-model";
 import {
   ED_ARRIVAL_NOT_RECORDED,
-  edWaitPast,
   edWaitStart,
   longestInEd,
-  minutesInEd,
+  minutesInEdToDeparture,
   requestMadeAt,
 } from "@/components/ward-management/ward-shared-figures";
 import { TierKeyTip } from "@/components/ward-management/tier-key";
-import { stageCopy } from "@/components/ward-management/ward-derivations";
+import { stageCopy, stageGroupLabel } from "@/components/ward-management/ward-stage-copy";
 import { isCoordinatorStep, movementNextStep, nextStepTarget } from "./movement-next-step";
 import ps from "./movement-people-sheet.module.css";
 
@@ -61,7 +60,7 @@ export type MovementPeopleList = {
   rowAction?: (movement: Movement) => ReactNode;
 };
 
-const STAGE_ORDER = Object.keys(STAGE_SHORT) as Movement["stage"][];
+const STAGE_ORDER = Object.keys(stageCopy) as Movement["stage"][];
 /** Wait bands as the rest of the page draws them, with no colour (Q15, 26 Dec 2026). */
 const OVER_DAY_LABEL = WAIT_BANDS[3];
 /** Item 2c: where a row sorts by wait; an unknown ED arrival sorts from the request time. */
@@ -99,7 +98,7 @@ export function MovementPeopleSheet({
   // Item 2c: an unknown ED arrival sorts from when the request was made, never last.
   const allRows = [...list.movements].sort((a, b) => waitSortKey(a) - waitSortKey(b) || a.id.localeCompare(b.id));
   const isMine = (movement: Movement) => !movement.closure && isCoordinatorStep(movementNextStep(movement));
-  const isOverDay = (movement: Movement) => edWaitPast(movement, now, OVER_24H);
+  const isOverDay = (movement: Movement) => (minutesInEdToDeparture(movement, now) ?? 0) >= OVER_24H;
   const rows = allRows.filter((movement) =>
     filter === "mine" ? isMine(movement) : filter === "overDay" ? isOverDay(movement) : true,
   );
@@ -120,7 +119,7 @@ export function MovementPeopleSheet({
     const { originLabel, destinationLabel } = transportRouteLabels(movement, units);
     const from = originEd ? `${originEd.siteCode} ED` : originLabel;
     // Item 2c: undefined when no ED arrival is recorded; the row shows the words, no tone or bar.
-    const waited = minutesInEd(movement, now);
+    const waited = minutesInEdToDeparture(movement, now);
     const note = list.rowNote?.(movement);
     // Every list is actionable: the coordinator's own next step is a button on the row, and
     // anyone else's next step is named, so the reader knows who the patient is waiting on.
@@ -179,7 +178,7 @@ export function MovementPeopleSheet({
             )}
           </span>
           <span className={ps.chips}>
-            {grouped ? null : <span className={ps.chip}>{STAGE_SHORT[movement.stage] ?? movement.stage}</span>}
+            {grouped ? null : <span className={ps.chip}>{stageGroupLabel(movement.stage)}</span>}
             <span className={ps.chip}>
               <FileBadge size={14} strokeWidth={1.75} aria-hidden="true" />
               {legalStatusShort(movement)}
@@ -260,10 +259,10 @@ export function MovementPeopleSheet({
           <section
             key={group.stage}
             className={ps.group}
-            aria-label={`${stageCopy[group.stage].label}, ${group.items.length}`}
+            aria-label={`${stageGroupLabel(group.stage)}, ${group.items.length}`}
           >
             <h3 className={ps.groupHead}>
-              {stageCopy[group.stage].label}
+              {stageGroupLabel(group.stage)}
               <span>{group.items.length}</span>
             </h3>
             <ul className={ps.rows}>{group.items.map(row)}</ul>

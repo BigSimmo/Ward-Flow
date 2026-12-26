@@ -406,8 +406,6 @@
 .eyebrow {
   font-size: var(--text-2xs);
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--ward-muted);
 }
 
@@ -674,8 +672,6 @@
   color: var(--ward-muted);
   font-size: var(--text-2xs);
   font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   line-height: var(--ward-leading-ui);
 }
 
@@ -832,9 +828,7 @@
   color: var(--ward-muted);
   font-size: var(--text-2xs);
   font-weight: 600;
-  letter-spacing: 0.04em;
   line-height: var(--ward-leading-copy);
-  text-transform: uppercase;
 }
 
 .untimedList {
@@ -1106,7 +1100,7 @@
    * including the one that will actually print the page, so the result should carry over.
    */
   .patientWorkspace,
-  .patientWorkspace * {
+  .patientWorkspace *:not(:empty) {
     color-scheme: light;
     color: CanvasText !important;
     /*

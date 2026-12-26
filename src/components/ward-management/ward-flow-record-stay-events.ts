@@ -6,6 +6,7 @@ import {
   plannedAdmissionLegalStatus,
   readAlreadyLeftReason,
   stayLegalStatusIsInvoluntary,
+  receivingWardRefusal,
 } from "./ward-discharge-records";
 import { classifyLegalStatus } from "./ward-legal-status";
 import { leaveStoppedByRestrictivePractice, restrictivePracticeInUse } from "./restrictive-practice/seclusion-in-use";
@@ -15,6 +16,7 @@ import { enteredLateRefusal, happenedAtOr, lateReasonToKeep, type LateEntry } fr
 import { type Admission, isLeavingDestination } from "./ward-admissions";
 import { stayBedKind } from "./ward-bed-numbers";
 import { leftWardRefusal } from "./ward-left-ward";
+import { withStayHoldUp } from "./ward-stay-hold-up";
 import { reopenedWardArm } from "./referrals/referral-arm-reopen";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { appendNotices, makeNotice } from "@/components/ward-management/ward-flow-notice-steps";
@@ -190,6 +192,8 @@ export function reduceRecordedStayEvent(
         const refusal = leftWardRefusal(admission, state.bedReleases, event.leavingDestination);
         if (refusal) return reject(state, event, refusal);
       }
+      const receivingRefusal = receivingWardRefusal(state.units, admission, event);
+      if (receivingRefusal) return reject(state, event, receivingRefusal);
 
       // Discharge blocked while in transit: a patient cannot be discharged while their transfer
       // ambulance is actively on the road.
@@ -256,6 +260,7 @@ export function reduceRecordedStayEvent(
           event.awaitingTransport === true,
           event.bedReadyNow === true,
           alreadyLeftReason,
+          event.receivingUnitId,
         ),
         admission,
         event.now,
@@ -384,29 +389,7 @@ export function reduceRecordedStayEvent(
           `admission ${admission.id} is ${admission.state}, and only somebody occupying a bed can have a discharge blocker`,
         );
       }
-      const updated = replaceAdmission(state, admission.id, {
-        ...admission,
-        blockReason: event.blocker,
-        // logged with time and role for the bed timeline.
-        stayBlockRecords: [
-          ...(admission.stayBlockRecords ?? []),
-          { at: event.now, by: event.role, blocker: event.blocker },
-        ],
-      });
-      return {
-        ...updated,
-        bedReleases: updated.bedReleases.map((release) =>
-          release.admissionId === admission.id && release.state !== "discharged"
-            ? {
-                ...release,
-                blocker: event.blocker,
-                blockedBy: recordedByLabel(event.role, findUnit(state, admission.unitId)?.name ?? admission.unitId),
-                blockerRecordedAt: event.now,
-                confirmedAt: event.now,
-              }
-            : release,
-        ),
-      };
+      return withStayHoldUp(state, admission, event.blocker, event);
     }
 
     case "RECORD_LEAVE_BED": {

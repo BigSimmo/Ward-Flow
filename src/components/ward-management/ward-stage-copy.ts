@@ -53,12 +53,27 @@ export function divertedAwaitingRelease(movement: Pick<Movement, "stage" | "tran
 /** The diverted journey's status, in the stored blocker's own terms (the bed waits to be released). */
 export const DIVERTED_STATUS_LABEL = "Diverted, pulled bed to be released";
 
+/** PJ-13 (26 Dec 2026): the crew has delivered the person and the ward has not confirmed it. One wording everywhere. */
+export const ARRIVED_TO_CHECK_IN = "Arrived, ward to check in";
+
+/** The words for a person who has left the ED for the ward: on the way until the crew delivers them. */
+export function leftForWardWords(movement: Pick<Movement, "stage" | "transport" | "closure">): string {
+  return deliveredAwaitingWard(movement) ? ARRIVED_TO_CHECK_IN : "On the way";
+}
+
 /** The journey's status in words: the stage label, the one delivered state, or the diverted state. */
 export function movementStatusLabel(movement: Pick<Movement, "stage" | "transport" | "closure">): string {
   if (divertedAwaitingRelease(movement)) return DIVERTED_STATUS_LABEL;
-  return deliveredAwaitingWard(movement)
-    ? "Arrived at ward, awaiting ward confirmation"
-    : stageCopy[movement.stage].label;
+  return deliveredAwaitingWard(movement) ? ARRIVED_TO_CHECK_IN : stageCopy[movement.stage].label;
+}
+
+/**
+ * REG-17: when a person was collected, for as long as they are on the way. The one test for a line
+ * that says "In transit": a wait on transport or on the bed is over once they have been collected.
+ */
+export function collectedOnTheWayAt(movement: Pick<Movement, "stage" | "transport">): number | undefined {
+  if (movement.transport?.cancelledAt !== undefined || movement.stage === "arrived") return undefined;
+  return movement.transport?.collectedAt;
 }
 
 /**

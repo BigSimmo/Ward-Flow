@@ -2,12 +2,10 @@
 import { FormalName } from "@/components/wf";
 import type { DueSoonThresholds, Instant } from "@/components/ward-management/ward-clock";
 import type { ResolvedPatientInfo } from "@/components/ward-management/ward-patient-resolver";
-import { patientAgeText } from "@/components/ward-management/ward-patients";
-import { SameNameTag } from "@/components/ward-management/ed/ed-standing-groups";
+import { ageSexText, SameNameTag } from "@/components/ward-management/ward-tell-apart";
 import { originCode } from "./wait-bands";
 import type { BoardRow } from "./delays-board-model";
 import { phonePrefix } from "./delays-board-rows";
-import { transitNote } from "./delays-board-stores";
 import styles from "./delays-board.module.css";
 import waitingKeys from "./waiting.module.css";
 
@@ -33,7 +31,7 @@ export function WhoLabel({
   dayZero: Date | undefined;
 }) {
   const { movement } = row;
-  const umrnAge = `${patient.umrn}${patientAgeText(patient.patient, dayZero, now)}`;
+  const umrnAge = `${patient.umrn}${ageSexText(patient.patient, dayZero, now)}`;
   return (
     <>
       <b className={`${styles.ellBlock} ${waitingKeys.phWrapLine}`}>
@@ -45,7 +43,7 @@ export function WhoLabel({
         {/* Josh, 30 Oct 2026: on a phone the ED leads, so a form shown first never cuts it off.
             Role view (as ED clinician): every row is this ED's, so its code is left off. */}
         {(isPhone
-          ? [edDesk ? undefined : originCode(movement), transitNote(movement, now), umrnAge]
+          ? [edDesk ? undefined : originCode(movement), umrnAge]
           : [umrnAge, edDesk ? undefined : originCode(movement)]
         )
           .filter(Boolean)

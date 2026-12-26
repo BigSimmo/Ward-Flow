@@ -121,8 +121,8 @@ function openAndChoose(admissionId: string, destination: string) {
   );
 }
 
-describe("the ward screen's leave list shows no internal id and nothing about the person", () => {
-  it("labels each leave bed 'Bed not recorded', with no id and no name", () => {
+describe("the ward screen's leave list names the person and shows no internal id", () => {
+  it("names each person on leave through the screen's own resolver, with no internal id (N-04, 26 Dec 2026)", () => {
     const leaveBed = leaveBeds[0];
     expect(leaveBed, "a seeded leave bed").toBeDefined();
     render(
@@ -134,7 +134,9 @@ describe("the ward screen's leave list shows no internal id and nothing about th
     const row = screen.getByTestId(`ward-leave-card-${leaveBed.id}`);
     expect(row).toHaveTextContent("Bed on leave");
     expect(row).not.toHaveTextContent(leaveBed.id);
-    expect(row).not.toHaveTextContent(screen.getByTestId("named-name").textContent ?? "");
+    const name = screen.getByTestId("named-name").textContent ?? "";
+    expect(name).not.toBe("");
+    expect(within(row).getByTestId("ward-discharge-row-person")).toHaveTextContent(name);
   });
 });
 

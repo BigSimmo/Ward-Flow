@@ -4,6 +4,7 @@ import type { BedHold } from "@/components/ward-management/ward-bed-hold";
 import { deriveEddDriftBadge } from "@/components/ward-management/ward-discharge-dates";
 import { EDD_SLIP_FLAG_DAYS } from "@/components/ward-management/ward-operational-defaults";
 import type { CriteriaLedChip } from "@/components/ward-management/ward-discharge-criteria";
+import { NOT_BACK_FROM_LEAVE } from "@/components/ward-management/ward-model-leave";
 import type { Observation } from "@/components/ward-management/ward-observation";
 import type { MovementStage } from "@/components/ward-management/ward-model";
 
@@ -50,6 +51,8 @@ export interface BedItem {
   umrn?: string;
   daysInBed?: number | string | null;
   stayDays?: number | null;
+  /** The stay's day number, the day of arrival being Day 1 (`stayDayNumber`): what every ward list prints. */
+  stayDay?: number | null;
   /** The stay began on today's Perth calendar day (`stayDayNumber` is 1), not in the last 24 hours. */
   arrivedToday?: boolean;
   stayBand?: string | null;
@@ -82,6 +85,8 @@ export interface BedItem {
   stayAdmissionId?: string;
   /** On a free bed held for an accepted referral (`heldBedNumber`): the person it is held for. */
   heldFor?: string;
+  /** REG-22: the ward named this bed for them, but nobody has pulled it yet. */
+  heldNotPulled?: boolean;
   /** H-30 (5 Dec 2026): the person this bed is held for changed legal status after the pull. */
   heldLegalChanged?: boolean;
   /** A4-24: a free bed vacated and still being made ready; not offered until someone taps Ready. */
@@ -138,7 +143,27 @@ export interface BedItem {
 }
 
 /** The tile and the bed card's word once `leaveBack.returnPassed` (live ward desk review, 20 Dec 2026). */
-export { NOT_BACK_FROM_LEAVE } from "@/components/ward-management/ward-model-leave";
+export { NOT_BACK_FROM_LEAVE };
+
+/** REG-22: a bed named for someone whose pull has not been done. It must never read as pulled or as free. */
+export const HELD_NOT_PULLED = "Bed held, not yet pulled";
+
+/** One way to say one stay on every ward list, as the bed drawer does: "Day 38" (REG-104, REG-211). */
+export function stayWord(bed: Pick<BedItem, "stayDay">): string | null {
+  return typeof bed.stayDay === "number" ? `Day ${bed.stayDay}` : null;
+}
+
+/** The state word of a free bed named for someone, or undefined when it is named for nobody. */
+export function namedBedWord(bed: { heldFor?: string; heldNotPulled?: boolean }): string | undefined {
+  if (bed.heldFor === undefined) return undefined;
+  return bed.heldNotPulled ? HELD_NOT_PULLED : "Pulled";
+}
+
+/** Ward home's word for a bed whose person is on leave, the same three words as the tile and the card (R2-46-01). */
+export function leaveStateWord(bed: Pick<BedItem, "statusText" | "leaveBack">): string {
+  if (bed.statusText === "Absent without leave") return "Absent without leave";
+  return bed.leaveBack?.returnPassed ? NOT_BACK_FROM_LEAVE : "On leave";
+}
 
 /**
  * One shape per tone for a bed, shared by the Every bed tile and the bed drawer badge so the two
@@ -147,7 +172,8 @@ export { NOT_BACK_FROM_LEAVE } from "@/components/ward-management/ward-model-lea
  * for a free bed.
  */
 export function bedGlyphTone(bed: BedItem): WfTone | null {
-  if (bed.status === "ready") return bed.preparing ? "neutral" : bed.heldLegalChanged ? "warning" : "success";
+  if (bed.status === "ready")
+    return bed.preparing ? "neutral" : bed.heldLegalChanged ? "warning" : bed.heldFor ? "info" : "success";
   if (bed.status === "closed") return "closed";
   // Audit A3-1 (13 Oct 2026): a missing person is act now, never a neutral "On leave".
   if (bed.status === "leave" && bed.statusText === "Absent without leave") return "danger";

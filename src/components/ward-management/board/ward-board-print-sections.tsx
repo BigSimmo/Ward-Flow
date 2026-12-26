@@ -142,6 +142,7 @@ export function WardBoardPrintSections({
           data-testid="ward-board-sheet-body"
         >
           <WardDailySheet
+            unitId={unit.id}
             movement={movement}
             incomingPulled={incoming.filter((person) => person.state === "pulled").length}
             incomingWaitlisted={incoming.filter((person) => person.state === "waitlisted").length}

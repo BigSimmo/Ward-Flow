@@ -1,25 +1,41 @@
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StatisticsEdSwarm, edSwarmShownRows } from "@/components/ward-management/statistics/statistics-ed-swarm";
+import { allEmergencyDepartments } from "@/components/ward-management/ward-sites";
 
 vi.mock("next/link", () => ({ default: (props: { href: string }) => <a {...props} /> }));
 afterEach(cleanup);
 
 describe("one-ED page swarm (V4-21)", () => {
-  it("tints and names only the page's own ED row", () => {
+  it("tints only the page's own ED row", () => {
     const { container } = render(
       <StatisticsEdSwarm
         subjectId="ed-a"
         rows={[
-          { id: "ed-a", name: "Synthetic ED A", entries: [] },
-          { id: "ed-b", name: "Synthetic ED B", href: "/b", entries: [] },
+          { id: "ed-a", entries: [] },
+          { id: "ed-b", href: "/b", entries: [] },
         ]}
       />,
     );
     const subject = container.querySelectorAll("g[data-subject]");
     expect(subject).toHaveLength(1);
-    expect(subject[0]).toHaveTextContent("Synthetic ED A");
     expect(subject[0].querySelector("rect")).not.toBeNull();
+  });
+
+  it("names an ED by its short name, with the full name for a screen reader and in the link", () => {
+    const ed = allEmergencyDepartments().find((entry) => entry.siteCode === "RPH")!;
+    render(<StatisticsEdSwarm rows={[{ id: ed.id, href: "/rph", entries: [], acceptedNotPulled: 1 }]} />);
+    expect(screen.getByText("RPH ED")).toBeInTheDocument();
+    expect(screen.getByText(`(${ed.name})`)).toBeInTheDocument();
+    expect(screen.getByRole("link").getAttribute("aria-label")).toContain(ed.name);
+  });
+
+  it("names an ED with nobody waiting once, short on screen and in full for a screen reader", () => {
+    const ed = allEmergencyDepartments().find((entry) => entry.siteCode === "RPH")!;
+    render(<StatisticsEdSwarm rows={[{ id: ed.id, href: "/rph", entries: [] }]} />);
+    expect(screen.getByText("RPH ED")).toBeInTheDocument();
+    expect(screen.getByText(`None waiting: ${ed.name}`)).toBeInTheDocument();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("folded, draws the page's ED first and the next four; open, every row with it first", () => {

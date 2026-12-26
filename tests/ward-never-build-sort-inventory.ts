@@ -40,6 +40,14 @@ export type SortInventoryEntry = {
 };
 
 export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
+  {
+    file: "board/ward-board-leave-tiles.ts",
+    match: "(a, b) => a.rank - b.rank || a.at - b.at",
+    list: "patients",
+    key: "a fixed table of leave states (absent, past the return time, still out), then the recorded time",
+    order: "fixed order",
+    reason: "The ward board's leave tiles: 'rank' is the leave state's place in that table. No ward or bed is ranked.",
+  },
   // ---------------------------------------------------------------- batch 3 item 23 (10 Nov 2026)
   {
     file: "handover-work-model.ts",
@@ -221,30 +229,6 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
     key: "service occupancy, fullest first; first row only",
     order: "capacity display",
     reason: "Rail capacity card names the fullest service as a pressure figure; no pick action.",
-  },
-  {
-    file: "shell-next/next-rail-body.tsx",
-    match: "b.occupancyPercent - a.occupancyPercent",
-    list: "places",
-    key: "service occupancy, fullest first; first row only",
-    order: "capacity display",
-    reason: "Next shell rail capacity card, the same fullest-service figure.",
-  },
-  {
-    file: "shell-next/next-rail-parts.tsx",
-    match: "b.occupancyPercent - a.occupancyPercent",
-    list: "places",
-    key: "service occupancy, fullest first; first row only",
-    order: "capacity display",
-    reason: "Next shell rail capacity card, the same fullest-service figure.",
-  },
-  {
-    file: "shell/ward-executive-chrome.tsx",
-    match: "servicePercent(b) - servicePercent(a) || a.service.localeCompare(b.service)",
-    list: "places",
-    key: "service occupancy, fullest first; then name",
-    order: "capacity display",
-    reason: "Executive rail capacity card from the public report; services, read-only.",
   },
   {
     file: "ed/ed-index.tsx",
@@ -613,13 +597,39 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
   },
   // ---------------------------------------------------------------- wait order
   {
-    file: "capacity/shift-confirmations.ts",
+    file: "ward-bed-count-words.ts",
     match: "a.allocatable.confirmedAt - b.allocatable.confirmedAt || a.name.localeCompare(b.name)",
+    list: "wards",
+    key: "time the ward last confirmed its bed figure, oldest first; then name",
+    order: "wait order",
+    reason: "Names the wards whose bed count is out of date, oldest first; a recorded time, not a bed count.",
+  },
+  {
+    file: "capacity/shift-confirmations.ts",
+    match: "lastConfirmed(a) - lastConfirmed(b) || a.name.localeCompare(b.name)",
     list: "wards",
     key: "time the ward last confirmed its bed figure, oldest first; then name",
     order: "wait order",
     reason:
       "Wards still to confirm their beds this shift, longest unconfirmed first; a recorded time, not a bed count.",
+  },
+  {
+    file: "board/ward-board.tsx",
+    match:
+      "const aBed = gridBeds?.get(a.key)?.bedNumber ?? Number.POSITIVE_INFINITY; const bBed = gridBeds?.get(b.key)?.bedNumber ?? Number.POSITIVE_INFINITY; return aBed === bBed ? aIdx - bIdx : aBed - bBed;",
+    list: "beds",
+    key: "bed number on the ward page's Grid, else recorded order; or the viewer's own choice of stay or date",
+    order: "fixed order",
+    reason:
+      "The Grid shows bed numbers (approved picture ward-ward-grid, 26 Dec 2026) and lists them in number order, as Picture does. One ward's own beds; nothing ranks a bed for a person.",
+  },
+  {
+    file: "ward-bed-count-words.ts",
+    match: "a.allocatable.confirmedAt - b.allocatable.confirmedAt || a.name.localeCompare(b.name)",
+    list: "wards",
+    key: "time the ward last confirmed its bed figure, oldest first; then name",
+    order: "wait order",
+    reason: "Names the wards whose bed count is out of date, oldest first; a recorded time, not a bed count.",
   },
   {
     file: "ward-board-derivations.ts",

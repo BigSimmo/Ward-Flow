@@ -103,8 +103,8 @@ describe("the community desk sees its own team only", () => {
     expect(screen.queryByTestId("ward-community-switch-team")).not.toBeInTheDocument();
     expect(screen.getByText("Your team's referrals and bed flow.")).toBeInTheDocument();
     expect(screen.queryByText("The bed coordinator's view of this team's referrals and bed flow.")).toBeNull();
-    // The title still says how many are on the caseload.
-    expect(screen.getByTestId("ward-community-hero-answer")).toHaveTextContent("on the caseload");
+    // The title still names the team. (This team has nothing on record, so it shows no figures.)
+    expect(screen.getByTestId("ward-community-hero-answer")).toHaveTextContent("community team");
   });
 
   it("has no Switch team on a phone for the community desk", () => {

@@ -9,6 +9,7 @@ import { wardAdmissions } from "@/components/ward-management/ward-admissions-see
 import type { Movement } from "@/components/ward-management/ward-model";
 import { bedReleases, leaveBeds, wardMovements } from "@/components/ward-management/ward-movements";
 import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
+import { isLeavingToday } from "@/components/ward-management/ward-releases-expected-to-free";
 import { serviceRollup } from "@/components/ward-management/ward-morning-rollup";
 import { edPressure } from "@/components/ward-management/ward-pressure";
 import { activeWardNetwork, allUnits, NOW_ANCHOR, wardSites } from "@/components/ward-management/ward-sites";
@@ -241,7 +242,8 @@ describe("the standing strip never exceeds WardFigureStrip's two-flag ceiling", 
     const byKey = Object.fromEntries(figures.map((figure) => [figure.key, figure]));
 
     expect(byKey.ready.value).toBe(String(rollup.service.availableNow));
-    expect(byKey["out-today"].value).toBe(String(rollup.service.expectedToday));
+    // N-03 (26 Dec 2026): "today" is the shared due-today rule, not the "today and tomorrow" group.
+    expect(byKey["out-today"].value).toBe(String(bedReleases.filter((release) => isLeavingToday(release, now)).length));
     expect(byKey.waiting.value).toBe(String(openMovements.length));
     expect(byKey["from-ed"].value).toBe(String(inEd));
     expect(byKey.longest.value).toBe(longest === undefined ? "—" : elapsedLabel(longest, now));

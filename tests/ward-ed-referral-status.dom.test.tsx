@@ -90,7 +90,7 @@ describe("edReferralStatus", () => {
     expect([status.title, status.line, status.phone, status.tone]).toEqual([
       "SJGM Adult Open",
       "Accepted, bed pulled 27 min left",
-      "SJGM Adult Open accepted, bed pulled",
+      "SJGM Adult Open accepted, bed pulled, 27 min left",
       "good",
     ]);
     expect(status.steps).toEqual([
@@ -108,7 +108,7 @@ describe("edReferralStatus", () => {
     );
     expect([status.line, status.phone]).toEqual([
       "Accepted, bed pulled 27 min left",
-      "SJGM Adult Open accepted, bed pulled",
+      "SJGM Adult Open accepted, bed pulled, 27 min left",
     ]);
     expect(status.steps?.[2]).toEqual({ label: "Bed pulled for this patient", detail: "27 min left", done: true });
   });

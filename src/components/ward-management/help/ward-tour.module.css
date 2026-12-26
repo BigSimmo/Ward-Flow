@@ -165,8 +165,6 @@
   font: inherit;
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   cursor: pointer;
 }
 
@@ -325,8 +323,6 @@
   margin: 0 0 0.25rem;
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .canTitle {

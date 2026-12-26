@@ -1059,6 +1059,9 @@ describe("census counts agree (device audit 11 Oct 2026)", () => {
 describe("the highlight chips follow the search (shell-16)", () => {
   it("counts only what a UMRN search leaves, and drops the History count while searching", () => {
     renderSearch();
+    // F39 (26 Dec 2026): sort and highlight open from one Filter and sort button.
+    const openChips = () => fireEvent.click(screen.getByRole("button", { name: /^Filter and sort/u }));
+    openChips();
     const chipCount = (label: string): number => {
       const chip = within(screen.getByRole("group", { name: "Highlight" })).getByRole("button", {
         name: new RegExp(`^${label}`),

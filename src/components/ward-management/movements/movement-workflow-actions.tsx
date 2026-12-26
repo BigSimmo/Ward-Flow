@@ -19,6 +19,7 @@ import { expectReviewDue, expectReviewTag } from "@/components/ward-management/w
 import { authorisationBlocksPlacement } from "@/components/ward-management/ward-authorisation";
 import { earlierEndTimeDroppedNote, legalRecordWarnings } from "@/components/ward-management/ward-legal-order-rules";
 import { refusedAfter3E, type After3EReason } from "@/components/ward-management/ward-legal-after-3e";
+import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { After3EReasonField } from "@/components/ward-management/after-3e-reason-field";
 import styles from "./movement-workspace-cockpit.module.css";
 
@@ -113,7 +114,9 @@ export function MovementWorkflowActions({ movement }: { movement: Movement }) {
     <section className={styles.panelCardBody} aria-label="Movement workflow actions">
       <h3>Movement workflow actions</h3>
       {localError && <p role="alert">{localError}</p>}
-      {submitted !== null && rejections.length > submitted && <p role="alert">{rejections.at(-1)?.reason}</p>}
+      {submitted !== null && rejections.length > submitted && (
+        <p role="alert">{refusalReasonText(rejections.at(-1)?.reason ?? "")}</p>
+      )}
       <div>
         {open && (
           <button

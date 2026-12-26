@@ -3,11 +3,11 @@
 // The ward drawer on Capacity (October 2026 redesign): one ward's beds as a picture, whether its
 // count is fresh, its facts, closing the ward behind its own button, and its discharge records.
 
+import { LeavingDestinationWords } from "@/components/ward-management/discharges/leaving-destination-words";
 import { useWardFormSave } from "../use-ward-form-save";
 import { capacityConfirmer } from "./capacity-confirmer";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { LEAVING_DESTINATIONS } from "@/components/ward-management/ward-admissions";
 import { dayOf, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { DischargeOpenHandle, DischargeRecord } from "@/components/ward-management/ward-discharge-records";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -46,7 +46,7 @@ import { WardClosuresDialog } from "./capacity-ward-closures-dialog";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import { BED_COUNT_FRESH_MINUTES } from "@/components/ward-management/ward-clinical-values";
 import { bedKindsServed, isConfirmationFresh } from "./capacity-gap-words";
-import { capacityRequestIsOpen } from "@/components/ward-management/ward/ward-buzz-keys";
+import { askedToConfirmAt } from "@/components/ward-management/alerts/asked-to-confirm";
 import { OnBehalfReasonForm } from "../on-behalf-reason-form-lazy";
 import type { OnBehalfReasonId } from "../ward-on-behalf-reason";
 import { authorisationValue } from "../ward-authorisation";
@@ -89,6 +89,7 @@ export function CapacityWardSidebar({
   const {
     bedReleases,
     refreshRequests,
+    broadcastAlerts,
     dispatch,
     readDischargeRecords,
     openDischargeRecord,
@@ -99,6 +100,7 @@ export function CapacityWardSidebar({
   } = useWardFlowSelect(
     "bedReleases",
     "refreshRequests",
+    "broadcastAlerts",
     "dispatch",
     "readDischargeRecords",
     "openDischargeRecord",
@@ -131,9 +133,7 @@ export function CapacityWardSidebar({
   // Integration QA (3 Nov 2026): the Discharges count is the ward page's own window, releases not
   // yet discharged (`openBedReleases`), not every record plus every past release.
   const openReleases = openBedReleases(bedReleases, row.unit.id);
-  const request = refreshRequests
-    .filter((entry) => entry.unitId === row.unit.id && capacityRequestIsOpen(entry, row.unit.allocatable))
-    .at(-1);
+  const askedAt = askedToConfirmAt(row.unit, refreshRequests, broadcastAlerts, now);
   function closeRecord() {
     setOpened(null);
     // The list remounts after state changes; restore its deliberate opener on the next frame.
@@ -249,9 +249,9 @@ export function CapacityWardSidebar({
                     Past the {BED_COUNT_FRESH_MINUTES} minute confirmation threshold
                   </span>
                 )}
-                {request ? (
+                {askedAt !== undefined ? (
                   <span role="status" className={local.mutedXs}>
-                    Update requested {formatInstantWithDay(request.at, now)}
+                    Update requested {formatInstantWithDay(askedAt, now)}
                   </span>
                 ) : null}
               </div>
@@ -262,7 +262,7 @@ export function CapacityWardSidebar({
                   size="sm"
                   variant="sec"
                   // One open request at a time, as before the redesign: the status above says it is sent.
-                  disabled={request !== undefined || refreshSave.pending}
+                  disabled={askedAt !== undefined || refreshSave.pending}
                   onClick={() =>
                     refreshSave.submit(
                       () =>
@@ -683,8 +683,7 @@ function DischargeRecordFacts({ record, now }: { record: DischargeRecord; now: I
           <div>
             <dt>Destination</dt>
             <dd>
-              {LEAVING_DESTINATIONS.find((destination) => destination.id === record.leavingDestination)?.label ??
-                "Not recorded"}
+              <LeavingDestinationWords stay={record} />
             </dd>
           </div>
         </>

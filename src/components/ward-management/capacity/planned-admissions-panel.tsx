@@ -56,6 +56,7 @@ import {
   HEALTH_SERVICES,
   RECORDED_SEXES,
   REFERRAL_GENDERS,
+  genderLabel,
   type Cohort,
   type LegalStatus,
   type RecordedSex,
@@ -553,7 +554,9 @@ export function PlannedAdmissionsPanel({
   /** A linked patient's gender is the record's: shown, never picked. */
   function recordGenderText(patientId: string): string {
     const gender = patients.find((patient) => patient.id === patientId)?.gender;
-    return gender ? `Gender (from the patient record): ${gender}` : "Gender: not recorded on the patient record";
+    return gender
+      ? `Gender (from the patient record): ${genderLabel(gender)}`
+      : "Gender: not recorded on the patient record";
   }
 
   /**
@@ -577,7 +580,7 @@ export function PlannedAdmissionsPanel({
           </option>
           {REFERRAL_GENDERS.map((gender) => (
             <option key={gender} value={gender}>
-              {gender}
+              {genderLabel(gender)}
             </option>
           ))}
         </Select>

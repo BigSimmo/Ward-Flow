@@ -15,6 +15,7 @@ import {
   type ReferralContact,
   type ReferralIntakeDetails,
 } from "./referral-submission";
+import { InlineError } from "./ward-referral-drawer-fields";
 import styles from "./ward-referral-drawer.module.css";
 
 export type DocumentationDraft = {
@@ -335,6 +336,7 @@ export function DocumentationPanel({
   clearanceOnly = false,
   idBase,
   checklist,
+  showErrors = false,
 }: {
   draft: DocumentationDraft;
   onChange: Dispatch<SetStateAction<DocumentationDraft>>;
@@ -347,6 +349,8 @@ export function DocumentationPanel({
   clearanceOnly?: boolean;
   /** Fixed field ids, so `documentationProblems` can link to them. Generated when omitted. */
   idBase?: string;
+  /** After a refused Next: each unanswered question shows its error beside it. */
+  showErrors?: boolean;
 }) {
   const generatedId = useId();
   const id = idBase ?? generatedId;
@@ -354,6 +358,11 @@ export function DocumentationPanel({
   const showChecklist = checklistOpen || draft.medical === "no";
   // Audit F-01: the shared board keeps each file's name, type and size, never the file itself.
   const shared = useWardDataMode()?.shared === true;
+  const problems = showErrors ? documentationProblems(draft, id, clearanceOnly) : [];
+  const errorFor = (field: string) => {
+    const problem = problems.find((item) => item.id === `${id}-${field}`);
+    return problem ? <InlineError>{problem.text}</InlineError> : null;
+  };
   function changeChart(kind: ReferralChart["kind"], chart?: ReferralChart) {
     onChange((current) => ({
       ...current,
@@ -390,6 +399,7 @@ export function DocumentationPanel({
             value={draft.medical}
             onChange={(medical) => onChange({ ...draft, medical })}
           />
+          {errorFor("medical")}
           {draft.medical === "no" && (
             <>
               <div className={styles.fieldGrid} data-layout="three">
@@ -532,6 +542,7 @@ export function DocumentationPanel({
                   file={draft.charts.find((file) => file.kind === "other")}
                   onChange={(file) => changeChart("other", file)}
                 />
+                {errorFor("other-upload")}
               </div>
             )}
             <p className={styles.bodyMeta}>

@@ -7,7 +7,7 @@ One emergency department's mental health patients, each row with its next step.
 ## What is on the screen
 
 1. This ED. Who is waiting here and who is in transit.
-2. Highlight people. On the board, the longest wait, no bed yet and under a form. Each figure highlights those rows.
+2. Highlight people. On the board, the longest wait, no bed yet and on a form. Each figure highlights those rows.
 3. Board jobs. Since you looked, Add patient and Open on TV. On a phone, Add patient is under the plus button.
 4. Switch ED. Every ED with how many wait and the longest wait. Choose one to open its board.
 5. Board and My list. Board lists everyone here. My list holds the ones you are following.

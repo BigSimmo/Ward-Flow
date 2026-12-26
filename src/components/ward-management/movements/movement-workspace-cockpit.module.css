@@ -122,8 +122,6 @@
   align-items: center;
   gap: var(--space-2, 0.5rem);
   font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   font-weight: 600;
   color: var(--ward-muted, var(--text-muted));
 }
@@ -249,8 +247,6 @@
   margin: 0;
   font-size: 0.8125rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--ward-muted, var(--text-muted));
 }
 
@@ -367,8 +363,6 @@
 .figureLabel {
   font-size: 12px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--ward-muted, var(--text-muted));
   margin-bottom: var(--space-1, 0.25rem);
 }
@@ -674,8 +668,6 @@
 .factLabel {
   font-size: 12px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--ward-muted, var(--text-muted));
 }
 

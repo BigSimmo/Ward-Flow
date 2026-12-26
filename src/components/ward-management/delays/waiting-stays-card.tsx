@@ -2,15 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Button, Select } from "@/components/wf";
-import { SameNameTag } from "@/components/ward-management/ed/ed-standing-groups";
+import { Button, ListPicker } from "@/components/wf";
+import { ageSexText, SameNameTag } from "@/components/ward-management/ward-tell-apart";
 import { referralBoardHref } from "@/components/ward-management/ed/ed-bed-search-step";
 import { splitDuration, type Instant } from "@/components/ward-management/ward-clock";
 import { FOUND_PLACES, type FoundPlace } from "@/components/ward-management/ward-change-reasons";
 import type { WardFlowContextValue } from "@/components/ward-management/ward-flow-provider";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
-import { patientAgeText } from "@/components/ward-management/ward-patients";
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { allEmergencyDepartments, edShortName } from "@/components/ward-management/ward-sites";
 import { type StillListedRow, stillListedRows } from "@/components/ward-management/ward-still-listed";
@@ -52,7 +51,7 @@ export function WaitingStaysCard({
                   {person.formalName} <SameNameTag show={sameNames.has(row.id)} />
                 </span>
                 <span className={styles.sub}>
-                  {[place, `${person.umrn}${patientAgeText(person.patient, dayZero, now)}`].filter(Boolean).join(" · ")}
+                  {[place, `${person.umrn}${ageSexText(person.patient, dayZero, now)}`].filter(Boolean).join(" · ")}
                 </span>
               </div>
               <div className={styles.why}>
@@ -105,19 +104,14 @@ function FoundStep({ movementId, who }: { movementId: string; who: string }) {
   };
   return (
     <div className={styles.found}>
-      <Select
-        aria-label={`Where ${who} is now`}
-        value={place}
-        onChange={(event) => setPlace(event.target.value as FoundPlace | "")}
-        data-testid={`waiting-found-place-${movementId}`}
-      >
-        <option value="">Where are they now?</option>
-        {FOUND_PLACES.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </Select>
+      <ListPicker
+        label={`Where ${who} is now`}
+        value={place === "" ? null : place}
+        onChange={(value) => setPlace((value ?? "") as FoundPlace | "")}
+        options={FOUND_PLACES.map((option) => ({ value: option, label: option }))}
+        placeholder="Where are they now?"
+        testId={`waiting-found-place-${movementId}`}
+      />
       <Button
         variant="sec"
         size="sm"

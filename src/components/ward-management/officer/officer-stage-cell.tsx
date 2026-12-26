@@ -6,6 +6,14 @@ import { TRANSPORT_DELAY_LABEL, type TransportDelay } from "@/components/ward-ma
 import { OFFICER_LEG_STEPS, type OfficerLeg } from "./officer-screen-helpers";
 import styles from "./officer.module.css";
 
+/** The step each stage waits for, as a phone row says it: "Accepted, next: en route". */
+const PHONE_NEXT_STEP: Record<OfficerLeg, string> = {
+  Requested: "accept",
+  Accepted: "en route",
+  "En route": "collected",
+  Collected: "check in",
+};
+
 /**
  * The Jobs table's Stage cell: the four-step tracker and stage name, the time in this stage with
  * when it was booked (feature 25), and a Delayed tag with why for screen readers. Split from
@@ -20,6 +28,9 @@ export function OfficerStageCell({
   now,
   delay,
   diverted,
+  isPhone,
+  blocked,
+  formsToUpload,
   children,
 }: {
   movementId: string;
@@ -32,6 +43,10 @@ export function OfficerStageCell({
   delay: TransportDelay | null;
   /** MR-17: a diverted person is no longer on the way to the ward, so the row never reads Collected. */
   diverted?: boolean;
+  /** A phone says the progress in words, with any forms still to upload, instead of the dots. */
+  isPhone: boolean;
+  blocked: boolean;
+  formsToUpload: number;
   /** Anything that folds in under the stage, such as the Forms note while the job panel is open. */
   children?: ReactNode;
 }) {
@@ -44,6 +59,20 @@ export function OfficerStageCell({
       <SrOnly>: {TRANSPORT_DELAY_LABEL[delay]}</SrOnly>
     </span>
   ) : null;
+  if (isPhone) {
+    return (
+      <span className={styles.stageCell}>
+        <p className={styles.stageLine} data-testid={`ward-officer-stage-words-${movementId}`}>
+          <strong>{diverted ? "Diverted" : leg}</strong>
+          {diverted ? null : `, next: ${PHONE_NEXT_STEP[leg]}`}
+          {blocked ? <SrOnly>, {stepStatusText}</SrOnly> : null}
+          {formsToUpload > 0 ? ` · ${formsToUpload} ${formsToUpload === 1 ? "form" : "forms"} to upload` : null}
+        </p>
+        {delayTag}
+        {children}
+      </span>
+    );
+  }
   return (
     <span className={styles.stageCell}>
       <span
@@ -64,10 +93,10 @@ export function OfficerStageCell({
         <strong>{diverted ? "Diverted" : leg}</strong>
         <SrOnly>, {stepStatusText}</SrOnly>
       </p>
-      {/* V5-36 (13 Dec 2026 audit): the stage time, Booked and Delayed share one line. */}
+      {delayTag}
+      {/* Two set lines: the stage with any Delayed tag, then the stage time with when it was booked. */}
       {stageTime !== undefined || bookedAt !== undefined ? (
         <span className={styles.stageFor} data-testid={`ward-officer-booked-${movementId}`}>
-          {/* Its own span, so a phone can hide the time and keep the Delayed tag. */}
           {stageTime !== undefined ? <span>{stageTime}</span> : null}
           {bookedAt !== undefined ? (
             <span className={styles.stageBookedAt}>
@@ -75,11 +104,8 @@ export function OfficerStageCell({
               {formatInstantWithDay(bookedAt, now)}
             </span>
           ) : null}
-          {delayTag}
         </span>
-      ) : (
-        delayTag
-      )}
+      ) : null}
       {children}
     </span>
   );

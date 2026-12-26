@@ -29,11 +29,11 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 /*
  * D-339 item 3 (Josh, 1 Dec 2026), the desks #1765 left out: the ward board's "Patient arrived" now
  * goes through the one wristband check (audit four #45), and that check and the board's leave
- * confirm offer "It happened earlier (during the outage)" after a recorded outage. The typed time is
+ * confirm offer "When it happened". The typed time is
  * sent as `happenedAt`; the entry time stays `now`. Synthetic seed only.
  *
  * Clinical sitting 26 Dec 2026, Q12: the time is offered every time, with or without an outage, and
- * may fall outside one. A time the box cannot read is still never sent as now.
+ * may fall outside one in the last 24 hours. A time the box cannot read is still never sent as now.
  */
 const NOW = WARD_ADMISSIONS_ANCHOR;
 const OUTAGE = { from: NOW - 120, to: NOW - 30 };
@@ -52,7 +52,16 @@ function BoardForArrival({ outage }: { outage: boolean }) {
     throw new Error("The seed must hold a collected arrival.");
   const admissions = [{ ...admission, unitId: moving.acceptedUnitId, movementId: moving.id }];
   const movements = flow.movements.map((movement) =>
-    movement.id === moving.id ? { ...movement, admissionId: admission.id } : movement,
+    // Its steps so far were all before the outage, so the paper time is after the last of them.
+    movement.id === moving.id
+      ? {
+          ...movement,
+          admissionId: admission.id,
+          openedAt: OUTAGE.from - 60,
+          stageChanges: movement.stageChanges.map((change) => ({ ...change, at: OUTAGE.from - 30 })),
+          transport: movement.transport && { ...movement.transport, collectedAt: OUTAGE.from - 10 },
+        }
+      : movement,
   );
   const dispatch = ((event: WardFlowEvent) => {
     sent.push(event);
@@ -160,7 +169,7 @@ it.each([
     fireEvent.click(await screen.findByTestId(`ward-confirm-arrival-${entrant.id}`));
   } else if (surface === "patient page") {
     fireEvent.click(within(screen.getByTestId("ward-patient-gate-bed")).getByRole("button"));
-    fireEvent.click(await screen.findByRole("button", { name: "Confirm arrival · receiving ward" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Check in" }));
   } else {
     fireEvent.click(screen.getAllByRole("button", { name: "Patient arrived" })[0]!);
   }
@@ -232,7 +241,7 @@ it("records a board discharge at the typed time of a paper discharge during a re
   });
   const transport = within(dialog).queryByTestId("ward-board-confirm-transport");
   if (transport) fireEvent.click(within(transport).getByRole("radio", { name: "Gone with transport" }));
-  // A time that cannot be read is refused in place, and nothing is recorded.
+  // Words that are not a clock time are refused in place, and nothing is recorded.
   const box = within(dialog).getByTestId("ward-board-confirm-happened-at");
   fireEvent.change(box, { target: { value: "25:99" } });
   expect(within(dialog).getByRole("button", { name: "Record discharge" })).toHaveAttribute("aria-disabled", "true");

@@ -3,12 +3,16 @@
 import { useMemo } from "react";
 
 import { activeTaskItems, type TaskSource } from "@/components/ward-management/ward-act-now-items";
+import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
+import { ownWardIdsOf } from "@/components/ward-management/ward-own-reminders";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
 import { needsWatching, type WatchRow } from "./needs-watching";
 
 /** Every record Alerts reads. Each is named here, so none can be left out of Handover by accident. */
-type ActNowRecords = { [Key in keyof Required<Omit<TaskSource, "stuckHandoverMinutes">>]: TaskSource[Key] };
+type ActNowRecords = {
+  [Key in keyof Required<Omit<TaskSource, "stuckHandoverMinutes" | "ownWardIds">>]: TaskSource[Key];
+};
 
 /**
  * Handover's Act now, read from the shared list Alerts and Tasks show (`ward-act-now-items.ts`).
@@ -17,6 +21,9 @@ type ActNowRecords = { [Key in keyof Required<Omit<TaskSource, "stuckHandoverMin
 export function useHandoverActNow(records: ActNowRecords, now: Instant) {
   const { movements, units, configuration, inboxSnoozes, admissions, patients, referrals } = records;
   const { supportNotifications, plannedAdmissions, leaveBeds, broadcastAlerts, dayZero } = records;
+  const { morningRollupConfirmations } = records;
+  // The nurse in charge's own rows are for the wards this desk runs, as on Alerts.
+  const ownWardIds = ownWardIdsOf(useEffectiveWardAccess());
   const openAlerts = useMemo(
     () =>
       activeTaskItems(
@@ -34,6 +41,8 @@ export function useHandoverActNow(records: ActNowRecords, now: Instant) {
           broadcastAlerts,
           stuckHandoverMinutes: configuration.transportBookedTargetMinutes,
           dayZero,
+          morningRollupConfirmations,
+          ownWardIds,
         },
         now,
       ),
@@ -50,6 +59,8 @@ export function useHandoverActNow(records: ActNowRecords, now: Instant) {
       leaveBeds,
       broadcastAlerts,
       dayZero,
+      morningRollupConfirmations,
+      ownWardIds,
       now,
     ],
   );

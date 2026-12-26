@@ -5,7 +5,9 @@
  * these three files can drift out of sync if a formula changes, so a change here changes every
  * consumer at once rather than needing three coordinated edits.
  */
+import { examinationStopsMove } from "@/components/ward-management/ward-after-examination";
 import { isPastLimit } from "@/components/ward-management/ward-timed-rule";
+import { isUndonePullJourney } from "@/components/ward-management/ward-undone-pull";
 import {
   currentLegalDueAt,
   currentLegalPosition,
@@ -334,8 +336,7 @@ export function isOpen(movement: Movement): boolean {
  * `pulled`) then `RELEASE_PULL` actually give the bed back.
  */
 export function examinationRevokedWhileBedHeld(movement: Movement): boolean {
-  const outcome = movement.examination?.outcome;
-  if (outcome !== "community_order" && outcome !== "revoked") return false;
+  if (!examinationStopsMove(movement)) return false;
   if (movement.admissionId !== undefined) return true;
   if (movement.closure !== undefined) return false;
   return movement.stage === "pulled" || movement.stage === "handover_ready" || movement.stage === "moving";
@@ -363,7 +364,7 @@ export function isStoppedTransportAwaitingRelease(movement?: Movement | null): b
  * derivation's own doc comment explains it exists to survive.
  */
 export const EXAMINATION_REVOKED_WHILE_BED_HELD_NOTICE =
-  "The examination made no order and this movement still has a bed pulled.";
+  "The examination made no treatment order and this movement still has a bed pulled.";
 
 /**
  * D-170 item 3 (Josh, 13 Nov 2026): the same notice, naming the outcome as recorded and never
@@ -1359,7 +1360,7 @@ function referralMatches(referral: Referral, needle: string): boolean {
  */
 export function acceptedReferralAwaitingMovement(
   referral: Referral,
-  movements: readonly Pick<Movement, "referralId">[],
+  movements: readonly Pick<Movement, "referralId" | "closure">[],
   admissions: readonly Pick<Admission, "referralId">[],
 ): boolean {
   if (referralState(referral) !== "accepted") return false;
@@ -1368,7 +1369,9 @@ export function acceptedReferralAwaitingMovement(
   );
   if (!wardAccepted) return false;
   const linked = (record: { referralId?: string | null }) => record.referralId === referral.id;
-  return !movements.some(linked) && !admissions.some(linked);
+  // N-12: a journey closed by Undo of its pull did not start, so the referral still waits for a bed.
+  const started = movements.some((movement) => linked(movement) && !isUndonePullJourney(movement));
+  return !started && !admissions.some(linked);
 }
 
 export function searchPatients(
@@ -1476,7 +1479,7 @@ function eligibleWardsInFixedOrder(
     .flatMap((unit): CompatibleWardCandidate[] => {
       // M14(c) and H7: closed to admissions reads as no bed, and the bed check reads the shared
       // Ready, as on the coordinator's shortlist.
-      const check = shortlistVerdict(unit, eligibility(movement, unit, now, ready), ready);
+      const check = shortlistVerdict(movement, unit, eligibility(movement, unit, now, ready), ready);
       // A previous decline is informational: the ward may be referred again without an override.
       const failingGates = (check.gates ?? [])
         .filter((g) => !g.pass && !INFORMATIONAL_GATES.includes(g.gate))

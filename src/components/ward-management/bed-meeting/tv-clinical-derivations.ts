@@ -1,3 +1,4 @@
+import { ARRIVED_TO_CHECK_IN, deliveredAwaitingWard } from "@/components/ward-management/ward-stage-copy";
 import {
   daysInBed,
   isPastExpectedDischarge,
@@ -36,6 +37,8 @@ import { recordedRiskWords } from "@/components/ward-management/ward-recorded-fa
 import {
   DEFAULT_DUE_SOON_THRESHOLDS,
   dayOf,
+  formatInstant,
+  workingDayOf,
   formatInstantWithDay,
   splitDuration,
   type DueSoonThresholds,
@@ -132,9 +135,7 @@ function riskWords(movement: Movement | undefined, referralId: string | null | u
 
 /** Clinical sitting 26 Dec 2026, Q2: what the wall says when no risk is ticked, and why. */
 function noRiskWords(movement: Movement | undefined, referralId: string | null | undefined, records: RecordInputs) {
-  const intake = records.referrals.find(
-    (candidate) => candidate.id === (referralId ?? movement?.referralId),
-  )?.intake;
+  const intake = records.referrals.find((candidate) => candidate.id === (referralId ?? movement?.referralId))?.intake;
   return recordedRiskWords(intake || movement?.collectionRiskFlags ? [] : undefined, intake?.noKnownRisks);
 }
 
@@ -213,7 +214,8 @@ export function wardClinicalRows(input: WardClinicalInputs): WardClinicalRow[] {
     (admission) => admission.unitId === unit.id && (admission.state === "occupied" || admission.state === "pulled"),
   );
   const seats = wardStaySeats(unit, admissions as Admission[]);
-  const today = dayOf(now);
+  // D-338 item 3: the ward's day runs 7:00 am to 7:00 am, so the wall does not turn over at midnight.
+  const today = workingDayOf(now);
 
   return stays
     .map((admission): WardClinicalRow => {
@@ -248,8 +250,8 @@ export function wardClinicalRows(input: WardClinicalInputs): WardClinicalRow[] {
       const expected = admission.expectedDischargeAt;
       const goingToday =
         !pulled &&
-        ((expected !== null && expected !== undefined && dayOf(expected) === today) ||
-          (release !== undefined && dayOf(release.expectedAt ?? now) === today));
+        ((expected !== null && expected !== undefined && workingDayOf(expected) === today) ||
+          (release !== undefined && workingDayOf(release.expectedAt ?? now) === today));
 
       let where: WardClinicalRow["where"] = "ward";
       let whereabouts: ClinicalFact | null = null;
@@ -258,9 +260,11 @@ export function wardClinicalRows(input: WardClinicalInputs): WardClinicalRow[] {
         const eta = movement?.transport?.estimatedAt;
         whereabouts = {
           text:
-            movement?.transport?.collectedAt !== undefined
-              ? `On the way${eta === undefined ? "" : `, due ${formatInstantWithDay(eta, now)}`}`
-              : "Bed pulled, not yet arrived",
+            movement && deliveredAwaitingWard(movement)
+              ? ARRIVED_TO_CHECK_IN
+              : movement?.transport?.collectedAt !== undefined
+                ? `On the way${eta === undefined ? "" : `, due ${formatInstantWithDay(eta, now)}`}`
+                : "Bed pulled, not yet arrived",
         };
       } else if (leave?.absentWithoutLeave) {
         where = "awol";
@@ -301,7 +305,7 @@ export function wardClinicalRows(input: WardClinicalInputs): WardClinicalRow[] {
                   { text: "No date set" }
                 : null;
 
-      const arrivedToday = pulled || (admission.arrivedAt !== null && dayOf(admission.arrivedAt) === today);
+      const arrivedToday = pulled || (admission.arrivedAt !== null && workingDayOf(admission.arrivedAt) === today);
       const row: WardClinicalRow = {
         key: admission.id,
         // A pulled bed not yet given a number reads "New", short enough for the bed column.
@@ -333,6 +337,8 @@ export function wardClinicalRows(input: WardClinicalInputs): WardClinicalRow[] {
 
 function dayLabel(at: Instant, now: Instant): string {
   const days = dayOf(at) - dayOf(now);
+  // Before 7:00 am a later time this calendar day belongs to the next working day.
+  if (days === 0) return `at ${formatInstant(at)}`;
   if (days === 1) return "tomorrow";
   return `in ${days} days`;
 }
@@ -396,9 +402,12 @@ export type EdClinicalInputs = RecordInputs & {
   nameOf: (movement: Movement) => string;
 };
 
-/** Longest in ED first. No arrival recorded sorts last, as on the bed meeting board (`byWaitThenId`). */
+/** Longest in ED first. No arrival recorded sorts first, as on the bed meeting board (`byWaitThenId`). */
 function byInEdThenId(left: EdClinicalRow, right: EdClinicalRow): number {
-  return (right.waitMinutes ?? -1) - (left.waitMinutes ?? -1) || left.id.localeCompare(right.id);
+  return (
+    (right.waitMinutes ?? Number.MAX_SAFE_INTEGER) - (left.waitMinutes ?? Number.MAX_SAFE_INTEGER) ||
+    left.id.localeCompare(right.id)
+  );
 }
 
 export function edClinicalRows(input: EdClinicalInputs): EdClinicalRow[] | undefined {

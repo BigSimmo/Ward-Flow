@@ -7,10 +7,12 @@ import type { WardCommandDispatch } from "@/components/ward-management/ward-shar
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
 import type { BedReleaseBlocker } from "@/components/ward-management/ward-change-reasons";
 import styles from "./board.module.css";
-import { type ShiftTileItem } from "./ward-board-model";
+import { type JoinedRowSlots, type ShiftTileItem } from "./ward-board-model";
 import { WardBoardBlockerDialog } from "./ward-board-blocker-dialog";
 import type { ActionToast } from "@/components/ward-management/ward-action-toast";
 
+import { Fragment } from "react";
+import { createPortal } from "react-dom";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import type { WardRaise } from "@/components/ward-management/ward-flow-raise";
 
@@ -22,6 +24,7 @@ export function WardBoardWorkBand({
   closeBlockerDialog,
   dispatchAndReport,
   handleShiftAction,
+  joinedRows,
   liveBedReleases,
   nameFor,
   raise,
@@ -31,7 +34,7 @@ export function WardBoardWorkBand({
   setToastMessage,
   shiftDigest,
   shiftExpanded,
-  shiftTiles,
+  shiftTiles: allTiles,
   unit,
 }: {
   blockerCloseBtnRef: RefObject<HTMLButtonElement | null>;
@@ -40,6 +43,7 @@ export function WardBoardWorkBand({
   closeBlockerDialog: () => void;
   dispatchAndReport: (record: () => ReturnType<WardCommandDispatch>, success: string, who?: string) => void;
   handleShiftAction: (item: ShiftTileItem, word: string) => void;
+  joinedRows?: JoinedRowSlots;
   liveBedReleases: BedRelease[];
   nameFor: (admissionId: string | undefined) => string;
   raise: WardRaise;
@@ -53,6 +57,24 @@ export function WardBoardWorkBand({
   shiftTiles: ShiftTileItem[];
   unit: Unit;
 }) {
+  const actButtons = (item: ShiftTileItem) =>
+    item.acts.map((act, actIdx) => (
+      <button
+        key={actIdx}
+        type="button"
+        className={styles.shiftCtl}
+        data-tone={act.tone ?? undefined}
+        // The visible word leads the name (WCAG 2.5.3); the bed and person follow.
+        aria-label={item.subject ? `${act.word}, ${item.subject.replace(/ · /g, ", ")}` : undefined}
+        onClick={() => handleShiftAction(item, act.word)}
+      >
+        {act.word}
+      </button>
+    ));
+  // Each person once: someone whose Decisions row is on screen has their line and buttons on that row.
+  const slotOf = (item: ShiftTileItem) => (item.selectableKey ? joinedRows?.get(item.selectableKey) : undefined);
+  const shiftTiles = allTiles.filter((item) => !slotOf(item));
+  const allJoined = allTiles.length > 0 && shiftTiles.length === 0;
   return (
     <section
       className={`${styles.workBand} ${styles.workZone}`}
@@ -68,12 +90,12 @@ export function WardBoardWorkBand({
         <summary className={styles.workBandSummary}>
           <span className={styles.workBandTitle}>Before handover</span>
           <span className={styles.workBandDigest} data-testid="ward-board-work-band-digest">
-            {shiftDigest}
+            {allJoined ? "Everyone who needs you is in the list above." : shiftDigest}
           </span>
         </summary>
         {/* Device audit, 11 Oct 2026: the "Preview: a quiet shift" demo tab is gone from the
                   interface; the empty state below is the real one. */}
-        {shiftTiles.length === 0 ? (
+        {allJoined ? null : shiftTiles.length === 0 ? (
           <p className={styles.workBandEmpty}>
             Nobody away, and nothing out of service, closed, arriving or due for discharge today.
           </p>
@@ -103,25 +125,11 @@ export function WardBoardWorkBand({
                     {item.subject ? `${item.subject} · ` : null}
                     {item.label}
                   </button>
-                  <span className={styles.shiftTag}>{item.chip}</span>
+                  {item.chip ? <span className={styles.shiftTag}>{item.chip}</span> : null}
                   {item.when ? <span className={styles.shiftWhen}>{item.when}</span> : null}
                 </div>
                 <span className={styles.shiftSub}>{item.text}</span>
-                <div className={styles.shiftRowActs}>
-                  {item.acts.map((act, actIdx) => (
-                    <button
-                      key={actIdx}
-                      type="button"
-                      className={styles.shiftCtl}
-                      data-tone={act.tone ?? undefined}
-                      // The visible word leads the name (WCAG 2.5.3); the bed and person follow.
-                      aria-label={item.subject ? `${act.word}, ${item.subject.replace(/ · /g, ", ")}` : undefined}
-                      onClick={() => handleShiftAction(item, act.word)}
-                    >
-                      {act.word}
-                    </button>
-                  ))}
-                </div>
+                <div className={styles.shiftRowActs}>{actButtons(item)}</div>
               </div>
             ))}
           </div>
@@ -152,6 +160,15 @@ export function WardBoardWorkBand({
           />
         ) : null}
       </details>
+      {allTiles.map((item) => {
+        const slot = slotOf(item);
+        return slot ? (
+          <Fragment key={item.key}>
+            {createPortal(<span>{item.text} </span>, slot.line)}
+            {createPortal(actButtons(item), slot.acts)}
+          </Fragment>
+        ) : null;
+      })}
     </section>
   );
 }

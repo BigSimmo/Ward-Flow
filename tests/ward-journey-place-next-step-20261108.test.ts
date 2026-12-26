@@ -41,8 +41,8 @@ describe("journey place and next step, 8 November 2026 (synthetic records)", () 
 
   it("AR-1: a delivered journey's Due cell says it arrived, not In transit or Collected", () => {
     const delivered = movingRow({ ...transport!, arrivedAt: now - 5 });
-    expect(dueShort(delivered, now)).toBe("Arrived at ward, awaiting ward confirmation");
-    expect(dueParts(delivered, now)).toEqual({ when: "Arrived at ward", what: "Awaiting ward confirmation" });
+    expect(dueShort(delivered, now)).toBe("Arrived, ward to check in");
+    expect(dueParts(delivered, now)).toEqual({ when: "Arrived", what: "Ward to check in" });
   });
 
   it("AR-1: an in-transit journey still reads In transit and never shows its bed hold lapse", () => {

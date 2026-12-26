@@ -2,6 +2,8 @@
 
 // D-436 item 3 (Josh, 13 Dec 2026; audit V5-6): the ward hero keeps Confirm numbers, Since you looked
 // and Contact as pills, and folds the rarer Staff needed, Open on TV and Switch ward into one More pill.
+// Off the phone it is the ward's only More menu, so it also holds Notices, Shift brief and Ward handover
+// (REG-106); a phone keeps those at the end of its pinned tab row, under their own name.
 // It is the kit menu (arrows, Escape, type-ahead) on the hero chip's look, as Share is on Out of area.
 
 import { Bed, ChevronDown, Ellipsis, Presentation, UserPlus } from "lucide-react";
@@ -21,14 +23,15 @@ type WardHeroMoreActions = {
   switchWard?: () => void;
   /** The ward's name, so the Switch ward item says which ward is open now. */
   unitName: string;
+  /** Notices, Shift brief and Ward handover, after the ward's own actions. */
+  pages?: readonly WardMoreItem[];
 };
 
+export type WardMoreItem = Exclude<MenuItem, { kind: "separator" | "heading" }>;
+
 /** The menu's items, in a fixed order; an empty list means no More pill. */
-export function wardHeroMoreItems(
-  actions: WardHeroMoreActions,
-  go: (href: string) => void,
-): Exclude<MenuItem, { kind: "separator" | "heading" }>[] {
-  const items: Exclude<MenuItem, { kind: "separator" | "heading" }>[] = [];
+export function wardHeroMoreItems(actions: WardHeroMoreActions, go: (href: string) => void): WardMoreItem[] {
+  const items: WardMoreItem[] = [];
   if (actions.staffNeeded) {
     items.push({
       id: "staff-needed",
@@ -55,7 +58,7 @@ export function wardHeroMoreItems(
       onSelect: actions.switchWard,
     });
   }
-  return items;
+  return [...items, ...(actions.pages ?? [])];
 }
 
 /** The More pill on the ward hero, or nothing when it would be empty. */
@@ -79,6 +82,7 @@ export function WardHeroMore(actions: WardHeroMoreActions) {
           className={heroChipClassName}
           aria-label="More ward actions"
           data-wf-hero-chip=""
+          data-ward-brief-menu={actions.pages?.length ? "" : undefined}
           data-testid={WARD_HERO_MORE_TEST_ID}
         >
           <Icon icon={Ellipsis} size={16} />

@@ -3,6 +3,8 @@
 // The panels a board row opens in the person sheet: withdraw, community team, examination, outcome,
 // urgency, legal status, typed expiry and receipt correction, plus the transport popup. Split out
 // of `ed-screen.tsx` unchanged (fix list 2.5 and 9.6, 15 Oct 2026).
+import { canDecideAfterExamination } from "@/components/ward-management/ward-after-examination";
+import { EdAfterExaminationDialog } from "./ed-after-examination-dialog";
 import { EdExaminationDialog } from "./ed-examination-dialog";
 import { LateEntryBoxes } from "@/components/ward-management/ward-entered-late-field";
 import { CheckTheDate } from "@/components/ward-management/ward-check-the-date";
@@ -33,7 +35,8 @@ import {
   instantFromDateAndTimeInputs,
 } from "./ed-screen-model";
 import { EdPickerField, EdTimeBox } from "./ed-referral-choices";
-import { EdConfirmedStep } from "./ed-screen-row-menu";
+import { EdFormReceivedForm } from "./ed-form-received-form";
+import { EdConfirmedStep, recordEdFormReceived } from "./ed-screen-row-menu";
 import { renderEdTransportDialog } from "./ed-screen-transport-dialog";
 import styles from "./ed.module.css";
 import { focusFirstField } from "./ed-focus-first-field";
@@ -85,6 +88,7 @@ export function renderEdRowForms(row: EdBoardRowModel, ctx: EdScreenContext): Re
     legalFormExpirySaveBlocked,
     legalFormExpirySaveBlockedReason,
     receiptCorrectionOpen,
+    formReceivedOpen,
   } = row;
   const {
     setWithdrawOpenFor,
@@ -106,6 +110,7 @@ export function renderEdRowForms(row: EdBoardRowModel, ctx: EdScreenContext): Re
     submitLegalStatusChange,
     submitLegalFormExpiry,
     submitReceiptCorrection,
+    setFormReceivedOpenFor,
     recordSaveState,
   } = ctx;
   // Audit 24-1 B-06: an accepted request is live too (acceptance empties `referredUnitIds`), and
@@ -180,6 +185,9 @@ export function renderEdRowForms(row: EdBoardRowModel, ctx: EdScreenContext): Re
 
       {renderEdTransportDialog(row, ctx)}
 
+      {examOpen && canDecideAfterExamination(movement) ? (
+        <EdAfterExaminationDialog key={`after-exam-${movement.id}`} row={row} ctx={ctx} />
+      ) : null}
       {examOpen && !examBlocked ? <EdExaminationDialog key={`exam-${movement.id}`} row={row} ctx={ctx} /> : null}
 
       {edOutcomeOpen && !edOutcomeBlocked ? (
@@ -485,6 +493,19 @@ export function renderEdRowForms(row: EdBoardRowModel, ctx: EdScreenContext): Re
             </DisabledReason>
           ) : null}
         </form>
+      ) : null}
+
+      {formReceivedOpen ? (
+        <EdFormReceivedForm
+          movementId={movement.id}
+          patientName={patientInfo.displayName}
+          now={ctx.now}
+          dayZero={ctx.dayZero}
+          onSave={(received) => {
+            setFormReceivedOpenFor(undefined);
+            recordEdFormReceived(movement.id, received, ctx);
+          }}
+        />
       ) : null}
 
       {receiptCorrectionOpen ? (

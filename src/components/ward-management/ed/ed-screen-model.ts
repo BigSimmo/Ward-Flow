@@ -1,5 +1,6 @@
 // The ED screen's constants, draft shapes and pure helpers. Split out of `ed-screen.tsx` unchanged
 // (fix list 2.5 and 9.6, 15 Oct 2026); `ed-screen.tsx` re-exports the three it always exported.
+import { AFTER_EXAMINATION_LABEL } from "@/components/ward-management/ward-after-examination";
 import { RECORDED_END_TIME_PASSED } from "@/components/ward-management/ward-legal-end-time";
 import { recordedMovementMedicalClearance } from "../ward-medical-clearance";
 import { transportLeg } from "@/components/ward-management/ward-derivations";
@@ -91,13 +92,6 @@ function asLineHeading(term: string): string {
 /** "24h", "8h": a wait line as a person says it, never "1d" or "8h 00m". */
 export function waitLine(minutes: number): string {
   return minutes % 60 === 0 ? `${minutes / 60} h` : splitDuration(minutes);
-}
-
-/** The status mark for a referral's urgency, in the kit's one shape language (icon audit, 3 Nov 2026). */
-export function urgencyTone(urgency: 1 | 2 | 3): "danger" | "warning" | "success" {
-  if (urgency === 1) return "danger";
-  if (urgency === 2) return "warning";
-  return "success";
 }
 
 /**
@@ -714,6 +708,7 @@ export type EdStepEvent = Extract<
     type:
       | "RECORD_ARRIVED_IN_DEPARTMENT"
       | "RECORD_EXAMINATION"
+      | "RECORD_AFTER_EXAMINATION"
       | "RECORD_MEDICAL_CLEARANCE"
       | "RECORD_TRANSPORT_NEED"
       | "RECORD_LEGAL_FORM_RECEIVED"
@@ -772,6 +767,8 @@ function edStepFact(
       return `ED arrival time changed to ${formatInstantWithDay(event.arrivedAt, event.now)}`;
     case "RECORD_EXAMINATION":
       return `Examination recorded: ${examinationOutcomeInSentence(event.outcome)}`;
+    case "RECORD_AFTER_EXAMINATION":
+      return `Recorded: ${AFTER_EXAMINATION_LABEL[event.decision].toLowerCase()}`;
     case "RECORD_MEDICAL_CLEARANCE":
       return event.cleared ? "Recorded medically cleared" : "Recorded not medically cleared";
     case "RECORD_TRANSPORT_NEED":

@@ -34,7 +34,7 @@ describe("one status after Delivered (WT-07)", () => {
     const moving = { ...seedMovement(), stage: "moving", closure: undefined } as Movement;
     const delivered = { ...moving, transport: job({ collectedAt: NOW_ANCHOR - 30, arrivedAt: NOW_ANCHOR - 5 }) };
     expect(deliveredAwaitingWard(delivered)).toBe(true);
-    expect(movementStatusLabel(delivered)).toBe("Arrived at ward, awaiting ward confirmation");
+    expect(movementStatusLabel(delivered)).toBe("Arrived, ward to check in");
 
     const enRoute = { ...moving, transport: job({ collectedAt: NOW_ANCHOR - 30 }) };
     expect(deliveredAwaitingWard(enRoute)).toBe(false);
@@ -51,10 +51,10 @@ describe("one status after Delivered (WT-07)", () => {
     const unit = state.units.find((candidate) => candidate.id === base.acceptedUnitId)!;
     const full: Unit = { ...unit, allocatable: { ...unit.allocatable, value: 0 } };
     const waiting = { ...base, stage: "accepted_awaiting_bed", closure: undefined } as Movement;
-    expect(eligibilityWarning(waiting, full, NOW_ANCHOR)?.text ?? "").toMatch(/allocatable/u);
+    expect(eligibilityWarning(waiting, full, NOW_ANCHOR)?.text ?? "").toMatch(/no bed now/u);
     for (const stage of ["pulled", "handover_ready", "moving"] as const) {
       const holding = { ...waiting, stage } as Movement;
-      expect(eligibilityWarning(holding, full, NOW_ANCHOR)?.text ?? "").not.toMatch(/allocatable/u);
+      expect(eligibilityWarning(holding, full, NOW_ANCHOR)?.text ?? "").not.toMatch(/no bed now/u);
     }
   });
 });

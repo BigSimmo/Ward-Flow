@@ -80,16 +80,12 @@
 .eyebrow {
   margin: 0;
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 
 .sectionHead {
   margin: 0;
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 
@@ -406,8 +402,6 @@ button.taskLabel[aria-pressed="true"] {
   background: var(--wf-surface-2);
   color: var(--wf-ink-2);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .groupCount {
@@ -579,6 +573,18 @@ button.taskLabel[aria-pressed="true"] {
   cursor: pointer;
   /* FS2 handoff: the focus ring follows the kit's control corners, not square ones. */
   border-radius: var(--wf-r-ctl);
+}
+
+/* The next step as a button, on a form ending soon; above the row's own button. */
+.rowStep.rowStep {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+}
+
+/* A form to act on now: a little stronger than the kit's act tint. */
+.actRow.actRow {
+  background: color-mix(in srgb, var(--wf-danger) 10%, var(--wf-surface));
 }
 
 .rowLink:hover {
@@ -1032,12 +1038,13 @@ button.taskLabel[aria-pressed="true"] {
 
 @media print {
   .screen,
-  .screen * {
+  .screen *:not(:empty) {
     color: CanvasText !important;
     background-color: Canvas !important;
   }
 
   .rowButton,
+  .rowStep,
   .rowLink {
     display: none !important;
   }
@@ -1208,12 +1215,6 @@ button.taskLabel[aria-pressed="true"] {
 }
 
 /* Item 125 review fix: the phone's "Tribunal hearings, next 7 days" fold-out inside On a form. */
-.weekFold {
-  display: grid;
-  padding: var(--wf-s-2) var(--wf-s-2) 0;
-  border-bottom: 1px solid var(--wf-line);
-}
-
 .phoneList {
   margin: 0;
   padding: 0;
@@ -1326,4 +1327,51 @@ button.taskLabel[aria-pressed="true"] {
 .phoneStep {
   color: var(--wf-accent-ink);
   font-weight: 600;
+}
+
+/* Phone: the four figures share the width, and a long label takes a second line. */
+@media (max-width: 46.4375rem) {
+  .screen :has(> [data-testid="ward-legal-figure-no-form"]) {
+    grid-auto-columns: auto;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 0.98fr) minmax(0, 1.12fr) minmax(0, 1fr);
+    justify-content: stretch;
+  }
+
+  .screen :has(> [data-testid="ward-legal-figure-no-form"]) [data-wf-fig-label],
+  .screen [data-testid^="ward-legal-figure-"] > :last-child {
+    white-space: normal;
+  }
+}
+
+/* Phone: the views and History share one row, so each tab sits closer to its label. */
+@media (max-width: 46.4375rem) {
+  .viewTabs.viewTabs.viewTabs.viewTabs {
+    flex-wrap: nowrap;
+    column-gap: 0;
+  }
+
+  .viewTabs.viewTabs.viewTabs.viewTabs .viewSwitch {
+    min-width: 0;
+  }
+
+  .viewTabs.viewTabs.viewTabs.viewTabs [role="radio"],
+  .viewTabs.viewTabs.viewTabs.viewTabs [data-testid="ward-legal-history-tab"] {
+    padding-inline: 7px;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 24rem) {
+  .viewTabs.viewTabs.viewTabs.viewTabs [role="radio"] {
+    padding-inline: 6px;
+    font-size: var(--wf-fs-13);
+  }
+}
+
+@media (max-width: 22.5rem) {
+  .viewTabs.viewTabs.viewTabs.viewTabs .viewSwitch {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
 }

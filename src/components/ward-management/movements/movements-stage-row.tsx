@@ -3,6 +3,8 @@
 // The Movements worklist row (StageRow) and the small pieces the screen draws beside it: the hero
 // highlight stat, the phone group heading and the tier pill. Split out of movements-screen.tsx to
 // keep that file under the line cap.
+import { ageSexText, SameNameTag } from "@/components/ward-management/ward-tell-apart";
+import { isEdOriginJourney, recordedEdDeparture } from "@/components/ward-management/ward-ed-presence";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import { currentLegalPosition, FORM_RECORDED_ENDED } from "@/components/ward-management/ward-legal-form-progression";
 import Link from "next/link";
@@ -46,8 +48,8 @@ import {
   buttonClass,
   cx,
   durMinutes,
-  useIsPhone,
   type WfTone,
+  useIsPhone,
 } from "@/components/wf";
 import { expectReviewDue, expectReviewTag } from "@/components/ward-management/ward-expect-review";
 import { movementNextStep, nextStepTarget, type MovementNextStep } from "./movement-next-step";
@@ -68,7 +70,8 @@ import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning"
 import { Tooltip } from "@/components/wf/tooltip";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
-import { ED_ARRIVAL_NOT_RECORDED, minutesInEdUntil } from "@/components/ward-management/ward-shared-figures";
+import { arrivalTiming } from "@/components/ward-management/ward-arrival-timing";
+import { ED_ARRIVAL_NOT_RECORDED, minutesInEdToDeparture } from "@/components/ward-management/ward-shared-figures";
 
 /** The ED wait cue's words on a Movements row (P099): wait time, never a form deadline. */
 const WAIT_FLAG_WORDS = { soon: "Long wait", over: "Over target" };
@@ -119,7 +122,7 @@ export function HighlightStat({
   );
 }
 
-/** Phone group heading: the title left, then the longest wait and a bare count ("21", not "21 people"). */
+/** Phone group heading: the title with a bare count beside it ("21", not "21 people"), then the longest wait. */
 /**
  * Device audit, 11 Oct 2026: the phone worklist opens as stage headers with their counts, and one
  * tap on a header shows that stage's rows. A marked, opened or jumped-to row stays visible.
@@ -152,29 +155,16 @@ export function PhoneGroupHeading({
         >
           <ChevronRight size={14} aria-hidden="true" className={flow.phGroupChevron} data-open={open} />
           <span className={flow.phGroupTitleText}>{title}</span>
+          <span className={flow.phGroupCount}>
+            {people}
+            <span className="sr-only"> {people === 1 ? "person " : "people "}</span>
+          </span>
           {longestMinutes !== undefined && Number.isFinite(longestMinutes) && longestMinutes > 0 ? (
             <span className={flow.phGroupLongest}>longest {durMinutes(longestMinutes)}</span>
           ) : null}
-          <span className={flow.phGroupCount}>
-            {people}
-            <span className="sr-only"> {people === 1 ? "person" : "people"}</span>
-          </span>
         </button>
       </h3>
     </div>
-  );
-}
-
-/** Urgency tier as a T1 to T3 pill: neutral, never red, with the word "Tier" for screen readers. */
-function TierPill({ tier }: { tier: number }) {
-  const isPhone = useIsPhone();
-  if (isPhone) return <TierTile tier={tier} data-tier={tier} />;
-  return (
-    <span className={flow.tier} data-tier={tier}>
-      <span className="sr-only">Tier </span>
-      <span aria-hidden="true">T</span>
-      {tier}
-    </span>
   );
 }
 
@@ -197,6 +187,7 @@ export function StageRow({
   onFocusMovement,
   marked,
   selected,
+  sameName = false,
   onCheckIn,
 }: {
   movement: Movement;
@@ -215,9 +206,12 @@ export function StageRow({
   /** Matched by the search or the hero highlight. Marked rows are tinted, never filtered. */
   marked: boolean;
   selected: boolean;
+  /** RR-03: somebody else on this list shares the surname. */
+  sameName?: boolean;
   /** Item 77: the transport leg's next step on the row, opening the Check in drawer. */
   onCheckIn: (id: string) => void;
 }) {
+  const isPhone = useIsPhone();
   const thresholds = useDueSoonThresholds();
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   const { face, clockWithDay } = usePrintClock();
@@ -305,7 +299,7 @@ export function StageRow({
             : "Bed allocated";
   } else if (refusalDeclines(movement).length > 0) {
     routeSub = `${refusalDeclines(movement).length} decline${refusalDeclines(movement).length === 1 ? "" : "s"} recorded${
-      movement.escalation ? " · state desk escalated" : ""
+      movement.escalation ? " · escalated to State bed desk" : ""
     }`;
   } else {
     routeSub =
@@ -316,7 +310,11 @@ export function StageRow({
 
   // Item 2c (D-296): undefined when no ED arrival is recorded; the row shows the words, with no
   // timer, tone or meter past a limit.
-  const waitedMinutes = minutesInEdUntil(movement, clockEnd);
+  // N-10 (26 Dec 2026): it stops at the recorded departure, as the ED board does.
+  const edClockEnd = Math.min(clockEnd, recordedEdDeparture(movement) ?? clockEnd);
+  const waitedMinutes = minutesInEdToDeparture(movement, clockEnd);
+  // N-09: the clock is named. A ward transfer or a community request has no ED clock.
+  const clockWords = isEdOriginJourney(movement) ? "in ED" : "since the request";
   if (progressText && !movement.acceptedUnitId && !leg) routeSub = progressText;
   // ED wait cue, not a form deadline (P099, Josh 27 Oct 2026): "Long wait" from the named ED
   // severe-pressure default, "Over target" past the configured ED access target. No tier-specific
@@ -341,7 +339,7 @@ export function StageRow({
           ? WAIT_FLAG_WORDS.over
           : waitLength === "warning"
             ? WAIT_FLAG_WORDS.soon
-            : "waited";
+            : clockWords;
   const barrierText = closure ? closure.reason : (blocker ?? stageCopy[movement.stage].label);
   const barrierTone: WfTone = closure
     ? "closed"
@@ -375,6 +373,46 @@ export function StageRow({
           .filter(Boolean)
           .join(" · ")
       : "";
+  // F21: when the person is due at the ward, from the one arrival rule (`ward-arrival-timing.ts`): the
+  // recorded time only, never a guess. "late" waits for the signed grace (60 minutes, D-221), as every
+  // other screen does. A diverted person is not on the way, so nothing is said.
+  const arrival = arrivalTiming(movement, now);
+  const arrivalDue = arrival.state === "none" || arrival.state === "diverted" ? null : arrival.eta;
+  const expectsArrival =
+    !closure &&
+    arrival.state === "none" &&
+    leg?.arrivedAt === undefined &&
+    (movement.stage === "handover_ready" || movement.stage === "moving");
+  const arrivalLine =
+    arrivalDue !== null ? (
+      <span className={flow.eta}>
+        Expected {clockWithDay(arrivalDue, now)}
+        {arrival.state === "late" ? ", late" : ""}
+      </span>
+    ) : expectsArrival ? (
+      "No arrival time yet"
+    ) : null;
+  // D-11: with no hold-up the row can only repeat its stage's own word, so it is small and grey. On a
+  // tablet or laptop it sits on the route line, and the row is one line shorter.
+  const repeatsStage = !closure && !blocker;
+  const barrierLine = (
+    <span
+      className={closureState ? flow.sub : flow.barrier}
+      data-repeat={repeatsStage ? "true" : undefined}
+      title={barrierText}
+    >
+      {closureState ? null : <StatusGlyph tone={barrierTone} size={9} className={flow.barrierGlyph} />}
+      <span className="sr-only">{closure ? "Closure note: " : blocker ? "Held up by: " : "Stage: "}</span>
+      {barrierText}
+      {isPhone && arrivalLine ? (
+        repeatsStage ? (
+          <> · {arrivalLine}</>
+        ) : (
+          <span className={flow.arrivalOwnLine}>{arrivalLine}</span>
+        )
+      ) : null}
+    </span>
+  );
   // D-275: the Home Flow row's plan-review flag shows here too, for the same people.
   const expectReview = closure ? null : expectReviewDue(movement, now);
   const recordedStep = movementNextStep(movement);
@@ -412,7 +450,7 @@ export function StageRow({
       }}
     >
       <span>
-        <TierPill tier={movement.urgency} />
+        <TierTile tier={movement.urgency} data-tier={movement.urgency} />
         <span className="sr-only">{urgencyTierLabel(movement.urgency)}</span>
       </span>
       <span className={flow.cell} title={detailTitle}>
@@ -433,6 +471,7 @@ export function StageRow({
           >
             <FormalName name={patientInfo.formalName} />
           </button>
+          <SameNameTag show={sameName} testId={`movement-row-same-name-${movement.id}`} />
           {movement.security === "Secure" ? (
             // FE-71 (26 Dec 2026): pointing at or tapping the padlock says what it means.
             <Tooltip content="Needs a locked bed" placement="top" presentationOnly>
@@ -450,7 +489,8 @@ export function StageRow({
         </span>
         <span className={flow.sub}>
           <span className="sr-only">UMRN </span>
-          <span className={flow.mono}>{patientInfo.umrn}</span> · {movement.cohort}
+          <span className={flow.mono}>{patientInfo.umrn}</span>
+          {ageSexText(patientInfo.patient, dayZero, now)} · {movement.cohort}
           {!movement.owner.trim() ? " · No owner" : ""}
         </span>
       </span>
@@ -485,13 +525,20 @@ export function StageRow({
           ) : (
             <SrOnly>, no destination yet</SrOnly>
           )}
+          {repeatsStage && !isPhone ? barrierLine : null}
         </span>
         <span className={flow.sub} title={routeSub}>
           {routeSub}
         </span>
-        {legTimes ? (
-          <span className={flow.sub} title={legTimes} data-testid={`movement-row-leg-times-${movement.id}`}>
+        {legTimes || arrivalLine ? (
+          <span
+            className={flow.sub}
+            title={legTimes || undefined}
+            data-testid={`movement-row-leg-times-${movement.id}`}
+          >
             {legTimes}
+            {legTimes && arrivalLine ? " · " : null}
+            {arrivalLine}
           </span>
         ) : null}
         {/* H-30 (5 Dec 2026): legal status changed after the transport was booked, or the bed pulled. */}
@@ -499,20 +546,20 @@ export function StageRow({
       </span>
       <span className={flow.cell}>
         {closureState ? (
-          <span className={flow.outcome} data-outcome={closure?.outcome} data-ward-primitive="chip">
-            {closure?.outcome === "arrived" ? (
-              <Check size={12} aria-hidden="true" />
-            ) : (
-              <X size={12} aria-hidden="true" />
-            )}
-            {closureState.text}
+          <span className={flow.outcomeLine}>
+            <span className={flow.outcome} data-outcome={closure?.outcome} data-ward-primitive="chip">
+              {closure?.outcome === "arrived" ? (
+                <Check size={12} aria-hidden="true" />
+              ) : (
+                <X size={12} aria-hidden="true" />
+              )}
+              {closureState.text}
+            </span>
+            {/* DA-140: a phone row has no Closed column, so the finish time sits beside the outcome. */}
+            {isPhone && closure ? <span className={flow.outcomeTime}>{clockWithDay(closure.at, now)}</span> : null}
           </span>
         ) : null}
-        <span className={closureState ? flow.sub : flow.barrier} title={barrierText}>
-          {closureState ? null : <StatusGlyph tone={barrierTone} size={9} className={flow.barrierGlyph} />}
-          <span className="sr-only">{closure ? "Closure note: " : blocker ? "Held up by: " : "Stage: "}</span>
-          {barrierText}
-        </span>
+        {repeatsStage && !isPhone ? null : barrierLine}
         {expectReview ? (
           <Badge size="sm" tone="warning" className={flow.reviewTag}>
             {expectReviewTag(expectReview)}
@@ -553,7 +600,7 @@ export function StageRow({
         ) : (
           <Timer
             at={movement.openedAt * MS_PER_MINUTE}
-            now={clockEnd * MS_PER_MINUTE}
+            now={edClockEnd * MS_PER_MINUTE}
             wholeMinutes
             direction="waiting"
             thresholds={
@@ -580,6 +627,7 @@ export function StageRow({
           <i style={{ width: `${Math.min(100, ((waitedMinutes ?? 0) / accessTargetMinutes) * 100).toFixed(0)}%` }} />
         </span>
         <span className="sr-only">{waitWord}</span>
+        {clockWords === "in ED" ? null : <span className={flow.sub}>{clockWords}</span>}
       </span>
       <span className={flow.next}>
         {checkInWord ? (

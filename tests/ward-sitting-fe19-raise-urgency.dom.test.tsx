@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { WaitingUrgencyRaise } from "@/components/ward-management/movements/waiting-urgency-raise";
 import { seedWardFlowState, wardFlowReducer } from "@/components/ward-management/ward-flow-reducer";
 import type { Referral } from "@/components/ward-management/ward-model";
@@ -75,9 +76,10 @@ describe("raising the urgency of a waiting request", () => {
     const box = screen.getByTestId("waiting-urgency-RF-FE19");
     expect(box).toHaveTextContent(/first sent as/);
     fireEvent.click(within(box).getByRole("button", { name: "Raise urgency" }));
-    const levels = within(box).getByLabelText("More urgent level for Synthetic person") as HTMLSelectElement;
-    expect([...levels.options].map((option) => option.value)).toEqual(["", "1"]);
-    fireEvent.change(levels, { target: { value: "1" } });
+    fireEvent.click(within(box).getByRole("combobox", { name: /^More urgent level for Synthetic person/u }));
+    const levels = screen.getAllByRole("option");
+    expect(levels.map((option) => option.textContent)).toEqual([urgencyTierLabel(1)]);
+    fireEvent.click(levels[0]!);
     fireEvent.click(within(box).getByRole("button", { name: "Record higher urgency" }));
     expect(context.dispatch).toHaveBeenCalledWith(
       expect.objectContaining({

@@ -1,7 +1,7 @@
 "use client";
 
 import type { DepartureEntry } from "@/components/ward-management/ward-discharge-records";
-import { Bell, FileText, Ellipsis, Printer, Send } from "lucide-react";
+import { Bell, FileText, Printer } from "lucide-react";
 import { encodeRecordAddress } from "@/components/ward-management/shell/ward-record-address";
 import { useWardFeatureFlag } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
@@ -34,13 +34,18 @@ import {
 import { heldUpDueByTomorrow, releaseBand } from "@/components/ward-management/ward-bed-availability";
 import { staySignOffAloneReason } from "@/components/ward-management/ward-sign-off-alone";
 import { morningDischargeCounts } from "@/components/ward-management/ward/ward-morning-discharges";
-import { currentShiftStartInstant, releasesDueByShiftEnd } from "@/components/ward-management/ward-board-time-features";
 import {
   OVERRIDE_REASONS,
   type OverrideReason,
   type ReleasePullReason,
 } from "@/components/ward-management/ward-change-reasons";
-import { dayOf, formatInstant, formatInstantWithDay, minuteOfDay } from "@/components/ward-management/ward-clock";
+import {
+  bedCountAgeWords,
+  dayOf,
+  formatInstant,
+  formatInstantWithDay,
+  minuteOfDay,
+} from "@/components/ward-management/ward-clock";
 import { ageText } from "@/components/ward-management/ward-confirmation-age";
 import { CLINICAL_VALUES, isBedCountStale } from "@/components/ward-management/ward-clinical-values";
 import { deriveAfternoonDischarges, overridesAgainstUnit } from "@/components/ward-management/ward-derivations";
@@ -80,8 +85,7 @@ import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { stepToastTitle, undoneToastTitle } from "@/components/ward-management/use-undoable-step";
 import { unitHealthService } from "@/components/ward-management/ward-service-scope";
 import { plural } from "@/components/ward-management/ward-plural";
-import { DisabledReason, StatusGlyph, type MenuItem, useIsPhone, useOptionalToast } from "@/components/wf";
-import { EarlyMenu } from "@/components/ward-management/menu-early";
+import { DisabledReason, StatusGlyph, useIsPhone, useOptionalToast } from "@/components/wf";
 import { savedAtToast } from "@/components/ward-management/ward-saved-at-toast";
 import { useActionToast } from "@/components/ward-management/use-action-toast";
 import { useWardUnitQueues } from "./use-ward-unit-queues";
@@ -126,7 +130,6 @@ import {
   wardHandoverHref,
 } from "./ward-screen-helpers";
 import {
-  WardAnswerFromLink,
   WardBedListPrint,
   WardConfirmBedsDialog,
   WardDailySheetDialog,
@@ -136,6 +139,7 @@ import {
 import { WardScreenBedDrawer } from "./ward-screen-bed-drawer-lazy";
 import { WardScreenReferralsTab } from "./ward-screen-referrals-tab";
 import { recordIdFromParam } from "../shell/ward-record-address";
+import type { WardMoreItem } from "./ward-hero-more";
 import { WardScreenTopBar } from "./ward-screen-top-bar";
 import { useWardScreenFigures } from "./use-ward-screen-figures";
 import { WardAcceptedReferralPlacement } from "./ward-accepted-referral-placement";
@@ -147,7 +151,7 @@ import { obsNotRecordedCount } from "./ward-screen-derivations";
 import { WardPackPrintedLine } from "./ward-pack-printed-line";
 import { arrivalsExpectedToday } from "./ward-coming-and-going-rows";
 import type { BoardPull } from "./ward-board-pull";
-import { WardAcceptDialog, WardBedMoveReasonForm, WardBoardPull, WardScreenDecisionJobs } from "./ward-on-demand";
+import { WardAcceptDialog, WardBedMoveReasonForm, WardBoardPull } from "./ward-on-demand";
 import type { DecisionReport } from "./ward-decisions-cockpit";
 import { signOffUndo } from "./ward-sign-off-undo";
 import { formatDateOfBirth } from "@/components/ward-management/ward-patients";
@@ -157,24 +161,28 @@ import { WardAdmissionRulesLine } from "./ward-admission-rules-line";
 import { WardChecksFoot } from "./ward-checks-foot";
 import { WardScreenTabSections } from "./ward-screen-tab-sections";
 import { boardWaitingReferrals } from "./ward-screen-board-waiting";
-import { WARD_FLOW_TABS, WARD_SHIFT_VIEWS, WARD_TABS, type WardScreenProps, type WardTab } from "./ward-screen-tabs";
+import { WardRequestLeftNotice } from "./ward-request-left-notice";
+import {
+  WARD_FLOW_TABS,
+  WARD_SHIFT_VIEWS,
+  WARD_TAB_ADDRESS,
+  WARD_TABS,
+  type WardScreenProps,
+  type WardTab,
+} from "./ward-screen-tabs";
 import { useHoldOpenForm } from "@/components/ward-management/use-hold-open-form";
 
-export function WardScreen({ unitId, presentation = "overview", departurePlanning = false }: WardScreenProps) {
+export function WardScreen({ unitId, departurePlanning = false }: WardScreenProps) {
   const generation = useOptionalWardFlowSelect("worldGeneration")?.worldGeneration ?? 0;
-  if (presentation === "answer") {
-    return <WardAnswerFromLink key={unitId} unitId={unitId} />;
-  }
   return (
     <WardOverviewScreen
       key={`${unitId}:${departurePlanning}:${generation}`}
       unitId={unitId}
-      presentation={presentation}
       departurePlanning={departurePlanning}
     />
   );
 }
-function WardOverviewScreen({ unitId, presentation = "overview", departurePlanning = false }: WardScreenProps) {
+function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenProps) {
   const canOpenHref = useCanOpenHref();
   const thresholds = useDueSoonThresholds();
   const {
@@ -311,12 +319,20 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
   // Audit CS3-01: the decline and release forms are checked against the board they opened on.
   useHoldOpenForm(declineOpenFor !== undefined, declineOpenFor && `movement:${declineOpenFor}`);
   useHoldOpenForm(releaseOpenFor !== undefined, releaseOpenFor && `movement:${releaseOpenFor}`);
+  // What was chosen in the accept box, so an accept sent again with its override reason keeps it.
+  const lastAcceptRef = useRef<{ movementId: string; chosen: { extendedHold?: true; bedFromAt?: number } } | null>(
+    null,
+  );
   const dischargeCheckRef = useRef<WardDischargeCheck | null>(null);
   const [dischargeToken, setDischargeToken] = useState(0);
-  const [answerIndex, setAnswerIndex] = useState(0);
   // H-0186: the chosen tab, flow list and shift view stay in the address, so a reload opens the same
   // view. `?tab=board` from other screens' links is the same key.
-  const [activeTab, chooseActiveTab] = useAddressTab("tab", WARD_TABS, departurePlanning ? "return" : "attn");
+  const [activeTab, chooseActiveTab] = useAddressTab(
+    "tab",
+    WARD_TABS,
+    departurePlanning ? "return" : "attn",
+    WARD_TAB_ADDRESS,
+  );
   const activeTabRef = useRef(activeTab);
   useEffect(() => {
     activeTabRef.current = activeTab;
@@ -1102,9 +1118,6 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
     .filter((request) => request.unitId === unit.id && capacityRequestIsOpen(request, unit.allocatable))
     .at(-1);
 
-  const activeAnswerIndex = Math.min(answerIndex, Math.max(incoming.length - 1, 0));
-  const visibleIncoming =
-    presentation === "answer" ? incoming.slice(activeAnswerIndex, activeAnswerIndex + 1) : incoming;
   // D-191 item 5 (Josh, 13 Nov 2026): held up on the Ward page is due by tomorrow, as on Capacity,
   // the TV and the sheet; a later held-up release is still listed on Discharges.
   const blockedReleases = heldUpDueByTomorrow(pendingBedReleases, now);
@@ -1128,7 +1141,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
       (outcome) =>
         setToastMessage(
           wardCommandFailure(outcome) ??
-            `Morning bed numbers confirmed (due ${morningRollupTimeLabel}): ${plural(morningDischarges.dueToday, "discharge", "discharges")} due today.`,
+            `Morning discharge and bed numbers confirmed (due ${morningRollupTimeLabel}): ${plural(morningDischarges.dueToday, "discharge", "discharges")} due today.`,
         ),
     );
   }
@@ -1203,6 +1216,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
     movements,
     admissions,
     incoming,
+    accepted,
     unitId: unit.id,
     units,
     now,
@@ -1287,12 +1301,14 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
     setBoardPick(null);
     if (pick.kind === "stay") {
       moveStay({ admissionId: pick.admissionId, fromBed: pick.fromBed, bedNumber, name: pick.name });
+    } else if (pick.kind === "movement" && pick.accepted) {
+      pullThenArrive.pullIntoBed(pick.movementId, bedNumber);
     } else if (pick.kind === "movement") {
       // v10 pass 3: a coordinator-sent person, accepted in principle into this numbered bed.
       const check: BoardCheck = {
         prior: rejections.length,
         bed: bedNumber,
-        success: `Placed ${pick.name} in bed ${bedNumberLabel(bedNumber)}. Accepted in principle`,
+        success: `Bed ${bedNumberLabel(bedNumber)} held for ${pick.name}, not yet pulled. Accepted in principle`,
         who: pick.name,
         undo: {
           kind: "movement",
@@ -1406,6 +1422,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
       reason: declineReason,
       who: declined && resolvePatientIdentity(declined).formalName,
       undoLimit: roleLimitReason(routeRole, "UNDO_WARD_DECLINE"),
+      now,
       say: setToastMessage,
       warn: warnToast,
       onRecorded: () => {
@@ -1422,8 +1439,20 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
    * event in its own state would let the two drift apart, and a mismatch there would override a
    * different action than the one on screen.
    */
-  function handleAcceptInPrinciple(movementId: string, unitId: string, extendedHold = false, report?: DecisionReport) {
+  // `bedFromAt` is the ward's "Bed from about" (FE-27).
+  function handleAcceptInPrinciple(
+    movementId: string,
+    unitId: string,
+    extendedHold = false,
+    report?: DecisionReport,
+    bedFromAt?: number,
+  ) {
     if (!units.some((u) => u.id === unitId)) return;
+    const chosen = {
+      ...(extendedHold ? { extendedHold: true as const } : {}),
+      ...(bedFromAt === undefined ? {} : { bedFromAt }),
+    };
+    lastAcceptRef.current = { movementId, chosen };
     runMovementCommand(
       movementId,
       "ACCEPT_IN_PRINCIPLE",
@@ -1432,7 +1461,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
           movementId,
           unitId,
           actingUnitId: unitId,
-          ...(extendedHold ? { extendedHold: true as const } : {}),
+          ...chosen,
         }),
       { movementId, unitId },
       report,
@@ -1478,6 +1507,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
             unitId: wardUnitId,
             actingUnitId: wardUnitId,
             overrideReason,
+            ...(lastAcceptRef.current?.movementId === movementId ? lastAcceptRef.current.chosen : {}),
           });
         }
         return raise("PULL_PATIENT", {
@@ -1615,7 +1645,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
       (outcome) => {
         const failure = wardCommandFailure(outcome);
         if (failure) warnToast(failure);
-        else savedAtToast(toast, `Beds confirmed: ${ready} ready`, submittedAt);
+        else savedAtToast(toast, `${ready} ${ready === 1 ? "bed" : "beds"} ready now, confirmed`, submittedAt);
       },
     );
   }
@@ -1648,7 +1678,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
         }
         const confirmed = () =>
           setToastMessage(
-            `Capacity and morning bed numbers confirmed at ${formatInstant(now)} (due ${morningRollupTimeLabel}): ${plural(morningDischarges.dueToday, "discharge", "discharges")} due today.`,
+            `Capacity and morning discharge and bed numbers confirmed at ${formatInstant(now)} (due ${morningRollupTimeLabel}): ${plural(morningDischarges.dueToday, "discharge", "discharges")} due today.`,
           );
         if (isRollupConfirmedToday) {
           confirmed();
@@ -1664,7 +1694,8 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
             }),
           (rollupOutcome) => {
             const rollupFailure = wardCommandFailure(rollupOutcome);
-            if (rollupFailure) warnToast(`Capacity saved. Morning bed numbers are not confirmed. ${rollupFailure}`);
+            if (rollupFailure)
+              warnToast(`Capacity saved. Morning discharge and bed numbers are not confirmed. ${rollupFailure}`);
             else confirmed();
           },
         );
@@ -1720,19 +1751,27 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
     return `${who} (${stayBedLabel(admissionId) ?? "bed not recorded"})`;
   }
 
+  // N-04 (26 Dec 2026): the name, bed and UMRN on every All discharges row.
+  function dischargePersonOf(admissionId: string) {
+    const { umrn } = resolvePatientIdentity(admissions.find((admission) => admission.id === admissionId));
+    return { label: bedRecordLabel(admissionId), umrn };
+  }
+
   // Q93: the UMRN and date of birth a bulk sign-off lists under each name.
   function bedRecordIdentity(admissionId: string): string {
     const resolved = resolvePatientIdentity(admissions.find((admission) => admission.id === admissionId));
     return `${resolved.umrn} · born ${formatDateOfBirth(resolved.patient?.dateOfBirth)}`;
   }
 
-  // D-339 item 3, Q12: `late` is the typed real time they left, and why when it was over 24 hours ago.
+  // D-339 item 3, Q12: `entered` is the typed real time they left, and why when it was over 24 hours ago.
   function handleDrawerRecordLeft(
     admissionId: string,
     who: string,
     awaitingTransport = false,
-    late: DepartureEntry = {},
+    entered: DepartureEntry = {},
+    bedReadyNow = false,
   ) {
+    const late = { ...entered, ...(bedReadyNow ? { bedReadyNow: true as const } : {}) };
     if (!drawerLeavingDestination) return;
     const visit = drawerVisit.current;
     const resolved = resolvePatientIdentity(admissions.find((admission) => admission.id === admissionId));
@@ -1796,6 +1835,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
     .filter((release) => release.state === "expected" || release.blocker !== null)
     .map((release) => ({
       id: release.id,
+      admissionId: release.admissionId,
       title: bedRecordLabel(release.admissionId),
       identity: bedRecordIdentity(release.admissionId),
       leaving: formatInstantWithDay(release.expectedAt, now),
@@ -1821,7 +1861,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
   }));
   // The ward answers its own referrals: the site bed manager sees them but has no Accept (D-80).
   const answerBlockedReason = routeRole === "bed_manager" ? `${unit.name} answers its own referrals.` : undefined;
-  const intakeDecisions = visibleIncoming.map((movement) => ({
+  const intakeDecisions = incoming.map((movement) => ({
     id: movement.id,
     title: resolvePatientIdentity(movement).formalName,
     onAccept:
@@ -1834,7 +1874,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
   }));
   // The referral the cockpit's accept dialog was opened for, while it is still waiting here (CS-08).
   const cockpitAcceptMovement = cockpitAccept
-    ? visibleIncoming.find((movement) => movement.id === cockpitAccept.movementId)
+    ? incoming.find((movement) => movement.id === cockpitAccept.movementId)
     : undefined;
   // Referrals still waiting for this ward's answer: the inbox's queued ones plus an ED's bed requests
   // (the Referrals tab's own count). The hero's step opens the longest wait first.
@@ -1922,7 +1962,6 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
     lapsedHolds: bedsList.filter((bed) => bed.status === "incoming" && bed.bedHold?.state === "lapsed").length,
     stoppedHolds: heldAfterStop.length,
   });
-  const readyByShiftEnd = releasesDueByShiftEnd(bedReleases, unit.id, now).length;
   const bedCountsStale = isBedCountStale(unit.allocatable.confirmedAt, now);
   // The ward switch lists the other wards on this site, or failing that in this health service.
   const accessibleUnits = units.filter((candidate) => candidate.id !== unit.id && canOpenHref(unitHref(candidate.id)));
@@ -1991,7 +2030,10 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
     actNowCount,
     // Audit two B7: the hero counts what the Decisions tab badge counts.
     decisionsDue,
+    decisionsOpen: activeTab === "return",
     decisionsOverdue: !isRollupConfirmedToday && morningRollupDeadlinePassed,
+    rollupOpen: !isRollupConfirmedToday,
+    countOld: bedCountsStale ? bedCountAgeWords(now - unit.allocatable.confirmedAt) : undefined,
     openNextDecision,
     waitingReferrals: referralsWaiting,
     obsNotRecorded,
@@ -2019,109 +2061,44 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
       {bedCountsStale ? " " : null}
       {/* Walk-through WT-18: "Capacity", so it does not read as the morning bed numbers being confirmed. */}
       {unit.allocatable.source === "ward" ? "Capacity confirmed" : "Last capacity figure"}{" "}
-      {formatInstant(unit.allocatable.confirmedAt)} · {ageText(unit.allocatable.confirmedAt, now)}
+      {formatInstantWithDay(unit.allocatable.confirmedAt, now)} · {ageText(unit.allocatable.confirmedAt, now)}
       {/* Batch 4 item 24 (D-142): the outage pack's time, after the capacity time (it left the hero band). */}
       <WardPackPrintedLine unitId={unit.id} now={now} lead=" · " />
     </span>
   );
 
-  // Audit 11 Oct 2026: the phone chip row and the iPad portrait toolbar keep their main views and
-  // put the less used actions in one More menu, so nothing clips at the edge.
   const handoverHref = wardHandoverHref(unit.id);
-  // Page tops (9 Nov 2026): the menu sits at the end of the tab row on every layout. `notices` keeps the
-  // Notices item on a phone (its bell left the hero); `extra` adds the desk's own links.
-  // Audit two #93: on Decisions the coordinator jobs strip already offers Notices and Shift brief, so
-  // More leaves them out there. A menu left with one item becomes that item as a plain chip.
-  const jobsStripShown = activeTab === "return";
-  const wardMoreMenu = (
-    triggerClassName: string,
-    tablet: boolean,
-    options: { notices?: boolean; iconOnly?: boolean; extra?: MenuItem[]; testId?: string } = {},
-  ) => {
-    const items: MenuItem[] = [
-      {
-        id: "notices",
-        label: "Notices",
-        icon: Bell,
-        meta: unreadAlertsCount > 0 ? String(unreadAlertsCount) : undefined,
-        onSelect: () => {
-          setNotificationCenterOpen(true);
-        },
+  // REG-106: the ward page has one More menu. Off the phone these join the hero's More pill; a phone
+  // keeps them at the end of its pinned tab row, named for what they open.
+  const wardPages: WardMoreItem[] = [
+    {
+      id: "notices",
+      label: "Notices",
+      icon: Bell,
+      meta: unreadAlertsCount > 0 ? String(unreadAlertsCount) : undefined,
+      onSelect: () => {
+        setNotificationCenterOpen(true);
       },
-      {
-        id: "brief",
-        label: "Shift brief",
-        icon: FileText,
-        onSelect: () => {
-          setDailySheetOpen(true);
-        },
+    },
+    {
+      id: "brief",
+      label: "Shift brief",
+      icon: FileText,
+      onSelect: () => {
+        setDailySheetOpen(true);
       },
-      {
-        id: "handover",
-        // WH9 and WH10 (3 Nov 2026): named for the ward, as in Decisions, and opens the one Handover.
-        label: "Ward handover",
-        icon: Printer,
-        onSelect: () => {
-          if (router) router.push(handoverHref);
-          else window.location.assign(handoverHref);
-        },
+    },
+    {
+      id: "handover",
+      // WH9 and WH10 (3 Nov 2026): named for the ward, and opens the one Handover.
+      label: "Ward handover",
+      icon: Printer,
+      onSelect: () => {
+        if (router) router.push(handoverHref);
+        else window.location.assign(handoverHref);
       },
-      ...(tablet
-        ? []
-        : [
-            {
-              id: "referral",
-              label: "New referral",
-              icon: Send,
-              disabled: !raiseReferralGate.allowed,
-              meta: raiseReferralGate.allowed ? undefined : raiseReferralGate.reason,
-              onSelect: handleRaiseWardReferral,
-            },
-          ]),
-      ...(options.extra ?? []),
-    ]
-      .filter((item) => tablet || options.notices || !isPhone || item.id !== "notices")
-      .filter((item) => !jobsStripShown || (item.id !== "notices" && item.id !== "brief"));
-    const lone = items.length === 1 ? items[0] : null;
-    const only = lone && (lone.kind === undefined || lone.kind === "item") ? lone : null;
-    if (only) {
-      const OnlyIcon = only.icon;
-      return (
-        <button
-          type="button"
-          className={triggerClassName}
-          aria-label={typeof only.label === "string" ? only.label : undefined}
-          disabled={only.disabled}
-          data-testid={options.testId ?? (tablet ? "ward-tools-more" : "ward-phone-chip-more")}
-          onClick={() => only.onSelect?.()}
-        >
-          {OnlyIcon ? <OnlyIcon strokeWidth={1.75} size={tablet ? 16 : 20} aria-hidden="true" /> : null}
-          {tablet && !options.iconOnly ? only.label : null}
-        </button>
-      );
-    }
-    return (
-      <EarlyMenu
-        label="More ward actions"
-        align="end"
-        items={items}
-        trigger={(props) => (
-          <button
-            type="button"
-            {...props}
-            className={triggerClassName}
-            // One name on every layout, so the ward tour's Shift brief step lights this trigger on a
-            // desk too; it starts with the visible word "More".
-            aria-label="More ward actions"
-            data-testid={options.testId ?? (tablet ? "ward-tools-more" : "ward-phone-chip-more")}
-          >
-            <Ellipsis strokeWidth={1.75} size={tablet ? 16 : 20} aria-hidden="true" />
-            {tablet && !options.iconOnly ? "More" : null}
-          </button>
-        )}
-      />
-    );
-  };
+    },
+  ];
 
   const tabHome = (
     <button
@@ -2217,16 +2194,14 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
     <div
       className={styles.screen}
       data-testid="ward-unit-screen"
-      data-presentation={presentation}
+      data-presentation="overview"
       data-ward-design="third-edition"
       data-ward-rebuilt-screen="ward"
     >
       <main id="main-content" className={styles.main}>
-        <h1 className={styles.screenName}>{presentation === "answer" ? "Ward answer" : "Ward"}</h1>
+        <h1 className={styles.screenName}>Ward</h1>
         {/* Tier 1 item 9: the one-page bed list, on paper only. */}
-        {presentation === "answer" ? null : (
-          <WardBedListPrint unit={unit} beds={bedsList} now={now} dayZero={dayZero} />
-        )}
+        <WardBedListPrint unit={unit} beds={bedsList} now={now} dayZero={dayZero} />
 
         {/* Item 44, build plan task F3, §3 "Ward": this page is about ONE named place (§2 "Never
          *  hidden", S4) and is never itself narrowed by the chosen service — this states how the
@@ -2248,7 +2223,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
             wardHeroTop={wardHeroTop}
             decisionsDue={decisionsDue > 0}
             selectActiveTab={selectActiveTab}
-            wardMoreMenu={wardMoreMenu}
+            wardPages={wardPages}
             raiseReferralGate={raiseReferralGate}
             wardRoleLockNote={wardRoleLockNote}
             notificationCenterOpen={notificationCenterOpen}
@@ -2335,10 +2310,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
           incoming={incoming}
           withdrawn={withdrawn}
           overridesHere={overridesHere}
-          presentation={presentation}
-          activeAnswerIndex={activeAnswerIndex}
-          setAnswerIndex={setAnswerIndex}
-          visibleIncoming={visibleIncoming}
+          visibleIncoming={incoming}
           declineOpenFor={declineOpenFor}
           toggleDecline={toggleDecline}
           declineReason={declineReason}
@@ -2410,6 +2382,8 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
           waiting={inboxWaiting}
           bedRequests={incoming.length}
           namedMovementId={recordIdFromParam(searchParams?.get("movement")) ?? undefined}
+          onAccept={handleAcceptInPrinciple}
+          onPull={(movementId) => pullThenArrive.pullAndKeep(movementId)}
         />
 
         {/* ───────── TAB 5: TODAY'S DECISIONS & SHIFT COCKPIT ───────── */}
@@ -2427,7 +2401,6 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
           departureDecisions={departureDecisions}
           leaveDecisions={leaveDecisions}
           capacity={capacity}
-          readyByShiftEnd={readyByShiftEnd}
           now={now}
           setActiveTab={setActiveTab}
           // Review P4-2 (D-188, every pull): the All arrivals pull asks for a level when none is recorded.
@@ -2448,6 +2421,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
           overrideReasonForm={overrideReasonForm}
           unitLeaveBeds={unitLeaveBeds}
           blockedReleases={blockedReleases}
+          dischargePersonOf={dischargePersonOf}
           confirmBedRelease={confirmBedRelease}
           clearBedReleaseBlock={clearBedReleaseBlock}
           endLeaveBed={endLeaveBed}
@@ -2457,30 +2431,6 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
           selectedPod={selectedPod}
           setSelectedPod={setSelectedPod}
           isMixed={isMixed}
-          decisionJobs={
-            <WardScreenDecisionJobs
-              unitName={unit.name}
-              handoverHref={handoverHref}
-              capacityLine={
-                unit.allocatable.confirmedAt >= currentShiftStartInstant(now)
-                  ? `Confirmed ${formatInstantWithDay(unit.allocatable.confirmedAt, now)}`
-                  : "Not confirmed this shift"
-              }
-              capacityDone={unit.allocatable.confirmedAt >= currentShiftStartInstant(now)}
-              onConfirmCapacity={openCapacityModal}
-              referralsWaiting={referralsWaiting}
-              onOpenReferrals={() => {
-                selectActiveTab("referrals");
-              }}
-              unreadNotices={unreadAlertsCount}
-              onOpenNotices={() => {
-                setNotificationCenterOpen(true);
-              }}
-              onOpenShiftBrief={() => {
-                setDailySheetOpen(true);
-              }}
-            />
-          }
         />
 
         {/* ───────── BED TELEMETRY & CLINICAL DOSSIER DRAWER ───────── */}
@@ -2496,6 +2446,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
           handleDrawerRecordLeft={handleDrawerRecordLeft}
           pathname={pathname}
           routeRole={routeRole}
+          confirmBedRelease={confirmBedRelease}
           pendingBedReleases={pendingBedReleases}
           raise={raise}
           unitId={unitId}
@@ -2543,6 +2494,9 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
         />
 
         {/* Q93: the Decisions cockpit's Accept names the person first, as the answer view does. */}
+        {cockpitAccept && !cockpitAcceptMovement ? (
+          <WardRequestLeftNotice onClose={() => setCockpitAccept(null)} />
+        ) : null}
         {cockpitAcceptMovement ? (
           <WardAcceptDialog
             movement={cockpitAcceptMovement}
@@ -2566,7 +2520,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
               setCockpitAccept(null);
               setCockpitHold(null);
             }}
-            onConfirm={() => {
+            onConfirm={(said) => {
               const chosen = cockpitAccept;
               setCockpitAccept(null);
               if (!chosen) return;
@@ -2575,6 +2529,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
                 unit.id,
                 cockpitHold?.movementId === cockpitAcceptMovement.id && cockpitHold.extended,
                 chosen.report,
+                said.bedFromAt,
               );
             }}
           />

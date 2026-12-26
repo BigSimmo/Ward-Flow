@@ -202,6 +202,7 @@ export const AUDIT_CATEGORY: Readonly<Record<WardFlowEvent["type"], HistoryCateg
   RECORD_REPATRIATION: "care-record",
   RECORD_HOME_SERVICE_RETURN: "care-record",
   FLAG_RETURN_EARLY: "care-record",
+  RECORD_OUT_OF_AREA_REASON: "care-record",
   RECORD_AWAY_AT_EMERGENCY_DEPARTMENT: "care-record",
   RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT: "care-record",
   RECORD_LEAVE_BED: "care-record",
@@ -212,6 +213,7 @@ export const AUDIT_CATEGORY: Readonly<Record<WardFlowEvent["type"], HistoryCateg
   // --- New: journey step (LG-6) -----------------------------------------------------------------
   RECORD_EXAMINATION: "journey",
   CORRECT_EXAMINATION: "journey",
+  RECORD_AFTER_EXAMINATION: "journey",
   RECORD_MEDICAL_CLEARANCE: "journey",
   RECORD_ARRIVED_IN_DEPARTMENT: "journey",
   // Item 2 (D-296): an ED arrival time on the journey.

@@ -116,7 +116,7 @@ export function ReferralSummaryRail({
             {sendWarnings.length ? (
               <p className={styles.railWarnings} data-testid="ward-referral-send-warnings">
                 <StatusGlyph tone="warning" size={9} />
-                {sendWarningsLine(sendWarnings)}
+                {sendWarningsLine(sendWarnings, itemsLeft > 0)}
               </p>
             ) : null}
             <span className={styles.railProgress} aria-hidden="true">

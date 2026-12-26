@@ -83,7 +83,9 @@ describe("Ward Flow Read-Only Plain History", () => {
       // Clinical sitting 26 Dec 2026: Q11 adds CORRECT_EXAMINATION, CORRECT_RESTRICTIVE_PRACTICE and
       // CORRECT_WARD_INCIDENT; Q28g adds RECORD_PLACE_WISH; Q13 adds RECORD_FOUND_AFTER_TRANSPORT; FE-19
       // adds RAISE_REFERRAL_URGENCY. Q23 adds RECORD_LEAVE_AUTHORITY.
-      expect(allEventTypes.length).toBe(224);
+      // Josh, 26 Dec 2026: "No treatment order made" adds RECORD_AFTER_EXAMINATION.
+      // R2-39-03 (26 Dec 2026) adds RECORD_OUT_OF_AREA_REASON.
+      expect(allEventTypes.length).toBe(226);
 
       for (const eventType of allEventTypes) {
         const config = EVENT_HISTORY_TABLE[eventType];

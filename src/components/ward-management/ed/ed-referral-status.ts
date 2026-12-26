@@ -2,7 +2,7 @@ import { TRANSPORT_DELAY_LABEL, transportDelay } from "@/components/ward-managem
 import { STAGE_TRANSITION_BLOCKERS } from "@/components/ward-management/ward-flow-reducer";
 import { bedHold, PULL_NO_LIMIT_RECORDED, type BedHold } from "@/components/ward-management/ward-bed-hold";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import { divertedAwaitingRelease, stageCopy } from "@/components/ward-management/ward-stage-copy";
+import { divertedAwaitingRelease, leftForWardWords, stageCopy } from "@/components/ward-management/ward-stage-copy";
 import type { Movement, MovementStage } from "@/components/ward-management/ward-model";
 import { STAYS_UNTIL_CLOSED, stillInEdAfterClosure } from "@/components/ward-management/ward-still-listed";
 import { waitlistStands } from "@/components/ward-management/ward-waitlist";
@@ -103,7 +103,7 @@ export function edReferralStatus(
   const transportDetail = diverted
     ? "Diverted"
     : stage === "moving"
-      ? "On the way"
+      ? leftForWardWords(movement)
       : stage === "handover_ready"
         ? "Ready to move"
         : stage === "arrived"
@@ -112,7 +112,9 @@ export function edReferralStatus(
             ? "Booked"
             : transportNotNeeded
               ? "Not needed"
-              : "Not booked yet";
+              : transportCancelledAwaitingRebook(movement)
+                ? TRANSPORT_CANCELLED_REBOOK
+                : "Not booked yet";
   const steps: EdReferralStep[] = [
     { label: "Referral sent", detail: sentDetail, done: true },
     ward
@@ -138,7 +140,7 @@ export function edReferralStatus(
   }
 
   const accepted = transportCancelledAwaitingRebook(movement)
-    ? "transport cancelled, book again"
+    ? "transport cancelled, record a new booking"
     : stage === "accepted_awaiting_bed"
       ? "no bed yet"
       : stage === "pulled"
@@ -148,7 +150,7 @@ export function edReferralStatus(
           : diverted
             ? "diverted, pulled bed to be released"
             : stage === "moving"
-              ? "on the way"
+              ? leftForWardWords(movement).toLowerCase()
               : "arrived";
   const heldTail =
     stage !== "pulled"
@@ -158,13 +160,23 @@ export function edReferralStatus(
         : hold.state === "lapsed"
           ? `, ${hold.short.toLowerCase()}`
           : ` ${hold.short}`;
+  const rebook = transportCancelledAwaitingRebook(movement);
   return {
     title: ward ?? edStageLabel(stage),
-    line: `Accepted, ${accepted}${heldTail}`,
-    tone: hold?.state === "lapsed" ? "danger" : diverted ? "warn" : done >= 3 ? "good" : "quiet",
+    line: rebook ? `${TRANSPORT_CANCELLED_REBOOK}${heldTail}` : `Accepted, ${accepted}${heldTail}`,
+    tone:
+      rebook && hold?.state !== "lapsed"
+        ? "warn"
+        : hold?.state === "lapsed"
+          ? "danger"
+          : diverted
+            ? "warn"
+            : done >= 3
+              ? "good"
+              : "quiet",
     hold,
-    // The ward's full name, never a first word ("Mental accepted"); a lapsed hold says so here too.
-    phone: `${ward ? `${ward} accepted` : "Accepted"}, ${accepted}${hold?.state === "lapsed" ? `, ${hold.short.toLowerCase()}` : ""}`,
+    // The ward's full name, never a first word ("Mental accepted"); and the time left on a pulled bed.
+    phone: `${ward ? `${ward} accepted` : "Accepted"}, ${accepted}${hold ? `, ${hold.short.toLowerCase()}` : ""}`,
     steps,
   };
 }
@@ -209,6 +221,9 @@ export function edWardsAskedLine(
   const answer = parts.length > 0 ? parts.join("; ") : "all declined";
   return `Asked ${asked} ${asked === 1 ? "ward" : "wards"}${when}; ${answer}`;
 }
+
+/** PJ-04 (clinical sitting 26 Dec 2026, Q98): Josh's words for a cancelled booking on the ED row. */
+export const TRANSPORT_CANCELLED_REBOOK = "Transport cancelled, record a new booking";
 
 /** MR-17: a booking was cancelled and nobody has booked again, though the stage stays where it was. */
 export function transportCancelledAwaitingRebook(movement: Movement): boolean {

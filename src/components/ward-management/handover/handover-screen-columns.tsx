@@ -3,7 +3,7 @@
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { edWaitStart, edWaitWords } from "@/components/ward-management/ward-shared-figures";
-import { StatusGlyph, durMinutes } from "@/components/wf";
+import { StatusGlyph, durMinutes, Units } from "@/components/wf";
 
 import { rowTone, type HandoverColumn, type HandoverColumnId } from "./handover-columns";
 import { handoverStatusLabel, dueParts, nextStep } from "./handover-model";
@@ -22,7 +22,7 @@ export function screenColumnsFor(columns: HandoverColumn[], columnIds: readonly 
     {
       id: "next",
       header: "Next step",
-      width: 280,
+      width: 330,
       cell: (row, cellCtx) => {
         const step = nextStep(row, cellCtx.now, cellCtx.cutoff, cellCtx.readyBeds, cellCtx.face);
         const end = handoverFormEnd(row, cellCtx.now, cellCtx.thresholds);
@@ -62,9 +62,8 @@ export function screenColumnsFor(columns: HandoverColumn[], columnIds: readonly 
         ? {
             ...column,
             header: "Waiting",
-            // B-8: wide enough that "since 11:46 pm yesterday" and "Pull expired 10 min" take two lines at most;
-            // From → to keeps its own width (below).
-            width: 150,
+            // B-8, A-13: wide enough that "since 11:46 pm yesterday" and "Pull expired 10 min" keep one line.
+            width: 205,
             cell: (row, cellCtx) => {
               const due = dueUnderWait
                 ? dueParts(row, cellCtx.now, cellCtx.dayZero, cellCtx.thresholds, cellCtx.face)
@@ -72,7 +71,9 @@ export function screenColumnsFor(columns: HandoverColumn[], columnIds: readonly 
               const start = edWaitStart(row);
               return (
                 <span className={styles.two}>
-                  <b className={styles.mono}>{edWaitWords(row.movement, cellCtx.now, durMinutes)}</b>
+                  <b className={styles.mono}>
+                    <Units>{edWaitWords(row.movement, cellCtx.now, durMinutes)}</Units>
+                  </b>
                   {due ? (
                     <span className={`${styles.sub} ${styles.dueSub}`} title={`${due.what} ${due.when}`}>
                       <StatusGlyph

@@ -12,6 +12,7 @@ import {
 } from "@/components/ward-management/ward-service-scope";
 import { resetServiceScopeForTests, setServiceScope } from "@/components/ward-management/shell/ward-service-store";
 import { resetWardLiveRegionForTests, WardLiveRegion } from "@/components/ward-management/shell/ward-live-region";
+import { stageGroupLabel } from "@/components/ward-management/ward-stage-copy";
 import { wardMovements } from "@/components/ward-management/ward-movements";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -227,10 +228,9 @@ describe("D-f — the scope bar sits at the top of the page, and the sentence si
 // tests went with it. The scope bar's urgent-outside-service line above still names who is outside.
 
 describe("D-d — a jump link to a movement outside the worklist opens its drawer and announces why (TEST 5)", () => {
-  // Movements redesign (1 Nov 2026): the jump links are now the "Where they wait" heat-map rows in
-  // Shape of the day. A square with nobody inside the chosen service jumps to its first movement,
-  // which is outside the worklist, so the drawer opens and the screen says why.
-  it("clicking a Where they wait square with nobody in the service opens that movement's own drawer and announces the exact D-d sentence", () => {
+  // SA-02: the waiting-time counts sit on the Stages cards. A count whose people are all outside the
+  // chosen service still opens them, and the screen says why they are not in the worklist.
+  it("clicking a waiting-time count with nobody in the service opens that movement's own drawer and announces the exact D-d sentence", () => {
     setServiceScope(CHOSEN_SERVICE);
     render(
       <WardFlowProvider initialNow={NOW}>
@@ -239,26 +239,28 @@ describe("D-d — a jump link to a movement outside the worklist opens its drawe
       </WardFlowProvider>,
     );
 
-    // The first heat-map square (stage by wait band) whose patients are all outside the service.
+    // The first count (stage by waiting time) whose patients are all outside the service.
     let target: { label: string; band: number; movementId: string } | undefined;
     for (const stage of journeyStages(openMovements, NOW, DEFAULT_DUE_SOON_THRESHOLDS)) {
       if (stage.id === "arrived" || target) continue;
       for (let band = 0; band < WAIT_BANDS.length && !target; band++) {
         const cell = stage.movements.filter((m) => waitBand(Math.max(NOW - m.openedAt, 0)) === band);
         if (cell.length > 0 && cell.every((m) => !movementBelongsToService(m, CHOSEN_SERVICE, units))) {
-          target = { label: stage.label, band, movementId: cell[0].id };
+          target = { label: stageGroupLabel(stage.id), band, movementId: cell[0].id };
         }
       }
     }
-    expect(target, "no heat-map square is wholly outside East Metro — this scenario proves nothing").toBeDefined();
+    expect(target, "no waiting-time count is wholly outside East Metro — this scenario proves nothing").toBeDefined();
     const movementId = target!.movementId;
 
-    const heat = screen.getByRole("tabpanel", { name: "Where they wait" });
+    const pipeline = screen.getByRole("navigation", { name: "Stages" });
     fireEvent.click(
-      within(heat).getByTitle(new RegExp(`^${target!.label}, ${WAIT_BANDS[target!.band].toLowerCase()}: \\d+$`, "u")),
+      within(pipeline).getByTitle(
+        new RegExp(`^${target!.label}, ${WAIT_BANDS[target!.band].toLowerCase()}: \\d+$`, "u"),
+      ),
     );
 
-    // M3 (3 Nov 2026): the square opens its patients in the list pop-up; choosing one opens
+    // M3 (3 Nov 2026): the count opens its patients in the list pop-up; choosing one opens
     // THAT movement's drawer — `Sheet`'s own `role="dialog"`, named by the patient.
     // Owner, 26 Sept 2026: named by the patient, resolved from the seed register, never the WF number.
     const seed = seedWardFlowState();
@@ -309,11 +311,12 @@ describe("empty-worklist sentences name the chosen service (R2 item 5)", () => {
     const WACHS_SERVICE = "WACHS" as const;
     setServiceScope(WACHS_SERVICE);
     renderScreen();
+    // REG-224: the empty stages share one line, with no section of their own.
     expect(
-      screen.queryByText(`No movements at this stage in ${WACHS_SERVICE}.`),
-      "precondition: at least one stage must be empty once scoped to WACHS, or this proves nothing",
-    ).not.toBeNull();
-    expect(screen.queryByText("No movements at this stage.")).toBeNull();
+      screen.getByTestId("ward-movements-empty-stages"),
+      "at least one stage must be empty once scoped to WACHS, or this proves nothing",
+    ).toHaveTextContent(new RegExp(`^Nothing at: .+ in ${WACHS_SERVICE}\\.$`));
+    expect(screen.queryByText(/No movements at this stage/)).toBeNull();
   });
 
   it("the transport-group empty sentence names East Metro when scoped, and stays bare when not", () => {
@@ -330,55 +333,5 @@ describe("empty-worklist sentences name the chosen service (R2 item 5)", () => {
     chooseTransportSort();
     expect(screen.queryByText(`No movement is in this group right now in ${CHOSEN_SERVICE}.`)).not.toBeNull();
     expect(screen.queryByText("No movement is in this group right now.")).toBeNull();
-  });
-});
-
-/**
- * R2 item 7 (P3): the Shape-of-the-day "Stage" tab is deliberately whole-network (`openStages`,
- * unscoped — the byte-identical-with-and-without-a-service test above depends on that staying
- * true), so its stage-summary jump link can name a stage whose FIRST member (by `journeyStages`'
- * own array order) sits outside the chosen service even when another member of that same stage
- * does not. Before this fix the link always jumped to `stage.movements[0]` regardless, so a click
- * that COULD have scrolled to a real, visible row instead fell through to `jumpToMovement`'s own
- * D-d "outside" handling (open the drawer, announce why) for no reason — a working jump skipped
- * when a working target existed.
- */
-describe("the stage-summary jump prefers an in-scope member over the stage's raw first entry (R2 item 7)", () => {
-  it("Destination review: first=WF-009 (outside East Metro) but WF-017 (inside) is jumped to instead", () => {
-    const stages = journeyStages(openMovements, NOW, DEFAULT_DUE_SOON_THRESHOLDS);
-    const destinationReview = stages.find((stage) => stage.id === "destination_review");
-    expect(destinationReview, "destination_review stage missing from the real seed").toBeDefined();
-    const [rawFirst] = destinationReview!.movements;
-    expect(rawFirst?.id, "the stage's own first member must still be WF-009 or this scenario proves nothing").toBe(
-      "WF-009",
-    );
-    expect(
-      movementBelongsToService(rawFirst!, CHOSEN_SERVICE, units),
-      "WF-009 must be outside East Metro or this scenario proves nothing",
-    ).toBe(false);
-    const firstInScope = destinationReview!.movements.find((movement) =>
-      movementBelongsToService(movement, CHOSEN_SERVICE, units),
-    );
-    expect(firstInScope?.id, "an in-scope member must exist in this stage or this scenario proves nothing").toBe(
-      "WF-017",
-    );
-
-    setServiceScope(CHOSEN_SERVICE);
-    render(
-      <WardFlowProvider initialNow={NOW}>
-        <WardLiveRegion />
-        <MovementsScreen />
-      </WardFlowProvider>,
-    );
-
-    // Item 77 (19 Dec 2026): Shape of the day has the side panel to itself.
-    const heat = screen.getByRole("tabpanel", { name: "Where they wait" });
-    const stageLink = within(heat).getByRole("button", { name: "Destination review" });
-    fireEvent.click(stageLink);
-
-    // The jump must have landed on WF-017 (in scope) via the ordinary reveal path, never on
-    // WF-009's D-d "outside" fallback — no drawer opened, no "is outside" announcement.
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.getByTestId("ward-live-region")).not.toHaveTextContent(/is outside/u);
   });
 });

@@ -14,7 +14,6 @@ import { AlertsScreen } from "@/components/ward-management/alerts/alerts-screen"
 import { WardFlowOverride, WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
-import { officerHref } from "@/components/ward-management/shell/ward-facade";
 import { NOW_ANCHOR, allUnits } from "@/components/ward-management/ward-sites";
 import { addReminder } from "@/components/ward-management/tools/ward-tool-remind-store";
 import { demoDayZero } from "@/components/ward-management/ward-clock";
@@ -53,6 +52,13 @@ function QuietWorld({ children }: { children: ReactNode }) {
         supportNotifications: [],
         admissions: [],
         leaveBeds: [],
+        // REG-31 (26 Dec 2026): late morning numbers are a ward's own alert, so a quiet ward has confirmed them.
+        morningRollupConfirmations: Object.fromEntries(
+          allUnits().map((unit) => [
+            unit.id,
+            { confirmedAt: NOW_ANCHOR - 90, confirmedByRole: "ward", expectedDischarges: 0 },
+          ]),
+        ),
       }}
     >
       {children}
@@ -85,7 +91,7 @@ describe("Alerts redesign: the coordinator's page", () => {
   it("folds the Checking strip into one band cell that opens the full list", () => {
     renderAs({ role: "coordinator", scope: { kind: "statewide" } });
     expect(screen.queryByRole("list", { name: "Conditions checked" })).not.toBeInTheDocument();
-    const chip = screen.getByRole("button", { name: /^Checking \d+ flagged · \d+ clear$/u });
+    const chip = screen.getByRole("button", { name: /^\d+ flagged of \d+ checks, open Checking$/u });
     fireEvent.click(chip);
     const list = screen.getByRole("list", { name: "Conditions checked" });
     expect(within(list).getByRole("listitem", { name: "Not checked: handover sheets" })).toBeInTheDocument();
@@ -165,7 +171,7 @@ describe("Alerts redesign: nurse in charge (ROLE BRANCH ward)", () => {
     const checked = screen.getByRole("region", { name: `Checked for ${ward.name}` });
     expect(within(checked).getByRole("list", { name: "Conditions checked" })).toBeInTheDocument();
     // The checks show once: not also as the hero's chip.
-    expect(screen.queryByRole("button", { name: /^Checking \d+ flagged/u })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^\d+ flagged of \d+ checks/u })).not.toBeInTheDocument();
     expect(screen.queryByText("Pick an alert to see it here")).not.toBeInTheDocument();
     // One ward needs no arrange-by or owner lens, and a quiet ward has no Today to chart.
     openMoreAlertToolsIfOffered();
@@ -181,7 +187,7 @@ describe("Alerts redesign: nurse in charge (ROLE BRANCH ward)", () => {
     openMoreAlertToolsIfOffered();
     expect(screen.queryByRole("menuitemradio", { name: /Owner/u })).not.toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Today" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Checking \d+ flagged/u })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^\d+ flagged of \d+ checks/u })).toBeInTheDocument();
   });
 
   it("leaves the coordinator's quiet page as it was", () => {
@@ -236,7 +242,11 @@ describe("Alerts redesign: transport officer (ROLE BRANCH officer)", () => {
     // Drawer review (6 Nov 2026): the alert opens in the kit drawer once a row is chosen.
     fireEvent.click(screen.getAllByTestId("ward-alerts-open")[0]!);
     const detail = panel();
-    expect(within(detail).getByRole("link", { name: "Open my jobs" })).toHaveAttribute("href", officerHref());
+    // REG-284 (26 Dec 2026): the link opens that one job.
+    expect(within(detail).getByRole("link", { name: "Open my jobs" })).toHaveAttribute(
+      "href",
+      expect.stringMatching(/^\/bedchart\/transport\/officer\?job=.+$/u),
+    );
     expect(within(detail).queryByRole("link", { name: /^Patient/u })).not.toBeInTheDocument();
     expect(within(detail).queryByRole("button", { name: /^Take / })).not.toBeInTheDocument();
     expect(within(detail).queryByTestId("alerts-more-actions")).not.toBeInTheDocument();

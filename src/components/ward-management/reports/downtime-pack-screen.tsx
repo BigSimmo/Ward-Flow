@@ -1,6 +1,6 @@
 "use client";
 
-import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
+import { CLINICAL_VALUES, isBedCountStale } from "@/components/ward-management/ward-clinical-values";
 import { holdWardPrintRevision } from "@/components/ward-management/ward-export-log";
 import {
   Fragment,
@@ -56,6 +56,8 @@ import { useOnlineStatus } from "@/components/ward-management/use-online-status"
 
 import {
   lastDowntimePack,
+  acceptedInEdNote,
+  BED_NOT_PULLED_STAGE,
   leftEdNote,
   markDowntimePackHandled,
   markDowntimePackPrinted,
@@ -356,6 +358,10 @@ export function DowntimePackScreen() {
   const provenance = pack.offline
     ? `Taken offline ${formatSheetMoment(pack.generatedAt, dayZero, { includeYearAndZone: true, zone })} · last updated ${syncedAt === null ? NOT_RECORDED.toLowerCase() : formatSheetMoment(syncedAt, dayZero, { includeYearAndZone: true, zone })}`
     : `Frozen ${formatSheetMoment(pack.generatedAt, dayZero, { includeYearAndZone: true, zone })}`;
+  // R2-50-05: the printed copy says when BedChart was down and whose beds are still from before it.
+  const outageLine = pack.outage
+    ? `BedChart was down from ${formatSheetMoment(pack.outage.from, dayZero)} to ${formatSheetMoment(pack.outage.to, dayZero)}. Beds not confirmed since: ${pack.outage.notCaughtUp.join(", ")}.`
+    : null;
   const ageMinutes = syncedAt === null ? Infinity : Math.max(0, now - syncedAt);
   const stale = ageMinutes >= STALE_AFTER_MINUTES;
   const frozenAt = pack.offline
@@ -416,7 +422,8 @@ export function DowntimePackScreen() {
   const movesEta = pack.pendingMoves.some((line) => line.transportEta !== null);
   const formsReceived = pack.legalForms.some((line) => line.receivedAt !== null);
   // The ED queue counts people still in the department; All EDs counts every open journey.
-  const edPopulation = leftEdNote(pack.leftEd);
+  // N-06: and people accepted with no bed pulled, listed under Pending movements.
+  const edPopulation = [acceptedInEdNote(pack.acceptedInEd), leftEdNote(pack.leftEd)].filter(Boolean).join(" ");
   // The shell retakes the pack every hour and at each shift change (downtime-pack-schedule.ts).
   const nextPackAt = clockWithDay(nextDowntimePackAt(pack.generatedAt), now);
   const takenLine = (
@@ -722,6 +729,9 @@ export function DowntimePackScreen() {
                   <th scope="col" className={styles.num} title={BED_STATE_DETAILS.closed}>
                     {BED_STATE_LABELS.closed}
                   </th>
+                  <th scope="col" className={cx(styles.num, tabsStyles.countedCell)}>
+                    Counted
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -743,6 +753,7 @@ export function DowntimePackScreen() {
                       <td className={styles.num}>{group.total.onLeave}</td>
                       <td className={styles.num}>{group.total.pulled}</td>
                       <td className={styles.num}>{group.total.closed}</td>
+                      <td />
                     </tr>
                     {group.wards.map((ward) => (
                       <tr key={ward.unitId}>
@@ -764,6 +775,15 @@ export function DowntimePackScreen() {
                         <td className={styles.num}>{ward.counts.onLeave}</td>
                         <td className={styles.num}>{ward.counts.pulled}</td>
                         <td className={styles.num}>{ward.counts.closed}</td>
+                        <td
+                          className={cx(
+                            styles.num,
+                            tabsStyles.countedCell,
+                            isBedCountStale(ward.countedAt, pack.generatedAt) && tabsStyles.countedLate,
+                          )}
+                        >
+                          {clockWithDay(ward.countedAt, pack.generatedAt)}
+                        </td>
                       </tr>
                     ))}
                   </Fragment>
@@ -781,6 +801,7 @@ export function DowntimePackScreen() {
                   <td className={styles.num}>{pack.totals.onLeave}</td>
                   <td className={styles.num}>{pack.totals.pulled}</td>
                   <td className={styles.num}>{pack.totals.closed}</td>
+                  <td />
                 </tr>
               </tfoot>
             </table>
@@ -1054,6 +1075,11 @@ export function DowntimePackScreen() {
                               // Separate, as the row states them (UX audit 21 Oct 2026).
                               { id: "pulled", label: BED_STATE_LABELS.pulled, value: String(ward.counts.pulled) },
                               { id: "closed", label: BED_STATE_LABELS.closed, value: String(ward.counts.closed) },
+                              {
+                                id: "counted",
+                                label: "Counted",
+                                value: clockWithDay(ward.countedAt, pack.generatedAt),
+                              },
                               ...(ward.pendingPreparation > 0
                                 ? [
                                     {
@@ -1120,7 +1146,11 @@ export function DowntimePackScreen() {
                     key={line.movementId}
                     as="li"
                     name={line.person}
-                    meta={<span className={styles.phoneMetaWrap}>{`${line.from} to ${line.to}`}</span>}
+                    meta={
+                      <span
+                        className={styles.phoneMetaWrap}
+                      >{`${line.from} to ${line.to}${line.stage === BED_NOT_PULLED_STAGE ? " · bed not pulled" : ""}`}</span>
+                    }
                     value={line.plannedAt === null ? NOT_RECORDED : clockWithDay(line.plannedAt, now)}
                     time="planned"
                     onSelect={() =>
@@ -1181,6 +1211,7 @@ export function DowntimePackScreen() {
               Downtime pack · synthetic data · {provenance}. All row times are {zone}.
             </p>
             <p className={styles.printMeta}>{takenLine}</p>
+            {outageLine ? <p className={styles.printMeta}>{outageLine}</p> : null}
             <p className={styles.printMeta} data-testid="ward-downtime-print-notice">
               {PRINT_NOTICE}
             </p>
@@ -1218,6 +1249,11 @@ export function DowntimePackScreen() {
           Downtime pack · {provenance}. All row times are {zone}.
         </p>
         <p className={cx(styles.printOnly, styles.printMeta)}>{takenLine}</p>
+        {outageLine ? (
+          <p className={cx(styles.printOnly, styles.printMeta)} data-testid="ward-downtime-print-outage">
+            {outageLine}
+          </p>
+        ) : null}
         <p className={cx(styles.printOnly, styles.printMeta)}>{PRINT_NOTICE}</p>
         {packTables}
         <div className={styles.printOnly}>

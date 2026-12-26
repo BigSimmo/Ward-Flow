@@ -25,6 +25,7 @@ import {
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { savedAtToast } from "@/components/ward-management/ward-saved-at-toast";
+import { useDirtyStateGuard } from "@/components/ward-management/use-dirty-state-guard";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 
 import styles from "./downtime-pack-outage.module.css";
@@ -71,8 +72,17 @@ export function DowntimeRecordOutage({ now, onDone }: { now: Instant; onDone: ()
   // "HH:MM" once a real 24-hour time is typed, otherwise "" (the kit TimeField's value).
   const [fromTime, setFromTime] = useState("");
   const [toTime, setToTime] = useState("");
+  // What is in the boxes, so a half typed time counts as typed.
+  const [fromText, setFromText] = useState("");
+  const [toText, setToText] = useState("");
   const [day, setDay] = useState<StartDay | "">("");
   const [problem, setProblem] = useState<string | null>(null);
+  // R2-25-04: leaving with a typed outage asks first. Memory only (D-18, D-67).
+  useDirtyStateGuard({
+    isDirty: fromText !== "" || toText !== "" || day !== "",
+    value: JSON.stringify([fromText, toText, day]),
+    confirmMessage: "This outage is not saved. Leave without saving it?",
+  });
   const clearProblem = () => {
     setProblem(null);
     form.clearError();
@@ -112,6 +122,7 @@ export function DowntimeRecordOutage({ now, onDone }: { now: Instant; onDone: ()
           <Field label="We were down from" className={styles.timeField}>
             <TimeField
               value={fromTime}
+              onTextChange={setFromText}
               onValueChange={(time) => {
                 setFromTime(time);
                 clearProblem();
@@ -143,6 +154,7 @@ export function DowntimeRecordOutage({ now, onDone }: { now: Instant; onDone: ()
           >
             <TimeField
               value={toTime}
+              onTextChange={setToText}
               onValueChange={(time) => {
                 setToTime(time);
                 clearProblem();

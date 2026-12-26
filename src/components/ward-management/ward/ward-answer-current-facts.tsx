@@ -1,9 +1,9 @@
 "use client";
 
+import { twoClocksText } from "@/components/ward-management/ward-two-clocks";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import { elapsedLabel } from "@/components/ward-management/ward-derivations";
 import type { Movement } from "@/components/ward-management/ward-model";
-import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-management/ward-shared-figures";
+import { edById } from "@/components/ward-management/ward-sites";
 import { ShowMoreRow } from "@/components/wf";
 import styles from "./ward-answer-view.module.css";
 
@@ -56,19 +56,15 @@ export function WardAnswerCurrentFacts({
         </div>
         <div>
           <dt>From</dt>
-          <dd>Emergency department (not named)</dd>
+          <dd>{edById(movement.originEdId)?.name ?? "Not recorded"}</dd>
         </div>
         <div>
           <dt>Referred</dt>
           <dd>
             {/* Item 2c (D-296): no recorded ED arrival says so, never a raise-time wait. */}
             {movement.referredAt === undefined
-              ? edWaitStart(movement) === undefined
-                ? `No ward-referral time recorded; ${ED_ARRIVAL_NOT_RECORDED}`
-                : `No ward-referral time recorded; ${elapsedLabel(movement, now)} since this movement opened`
-              : edWaitStart(movement) === undefined
-                ? `At ${formatInstantWithDay(movement.referredAt, now)}; ${ED_ARRIVAL_NOT_RECORDED}`
-                : `At ${formatInstantWithDay(movement.referredAt, now)}, ${elapsedLabel(movement, now)}`}
+              ? `No ward-referral time recorded; ${twoClocksText(movement, now)}`
+              : `At ${formatInstantWithDay(movement.referredAt, now)}, ${twoClocksText(movement, now)}`}
           </dd>
         </div>
       </dl>

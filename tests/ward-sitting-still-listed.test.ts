@@ -52,7 +52,7 @@ describe("nobody still in the building vanishes, and nobody who left is counted 
     expect(edStanding(collected)).toBe("left");
   });
 
-  it("keeps a person whose examination made no order until someone closes the row", () => {
+  it("keeps a person whose examination made no treatment order until someone closes the row", () => {
     const base = seed.movements.find(
       (movement) => !movement.closure && isWaitingInEd(movement) && movement.originEdId,
     )!;

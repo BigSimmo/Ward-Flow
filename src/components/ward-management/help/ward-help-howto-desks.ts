@@ -91,7 +91,7 @@ export const DESK_JOBS: readonly HowTo[] = [
         body: "BedChart names the patient and asks you to confirm. Not yet goes back without recording.",
       },
       {
-        target: { sel: '[data-testid="ward-officer-toast-undo"]' },
+        target: { sel: '[data-testid="toast"]' },
         title: "Undo",
         body: "In the message at the foot, until the time shown, if you pressed it by mistake.",
       },
@@ -114,7 +114,7 @@ export const DESK_JOBS: readonly HowTo[] = [
     go: "home",
     showMe: [
       {
-        target: { sel: '[data-testid="ward-officer-toast-undo"]' },
+        target: { sel: '[data-testid="toast"]' },
         title: "Undo",
         body: "Shows in the message just after you record a step, until the time shown.",
       },
@@ -1151,11 +1151,12 @@ export const DESK_JOBS: readonly HowTo[] = [
     id: "ed-examination",
     topic: "Beds and referrals",
     title: "Record an examination",
-    keywords: "examination exam assessed inpatient treatment order no order made revoked further ed",
+    keywords:
+      "examination exam assessed inpatient treatment order no treatment order made revoked going ahead voluntary further ed",
     answer:
-      "Open the patient's actions on My ED board and choose Record examination. In Examination outcome, choose Inpatient treatment order, Community treatment order, No order made, does not proceed, or Further examination ordered, then Save outcome. None is chosen for you.",
+      "Open the patient's actions on My ED board and choose Record examination. In Examination outcome, choose Inpatient treatment order, Community treatment order, No treatment order made, or Further examination ordered, then Save outcome. None is chosen for you. After No treatment order made the bed search stays open: choose Record decision, then Going ahead as voluntary or Not going ahead. Only Not going ahead ends it and tells the ward.",
     desks: ["ed"],
-    acts: ["RECORD_EXAMINATION"],
+    acts: ["RECORD_EXAMINATION", "RECORD_AFTER_EXAMINATION"],
     go: "home",
     showMe: [
       {

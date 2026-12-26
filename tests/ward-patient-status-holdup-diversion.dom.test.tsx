@@ -47,7 +47,7 @@ describe("recorded hold-up (R-STRUCT-25)", () => {
     const movement = { ...base, stage: "destination_review" as const, blocker: "Confirming destination options" };
     const status = buildPatientStatus("find", ctx(movement));
     expect(status.meta).toBe("Confirming destination options");
-    expect(status.metaAction?.label).toBe("Change");
+    expect(status.metaAction?.label).toBe("Change hold-up");
   });
   it("keeps 'Bed is the blocker' when nothing is recorded", () => {
     const movement = { ...base, stage: "destination_review" as const, blocker: "" };

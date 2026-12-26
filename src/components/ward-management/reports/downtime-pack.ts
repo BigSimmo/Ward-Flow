@@ -7,15 +7,29 @@ import { isEdOriginJourney, recordedEdDeparture } from "@/components/ward-manage
 import { edWaitStart, minutesInEd, requestMadeAt } from "@/components/ward-management/ward-shared-figures";
 import { isOpen, isStoppedTransportAwaitingRelease } from "@/components/ward-management/ward-derivations";
 import { legalFormName } from "@/components/ward-management/ward-legal-forms";
-import type { BedRelease, LeaveBed, Movement, Referral, Unit } from "@/components/ward-management/ward-model";
+import {
+  ORIGIN_NOT_RECORDED,
+  type BedRelease,
+  type LeaveBed,
+  type Movement,
+  type Referral,
+  type Unit,
+} from "@/components/ward-management/ward-model";
 import { unitHealthService } from "@/components/ward-management/ward-service-scope";
-import { edById, edShortName } from "@/components/ward-management/ward-sites";
+import { edById, edShortName, siteByCode } from "@/components/ward-management/ward-sites";
+import {
+  acceptedNotPulled,
+  acceptedNotPulledInEd,
+  acceptedReferralsAwaitingPull,
+  startsAcceptedJourneyAtEd,
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { movementStatusLabel } from "@/components/ward-management/ward-stage-copy";
 import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { legalFormOrdered } from "@/components/ward-management/legal-forms/legal-forms-derivations";
 import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { edWardsAskedLine } from "@/components/ward-management/ed/ed-referral-status";
-import { observationSummary } from "@/components/ward-management/ward-observation";
+import { NOT_RECORDED_OBSERVATION, observationSummary } from "@/components/ward-management/ward-observation";
+import { latestOutage, wardCaughtUp, type OutageWindowRecord } from "@/components/ward-management/ward-outage-records";
 import type { BedListRow } from "@/components/ward-management/ward-bed-list-rows";
 
 /**
@@ -36,6 +50,8 @@ export type DowntimeWard = {
   /** "Closed to admissions · Staffing · Male only" (MR-19); left out when nothing applies. */
   admissionRules?: string;
   counts: BedStateCounts;
+  /** When the ward last confirmed its bed count. */
+  countedAt: Instant;
   /** Beside `counts.ready`, never inside it: released beds still being made ready (D-179 item 8). */
   pendingPreparation: number;
   /**
@@ -83,6 +99,9 @@ type DowntimeMoveLine = {
   observation: string;
 };
 
+/** N-06: a pending movement's stage before its bed is pulled. */
+export const BED_NOT_PULLED_STAGE = "Accepted, bed not pulled";
+
 type DowntimeLegalLine = {
   movementId: string;
   person: string;
@@ -101,6 +120,8 @@ export type DowntimePack = {
   totals: BedStateCounts & { beds: number; pendingPreparation: number };
   edQueue: DowntimeEdLine[];
   pendingMoves: DowntimeMoveLine[];
+  /** N-06 (26 Dec 2026): of `pendingMoves`, those still in an ED with no bed pulled, so not in `edQueue`. */
+  acceptedInEd?: number;
   legalForms: DowntimeLegalLine[];
   /** The shift change this pack was retaken for, when it is the handover copy (downtime-pack-schedule.ts). */
   shiftChangeAt?: Instant;
@@ -115,6 +136,12 @@ export type DowntimePack = {
    * as fresh. `lastSyncAt` is null when this tab has not been online since it opened.
    */
   offline?: { lastSyncAt: Instant | null };
+  /**
+   * R2-50-05: the last recorded outage (typed by the coordinator, D-135) and the desk's own wards that
+   * had not confirmed their beds since it when the pack was taken, so facts from before the outage are
+   * never read as current. Absent when no outage is recorded or every ward has caught up.
+   */
+  outage?: { from: Instant; to: Instant; notCaughtUp: string[] };
   /**
    * Codex P2 on item 39: the shared board revision the pack was frozen at, so its print is logged
    * against what is on the paper. Absent on the demo board, which has no revision.
@@ -134,12 +161,14 @@ export type DowntimePackInput = {
   /** Referrals that may hold a named bed, so the pack's Ready is Capacity's (A16-25, 3.4). */
   referrals: readonly Referral[];
   now: Instant;
-  /** One identity line for a journey, or for a ward stay (an absence without leave names a stay). */
-  identify: (subject: Movement | Admission) => string;
+  /** One identity line for a journey, an accepted referral, or a ward stay (an absence without leave names a stay). */
+  identify: (subject: Movement | Admission | Referral) => string;
   /** D-339 item 7: the bed-by-bed rows for one of `bedUnits`, as its printed bed list reads them. */
   bedList?: (unit: Unit) => BedListRow[];
   /** R2-50-08 (26 Dec 2026): the referral's risks for a journey, in words. */
   risksOf?: (movement: Movement) => string | undefined;
+  /** The recorded outages, so the pack can say which wards have not caught up (R2-50-05). */
+  outageWindows?: readonly OutageWindowRecord[];
 };
 
 /** "Armadale ED", one line in a printed row; the full name only when no short name exists. */
@@ -190,6 +219,7 @@ export function downtimePack(input: DowntimePackInput): DowntimePack {
         beds: unit.beds,
         ...(wardAdmissionRules(unit) ? { admissionRules: wardAdmissionRules(unit)! } : {}),
         counts,
+        countedAt: unit.allocatable.confirmedAt,
         pendingPreparation: counts.beingMadeReady,
         absentWithoutLeave: leaveBeds
           .filter((bed) => bed.unitId === unit.id && bed.absentWithoutLeave !== undefined)
@@ -217,6 +247,14 @@ export function downtimePack(input: DowntimePackInput): DowntimePack {
     }),
     { beds: 0, ready: 0, pulled: 0, closed: 0, occupied: 0, beingMadeReady: 0, pendingPreparation: 0, onLeave: 0 },
   );
+
+  const outage = latestOutage(input.outageWindows, now);
+  const notCaughtUp = outage
+    ? bedUnits
+        .filter((unit) => !wardCaughtUp(unit, outage))
+        .map((unit) => unit.name)
+        .sort()
+    : [];
 
   const open = movements.filter(isOpen);
   const edJourneys = open.filter(isEdOriginJourney);
@@ -250,7 +288,25 @@ export function downtimePack(input: DowntimePackInput): DowntimePack {
     }))
     .sort((a, b) => a.ed.localeCompare(b.ed) || waitFrom.get(a.movementId)! - waitFrom.get(b.movementId)!);
 
-  const pendingMoves = open
+  // N-06 (26 Dec 2026): a person accepted with no bed pulled has no movement yet, so they were on no
+  // list. They come first, marked "bed not pulled"; the ED queue says how many of them it leaves out.
+  const accepted = acceptedNotPulled(acceptedReferralsAwaitingPull(referrals, units, movements));
+  const notPulled: DowntimeMoveLine[] = accepted.map((item) => {
+    const site = siteByCode(item.referral.originSiteCode);
+    const ed = startsAcceptedJourneyAtEd(item.referral.source) ? site?.emergencyDepartment : undefined;
+    return {
+      movementId: item.referral.id,
+      person: identify(item.referral),
+      from: ed ? edShortName(ed) || ed.name : (site?.name ?? ORIGIN_NOT_RECORDED),
+      to: item.unitName,
+      stage: BED_NOT_PULLED_STAGE,
+      plannedAt: null,
+      transportEta: null,
+      observation: observationSummary(NOT_RECORDED_OBSERVATION),
+    };
+  });
+
+  const movesWithBed = open
     .filter((movement) => movement.acceptedUnitId !== undefined)
     .map((movement) => ({
       movementId: movement.id,
@@ -287,9 +343,11 @@ export function downtimePack(input: DowntimePackInput): DowntimePack {
     wards,
     totals,
     edQueue,
-    pendingMoves,
+    pendingMoves: [...notPulled, ...movesWithBed],
+    acceptedInEd: acceptedNotPulledInEd(accepted).length,
     legalForms,
     leftEd: edJourneys.length - stillInEd.length,
+    ...(outage && notCaughtUp.length > 0 ? { outage: { from: outage.from, to: outage.to, notCaughtUp } } : {}),
   };
 }
 
@@ -297,6 +355,12 @@ export function downtimePack(input: DowntimePackInput): DowntimePack {
 export function leftEdNote(leftEd: number): string | null {
   if (leftEd <= 0) return null;
   return `${leftEd} more open ED ${leftEd === 1 ? "movement is" : "movements are"} in transit or ${leftEd === 1 ? "has" : "have"} a recorded departure.`;
+}
+
+/** N-06: the note beside the ED queue for people accepted with no bed pulled, or null. */
+export function acceptedInEdNote(count = 0): string | null {
+  if (count <= 0) return null;
+  return `${count} more ${count === 1 ? "person is" : "people are"} accepted, bed not pulled. See Pending movements.`;
 }
 
 /**

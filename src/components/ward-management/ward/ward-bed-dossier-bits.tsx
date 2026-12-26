@@ -301,7 +301,7 @@ export function stayStatus(bedItem: BedItem | undefined): { tone: WfTone; word: 
     return {
       tone: "warning",
       word: "At an ED",
-      text: `Away at an ED for ${bedItem.awayAtEdHours}h. The bed is held for them.`,
+      text: `Away at an ED for ${bedItem.awayAtEdHours} h. The bed is held for them.`,
     };
   // Redesign: the date is on the Going out fact and in Leaving; the line gives the reason only.
   if (bedItem.pastDate) return { tone: "warning", word: "Past date", text: "Nothing is recorded as holding them up." };
@@ -310,6 +310,12 @@ export function stayStatus(bedItem: BedItem | undefined): { tone: WfTone; word: 
   if (bedItem.status === "incoming") return { tone: "neutral", word: "Arriving", text: "Not on the ward yet." };
   if (bedItem.dischargeConfirmed === true || (bedItem.expectedDays != null && bedItem.expectedDays <= 0))
     return { tone: "info", word: "Discharge due", text: "Due to leave." };
+  if (bedItem.expectedDays != null)
+    return {
+      tone: "neutral",
+      word: "On the ward",
+      text: `Due to leave ${bedItem.expectedDays === 1 ? "tomorrow" : `in ${bedItem.expectedDays} days`}.`,
+    };
   // A stay with no plan to leave says what to do, not that nothing is known.
   if (hasNoLeavingDate(bedItem)) return { tone: "neutral", word: "On the ward", text: "No leaving date yet." };
   return { tone: "neutral", word: "On the ward", text: "Not due to leave yet." };

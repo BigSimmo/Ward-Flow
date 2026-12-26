@@ -134,7 +134,7 @@ describe("the elapsed-wait chart and its named longest waits", () => {
     expect(within(chart).queryByTestId("ward-stat-ed-wait-dot-WF-distractor")).toBeNull();
 
     // The 24h tick is named regardless of how long anyone has actually waited, and no colour key is left.
-    expect(within(chart).getByTestId("ward-stat-ed-wait-threshold-24h")).toHaveTextContent("Tick at 24h");
+    expect(within(chart).getByTestId("ward-stat-ed-wait-threshold-24h")).toHaveTextContent("Tick at 24 h");
     expect(chart.querySelector('svg[class*="danger"], svg[class*="warning"]')).toBeNull();
   });
 

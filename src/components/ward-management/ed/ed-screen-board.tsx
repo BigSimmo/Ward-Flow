@@ -223,14 +223,21 @@ export function EdBoardSection({ ctx }: { ctx: EdScreenContext }) {
               {boardMatchCount === 0 ? (
                 <p className={styles.noPatientMatches}>Nobody matches. Everyone stays below, dimmed.</p>
               ) : null}
-              <TierKey />
-              <ul className={styles.phoneBoardList} aria-label="Emergency department board">
-                {edBoardRowsInGroups(visiblePatients, renderBoardRow, ({ id, title, count }) => (
-                  <li key={`group-${id}`} className={styles.standingHead} data-testid={`ward-ed-group-${id}`}>
-                    {title} <b>{count}</b>
-                  </li>
-                ))}
-              </ul>
+              <div>
+                <div className={styles.phoneListHead}>
+                  <span>On the board {patients.length}</span>
+                  <small data-testid="ward-tier-key">
+                    <b>T1</b> most urgent to <b>T3</b> least
+                  </small>
+                </div>
+                <ul className={styles.phoneBoardList} aria-label="Emergency department board">
+                  {edBoardRowsInGroups(visiblePatients, renderBoardRow, ({ id, title, count }) => (
+                    <li key={`group-${id}`} className={styles.standingHead} data-testid={`ward-ed-group-${id}`}>
+                      {title} <b>{count}</b>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </>
           );
         })()

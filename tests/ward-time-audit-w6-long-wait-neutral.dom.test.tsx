@@ -5,7 +5,7 @@ import { BedMeetingTvScreen } from "@/components/ward-management/bed-meeting/bed
 import { edTvSheet } from "@/components/ward-management/bed-meeting/tv-derivations";
 import { rowTone, type BoardRow } from "@/components/ward-management/delays/delays-board-model";
 import { WAIT_BANDS } from "@/components/ward-management/delays/wait-bands";
-import { ShapeOfTheDay } from "@/components/ward-management/movements/movements-shape-of-day";
+import { StagePipeline } from "@/components/ward-management/movements/stage-pipeline";
 import { MovementPeopleSheet } from "@/components/ward-management/movements/movement-people-sheet";
 import { StatisticsMapView } from "@/components/ward-management/statistics/statistics-map-view";
 import type { JourneyStage } from "@/components/ward-management/movements/movements-derivations";
@@ -92,7 +92,7 @@ describe("waits past 24 hours read neutral (T5)", () => {
     expect(rowTone(row(25 * HOUR, 2 * HOUR), DEFAULT_DUE_SOON_THRESHOLDS)).toBe("warning");
   });
 
-  it("shows Movements' shape of the day past 24 hours without red", () => {
+  it("counts Movements' stage waits past 12 and 24 hours in plain steps, and opens them with no tone (SA-02)", () => {
     const state = seedWardFlowStateAt(0);
     const base = state.movements[0]!;
     const waited = (hours: number, id: string) => ({ ...base, id, openedAt: NOW_ANCHOR - hours * 60 });
@@ -100,38 +100,22 @@ describe("waits past 24 hours read neutral (T5)", () => {
       { id: base.stage, label: "Synthetic stage", blurb: "", movements: [waited(30, "SYN-30"), waited(15, "SYN-15")] },
     ] as JourneyStage[];
     const onShowPeople = vi.fn();
-    const noop = () => {};
     render(
-      <ShapeOfTheDay
-        arrivedMovements={[]}
-        closedMovements={[]}
-        closedToday={[]}
-        didNotProceedMovements={[]}
-        isInServiceScope={null}
-        jumpToMovement={noop}
-        legs={[]}
-        noTransportRecord={[]}
+      <StagePipeline
+        stages={stages}
         now={NOW_ANCHOR}
+        selected={null}
+        onToggle={() => {}}
         onShowPeople={onShowPeople}
-        openDetail={noop}
-        openMovements={stages[0]!.movements}
-        openStages={stages}
-        patients={state.patients}
-        referrals={state.referrals}
-        setShapeTab={noop}
-        shapeTab="stage"
-        unacceptedTransport={[]}
-        units={state.units}
-        waitingMovements={[]}
       />,
     );
-    const act = screen.getByRole("region", { name: "Longest waits to act on" });
-    expect(act.querySelector('[data-tone="danger"]')).toBeNull();
+    const nav = screen.getByRole("navigation", { name: "Stages" });
     // Q15 (clinical sitting 26 Dec 2026): 12 to 24 h is no longer amber either.
-    expect(act.querySelector('[data-tone="warning"]')).toBeNull();
-    expect(screen.getByText(/Fewer to more in each column\./u)).toBeInTheDocument();
-    fireEvent.click(act.querySelector('button[data-band="3"]')!);
-    expect(onShowPeople).toHaveBeenCalledWith(expect.objectContaining({ tone: undefined }));
+    expect(nav.querySelector("[data-tone]")).toBeNull();
+    fireEvent.click(nav.querySelector('button[data-band="3"]')!);
+    const list = onShowPeople.mock.calls[0]![0];
+    expect(list.tone).toBeUndefined();
+    expect(list.movements.map((movement: { id: string }) => movement.id)).toEqual(["SYN-30"]);
   });
 
   it("opens a Movements people list past 24 hours with no act-now tone", () => {
@@ -154,7 +138,7 @@ describe("waits past 24 hours read neutral (T5)", () => {
     expect(within(summary).getByText("Over 24 h")).toBeInTheDocument();
   });
 
-  it("names no amber past-24h mark on the Statistics map's ED lens; 48 hours keeps its triangle", () => {
+  it("names no amber past-24h mark on the Statistics map's ED lens, nor a 48 hour one", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <StatisticsMapView />
@@ -163,7 +147,8 @@ describe("waits past 24 hours read neutral (T5)", () => {
     fireEvent.click(screen.getByRole("radio", { name: /^Open ED movements/ }));
     const key = screen.getByText(/^Ring: longest wait in ED/u);
     expect(key).not.toHaveTextContent(/past 24h/u);
-    expect(key).toHaveTextContent("Triangle: over 48h.");
+    // Clinical sitting 26 Dec 2026, Q15: a wait is never marked, so the 48 hour triangle has gone too.
+    expect(key).not.toHaveTextContent(/triangle|amber/iu);
     const headline = screen.getByTestId("ward-statistics-map-headline");
     const past24 = within(headline).getByText("Over 24 h");
     expect(past24.querySelector("svg")).toBeNull();

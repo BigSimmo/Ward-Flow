@@ -5,7 +5,6 @@
 
 import { ChevronLeft } from "lucide-react";
 import type { FormEvent } from "react";
-import { shiftEndInstant } from "@/components/ward-management/ward-board-time-features";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { unitCapacity } from "@/components/ward-management/ward-derivations";
 import { isBedCountStale } from "@/components/ward-management/ward-clinical-values";
@@ -19,7 +18,8 @@ import {
   WardDecisionsCockpit,
   WardDischargesMatrix,
 } from "./ward-screen-lazy";
-import type { Dispatch, ReactElement, RefObject, SetStateAction } from "react";
+import { useCallback, useState, type Dispatch, type ReactElement, type RefObject, type SetStateAction } from "react";
+import type { JoinedRowSlots } from "@/components/ward-management/board/ward-board-model";
 import type { BedRelease, LeaveBed, Movement, Unit } from "@/components/ward-management/ward-model";
 import type { PatientResolutionSubject, ResolvedPatientInfo } from "@/components/ward-management/ward-patient-resolver";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
@@ -42,7 +42,6 @@ type WardScreenTabSectionsProps = {
   leaveDecisions: { id: string; title: string }[];
   /** `available` is the shared Ready (`useWardScreenFigures`); beds being made ready sit beside it. */
   capacity: ReturnType<typeof unitCapacity> & { beingMadeReady: number };
-  readyByShiftEnd: number;
   now: number;
   setActiveTab: Dispatch<SetStateAction<"attn" | "board" | "coming" | "out" | "beds" | "referrals" | "return">>;
   handlePullPatient: (movementId: string, unitId: string) => void;
@@ -77,6 +76,7 @@ type WardScreenTabSectionsProps = {
   blockedReleases: BedRelease[];
   confirmBedRelease: (releaseId: string) => void;
   clearBedReleaseBlock: (releaseId: string) => void;
+  dischargePersonOf: (admissionId: string) => { label: string; umrn?: string };
   endLeaveBed: (leaveBedId: string) => void;
   bedsList: WardScreenBed[];
   selectedBed: number | null;
@@ -84,8 +84,6 @@ type WardScreenTabSectionsProps = {
   selectedPod: string;
   setSelectedPod: Dispatch<SetStateAction<string>>;
   isMixed: boolean;
-  /** WH9: the ward coordinator's other jobs and Ward handover, above the decisions. */
-  decisionJobs?: ReactElement;
 };
 
 export function WardScreenTabSections({
@@ -102,7 +100,6 @@ export function WardScreenTabSections({
   departureDecisions,
   leaveDecisions,
   capacity,
-  readyByShiftEnd,
   now,
   setActiveTab,
   handlePullPatient,
@@ -124,6 +121,7 @@ export function WardScreenTabSections({
   blockedReleases,
   confirmBedRelease,
   clearBedReleaseBlock,
+  dischargePersonOf,
   endLeaveBed,
   bedsList,
   selectedBed,
@@ -131,12 +129,22 @@ export function WardScreenTabSections({
   selectedPod,
   setSelectedPod,
   isMixed,
-  decisionJobs,
 }: WardScreenTabSectionsProps) {
   // Opted out of the React Compiler: before the 18 Oct 2026 file split this code ran unmemoised
   // inside WardScreen, which the compiler skips. Memoising it changed nothing visible but added
   // several KB to the phone download (script-budget.json).
   "use no memo";
+  // Decisions names each person once: a Before handover line and its buttons are drawn on the person's
+  // Discharges row while that row is on screen, and in the Before handover list otherwise.
+  const [joinedRows, setJoinedRows] = useState<JoinedRowSlots>(() => new Map());
+  const onJoinSlot = useCallback((admissionId: string, slot: { line: HTMLElement; acts: HTMLElement } | null) => {
+    setJoinedRows((current) => {
+      const next = new Map(current);
+      if (slot) next.set(admissionId, slot);
+      else next.delete(admissionId);
+      return next;
+    });
+  }, []);
   // A person named in the board's lists opens their bed in the Ward drawer.
   const openStay = (admissionId: string) => {
     const bed = bedsList.find((item) => item.admissionId === admissionId);
@@ -170,26 +178,19 @@ export function WardScreenTabSections({
           intakes={intakeDecisions}
           departures={departureDecisions}
           leaves={leaveDecisions}
-          projection={{
-            freeNow: capacity.available,
-            // A bed being made ready is not Ready now, but it is on its way.
-            freeBy: capacity.available + capacity.beingMadeReady + readyByShiftEnd,
-            byLabel: formatInstantWithDay(shiftEndInstant(now), now),
-          }}
+          onJoinSlot={onJoinSlot}
         />
-        {/* Fold the Bed board into Ward (design plan 26 Nov 2026): the board's long-stay prompts join
-            Decisions under the decisions due; a person opens the bed drawer. */}
+        {/* Fold the Bed board into Ward (design plan 26 Nov 2026): the ward's part in tomorrow's
+            expected beds sits under the decisions due. */}
         {activeTab === "return" ? (
-          <div className={styles.decisionBoardPart} data-testid="ward-decisions-stranded">
-            <WardBoardPart unitId={unit.id} embedded={{ part: "stranded", onOpenStay: openStay }} />
+          <div className={styles.decisionBoardPart} data-testid="ward-decisions-forecast">
+            <WardBoardPart unitId={unit.id} embedded={{ part: "forecast", onOpenStay: openStay }} />
           </div>
         ) : null}
-        {/* WH9: the coordinator's other jobs follow the decisions due, which come first by urgency. */}
-        {decisionJobs}
         {/* The board's Before handover list is Decisions' last group. */}
         {activeTab === "return" ? (
           <div className={styles.decisionBoardPart} data-testid="ward-decisions-before-handover">
-            <WardBoardPart unitId={unit.id} embedded={{ part: "handover", onOpenStay: openStay }} />
+            <WardBoardPart unitId={unit.id} embedded={{ part: "handover", onOpenStay: openStay, joinedRows }} />
           </div>
         ) : null}
         {/* U3: the page's prototype footer below carries this safety line; it is not repeated here. */}
@@ -292,6 +293,7 @@ export function WardScreenTabSections({
           confirmBedRelease={confirmBedRelease}
           clearBedReleaseBlock={clearBedReleaseBlock}
           endLeaveBed={endLeaveBed}
+          personOf={dischargePersonOf}
         />
       </section>
 

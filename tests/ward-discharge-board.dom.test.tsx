@@ -484,8 +484,9 @@ describe("DischargeBoard", () => {
     const detail = screen.getByRole("region", { name: "Selected discharge details" });
     // Audit three: the freshness stamp sits in the drawer head as "Last reported ...", above the details.
     const drawer = detail.closest('[role="dialog"], aside') ?? document.body;
-    const stamp = within(drawer as HTMLElement).getByText(/^Confirmed \d{1,2}:\d{2} [ap]m · .+$/);
-    const role = stamp.textContent?.replace(/^Confirmed \d{1,2}:\d{2} [ap]m · /, "") ?? "";
+    // N-35: a confirmation from another day says the day.
+    const stamp = within(drawer as HTMLElement).getByText(/^Confirmed \d{1,2}:\d{2} [ap]m[^·]* · .+$/);
+    const role = stamp.textContent?.replace(/^Confirmed \d{1,2}:\d{2} [ap]m[^·]* · /, "") ?? "";
     expect(role.length).toBeGreaterThan(0);
     expect((drawer.textContent ?? "").match(new RegExp(escapeRegExp(role), "g")) ?? []).toHaveLength(1);
   });
@@ -526,7 +527,7 @@ describe("DischargeBoard", () => {
       for (const row of rows) {
         fireEvent.click(rowOpener(row));
         const details = screen.getByTestId("ward-discharge-detail");
-        expect(within(details).getByText(/^Confirmed \d{1,2}:\d{2} [ap]m ·/)).toBeInTheDocument();
+        expect(within(details).getByText(/^Confirmed \d{1,2}:\d{2} [ap]m[^·]* ·/)).toBeInTheDocument();
         inspected += 1;
       }
     }
@@ -806,7 +807,7 @@ describe("DischargeBoard", () => {
     expect(after["discharged-today"]).toHaveLength(0);
 
     const completed = screen.getByTestId("ward-discharge-completed-before-today");
-    expectSays(completed, "the completed-before-today count", ["24h+ ago", "more than 24 hours ago"]);
+    expectSays(completed, "the completed-before-today count", ["24 h+ ago", "more than 24 hours ago"]);
     // The COUNT stays pinned to what the derivation actually produces, because a figure is data and
     // a rewording cannot change it — but the figure itself is computed, not typed in: every
     // departed admission has now aged past 24 hours under the same one-day shift.

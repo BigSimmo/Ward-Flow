@@ -39,6 +39,8 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
   // Clinical sitting 26 Dec 2026, Q11: the desk that recorded the entry, or the coordinator. The
   // reducer checks which desk that was (`ward-record-corrections.ts`).
   CORRECT_EXAMINATION: ["ed", "coordinator"],
+  // Josh, 26 Dec 2026: the desks that record an examination record what happens after it.
+  RECORD_AFTER_EXAMINATION: ["ed", "coordinator"],
   CORRECT_RESTRICTIVE_PRACTICE: ["ward", "coordinator"],
   CORRECT_WARD_INCIDENT: ["ward", "coordinator"],
   // Q28g: whoever may add a person records where they want to be.
@@ -617,6 +619,8 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
   // Closing-the-loop (package E): the out-of-area return plan, the coordinator's tool as above.
   RECORD_HOME_SERVICE_RETURN: ["coordinator"],
   // Out of area "Flag early" (Josh, 3 Nov 2026): the return plan, the coordinator's tool as above.
+  // R2-39-03 (26 Dec 2026): why a stay is out of area, on the same return plan.
+  RECORD_OUT_OF_AREA_REASON: ["coordinator"],
   FLAG_RETURN_EARLY: ["coordinator"],
   // Closing-the-loop (package E): any desk with the on-call directory open may record a check.
   RECORD_DIRECTORY_CHECK: ["coordinator", "bed_manager", "ward", "ed", "community", "officer"],

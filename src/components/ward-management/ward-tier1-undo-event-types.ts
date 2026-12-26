@@ -18,7 +18,8 @@ export type StayStepKind =
   | "seclusion-start"
   | "seclusion-end"
   | "weekend-review"
-  | "stay-escalation";
+  | "stay-escalation"
+  | "clinically-ready";
 
 /**
  * Takes back a bed closed or reopened, a leave started or ended, a hold-up, a discharge date, a

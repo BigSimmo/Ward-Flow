@@ -176,7 +176,7 @@ export function PullBedChoiceSheet({
   const description = arriving
     ? `No bed is pulled for ${name} at ${unitName}. Choose the bed they are going into, then check them in.`
     : askBed
-      ? `No bed is pulled for ${name} at ${unitName}. Choose ${missingWords.map((words) => `their ${words} and `).join("")}the bed they are going into, then confirm the arrival.`
+      ? `No bed is pulled for ${name} at ${unitName}. Choose ${missingWords.map((words) => `their ${words} and `).join("")}the bed they are going into, then check them in.`
       : `No ${missingWords.join(" or ")} is recorded for ${name}. Choose ${missingWords.length > 1 ? "them" : "one"} before the bed is pulled at ${unitName}.`;
 
   return (
@@ -308,6 +308,9 @@ export function PullBedChoiceSheet({
           </fieldset>
         ) : null}
         <div className={styles.foot}>
+          <Button variant="ghost" size="md" type="button" onClick={onCancel}>
+            Cancel
+          </Button>
           <span className={ready ? undefined : styles.notYet}>
             <Button
               variant="pri"
@@ -331,9 +334,6 @@ export function PullBedChoiceSheet({
               </span>
             )}
           </span>
-          <Button variant="ghost" size="md" type="button" onClick={onCancel}>
-            Cancel
-          </Button>
         </div>
       </form>
     </Sheet>

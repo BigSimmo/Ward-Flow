@@ -3,6 +3,8 @@
 import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { FilePlusCorner, History, ListPlus, Lock, RotateCcw, UserPlus, UserRound, UsersRound, X } from "lucide-react";
 import Link from "next/link";
+import { ContextualBackLink } from "@/components/contextual-back-link";
+import { hasMovedInWardFlow, markWardRouteReplace } from "@/components/ward-management/shell/ward-back";
 import { useRouter } from "next/navigation";
 import { type FormEvent, type KeyboardEvent, type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import { takeHandedOffPatientQuery } from "@/components/ward-management/search/patient-query-handoff";
@@ -86,6 +88,7 @@ import {
   SLOW_SAVE_NOTE_MS,
   UNDO_TOAST_MS,
 } from "@/components/ward-management/ward-operational-defaults";
+import { UmrnSymbolWarning } from "@/components/ward-management/umrn-symbol-warning";
 
 /**
  * ADD A PATIENT (v6, AddPatient.png). No hero: a slim bar with the way back and the synthetic-record
@@ -108,7 +111,8 @@ import {
  * given name, date of birth, UMRN, recorded sex, gender and suburb), with the duplicate check
  * inside; folded sections underneath for everything else (`add-patient-sections.tsx`), so a phone
  * can add every detail too. Only the four identity fields are required. The foot sticks on a larger
- * screen, and the head carries a plain Cancel back to Patient search behind the leave confirm.
+ * screen, and the head carries a plain Cancel back to the page it was opened from (Patient search when
+ * there is none), behind the leave confirm.
  */
 
 type PatientDraft = {
@@ -247,6 +251,33 @@ function longTextWarning(value: string, what: "name" | "suburb") {
   );
 }
 
+function hasNumber(value: string) {
+  return /\p{Nd}/u.test(value);
+}
+
+/** REG-238: a number in a name is said, never blocked, like a long one. */
+function nameWarning(value: string) {
+  if (isLongText(value) || !hasNumber(value)) return longTextWarning(value, "name");
+  return (
+    <span>
+      <StatusGlyph tone="warning" size={9} /> Name contains a number. Check it is right.
+    </span>
+  );
+}
+
+const SAVED_NAME_LENGTH = 40;
+
+/** The name in a saved message: surname first, each part cut short so the message stays one line or two. */
+function savedName(patient: { familyName: string; givenName: string }): string {
+  return [patient.familyName, patient.givenName]
+    .map((part) => (part.length > SAVED_NAME_LENGTH ? `${part.slice(0, SAVED_NAME_LENGTH - 1).trimEnd()}…` : part))
+    .join(", ");
+}
+
+/** REG-189: Cancel's place in history is asked about once, by the step back itself. */
+const cancelStepsBack = (anchor: HTMLAnchorElement) =>
+  anchor.dataset.testid === "ward-add-patient-cancel" && hasMovedInWardFlow();
+
 const RECENT_RECORDS_SHOWN = 7;
 
 /** What the add buttons go on to: the record, a referral, or (from Start a triage) a triage. */
@@ -312,6 +343,8 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
   /** The UMRN of an existing record a save was refused for, so the UMRN field can say so. */
   const [duplicateUmrn, setDuplicateUmrn] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // REG-150: the records as they stood when Add was pressed, so the record being saved is never its own duplicate.
+  const [recordsAtSubmit, setRecordsAtSubmit] = useState<typeof patients | null>(null);
   // #817: a shared save can wait on a slow server. Past a few seconds, say it is still saving, so
   // the wait does not look stalled and the patient is not added a second time.
   const [slowSave, setSlowSave] = useState(false);
@@ -432,6 +465,7 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
       (isDirty &&
         (!isSubmitting || JSON.stringify(formSnapshot()) !== JSON.stringify(priorSubmissionRef.current?.form))),
     confirmMessage: "Your new patient is not saved.",
+    skipAnchor: cancelStepsBack,
   });
   const restoreSnapshot = (snap: ReturnType<typeof formSnapshot>) => {
     setDraft(snap.draft);
@@ -492,11 +526,16 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
     finishSubmission();
   }
 
-  const answered = answeredDraft(draft, umrnLater);
-  const outstanding = unansweredFieldNames(draft, umrnLater);
+  // REG-44: a birth date after today is not an answer, so the count, the buttons and the needed line
+  // all read it as still to do.
+  const bornAfterToday = draft.dateOfBirth > latestBirthDay;
+  const usable = bornAfterToday ? { ...draft, dateOfBirth: "" } : draft;
+  const answered = answeredDraft(usable, umrnLater);
+  const outstanding = unansweredFieldNames(usable, umrnLater);
   const answeredCount = REQUIRED_FIELDS.length - outstanding.length;
 
-  const candidates = useMemo(() => duplicateCandidates(patients, draft), [patients, draft]);
+  const checkedAgainst = isSubmitting && recordsAtSubmit ? recordsAtSubmit : patients;
+  const candidates = useMemo(() => duplicateCandidates(checkedAgainst, draft), [checkedAgainst, draft]);
   const doubleRecordWarnedRef = useRef<string | null>(null);
 
   const hasCheckedAnything = duplicateCheckHasInput(draft);
@@ -539,9 +578,7 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
     if (late ? isDirty : JSON.stringify(formSnapshot()) !== JSON.stringify(prior.form)) {
       // New typing is outside the accepted command, including edits made before its record arrived.
       finishSubmission();
-      setSavedOutsideView(
-        `${added.familyName}, ${added.givenName} added, ${formatUmrnShort(added.umrn)}. It is now in Recent records.`,
-      );
+      setSavedOutsideView(`${savedName(added)} added, ${formatUmrnShort(added.umrn)}. It is now in Recent records.`);
       return;
     }
     setSavedOutsideView(null);
@@ -551,11 +588,11 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
       late
         ? {
             tone: "info",
-            title: `${added.familyName}, ${added.givenName}, ${formatUmrnShort(added.umrn)}: record now available`,
+            title: `${savedName(added)}, ${formatUmrnShort(added.umrn)}: record now available`,
           }
         : {
             tone: "success",
-            title: `${added.familyName}, ${added.givenName} added, ${formatUmrnShort(added.umrn)}`,
+            title: `${savedName(added)} added, ${formatUmrnShort(added.umrn)}`,
             // P143 (Josh, 8:57 PM): refer path only; in-app move, as a reload drops a demo-mode record.
             ...(prior.intent !== "profile"
               ? { nextStep: { label: "Patient page", onNextStep: () => router.push(patientHref(added.id)) } }
@@ -617,7 +654,7 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
         (patient) => !priorIds.has(patient.id) && isSubmittedRecord(patient, prior),
       );
       if (arrived) return;
-      const saved = `${prior.familyName}, ${prior.givenName} added, ${formatUmrnShort(prior.umrn)}`;
+      const saved = `${savedName(prior)} added, ${formatUmrnShort(prior.umrn)}`;
       const note = "Saved. The record is outside this desk's view, so it does not open here.";
       // Clear only the submitted draft; anything typed during the wait is kept.
       if (JSON.stringify(latestRef.current.form) === JSON.stringify(prior.form)) clearForm();
@@ -641,12 +678,8 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
       showMissingFields();
       return;
     }
-    if (answered.dateOfBirth > latestBirthDay) {
-      setAttemptedSubmit(true);
-      document.getElementById("ward-add-patient-date-of-birth")?.focus();
-      return;
-    }
     setIsSubmitting(true);
+    setRecordsAtSubmit(patients);
     setLastRejection(undefined);
     setSavedOutsideView(null);
     lateSubmissionRef.current = null;
@@ -780,7 +813,7 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
   /** Marks every blank required field and moves focus to the first one (DA-12). */
   function showMissingFields() {
     setAttemptedSubmit(true);
-    const first = REQUIRED_CONTROLS.find((control) => isBlank(draft, control.key, umrnLater));
+    const first = REQUIRED_CONTROLS.find((control) => isBlank(usable, control.key, umrnLater));
     if (first) document.getElementById(first.id)?.focus();
   }
 
@@ -914,6 +947,20 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
     </section>
   );
 
+  // REG-189: back to the page this was opened from; Patient search only when there is none.
+  const cancelLink = (
+    <ContextualBackLink
+      className={buttonClass({ variant: "onHero", size: "sm" })}
+      fallbackHref="/bedchart/search"
+      canUseHistory={hasMovedInWardFlow}
+      onFallback={markWardRouteReplace}
+      aria-label="Cancel and go back"
+      data-testid="ward-add-patient-cancel"
+    >
+      <Icon icon={X} size={14} />
+      Cancel
+    </ContextualBackLink>
+  );
   return (
     <div
       className={styles.screen}
@@ -931,15 +978,7 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
             chip={
               <span className={styles.heroActions}>
                 <LiveChip state="live" onHero />
-                <Link
-                  className={buttonClass({ variant: "onHero", size: "sm" })}
-                  href="/bedchart/search"
-                  aria-label="Cancel and go back to patient search"
-                  data-testid="ward-add-patient-cancel"
-                >
-                  <Icon icon={X} size={14} />
-                  Cancel
-                </Link>
+                {cancelLink}
               </span>
             }
             title="Add patient"
@@ -958,15 +997,7 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
               <span className={styles.heroActions}>
                 {/* RF3 (Josh, 3 Nov 2026): a plain way out. Unsaved typing gets the styled leave
                     confirm from the dirty-state guard, never a browser box. */}
-                <Link
-                  className={buttonClass({ variant: "onHero", size: "sm" })}
-                  href="/bedchart/search"
-                  aria-label="Cancel and go back to patient search"
-                  data-testid="ward-add-patient-cancel"
-                >
-                  <Icon icon={X} size={14} />
-                  Cancel
-                </Link>
+                {cancelLink}
               </span>
             }
           />
@@ -1040,6 +1071,8 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
                   {[
                     isLongText(draft.familyName) ? "Long family name. Check it is right." : "",
                     isLongText(draft.givenName) ? "Long given name. Check it is right." : "",
+                    hasNumber(draft.familyName) ? "Family name contains a number. Check it is right." : "",
+                    hasNumber(draft.givenName) ? "Given name contains a number. Check it is right." : "",
                     isLongText(extras.suburb) ? "Long suburb. Check it is right." : "",
                   ]
                     .filter(Boolean)
@@ -1049,7 +1082,7 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
                   label={<Required>Family name</Required>}
                   id="ward-add-patient-family-name"
                   error={fieldError("familyName")}
-                  help={longTextWarning(draft.familyName, "name")}
+                  help={nameWarning(draft.familyName)}
                 >
                   <TextInput
                     data-testid="ward-add-patient-family-name"
@@ -1067,7 +1100,7 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
                   label={<Required>Given name</Required>}
                   id="ward-add-patient-given-name"
                   error={fieldError("givenName")}
-                  help={longTextWarning(draft.givenName, "name")}
+                  help={nameWarning(draft.givenName)}
                 >
                   <TextInput
                     data-testid="ward-add-patient-given-name"
@@ -1125,6 +1158,7 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
                       onChange={(event) => setDraftField("umrn")(event.target.value.replace(/\s+/g, "").toUpperCase())}
                     />
                   </Field>
+                  <UmrnSymbolWarning umrn={draft.umrn} />
                   <Checkbox
                     data-testid="ward-add-patient-umrn-later"
                     checked={umrnLater}
@@ -1245,7 +1279,10 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
                     role={attemptedSubmit ? "alert" : undefined}
                   >
                     <Icon icon={Lock} size={14} />
-                    <span>Needed: {neededLine(draft, umrnLater)}</span>
+                    <span>
+                      {bornAfterToday ? "The date of birth is after today. " : ""}Needed:{" "}
+                      {neededLine(usable, umrnLater)}
+                    </span>
                   </p>
                 )}
               </div>

@@ -14,8 +14,9 @@ import {
 import { alertGroupOfId, alertPersonKey } from "@/components/ward-management/ward-alerts-figures";
 import { useCanOpenHref } from "./ward-access";
 import { movementHref, unitHref } from "./ward-facade";
+import { ownWardIdsOf } from "@/components/ward-management/ward-own-reminders";
 import { alertsToShow, deskSeesStaffRequests, extraAlertAllowed, useAlertPreferences } from "./ward-alert-preferences";
-import { openStaffRequests } from "@/components/ward-management/staffing/staff-requests";
+import { openStaffRequests, staffRequestReasonText } from "@/components/ward-management/staffing/staff-requests";
 
 import { activeTaskItems } from "@/components/ward-management/ward-act-now-items";
 import { minuteOfDay } from "@/components/ward-management/ward-clock";
@@ -68,6 +69,8 @@ export function WardActNowNotifier() {
     plannedAdmissions,
     broadcastAlerts,
     staffRequests,
+    dayZero,
+    morningRollupConfirmations,
   } = useWardFlowSelect(
     "movements",
     "units",
@@ -84,7 +87,10 @@ export function WardActNowNotifier() {
     "plannedAdmissions",
     "broadcastAlerts",
     "staffRequests",
+    "dayZero",
+    "morningRollupConfirmations",
   );
+  const ownWardIds = ownWardIdsOf(access);
   const now = useWardFlowClock();
   const [enabled] = useActNowNotificationPreference();
   // The baseline belongs to one adopted world: the seed shown before a saved session is restored,
@@ -110,6 +116,9 @@ export function WardActNowNotifier() {
         plannedAdmissions,
         broadcastAlerts,
         stuckHandoverMinutes: configuration.transportBookedTargetMinutes,
+        dayZero,
+        ownWardIds,
+        morningRollupConfirmations,
       },
       now,
     );
@@ -134,6 +143,9 @@ export function WardActNowNotifier() {
     supportNotifications,
     plannedAdmissions,
     broadcastAlerts,
+    dayZero,
+    ownWardIds,
+    morningRollupConfirmations,
     now,
   ]);
   const actNow = useMemo(() => active.filter((item) => item.tone === "danger"), [active]);
@@ -203,9 +215,12 @@ export function WardActNowNotifier() {
     const [only] = fresh;
     if (!only || notificationSupport() !== "granted") return;
     try {
-      // Ward and count only: never a patient. Tap opens the ward.
+      // Ward, chosen reasons and count only: never a patient. Tap opens the ward.
       const ward = units.find((unit) => unit.id === only.unitId)?.name ?? "A ward";
-      const body = wards.length === 1 ? `${ward} asked for more staff` : `${wards.length} wards asked for more staff`;
+      const body =
+        wards.length === 1
+          ? `${ward} asked for more staff: ${staffRequestReasonText(only)}`
+          : `${wards.length} wards asked for more staff`;
       const notification = new window.Notification("BedChart: staff requested", {
         body: `${body}. Synthetic demo data.`,
         tag: "ward-flow-staff",

@@ -1,6 +1,6 @@
 // Design re-score (24 Oct 2026) fixes:
 // DR-06: a desk whose Home is closed, opening Ward Flow's own address (the app icon), is sent to its
-// own home instead of reading "Not part of your role".
+// own home instead of reading "This page belongs to another desk".
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -73,7 +73,7 @@ describe("DR-06: Ward Flow's own address sends each desk to its own home", () =>
     renderGate();
     expect(nav.replace).toHaveBeenCalledWith(home);
     expect(screen.getByText("Opening your home")).toHaveAttribute("role", "status");
-    expect(screen.queryByText("Not part of your role")).toBeNull();
+    expect(screen.queryByText("This page belongs to another desk")).toBeNull();
     expect(screen.queryByText("Coordinator home")).toBeNull();
   });
 
@@ -89,7 +89,7 @@ describe("DR-06: Ward Flow's own address sends each desk to its own home", () =>
     nav.pathname = "/bedchart/transport/officer";
     renderGate();
     expect(nav.replace).toHaveBeenCalledWith(home);
-    expect(screen.queryByText("Not part of your role")).toBeNull();
+    expect(screen.queryByText("This page belongs to another desk")).toBeNull();
   });
 
   it("still refuses another closed screen", () => {
@@ -97,7 +97,7 @@ describe("DR-06: Ward Flow's own address sends each desk to its own home", () =>
     // Capacity opened to the executive as counts on 27 Oct 2026, so Movements stands in.
     nav.pathname = "/bedchart/movements";
     renderGate();
-    expect(screen.getByText("Not part of your role")).toBeInTheDocument();
+    expect(screen.getByText("This page belongs to another desk")).toBeInTheDocument();
     expect(nav.replace).not.toHaveBeenCalled();
   });
 });

@@ -1,3 +1,5 @@
+import { outOfAreaReasonOf } from "@/components/ward-management/out-of-area/out-of-area-reason";
+import { OUT_OF_AREA_REASONS, type OutOfAreaReason } from "@/components/ward-management/ward-clinical-reasons";
 import { bedIsOccupied, type Admission } from "@/components/ward-management/ward-admissions";
 import { MINUTES_PER_DAY, perthCalendarDay, type Instant } from "@/components/ward-management/ward-clock";
 import { OUT_OF_AREA_BANDS, travelBand } from "@/components/ward-management/ward-distance";
@@ -87,7 +89,12 @@ export type WeeklyReport = {
     longestMinutes: number;
     rows: { movement: Movement; waitedMinutes: number; stillWaiting: boolean }[];
   };
-  outOfArea: { bedDays: number; people: number };
+  outOfArea: {
+    bedDays: number;
+    people: number;
+    /** R2-39-03 (26 Dec 2026): the same bed days split by the reason recorded for each stay, list order. */
+    byReason: { reason: OutOfAreaReason; bedDays: number; stays: number }[];
+  };
   delayedDischarge: {
     bedDays: number;
     people: number;
@@ -253,6 +260,7 @@ export function weeklyOperationsReport(input: WeeklyReportInput, week: ReportWee
   const personOf = (admission: Admission) => resolve(admission).patient?.id ?? `stay:${admission.id}`;
   let outOfAreaMinutes = 0;
   const outOfAreaPeople = new Set<string>();
+  const outOfAreaReasons = new Map(OUT_OF_AREA_REASONS.map((reason) => [reason, { minutes: 0, stays: 0 }]));
   let delayedMinutes = 0;
   const delayedPeople = new Set<string>();
   let occupiedMinutes = 0;
@@ -265,6 +273,9 @@ export function weeklyOperationsReport(input: WeeklyReportInput, week: ReportWee
     if (band !== undefined && OUT_OF_AREA_BANDS.includes(band) && minutes > 0) {
       outOfAreaMinutes += minutes;
       outOfAreaPeople.add(personOf(stay.admission));
+      const tallied = outOfAreaReasons.get(outOfAreaReasonOf(stay.admission))!;
+      tallied.minutes += minutes;
+      tallied.stays += 1;
     }
     // Today's expected date. Stays now keep their earlier dates (`dischargeDateTrail`, feature 6),
     // but not when the first one was set, and older stays have no trail, so this still reads the
@@ -350,7 +361,15 @@ export function weeklyOperationsReport(input: WeeklyReportInput, week: ReportWee
       longestMinutes: edRows[0]?.waitedMinutes ?? 0,
       rows: edRows,
     },
-    outOfArea: { bedDays: days(outOfAreaMinutes), people: outOfAreaPeople.size },
+    outOfArea: {
+      bedDays: days(outOfAreaMinutes),
+      people: outOfAreaPeople.size,
+      byReason: [...outOfAreaReasons].map(([reason, row]) => ({
+        reason,
+        bedDays: days(row.minutes),
+        stays: row.stays,
+      })),
+    },
     delayedDischarge: {
       bedDays: days(delayedMinutes),
       people: delayedPeople.size,

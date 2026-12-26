@@ -17,7 +17,10 @@ import { movementMedicalClearance } from "./ed-screen-model";
 type TimelineEventCategory = "bed_search" | "arrivals" | "clinical" | "transport";
 
 export type TimelineEvent = {
+  /** When it happened, or where the row sorts when `timeNotRecorded` is set. */
   min: Instant;
+  /** The step is on the record but its time is not: the row says so and never shows `min`. */
+  timeNotRecorded?: true;
   tone?: "danger" | "warn" | "good" | "quiet" | "info" | "purple" | null;
   what: string | React.ReactNode;
   by?: string | null;
@@ -249,12 +252,9 @@ export function edDepartmentTimelineEvents({
         ),
       });
     }
-    if (
-      m.transport &&
-      (m.transport.bookedAt ?? m.transport.acceptedAt ?? m.openedAt) &&
-      now - (m.transport.bookedAt ?? m.transport.acceptedAt ?? m.openedAt) <= 24 * 60
-    ) {
-      const bookedTime = m.transport.bookedAt ?? m.transport.acceptedAt ?? m.openedAt;
+    // FE-09: the recorded booking time only, never the crew's acceptance or the arrival.
+    if (m.transport?.bookedAt !== undefined && now - m.transport.bookedAt <= 24 * 60) {
+      const bookedTime = m.transport.bookedAt;
       const bookedByRole = m.transport.bookedBy?.role ? WARD_FLOW_ROLE_LABELS[m.transport.bookedBy.role] : null;
       timelineEvents.push({
         id: `transport-${m.id}-${bookedTime}`,

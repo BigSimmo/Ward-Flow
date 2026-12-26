@@ -6,11 +6,14 @@
 
 import { useId, useState } from "react";
 
-import { Badge, Count, ShowMoreRow, StatusGlyph, foldHidden, foldLimit } from "@/components/wf";
+import { InfoTip, Badge, Count, ShowMoreRow, StatusGlyph, foldHidden, foldLimit } from "@/components/wf";
 
 import { AcceptedPullRows } from "./coordinator/accepted-pull-rows";
 import { ACCEPTED_PULL_TONE } from "./accepted-pull-tone";
 import styles from "./coordinator/home-list.module.css";
+
+/** The group's order, behind its ⓘ on Home and Alerts alike. */
+export const ACCEPTED_ORDER_LINE = "Order: longest first.";
 
 /** How many accepted rows show before "Show all" (D-436 item 2). */
 const ACCEPTED_PULL_SHOWN = 5;
@@ -23,24 +26,17 @@ export function acceptedPullShown<T>(rows: readonly T[], all: boolean): readonly
   return all ? rows : rows.slice(0, foldLimit(rows.length, ACCEPTED_PULL_SHOWN));
 }
 
-export function AcceptedPullGroup({
-  capped = true,
-  ...props
-}: Parameters<typeof AcceptedPullRows>[0] & {
-  /** Home shows five then "Show all"; Alerts, the full list, passes false and shows every row. */
-  capped?: boolean;
-}) {
+export function AcceptedPullGroup({ ...props }: Parameters<typeof AcceptedPullRows>[0]) {
   const { toPull, phone, kept = [], testId, extra = [] } = props;
   const total = toPull.length + extra.length;
   // D-446 (Josh, 14 Dec 2026): a bed just pulled is no longer "Accepted, bed not pulled", so with
   // unpulled rows present its kept row (with Undo) is drawn after the group, not inside it. With no
   // unpulled rows it renders as before, in the group's body, where there is no header to mislead.
   const keptAfter = total > 0 && kept.length > 0;
-  const [opened, setAll] = useState(false);
-  const all = opened || !capped;
+  const [all, setAll] = useState(false);
   const headId = useId();
   const rowsId = `${headId}-rows`;
-  const hidden = capped ? foldHidden(total, ACCEPTED_PULL_SHOWN) : 0;
+  const hidden = foldHidden(total, ACCEPTED_PULL_SHOWN);
   return (
     <>
       <div role="group" aria-labelledby={total > 0 ? headId : undefined} data-testid="home-accepted-group">
@@ -51,7 +47,9 @@ export function AcceptedPullGroup({
             </span>
             <Badge size="sm">Accepted, bed not pulled</Badge>
             <Count n={total} />
-            <span className={styles.pullHeadAside}>longest first</span>
+            <span className={styles.pullHeadAside}>
+              <InfoTip about="this order">{ACCEPTED_ORDER_LINE}</InfoTip>
+            </span>
           </h3>
         ) : null}
         <div id={rowsId}>

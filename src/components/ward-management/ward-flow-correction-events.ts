@@ -16,6 +16,8 @@ import {
   type Examined,
   type ExaminationRecord,
 } from "@/components/ward-management/ward-examination-record";
+import { examinationStopsMove } from "@/components/ward-management/ward-after-examination";
+import { blockerAfterHold } from "@/components/ward-management/ward-examination-hold-lifted";
 import { isExaminationAwaitingReleaseBlocker } from "@/components/ward-management/ward-examination-hold-up";
 import type { RecordedFactEventHelpers } from "./ward-flow-record-events";
 import type { RestrictivePracticeHelpers } from "./ward-flow-restrictive-practice-events";
@@ -37,7 +39,8 @@ export type CorrectExaminationEvent = {
   /**
    * Corrects the current examination. `expectedAt` and `expectedOutcome` are what the screen showed,
    * so a correction is never laid over somebody else's. The bed search follows a corrected outcome
-   * forwards only: an outcome that ends it still ends it, and one that already ended it never reopens it.
+   * forwards only: an outcome that ends it still ends it, "No treatment order made" waits for staff to
+   * record what happens next, and one that already ended it never reopens it.
    */
   type: "CORRECT_EXAMINATION";
   role: WardFlowRole;
@@ -87,16 +90,6 @@ export type EntryCorrectionEvent = CorrectExaminationEvent | CorrectRestrictiveP
 /** The two outcomes that end a bed search (or hold its bed for a person to release). */
 const endsSearch = (outcome: ExaminationOutcome) => outcome === "community_order" || outcome === "revoked";
 
-/** The hold-up a still open journey has once the wrong outcome no longer holds its bed. */
-function blockerAfterHold(movement: Movement, blockers: RecordedFactEventHelpers["STAGE_TRANSITION_BLOCKERS"]): string {
-  const job = movement.transport?.cancelledAt === undefined ? movement.transport : undefined;
-  if (job?.collectedAt !== undefined) return blockers.collected;
-  if (job?.enRouteAt !== undefined) return blockers.transportEnRoute;
-  if (job?.acceptedAt !== undefined) return blockers.transportAccepted;
-  if (job) return blockers.transportBooked;
-  return "None — cleared";
-}
-
 export function reduceExaminationCorrection(
   state: WardFlowState,
   event: CorrectExaminationEvent,
@@ -135,6 +128,8 @@ export function reduceExaminationCorrection(
     recordedAt: recorded.recordedAt ?? recorded.at,
   };
   delete corrected.examined;
+  // What happens next was recorded for "No treatment order made", so it goes with that outcome.
+  if (event.outcome !== "revoked") delete corrected.afterwards;
   Object.assign(corrected, examinedToKeep(event.examined));
   const examinationCorrections = [
     ...(movement.examinationCorrections ?? []),
@@ -157,7 +152,14 @@ export function reduceExaminationCorrection(
 
   // A still open search whose corrected outcome ends it: the same steps as recording that outcome,
   // so a pulled bed is held or released, and wards and transport are told, exactly as they would be.
-  if (!movement.closure && endsSearch(event.outcome) && !endsSearch(recorded.outcome)) {
+  // "No treatment order made" with no bed held leaves the search open (Josh, 26 Dec 2026), so a
+  // community order corrected in its place takes these steps too.
+  if (
+    !movement.closure &&
+    event.outcome !== recorded.outcome &&
+    endsSearch(event.outcome) &&
+    !(endsSearch(recorded.outcome) && movementHoldsBedByStage(movement))
+  ) {
     const unexamined: Movement = { ...movement };
     delete unexamined.examination;
     const applied = reduceClinicalEvent(
@@ -180,17 +182,18 @@ export function reduceExaminationCorrection(
   // as they are: staff start again if one is needed.
   const updated: Movement = { ...movement, examination: corrected, examinationCorrections };
   if (movement.closure) return accept(replaceMovement(state, movement.id, updated));
-  updated.examRevoked = event.outcome === "revoked" ? true : undefined;
+  updated.examRevoked =
+    event.outcome === "revoked" && examinationStopsMove({ examination: corrected }) ? true : undefined;
   const wasHeld = isExaminationAwaitingReleaseBlocker(movement.blocker);
   if (endsSearch(event.outcome)) {
-    if (wasHeld)
+    if (wasHeld || (event.outcome !== recorded.outcome && movementHoldsBedByStage(movement)))
       updated.blocker =
         event.outcome === "community_order"
           ? STAGE_TRANSITION_BLOCKERS.examinationCommunityOrderAwaitingRelease
           : STAGE_TRANSITION_BLOCKERS.examinationRevokedAwaitingRelease;
     return accept(replaceMovement(state, movement.id, updated));
   }
-  const heldByOutcome = endsSearch(recorded.outcome) && movementHoldsBedByStage(movement);
+  const heldByOutcome = examinationStopsMove({ examination: recorded }) && movementHoldsBedByStage(movement);
   // The bed was never given back, so the hold-up the wrong outcome put on it goes with the wrong outcome.
   if (wasHeld) updated.blocker = blockerAfterHold(movement, STAGE_TRANSITION_BLOCKERS);
   const next = replaceMovement(state, movement.id, updated);

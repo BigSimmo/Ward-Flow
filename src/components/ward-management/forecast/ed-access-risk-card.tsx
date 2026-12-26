@@ -24,6 +24,13 @@ import { useForecastModel } from "./use-forecast-model";
 import styles from "./forecast.module.css";
 import handover from "../ed/ed-handover.module.css";
 
+/** The table's own release cell: the time alone when one is recorded, as People ahead has its own column. */
+function releaseCell(row: EdAccessRiskRow, now: Instant, showWards: boolean): string {
+  if (!row.nextRelease) return releaseText(row, now, showWards);
+  const where = showWards && row.acceptedUnitName ? ` at ${row.nextRelease.unitName}` : "";
+  return `${formatInstantWithDay(row.nextRelease.at, now)}${where}`;
+}
+
 export function releaseText(row: EdAccessRiskRow, now: Instant, showWards: boolean): string {
   const kind = BED_KIND_LABEL[row.kind].toLowerCase();
   const lookahead = `the next ${RELEASE_LOOKAHEAD_DAYS} days`;
@@ -138,12 +145,16 @@ export function EdAccessRiskCard({ edId, now }: { edId?: string; now: Instant })
             <col className={handover.colRiskNeeds} />
             <col className={handover.colRiskIn} />
             <col />
+            <col className={handover.colRiskAhead} />
           </colgroup>
           <thead>
             <tr>
               <th scope="col">Needs</th>
               <th scope="col">Passes {hours}</th>
-              <th scope="col">Earliest release on record</th>
+              <th scope="col">Next release</th>
+              <th scope="col" className={handover.riskAhead}>
+                People ahead
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -156,7 +167,8 @@ export function EdAccessRiskCard({ edId, now }: { edId?: string; now: Instant })
                     in {splitDuration(row.minutesLeft)}
                   </span>
                 </td>
-                <td className={handover.listWrap}>{releaseText(row, now, showWards)}</td>
+                <td className={handover.listWrap}>{releaseCell(row, now, showWards)}</td>
+                <td className={handover.riskAhead}>{row.nextRelease ? row.ahead : "—"}</td>
               </tr>
             ))}
           </tbody>

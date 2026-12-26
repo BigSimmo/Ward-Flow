@@ -34,11 +34,11 @@ import { TRANSPORT_EXCEPTION_GAP_LABELS } from "@/components/ward-management/war
 
 describe("D-170 item 3: the examination outcome never says revoked", () => {
   it("lists, chips and notices the outcome in Josh's words", () => {
-    expect(EXAMINATION_OUTCOME_LABEL.revoked).toBe("No order made, does not proceed");
-    expect(examinationOutcomeLabel("revoked")).toBe("No order made, does not proceed");
-    expect(examinationOutcomeShort("revoked")).toBe("No order made");
+    expect(EXAMINATION_OUTCOME_LABEL.revoked).toBe("No treatment order made");
+    expect(examinationOutcomeLabel("revoked")).toBe("No treatment order made");
+    expect(examinationOutcomeShort("revoked")).toBe("No treatment order made");
     expect(EXAMINATION_REVOKED_WHILE_BED_HELD_NOTICE).toBe(
-      "The examination made no order and this movement still has a bed pulled.",
+      "The examination made no treatment order and this movement still has a bed pulled.",
     );
     expect(examinationBedHeldNotice({ examination: { at: 0, outcome: "community_order" } })).toBe(
       "The examination made a community treatment order and this movement still has a bed pulled.",

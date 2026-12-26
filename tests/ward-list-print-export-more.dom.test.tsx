@@ -30,6 +30,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** Opens a list's Share and returns one of its two items. */
+function shareItem(trigger: string, item: "Export list" | "Print list") {
+  if (!screen.queryByRole("menu", { name: "Share" })) fireEvent.click(screen.getByTestId(trigger));
+  return screen.getByRole("menuitem", { name: new RegExp(`^${item}`, "u") });
+}
+const legalItem = (item: "Export list" | "Print list") => shareItem("ward-legal-share", item);
+
 function wrap(children: ReactNode) {
   return render(<WardFlowProvider initialNow={NOW_ANCHOR}>{children}</WardFlowProvider>);
 }
@@ -152,8 +159,8 @@ function FormsWith({ state }: { state: WardFlowState }) {
 describe("Legal forms Print and Export", () => {
   it("exports everyone on a form without names, each end exactly as typed", async () => {
     wrap(<LegalFormsScreen />);
-    expect(screen.getByTestId("ward-legal-print")).toBeTruthy();
-    const csv = await exportedCsv("ward-legal-export");
+    expect(legalItem("Print list")).toBeTruthy();
+    const csv = await exportedCsv(() => fireEvent.click(legalItem("Export list")));
     const lines = csv.split("\r\n");
     expect(lines[0]).toBe('"Data","Synthetic, not clinical records"');
     const header = lines.findIndex((line) => line.startsWith('"Record","UMRN","Form"'));
@@ -170,9 +177,9 @@ describe("Legal forms Print and Export", () => {
     const { state, movementId } = arrivedOnA1A(false);
     expect(admittedOnAForm(state.movements, state.admissions).map((movement) => movement.id)).toContain(movementId);
     wrap(<FormsWith state={state} />);
-    expect(screen.getByTestId("ward-legal-print")).not.toBeDisabled();
-    expect(screen.getByTestId("ward-legal-export")).not.toBeDisabled();
-    const csv = await exportedCsv("ward-legal-export");
+    expect(legalItem("Print list")).not.toHaveAttribute("aria-disabled");
+    expect(legalItem("Export list")).not.toHaveAttribute("aria-disabled");
+    const csv = await exportedCsv(() => fireEvent.click(legalItem("Export list")));
     expect(csv).toContain(movementId);
     expect(csv).toMatch(/including admitted on a form/);
     expectNoNames(csv);
@@ -182,9 +189,9 @@ describe("Legal forms Print and Export", () => {
     const { state, movementId } = arrivedOnA1A(true);
     expect(state.movements.filter((movement) => isOpen(movement) && movement.legalForm !== undefined)).toHaveLength(0);
     wrap(<FormsWith state={state} />);
-    expect(screen.getByTestId("ward-legal-print")).not.toBeDisabled();
-    expect(screen.getByTestId("ward-legal-export")).not.toBeDisabled();
-    const csv = await exportedCsv("ward-legal-export");
+    expect(legalItem("Print list")).not.toHaveAttribute("aria-disabled");
+    expect(legalItem("Export list")).not.toHaveAttribute("aria-disabled");
+    const csv = await exportedCsv(() => fireEvent.click(legalItem("Export list")));
     expect(csv).toContain(movementId);
     const header = csv.split("\r\n").findIndex((line) => line.startsWith('"Record","UMRN","Form"'));
     const data = csv
@@ -201,7 +208,7 @@ describe("Legal forms Print and Export", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Checklist" }));
     expect(screen.getByRole("radio", { name: "Checklist" })).toBeChecked();
     expect(screen.getByRole("region", { name: "Checklist" })).toBeInTheDocument();
-    expect(screen.getByTestId("ward-legal-print")).not.toBeDisabled();
+    expect(legalItem("Print list")).not.toHaveAttribute("aria-disabled");
     // window.print() prints this view, so the admitted person must be on Checklist, not only On a form.
     expect(
       within(screen.getByTestId("ward-legal-forms-admitted")).getByText("Next form to record (On Form 1A at arrival)"),
@@ -215,8 +222,8 @@ describe("Legal forms Print and Export", () => {
       movements: seed.movements.map((movement) => ({ ...movement, legalForm: undefined })),
     };
     wrap(<FormsWith state={state} />);
-    expect(screen.getByTestId("ward-legal-print")).toBeDisabled();
-    expect(screen.getByTestId("ward-legal-export")).toBeDisabled();
+    expect(legalItem("Print list")).toHaveAttribute("aria-disabled", "true");
+    expect(legalItem("Export list")).toHaveAttribute("aria-disabled", "true");
   });
 });
 
@@ -227,11 +234,7 @@ describe("Movements Print and Export", () => {
     const share = () => fireEvent.click(screen.getByRole("button", { name: /^Share/u }));
     share();
     expect(screen.getByRole("menuitem", { name: /^Print list/u })).toBeTruthy();
-    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
-    const csv = await exportedCsv(() => {
-      if (!screen.queryByRole("menuitem", { name: /^Export list/u })) share();
-      fireEvent.click(screen.getByRole("menuitem", { name: /^Export list/u }));
-    });
+    const csv = await exportedCsv(() => fireEvent.click(screen.getByRole("menuitem", { name: /^Export list/u })));
     const lines = csv.split("\r\n");
     expect(lines.some((line) => line.startsWith('"Record","UMRN","Stage","ED"'))).toBe(true);
     expect(lines.length).toBeGreaterThan(8);

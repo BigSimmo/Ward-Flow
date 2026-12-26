@@ -1,7 +1,7 @@
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import type { BedMeetingAction } from "./bed-meeting/bed-meeting-actions";
 import type { CareJourney } from "./ward-care-journey";
-import type { AlreadyLeftReason } from "./ward-clinical-reasons";
+import type { AlreadyLeftReason, OutOfAreaReason } from "./ward-clinical-reasons";
 import type { DischargeDateTrail } from "./ward-discharge-date-trail";
 import type { DischargeChecks, FollowUpReply } from "./ward-discharge-checklist";
 import {
@@ -837,6 +837,8 @@ export type Admission = {
     readonly at: Instant;
     readonly by: WardFlowRole;
   };
+  /** R2-39-03 (26 Dec 2026): why this stay is out of area. A listed reason, a time and a role. Absent until recorded. */
+  outOfAreaReason?: { readonly reason: OutOfAreaReason; readonly at: Instant; readonly by: WardFlowRole };
   /** Where this person went, once they have gone. `null` until then. */
   leavingDestination: LeavingDestination | null;
   /** When they went. `null` until then. */
@@ -854,6 +856,8 @@ export type Admission = {
    * Chosen, never typed. Absent on every other stay and on older saves.
    */
   alreadyLeftReason?: AlreadyLeftReason;
+  /** MR-24 (26 Dec 2026): the psychiatric ward this stay moved to. Absent when not recorded and on older saves. */
+  receivingUnitId?: string;
   /**
    * WHETHER ANYBODY ARRANGED FOLLOW-UP, AND WHETHER ANYBODY SAID.
    *
@@ -956,10 +960,12 @@ const ADMISSION_FIELD_PRESENCE: Record<keyof Admission, true> = {
   stayEscalations: true,
   endedLeaves: true,
   chiefPsychiatristNotice: true,
+  outOfAreaReason: true,
   leavingDestination: true,
   leftAt: true,
   waitingForTransport: true,
   alreadyLeftReason: true,
+  receivingUnitId: true,
   followUp: true,
   careJourney: true,
   dischargeChecks: true,

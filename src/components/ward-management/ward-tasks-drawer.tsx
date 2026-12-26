@@ -28,7 +28,7 @@ import { WARD_ALERTS_HREF } from "@/components/ward-management/ward-nav";
 import { acceptedPullReferralId, isAcceptedPullRow } from "@/components/ward-management/ward-alerts-figures";
 
 import { formatInstantWithDay, isClockBreached, type Instant } from "@/components/ward-management/ward-clock";
-import { StatusGlyph, buttonClass, durMinutes, useOptionalToast, type WfTone } from "@/components/wf";
+import { StatusGlyph, buttonClass, durMinutes, useOptionalToast, type WfTone, Units } from "@/components/wf";
 import { typedClock } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import { callRows, type CallRow, type CallTarget } from "./patients/patient-call-list";
 import { edHealthService } from "./ward-service-scope";
@@ -51,13 +51,19 @@ import { useWardModalFocus } from "@/components/ward-management/ward-modal-focus
 import type { WardConfiguration } from "./ward-configuration";
 import { WARD_FLOW_ROLE_LABELS } from "./ward-flow-roles";
 import { useDeskRoleLabel, useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
-import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import type { WardChromeRole } from "@/components/ward-management/ward-chrome-role";
 import { decisionTargetReading } from "./ward-decision-targets";
-import { alertActionFor, alertGroupOf, namedWait, resolveAlertSubject } from "./alerts/alerts-model";
+import {
+  admissionIdOfInboxId,
+  alertGroupOf,
+  deskActionFor,
+  namedWait,
+  resolveAlertSubject,
+} from "./alerts/alerts-model";
+import { useCanUseAlertAction } from "./alerts/use-can-use-alert-action";
 import { bellSections } from "./ward-tasks-drawer-sections";
 import { DUE_SORT_OPTIONS, sortDueFirst, type DueSortMode } from "./ward-due-sort";
-import { inboxItemIsActNow, inboxItemSnoozeCapsAtShiftEnd } from "./ward-inbox-reducer";
+import { inboxItemIsActNow, inboxItemSnoozeCapsAtShiftEnd, wardReminderUnitId } from "./ward-inbox-reducer";
 import {
   activeSnooze,
   currentInboxOwner,
@@ -68,7 +74,7 @@ import {
 import { InboxRowStatus, InboxSnoozeControl, snoozedLine } from "./inbox-snooze-control";
 import { useDirtyStateGuard } from "./use-dirty-state-guard";
 import { DISCARD_ESCALATION, useEscalationDiscard } from "./use-escalation-discard";
-import { AcknowledgeVisibleButton, acknowledgeVisibleRow } from "./tasks-acknowledge-visible";
+import { AcknowledgeVisibleButton, acknowledgeVisibleRow, useHeldAcknowledgements } from "./tasks-acknowledge-visible";
 
 import styles from "./ward-tasks-drawer.module.css";
 import { AlertKindGroupRow, groupByTitle } from "./ward-tasks-drawer-group";
@@ -202,6 +208,11 @@ function elsewhereLine(count: number): string {
     : `${count} more people on Alerts, with other desks`;
 }
 
+/** REG-31 and BL-31: a row about a ward, with nobody behind it, shows the ward in the name's place. */
+function placeOnlyName(item: InboxItem): string | undefined {
+  return wardReminderUnitId(item.id) === undefined ? undefined : item.place;
+}
+
 function rowIcon(item: InboxItem) {
   if (/transport/i.test(item.title)) return item.icon;
   if (item.formWords !== undefined) return FileText;
@@ -328,7 +339,6 @@ export function WardTasksDrawer({
   // WF-15: Access admin borrows executive chrome but must be named for itself (useDeskRoleLabel).
   const deskRoleLabel = useDeskRoleLabel(role as WardChromeRole);
   const access = useEffectiveWardAccess();
-  const canOpen = useCanOpenHref();
 
   /** A discharge notification row opens its stay on the discharges board; every other row opens
    *  its movement. */
@@ -446,6 +456,8 @@ export function WardTasksDrawer({
       </li>
     );
   }
+  const canUseAction = useCanUseAlertAction();
+  const acknowledging = useHeldAcknowledgements();
   const [ackFilter, setAckFilter] = useState<AckFilter>("all");
   type TaskFilter = "all" | "critical" | "review" | "running";
   const [taskFilter, setTaskFilter] = useState<TaskFilter>("all");
@@ -579,9 +591,15 @@ export function WardTasksDrawer({
     });
   }
 
+  /** The stay a row is about. REG-84: an absence or leave row names it in its id, as Alerts and Home read it. */
+  function stayOf(item: InboxItem) {
+    const stayId = item.admissionId ?? admissionIdOfInboxId(item.id);
+    return stayId ? records?.admissions?.find((row) => row.id === stayId) : undefined;
+  }
+
   function renderGroupMember(item: InboxItem) {
     const movement = records?.movements.find((row) => row.id === item.movementId);
-    const admission = item.admissionId ? records?.admissions?.find((row) => row.id === item.admissionId) : undefined;
+    const admission = stayOf(item);
     // An accepted-referral row (Q260 review) names its person through the referral.
     const pullReferralId = acceptedPullReferralId(item.id);
     const patient = records
@@ -589,14 +607,15 @@ export function WardTasksDrawer({
           movement ??
             admission ??
             item.plannedAdmission ??
-            (pullReferralId ? { referralId: pullReferralId } : undefined),
+            (pullReferralId ? { referralId: pullReferralId } : undefined) ??
+            (item.personId ? { id: "", patientId: item.personId } : undefined),
           records,
         )
       : undefined;
     const timing = isComplete(item)
       ? { value: undefined, word: undefined, state: "Done", tone: "success" as WfTone, stateTone: undefined }
       : rowTiming(item, movement, now, words.wait, dayZero);
-    const name = patient?.formalName ?? "Patient not linked";
+    const name = placeOnlyName(item) ?? patient?.formalName ?? "Patient not linked";
     // A grouped alert keeps its own acknowledgement line, worded as a single row's, so staff can
     // still tell seen from unseen after "Acknowledge visible".
     const ackHistory = acknowledgements[item.id] ?? [];
@@ -624,7 +643,7 @@ export function WardTasksDrawer({
             {timing.value ? (
               <span className={styles.rowValue}>
                 {timing.tone !== "neutral" ? <StatusGlyph tone={timing.tone} size={9} /> : null}
-                {timing.value}
+                <Units>{timing.value}</Units>
                 {timing.word ? <span className={styles.rowWord}>{timing.word}</span> : null}
               </span>
             ) : null}
@@ -636,6 +655,9 @@ export function WardTasksDrawer({
               </span>
             ) : null}
           </span>
+          {acknowledging.has(item.id) ? (
+            <span className={`${styles.ackStatus} ${styles.memberAck}`}>Acknowledging</span>
+          ) : null}
           {latestAck ? (
             <span className={`${styles.ackStatus} ${styles.memberAck}`} data-testid={`ward-task-ack-${item.id}`}>
               <StatusGlyph tone="info" size={8} />
@@ -829,11 +851,11 @@ export function WardTasksDrawer({
   /**
    * Change 7 (D-77, 21 Oct 2026): on the bed coordinator's desktop the Alerts drawer is a short
    * preview. Each row offers the one action that clears it, the same one the Alerts screen's row
-   * offers (`alertActionFor`), beside Open. Acknowledge, Take, Snooze, calls and Escalate stay on
+   * offers (`deskActionFor`), beside Open. Acknowledge, Take, Snooze, calls and Escalate stay on
    * the Alerts screen. A bed release needs its reason, so Release bed opens that alert there.
    */
   function renderOneAction(item: InboxItem, movement: Movement | undefined) {
-    const admission = item.admissionId ? records?.admissions?.find((row) => row.id === item.admissionId) : undefined;
+    const admission = stayOf(item);
     const subject = resolveAlertSubject(
       movement,
       item.movementId,
@@ -844,9 +866,8 @@ export function WardTasksDrawer({
       item.personId,
       item.place,
     );
-    const action = alertActionFor(item, subject);
-    // REG-276: a desk is offered no step it would be refused; the row's name still opens the record.
-    if (role !== "coordinator" && (action.kind === "release" || !canOpen(action.href))) return null;
+    const action = deskActionFor(item, subject, access, movement);
+    if (!canUseAction(action, movement)) return null;
     return (
       <Link
         href={
@@ -863,7 +884,7 @@ export function WardTasksDrawer({
 
   function renderRow(item: InboxItem) {
     const movement = records?.movements.find((row) => row.id === item.movementId);
-    const admission = item.admissionId ? records?.admissions?.find((row) => row.id === item.admissionId) : undefined;
+    const admission = stayOf(item);
     // A planned admission row has no movement or stay: the booking itself names the person.
     // An accepted-referral row (Q260 review) names its person through the referral.
     const pullReferralId = acceptedPullReferralId(item.id);
@@ -872,7 +893,8 @@ export function WardTasksDrawer({
           movement ??
             admission ??
             item.plannedAdmission ??
-            (pullReferralId ? { referralId: pullReferralId } : undefined),
+            (pullReferralId ? { referralId: pullReferralId } : undefined) ??
+            (item.personId ? { id: "", patientId: item.personId } : undefined),
           records,
         )
       : undefined;
@@ -893,9 +915,12 @@ export function WardTasksDrawer({
         }
       : rowTiming(item, movement, now, words.wait, dayZero);
     const isExpanded = expanded === item.id;
-    const shownName = patient
-      ? nameFor(patient.formalName, patient.patient ? patient.umrn : null)
-      : "Patient not linked";
+    const placeOnly = placeOnlyName(item);
+    const shownName = placeOnly
+      ? placeOnly
+      : patient
+        ? nameFor(patient.formalName, patient.patient ? patient.umrn : null)
+        : "Patient not linked";
     const severity: WfTone = item.tone === "danger" ? "danger" : item.tone === "neutral" ? "neutral" : "warning";
     const detail = rowDetail(item, movement, records?.units, now, dayZero);
 
@@ -949,7 +974,7 @@ export function WardTasksDrawer({
             {timing.value ? (
               <span className={styles.rowValue}>
                 {timing.tone !== "neutral" ? <StatusGlyph tone={timing.tone} size={9} /> : null}
-                {timing.value}
+                <Units>{timing.value}</Units>
                 {timing.word ? <span className={styles.rowWord}>{timing.word}</span> : null}
               </span>
             ) : null}
@@ -982,6 +1007,7 @@ export function WardTasksDrawer({
         ) : null}
 
         <>
+          {acknowledging.has(item.id) ? <p className={styles.ackStatus}>Acknowledging</p> : null}
           {latestAck ? (
             <p className={styles.ackStatus} data-testid={`ward-task-ack-${item.id}`}>
               <StatusGlyph tone="info" size={8} />
@@ -1133,9 +1159,6 @@ export function WardTasksDrawer({
           <span className={styles.headingCount} data-testid="ward-tasks-drawer-count">
             <span className={styles.mono}>{openCount}</span> open alerts
           </span>
-          <kbd className={styles.kbd} aria-hidden="true">
-            Esc
-          </kbd>
           <button
             type="button"
             className={styles.closeButton}
@@ -1260,7 +1283,7 @@ export function WardTasksDrawer({
                     ? `New ${words.plural} appear here`
                     : access.role === "admin"
                       ? "Alerts are not part of your role."
-                      : `${words.name} here is worked by the bed coordinator.`}
+                      : `The bed coordinator works the ${words.plural} here.`}
               </p>
             </div>
           ) : filteredItems.length === 0 ? (
@@ -1390,7 +1413,7 @@ export function WardTasksDrawer({
                             {item.title}
                           </button>
                           <p className={styles.rowMeta}>
-                            <strong>{patient?.formalName ?? "Patient not linked"}</strong>
+                            <strong>{placeOnlyName(item) ?? patient?.formalName ?? "Patient not linked"}</strong>
                             {patient?.patient ? (
                               <>
                                 <span aria-hidden="true">·</span>

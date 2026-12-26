@@ -73,7 +73,7 @@ export function WardArrivalCheck({
       comingFrom={originPlaceLabel(movement)}
       bed={bed}
       onClose={onClose}
-      enteredLate
+      enteredLate={movement}
       onConfirm={(late) => onConfirm(late, chosen)}
     />
   );

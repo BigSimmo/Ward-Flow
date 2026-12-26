@@ -72,8 +72,12 @@
   }
 
   /* Mock-up U60: with no side card (nothing signed yet), the queue takes the full width. */
+  /* DA-136: the list has a set width, so each Start triage stays near its name on a large monitor. */
   .grid:not(:has(> .side)) {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 60rem);
+  }
+  .tabs:has(+ .grid:not(:has(> .side))) {
+    max-width: 60rem;
   }
 }
 
@@ -187,6 +191,19 @@
   grid-column: 4;
   align-items: center;
   gap: var(--wf-s-1);
+}
+
+/* DA-136: the wait sits straight after the name, and the actions keep the right edge. */
+@media (min-width: 62.5625rem) {
+  .row {
+    grid-template-columns: 32px minmax(0, 21rem) minmax(5.5rem, 10rem) minmax(auto, 1fr);
+  }
+  .wait {
+    text-align: left;
+  }
+  .rowActions {
+    justify-self: end;
+  }
 }
 
 /* #40: the source note sits under the queue, as one quiet line. */

@@ -814,6 +814,17 @@ function candidatesForMovements(
           outcome,
         })),
       );
+    // Josh, 26 Dec 2026: what happens after "No treatment order made".
+    case "RECORD_AFTER_EXAMINATION":
+      return movementIds.flatMap((movementId) =>
+        (["going_ahead_voluntary", "not_going_ahead"] as const).map((decision) => ({
+          type,
+          role,
+          now,
+          movementId,
+          decision,
+        })),
+      );
     case "RECORD_LEGAL_FORM_WRITTEN":
       return state.movements.map((m) => ({
         type,
@@ -2007,6 +2018,11 @@ function candidatesForMovements(
         .filter((admission) => admission.state !== "departed")
         .map((admission) => ({ type, role, now, admissionId: admission.id, step: "requested", homeHospital: "RPH" }));
     // Out of area "Flag early" (3 Nov 2026): a record only, against a current stay.
+    // R2-39-03 (26 Dec 2026): a listed reason on a current stay; no legal figure.
+    case "RECORD_OUT_OF_AREA_REASON":
+      return state.admissions
+        .filter((admission) => admission.state === "occupied")
+        .map((admission) => ({ type, role, now, admissionId: admission.id, reason: "No local bed" }));
     case "FLAG_RETURN_EARLY":
       return state.admissions
         .filter((admission) => admission.state !== "departed")
@@ -2137,6 +2153,7 @@ function candidatesForMovements(
 export const MOVEMENT_TARGETED_EVENTS: ReadonlySet<WardFlowEvent["type"]> = new Set([
   "RECORD_EXAMINATION",
   "CORRECT_EXAMINATION",
+  "RECORD_AFTER_EXAMINATION",
   // D-34 targets one movement and claims its originating ED; it is not a whole-state command.
   "RECORD_ED_MEDICAL_DETERIORATION",
   "REFER_TO_UNITS",
@@ -2686,9 +2703,12 @@ export function undoOf(
     ...(undoType === "UNDO_BED_STEP"
       ? fields.leaveBedId !== undefined
         ? { leaveBedId: fields.leaveBedId }
-        : STAY_STEP_KIND[event.type] !== undefined
-          ? { stayStep: STAY_STEP_KIND[event.type] }
-          : { unitId: fields.unitId, bedNumber: fields.bedNumber }
+        : event.type === "RECORD_RESTRICTIVE_PRACTICE_END"
+          ? // Clinical sitting 26 Dec 2026, Q8: an end comes back by its own episode.
+            { stayStep: "seclusion-end", episodeId: event.episodeId }
+          : STAY_STEP_KIND[event.type] !== undefined
+            ? { stayStep: STAY_STEP_KIND[event.type] }
+            : { unitId: fields.unitId, bedNumber: fields.bedNumber }
       : {}),
     ...(undoType === "UNDO_RELEASE_STEP" && fields.plannedAdmissionId !== undefined
       ? { plannedAdmissionId: fields.plannedAdmissionId }

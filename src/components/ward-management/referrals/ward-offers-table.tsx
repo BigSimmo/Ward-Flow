@@ -13,7 +13,7 @@ import { usePatientNameDisplay } from "@/components/ward-management/settings/dis
 import { offersAwaitingDeskAnswer, wardOffersOutsideQueue } from "./home-ward-offers";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
-import { Button, Count, StateLine, StatusGlyph, TierTile, cx, durMinutes } from "@/components/wf";
+import { Button, Count, StateLine, TierTile, cx, durMinutes } from "@/components/wf";
 import { edById } from "@/components/ward-management/ward-sites";
 import { movementOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { openMeetingAction } from "@/components/ward-management/bed-meeting/bed-meeting-actions";
@@ -25,8 +25,9 @@ import { EscalateNoReply, NoReplyTimer } from "./referral-no-reply-timers";
 import { awaitingWardAnswer, waitlistStands } from "@/components/ward-management/ward-waitlist";
 import { nextDischargeWords, waitListAhead } from "@/components/ward-management/ward/ward-wait-list";
 
+import board from "./referral-board.module.css";
 import styles from "./referral-page.module.css";
-import { queueWaitStartedAt } from "@/components/ward-management/ward-priority";
+import { REFERRAL_TIME_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 
 // K12 (friction challenge, D-375): the ward's own answer card (Ward home, Referrals tab) opens in a
 // drawer from each row, so the page named for the job can do the job. Loaded only when pressed.
@@ -106,8 +107,9 @@ export function WardOffersTable({
   const wardCode = (unitId: string) => placeShortCode(unitId, units);
   // Note 11 (Josh, 9 Nov 2026): the list's state before its rows. Offers are oldest first, so the
   // first one is the longest wait; the bar on each row compares against it (no threshold, no colour).
-  const sentAt = (movement: Movement) => queueWaitStartedAt(movement);
-  const longest = Math.max(1, now - sentAt(offers[0]));
+  // REG-136 (D-210 item 4): only a recorded referral time is "sent"; ED arrival never stands in.
+  const longest = Math.max(0, ...offers.flatMap((movement) => sinceSent(movement.referredAt, now) ?? []));
+  const anySent = offers.some((movement) => movement.referredAt !== undefined);
   const declinedTotal = offers.reduce(
     (sum, movement) =>
       sum +
@@ -134,7 +136,7 @@ export function WardOffersTable({
     const declined = new Set(movement.declines.map((decline) => decline.unitId));
     const toAnswer = movement.referredUnitIds.find((unitId) => !declined.has(unitId));
     const chased = openMeetingAction(movement.meetingActions, "chase_ward");
-    const waited = now - sentAt(movement);
+    const waited = sinceSent(movement.referredAt, now);
     const waits = configuration ? movementOfferNoReplyWaits(movement, now, configuration, units) : [];
     const overdue = waits.find((wait) => wait.pastLimit);
     return (
@@ -150,57 +152,52 @@ export function WardOffersTable({
             <span className={styles.mono}>{who.umrn}</span>
           </span>
         </th>
+        <td className={styles.offerWait}>
+          {waited === undefined ? (
+            <span className={styles.offerSent}>{REFERRAL_TIME_NOT_RECORDED}</span>
+          ) : (
+            <>
+              <span className={styles.mono}>{durMinutes(waited)}</span>
+              <span className={styles.offerBar} aria-hidden="true">
+                <span style={{ width: `${Math.min(100, Math.round((waited / Math.max(1, longest)) * 100))}%` }} />
+              </span>
+              <span className={styles.offerSent}>sent {formatInstantWithDay(now - waited, now)}</span>
+            </>
+          )}
+        </td>
         <td className={styles.offerFrom} title={originLabelFor(movement)}>
           <span className={styles.mono}>{edById(movement.originEdId)?.siteCode ?? originLabelFor(movement)}</span>
         </td>
         <td className={styles.offerWards}>
-          {/* Note 11: one chip per ward asked, carrying that ward's own answer. */}
-          <span className={styles.offerChips}>
-            {movement.referredUnitIds.map((unitId) => {
-              // Ward wait list (Josh, 9 Nov 2026): a wait list answer keeps the referral live,
-              // so it reads as "wait list", never as a decline.
-              const listed = waitlistStands(movement, unitId);
-              const no = declined.has(unitId) && !listed;
-              // Offered-to-wards look check (5 Dec 2026): the pill keeps the short word ("wait list");
-              // the place in line and the next expected discharge sit as muted text under it.
-              // MR-23: a desk that cannot see everyone on the list is never told a place in it.
-              const ahead =
-                listed && role === "coordinator" ? waitListAhead(movements, unitId, movement.id) : undefined;
-              return (
-                <span key={unitId} className={styles.offerWard}>
-                  <span className={cx(styles.offerChip, no && styles.offerChipNo)}>
-                    <StatusGlyph tone={no ? "closed" : "neutral"} size={8} />
-                    {wardName(unitId)}
-                    {listed ? <span className={styles.offerSent}>wait list</span> : null}
-                    <span className="sr-only">
-                      {no ? ", declined" : listed ? ", on its wait list" : ", awaiting answer"}
-                    </span>
-                    {(() => {
-                      const wait = waits.find((entry) => entry.unitId === unitId);
-                      return wait ? (
-                        <NoReplyTimer wait={wait} testId={`ward-offer-timer-${movement.id}-${unitId}`} />
-                      ) : null;
-                    })()}
-                  </span>
-                  {ahead !== undefined ? (
-                    <span
-                      className={styles.offerWardNote}
-                      data-testid={`ward-offer-wait-place-${movement.id}-${unitId}`}
-                    >
-                      {ahead === 0 ? "Next in line" : `${ahead} ahead`}, {nextDischargeWords(admissions, unitId, now)}
-                    </span>
-                  ) : null}
+          {/* One line per ward asked: its name, its answer and its time, in lined-up columns. */}
+          {movement.referredUnitIds.map((unitId) => {
+            // Ward wait list (Josh, 9 Nov 2026): a wait list answer keeps the referral live,
+            // so it reads as "Wait list", never as a decline.
+            const listed = waitlistStands(movement, unitId);
+            const no = declined.has(unitId) && !listed;
+            // MR-23: a desk that cannot see everyone on the list is never told a place in it.
+            const ahead = listed && role === "coordinator" ? waitListAhead(movements, unitId, movement.id) : undefined;
+            const wait = waits.find((entry) => entry.unitId === unitId);
+            return (
+              <span key={unitId} className={styles.answer}>
+                <span className={styles.answerWard}>{wardName(unitId)}</span>
+                <span className={styles.answerWord}>
+                  <span className="sr-only">: </span>
+                  {no ? "Declined" : listed ? "Wait list" : "No answer"}
                 </span>
-              );
-            })}
-          </span>
-        </td>
-        <td className={styles.offerWait}>
-          <span className={styles.mono}>{durMinutes(waited)}</span>
-          <span className={styles.offerBar} aria-hidden="true">
-            <span style={{ width: `${Math.min(100, Math.round((waited / longest) * 100))}%` }} />
-          </span>
-          <span className={styles.offerSent}>sent {formatInstantWithDay(sentAt(movement), now)}</span>
+                {wait ? (
+                  <span className={styles.answerTime}>
+                    <NoReplyTimer wait={wait} testId={`ward-offer-timer-${movement.id}-${unitId}`} />
+                  </span>
+                ) : null}
+                {ahead !== undefined ? (
+                  <span className={styles.answerNote} data-testid={`ward-offer-wait-place-${movement.id}-${unitId}`}>
+                    {ahead === 0 ? "Next in line" : `${ahead} ahead`}, {nextDischargeWords(admissions, unitId, now)}
+                  </span>
+                ) : null}
+              </span>
+            );
+          })}
         </td>
         {coordinatorDesk ? (
           <td className={styles.offerActions}>
@@ -244,7 +241,10 @@ export function WardOffersTable({
                   Chase
                   {toAnswer ? (
                     <>
-                      <span className={styles.offerChaseCode}> {wardCode(toAnswer)}</span>
+                      <span className={styles.offerChaseCode} aria-hidden="true">
+                        {" "}
+                        {wardCode(toAnswer)}
+                      </span>
                       <span className={styles.offerChaseWard}> {wardName(toAnswer)}</span>
                     </>
                   ) : null}
@@ -305,9 +305,11 @@ export function WardOffersTable({
       <h2 id={titleId} className={styles.offersTitle}>
         {wardDesk ? "Offered to your ward" : "Offered to wards"} <Count n={offers.length} />
         <span className={styles.offersSummary} data-testid="ward-referral-board-ward-offers-summary">
-          <span>
-            Longest <b className={styles.mono}>{durMinutes(now - sentAt(offers[0]))}</b>
-          </span>
+          {anySent ? (
+            <span>
+              Longest <b className={styles.mono}>{durMinutes(longest)}</b>
+            </span>
+          ) : null}
           {declinedTotal > 0 ? (
             <span>
               Declined so far <b className={styles.mono}>{declinedTotal}</b>
@@ -324,6 +326,17 @@ export function WardOffersTable({
         </span>
       </h2>
       <table className={styles.offersTable}>
+        {/* The To decide table's own first four columns, so the two lists line up down the page. */}
+        <colgroup>
+          <col className={cx(board.colTier, styles.offerTier)} />
+          <col className={board.colPatient} />
+          <col className={board.colWait} />
+          <col className={cx(board.colFrom, styles.offerFrom)} />
+          <col />
+          {coordinatorDesk || ownWardId ? (
+            <col className={coordinatorDesk ? styles.colActions : styles.colAnswer} />
+          ) : null}
+        </colgroup>
         <thead>
           <tr>
             {/* V3-4 (13 Dec 2026 audit): Tier and From lead, as in the To decide table above. */}
@@ -331,13 +344,13 @@ export function WardOffersTable({
               Tier
             </th>
             <th scope="col">Patient</th>
+            <th scope="col" className={styles.offerWaitHead}>
+              Since sent
+            </th>
             <th scope="col" className={styles.offerFrom}>
               From
             </th>
             <th scope="col">Wards asked and their answer</th>
-            <th scope="col" className={styles.offerWaitHead}>
-              Waiting
-            </th>
             {coordinatorDesk || ownWardId ? (
               <th scope="col" className={styles.offerActionsHead}>
                 <span className="sr-only">Actions</span>
@@ -370,6 +383,11 @@ export function WardOffersTable({
       ) : null}
     </section>
   );
+}
+
+/** Minutes since the wards were asked, or nothing when that time was never recorded. */
+function sinceSent(referredAt: Instant | undefined, now: Instant): number | undefined {
+  return referredAt === undefined ? undefined : Math.max(0, now - referredAt);
 }
 
 /** ROLES-3: a group heading row inside the offers table ("To answer 1", "On your wait list 2"). */

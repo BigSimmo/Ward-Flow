@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
-import { SAME_NAME_WORDS } from "@/components/ward-management/ward-same-name";
 import { ED_STANDING_GROUPS, edStanding } from "@/components/ward-management/ward-still-listed";
-import { Badge } from "@/components/wf";
 import type { Movement } from "@/components/ward-management/ward-model";
 
 /**
@@ -34,14 +32,4 @@ export function edBoardRowsInGroups(
   ];
 }
 
-/** DA-055: the small tag beside a name whose surname somebody else on this list shares. */
-export function SameNameTag({ show, testId }: { show: boolean; testId?: string }) {
-  if (!show) return null;
-  return (
-    <span data-testid={testId}>
-      <Badge tone="neutral" size="sm">
-        {SAME_NAME_WORDS}
-      </Badge>
-    </span>
-  );
-}
+export { SameNameTag } from "@/components/ward-management/ward-tell-apart";

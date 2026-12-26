@@ -46,8 +46,7 @@ import {
 } from "@/components/wf";
 import { movementOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { formatInstant, formatSheetMoment, calendarDateOf, perthIsoDay } from "@/components/ward-management/ward-clock";
-import { ListExportButton } from "@/components/ward-management/ward-list-export-button";
-import { ListPrintButton } from "@/components/ward-management/ward-list-print-button";
+import { ListShareMenu } from "@/components/ward-management/ward-list-share-menu";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import {
   useDueSoonThresholds,
@@ -77,8 +76,11 @@ import {
   type SupportNotificationParty,
 } from "@/components/ward-management/ward-support-notifications";
 import { usePrintableDisclosures } from "@/components/ward-management/use-printable-disclosures";
+import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
+import { legalFormStepAbout } from "@/components/ward-management/ward-undo-journey-toasts";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
+import footerStyles from "@/components/ward-management/shell/ward-prototype-footer.module.css";
 import { useWardBarPageTitle } from "@/components/ward-management/shell/ward-bar-page-tools";
 
 import {
@@ -247,7 +249,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
   const [tell, setTell] = useState<{ party: SupportNotificationParty | null; key: string | null } | null>(null);
   const { copied, copyNotice, copyText } = useLegalFormsCopy();
   const [tasksOpen, setTasksOpen] = useState(false);
-  // Page tops: Start, Record incident and Change a room in the top open the seclusion view's dialogs.
+  // Page tops: Start, Record incident and Room status in the top open the seclusion view's dialogs.
   // `seen` drops the ask once the view has acted on it, so a remounted view does not reopen it.
   const [seclusionAsk, setSeclusionAsk] = useState<(SeclusionAsk & { seen?: boolean }) | undefined>(undefined);
   const seclusionView = (
@@ -315,7 +317,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
     if (highlight === null) return false;
     const standing = clockStanding(movement, now, thresholds);
     if (highlight.kind === "act") return isActNow(standing);
-    if (highlight.kind === "soon") return standing === "soon";
+    if (highlight.kind === "soon") return standing === "urgent" || standing === "soon";
     if (highlight.kind === "none") return currentLegalDueAt(movement) === undefined;
     if (highlight.kind === "code") return movement.legalForm?.code === highlight.code;
     return offersGap(movement, highlight.gap);
@@ -392,7 +394,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
   const showAdmittedOnAForm = shownView === "clocks" || shownView === "checklist";
   // Item 125 (mock-up): recorded tribunal hearing dates for the board's day and the six after it.
   const weekHearings = hearingsThisWeek(patients, perthIsoDay(calendarDateOf(now, dayZero)));
-  const [phoneWeekOpen, setPhoneWeekOpen] = useState(false);
+  const listTitle = shownView === "checklist" ? "Checklist" : "On a form";
   // Page tops (10 Nov 2026): the bar names the Seclusion tab, as the old Seclusion page did.
   const pathname = usePathname() ?? "";
   useWardBarPageTitle(pathname, shownView === "seclusion" ? "Seclusion" : undefined);
@@ -439,6 +441,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
       },
       {
         success: `Form marked received for ${nameOf(movement)}`,
+        refusalAbout: legalFormStepAbout("received", movement.id, movement.legalForm?.code),
         undo: (at) => ({ type: "UNDO_LEGAL_FORM_RECORD", role: routeRole, now: at, movementId: movement.id }),
         undone: `Undone: Received mark for ${nameOf(movement)}`,
       },
@@ -509,6 +512,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
     offerStep(
       {
         success: `Earlier Form ${form.formCode} ended`,
+        refusalAbout: legalFormStepAbout("ended", movementId, form.formCode),
         who: nameOf(target),
         undo: (at) => ({ type: "UNDO_LEGAL_FORM_RECORD", role: routeRole, now: at, movementId }),
         undone: `Earlier Form ${form.formCode} no longer ended for ${nameOf(target)}`,
@@ -632,6 +636,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
     offerStep(
       {
         success: `Form time recorded for ${nameOf(target)}`,
+        refusalAbout: legalFormStepAbout("written", movementId, written.formCode),
         undo: (at) => ({ type: "UNDO_LEGAL_FORM_RECORD", role: routeRole, now: at, movementId }),
         undone: `Undone: Form time for ${nameOf(target)}`,
       },
@@ -650,6 +655,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
     offerStep(
       {
         success: ended ? `Form ${formCode} ${ended}` : "Form details saved",
+        refusalAbout: legalFormStepAbout(ended ?? "details", movementId, formCode),
         who: nameOf(target),
         undo: (at) => ({ type: "UNDO_LEGAL_FORM_RECORD", role: routeRole, now: at, movementId }),
         undone: ended
@@ -939,7 +945,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
         </CardBody>
       </Card>
 
-      <Card aria-label="Tell people">
+      <Card id="tell-people" aria-label="Tell people">
         <CardHead
           title="Tell people"
           level={2}
@@ -953,7 +959,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
                 <li key={party} className={styles.taskRow}>
                   <span className={styles.taskLabel}>
                     <StatusGlyph tone={count > 0 ? "neutral" : "success"} size={9} />
-                    {SUPPORT_NOTIFICATION_PARTY_SHORT[party]}
+                    <SpelledCodes text={SUPPORT_NOTIFICATION_PARTY_SHORT[party]} />
                   </span>
                   <span className={styles.taskCount}>
                     <strong>{count}</strong> to do
@@ -1007,8 +1013,10 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
             { id: "on", value: rows.length, label: onFormLabel, testId: "ward-legal-figure-on" },
             {
               id: "soon",
-              value: reminders.withinSoon,
-              label: `within ${formatReminderHours(reminders.soonHours)}`,
+              // REG-289: every form still to end inside the window, those inside the first hour included.
+              value: reminders.withinUrgent + reminders.withinSoon,
+              // The number and its unit stay together where a phone wraps the label.
+              label: `within ${formatReminderHours(reminders.soonHours).replace(" ", "\u00a0")}`,
               // Highlights those rows (all rows stay); the list head says how many and clears it.
               onClick: () => toggleHighlight({ kind: "soon" }),
               pressed: highlight?.kind === "soon",
@@ -1023,11 +1031,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
               pressed: highlight?.kind === "none",
               testId: "ward-legal-figure-none",
             },
-            ...(isPhone
-              ? []
-              : [
-                  { id: "no-form", value: withoutForm, label: "no form recorded", testId: "ward-legal-figure-no-form" },
-                ]),
+            { id: "no-form", value: withoutForm, label: "no form recorded", testId: "ward-legal-figure-no-form" },
           ]}
         />
       }
@@ -1132,13 +1136,13 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
   );
   const viewTabs = (
     <FolderTabs
-      // A phone shows three tabs, a wider screen four: remount so the folder measures the row it shows.
+      // A phone and a wider screen show different tabs: remount so the folder measures the row it shows.
       key={isPhone ? "phone" : "wide"}
       label="Legal forms views"
       value={shownView}
       testId="ward-legal-tabs"
+      className={styles.viewTabs}
       more={
-        // Phone: three tabs and More, as on Home (History moves behind More).
         isPhone && shownView !== "history" ? (
           // Simplification R4 (mock-up, 26 Nov 2026): the menu held History alone, so History is a
           // plain button with its own label.
@@ -1155,16 +1159,15 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
       }
     >
       <Segmented<View>
-        className={folderTabClasses.switch}
+        className={cx(folderTabClasses.switch, styles.viewSwitch)}
         label="View"
         value={shownView}
         onChange={setView}
         items={[
           { id: "clocks", label: "On a form" },
           { id: "checklist", label: "Checklist" },
-          // Item 125 review fix: the phone keeps main's tab row (History as before); its "Next 7 days"
-          // folds out inside On a form instead.
-          ...(isPhone ? [] : [{ id: "week" as const, label: "Next 7 days", count: weekHearings.length }]),
+          // The phone's row has no room for the count beside History.
+          { id: "week", label: "Next 7 days", ...(isPhone ? {} : { count: weekHearings.length }) },
           // V4-30 and V4-33: one order everywhere (History last, as the phone's More button is), and the
           // tab names what it holds, the rooms, so "Seclusion" is not on the screen four times.
           ...seclusionItem.map((item) => ({ ...item, label: "Rooms" })),
@@ -1216,22 +1219,24 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
             {pageTop}
             {viewTabs}
             {shownView === "seclusion" ? seclusionView : null}
-            <Card className={styles.listCard} aria-label="On a form" hidden={shownView === "seclusion"}>
-              {/* One phone rule with Movements and Leave: Print and Export stay, icon-only, named. */}
+            {shownView === "week" ? <HearingsThisWeek hearings={weekHearings} /> : null}
+            <Card
+              className={styles.listCard}
+              aria-label={shownView === "checklist" ? undefined : listTitle}
+              hidden={shownView === "seclusion" || shownView === "week"}
+            >
+              {/* One phone rule with Movements: Share stays, icon-only, named. */}
               {shownView === "history" ? null : (
                 <CardHead
-                  title="On a form"
+                  title={listTitle}
                   level={2}
                   action={
-                    <>
-                      <ListPrintButton iconOnly disabled={listPopulation.length === 0} testId="ward-legal-print" />
-                      <ListExportButton
-                        iconOnly
-                        load={exportList}
-                        disabled={listPopulation.length === 0}
-                        testId="ward-legal-export"
-                      />
-                    </>
+                    <ListShareMenu
+                      iconOnly
+                      load={exportList}
+                      disabled={listPopulation.length === 0}
+                      testId="ward-legal-share"
+                    />
                   }
                 />
               )}
@@ -1239,20 +1244,6 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
                 <p className={styles.phoneNote}>
                   {highlightCount} of {rows.length} highlighted, all rows stay
                 </p>
-              ) : null}
-              {shownView === "clocks" && weekHearings.length > 0 ? (
-                <div className={styles.weekFold}>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-expanded={phoneWeekOpen}
-                    onClick={() => setPhoneWeekOpen((open) => !open)}
-                    data-testid="ward-legal-week-toggle"
-                  >
-                    Tribunal hearings, next 7 days {weekHearings.length}
-                  </Button>
-                  {phoneWeekOpen ? <HearingsThisWeek hearings={weekHearings} bare /> : null}
-                </div>
               ) : null}
               {shownView === "clocks" ? (
                 <section aria-label="Legal forms and end times" data-testid="ward-legal-forms-groups">
@@ -1315,9 +1306,9 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
 
             {shownView === "week" ? <HearingsThisWeek hearings={weekHearings} /> : null}
             <div className={styles.work} hidden={shownView === "seclusion" || shownView === "week"}>
-              <Card className={styles.listCard} aria-label="On a form">
+              <Card className={styles.listCard} aria-label={shownView === "checklist" ? undefined : listTitle}>
                 <CardHead
-                  title={shownView === "history" ? "Closed moves with a form" : "On a form"}
+                  title={shownView === "history" ? "Closed moves with a form" : listTitle}
                   level={2}
                   // The note sits under the title and wraps, so the list's tools keep the right edge.
                   meta={
@@ -1329,7 +1320,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
                   }
                   action={
                     // Page tops (Josh, 9 Nov 2026): Record a form, Record and tell and Copy for handover are
-                    // the top's chips; the list keeps its own Clear highlight, Print and Export.
+                    // the top's chips; the list keeps its own Clear highlight and Share.
                     <>
                       {highlight ? (
                         <Button variant="ghost" size="sm" onClick={() => setHighlight(null)}>
@@ -1337,14 +1328,11 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
                         </Button>
                       ) : null}
                       {shownView === "history" ? null : (
-                        <>
-                          <ListPrintButton disabled={listPopulation.length === 0} testId="ward-legal-print" />
-                          <ListExportButton
-                            load={exportList}
-                            disabled={listPopulation.length === 0}
-                            testId="ward-legal-export"
-                          />
-                        </>
+                        <ListShareMenu
+                          load={exportList}
+                          disabled={listPopulation.length === 0}
+                          testId="ward-legal-share"
+                        />
                       )}
                     </>
                   }
@@ -1486,6 +1474,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
               offerStep(
                 {
                   success: `Form ${formCode} recorded for ${nameOf(movement)}`,
+                  refusalAbout: legalFormStepAbout("written", movementId, formCode),
                   undo: (at) => ({ type: "UNDO_LEGAL_FORM_RECORD", role: routeRole, now: at, movementId }),
                   undone: `Undone: Form ${formCode} record for ${nameOf(movement)}`,
                 },
@@ -1541,6 +1530,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
                   success: adding
                     ? `End time recorded for ${nameOf(movement)}`
                     : `Form ${movement.legalForm?.code ?? ""} extended for ${nameOf(movement)}`,
+                  refusalAbout: legalFormStepAbout("end-time", movement.id, movement.legalForm?.code),
                   undo: (at) => ({ type: "UNDO_LEGAL_FORM_RECORD", role: routeRole, now: at, movementId: movement.id }),
                   undone: `Undone: ${adding ? "End time" : "Form extension"} for ${nameOf(movement)}`,
                 },
@@ -1562,7 +1552,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
           now={now}
         />
       </main>
-      <WardPrototypeFooter testId="ward-legal-forms-governance" />
+      <WardPrototypeFooter testId="ward-legal-forms-governance" className={footerStyles.inset} />
     </div>
   );
 }

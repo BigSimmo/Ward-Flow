@@ -64,6 +64,7 @@ import { legalEndInboxItems } from "@/components/ward-management/ward-legal-end-
 import { RECORDED_END_TIME_PASSED } from "@/components/ward-management/ward-legal-end-time";
 import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 import { formTimeAsTyped } from "@/components/ward-management/ward-legal-time-as-typed";
+import { nurseInChargeItems } from "@/components/ward-management/ward-nurse-in-charge-rows";
 import { suggestsAnotherWard } from "@/components/ward-management/referrals/referral-no-reply";
 
 /**
@@ -81,6 +82,9 @@ export type TaskSource = Pick<WardFlowState, "movements" | "units" | "configurat
      * (`scopeBroadcastAlerts`), so a ward desk's row is about its own unanswered ask.
      */
     broadcastAlerts?: readonly WardFlowState["broadcastAlerts"][number][];
+    /** REG-31 and BL-31: the wards a ward desk runs, for its own reminders. Left out on every other desk. */
+    ownWardIds?: readonly string[];
+    morningRollupConfirmations?: WardFlowState["morningRollupConfirmations"];
   };
 
 /**
@@ -107,6 +111,8 @@ export const taskItems = rememberLastCall(
     source.broadcastAlerts,
     source.stuckHandoverMinutes,
     source.dayZero,
+    source.ownWardIds,
+    source.morningRollupConfirmations,
     now,
   ],
   4,
@@ -152,6 +158,8 @@ function deriveTaskItems(source: TaskSource, now: Instant): InboxItem[] {
     ...leaveBedReminderInboxItems(source, now),
     // Clinical sitting 26 Dec 2026, Q19: no ward asked, no crew accepted, no arrival time.
     ...stuckRowItems(source, now),
+    // REG-31, BL-31 and PJ-13: the nurse in charge of the ward's own rows.
+    ...nurseInChargeItems(source, now),
   ];
   // Q18: one owner for each kind of alert, from one table, and one key for each person.
   return withAlertOwners(source, withPersonKeys(source, rows), now);
@@ -404,10 +412,14 @@ export function silentWardReminderInboxItems(
       kind: INBOX_CATEGORIES.silent_ward_reminder.kind,
       tone: "danger",
       icon: BellRing,
-      title: `No reply from ${wait.place} for ${splitDuration(wait.waitedMinutes)}${wait.openHoursOnly ? " in open hours" : ""}`,
+      // REG-133: the row's own age says how long since asked, so the title carries no second clock.
+      title: `No reply from ${wait.place}`,
+      // Q26: a community team's wait counts open hours only, which the row's age does not.
       detail: `Asked ${formatInstantWithDay(wait.askedAt, now)}. ${
-        suggestsAnotherWard(wait) ? `${SILENT_WARD_ANOTHER_WARD_SUGGESTION} ` : ""
-      }Clears when they reply.`,
+        wait.openHoursOnly ? `${splitDuration(wait.waitedMinutes)} in open hours. ` : ""
+      }${suggestsAnotherWard(wait) ? `${SILENT_WARD_ANOTHER_WARD_SUGGESTION} ` : ""}Clears when they reply.`,
+      waitClock: "since asked",
+      waitFrom: wait.askedAt,
       owner: DUPLICATE_OWNER,
       movementId: "",
       // R2-7-02: the row names the person it is about.

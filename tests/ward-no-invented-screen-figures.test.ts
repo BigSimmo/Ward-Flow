@@ -117,14 +117,14 @@ const EXCLUSIONS: readonly Exclusion[] = [
     id: "elapsed-band",
     why: "Histogram and filter bands that sort recorded waits; no target, breach or standard is named.",
     whole:
-      /^(?:(?:Under|Over) \d+ hours?|\d+ to \d+ hours|\d+ hours or more|Past \d+ hours|Waiting > \d+h|Sort by over \d+ hours|No open movement here has waited (?:under |over |past )?\d+(?: to \d+)? hours\.)$/,
+      /^(?:(?:Under|Over) \d+ hours?|\d+ to \d+ hours|\d+ hours or more|Past \d+ hours|Waiting > \d+ h|Sort by over \d+ hours|No open movement here has waited (?:under |over |past )?\d+(?: to \d+)? hours\.)$/,
     strip: /\$\{\w+\} past \d+ hours/g,
   },
   {
     id: "reporting-window",
     why: "The period a count or chart covers, and the code filters on that period.",
     whole:
-      /^(?:(?:Discharged|Departures finalized) · 24h|24-hour arrivals vs dispositions curve|48-Hour (?:Bed )?Movement (?:Horizon )?Timeline|48-Hour Bed Movement Horizon · Click any event bar to select in worklist|Expiring next 8h|Nothing expires in the next 8h)$/,
+      /^(?:(?:Discharged|Departures finalized) · 24 h|24-hour arrivals vs dispositions curve|48-Hour (?:Bed )?Movement (?:Horizon )?Timeline|48-Hour Bed Movement Horizon · Click any event bar to select in worklist|Expiring next 8h|Nothing expires in the next 8h)$/,
     strip: /\blast 24 hours\b/g,
   },
   { id: "gauge-end", why: "The two ends of a 0 to 100% scale.", whole: /^(?:0|100)%$/ },
@@ -196,6 +196,12 @@ const CONSTANT_EXCLUSIONS: ReadonlyArray<{ id: string; why: string; file?: RegEx
     why: "How often the Alerts no-phone line is read again while the screen is open; a refresh timer, never shown, not a limit.",
     file: /^alerts\/alerts-desks-no-phone\.tsx$/,
     name: /^REREAD_MS$/,
+  },
+  {
+    id: "focus-hand-over",
+    why: "How long a pressed control waits for its answer before the keyboard focus hand-over is given up (REG-160); screen timing, never shown, not a limit.",
+    file: /^refocus-if-lost\.ts$/,
+    name: /^GIVE_UP_MS$/,
   },
   {
     id: "typing-pause",

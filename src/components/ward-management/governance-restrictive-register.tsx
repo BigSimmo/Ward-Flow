@@ -37,6 +37,7 @@ import {
   type RestrictivePracticeFollowUpTask,
 } from "./restrictive-practice/ward-restrictive-practice";
 import styles from "./governance-restrictive-register.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** FS3: where seclusion and restraint in use now is recorded. */
 const SECLUSION_IN_USE_HREF = "/bedchart/legal-forms?view=seclusion";
@@ -188,8 +189,8 @@ export function GovernanceRestrictiveRegister({ units, now }: { units: readonly 
   const episodesId = useId();
   const incidentsId = useId();
   const [filter, setFilter] = useState<Filter>("all");
-  const [allEpisodes, setAllEpisodes] = useState(false);
-  const [allIncidents, setAllIncidents] = useState(false);
+  const [allEpisodes, setAllEpisodes] = useShowAll();
+  const [allIncidents, setAllIncidents] = useShowAll();
   // Only the desks the event allows mark follow-up. Every other desk that can open Governance
   // (bed manager, executive, officer, the access admin) reads only, never as a borrowed role.
   const role: WardFlowRole = access.role === "ward" ? "ward" : "coordinator";

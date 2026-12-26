@@ -41,8 +41,16 @@
 }
 
 .name {
-  fill: var(--wf-ink-1);
-  font: 500 var(--wf-fs-13) / 1 var(--wf-font);
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  align-items: center;
+  color: var(--wf-ink-1);
+  font: 500 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+}
+
+.name > span {
+  pointer-events: auto;
 }
 
 /* V4-21: this page's own ED: a soft accent row tint and an accent, heavier name. */
@@ -51,7 +59,7 @@
 }
 
 .subjectName {
-  fill: var(--wf-accent);
+  color: var(--wf-accent);
   font-weight: 600;
 }
 

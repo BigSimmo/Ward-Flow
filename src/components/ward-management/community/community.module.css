@@ -59,6 +59,8 @@
   composes: wardTokens from "../ward-tokens.module.css";
   composes: wardShellTokens from "../../../app/ward-flow-shell-tokens.module.css";
 
+  /* The curve under the top takes the page's own grey, not the shell's white. */
+  --wf-page-canvas: var(--wf-canvas);
   display: block;
   min-height: 100dvh;
   /* ⚠️ NO `background` HERE, DELIBERATELY. This was painting `var(--surface)` straight over
@@ -107,8 +109,6 @@
   color: var(--muted);
   font-size: var(--t-0);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .pageSubtitle {
@@ -805,7 +805,7 @@
  */
 @media print {
   .screen,
-  .screen * {
+  .screen *:not(:empty) {
     color-scheme: light;
     /* `!important`, not a specificity chase: a compound descendant selector such as `.table td`
        (0,1,1) outranks this rule's `.screen *` (0,1,0) on specificity alone, so without
@@ -833,8 +833,6 @@
   color: var(--muted);
   font-size: var(--t-0);
   font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 /* Visual rebuild, 2026-09-13. The served third-edition drawing supersedes the older
@@ -852,7 +850,7 @@
 .main {
   grid-column: auto;
   gap: 1rem;
-  padding: 1rem 1.5rem 1.5rem;
+  padding: 1rem var(--wf-s-4) 1.5rem;
 }
 
 .standing {
@@ -1100,7 +1098,7 @@
 
 @media print {
   .screen,
-  .screen * {
+  .screen *:not(:empty) {
     color-scheme: light;
     color: CanvasText !important;
     background-color: Canvas !important;
@@ -1151,8 +1149,6 @@
   font-size: var(--t-0);
   font-weight: 600;
   color: var(--muted);
-  letter-spacing: 0.085em;
-  text-transform: uppercase;
 }
 
 .teamNoticesHead span {
@@ -1232,8 +1228,6 @@
   font-size: var(--t-0);
   font-weight: 600;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
 }
 
 .readDot {
@@ -1262,8 +1256,6 @@
   color: var(--warn);
   font-size: var(--t-0);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   line-height: var(--ward-leading-ui);
 }
 
@@ -1632,9 +1624,7 @@ button.searchBox:hover {
   padding: 0.125rem 0.4375rem;
   border-radius: var(--wf-r-tag);
   border: 1px solid var(--line);
-  letter-spacing: 0.02em;
   line-height: 1;
-  text-transform: uppercase;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2730,8 +2720,6 @@ button.searchBox:hover {
   margin: 0;
   color: var(--wf-ink-3);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .governanceSummary {
@@ -2789,8 +2777,6 @@ button.searchBox:hover {
 .caseloadTitle {
   color: var(--wf-ink-3);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .caseloadSection > .tableScroll {
@@ -3187,7 +3173,7 @@ button.searchBox:hover {
 }
 
 .personUmrn {
-  font-family: var(--wf-mono);
+  font-family: var(--wf-mono-code);
   font-variant-numeric: tabular-nums;
 }
 

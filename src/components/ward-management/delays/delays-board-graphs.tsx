@@ -21,6 +21,7 @@ import {
   type DelayCause,
   type DelayOwnerId,
 } from "./delays-derivations";
+import { rowReason } from "./delays-board-stores";
 import type { CatchmentOrigin } from "./delays-view-model";
 import {
   BOARD_OWNERS,
@@ -29,6 +30,8 @@ import {
   RUNWAY_WINDOW,
   hoursWord,
   OVER_8H,
+  byWait,
+  waitText,
   SPREAD_TICKS,
   WAIT_BANDS,
   bandCounts,
@@ -175,7 +178,7 @@ function Spread({
   return (
     <div className={`${styles.gDots} ${polish.spread}`}>
       {laneList.map((lane, laneIndex) => {
-        const sorted = [...lane.rows].sort((a, b) => b.waited - a.waited);
+        const sorted = [...lane.rows].sort(byWait);
         const placed: { x: number; y: number; row: BoardRow }[] = [];
         const overflow: { x: number; n: number; laneIndex: number }[] = [];
         for (const row of sorted) {
@@ -230,7 +233,7 @@ function Spread({
               ) : null}
               {placed.map(({ x, y, row }) => {
                 const name = patientOf(row.movement).formalName;
-                const label = `${name}, waited ${splitDuration(row.waited)}, ${desk.causeTitle(row.cause)}`;
+                const label = `${name}, ${row.arrivalNotRecorded ? waitText(row) : `waited ${waitText(row)}`}, ${rowReason(row, now, desk.causeTitle)}`;
                 return (
                   <button
                     key={row.movement.id}
@@ -250,8 +253,8 @@ function Spread({
                         <>
                           <b>{name}</b>
                           <br />
-                          <span className={styles.num}>{splitDuration(row.waited)}</span>
-                          {` · ${desk.causeTitle(row.cause)}`}
+                          <span className={styles.num}>{waitText(row)}</span>
+                          {` · ${rowReason(row, now, desk.causeTitle)}`}
                           {row.dueIn !== undefined && row.movement.legalForm ? (
                             <>
                               <br />
@@ -381,7 +384,7 @@ function Matrix({
                         {cell.slice(0, 3).map((row) => (
                           <span key={row.movement.id}>
                             <br />
-                            {`${patientOf(row.movement).formalName} · ${splitDuration(row.waited)}`}
+                            {`${patientOf(row.movement).formalName} · ${waitText(row)}`}
                           </span>
                         ))}
                       </>,

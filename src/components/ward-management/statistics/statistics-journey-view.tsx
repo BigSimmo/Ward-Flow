@@ -1,9 +1,8 @@
 "use client";
 
-import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
 import { useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { BedSingle, Clock, Columns3, Route } from "lucide-react";
 
 import { Button, CardBody, Legend, SrOnly, StatusGlyph, cx, type WfTone } from "@/components/wf";
 import type { Admission } from "@/components/ward-management/ward-admissions";
@@ -25,7 +24,7 @@ import type {
 } from "@/components/ward-management/ward-model";
 import { LONG_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { edWaitPast } from "@/components/ward-management/ward-shared-figures";
-import { allEmergencyDepartments, edShortName, siteByCode } from "@/components/ward-management/ward-sites";
+import { allEmergencyDepartments, siteByCode } from "@/components/ward-management/ward-sites";
 import { stageCopy } from "@/components/ward-management/ward-stage-copy";
 import { edStatisticsHref } from "@/components/ward-management/shell/ward-facade";
 import {
@@ -35,6 +34,7 @@ import {
 import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import { OCCUPIED_CAPTION, ON_THE_WARD_NOUN } from "@/components/ward-management/ward-occupancy";
 
+import { EdName } from "./statistics-ed-name";
 import { StatisticsEdSwarm, type EdSwarmRow } from "./statistics-ed-swarm";
 import { occupancyText } from "./statistics-occupancy";
 import { LONG_WAIT_HOURS, edStatisticsFigures } from "./statistics-ed-waits";
@@ -454,8 +454,6 @@ function OperationalJourneyView({
           const figures = edStatisticsFigures(movements, ed.id, now, acceptedPulls);
           return {
             id: ed.id,
-            // The short ED name ("SCGH", "Midland"), so the name fits the field's label column.
-            name: edShortName(ed).replace(/ ED$/, ""),
             href: canOpen(edStatisticsHref(ed.id)) ? edStatisticsHref(ed.id) : undefined,
             entries: figures.waitingMovements,
             acceptedNotPulled: figures.acceptedNotPulled,
@@ -467,12 +465,12 @@ function OperationalJourneyView({
           (a, b) =>
             b.entries.length + b.acceptedNotPulled - a.entries.length - a.acceptedNotPulled || b.longest - a.longest,
         )
-        .map(({ id, name, href, entries, acceptedNotPulled }) => ({ id, name, href, entries, acceptedNotPulled })),
+        .map(({ id, href, entries, acceptedNotPulled }) => ({ id, href, entries, acceptedNotPulled })),
     [movements, now, canOpen, acceptedPulls],
   );
   const totalWaiting = waitingRows.reduce((sum, row) => sum + row.entries.length + (row.acceptedNotPulled ?? 0), 0);
   const totalReady = hospitals.reduce((sum, row) => sum + row.ready, 0);
-  const totalPreparing = units.reduce((sum, unit) => sum + bedsPendingPreparation(unit.id, bedReleases), 0);
+  const totalPreparing = units.reduce((sum, unit) => sum + bedsPendingPreparationToOffer(unit, bedReleases), 0);
 
   return (
     <JourneyPresentation
@@ -553,7 +551,6 @@ function JourneyPresentation({
     <section id="journey" aria-label="Movement" data-testid="ward-statistics-journey-view" className={styles.view}>
       <StatCard
         id="journey-ribbon"
-        icon={Route}
         title="Where people are now"
         aside={<span className={styles.aside}>Choose a stage to see its breakdown</span>}
         action={viewSwitch}
@@ -566,7 +563,6 @@ function JourneyPresentation({
 
       <StatCard
         id="journey-stages"
-        icon={Columns3}
         title="Each stage"
         aside={<span className={styles.aside}>Whole network</span>}
         data-testid="ward-statistics-journey-stages"
@@ -611,7 +607,6 @@ function JourneyPresentation({
       <FlushRow layout="halves" className={styles.bedsRow}>
         <StatCard
           id="journey-beds"
-          icon={BedSingle}
           title="Where is a bed"
           meta={totalPreparing > 0 ? `${totalReady} ready, ${totalPreparing} being made ready` : `${totalReady} ready`}
           action={
@@ -704,7 +699,6 @@ function JourneyPresentation({
         <Follow>
           <StatCard
             id="journey-waiting"
-            icon={Clock}
             title="Waiting in ED"
             meta={`${statisticsCountText(totalWaiting)} from ${waitingSummary?.length ?? waitingRows.length} ${(waitingSummary?.length ?? waitingRows.length) === 1 ? "ED" : "EDs"}`}
             data-testid="ward-statistics-journey-waiting"
@@ -718,11 +712,11 @@ function JourneyPresentation({
                       <li key={row.id}>
                         {row.href ? (
                           <Link href={row.href}>
-                            {row.name}: {statisticsCountText(row.count)}
+                            <EdName ed={row} />: {statisticsCountText(row.count)}
                           </Link>
                         ) : (
                           <span>
-                            {row.name}: {statisticsCountText(row.count)}
+                            <EdName ed={row} />: {statisticsCountText(row.count)}
                           </span>
                         )}
                       </li>

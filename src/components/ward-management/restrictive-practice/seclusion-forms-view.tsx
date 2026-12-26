@@ -9,7 +9,6 @@ import {
   Card,
   CardBody,
   CardHead,
-  cx,
   Dialog,
   Field,
   ListPicker,
@@ -69,12 +68,9 @@ import { fieldsMatchEveryWord } from "@/components/ward-management/search/search
  */
 export const SECLUSION_GOVERNANCE_HREF = "/bedchart/governance?tab=registers";
 
-/**
- * Who marked the room. V4-32: the row's title already names the ward, so the role label "Nurse in
- * charge" reads as "the nurse in charge" rather than repeating the ward's name.
- */
+/** Who marked the room, as the last part of a dotted line: a role reads in lower case, a name as typed. */
 function markedBy(by: string): string {
-  return /^nurse in charge$/i.test(by) ? "the nurse in charge" : by;
+  return /^nurse in charge$/i.test(by) ? "nurse in charge" : by;
 }
 
 const ROOM_STATE: Record<SeclusionRoomState, { label: string; tone: WfTone }> = {
@@ -107,7 +103,7 @@ function TimeBox({
           onChange={(event) => time.setText(event.target.value)}
           inputMode="text"
           autoComplete="off"
-          placeholder="HH:MM"
+          placeholder="HH:MM or am/pm"
           className={styles.timeInput}
           data-testid={testId}
         />
@@ -225,7 +221,7 @@ export function SeclusionFormsView({
   const mayCorrectIncident = (unit: Unit, incident: WardIncident) =>
     correctionDeskRefusal(desk, { by: roleOfLabel(incident.recordedBy), placeId: unit.id }) === null;
   const roomsRef = useRef<HTMLElement>(null);
-  // Page tops (Josh, 9 Nov 2026): Start, Record incident and Change a room sit in the page's top. A
+  // Page tops (Josh, 9 Nov 2026): Start, Record incident and Room status sit in the page's top. A
   // new ask opens its dialog here (adjusted while rendering, React's pattern for state that follows a prop).
   // An ask made while this view was still loading counts, so start below any ask; the page drops an ask
   // once it is seen, so remounting this view never reopens an old one.
@@ -236,7 +232,7 @@ export function SeclusionFormsView({
     if (ask.kind === "incident" && mayRecordIncident) setIncidentOpen(true);
     if (ask.kind === "room" && rooms.length === 1) setRoomFor(rooms[0]!.unit);
   }
-  // Change a room with several rooms: take the reader to the rooms list and its first Change.
+  // Room status with several rooms: take the reader to the rooms list and its first Change.
   useEffect(() => {
     if (ask) onAskSeen?.();
     if (ask?.kind !== "room" || rooms.length === 1) return;
@@ -315,7 +311,22 @@ export function SeclusionFormsView({
             two-column grid, so neither leaves half the page empty. */}
         <Card data-testid="seclusion-incidents-card">
           {/* Record incident is the page top's chip. */}
-          <CardHead title="Ward incidents" meta={`${lastDay.length} in the last day`} level={2} />
+          <CardHead
+            title="Ward incidents"
+            meta={`${lastDay.length} in the last day`}
+            level={2}
+            action={
+              seesGovernance ? (
+                <Link
+                  href={SECLUSION_GOVERNANCE_HREF}
+                  className={buttonClass({ variant: "ghost", size: "sm" })}
+                  aria-label="Older ones in Governance"
+                >
+                  Older ones <span className={styles.wide}>in Governance</span>
+                </Link>
+              ) : undefined
+            }
+          />
           {lastDay.length > 0 ? (
             <ul className={styles.rows} data-testid="seclusion-incidents">
               {lastDay.map(({ unit, incident }) => (
@@ -342,21 +353,6 @@ export function SeclusionFormsView({
               ))}
             </ul>
           ) : null}
-          <CardBody>
-            <p className={styles.note}>
-              {seesGovernance
-                ? "Finished episodes and older incidents are kept in Governance, for review after the event."
-                : "Incidents from the last day show here. Older ones are kept for review after the event."}
-            </p>
-            {seesGovernance ? (
-              <Link
-                href={SECLUSION_GOVERNANCE_HREF}
-                className={cx(buttonClass({ variant: "ghost", size: "sm" }), styles.link)}
-              >
-                Open the record in Governance
-              </Link>
-            ) : null}
-          </CardBody>
         </Card>
         {/* The available count is the page top's figure ("6 / 7 rooms available"). */}
         <Card data-testid="seclusion-rooms" ref={roomsRef}>
@@ -373,7 +369,7 @@ export function SeclusionFormsView({
                     <span className={styles.name}>{row.unit.name}</span>
                     <span className={styles.detail}>
                       {row.recorded
-                        ? `Marked ${formatInstantWithDay(row.recorded.at, now)} · ${splitDuration(Math.max(0, now - row.recorded.at))} ago, by ${markedBy(row.recorded.by)}`
+                        ? `Marked ${formatInstantWithDay(row.recorded.at, now)} · ${splitDuration(Math.max(0, now - row.recorded.at))} ago · ${markedBy(row.recorded.by)}`
                         : "Nobody has marked it yet"}
                     </span>
                   </span>

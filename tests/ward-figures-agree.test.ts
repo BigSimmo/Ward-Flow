@@ -9,6 +9,7 @@ import { bedSummaryText } from "@/components/ward-management/tools/ward-bed-summ
 import { DEFAULT_BED_FINDER_FILTERS, findBeds } from "@/components/ward-management/tools/ward-bed-finder";
 import { capacityBreakdown } from "@/components/ward-management/ward-bed-availability";
 import { readyBedsNow, totalReadyBedsNow } from "@/components/ward-management/ward-bed-states";
+import { endedInWardTransfer } from "@/components/ward-management/ward-admissions";
 import { dayOf, dueSoonThresholdsOf } from "@/components/ward-management/ward-clock";
 import { seedWardFlowState, wardFlowReducer, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import {
@@ -43,7 +44,9 @@ describe("figures that more than one screen prints agree after random actions", 
     let oldReadySplit = 0;
     let oldOver8hSplit = 0;
     let confirmedOverlap = 0;
-    for (let seed = 0; seed < WARD_SCENARIOS.length * 2; seed += 1) {
+    // Three rounds, not two (26 Dec 2026): the new R2-39-03 event moved the seeded stream, and the ready
+    // split is now first reached in the third round.
+    for (let seed = 0; seed < WARD_SCENARIOS.length * 3; seed += 1) {
       const scenario = WARD_SCENARIOS[seed % WARD_SCENARIOS.length]!;
       const network = scenarioWardNetwork(scenario);
       const random = seededRandom(9100 + seed);
@@ -125,12 +128,16 @@ describe("figures that more than one screen prints agree after random actions", 
         if (sum((value) => value.confirmedHeldUpToday) > 0) confirmedOverlap += 1;
         // #1470 review: the on-screen sheet's "Beds freeing today" headline and its rows share one day.
         const { todayRows, moreTodayRows, freeingToday, heldUpToday } = sheet.discharges;
-        expect(todayRows.length + moreTodayRows, at).toBe(freeingToday);
+        // N-18 (26 Dec 2026): a held up person is listed, but counted beside the headline, not in it.
+        expect(todayRows.length + moreTodayRows, at).toBe(freeingToday + heldUpToday);
         if (moreTodayRows === 0)
           expect(todayRows.filter((row) => row.status === "Held up").length, at).toBe(heldUpToday);
         expect(sheet.discharges.dischargedToday, at).toBe(
-          state.admissions.filter((admission) => admission.leftAt !== null && dayOf(admission.leftAt) === dayOf(now))
-            .length,
+          // Q20, N-21 (26 Dec 2026): a move to another ward has left, but is not a discharge.
+          state.admissions.filter(
+            (admission) =>
+              admission.leftAt !== null && dayOf(admission.leftAt) === dayOf(now) && !endedInWardTransfer(admission),
+          ).length,
         );
         checked += 1;
       }

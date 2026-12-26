@@ -1,6 +1,6 @@
 import type { ComponentPropsWithoutRef, CSSProperties, ReactNode } from "react";
 
-import { Card, CardHead, cx } from "@/components/wf";
+import { Quiet, Card, CardHead, cx } from "@/components/wf";
 
 import s from "./figure-tile-parts.module.css";
 
@@ -56,7 +56,9 @@ export function Tile({
       </div>
       {fig != null ? (
         <p className={s.fig}>
-          <b>{fig}</b>
+          <b>
+            <Quiet>{fig}</Quiet>
+          </b>
           {unit ? <span>{unit}</span> : null}
         </p>
       ) : null}

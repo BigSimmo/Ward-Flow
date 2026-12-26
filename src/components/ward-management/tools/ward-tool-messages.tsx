@@ -11,9 +11,14 @@ import {
   useWardFlowSelect,
   useWardNetwork,
 } from "@/components/ward-management/ward-flow-provider";
-import { bedSummaryText, type BedSummaryInput } from "@/components/ward-management/tools/ward-bed-summary";
+import {
+  bedSummaryText,
+  releasesOfUnits,
+  type BedSummaryInput,
+} from "@/components/ward-management/tools/ward-bed-summary";
+import { leavingTodayLine, morningDischargeCounts } from "@/components/ward-management/ward/ward-morning-discharges";
 import { standingFigures } from "@/components/ward-management/ward-standing-strip";
-import { bedsPendingPreparation, capacityBreakdown } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparationToOffer, capacityBreakdown } from "@/components/ward-management/ward-bed-availability";
 import { bedStates, readyBedsNow } from "@/components/ward-management/ward-bed-states";
 import { unitHealthService } from "@/components/ward-management/ward-service-scope";
 import { acceptedReferralsAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
@@ -124,7 +129,7 @@ function operationalFigures(input: BedSummaryInput) {
     const service = unitHealthService(unit);
     readyTotal += readyHere;
     if (service) ready.set(service, (ready.get(service) ?? 0) + readyHere);
-    pending += bedsPendingPreparation(unit.id, bedReleases);
+    pending += bedsPendingPreparationToOffer(unit, bedReleases);
     confirmed += capacity.confirmedToday;
     expected += capacity.expectedToday;
     heldUp += capacity.blockedToday;
@@ -153,6 +158,7 @@ function operationalFigures(input: BedSummaryInput) {
     confirmed,
     expected,
     heldUp,
+    leavingToday: leavingTodayLine(morningDischargeCounts(releasesOfUnits(bedReleases, units), now)),
     waiting,
     waitingByService: listByService(waiting.byService),
     longest: longestMinutes === undefined ? null : splitDuration(longestMinutes),
@@ -192,7 +198,10 @@ export function operationalMessage(id: Exclude<MessageId, "summary">, input: Bed
         { heading: "Beds", lines: [readyLine, readyByServiceLine, `Pulled, awaiting arrival: ${f.pulled}.`] },
         {
           heading: "Discharges",
-          lines: [`Today and tomorrow: ${f.confirmed} confirmed, ${f.expected} expected, ${f.heldUp} held up.`],
+          lines: [
+            f.leavingToday,
+            `Due by tomorrow: ${f.confirmed} confirmed, ${f.expected} expected, ${f.heldUp} held up.`,
+          ],
         },
         { heading: "ED", lines: [waitingLine, stillLine] },
       ],

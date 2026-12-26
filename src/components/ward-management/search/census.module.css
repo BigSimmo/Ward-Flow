@@ -222,24 +222,6 @@
   background: var(--wf-glyph-dim);
 }
 
-.tier {
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 7px;
-  box-sizing: border-box;
-  border: 1px solid var(--wf-line-3);
-  border-radius: var(--wf-r-pill);
-  color: var(--wf-ink-2);
-  font: 600 var(--wf-fs-12) / 1 var(--wf-mono);
-}
-
-.tier1 {
-  border-color: var(--wf-ink-2);
-  background: var(--wf-ink-1);
-  color: var(--wf-surface);
-}
-
 .noTier {
   color: var(--wf-ink-3);
 }
@@ -272,30 +254,70 @@
   overflow: hidden;
 }
 
-/* #86 (audit two, 27 Nov 2026): three tiles on equal thirds in one level row, no foot. */
-.shiftCard .summaryList {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+/* F39: This shift is one row, each figure beside its words. */
+.shiftRow {
+  display: flex;
+  align-items: center;
+  gap: 0 10px;
+  min-height: 48px;
+  padding: 0 var(--wf-s-4);
+}
+
+.shiftRow .panelTitle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--wf-s-2);
+}
+
+.shiftList {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shiftList > li {
+  display: flex;
+  align-items: center;
+}
+
+.shiftList > li::before {
+  content: "";
+  height: 24px;
+  border-left: 1px solid var(--wf-line-2);
+}
+
+/* Below a wide page the name or next time goes under its figure, so This shift stays one row. */
+@container patient-search (max-width: 72rem) {
+  .shiftList {
+    flex-wrap: nowrap;
+  }
+
+  .shiftList > li:last-child {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .shiftList .summaryItem {
+    display: block;
+  }
+
+  .shiftList .summaryItem > svg {
+    margin-right: 7px;
+    vertical-align: -1px;
+  }
+
+  .shiftList .summaryItem > span {
+    display: block;
+  }
 }
 
 /* #86: a Highlight chip's hover text sits on this wrapper, which draws no box of its own. */
 .chipHint {
   display: contents;
-}
-
-.summaryFoot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--wf-s-3);
-  padding: 6px var(--wf-s-4);
-  border-top: 1px solid var(--wf-line);
-}
-
-.summaryFoot p {
-  margin: 0;
-  color: var(--wf-ink-3);
-  font-size: var(--wf-fs-12);
 }
 
 @container patient-search (min-width: 68rem) {
@@ -350,25 +372,32 @@
   border-bottom: 1px solid var(--wf-line);
 }
 
+/* FE-61: the order, after the count and a hairline. */
+.order {
+  margin-left: 10px;
+  padding-left: 10px;
+  border-left: 1px solid var(--wf-line-2);
+}
+
+.sortPanel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--wf-s-2);
+  width: min(24rem, calc(100vw - 2 * var(--wf-s-4)));
+}
+
 .chipBar {
   display: flex;
   align-items: center;
   gap: var(--wf-s-2);
-  /* Redesign (Josh, 30 Oct): the highlight chips wrap instead of running off the card's edge. */
   flex-wrap: wrap;
-  min-height: 44px;
-  padding: 6px var(--wf-s-3);
-  overflow-x: visible;
-  scrollbar-width: none;
-  border-bottom: 1px solid var(--wf-line);
 }
 
 .chipLead {
   flex: none;
   color: var(--wf-ink-3);
   font: 600 var(--wf-fs-12) / 1 var(--wf-font);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .chipBar > button {
@@ -442,7 +471,7 @@ table.censusTable {
 /* Device audit 11 Oct 2026: Next step is the column a nurse reads, so it takes the spare width
    that Where now had; Heading to stays narrower. */
 .colWhere {
-  width: 24%;
+  width: 22%;
 }
 
 /* Table polish (9 Nov 2026): Where now and heading to share one cell; a long ward name wraps to a
@@ -452,7 +481,7 @@ table.censusTable {
 }
 
 .colNext {
-  width: 18%;
+  width: 16%;
 }
 
 html .censusTable thead th {
@@ -620,6 +649,17 @@ html tr:has(+ .moreRow) > td {
   font-weight: 600;
 }
 
+/* C-37: in a row only the name is bold. */
+.row .two > b:not(.name),
+.row .timeValue,
+.nextWho {
+  font-weight: 400;
+}
+
+.nextWho {
+  color: var(--wf-ink-2);
+}
+
 .two > span {
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
@@ -640,9 +680,10 @@ html tr:has(+ .moreRow) > td {
   min-width: 0;
 }
 
-.next > svg,
-.next > span:first-child {
+.next > svg {
   flex: none;
+  align-self: flex-start;
+  margin-top: 5px;
 }
 
 .time {
@@ -710,8 +751,6 @@ html tr:has(+ .moreRow) > td {
   background: var(--wf-surface-2);
   color: var(--wf-ink-2);
   font: 600 var(--wf-fs-12) / 1 var(--wf-font);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .historyNote {
@@ -767,21 +806,12 @@ html tr:has(+ .moreRow) > td {
   font-size: var(--wf-fs-12);
 }
 
-.summaryList {
-  margin: 0;
-  padding: 4px 0;
-  list-style: none;
-}
-
 .summaryItem {
-  display: grid;
-  grid-template-columns: 14px minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
-  gap: var(--wf-s-2);
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 48px;
-  padding: 6px var(--wf-s-4);
+  gap: 7px;
+  min-height: 40px;
+  padding: 4px 10px;
   border: 0;
   background: transparent;
   color: var(--wf-ink-1);
@@ -808,8 +838,16 @@ html tr:has(+ .moreRow) > td {
   outline-offset: -2px;
 }
 
-.summaryValue {
+.summaryItem > b {
   font: 600 var(--wf-fs-14) / 1 var(--wf-mono);
+}
+
+.summaryItem > i {
+  font-style: normal;
+}
+
+.summaryItem > span {
+  color: var(--wf-ink-2);
 }
 
 .detail {
@@ -929,8 +967,6 @@ html tr:has(+ .moreRow) > td {
 .sectionHead {
   color: var(--wf-ink-3);
   font: 600 var(--wf-fs-12) / 1 var(--wf-font);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .actions {
@@ -1003,8 +1039,9 @@ html tr:has(+ .moreRow) > td {
 /* The input inside the box, which has no face of its own, runs 48px tall and centred, so a tap just
    above or below the 40px box still lands in the field. */
 .searchFormPhone .searchMain input[type="search"] {
+  align-self: center;
   height: var(--ward-tap, var(--spacing-tap, 3rem));
-  margin-block: 0;
+  margin-block: -4px;
 }
 
 .phoneDobField {
@@ -1316,8 +1353,6 @@ html tr:has(+ .moreRow) > td {
   background: var(--wf-surface-2);
   color: var(--wf-ink-2);
   font: 600 var(--wf-fs-12) / 1 var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .phoneGroupCount {
@@ -1362,6 +1397,11 @@ html tr:has(+ .moreRow) > td {
   align-items: center;
   min-height: 20px;
   padding-top: 8px;
+  color: var(--wf-ink-2);
+}
+
+.phoneTier > svg {
+  margin-inline: auto;
 }
 
 .phoneText {
@@ -1515,19 +1555,29 @@ html tr:has(+ .moreRow) > td {
   white-space: nowrap;
 }
 
-/* Audit four #94: at tablet width Legal takes its width from Where, so "No due time" holds one line and
-   rows with a form are no taller than the rest. */
+/* C-40: at tablet width Legal reads under Next step (patient-census-view.tsx), and Where takes the space. */
 @media screen and (min-width: 46.5rem) and (max-width: 62.5rem) {
-  /* r10 (final-b1 #10): Patient takes back about 19px from Legal, which still holds "No due time". */
+  .colTier {
+    width: 48px;
+  }
+
   .colWho {
-    width: 21%;
+    width: 184px;
   }
 
   .colWhere {
-    width: 20%;
+    width: auto;
   }
 
-  .colLegal {
-    width: 13%;
+  .colNext {
+    width: 198px;
+  }
+
+  .colTime {
+    width: 117px;
+  }
+
+  html .censusTable .row > td {
+    padding-block: var(--wf-s-2);
   }
 }

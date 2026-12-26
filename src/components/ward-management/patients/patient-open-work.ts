@@ -97,8 +97,10 @@ export function acceptedReferralStatus(
   accepted: { unitId: string; unitName: string } | undefined,
   waitlistUnit: { id: string; name: string } | undefined,
   board: (unitId: string) => string | undefined,
+  pull: (unitId: string) => (() => void) | undefined = () => undefined,
 ) {
-  if (accepted) return { unitName: accepted.unitName, boardHref: board(accepted.unitId) };
+  if (accepted)
+    return { unitName: accepted.unitName, boardHref: board(accepted.unitId), onPull: pull(accepted.unitId) };
   return waitlistUnit
     ? { unitName: waitlistUnit.name, boardHref: board(waitlistUnit.id), waiting: true as const }
     : undefined;

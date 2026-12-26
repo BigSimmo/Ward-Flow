@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Dialog } from "@/components/wf";
 import { useOptionalWardFlowSelect, useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
 import { calendarDateOf } from "@/components/ward-management/ward-clock";
+import { arrivalFloor, type JourneySteps } from "@/components/ward-management/ward-entered-late";
 import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { formatDateOfBirth, patientAgeYears } from "@/components/ward-management/ward-patients";
@@ -36,7 +37,7 @@ export function ArrivalIdentityDialog({
   confirmDisabledReason,
   children,
   step = "arrival",
-  enteredLate = false,
+  enteredLate,
 }: {
   open: boolean;
   /** The linked person, when there is one; otherwise the check reads `identity`. */
@@ -62,12 +63,13 @@ export function ArrivalIdentityDialog({
    */
   step?: "arrival" | "collection";
   /**
-   * D-339 item 3, Q12 (26 Dec 2026): offer "When it happened", at any time. Only callers that send the typed time on to `PATIENT_ARRIVED` turn it on.
+   * D-339 item 3, Q12 (26 Dec 2026): the journey checked in, which offers "When it happened" at any time; a typed
+   * time cannot be before its last recorded step. Only callers that send the typed time on to `PATIENT_ARRIVED` turn it on.
    */
-  enteredLate?: boolean;
+  enteredLate?: JourneySteps;
 }) {
-  const late = useEnteredLateField(`${testId}-happened-at`, open);
-  const offerLate = enteredLate && step === "arrival";
+  const late = useEnteredLateField(`${testId}-happened-at`, open, arrivalFloor(enteredLate));
+  const offerLate = Boolean(enteredLate) && step === "arrival";
   const disabledReason = confirmDisabledReason ?? (offerLate ? late.block : undefined);
   const now = useWardFlowClock(0);
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
@@ -87,7 +89,7 @@ export function ArrivalIdentityDialog({
       }
       secondary={[{ label: "Not yet", onAction: onClose }]}
       primary={{
-        label: step === "collection" ? "Identity checked · collected" : "Record check-in",
+        label: step === "collection" ? "Record collected" : "Record check-in",
         onAction: () => onConfirm(offerLate ? late.entry : {}),
         ...(disabledReason ? { disabledReason } : {}),
       }}

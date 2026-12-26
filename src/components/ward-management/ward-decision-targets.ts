@@ -98,6 +98,13 @@ function lastPulledAt(movement: Movement): Instant | undefined {
   return pulledAt;
 }
 
+/** When the newest transport booking was cancelled, while nothing has been booked in its place. */
+function bookingCancelledAt(movement: Movement): Instant | undefined {
+  if (transportNeedState(movement) === "not_needed") return undefined;
+  if (movement.transport !== undefined) return movement.transport.cancelledAt;
+  return movement.unwinds.findLast((unwind) => unwind.kind === "transport_cancelled")?.at;
+}
+
 /** When the step this movement is waiting on started, or undefined when no target is running. */
 function pendingStep(movement: Movement): { step: DecisionTargetStep; startedAt: Instant } | undefined {
   if (movement.closure || movement.stage === "arrived") return undefined;
@@ -118,6 +125,10 @@ function pendingStep(movement: Movement): { step: DecisionTargetStep; startedAt:
   ) {
     return { step: "transfer_acceptance", startedAt: movement.acceptedAt };
   }
+  // PJ-04 (clinical sitting 26 Dec 2026, Q98): a booking cancelled once the person was ready to move is
+  // owed again, with the usual booking alert, counted from the cancellation.
+  const cancelledAt = movement.stage === "handover_ready" ? bookingCancelledAt(movement) : undefined;
+  if (cancelledAt !== undefined) return { step: "transport_booked", startedAt: cancelledAt };
   if (movement.stage === "pulled") {
     // No booking is owed when the ward has recorded that no transport is needed.
     if (transportNeedState(movement) === "not_needed") return undefined;

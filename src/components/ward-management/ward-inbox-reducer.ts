@@ -12,6 +12,7 @@ import { declinedByManySince } from "./ward-waitlist";
 import { duplicateBedRequestSince } from "./ward-duplicate-bed-requests";
 import { heldBedElsewhereOf } from "./ward-held-bed-elsewhere";
 import { leaveBedReminderAt, silentWardAskedAt } from "./ward-timed-reminders";
+import { dischargeDatePromptSince, morningNumbersLateSince } from "./ward-own-reminders";
 import {
   BED_MEETING_ACTION_INBOX_PREFIX,
   meetingActionOfInboxId,
@@ -170,6 +171,11 @@ export const INBOX_CATEGORIES = {
   no_ward_asked: { idPrefix: "no-ward-asked-", kind: "fact" },
   no_crew_accepted: { idPrefix: "no-crew-accepted-", kind: "fact" },
   no_arrival_time: { idPrefix: "no-arrival-time-", kind: "fact" },
+  /** REG-31, BL-31 and PJ-13 (26 Dec 2026): the nurse in charge's own amber rows, from
+   *  `ward-nurse-in-charge-rows.ts`. The first two name a ward (a unit id), the third a movement. */
+  morning_numbers_late: { idPrefix: "morning-numbers-late-", kind: "fact" },
+  discharge_date_prompt: { idPrefix: "discharge-date-prompt-", kind: "fact" },
+  arrived_not_checked_in: { idPrefix: "arrived-not-checked-in-", kind: "fact" },
 } as const satisfies Record<string, { readonly idPrefix: string; readonly kind: InboxItemKind }>;
 
 /** D-333 item 1: the one network row counting people who fit a ward that only lacks a free bed. */
@@ -222,6 +228,10 @@ const INBOX_REVIEW_CATEGORIES: readonly (keyof typeof INBOX_CATEGORIES)[] = [
   "no_ward_asked",
   "no_crew_accepted",
   "no_arrival_time",
+  // REG-31, BL-31 and PJ-13: the nurse in charge's own rows are amber.
+  "morning_numbers_late",
+  "discharge_date_prompt",
+  "arrived_not_checked_in",
 ];
 
 /**
@@ -240,6 +250,8 @@ export function inboxItemSnoozeCapsAtShiftEnd(inboxItemId: string): boolean {
       "no_ward_asked",
       "no_crew_accepted",
       "no_arrival_time",
+      "morning_numbers_late",
+      "arrived_not_checked_in",
     ] as const
   ).some((key) => inboxItemId.startsWith(INBOX_CATEGORIES[key].idPrefix));
 }
@@ -307,9 +319,21 @@ export function inboxRowExists(state: WardFlowState, inboxItemId: string): boole
   if (inboxItemId.startsWith(INBOX_CATEGORIES.leave_bed_reminder.idPrefix)) {
     return leaveBedOfReminderRow(state, inboxItemId) !== undefined;
   }
+  // REG-31 and BL-31: a ward reminder names a ward.
+  if (wardReminderUnitId(inboxItemId) !== undefined) {
+    return state.units.some((unit) => unit.id === wardReminderUnitId(inboxItemId));
+  }
   // Stream D: a planned arrival row names its booking, not a movement.
   if (plannedRowBooking(state, inboxItemId) !== undefined) return true;
   return inboxRowMovementId(state.movements, inboxItemId) !== undefined;
+}
+
+/** The ward a morning numbers or discharge date row names. Undefined for every other row. */
+export function wardReminderUnitId(inboxItemId: string): string | undefined {
+  const prefix = [INBOX_CATEGORIES.morning_numbers_late.idPrefix, INBOX_CATEGORIES.discharge_date_prompt.idPrefix].find(
+    (candidate) => inboxItemId.startsWith(candidate),
+  );
+  return prefix === undefined ? undefined : inboxItemId.slice(prefix.length);
 }
 
 /** When the silent place a reminder row id names was asked, while the reply is still owed. */
@@ -397,6 +421,7 @@ export function inboxOccurrenceSince(movement: Movement, inboxItemId: string): I
   if (startsWith("transport_awaiting_departure") || startsWith("no_arrival_time"))
     return movement.transport?.acceptedAt;
   if (startsWith("no_crew_accepted")) return movement.transport?.bookedAt;
+  if (startsWith("arrived_not_checked_in")) return movement.transport?.arrivedAt;
   // D-221: the Past ETA and Late arrival rows start from the expected time (ward ETA, else booking).
   if (startsWith("transport_booking_estimate_passed")) return expectedArrival(movement)?.at;
   if (startsWith("arrival_late")) {
@@ -421,7 +446,7 @@ export function inboxOccurrenceSince(movement: Movement, inboxItemId: string): I
   return undefined;
 }
 
-function inboxRowSince(state: WardFlowState, inboxItemId: string): Instant | undefined {
+function inboxRowSince(state: WardFlowState, inboxItemId: string, now: Instant): Instant | undefined {
   // A planned arrival row's occurrence starts at its expected arrival, so moving the booking starts
   // a new one and an earlier snooze or owner no longer applies.
   const planned = plannedRowBooking(state, inboxItemId);
@@ -455,6 +480,13 @@ function inboxRowSince(state: WardFlowState, inboxItemId: string): Instant | und
   if (inboxItemId.startsWith(INBOX_CATEGORIES.leave_bed_reminder.idPrefix)) {
     const leaveBed = leaveBedOfReminderRow(state, inboxItemId);
     return leaveBed ? leaveBedReminderAt(leaveBed) : undefined;
+  }
+  // REG-31 and BL-31: a ward reminder's occurrence starts at its due time, so a new day is a new row.
+  const wardId = wardReminderUnitId(inboxItemId);
+  if (wardId !== undefined) {
+    return inboxItemId.startsWith(INBOX_CATEGORIES.morning_numbers_late.idPrefix)
+      ? morningNumbersLateSince(state, wardId, now)
+      : dischargeDatePromptSince(state.admissions, wardId, now)?.since;
   }
   // A bed meeting action row's occurrence starts when the meeting recorded that action.
   if (inboxItemId.startsWith(INBOX_CATEGORIES.bed_meeting_action.idPrefix)) {
@@ -557,7 +589,7 @@ export function reduceInboxEvent(
       // new occurrence can be acknowledged again. Stored labels are read through
       // `roleOfRecordedLabel` (Q66). Accepted, not refused: the role's acknowledgement is on record,
       // and a refusal would tell the drawer (and a held sign-out, D-125) that it failed.
-      const since = inboxRowSince(state, inboxItemId);
+      const since = inboxRowSince(state, inboxItemId, event.now);
       const alreadyByRole = existing.some(
         (entry) => roleOfRecordedLabel(entry.by) === event.role && (since === undefined || entry.at >= since),
       );
@@ -634,7 +666,7 @@ export function reduceInboxEvent(
       }
       const by = WARD_FLOW_ROLE_LABELS[event.role];
       const history = state.inboxOwnership[inboxItemId] ?? [];
-      if (currentInboxOwner(history, inboxRowSince(state, inboxItemId))?.by === by) {
+      if (currentInboxOwner(history, inboxRowSince(state, inboxItemId, event.now))?.by === by) {
         return reject(state, event, `inbox row ${inboxItemId} is already owned by ${by}`);
       }
       decision.outcome = "accepted";
@@ -650,7 +682,7 @@ export function reduceInboxEvent(
       }
       const by = WARD_FLOW_ROLE_LABELS[event.role];
       const history = state.inboxOwnership[inboxItemId] ?? [];
-      if (currentInboxOwner(history, inboxRowSince(state, inboxItemId))?.by !== by) {
+      if (currentInboxOwner(history, inboxRowSince(state, inboxItemId, event.now))?.by !== by) {
         return reject(state, event, `inbox row ${inboxItemId} is not owned by ${by}, so there is nothing to release`);
       }
       decision.outcome = "accepted";
@@ -708,7 +740,7 @@ export function reduceInboxEvent(
         return reject(state, event, "UNSNOOZE_INBOX_ITEM inboxItemId must name a row — a blank names nothing");
       }
       const history = state.inboxSnoozes[inboxItemId];
-      if (!history || !activeSnooze(history, event.now, inboxRowSince(state, inboxItemId))) {
+      if (!history || !activeSnooze(history, event.now, inboxRowSince(state, inboxItemId, event.now))) {
         return reject(state, event, `inbox row ${inboxItemId} is not snoozed, so there is nothing to return`);
       }
       decision.outcome = "accepted";

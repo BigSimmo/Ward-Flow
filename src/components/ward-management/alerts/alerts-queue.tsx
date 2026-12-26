@@ -1,5 +1,6 @@
 "use client";
 
+import { refocusIfLost } from "@/components/ward-management/refocus-if-lost";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { AlarmClock, Check } from "lucide-react";
@@ -8,9 +9,10 @@ import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { ageSexText, SameNameTag } from "@/components/ward-management/ward-tell-apart";
 import type { InboxSnoozeEntry } from "@/components/ward-management/ward-inbox-snooze";
 import { snoozedLine } from "@/components/ward-management/inbox-snooze-control";
-import { Badge, Button, Count, RowEnd, SrOnly, StatusGlyph, buttonClass, type WfTone } from "@/components/wf";
+import { InfoTip, Badge, Button, Count, RowEnd, SrOnly, StatusGlyph, buttonClass, type WfTone } from "@/components/wf";
 
 import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import {
@@ -21,10 +23,12 @@ import {
   minutesText,
   namedWait,
   shownAgeFrom,
+  silentWardAskedAt,
   type AlertAction,
   type AlertGroup,
   type AlertSubject,
 } from "./alerts-model";
+import { useCanUseAlertAction } from "./use-can-use-alert-action";
 import styles from "./alerts.module.css";
 import homeStyles from "@/components/ward-management/coordinator/home-list.module.css";
 
@@ -61,6 +65,8 @@ export type QueueHandlers = {
   onReturn: (entry: QueueEntry) => void;
   /** P39: mark one alert seen from its row. Left out when the desk may not act. */
   onSeen?: (entry: QueueEntry) => void;
+  /** RR-03: the alerts whose person shares a surname with somebody else on the list. */
+  sameNames?: ReadonlySet<string>;
 };
 
 const OWNER_SHORT: Record<string, string> = {
@@ -132,6 +138,7 @@ export function pastLimit(entry: QueueEntry): boolean {
 }
 
 function RowAction({ entry, handlers, size = "sm" }: { entry: QueueEntry; handlers: QueueHandlers; size?: "sm" }) {
+  const canUse = useCanUseAlertAction();
   // Only a row past its limit has a filled action (P22); with no first in line, the row keeps its usual look.
   const variant =
     handlers.firstInLineId === undefined ? undefined : pastLimit(entry) ? ("pri" as const) : ("sec" as const);
@@ -148,6 +155,7 @@ function RowAction({ entry, handlers, size = "sm" }: { entry: QueueEntry; handle
       </Button>
     );
   }
+  if (!canUse(entry.action, entry.movement)) return null;
   if (entry.action.kind === "release") {
     return (
       <Button
@@ -196,6 +204,7 @@ function ageNoteFor(entry: QueueEntry, age: string | undefined, now: Instant, da
   if (wait) return wait.note;
   const ended = legalTypedEnd(entry.item);
   if (ended !== undefined) return typedTimeLine(ended, now, dayZero);
+  if (silentWardAskedAt(entry.item) !== undefined) return "since asked";
   if (entry.raised === undefined) return "Time not recorded";
   const overdue = extractOverdue(entry.item.detail);
   if (!overdue) return `since ${formatInstantWithDay(entry.raised, now)}`;
@@ -258,7 +267,15 @@ export function AlertRow({
           >
             {unitAlert ? subject.from : subject.displayName}
           </button>{" "}
-          {unitAlert ? null : <span className={homeStyles.hrowUmrn}>{subject.umrn}</span>}
+          {unitAlert ? null : (
+            <>
+              <SameNameTag show={handlers.sameNames?.has(entry.item.id) ?? false} />
+              <span className={homeStyles.hrowUmrn}>
+                <span>{subject.umrn}</span>
+                {ageSexText(subject.patient, dayZero, now)}
+              </span>
+            </>
+          )}
           <EntryTier entry={entry} />
           {/* The accepted group's heading carries its tag once (D-436 item 2). */}
           {entry.group === "accepted" ? null : (
@@ -304,7 +321,10 @@ export function AlertRow({
               className={styles.seenTick}
               aria-label={`Mark ${entry.item.title} for ${subject.displayName} seen`}
               data-testid="alerts-row-seen"
-              onClick={() => handlers.onSeen?.(entry)}
+              onClick={(event) => {
+                refocusIfLost(nextSeenButton(event.currentTarget));
+                handlers.onSeen?.(entry);
+              }}
             >
               Seen
             </Button>
@@ -316,18 +336,32 @@ export function AlertRow({
   );
 }
 
+/** REG-160: once a row is seen, focus goes to Seen on the row now in its place, else to that row's own name. */
+function nextSeenButton(pressed: HTMLElement): () => HTMLElement | null {
+  const shown = (testId: string) =>
+    [...document.querySelectorAll<HTMLElement>(`[data-testid="${testId}"]`)].filter((button) => button.offsetParent);
+  const place = shown("alerts-row-seen").indexOf(pressed);
+  return () => {
+    const left = shown("alerts-row-seen");
+    return left[Math.min(Math.max(place, 0), left.length - 1)] ?? shown("ward-alerts-open")[0] ?? null;
+  };
+}
+
 export function GroupHead({
   tone,
   icon,
   label,
   count,
   aside,
+  order,
 }: {
   tone?: WfTone;
   icon?: ReactNode;
   label: string;
   count: number;
   aside?: ReactNode;
+  /** How the group is sorted, kept behind the ⓘ (Josh, 26 Dec 2026). */
+  order?: string;
 }) {
   return (
     <h2 className={styles.groupHead}>
@@ -337,6 +371,11 @@ export function GroupHead({
       <span>{label}</span>
       <Count n={count} />
       {aside ? <span className={styles.groupAside}>{aside}</span> : null}
+      {order ? (
+        <span className={styles.groupAside}>
+          <InfoTip about="this order">Order: {order}.</InfoTip>
+        </span>
+      ) : null}
     </h2>
   );
 }
@@ -419,7 +458,15 @@ export function AlertPhoneRow({ entry, now, handlers }: { entry: QueueEntry; now
       }
       who={
         <span className={styles.phoneRowTagLine}>
-          {unitAlert ? null : <span className={styles.umrn}>{entry.subject.umrn}</span>}
+          {unitAlert ? null : (
+            <>
+              <SameNameTag show={handlers.sameNames?.has(entry.item.id) ?? false} />
+              <span className={styles.umrn}>
+                <span>{entry.subject.umrn}</span>
+                {ageSexText(entry.subject.patient, dayZero, now)}
+              </span>
+            </>
+          )}
           <EntryTier entry={entry} />
           {entry.group === "accepted" ? null : <Badge size="sm">{entry.item.title}</Badge>}
         </span>

@@ -2,7 +2,7 @@ import { fieldsMatchEveryWord } from "@/components/ward-management/search/search
 import { allEmergencyDepartments, siteByCode } from "@/components/ward-management/ward-sites";
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
 import { wardServiceOrder } from "@/components/ward-management/ward-derivations";
-import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
 import { bedStates, type ReservationReferral } from "@/components/ward-management/ward-bed-states";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { BedRelease, LeaveBed, Site, Unit } from "@/components/ward-management/ward-model";
@@ -182,7 +182,7 @@ export function hubEntries(input: {
       closed: states.closed,
       occupied: states.occupied,
       onLeave: states.onLeave,
-      pendingPreparation: bedsPendingPreparation(unit.id, bedReleases),
+      pendingPreparation: bedsPendingPreparationToOffer(unit, bedReleases),
       confirmedAt: unit.allocatable.confirmedAt,
       stale: isStale(unit, now),
       lockedBeds: unit.lockedBeds,

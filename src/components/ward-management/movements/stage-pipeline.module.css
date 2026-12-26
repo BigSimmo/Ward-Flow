@@ -32,31 +32,9 @@
   gap: var(--wf-s-2) var(--wf-s-4);
 }
 
-.keyBands {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wf-s-3);
+.note {
   color: var(--wf-ink-3);
-  font-size: var(--wf-fs-12);
-  line-height: var(--wf-lh-12);
-}
-
-.keyBands > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.keyBands > .keyLabel {
-  color: var(--wf-ink-2);
-  font-weight: 600;
-}
-
-.keyBands i {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
+  font: 400 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
 }
 
 .flow {
@@ -74,18 +52,22 @@
 
 .item {
   position: relative;
-  display: flex;
+  --stage-pad-block: 10px;
+  --stage-pad-inline: var(--wf-s-3);
+  --stage-gap: 6px;
+  --stage-counts: 38px;
+  display: grid;
   min-width: 0;
 }
 
 .stage {
   display: flex;
-  flex: 1;
+  grid-area: 1 / 1;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--stage-gap);
   min-width: 0;
   min-height: var(--wf-row-touch);
-  padding: 10px var(--wf-s-3);
+  padding: var(--stage-pad-block) var(--stage-pad-inline);
   border: 0;
   border-radius: 0;
   background: var(--wf-surface);
@@ -166,16 +148,26 @@
   font-variant-numeric: tabular-nums;
 }
 
-.stageBar.stageBar {
-  width: 100%;
-  height: 6px;
+.countsSpace {
+  flex: none;
+  height: var(--stage-counts);
+}
+
+/* The counts sit over the space the card keeps for them, under its 20px name line. */
+.counts {
+  z-index: 1;
+  grid-area: 1 / 1;
+  align-self: start;
+  height: var(--stage-counts);
+  margin: calc(var(--stage-pad-block) + 20px + var(--stage-gap)) var(--stage-pad-inline) 0;
 }
 
 .foot {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 6px;
+  gap: 0 6px;
   min-height: 20px;
 }
 
@@ -193,29 +185,6 @@
   color: var(--wf-ink-1);
   font-family: var(--wf-mono);
   font-weight: 600;
-}
-
-.stagePast {
-  padding: 1px 7px;
-  border-radius: 999px;
-  /* Items 21, 25 and 48 (30 Nov 2026 rulings): a count of waits past the ED target is neutral, as the
-     Wait legend's Over 24h swatch is; red is kept for legal-time alerts. */
-  background: color-mix(in srgb, var(--wf-neutral) 18%, transparent);
-  color: var(--wf-ink-1);
-  font-size: var(--wf-fs-12);
-  font-weight: 700;
-  line-height: 18px;
-  white-space: nowrap;
-}
-
-@media (prefers-color-scheme: dark) {
-  :global(:root:not([data-theme="light"])) .stagePast {
-    background: color-mix(in srgb, var(--wf-ink-2) 22%, var(--wf-surface));
-  }
-}
-
-:global(:root[data-theme="dark"]) .stagePast {
-  background: color-mix(in srgb, var(--wf-ink-2) 22%, var(--wf-surface));
 }
 
 /* D-265 (Josh, 18 Nov 2026): on a tablet the six stages stay in one row and scroll sideways. */
@@ -249,30 +218,38 @@
 }
 
 /* U13 (30 Nov 2026, option 1 for Josh): at tablet widths (820) all six stages show at once in one row,
-   left to right as the pipeline reads, with tighter tiles; percentages stay, under each count. The sideways scroll and
+   left to right as the pipeline reads, with tighter tiles. The sideways scroll and
    fade above stay as the fallback for a narrower window. */
 @media (min-width: 46.5rem) and (max-width: 64rem) {
   .flow {
     grid-template-columns: repeat(6, minmax(6.75rem, 1fr));
   }
 
-  .stage {
-    gap: var(--wf-s-1);
-    padding: var(--wf-s-2);
+  .item {
+    --stage-pad-block: var(--wf-s-2);
+    --stage-pad-inline: var(--wf-s-2);
+    --stage-gap: var(--wf-s-1);
   }
 
-  /* U13 fix: the percentage sits under the count, so every stage name ("Referred", "Accepted",
-     "Handover") has the room to read whole at 820, never cut to "…". */
+  /* U13 fix: every stage name has the room to read whole at 820, never cut to "…", so the step number
+     goes, and the wait is drawn without its word (still read aloud). */
+  .step {
+    display: none;
+  }
+
+  .longestWord {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
   .stageName {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 0 var(--wf-s-1);
     font-size: var(--wf-fs-12);
-  }
-
-  .foot {
-    flex-wrap: wrap;
-    row-gap: 0;
   }
 }
 

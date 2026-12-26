@@ -82,6 +82,8 @@ describe("bed pull sheet: what the referral said (sitting Q4)", () => {
   it("asks for the status when only the referral names a form", () => {
     open({ said: "Form 3A" });
     expect(checked()).toEqual([]);
+    // S4: the referral's form is shown, never chosen, when there is no ED record.
+    expect(form().value).toBe("");
     expect(screen.getByTestId("ward-pull-accepted-legal-status")).toHaveTextContent(
       "Referral said: Form 3A. Choose the legal status.",
     );

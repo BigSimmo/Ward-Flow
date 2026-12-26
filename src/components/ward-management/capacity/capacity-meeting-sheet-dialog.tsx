@@ -15,6 +15,7 @@ import {
   perthDateText,
   type Instant,
 } from "@/components/ward-management/ward-clock";
+import { heldUpBeside } from "@/components/ward-management/ward-releases-expected-to-free";
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { useOptionalRouter } from "@/components/ward-management/ward/ward-screen-helpers";
 import { bedMeetingSheetScope, type BedMeetingSheet } from "./bed-meeting-derivations";
@@ -87,9 +88,13 @@ export function BedMeetingSheetDialog({
       window: "now" as const,
       value: short.gap === 0 ? "Enough" : Math.abs(short.gap),
       // Review P4-5: the bed gap is counted across the network (bed-meeting-derivations), so a
-      // one-service sheet says so, as Capacity's own network figures do.
+      // one-service sheet says so, as Capacity's own network figures do. A site desk's sheet counts its
+      // own wards only and names the site in its title, so it does not (REG-80).
       // D11 (friction challenge): one short line, the spare beds and the network note on a second line.
-      sub: [`${short.waiting} need a bed`, [...(sheet.service === null ? [] : ["Network-wide"]), ...spare].join(" · ")],
+      sub: [
+        `${short.waiting} need a bed`,
+        [...(sheet.service === null || sheet.scopeName !== undefined ? [] : ["Network-wide"]), ...spare].join(" · "),
+      ],
     },
     {
       id: "discharges",
@@ -98,7 +103,10 @@ export function BedMeetingSheetDialog({
       value: discharges.freeingToday,
       // The held-up count is the "by tomorrow" span (overdue, today and tomorrow), said, so it never
       // reads against the any-date count on Discharges (A16-25, F-25).
-      sub: `${discharges.heldUp} held up · by tomorrow`,
+      sub: [
+        ...(discharges.heldUpToday > 0 ? [`${heldUpBeside(discharges.heldUpToday)} today`] : []),
+        `${discharges.heldUp} held up · by tomorrow`,
+      ],
     },
     {
       id: "ed",

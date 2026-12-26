@@ -27,7 +27,8 @@ import { leaveTimeLabel } from "@/components/ward-management/ward-model-leave";
 import { type Patient } from "@/components/ward-management/ward-patients";
 import { dayLabel, type PatientStatusContext } from "./patient-status-card";
 import { type PatientNowRecord, STAGES, clockOn } from "./patient-now-records";
-import { formatSince } from "@/components/ward-management/ward-clock";
+import { formatSince, splitDuration } from "@/components/ward-management/ward-clock";
+import { namedClocks } from "@/components/ward-management/ward-two-clocks";
 import styles from "./patient-now.module.css";
 import {
   Badge,
@@ -45,6 +46,7 @@ import {
 import { raiseReferralHref } from "@/components/ward-management/shell/ward-facade";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { usePersonNextLine } from "./patient-next-line";
+import { finishedStaysNotListed } from "./patient-history-count";
 import { etaAndNext, getStageBedflowDetail } from "./patient-now-screen-helpers";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { CommunityTreatmentOrder } from "@/components/ward-management/ward-patients";
@@ -111,7 +113,6 @@ export type PatientNowSummaryProps = {
   tierTone: "danger" | "warning" | "neutral";
   urgencyTier: 2 | 1 | 3 | undefined;
   voluntaryNow: boolean;
-  waitedStr: string;
   where: string | undefined;
   /** PT1: the band's first-screen facts (legal, observation, risk, community, GP, alerts). */
   glance?: JSX.Element;
@@ -171,7 +172,6 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
     stayLeaveBed,
     urgencyTier,
     voluntaryNow,
-    waitedStr,
     where,
     glance,
     stateTag,
@@ -189,6 +189,10 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
       : stateTag.tag
     : modeMeta.pill;
   const tagTone = stateTag?.tone ?? modeMeta.tone;
+  // N-09 (26 Dec 2026): every wait names its clock, since referral first and in ED second.
+  const [lead, second] = liveMovement ? namedClocks(liveMovement, liveMovement.closure?.at ?? now) : [];
+  const leadValue = lead ? splitDuration(lead.minutes) : "Not recorded";
+  const leadWords = lead?.words ?? "in ED";
   const STEPPER = isLiveBedflow ? (
     <ol
       className={styles.v6Steps}
@@ -204,7 +208,7 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
           stateAttr === "recorded"
             ? `Recorded ${firstTime ?? ""}`.trim()
             : stateAttr === "now"
-              ? `${waitedStr} since opened`
+              ? `${leadValue} ${leadWords}`
               : // An earlier stage is never marked complete without a recorded change.
                 i < currentStageIndex
                 ? "Before the current stage, no time recorded"
@@ -276,6 +280,7 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
   const overTarget = tierWait?.recorded === true && tierWait.overdue;
   const noReferralTime = tierWait?.recorded === false;
   // D-187 (F-30): no tier keeps tier 3's window but never reads as "T3" (or "Tundefined").
+  const clockWords = second ? `${leadWords} · ${splitDuration(second.minutes)} ${second.words}` : leadWords;
   const targetHours = `${tierOverdueAfterMinutes(urgencyTier) / 60} h`;
   const targetWords =
     urgencyTier === undefined
@@ -298,15 +303,15 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
           items={[
             {
               id: "wait",
-              value: waitedStr,
+              value: leadValue,
               /* "Target", not "limit", so it never reads as an Act limit. */
               label: overTarget
                 ? isPhone
                   ? targetWords
-                  : `since opened · ${targetWords}`
+                  : `${clockWords} · ${targetWords}`
                 : noReferralTime && !isPhone
-                  ? `since opened · ${REFERRAL_TIME_NOT_RECORDED.toLowerCase()}`
-                  : "since opened",
+                  ? `${clockWords} · ${REFERRAL_TIME_NOT_RECORDED.toLowerCase()}`
+                  : clockWords,
               tone: overTarget ? "warning" : undefined,
             },
             // Item 51 (mock-up): the next step is said once, in the header's one line, so the figure
@@ -548,7 +553,11 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
                           },
                         ]),
                     { key: "orders", value: ctoInForce ? "1" : "0", label: "Orders" },
-                    { key: "presentations", value: String(record.presentations.length), label: "Presentations" },
+                    {
+                      key: "presentations",
+                      value: String(record.presentations.length + finishedStaysNotListed(resolved)),
+                      label: "Presentations",
+                    },
                   ]
                 : mode === "leave" && stayLeaveBed
                   ? [

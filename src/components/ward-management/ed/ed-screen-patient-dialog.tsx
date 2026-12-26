@@ -7,7 +7,12 @@ import { formWrittenWords } from "@/components/ward-management/ward-legal-end-ti
 import { Inbox } from "lucide-react";
 import { useId } from "react";
 import { elapsedLabel } from "@/components/ward-management/ward-derivations";
-import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-management/ward-shared-figures";
+import {
+  ED_ARRIVAL_NOT_RECORDED,
+  edWaitStart,
+  REFERRAL_TIME_NOT_RECORDED,
+} from "@/components/ward-management/ward-shared-figures";
+import { wardAskedAt } from "@/components/ward-management/movement-referral-time";
 import { formatInstantWithDay, splitDuration } from "@/components/ward-management/ward-clock";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { NAME_NOT_RECORDED } from "@/components/ward-management/ward-patient-resolver";
@@ -46,6 +51,11 @@ export function EdPatientDialog({ ctx, selectedPatient }: { ctx: EdScreenContext
     raise,
   } = ctx;
   const baseId = useId();
+  // REG-136: the ward request's own time, read the same way everywhere, before saying it is missing.
+  const referredAt = wardAskedAt(
+    selectedPatient,
+    referrals.find((referral) => referral.id === selectedPatient.referralId),
+  );
   return (
     <aside className={styles.pxDrawer} aria-labelledby={`${baseId}-pxTitle`}>
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- light dismiss outside the native dialog, and Escape closes it from the keyboard */}
@@ -134,9 +144,9 @@ export function EdPatientDialog({ ctx, selectedPatient }: { ctx: EdScreenContext
                 <div className={styles.pair}>
                   <dt>Since referral</dt>
                   <dd>
-                    {selectedPatient.referredAt === undefined
-                      ? "Referral time not recorded"
-                      : splitDuration(Math.max(now - selectedPatient.referredAt, 0))}
+                    {referredAt === undefined
+                      ? REFERRAL_TIME_NOT_RECORDED
+                      : splitDuration(Math.max(now - referredAt, 0))}
                   </dd>
                 </div>
               )}
@@ -255,10 +265,10 @@ export function EdPatientDialog({ ctx, selectedPatient }: { ctx: EdScreenContext
           <section className={styles.pxBlock}>
             <h3>Notes</h3>
             <p className={styles.pxP}>
-              <b>Presenting:</b> {outstandingItem(selectedPatient).label} — {outstandingItem(selectedPatient).detail}
+              <b>Presenting:</b> {selectedPatient.edPresentations?.join(", ") || "Not recorded"}
             </p>
             <p className={styles.pxP}>
-              <b>Plan:</b> {edStageLabel(selectedPatient.stage)}
+              <b>Stage:</b> {edStageLabel(selectedPatient.stage)}
             </p>
           </section>
           <section className={styles.pxBlock}>
@@ -270,7 +280,7 @@ export function EdPatientDialog({ ctx, selectedPatient }: { ctx: EdScreenContext
                 {selectedPatientJourneyEvents.map((e, index) => (
                   <li key={index} className={styles.tlRow} data-tone={e.tone ?? "quiet"}>
                     <span className={styles.tlAt}>
-                      <b>{formatInstantWithDay(e.min, now)}</b>
+                      <b>{e.timeNotRecorded ? "Time not recorded" : formatInstantWithDay(e.min, now)}</b>
                     </span>
                     <span className={styles.tlMark} aria-hidden="true">
                       <span className={styles.tick} data-tone={e.tone ?? "quiet"}>

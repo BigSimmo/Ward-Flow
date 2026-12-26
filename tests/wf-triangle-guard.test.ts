@@ -36,13 +36,6 @@ const KNOWN: readonly Known[] = [
     sites: ["Icon: TriangleAlert"],
     reason: "Waiting register: the Attention tab carries a TriangleAlert icon on its count",
   },
-  {
-    file: "src/components/ward-management/restrictive-practice/seclusion-forms-view.tsx",
-    kind: "raw",
-    sites: ['<StatusGlyph tone="danger" size={8} />'],
-    reason:
-      "Seclusion register: the live episode's practice tag carries the triangle (came with main's seclusion view, cda9f1995)",
-  },
 ];
 
 const CONTROLS = ["FilterChip", "HeroChip", "PillTabs", "Tabs", "Segmented", "HeroTrack"] as const;

@@ -11,17 +11,10 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowRight, BedSingle, Check, Hospital, Info, ShieldCheck, Ambulance } from "lucide-react";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
 import { wardRaise } from "../ward-flow-raise";
-import {
-  acceptsWaitingForBed,
-  candidateReason,
-  eligibility,
-  gateMark,
-  placementFit,
-  readyBedsFor,
-  staleCountWords,
-} from "../ward-eligibility";
-import { shortlistVerdict, stageCopy } from "../ward-derivations";
-import { readsLocked } from "@/components/ward-management/ward-choice-checks";
+import { acceptsWaitingForBed, eligibility, gateMark, placementFit } from "../ward-eligibility";
+import { decidingReason, isOwnMovementStep, transitCandidates } from "./patient-transit-candidates";
+import { stageCopy } from "../ward-derivations";
+import { askWardRow } from "./patient-ask-ward-row";
 import { lockedBedsFree } from "@/components/ward-management/ward-bed-designation";
 import { useSharedReadyLookup } from "../use-shared-ready";
 import { legalFormName } from "../ward-legal-forms";
@@ -162,7 +155,7 @@ export function PatientTransitOperations({
   // Audit 1 (CS-09, Josh 20 Oct): the gap dialogs name the person and UMRN, never "this patient".
   const subjectPatient = resolveSubjectPatient(movement, { patients, referrals, movements });
   const identity = patientIdentityLine(subjectPatient);
-  const patientName = subjectPatient.displayName;
+  const patientName = subjectPatient.formalName;
   const now = useWardFlowClock();
   const legalPosition = currentLegalPosition(movement);
   const baseId = useId();
@@ -319,9 +312,9 @@ export function PatientTransitOperations({
   // coordinator's shortlist, so a ward with no Ready bed never reads "Fits, bed ready" here, a closed
   // ward never fits, and a ward whose only failing check is an old bed count can still be asked.
   const ready = useSharedReadyLookup();
-  const candidates = units
-    .filter((u) => u.cohort === movement.cohort)
-    .map((unit) => ({ unit, verdict: shortlistVerdict(unit, eligibility(movement, unit, now, ready), ready) }));
+  const candidates = transitCandidates(movement, units, now, ready);
+  const fitsNow = (verdict: (typeof candidates)[number]["verdict"]) =>
+    verdict.eligible || placementFit(verdict).kind === "fits";
   const eligibleCount = candidates.filter((c) => c.verdict.eligible).length;
   // D-77 (Josh, 21 Oct 2026): one Ask wards list. Wards already asked come first, then the wards that
   // fit, then the rest to review, three at a time. D-91: the list is the one Find a ward list, A to Z,
@@ -331,20 +324,7 @@ export function PatientTransitOperations({
     .sort((a, b) => a.unit.name.localeCompare(b.unit.name));
   const notAskedRows = candidates
     .filter((c) => !movement.referredUnitIds.includes(c.unit.id))
-    .map(({ unit, verdict }) => {
-      const kind = placementFit(verdict).kind;
-      return {
-        unit,
-        fit: kind === "fits" || kind === "stale_count",
-        ready: readyBedsFor(unit, ready),
-        ...(kind === "stale_count" ? { stale: staleCountWords(unit, now) } : {}),
-        ...(kind === "not_suitable" ? { unsuitable: true } : {}),
-        ...(kind === "no_bed" && !unit.isClosed && acceptsWaitingForBed(verdict) ? { noBed: true } : {}),
-        // D-228: a fully locked ward for a movement that needs an open bed reads "Locked", not "Fits".
-        ...(readsLocked(movement, unit) ? { locked: true } : {}),
-        reason: candidateReason(verdict),
-      };
-    });
+    .map(({ unit, verdict }) => askWardRow(movement, unit, verdict, now, ready));
   // F-108 (A14-14): asking wards and withdrawing the bed search are the coordinator's
   // (`EVENT_ROLE.REFER_TO_UNITS`). Both are raised as the coordinator below, so a desk that may never
   // ask (a ward desk) is not offered them at all: no Ask button and no Withdraw referral.
@@ -411,7 +391,8 @@ export function PatientTransitOperations({
   const { reasonTickable, selectedTargets, askWithReason } = askTargets(selected, notAskedRows, {
     noFitLine,
     alreadyAsked: movement.referredUnitIds,
-    eligible: (id) => candidates.some((c) => c.unit.id === id && c.verdict.eligible),
+    // An earlier no is information, never a bar (`placementFit`), so a fitting ward's tick holds.
+    eligible: (id) => candidates.some((c) => c.unit.id === id && fitsNow(c.verdict)),
   });
   // Finding 188 (Josh, 27 Oct 2026): the cap is a warning everywhere. More wards than the usual
   // limit, counting wards already asked, may still be asked, and the screen says so.
@@ -428,7 +409,7 @@ export function PatientTransitOperations({
   const latestAudit = submitted
     ? auditEvents
         .slice(submitted.audit)
-        .filter((e) => e.subject.kind === "movement" && e.subject.movementId === movement.id)
+        .filter((e) => isOwnMovementStep(e, movement.id, routeRole))
         .at(-1)
     : undefined;
 
@@ -605,13 +586,16 @@ export function PatientTransitOperations({
             rows: askedRows.map(({ unit, verdict }) => {
               const accepted = destination?.id === unit.id;
               const acceptGate = gate("ACCEPT_IN_PRINCIPLE", unit.id);
+              // RR-02 (D-328): a full ward that fits can say yes and wait for a bed; a closed ward cannot.
+              const waitsForBed = !unit.isClosed && acceptsWaitingForBed(verdict);
+              const canAccept = acceptGate.allowed && (waitsForBed || fitsNow(verdict));
               return (
                 <div key={unit.id} role="listitem" className={styles.askedRow} data-testid={`ward-ask-ward-${unit.id}`}>
                   <div className={ph.cand} data-kind={verdict.eligible ? "yes" : "review"}>
                     <Check size={16} aria-hidden="true" />
                     <span className={ph.who}>
                       <span className={ph.nm}>{unit.name}</span>
-                      <span className={ph.sub}>{candidateReason(verdict)}</span>
+                      <span className={ph.sub}>{decidingReason(verdict)}</span>
                     </span>
                     <span className={ph.lab}>
                       <StatusGlyph tone={accepted ? "success" : "neutral"} size={9} />
@@ -623,10 +607,10 @@ export function PatientTransitOperations({
                       <button
                         type="button"
                         className={styles.secondary}
-                        aria-disabled={!verdict.eligible || !acceptGate.allowed ? "true" : undefined}
+                        aria-disabled={canAccept ? undefined : "true"}
                         aria-describedby={acceptGate.buttonProps["aria-describedby"]}
                         onClick={(e) => {
-                          if (!verdict.eligible || !acceptGate.allowed) {
+                          if (!canAccept) {
                             ignoreUnavailableActivation(e);
                             return;
                           }
@@ -642,7 +626,8 @@ export function PatientTransitOperations({
                           });
                         }}
                       >
-                        Accept at {unit.name} <ArrowRight size={15} aria-hidden="true" />
+                        {waitsForBed ? `Accept at ${unit.name}, wait for a bed` : `Accept at ${unit.name}`}{" "}
+                        <ArrowRight size={15} aria-hidden="true" />
                       </button>
                       {acceptGate.note}
                     </>
@@ -687,6 +672,12 @@ export function PatientTransitOperations({
             testId="ward-ask-reason"
           />
         </div>
+      ) : null}
+      {/* R2-11-1: above the button that raised it, never under the sticky footer. */}
+      {askSave.error ? (
+        <p className={styles.deckHint} role="alert" data-testid="ward-transit-ask-failure">
+          {askSave.error}
+        </p>
       ) : null}
       {referAllowed ? (
         <div className={cx(styles.cardFooter, styles.askFoot)}>
@@ -750,11 +741,6 @@ export function PatientTransitOperations({
           </button>
         </div>
       ) : null}
-      {askSave.error ? (
-        <p className={styles.deckHint} role="alert" data-testid="ward-transit-ask-failure">
-          {askSave.error}
-        </p>
-      ) : null}
     </section>
   );
   const dispatchPanel = (
@@ -801,7 +787,8 @@ export function PatientTransitOperations({
               to its toast, which offers Undo like every other move. Undo releases the pull as made in
               error, the engine's own audited reverse. Task 7 wording (Josh, 21 Oct 2026): "Pull the bed",
               because a hold is a bed kept while a patient is on leave. */}
-          {open && movement.stage === "accepted_awaiting_bed" && destination && (
+          {/* R2-12-07 (D-223 item 3): a desk that can never pull a bed is not offered the pull or its questions. */}
+          {open && movement.stage === "accepted_awaiting_bed" && destination && !holdGate.never && (
             <>
               <PullBedLegalFacts
                 movement={movement}
@@ -1144,7 +1131,7 @@ export function PatientTransitOperations({
                   dispatch({ type: "TRANSPORT_EN_ROUTE", role: routeRole, now, movementId: movement.id });
                 }}
               >
-                Vehicle en route
+                Mark en route
               </button>
               <button
                 type="button"
@@ -1159,7 +1146,7 @@ export function PatientTransitOperations({
                   setCollectIdentity(true);
                 }}
               >
-                Mark moving · patient collected
+                Record collected
               </button>
               <ArrivalIdentityDialog
                 open={collectIdentity}
@@ -1190,7 +1177,7 @@ export function PatientTransitOperations({
               <TransportExceptionDialog
                 open={collectCheck}
                 who={identity}
-                action="Mark moving"
+                action="Record collected"
                 gaps={collectionGaps(movement, units)}
                 onClose={() => setCollectCheck(false)}
                 onConfirm={(reason) => {
@@ -1228,7 +1215,7 @@ export function PatientTransitOperations({
                     setArrivalDialog(arrivalGaps(movement).length > 0 ? "exception" : "identity");
                   }}
                 >
-                  Confirm arrival · receiving ward
+                  Check in
                 </button>
                 <PatientArrivalDialogs
                   asking={arrivalDialog}
@@ -1252,10 +1239,7 @@ export function PatientTransitOperations({
       {open && (
         <section className={styles.card} aria-labelledby="correction-title">
           <div className={styles.cardHeader}>
-            <div>
-              <span className={styles.eyebrow}>REVIEW & CORRECTIONS</span>
-              <h3 id="correction-title">Review & corrections</h3>
-            </div>
+            <h3 id="correction-title">Review and corrections</h3>
           </div>
           <div className={styles.cardBody}>
             {canCancelTransport && (
@@ -1469,13 +1453,18 @@ export function PatientTransitOperations({
                       return;
                     }
                     noteAttempt();
-                    dispatch({
-                      type: "WITHDRAW_REFERRAL",
-                      role: "coordinator",
-                      now,
-                      movementId: movement.id,
-                      actingPlaceId: "coordinator",
-                    });
+                    // R2-11-1: a refusal (a ward accepted first) is said on the toast, because this
+                    // section goes once the ward has accepted.
+                    runStep(
+                      {
+                        type: "WITHDRAW_REFERRAL",
+                        role: "coordinator",
+                        now,
+                        movementId: movement.id,
+                        actingPlaceId: "coordinator",
+                      },
+                      { success: "Referral withdrawn", who: patientName },
+                    );
                   }}
                 >
                   Withdraw referral

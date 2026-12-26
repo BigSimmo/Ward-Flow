@@ -8,8 +8,8 @@ import { inEdTierOverdue, tierOverdueAfterMinutes } from "@/components/ward-mana
  * How long somebody has waited has no colour, mark or tinted row on any screen, however long it is.
  * A wait is bold and plain, the longest comes first, and the clock is named ("in ED"). Red and amber
  * belong only to something with a time that is due or overdue: a form's typed end, a pull limit, an
- * arrival, a tier's window. A screen that prints a wait passes `WAIT_TONE`; a screen that marks
- * something due passes `dueTone`, or the words from `moveLateWords`.
+ * arrival, a tier's window. A screen that prints a wait gives it no tone (`WAIT_TONE`); a screen
+ * that marks something due passes `dueTone`, or the words from `moveLateWords`.
  */
 export const WAIT_TONE = undefined;
 

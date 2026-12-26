@@ -1,5 +1,3 @@
-import { UserX } from "lucide-react";
-
 import { CardBody, FactGrid } from "@/components/wf";
 
 import { PAST_ABSENCE_DAYS, type PastAbsenceRow } from "./past-absences";
@@ -9,7 +7,6 @@ import { StatCard } from "./statistics-hero";
 export function PastAbsencesCard({ rows }: { rows: readonly PastAbsenceRow[] }) {
   return (
     <StatCard
-      icon={UserX}
       title="Past absences without leave"
       aside={`Ended in the last ${PAST_ABSENCE_DAYS} days`}
       data-testid="ward-statistics-past-absences"

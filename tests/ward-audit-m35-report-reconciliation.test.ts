@@ -197,7 +197,7 @@ describe("M35 report figures reconcile with the accepted audit rows", () => {
     }
   });
 
-  it("a ward transfer out is not counted as a discharge by the Map; its audit row is a care change, not a departure", () => {
+  it("a ward transfer out counts as left on the Map (N-21); its audit row is a care change, not a departure", () => {
     const seed = seedWardFlowState();
     const before = figures(seed);
     const source = seed.admissions.find(
@@ -217,8 +217,8 @@ describe("M35 report figures reconcile with the accepted audit rows", () => {
     );
     expect(transfers).toHaveLength(1);
     expect(departures).toHaveLength(0);
-    // Fixed (D-130): a move to another psychiatric ward is a move, so the figure does not rise.
-    expect(after.dischargedTotal - before.dischargedTotal).toBe(departures.length);
+    // N-21 (clinical sitting 26 Dec 2026): everyone who left the ward has left, so the Map rises by the move.
+    expect(after.dischargedTotal - before.dischargedTotal).toBe(transfers.length);
     expect(state.admissions.find((a) => a.id === source.id)!.leavingDestination).toBe(
       "transferred-to-another-psychiatric-ward",
     );

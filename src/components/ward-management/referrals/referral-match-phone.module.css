@@ -19,8 +19,6 @@
   margin: 2px 0 0;
   color: var(--wf-ink-3);
   font: 600 var(--wf-fs-12) / 1 var(--wf-font);
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
 }
 
 .k {
@@ -267,7 +265,7 @@
 }
 
 .pri[aria-disabled="true"] {
-  border: 1px dashed var(--wf-line-3);
+  border: 1px solid var(--wf-line-2);
   background: var(--wf-surface);
   color: var(--wf-ink-3);
   cursor: not-allowed;

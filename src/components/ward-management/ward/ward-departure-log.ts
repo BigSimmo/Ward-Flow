@@ -1,6 +1,7 @@
 import type { Admission } from "../ward-admissions";
 import { formatInstantWithDay, type Instant } from "../ward-clock";
-import type { BedRelease } from "../ward-model";
+import type { BedRelease, LeaveBed } from "../ward-model";
+import { leaveStateWords } from "../ward-model-leave";
 
 export type WardShiftLogRow = {
   key: string;
@@ -72,4 +73,18 @@ export function pendingDepartureLogRows(
     });
   }
   return logRows;
+}
+
+/** The shift log's leave rows, one per bed held for somebody on leave or absent. */
+export function leaveLogRows(leaveBeds: readonly LeaveBed[], now: Instant): WardShiftLogRow[] {
+  return leaveBeds.map((leaveBed) => ({
+    key: `leave-${leaveBed.id}`,
+    at: leaveBed.confirmedAt,
+    timeLabel: formatInstantWithDay(leaveBed.confirmedAt, now),
+    title: leaveStateWords(leaveBed, now),
+    detail: leaveBed.absentWithoutLeave
+      ? `Since ${formatInstantWithDay(leaveBed.absentWithoutLeave.since, now)}`
+      : `${leaveBed.returnTimeNotKnown ? "Check by" : "Expected back"} ${formatInstantWithDay(leaveBed.expectedReturn, now)}`,
+    status: "Leave",
+  }));
 }

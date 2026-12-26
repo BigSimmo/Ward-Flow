@@ -99,6 +99,8 @@ export type NoticeKind =
   | "transport_cancelled_officer"
   // CANCEL_TRANSPORT, the receiving ward's half.
   | "transport_cancelled_ward"
+  // CANCEL_TRANSPORT, the sending ED's half (PJ-04, clinical sitting 26 Dec 2026, Q98): it books again.
+  | "transport_cancelled_ed"
   // WLQ-38 (owner, 2026-09-15) — a post-acceptance WITHDRAW_REFERRAL, told to the accepting ward.
   | "referral_revoked_ward"
   // Item 48, Q3 (owner, 2026-09-17) — WITHDRAW_ACCEPTANCE, told to the ward whose acceptance was

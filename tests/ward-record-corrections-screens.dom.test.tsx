@@ -69,6 +69,16 @@ describe("correcting an examination on screen", () => {
     openPage("ed");
     expect(screen.queryByTestId(`ward-correct-examination-open-${ID}`)).toBeNull();
     recordOutcome();
+    // Josh, 26 Dec 2026: the search ends on "Not going ahead", no longer on the outcome alone.
+    act(() => {
+      void probe.current!.dispatch({
+        type: "RECORD_AFTER_EXAMINATION",
+        role: "ed",
+        now: NOW - 30,
+        movementId: ID,
+        decision: "not_going_ahead",
+      });
+    });
     const closed = probe.current!.movements.find((row) => row.id === ID)!.closure;
     expect(closed).toBeDefined();
     fireEvent.click(screen.getByTestId(`ward-correct-examination-open-${ID}`));

@@ -46,3 +46,21 @@ export function isFreeingToday(release: BedRelease, now: Instant): boolean {
 export function isFreeingCalendarDay(release: BedRelease, now: Instant): boolean {
   return isExpectedToFree(release, now, Number.POSITIVE_INFINITY) && dayOf(release.expectedAt) === dayOf(now);
 }
+
+/**
+ * EXPECTED TO LEAVE TODAY, the one rule (Josh, 26 Dec 2026: N-18, N-03, REG-134): freeing today and
+ * not held up. A held-up person is never in the figure; `isHeldUpToday` counts them beside it.
+ */
+export function isLeavingToday(release: BedRelease, now: Instant): boolean {
+  return !release.blocker && isFreeingToday(release, now);
+}
+
+/** Due today but held up: left out of "expected to leave today" and said beside it. */
+export function isHeldUpToday(release: BedRelease, now: Instant): boolean {
+  return Boolean(release.blocker) && isFreeingToday(release, now);
+}
+
+/** "+1 held up" beside an expected to leave today figure, or undefined when nobody due today is held up. */
+export function heldUpBeside(count: number): string | undefined {
+  return count > 0 ? `+${count} held up` : undefined;
+}

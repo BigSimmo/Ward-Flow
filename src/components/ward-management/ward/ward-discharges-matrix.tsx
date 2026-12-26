@@ -9,7 +9,13 @@ import { bedReleaseStateLabels, BED_RELEASE_BLOCKED_LABEL } from "@/components/w
 import { HELD_UP_BY_TOMORROW_LABEL } from "@/components/ward-management/ward-held-up";
 import { handoverScopeValue } from "@/components/ward-management/handover/handover-page";
 import { formatInstantWithDay, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
-import { morningDischargeCounts } from "./ward-morning-discharges";
+import { useOptionalToast } from "@/components/wf";
+import { undoneToastTitle } from "@/components/ward-management/use-undoable-step";
+import { UNDO_WINDOW_TOAST_MS } from "@/components/ward-management/ward-operational-defaults";
+import { undoWindowUntil } from "@/components/ward-management/ward-undo-until";
+import type { DecisionReport } from "./ward-decisions-cockpit";
+import { undoableToast } from "./ward-undo-toast";
+import { morningDischargeCounts, notDueTodayWords } from "./ward-morning-discharges";
 import { SuburbTeamPanel } from "./suburb-team-panel";
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 import { onRowTap } from "@/components/ward-management/row-tap-guard";
@@ -20,9 +26,11 @@ interface WardDischargesMatrixProps {
   unitLeaveBeds: LeaveBed[];
   blockedReleases: BedRelease[];
   now: Instant;
-  confirmBedRelease: (id: string) => void;
+  confirmBedRelease: (id: string, report?: DecisionReport) => void;
   clearBedReleaseBlock: (id: string) => void;
   endLeaveBed: (id: string) => void;
+  /** Who a row is about: "Name (bed)" and the UMRN, from the screen's scoped resolver (N-04). */
+  personOf?: (admissionId: string) => { label: string; umrn?: string };
 }
 
 export function WardDischargesMatrix({
@@ -34,6 +42,7 @@ export function WardDischargesMatrix({
   confirmBedRelease,
   clearBedReleaseBlock,
   endLeaveBed,
+  personOf,
 }: WardDischargesMatrixProps) {
   const [subTab, setSubTab] = useState<"all" | "scheduled" | "leave" | "barriers" | "suburb">("all");
   const [, startTransition] = useTransition();
@@ -41,7 +50,38 @@ export function WardDischargesMatrix({
   // offered Ended, which saved nothing (DESIGN-SYSTEM.md, Actions; F-54).
   const mayEndLeave = useRoleGate()("END_LEAVE_BED").allowed;
 
+  // N-04 (26 Dec 2026): every row names its person, UMRN and bed, beside the button that acts on them.
+  const personLine = (admissionId: string) => {
+    const person = personOf?.(admissionId);
+    return person ? (
+      <div className={styles.dischargePatientTitle} data-testid="ward-discharge-row-person">
+        <span>{person.label}</span>
+        {person.umrn ? <span className={styles.metaMuted}>{person.umrn}</span> : null}
+      </div>
+    ) : null;
+  };
+
   const morning = morningDischargeCounts(releasesCountedToday, now);
+  // FE-47 (D-129 M37, D-192 item 3): the sign-off says it was recorded and offers the same Undo as
+  // Ward Decisions. A refusal is already said by the screen.
+  const toast = useOptionalToast();
+  function confirmReady(releaseId: string) {
+    confirmBedRelease(releaseId, (recorded, undo) => {
+      if (recorded === false) return;
+      toast?.push(
+        undo
+          ? undoableToast("Discharge confirmed", undefined, {
+              until: undoWindowUntil(now),
+              durationMs: UNDO_WINDOW_TOAST_MS,
+              onUndo: () =>
+                undo((undone) => {
+                  if (undone !== false) toast.push({ tone: "info", title: undoneToastTitle("Discharge confirmed") });
+                }),
+            })
+          : { tone: "success", title: "Discharge confirmed" },
+      );
+    });
+  }
 
   return (
     <div className={styles.dischargesWrap}>
@@ -103,7 +143,7 @@ export function WardDischargesMatrix({
         <div className={styles.dischargeStream}>
           {/* Sitting 26 Dec 2026, Q20: "today" is due today only, so the list names each part. */}
           <div className={styles.streamHeading}>
-            Due by tomorrow: {morning.dueToday} due today, {morning.overdue} overdue, {morning.dueTomorrow} due tomorrow
+            Due by tomorrow: {[`${morning.dueToday} due today`, ...notDueTodayWords(morning)].join(", ")}
           </div>
           {releasesCountedToday.length === 0 ? (
             <p className={styles.placeholder}>None due by tomorrow.</p>
@@ -116,6 +156,7 @@ export function WardDischargesMatrix({
                 data-testid={`ward-today-release-${release.id}`}
               >
                 <div className={styles.dischargeLeft}>
+                  {personLine(release.admissionId)}
                   <div className={styles.dischargePatientTitle}>
                     <span data-testid={`ward-today-release-state-${release.id}`} className={styles.releaseStateLabel}>
                       {bedReleaseStateLabels[release.state]}
@@ -123,10 +164,14 @@ export function WardDischargesMatrix({
                     <span className={styles.metaMuted}>Expected {formatInstantWithDay(release.expectedAt, now)}</span>
                   </div>
                   <div className={styles.dischargeMetaRow}>
-                    <span>
-                      Waiting on: <strong>{release.waitingOn ?? "Not recorded"}</strong>
-                    </span>
-                    <span>&middot;</span>
+                    {release.waitingOn ? (
+                      <>
+                        <span>
+                          Waiting on: <strong>{release.waitingOn}</strong>
+                        </span>
+                        <span>&middot;</span>
+                      </>
+                    ) : null}
                     <span>
                       Held up by: <strong>{release.blocker ?? "None recorded"}</strong>
                     </span>
@@ -139,7 +184,7 @@ export function WardDischargesMatrix({
                       type="button"
                       className={styles.btnDischargeAction}
                       data-testid={`ward-today-release-confirm-${release.id}`}
-                      onClick={() => onRowTap(() => confirmBedRelease(release.id))}
+                      onClick={() => onRowTap(() => confirmReady(release.id))}
                     >
                       Confirm ready
                     </button>
@@ -168,6 +213,7 @@ export function WardDischargesMatrix({
                 data-testid={`ward-leave-card-${leaveBed.id}`}
               >
                 <div className={styles.dischargeLeft}>
+                  {personLine(leaveBed.admissionId)}
                   <div className={styles.dischargePatientTitle}>
                     <span>
                       {leaveStateWords(leaveBed, now) === "On leave" ? "Bed on leave" : leaveStateWords(leaveBed, now)}
@@ -221,6 +267,7 @@ export function WardDischargesMatrix({
                 data-testid={`ward-barrier-${release.id}`}
               >
                 <div className={styles.dischargeLeft}>
+                  {personLine(release.admissionId)}
                   <div className={styles.dischargePatientTitle}>
                     <span className={styles.blockedLabel}>{BED_RELEASE_BLOCKED_LABEL}</span>
                     <span>&middot; {bedReleaseStateLabels[release.state]}</span>

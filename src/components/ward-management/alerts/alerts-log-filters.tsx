@@ -230,11 +230,13 @@ export function handoverText(
 /** Phone: the Today card under the queue, opening the Today sheet. */
 export function TodayPhoneCard({
   raised,
+  raisedEarlier,
   acted,
   broadcast,
   onOpen,
 }: {
   raised: number;
+  raisedEarlier: number;
   acted: number;
   broadcast: number;
   onOpen: () => void;
@@ -245,8 +247,8 @@ export function TodayPhoneCard({
       <span className={styles.phoneCardText}>
         <span className={styles.phoneCardTitle}>Today</span>
         <span className={styles.phoneCardMeta}>
-          <b className={styles.mono}>{raised}</b> raised · <b className={styles.mono}>{acted}</b> acted on ·{" "}
-          <b className={styles.mono}>{broadcast}</b> broadcast
+          <b className={styles.mono}>{raised}</b> raised{raisedEarlier > 0 ? `, ${raisedEarlier} earlier` : ""} ·{" "}
+          <b className={styles.mono}>{acted}</b> acted on · <b className={styles.mono}>{broadcast}</b> broadcast
         </span>
       </span>
       <ChevronRight size={16} aria-hidden="true" />

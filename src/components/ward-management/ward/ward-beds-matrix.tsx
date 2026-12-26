@@ -8,7 +8,7 @@ import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-av
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { useWardSharedSave } from "../shell/ward-shared-save-context";
 import { Button, StatusGlyph, cx, type WfTone } from "@/components/wf";
-import { bedGlyphTone, eddMovedBadge, type BedItem } from "./ward-bed-tone";
+import { bedGlyphTone, eddMovedBadge, namedBedWord, stayWord, type BedItem } from "./ward-bed-tone";
 import { observationRatio, observationSummary } from "@/components/ward-management/ward-observation";
 import { plural } from "@/components/ward-management/ward-plural";
 import { whyNotLeavingWord } from "@/components/ward-management/ward-why-not-leaving";
@@ -28,11 +28,12 @@ interface WardBedsMatrixProps {
 }
 
 function formatBedAriaLabel(bed: BedItem, eddMoved: string | null = null): string {
-  const parts: string[] = [`${bed.bedLabel} ${bed.statusText}`];
+  const parts: string[] = [`${bed.bedLabel} ${namedBedWord(bed) ?? bed.statusText}`];
+  if (bed.heldFor) parts.push(`For ${bed.heldFor}`);
   if (bed.patientAlias) parts.push(bed.patientAlias);
   if (bed.closedReview) parts.push(bed.closedReview); // Item 7: a closed bed's review prompt, overdue or due.
-  if (bed.stayDays !== undefined && bed.stayDays !== null)
-    parts.push(`${bed.stayDays} ${bed.stayDays === 1 ? "day" : "days"} in bed`);
+  const stay = stayWord(bed);
+  if (stay) parts.push(stay);
   if (bed.pastDate) parts.push("Past expected discharge date");
   if (bed.isSpecialling && bed.observation) parts.push(`${observationSummary(bed.observation)} active`);
   if (bed.awayAtEdHours !== null && bed.awayAtEdHours !== undefined)
@@ -225,7 +226,7 @@ const WardBedCard = React.memo(function WardBedCard({ bed, isSelected, onSelect,
     who = (
       <>
         <span className={styles.rowName}>{bed.heldFor ? `Held for ${bed.heldFor}` : "Offered"}</span>
-        <span className={styles.rowSub}>Ready; cleaning completion not recorded</span>
+        <span className={styles.rowSub}>{namedBedWord(bed) ?? "Ready; cleaning completion not recorded"}</span>
       </>
     );
   } else if (isClosed) {
@@ -274,7 +275,7 @@ const WardBedCard = React.memo(function WardBedCard({ bed, isSelected, onSelect,
       <span className={styles.cStay}>
         {stayDaysNum !== null && !isReady ? (
           <>
-            <span className={styles.stayNum}>{stayDaysNum}d</span>
+            <span className={styles.stayNum}>{stayWord(bed)}</span>
             <span className={styles.stayBar} aria-hidden="true">
               <i style={{ width: `${Math.max(4, Math.min(100, (stayDaysNum / STAY_BAR_DAYS) * 100))}%` }} />
             </span>
@@ -464,7 +465,10 @@ export function WardBedsMatrix({
           id: "past-date",
           label: "Past their date",
           count: people.filter(isPastTheirDate).length,
-          note: longest === null ? "No stays recorded" : `Median ${median}d, longest ${longest}d`,
+          note:
+            longest === null
+              ? "No stays recorded"
+              : `Median ${plural(median ?? 0, "day", "days")}, longest ${plural(longest, "day", "days")}`,
           tone: people.some(isPastTheirDate) ? "danger" : null,
         },
         {

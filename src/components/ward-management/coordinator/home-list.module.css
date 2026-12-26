@@ -883,7 +883,7 @@
 
 .hrowUmrn {
   color: var(--wf-ink-3);
-  font: 500 var(--wf-fs-12) / 20px var(--wf-mono);
+  font: 500 var(--wf-fs-12) / 20px var(--wf-mono-code);
 }
 
 .hrowStacked .hrowLine {
@@ -978,7 +978,7 @@
   display: block;
   margin-left: 0;
   color: var(--wf-ink-3);
-  font: 500 var(--wf-fs-12) / 20px var(--wf-mono);
+  font: 500 var(--wf-fs-12) / 20px var(--wf-mono-code);
 }
 
 .phoneTag.phoneTag {

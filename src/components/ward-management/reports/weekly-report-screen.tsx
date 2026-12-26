@@ -14,9 +14,14 @@ import {
 import { printPage, usePrinting } from "@/components/ward-management/use-printing";
 import { originName } from "@/components/ward-management/ward-movement-origin";
 import { edById, edShortName } from "@/components/ward-management/ward-sites";
+import { LONG_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { ShortLabel } from "@/components/ward-management/statistics/redesign/statistics-redesign-parts";
 import { WeeklyBody } from "@/components/ward-management/statistics/redesign/statistics-redesign-weekly";
-import { DelayedReasonsCard } from "@/components/ward-management/statistics/redesign/statistics-redesign-delayed-reasons";
+import {
+  DelayedReasonsCard,
+  ReleasedDelayedReasonsCard,
+} from "@/components/ward-management/statistics/redesign/statistics-redesign-delayed-reasons";
+import { OutOfAreaReasonsCard } from "@/components/ward-management/statistics/redesign/statistics-redesign-out-of-area-reasons";
 import { delayedBedDaysByReason } from "@/components/ward-management/ward-delayed-discharge";
 import { dateOf } from "../statistics/statistics-dates";
 import { StatisticsHero, useStatisticsLive } from "../statistics/statistics-hero";
@@ -65,9 +70,17 @@ const OUT_OF_AREA_META = OUT_OF_AREA_BANDS.map((band) => TRAVEL_BAND_LABELS[band
 const WEEK_OFFSETS = [-1, 0, 1, 2, 3, 4, 5, 6, 7] as const;
 /** A hero label with its people count ("out of area, 3 people"); a held-back count is left out. */
 /** A figure's sub line: its people count ("3 people"); nothing when the count is not a number. */
-function withLast(sub: ReactNode, last: number | string | undefined): ReactNode {
+/** " day" or " days" after a figure (REG-215). */
+const daysUnit = (count: number | string | undefined) => (count === 1 ? " day" : " days");
+
+function withLast(sub: ReactNode, last: number | string | undefined, unit = ""): ReactNode {
   if (last === undefined) return sub;
-  const line = <span data-testid="ward-weekly-last-week">Last week {last}</span>;
+  const line = (
+    <span data-testid="ward-weekly-last-week">
+      Last week {last}
+      {typeof last === "number" ? unit : ""}
+    </span>
+  );
   return sub ? (
     <>
       {sub}
@@ -133,7 +146,7 @@ type WeeklyViewReport = {
     rows?: WeeklyReport["edWaits"]["rows"];
     longestMinutes: number | null;
   };
-  outOfArea: Omit<WeeklyReport["outOfArea"], "people"> & { people: number | string };
+  outOfArea: Omit<WeeklyReport["outOfArea"], "people" | "byReason"> & { people: number | string };
   delayedDischarge: Omit<WeeklyReport["delayedDischarge"], "people" | "unmeasuredStays"> & {
     people: number | string;
     unmeasuredStays: number | string;
@@ -189,6 +202,18 @@ function ExecutiveWeeklyReport({ offset, setOffset }: WeekPicker) {
     );
   return (
     <WeeklyReportView
+      // R2-40-01 (Josh, 26 Dec 2026): readmissions and delayed days by reason, small numbers still hidden.
+      readmissions={
+        selected.report.readmissions && {
+          arrivals: reportCount(selected.report.readmissions.arrivals),
+          readmitted: reportCount(selected.report.readmissions.readmitted),
+        }
+      }
+      delayedReasons={
+        selected.report.delayedReasons ? (
+          <ReleasedDelayedReasonsCard data={selected.report.delayedReasons} />
+        ) : undefined
+      }
       offset={offset}
       setOffset={setOffset}
       week={selected.week}
@@ -404,10 +429,13 @@ function OperationalWeeklyReport({ offset, setOffset }: WeekPicker) {
       }
       pilot={pilot}
       delayedReasons={
-        <DelayedReasonsCard
-          data={delayedReasons}
-          wardName={(unitId) => units.find((unit) => unit.id === unitId)?.name ?? unitId}
-        />
+        <>
+          <OutOfAreaReasonsCard outOfArea={report.outOfArea} />
+          <DelayedReasonsCard
+            data={delayedReasons}
+            wardName={(unitId) => units.find((unit) => unit.id === unitId)?.name ?? unitId}
+          />
+        </>
       }
     />
   );
@@ -447,8 +475,8 @@ function WeeklyReportView({
   togglePause: (() => void) | null;
   admissionLabel?: (movementId: string) => string;
   scopeLabel?: string;
-  /** Operational desks only: the executive weekly carries neither (features 29 and 42). */
-  readmissions?: { arrivals: number; readmitted: number };
+  /** Feature 29. R2-40-01: the executive's counts arrive with small numbers already hidden. */
+  readmissions?: { arrivals: number | string; readmitted: number | string };
   /** 42a: operational desks only. */
   turnaround?: BedTurnaround;
   heatmap?: (isPhone: boolean) => ReactNode;
@@ -460,6 +488,11 @@ function WeeklyReportView({
   const isPhone = useIsPhone();
   const printing = usePrinting();
   const figures = usePilotFigures(pilot);
+  // REG-299: a week with no new long wait can still have people waiting, so the current count sits beside it.
+  const waitingNow =
+    figures.now.waitingOver24h === undefined
+      ? undefined
+      : `${figures.now.waitingOver24h} waiting over ${LONG_WAIT_MINUTES / 60} h now`;
   usePageSettingsConfiguration(configuration);
   const rows = report.edWaits.rows;
   // The phone names each ED by its short name (stats-14); the desktop keeps the full name.
@@ -477,7 +510,7 @@ function WeeklyReportView({
       : "—";
 
   // Whole hours ("24h") on every device, not "1d 0h" here and "24h" on the phone (UX audit 21 Oct 2026).
-  const hoursText = `${Math.round(report.edWaits.targetMinutes / 60)}h`;
+  const hoursText = `${Math.round(report.edWaits.targetMinutes / 60)} h`;
   const occupancyText = report.occupancy.averagePercent === null ? "—" : `${report.occupancy.averagePercent}%`;
   const weekRange = `${dateOf(week.start, dayZero)} to ${dateOf(week.end - 1, dayZero)}`;
   const outputMoment = (at: Instant) => formatSheetMoment(at, dayZero, { includeYearAndZone: true, zone });
@@ -532,10 +565,10 @@ function WeeklyReportView({
       : []),
   ];
   // Final look (26 Nov 2026): Share at the end of the tabs row, as on Network, Compare and a ward's
-  // page. Print the report is its item, so the hero's own Print button closes up. A phone keeps its
+  // page. Print the one-page summary is its item, so the hero's own Print button closes up. A phone keeps its
   // own Print under the report, as Network's phone tabs carry no Share.
   const printShared = useShareOutput(
-    isPhone ? null : { id: "weekly-print", kind: "print", label: "Print the report", order: 0, pinned: true },
+    isPhone ? null : { id: "weekly-print", kind: "print", label: "Print the one-page summary", order: 0, pinned: true },
     print,
   );
 
@@ -640,6 +673,7 @@ function WeeklyReportView({
               )
             }
             title={title}
+            soft={scopeLabel}
             titleAction={
               // Design review (27 Nov 2026): the week chip sits on the title line, after the title, so
               // the hero has no chip row holding it alone.
@@ -674,10 +708,9 @@ function WeeklyReportView({
               )
             }
             phone={{
-              title: arrivalTitle ? `${arrivalTitle} referral to arrival` : "Weekly operations",
-              sub: arrivalTitle
-                ? `Typical · ${figures.arrival.arrivals} ${figures.arrival.arrivals === 1 ? "arrival" : "arrivals"} · ${weekRange}`
-                : weekRange,
+              // The week names the page; the typical time is said once, in Pilot measures below.
+              title: offset === -1 ? "This week so far" : offset === 0 ? "Last full week" : "Weekly operations",
+              sub: weekRange,
               stats: (
                 <HeroFigures
                   label="Week figures"
@@ -693,7 +726,7 @@ function WeeklyReportView({
                         ),
                       word: typeof report.edWaits.count === "string",
                       label: <ShortLabel short={`${hoursText}+ waits`} full={`New ED waits ${hoursText}+`} />,
-                      sub: withLast(undefined, lastWeek?.edWaits),
+                      sub: withLast(waitingNow, lastWeek?.edWaits),
                     },
                     // Phone review F-26 and F-33: each figure names its unit and what it averages.
                     {
@@ -704,7 +737,7 @@ function WeeklyReportView({
                           <ShortLabel short="Out-of-area days" full="Out of area bed days" />
                         </span>
                       ),
-                      sub: withLast(undefined, lastWeek?.outOfAreaDays),
+                      sub: withLast(undefined, lastWeek?.outOfAreaDays, daysUnit(lastWeek?.outOfAreaDays)),
                     },
                     {
                       id: "occupancy",
@@ -726,14 +759,18 @@ function WeeklyReportView({
                     id: "ed-waits",
                     value: <span data-testid="ward-weekly-ed-count">{report.edWaits.count}</span>,
                     label: `new ED waits over ${hoursText}`,
-                    sub: withLast(undefined, lastWeek?.edWaits),
+                    sub: withLast(waitingNow, lastWeek?.edWaits),
                   },
                   {
                     id: "out-of-area",
                     value: <span data-testid="ward-weekly-ooa-days">{report.outOfArea.bedDays}</span>,
                     unit: <>&thinsp;days</>,
                     label: "out of area",
-                    sub: withLast(peopleSub(report.outOfArea.people), lastWeek?.outOfAreaDays),
+                    sub: withLast(
+                      peopleSub(report.outOfArea.people),
+                      lastWeek?.outOfAreaDays,
+                      daysUnit(lastWeek?.outOfAreaDays),
+                    ),
                   },
                   // "not enough history" is said in the label, never set as a big figure.
                   delayedUnknown
@@ -741,14 +778,18 @@ function WeeklyReportView({
                         id: "delayed",
                         value: <span data-testid="ward-weekly-delayed-days">—</span>,
                         label: "delayed discharge",
-                        sub: withLast("not enough history yet", lastWeek?.delayedDays),
+                        sub: withLast("not enough history yet", lastWeek?.delayedDays, daysUnit(lastWeek?.delayedDays)),
                       }
                     : {
                         id: "delayed",
                         value: <span data-testid="ward-weekly-delayed-days">{report.delayedDischarge.bedDays}</span>,
                         unit: <>&thinsp;days</>,
                         label: "delayed discharge",
-                        sub: withLast(peopleSub(report.delayedDischarge.people), lastWeek?.delayedDays),
+                        sub: withLast(
+                          peopleSub(report.delayedDischarge.people),
+                          lastWeek?.delayedDays,
+                          daysUnit(lastWeek?.delayedDays),
+                        ),
                       },
                   {
                     id: "occupancy",

@@ -8,6 +8,8 @@
 // inference, no risk scoring, no diagnoses. Forked from `PatientHistoryTab` in
 // `patient-dossier-tabs.tsx` (removed 1 November 2026, Q141).
 
+import { leavingDestinationWords } from "@/components/ward-management/discharges/leaving-destination-words";
+import { AFTER_EXAMINATION_LABEL } from "@/components/ward-management/ward-after-examination";
 import Link from "next/link";
 import { examinationOutcomeInSentence } from "@/components/ward-management/ward-legal-forms";
 import { leaveTimeWords } from "@/components/ward-management/ward-model-leave";
@@ -37,8 +39,8 @@ import {
   type WfTone,
 } from "@/components/wf";
 import { formTitleForCode } from "@/lib/form-register";
-import { ABSENCE_STEP_LABELS, returnTimeChanges, type LeaveBed, type Movement } from "../ward-model";
-import { LEAVING_DESTINATIONS, type Admission } from "../ward-admissions";
+import { ABSENCE_STEP_LABELS, returnTimeChanges, type LeaveBed, type Movement, type Referral } from "../ward-model";
+import type { Admission } from "../ward-admissions";
 import type { Patient } from "../ward-patients";
 import type { PatientRegistrationScope } from "../ward-patient-registration";
 import { calendarDateOf, formatInstantWithDay, perthDateLabel, perthDayLabel } from "../ward-clock";
@@ -60,6 +62,8 @@ import { STAGES, type PatientNowRecord } from "./patient-now-records";
 import { recordExtrasFor, type EpisodeKind, type PastEpisode, type RecordDocument } from "./patient-record-extras";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import { patientHistoryLines } from "./patient-history-lines";
+import { finishedStaysNotListed } from "./patient-history-count";
+import { originPlace } from "../origin-place";
 import s from "./patient-history-tab.module.css";
 
 /** The readmission window, read from the register (`readmissionWindow`), never typed in a label. */
@@ -274,6 +278,19 @@ const endTimeEvents = (movement: Movement, now: number, dayZero: Date, correct: 
   }));
 };
 
+/** When a referral with no journey yet was sent, and each ward's yes, from its recorded times. */
+function referralEvents(referral: Referral, unitName: (id: string) => string | undefined): LogEvent[] {
+  const events: LogEvent[] = [{ at: referral.raisedAt, tone: "info", text: `Referred from ${originPlace(referral)}` }];
+  for (const arm of referral.destinations) {
+    if (arm.state !== "accepted" || arm.decidedAt === undefined || arm.destination.kind !== "psychiatric_ward")
+      continue;
+    const unitId = arm.acceptedUnitId ?? arm.destination.unitId;
+    const ward = unitId === undefined ? undefined : unitName(unitId);
+    events.push({ at: arm.decidedAt, tone: "success", text: `Accepted by ${ward ?? "the ward"}` });
+  }
+  return events;
+}
+
 /** The movement's recorded events. Nothing is inferred between them. */
 function movementEvents(
   movement: Movement,
@@ -302,6 +319,8 @@ function movementEvents(
       earlier: earlierExaminations(movement, now),
       correct: correct.examination,
     });
+  const afterwards = movement.examination?.afterwards;
+  if (afterwards) events.push({ at: afterwards.at, tone: "info", text: AFTER_EXAMINATION_LABEL[afterwards.decision] });
   const formAt = movement.legalFormReceivedAt ?? movement.formedAt;
   if (movement.legalForm && formAt !== undefined)
     events.push({
@@ -465,6 +484,7 @@ export function PatientHistoryTab({
   record,
   patientId,
   movement,
+  referral,
   dayZero,
   unitName,
   stays = [],
@@ -482,6 +502,8 @@ export function PatientHistoryTab({
   /** Ops-17 (13 Oct 2026): this person's full chronology, one tap from their history. */
   chronologyHref?: string;
   movement?: Movement;
+  /** REG-188: the open or accepted referral of a person with no journey yet, so its events are listed. */
+  referral?: Referral;
   /** S-5: an open absence from the stay's held bed, so its recorded times show in the log. */
   absence?: LeaveBed["absentWithoutLeave"];
   /** A3-13: a voluntary patient's absence reads "Not back from leave". */
@@ -527,7 +549,9 @@ export function PatientHistoryTab({
         examination: <CorrectExaminationButton movement={movement} role={correctingRole} who={who} />,
         endTime: <CorrectEndTimeButton movement={movement} role={correctingRole} who={who} />,
       })
-    : [];
+    : referral && !liveStay
+      ? referralEvents(referral, unitName)
+      : [];
   if (liveStay) {
     const ward = unitName(liveStay.unitId) ?? "the ward";
     // A movement already records its own pull and arrival; the stay's copies would repeat them.
@@ -565,7 +589,7 @@ export function PatientHistoryTab({
     events: auditRead?.status === "allowed" ? auditRead.value : [],
     coordinator: coordinatorDesk,
     movementIds: movement ? [movement.id] : [],
-    referralIds: movement?.referralId ? [movement.referralId] : [],
+    referralIds: [movement ? movement.referralId : referral?.id].filter((id) => id !== undefined),
     admissionIds: stays.map((stay) => stay.id),
     places: { unit: unitName },
     now,
@@ -587,7 +611,7 @@ export function PatientHistoryTab({
   const eventsMeta = [events.length > 0 ? `${events.length} recorded` : undefined, stageNote]
     .filter(Boolean)
     .join(" · ");
-  const total = rows.length + (current ? 1 : 0);
+  const total = rows.length + (current ? 1 : 0) + finishedStaysNotListed({ stays, liveMovement: movement });
   const patterns = patternsOf(rows);
   const years: { year: number; rows: EpisodeRow[] }[] = [];
   for (const row of rows) {
@@ -912,9 +936,7 @@ function StayRow({
   const from = stay.arrivedAt != null ? dayLabel(stay.arrivedAt, dayZero) : undefined;
   const to = stay.leftAt != null ? dayLabel(stay.leftAt, dayZero) : undefined;
   const dates = from ? (to ? `${from} – ${to}` : `From ${from}`) : to ? `Left ${to}` : "Dates not recorded";
-  const destination = stay.leavingDestination
-    ? LEAVING_DESTINATIONS.find((item) => item.id === stay.leavingDestination)?.label
-    : undefined;
+  const destination = leavingDestinationWords(stay, unitName);
   const followUp = stay.followUp
     ? stay.followUp.state === "arranged"
       ? "follow-up arranged"

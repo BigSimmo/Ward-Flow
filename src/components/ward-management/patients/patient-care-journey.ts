@@ -4,6 +4,7 @@
 // or next, worked out only from what the record holds: the movement's stage, the stay's own times
 // and an active community episode. A step's detail is a recorded fact in words ("Day 7",
 // "Expected Sun 1 Nov"), never a forecast, a score or a countdown.
+import { ARRIVED_TO_CHECK_IN, deliveredAwaitingWard } from "@/components/ward-management/ward-stage-copy";
 import { endedInWardTransfer, type Admission } from "@/components/ward-management/ward-admissions";
 import type { Movement } from "@/components/ward-management/ward-model";
 import type { PatientMode } from "./patient-mode";
@@ -45,7 +46,10 @@ export function stayTransferWords(
 }
 
 /** The receiving ward a transfer recorded, if any. Never guessed from a later stay. */
-export function transferReceivingUnitId(stay: Pick<Admission, "careJourney"> | null | undefined): string | undefined {
+export function transferReceivingUnitId(
+  stay: Pick<Admission, "careJourney" | "receivingUnitId"> | null | undefined,
+): string | undefined {
+  if (stay?.receivingUnitId !== undefined) return stay.receivingUnitId;
   const transfer = stay?.careJourney?.transfer;
   return transfer && transfer.step !== "cancelled" ? transfer.receivingUnitId : undefined;
 }
@@ -125,7 +129,9 @@ export function patientCareJourney(input: CareJourneyInput): CareStep[] {
         movement?.stage === "handover_ready"
           ? "Ready to move"
           : movement?.stage === "moving"
-            ? "On the way"
+            ? deliveredAwaitingWard(movement)
+              ? ARRIVED_TO_CHECK_IN
+              : "On the way"
             : undefined,
     },
     { id: "ward", label: "On ward", state: stateOf(3), detail: wardDetail },

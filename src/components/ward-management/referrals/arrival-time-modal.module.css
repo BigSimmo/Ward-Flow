@@ -197,7 +197,7 @@
 
 /* H-37 (5 Dec 2026): a desk that cannot save looks it: the kit's disabled look, with its reason beside. */
 .saveBtn:is(:disabled, [aria-disabled="true"]) {
-  border: 1px dashed var(--line-strong);
+  border: 1px solid var(--wf-line-2);
   background: var(--surface-2);
   box-shadow: none;
   color: var(--disabled);

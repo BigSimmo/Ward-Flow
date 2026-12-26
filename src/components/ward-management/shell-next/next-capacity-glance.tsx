@@ -1,12 +1,18 @@
 "use client";
 
+import { twoClocksText } from "@/components/ward-management/ward-two-clocks";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import Link from "next/link";
 import { ArrowUpRight, ChevronLeft, ChevronRight, PhoneOutgoing, X } from "lucide-react";
 
 import { Sheet, durMinutes } from "@/components/wf";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
-import { dayOf, formatInstantWithDay } from "@/components/ward-management/ward-clock";
+import {
+  heldUpBeside,
+  isHeldUpToday,
+  isLeavingToday,
+} from "@/components/ward-management/ward-releases-expected-to-free";
+import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
@@ -25,7 +31,6 @@ import {
 import type { BedKindId } from "@/components/ward-management/capacity/capacity-derivations";
 import { BED_KIND_LABEL, bedKindOfBed } from "@/components/ward-management/forecast/forecast-by-kind";
 import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";
-import { ED_ARRIVAL_NOT_RECORDED, inEdWaitText, minutesInEd } from "@/components/ward-management/ward-shared-figures";
 import styles from "./next-capacity-glance.module.css";
 
 const CAPACITY_HREF = "/bedchart/capacity";
@@ -96,14 +101,15 @@ function GlanceBody({ onClose }: { onClose: () => void }) {
   const totals = bedKindTotals(rows);
   const short = rows.reduce((sum, row) => sum + Math.max(0, -row.gap), 0);
   const freeing = bedsFreeingTodayTotal(bedReleases, now) ?? 0;
+  // N-18 (26 Dec 2026): held up people are left out of the figure and said beside it.
+  const heldUpToday = heldUpBeside((bedReleases ?? []).filter((release) => isHeldUpToday(release, now)).length);
   const confirm = useMemo(() => shiftConfirmations(units, now), [units, now]);
 
   // Planned discharges today, grouped by the hour they are expected: the wards and bed types freeing.
   const timeline = useMemo(() => {
-    const today = dayOf(now);
     const byHour = new Map<number, { n: number; wards: Set<string>; kinds: Set<string> }>();
     for (const release of bedReleases ?? []) {
-      if (release.state === "discharged" || dayOf(release.expectedAt) !== today) continue;
+      if (!isLeavingToday(release, now)) continue;
       const unit = units.find((item) => item.id === release.unitId);
       if (!unit) continue;
       const hour = Math.floor(release.expectedAt / 60) * 60;
@@ -231,7 +237,10 @@ function GlanceBody({ onClose }: { onClose: () => void }) {
         <dl className={styles.stats}>
           <div>
             <dt>freeing today</dt>
-            <dd>+{freeing}</dd>
+            <dd>
+              +{freeing}
+              {heldUpToday ? <small> {heldUpToday}</small> : null}
+            </dd>
           </div>
           <div data-tone={short > 0 ? "warning" : undefined}>
             <dt>short now</dt>
@@ -258,7 +267,7 @@ function GlanceBody({ onClose }: { onClose: () => void }) {
               const who = next ? patientOf(next) : undefined;
               const href = who?.patient ? patientHref(who.patient.id) : null;
               const fill = Math.round((Math.min(row.bedsThatFit, row.waiting) / row.waiting) * 100);
-              const planCount = row.gap < 0 ? freeingFor(row.id).length : 0;
+              const planCount = row.gap < 0 ? freeingFor(row.id).filter((each) => !each.heldUp).length : 0;
               return (
                 <div key={row.id} className={styles.kind}>
                   <div className={styles.kindText}>
@@ -276,13 +285,7 @@ function GlanceBody({ onClose }: { onClose: () => void }) {
                       <span className={styles.next}>
                         Next <b>{who.formalName}</b> ·{" "}
                         {/* Item 2c (D-296): no recorded ED arrival says so, without "waiting". */}
-                        {minutesInEd(next, now) === undefined ? (
-                          ED_ARRIVAL_NOT_RECORDED
-                        ) : (
-                          <>
-                            <span className={styles.mono}>{inEdWaitText(next, now, durMinutes)}</span> waiting
-                          </>
-                        )}
+                        <span className={styles.mono}>{twoClocksText(next, now, durMinutes)}</span>
                       </span>
                     ) : null}
                     {planCount > 0 ? (
@@ -354,8 +357,14 @@ function GlanceBody({ onClose }: { onClose: () => void }) {
               <span className={styles.dot} aria-hidden="true" />
               {chase.name}
             </b>
-            Last confirmed{" "}
-            <span className={styles.mono}>{formatInstantWithDay(chase.allocatable.confirmedAt, now)}</span>
+            {Number.isFinite(chase.allocatable.confirmedAt) ? (
+              <>
+                Last confirmed{" "}
+                <span className={styles.mono}>{formatInstantWithDay(chase.allocatable.confirmedAt, now)}</span>
+              </>
+            ) : (
+              "Never confirmed"
+            )}
             {confirm.waiting.length > 1 ? ` · ${confirm.waiting.length - 1} more` : ""}
           </span>
           <button

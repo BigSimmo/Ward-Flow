@@ -10,7 +10,11 @@ import { PARALLEL_REFERRAL_CAP } from "../../src/components/ward-management/ward
 import { REFERRAL_INFORMATION_NEED_IDS } from "../../src/components/ward-management/referrals/referral-information-needs";
 import { PATIENT_ARCHIVE_REASONS } from "../../src/components/ward-management/ward-patient-archive";
 import { ON_BEHALF_REASON_IDS } from "../../src/components/ward-management/ward-on-behalf-reason";
-import { ALREADY_LEFT_REASONS, LATE_ENTRY_REASONS } from "../../src/components/ward-management/ward-clinical-reasons";
+import {
+  ALREADY_LEFT_REASONS,
+  LATE_ENTRY_REASONS,
+  OUT_OF_AREA_REASONS,
+} from "../../src/components/ward-management/ward-clinical-reasons";
 import { STEP_BACK_REASONS } from "../../src/components/ward-management/ward-model-vocabulary";
 
 /**
@@ -155,6 +159,8 @@ const SCHEMAS: Partial<Record<WardFlowEvent["type"], z.ZodType>> = {
   }),
   // Out of area "Flag early" (Josh, 3 Nov 2026): a stay and a site code; the reducer checks the site.
   FLAG_RETURN_EARLY: z.looseObject({ admissionId: id, homeHospital: id }),
+  // R2-39-03 (26 Dec 2026): why a stay is out of area, from the list.
+  RECORD_OUT_OF_AREA_REASON: z.looseObject({ admissionId: id, reason: z.enum(OUT_OF_AREA_REASONS) }),
   RECORD_MEDICAL_CLEARANCE: z.looseObject({ referralId: id, cleared: z.boolean() }),
   REQUEST_CAPACITY_REFRESH: z.looseObject({ unitId: id }),
   // Staff needed: the shift start the desk chose, when sent. The reducer checks it against now.

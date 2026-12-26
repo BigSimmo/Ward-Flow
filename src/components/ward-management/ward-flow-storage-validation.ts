@@ -1,3 +1,4 @@
+import { isOutOfAreaReasonRecord } from "@/components/ward-management/out-of-area/out-of-area-reason";
 import { validDischargeRequestNamespace } from "./ward-discharge-records";
 import { isOnBehalfReason } from "./ward-on-behalf-reason";
 import { dischargeFollowThroughFields } from "./ward-discharge-follow-through-storage";
@@ -761,6 +762,7 @@ const admission = z
     stayBlockRecords: z.optional(z.custom(isStayBlockRecords)), // absent in older saves.
     endedLeaves: z.optional(z.array(endedLeave).check(z.refine(distinctIds))), // P-296; absent in older saves.
     ...dischargeFollowThroughFields, // Features 6, 37, 13 and 14 (9 Nov 2026), item 18; absent in older saves.
+    outOfAreaReason: z.optional(z.custom(isOutOfAreaReasonRecord)), // R2-39-03; absent in older saves.
     leavingDestination: z.nullable(z.custom(isLeavingDestination)),
     // A stored barrier is a list value or absent; free text would be typed text restored (finding A2-2).
     dischargeBarrier: z.optional(z.nullable(z.custom(isDischargeBarrier))),
@@ -1127,7 +1129,8 @@ const repatriationFields = {
   estimatedAt: z.optional(finite),
   by: role,
   homeHospital: text,
-  cadNumber: notKept,
+  // R2-3-14: a blank CAD number is "CAD to follow" (W13), so it is kept as it is.
+  cadNumber: z.union([notKept, z.literal("")]),
   receivingWardAgreed: bool,
   mode: z.enum(REPATRIATION_MODES),
   provider: z.optional(z.enum(TRANSPORT_PROVIDERS)),

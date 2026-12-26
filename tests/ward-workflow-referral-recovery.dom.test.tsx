@@ -271,7 +271,13 @@ describe("referral work survives patient selection and interrupted registration"
   it("does not claim an accepted referral is unsent when guarding other unregistered identity work", () => {
     const onClose = vi.fn();
     function AcceptedReferral() {
-      const state = useWardReferralDrawerState({ onClose, onRestart: vi.fn(), onViewChange: vi.fn(), view: "new" });
+      const state = useWardReferralDrawerState({
+        onClose,
+        onRestart: vi.fn(),
+        onOpenKeptDraft: vi.fn(),
+        onViewChange: vi.fn(),
+        view: "new",
+      });
       return (
         <>
           <button

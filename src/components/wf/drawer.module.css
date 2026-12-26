@@ -51,6 +51,13 @@
   gap: 2px;
 }
 
+/* A narrow head keeps the count alone; the group's name still says which list it is. */
+@media (max-width: 480px) {
+  .pagerList {
+    display: none;
+  }
+}
+
 .pagerCount {
   min-width: 3.5rem;
   color: var(--wf-ink-2);

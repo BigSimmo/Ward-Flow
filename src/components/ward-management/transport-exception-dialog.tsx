@@ -4,6 +4,7 @@ import type { LateEntry } from "@/components/ward-management/ward-entered-late";
 import { useState } from "react";
 
 import { Dialog, Field, Select, StatusGlyph } from "@/components/wf";
+import { arrivalFloor, type JourneySteps } from "@/components/ward-management/ward-entered-late";
 import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import {
   TRANSPORT_EXCEPTION_REASONS,
@@ -38,7 +39,7 @@ export function TransportExceptionDialog({
   identity,
   action,
   gaps,
-  enteredLate = false,
+  enteredLate,
   onConfirm,
   onContinueWithoutReason,
   onClose,
@@ -51,8 +52,8 @@ export function TransportExceptionDialog({
   /** The step's verb, as on its button ("Collected"). */
   action: string;
   gaps: TransportExceptionGap[];
-  /** D-339 item 3: the arrival may have happened on paper during a recorded outage. */
-  enteredLate?: boolean;
+  /** D-339 item 3: the journey checked in, which offers the optional real-time box. */
+  enteredLate?: JourneySteps;
   onConfirm: (reason: TransportExceptionReason, late?: LateEntry) => void | boolean | Promise<boolean>;
   /** Only where a ruling lets the step go on with no reason (fit to travel, D-189 item 9(e)). */
   onContinueWithoutReason?: () => void | boolean | Promise<boolean>;
@@ -61,7 +62,7 @@ export function TransportExceptionDialog({
 }) {
   const [reason, setReason] = useState<TransportExceptionReason | "">("");
   const [pending, setPending] = useState(false);
-  const late = useEnteredLateField(`${testId}-happened-at`, open);
+  const late = useEnteredLateField(`${testId}-happened-at`, open, arrivalFloor(enteredLate));
   const lateBlock = enteredLate ? late.block : undefined;
   const close = () => {
     if (pending) return;

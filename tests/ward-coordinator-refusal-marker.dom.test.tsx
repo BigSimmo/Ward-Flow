@@ -57,27 +57,29 @@ function RefusalHarness({ children }: { children: React.ReactNode }) {
 }
 
 describe("the persistent refusal marker", () => {
-  it("reads '0 refused' before anything has been refused, rather than staying absent", () => {
+  it("is absent until the app has refused something, so the foot notice reads as on every other page", () => {
     render(
       <WardFlowProvider initialNow={NOW}>
         <CoordinatorScreen />
       </WardFlowProvider>,
     );
-    const marker = screen.getByTestId("ward-coordinator-refusal-marker");
-    expect(marker).toHaveTextContent("0 refused");
+    expect(screen.queryByTestId("ward-coordinator-refusal-marker")).toBeNull();
   });
 
   it("explains itself to a screen reader and on hover (audit P124)", () => {
     render(
       <WardFlowProvider initialNow={NOW}>
-        <CoordinatorScreen />
+        <RefusalHarness>
+          <CoordinatorScreen />
+        </RefusalHarness>
       </WardFlowProvider>,
     );
+    fireEvent.click(screen.getByTestId("raise-refusals"));
     const marker = screen.getByTestId("ward-coordinator-refusal-marker");
     expect(marker).toHaveAccessibleDescription(/refused to record/);
     expect(marker).toHaveAttribute("title", expect.stringMatching(/refused to record/));
     // The count itself is unchanged: the description sits beside it, not inside it.
-    expect(marker).toHaveTextContent(/^0 refused$/);
+    expect(marker).toHaveTextContent(/^2 refused$/);
   });
 
   it("is structurally OUTSIDE the scrollable body the registers panel now lives inside", () => {
@@ -88,9 +90,12 @@ describe("the persistent refusal marker", () => {
     // not, by walking the real DOM tree rather than trusting a class name.
     render(
       <WardFlowProvider initialNow={NOW}>
-        <CoordinatorScreen />
+        <RefusalHarness>
+          <CoordinatorScreen />
+        </RefusalHarness>
       </WardFlowProvider>,
     );
+    fireEvent.click(screen.getByTestId("raise-refusals"));
     const marker = screen.getByTestId("ward-coordinator-refusal-marker");
     const body = screen.getByTestId("ward-coordinator-body");
     expect(

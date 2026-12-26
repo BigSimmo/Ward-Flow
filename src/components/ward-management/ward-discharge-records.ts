@@ -2,7 +2,7 @@ import type { AuditEvent } from "./ward-audit";
 import { ALREADY_LEFT_REASONS, type AlreadyLeftReason } from "./ward-clinical-reasons";
 import type { LateEntry } from "./ward-entered-late";
 import { admissionBelongsToTeam, communityTeamById } from "./community/community-derivations";
-import type { Admission } from "./ward-admissions";
+import { endedInWardTransfer, type Admission } from "./ward-admissions";
 import { recordedCommunityTransition } from "./ward-care-journey";
 import { criteriaEligibility, communityDischargeCriteria, type CriteriaEligibility } from "./ward-discharge-criteria";
 import { legalStatusIsDetained } from "./ward-legal-status";
@@ -46,6 +46,7 @@ export type DischargeRecord = Readonly<
     | "blockReason"
     | "leftAt"
     | "leavingDestination"
+    | "receivingUnitId"
     | "waitingForTransport"
     | "followUp"
     | "careJourney"
@@ -151,7 +152,20 @@ export function admissionCriteriaEligibility(state: LegalStatusRecords, admissio
 }
 
 /** Q27e (26 Dec 2026): how a departure may be recorded late, and for someone who has already gone. */
-export type DepartureEntry = LateEntry & { alreadyLeftReason?: AlreadyLeftReason };
+export type DepartureEntry = LateEntry & { alreadyLeftReason?: AlreadyLeftReason; receivingUnitId?: string };
+
+/** MR-24 (26 Dec 2026): a receiving ward goes only with a transfer, names a held ward, and never this one. */
+export function receivingWardRefusal(
+  units: readonly { id: string }[],
+  admission: Pick<Admission, "unitId">,
+  event: { leavingDestination: Admission["leavingDestination"]; receivingUnitId?: string },
+): string | null {
+  if (event.receivingUnitId === undefined) return null;
+  if (!endedInWardTransfer(event)) return "A receiving ward is only for a move to another psychiatric ward.";
+  return event.receivingUnitId !== admission.unitId && units.some((unit) => unit.id === event.receivingUnitId)
+    ? null
+    : "Choose a different receiving ward.";
+}
 
 /** The reason an involuntary person who has already left is recorded with no paper, when it is a listed one. */
 export function readAlreadyLeftReason(value: unknown): AlreadyLeftReason | undefined {
@@ -234,6 +248,7 @@ function project(state: WardFlowState, admission: Admission, actor: WardRecordAc
     blockReason: admission.blockReason,
     leftAt: admission.leftAt,
     leavingDestination: admission.leavingDestination,
+    ...(admission.receivingUnitId ? { receivingUnitId: admission.receivingUnitId } : {}),
     // Item 18: left the ward, still on site waiting for transport. A time and a role only.
     ...(admission.waitingForTransport ? { waitingForTransport: admission.waitingForTransport } : {}),
     followUp: admission.followUp,

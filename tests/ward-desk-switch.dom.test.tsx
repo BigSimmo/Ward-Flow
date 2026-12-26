@@ -1,5 +1,5 @@
 // Visual desk on #576: under load, choosing Executive or Access admin in Go to a desk left the old
-// page reading "Not part of your role" until the new desk's home arrived. The access changes at once
+// page reading "This page belongs to another desk" until the new desk's home arrived. The access changes at once
 // and the page follows, so the old page now says the desk is opening, and only that page, only for
 // the wait (`markDeskSwitch` in shell/ward-access-store.ts, set by settings/operator-switcher-modal.tsx).
 import "@testing-library/jest-dom/vitest";
@@ -108,7 +108,7 @@ describe("a desk switch on its way", () => {
     switchToExecutive();
     expect(nav.push).toHaveBeenCalledWith("/bedchart/statistics");
     expect(screen.getByText("Opening the Executive desk")).toHaveAttribute("role", "status");
-    expect(screen.queryByText("Not part of your role")).toBeNull();
+    expect(screen.queryByText("This page belongs to another desk")).toBeNull();
     expect(screen.queryByText("Coordinator home")).toBeNull();
   });
 
@@ -128,7 +128,7 @@ describe("a desk switch on its way", () => {
     view.rerender(app(false));
     // DR-06: Home is closed to the Executive desk, so its own home replaces the address.
     expect(nav.replace).toHaveBeenCalledWith("/bedchart/statistics");
-    expect(screen.queryByText("Not part of your role")).toBeNull();
+    expect(screen.queryByText("This page belongs to another desk")).toBeNull();
     expect(screen.queryByText(/^Opening the/)).toBeNull();
   });
 
@@ -137,7 +137,7 @@ describe("a desk switch on its way", () => {
     cleanup();
     nav.pathname = "/bedchart/movements";
     render(app(false));
-    expect(screen.getByText("Not part of your role")).toBeInTheDocument();
+    expect(screen.getByText("This page belongs to another desk")).toBeInTheDocument();
   });
 
   it("shows the closed screen if the new home has not arrived after the wait", () => {
@@ -147,6 +147,6 @@ describe("a desk switch on its way", () => {
     switchToExecutive();
     expect(screen.getByText("Opening the Executive desk")).toBeInTheDocument();
     act(() => vi.advanceTimersByTime(DESK_SWITCH_WAIT_MS));
-    expect(screen.getByText("Not part of your role")).toHaveFocus();
+    expect(screen.getByText("This page belongs to another desk")).toHaveFocus();
   });
 });

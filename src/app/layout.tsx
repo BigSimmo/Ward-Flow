@@ -57,6 +57,21 @@ const geistMono = localFont({
   declarations: [{ prop: "font-feature-settings", value: "'tnum' 1, 'zero' 1" }],
 });
 
+// Digits only (LE-01, D-520): `--wf-mono` draws figures in Geist Mono and leaves letters and spaces to
+// Geist Sans, so "2 d 14 h" and "11:00 pm" lose their wide gaps. Same file as above, one download.
+const geistDigits = localFont({
+  src: "../fonts/geist-mono-latin.woff2",
+  variable: "--font-geist-digits",
+  display: "swap",
+  weight: "100 900",
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [
+    { prop: "font-feature-settings", value: "'tnum' 1, 'zero' 1" },
+    { prop: "unicode-range", value: "U+0030-003A" },
+  ],
+});
+
 const baseMetadata: Metadata = {
   applicationName: BRAND_NAME,
   title: BRAND_NAME,
@@ -141,7 +156,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en-AU"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased ckb-v2 ${themeClass}`}
+      className={`${geistSans.variable} ${geistMono.variable} ${geistDigits.variable} h-full antialiased ckb-v2 ${themeClass}`}
       data-theme={pinnedTheme}
       data-mode={glareMode}
       suppressHydrationWarning

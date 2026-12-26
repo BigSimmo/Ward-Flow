@@ -106,7 +106,7 @@ export function ToolLeaveDue({ onNavigate }: { onNavigate: () => void }) {
                       Overdue
                     </span>
                   ) : (
-                    <span className={styles.back}>Back</span>
+                    <span className={styles.back}>Due back</span>
                   )}
                   <span className={styles.time}>{row.checkBy ? "check by " : ""}{formatInstantWithDay(row.dueAt, now)}</span>
                 </span>

@@ -11,6 +11,7 @@ import {
   DrawerFootRow,
   Icon,
   PanelDrawer,
+  SrOnly,
   StatusGlyph,
   cx,
   durMinutes,
@@ -72,7 +73,7 @@ export function ServiceTag({
   const meta = SERVICE_META[service];
   if (label === undefined) {
     return (
-      <Badge variant="tag" size="sm" className={styles.svcTag}>
+      <Badge size="sm" className={styles.svcTag}>
         {meta.short}
       </Badge>
     );
@@ -336,6 +337,7 @@ function EmailBlock({ entry, actions }: { entry: DirectoryEntry; actions: Contac
   return (
     <Fold
       label="Referral email"
+      metaBelow
       meta={
         window ? (
           <>
@@ -387,6 +389,7 @@ function LadderBlock({ entry, actions }: { entry: DirectoryEntry; actions: Conta
     // Round 2 (3 Nov 2026): the fold names who to try first, so an unanswered call needs one tap less.
     <Fold
       label="If no answer"
+      metaBelow
       meta={chain[0] ? `Try ${chain[0].name}${chain.length > 1 ? ` +${chain.length - 1}` : ""}` : undefined}
     >
       <Badge size="sm" variant="plain" className={styles.foldBadge}>
@@ -545,23 +548,56 @@ function NowBlock({
 function Fold({
   label,
   meta,
+  metaBelow = false,
   children,
   defaultOpen = false,
 }: {
   label: string;
   meta?: ReactNode;
+  /** A sentence sits under the label and wraps; a count stays at the right. */
+  metaBelow?: boolean;
   children: ReactNode;
   defaultOpen?: boolean;
 }) {
   return (
     <details className={styles.fold} open={defaultOpen || undefined}>
       <summary className={styles.foldHead}>
-        <span className={styles.foldLabel}>{label}</span>
-        {meta ? <span className={styles.foldMeta}>{meta}</span> : null}
+        <span className={cx(styles.foldText, metaBelow && styles.foldTextStacked)}>
+          <span className={styles.foldLabel}>{label}</span>
+          {meta ? <span className={styles.foldMeta}>{meta}</span> : null}
+        </span>
         <Icon icon={ChevronRight} size={14} className={styles.foldChevron} />
       </summary>
       <div className={styles.foldBody}>{children}</div>
     </details>
+  );
+}
+
+/** A health service heading's count: how many are not answering first, or that every one is. */
+export function ServiceAnswering({
+  answering,
+  total,
+  short = false,
+}: {
+  answering: number;
+  total: number;
+  short?: boolean;
+}) {
+  if (answering >= total) {
+    return (
+      <span className={styles.serviceCount}>
+        <span className={styles.mono}>{answering}</span> of <span className={styles.mono}>{total}</span>
+        {short ? <SrOnly> answering</SrOnly> : " answering"}
+      </span>
+    );
+  }
+  return (
+    <span className={styles.serviceCount}>
+      <b>
+        <span className={styles.mono}>{total - answering}</span> not answering
+      </b>{" "}
+      · <span className={styles.mono}>{answering}</span> of <span className={styles.mono}>{total}</span>
+    </span>
   );
 }
 

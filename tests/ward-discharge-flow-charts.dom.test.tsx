@@ -11,6 +11,8 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+import { dischargeChartNote } from "@/components/ward-management/discharges/discharge-chart-days";
+import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
 import { DischargeBoard } from "@/components/ward-management/discharges/discharge-board";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -112,6 +114,17 @@ describe("Discharges charts under the table (direction A)", () => {
     expect(screen.getByRole("tablist", { name: /discharge/iu })).toBeInTheDocument();
   });
 
+  it("counts lit discharges among the discharged rows too (N-42)", () => {
+    renderBoard();
+    fireEvent.click(screen.getByTestId("ward-discharge-kpi-departed"));
+    const nowSwitch = screen.getByRole("tab", { name: /^Now, \d+ to work now$/u });
+    const toWork = Number(/(\d+) to work now/u.exec(nowSwitch.textContent ?? "")?.[1]);
+    const note = screen.getByTestId("ward-discharge-highlight-note").textContent ?? "";
+    const [, lit, pool] = /^(\d+) of (\d+) highlighted/u.exec(note)!.map(Number);
+    expect(lit).toBeGreaterThan(0);
+    expect(pool).toBe(toWork + lit!);
+  });
+
   it("highlights a day's bed releases within Now, never jumping to Recorded (Josh, 30 Oct)", () => {
     renderBoard();
     const day = within(dayChart())
@@ -205,5 +218,34 @@ describe("Discharges charts under the table (direction A)", () => {
     fireEvent.click(within(worklistRows()[0]!).getAllByRole("button")[0]!);
     expect(screen.getByRole("region", { name: "Discharge worklist" }).closest("[data-detail-open]")).toBeNull();
     expect(screen.getByTestId("ward-discharge-detail")).toHaveAttribute("role", "dialog");
+  });
+});
+
+describe("why the chart's Overdue and the top's dates overdue differ (N-26, REG-57)", () => {
+  const units = [
+    { id: "open", isClosed: false },
+    { id: "shut", isClosed: true },
+  ] as unknown as Unit[];
+  const release = (unitId: string, expectedAt: number): BedRelease => ({
+    id: "WR-T01",
+    unitId,
+    admissionId: "AD-TEST-01",
+    state: "expected",
+    expectedAt,
+    waitingOn: "Awaiting ward round",
+    blocker: null,
+    blockedBy: null,
+    preparing: false,
+    preparationNote: null,
+    confirmedAt: NOW_ANCHOR,
+    confirmedBy: "NUM Test Unit",
+  });
+
+  it("names closed wards left out and dates that passed earlier today, and says nothing when they agree", () => {
+    const now = NOW_ANCHOR;
+    expect(dischargeChartNote(units, [release("shut", now - 60), release("open", now - 1)], now)).toBe(
+      "Leaves out 1 closed ward. Today includes 1 due earlier today.",
+    );
+    expect(dischargeChartNote(units, [release("open", now - 1440), release("open", now + 60)], now)).toBeUndefined();
   });
 });

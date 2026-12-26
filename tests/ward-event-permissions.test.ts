@@ -316,6 +316,7 @@ describe("who may raise which event", () => {
     RECORD_WARD_INCIDENT: ["ward", "coordinator"],
     // Clinical sitting 26 Dec 2026, Q11 and Q28g.
     CORRECT_EXAMINATION: ["ed", "coordinator"],
+    RECORD_AFTER_EXAMINATION: ["ed", "coordinator"],
     CORRECT_RESTRICTIVE_PRACTICE: ["ward", "coordinator"],
     CORRECT_WARD_INCIDENT: ["ward", "coordinator"],
     RECORD_PLACE_WISH: ["ed", "community", "ward", "coordinator"],
@@ -552,6 +553,8 @@ describe("who may raise which event", () => {
     RECORD_HOME_SERVICE_RETURN: ["coordinator"],
     // Out of area "Flag early" (Josh, 3 Nov 2026): the coordinator's return plan.
     FLAG_RETURN_EARLY: ["coordinator"],
+    // R2-39-03 (Josh, 26 Dec 2026): why a stay is out of area, on the same return plan.
+    RECORD_OUT_OF_AREA_REASON: ["coordinator"],
     RECORD_DIRECTORY_CHECK: ["coordinator", "bed_manager", "ward", "ed", "community", "officer"],
     // Staff needed (feature 10, 9 Nov 2026).
     REQUEST_WARD_STAFF: ["ward", "coordinator", "bed_manager"],

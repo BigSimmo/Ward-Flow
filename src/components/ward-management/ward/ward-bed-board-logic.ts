@@ -1,4 +1,5 @@
 import type { BedItem } from "./ward-beds-matrix";
+import { surnamesClash } from "../ward-same-name";
 
 /**
  * The Bed board's pick up and place helper (v10 pass 3, ward page). Pure: which beds a picked up
@@ -10,12 +11,23 @@ export type BoardPick = { name: string; umrn?: string } &
   (
     | { kind: "referral"; referralId: string; secureBedNeeded: boolean; accepted?: boolean; startsJourney?: boolean }
     /** A person the coordinator referred to this ward, placed with `ACCEPT_IN_PRINCIPLE` and a bed number. */
-    | { kind: "movement"; movementId: string; secureBedNeeded: boolean }
+    | {
+        kind: "movement";
+        movementId: string;
+        secureBedNeeded: boolean;
+        /** REG-29 (26 Dec 2026): already accepted here, so choosing a bed pulls it. */
+        accepted?: boolean;
+        /** The bed this ward already holds for them, which is theirs to be pulled into. */
+        heldBed?: number;
+      }
     /** A current stay moved to another bed with `PLACE_IN_BED`. */
     | { kind: "stay"; admissionId: string; fromBed: number }
   );
 
-export type BoardBed = Pick<BedItem, "bedNumber" | "status" | "designation" | "heldFor" | "preparing">;
+export type BoardBed = Pick<
+  BedItem,
+  "bedNumber" | "status" | "designation" | "heldFor" | "heldNotPulled" | "preparing"
+>;
 
 /**
  * The Bed board's ready figure, one rule for the header and each pod (integration QA, 3 Nov 2026):
@@ -31,7 +43,9 @@ export function boardReadyCounts(beds: readonly BoardBed[]): { ready: number; be
 
 /** A free bed, not held for anyone, not still being made ready, and locked when the referral needs a secure bed on a mixed ward. */
 export function bedFits(bed: BoardBed, pick: BoardPick | null, isMixed: boolean): boolean {
-  if (pick === null || bed.status !== "ready" || bed.heldFor !== undefined || bed.preparing) return false;
+  if (pick === null || bed.status !== "ready" || bed.preparing) return false;
+  const theirs = pick.kind === "movement" && pick.heldBed === Number(bed.bedNumber);
+  if (bed.heldFor !== undefined && !theirs) return false;
   if (pick.kind !== "stay" && pick.secureBedNeeded && isMixed && bed.designation !== "Locked") return false;
   return true;
 }
@@ -59,7 +73,7 @@ export function boardBedFits(
 /** Why `bed` does not fit, as the end of "Bed 07 does not fit, …". */
 export function whyBedDoesNotFit(bed: BoardBed, pick: BoardPick, isMixed: boolean, beds?: readonly BoardBed[]): string {
   if (bed.status === "closed") return "it is closed";
-  if (bed.heldFor !== undefined) return `it is pulled for ${bed.heldFor}`;
+  if (bed.heldFor !== undefined) return `it is ${bed.heldNotPulled ? "held" : "pulled"} for ${bed.heldFor}`;
   if (bed.status !== "ready") return "it is taken";
   if (bed.preparing) return "it is still being made ready";
   if (pick.kind !== "stay" && pick.secureBedNeeded && isMixed && bed.designation !== "Locked")
@@ -93,13 +107,18 @@ export function placeQuestion(pick: BoardPick, bedNumber: number): { ask: string
       send: `Move to bed ${bed}`,
     };
   }
+  if (pick.kind !== "referral" && pick.accepted)
+    return { ask: `Pull bed ${bed} for ${pick.name}? Their acceptance stays as it is.`, send: `Pull bed ${bed}` };
   if (pick.kind === "referral" && pick.accepted) {
     if (pick.startsJourney)
       return { ask: `Pull bed ${bed} for ${pick.name}? You check their facts first.`, send: `Pull bed ${bed}` };
     return { ask: `Pull bed ${bed} for ${pick.name}? Their acceptance stays as it is.`, send: `Pull bed ${bed}` };
   }
   if (pick.kind === "movement") {
-    return { ask: `Place ${pick.name} in bed ${bed}? This accepts them in principle.`, send: `Place in bed ${bed}` };
+    return {
+      ask: `Hold bed ${bed} for ${pick.name}? This accepts them in principle. The bed is not pulled yet.`,
+      send: `Hold bed ${bed}`,
+    };
   }
   if (pick.startsJourney)
     return {
@@ -140,4 +159,31 @@ export function nameParts(name: string): { last: string; given: string } | null 
   const parts = name.trim().split(/\s+/);
   if (parts.length < 2) return null;
   return { last: parts[parts.length - 1]!, given: parts[0]! };
+}
+
+/**
+ * The "surname|given" keys of occupants who look alike on this board: the same surname, or (Audit 1,
+ * Josh 20 Oct, CS-16) one surname the start of the other, as Kestrel and Kestrelworth. H-23 (5 Dec
+ * 2026): the given name no longer has to match. Each of them then shows the UMRN's last two digits after the given name.
+ */
+export function lookAlikeKeys(beds: readonly BedItem[]): Set<string> {
+  const occupants: { key: string; last: string; given: string }[] = [];
+  for (const bed of beds) {
+    if (bed.status === "ready" || bed.status === "closed" || bed.status === "incoming") continue;
+    const split = bed.patientAlias ? nameParts(bed.patientAlias) : null;
+    if (split === null) continue;
+    const last = split.last.toLowerCase();
+    const given = split.given.toLowerCase();
+    occupants.push({ key: `${last}|${given}`, last, given });
+  }
+  const set = new Set<string>();
+  occupants.forEach((one, index) => {
+    for (const other of occupants.slice(index + 1)) {
+      // Clinical hazard H-23 (5 Dec 2026): any two occupants of the ward with one surname look alike,
+      // whatever their given names, so the given-name test is gone.
+      if (!surnamesClash(one.last, other.last)) continue;
+      set.add(one.key).add(other.key);
+    }
+  });
+  return set;
 }

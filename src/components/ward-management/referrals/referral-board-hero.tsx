@@ -34,7 +34,8 @@ export type DeskHeroInput = {
 /** The hero's eyebrow, title and the line beside the title, worded for the desk. */
 export function deskHeroWords(input: DeskHeroInput): { eyebrow: string; title: string; titleMeta: ReactNode } {
   const { queuedCount, ed, community, ward, site, oldest } = input;
-  const awaiting = `${queuedCount} to decide`;
+  // REG-76: a site desk reads only, so nothing on it is its own to decide.
+  const awaiting = site ? `${queuedCount} waiting on a ward` : `${queuedCount} to decide`;
   // ROLE BRANCH (bed_manager): headed with the site; read only is said once, in the detail pane.
   const eyebrow = ed
     ? ed.eyebrow
@@ -45,7 +46,7 @@ export function deskHeroWords(input: DeskHeroInput): { eyebrow: string; title: s
         : "Referrals";
   // ROLE BRANCH (bed_manager): the phone's wording for an empty queue. ROLE BRANCH (ward): by name.
   const title = ed
-    ? ed.heroTitle
+    ? ed.heroTitle(queuedCount)
     : community
       ? communityQueueTitle(queuedCount)
       : ward

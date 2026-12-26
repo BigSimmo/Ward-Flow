@@ -1,3 +1,4 @@
+import { examinationStopsMove } from "@/components/ward-management/ward-after-examination";
 import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import type { WardBarSegment } from "@/components/ward-management/ward-bar";
 // ⚠️ CORRECTION 4. `Instant` is exported by ward-clock, not ward-model — the plan imported it from
@@ -120,6 +121,11 @@ export const DELAY_CAUSE_COPY: readonly {
   readonly title: string;
   readonly note: string;
 }[] = ORDER;
+
+/** REG-17: a wait on transport or on the bed, which is over once the person has been collected. */
+export function isOverOnceCollected(cause: DelayCause): boolean {
+  return cause === "awaiting_transport" || cause === "awaiting_bed_ready";
+}
 
 /**
  * 🔴 **THE CAUSES NOTHING ROUTINE RESOLVES — HERE, BESIDE THE RANKING, BECAUSE THE TWO DISAGREED.**
@@ -286,7 +292,7 @@ export function causeOf(movement: Movement, units: Unit[], now: Instant, thresho
     return "awaiting_ward_answer";
   }
   if (
-    movement.examination?.outcome === "revoked" ||
+    (movement.examination?.outcome === "revoked" && examinationStopsMove(movement)) ||
     examinationRevokedWhileBedHeld(movement) ||
     isExaminationAwaitingReleaseBlocker(movement.blocker)
   ) {
@@ -534,7 +540,7 @@ export function waitingSplit(movements: Movement[], now: Instant): WardBarSegmen
     // Josh to rule, not this bucket — it only describes recorded waits, so it carries no
     // danger/warning colour of its own.
     {
-      label: `Over ${LONG_WAIT_MINUTES / 60}h`,
+      label: `Over ${LONG_WAIT_MINUTES / 60} h`,
       value: open.filter((movement) => edWaitPast(movement, now, LONG_WAIT_MINUTES)).length,
       tone: "rest",
     },

@@ -105,7 +105,7 @@ export function BedMeetingSheet({
       open={open}
       onClose={onClose}
       title="Bed meeting list"
-      description="Queue order, longest wait first. Tier breaks ties."
+      description="Queue order, longest wait first."
       contentClassName={styles.meetingSheet}
       footer={
         <div className={styles.sheetFoot}>

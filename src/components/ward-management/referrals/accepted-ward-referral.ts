@@ -67,7 +67,7 @@ export type RecordedPullDetails = {
   endedForm?: { code: string; typedEndAt?: Instant };
   /**
    * S4 (clinical sitting 26 Dec 2026): the form the referral named, "Form 3A", when the ED board does
-   * not hold that form. Shown beside the choices, never chosen for the desk (D-188).
+   * not hold that form or there is no ED record. Shown beside the choices, never chosen for the desk (D-188).
    */
   referralSaid?: string;
   /** Q27a: someone recorded "Not medically cleared" on the referral or on the person's ED wait. */
@@ -119,12 +119,13 @@ export function recordedPullDetails(
     referral.medicalClearance?.cleared === false || (edWait && recordedNotMedicallyCleared(edWait, []))
       ? { notCleared: true as const }
       : {};
+  // S4 (clinical sitting 26 Dec 2026): with no ED record the referral's form is shown, never chosen, so
+  // the desk still picks the status and the form (D-188).
   if (!edWait)
     return {
       ...notCleared,
       ...(referralForm ? { referralSaid: `Form ${referralForm.code}` } : {}),
       ...(referralStatus ? { legalStatus: referralStatus } : {}),
-      ...(referralForm ? { legalFormCode: referralForm.code } : {}),
       fromEdBoard: false,
     };
   // D-210 (Josh, 14 Nov 2026), ruling 7 (audit H5): read through the one current legal position. A

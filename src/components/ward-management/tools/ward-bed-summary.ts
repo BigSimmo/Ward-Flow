@@ -1,6 +1,7 @@
 import { standingFigures } from "../ward-standing-strip";
-import { bedsPendingPreparation, capacityBreakdown } from "../ward-bed-availability";
+import { bedsPendingPreparationToOffer, capacityBreakdown } from "../ward-bed-availability";
 import { readyBedsNow } from "../ward-bed-states";
+import { leavingTodayLine, morningDischargeCounts } from "../ward/ward-morning-discharges";
 import { unitHealthService } from "../ward-service-scope";
 import { acceptedReferralsAwaitingPull } from "../ward-accepted-awaiting-pull";
 import { openEdJourneys } from "../ward-shared-figures";
@@ -22,6 +23,12 @@ export type BedSummaryInput = Pick<
   zone?: ClockZoneLabel;
 };
 
+/** The releases of the wards a message counts, so its discharge line covers the same wards as its beds. */
+export function releasesOfUnits(releases: Flow["bedReleases"], units: Flow["units"]) {
+  const ids = new Set(units.map((unit) => unit.id));
+  return releases.filter((release) => ids.has(release.unitId));
+}
+
 /**
  * Tools, Copy bed summary (Tools review item 18, 15 Oct 2026): the plain text situation report a
  * coordinator pastes into the exec on-call email or a Teams message. Every number comes from the
@@ -30,7 +37,7 @@ export type BedSummaryInput = Pick<
  *
  * NA3-05 (audit 26 Oct 2026): Ready is `readyBedsNow`, the figure Home, Capacity and the rail print,
  * not the older `capacityBreakdown().availableNow`, which still offered a bed pulled for an incoming
- * patient. The discharge line covers today and tomorrow (`releaseBand`), so it says so, and held up
+ * patient. The discharge line covers overdue to tomorrow (`releaseBand`), so it says so, and held up
  * is a part of the confirmed and expected releases, never a third bucket beside them. Confirmed
  * keeps a held-up release and says how many (decision 16), as Capacity does.
  */
@@ -54,7 +61,7 @@ export function bedSummaryText(input: BedSummaryInput): string {
     readyTotal += readyHere;
     if (service) ready.set(service, (ready.get(service) ?? 0) + readyHere);
     else readyNoService += readyHere; // D-7: a ward with no service still counts in the total
-    pendingTotal += bedsPendingPreparation(unit.id, bedReleases);
+    pendingTotal += bedsPendingPreparationToOffer(unit, bedReleases);
     confirmed += capacity.confirmedToday;
     confirmedHeldUp += capacity.confirmedHeldUpToday;
     expected += capacity.expectedToday;
@@ -90,7 +97,9 @@ export function bedSummaryText(input: BedSummaryInput): string {
     byService ? `Ready by service: ${byService}.` : "Ready by service: none.",
     `Open ED movements: ${waiting.total}${waitingByService ? ` (${waitingByService})` : ""}.`,
     `Waiting in ED: ${waiting.stillInEd}. In transit or recorded departure: ${waiting.inTransit}.`,
-    `Discharges today and tomorrow: ${confirmed} confirmed${confirmedHeldUp > 0 ? ` (${confirmedHeldUp} also held up)` : ""}, ${expected} expected. Of these, ${heldUp} held up.`,
+    // N-03 (26 Dec 2026): today by itself; the wider count, overdue included, says "by tomorrow".
+    leavingTodayLine(morningDischargeCounts(releasesOfUnits(bedReleases, units), now)),
+    `Discharges due by tomorrow: ${confirmed} confirmed${confirmedHeldUp > 0 ? ` (${confirmedHeldUp} also held up)` : ""}, ${expected} expected. Of these, ${heldUp} held up.`,
     ...(flagged.length > 0
       ? [`Flagged: ${flagged.map((figure) => `${figure.value} ${figure.label.toLowerCase()}`).join(", ")}.`]
       : ["Flagged: nothing."]),

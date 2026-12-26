@@ -485,7 +485,7 @@ function collectionMovement(
   };
   for (const field of COLLECTION_FIELDS) if (movement[field] !== undefined) trimmed[field] = movement[field];
   // Q28d (26 Dec 2026): who examined, and which desk entered it, is not a collection's business.
-  if (movement.examination) trimmed.examination = countFields(movement.examination, ["at", "outcome"]);
+  if (movement.examination) trimmed.examination = countFields(movement.examination, ["at", "outcome", "afterwards"]);
   if (movement.transport !== undefined) {
     const transport = { ...movement.transport };
     delete transport.cancelledDestinationUnitId;
@@ -623,7 +623,7 @@ function countsOnlyMovement(movement: Movement): Movement {
     ...(movement.medicalDeterioration && {
       medicalDeterioration: countFields(movement.medicalDeterioration, ["at", "by", "resumedAt"]),
     }),
-    ...(movement.examination && { examination: countFields(movement.examination, ["at", "outcome"]) }),
+    ...(movement.examination && { examination: countFields(movement.examination, ["at", "outcome", "afterwards"]) }),
   };
 }
 
@@ -712,12 +712,15 @@ function countsOnlyAdmission(admission: Admission): Admission {
       "dischargeConfirmedBy",
       "blockReason",
       "leavingDestination",
+      "receivingUnitId",
       "leftAt",
       "dischargeBarrier",
       "clinicallyReadySince",
       "delayedDischargeReason",
       "delayedDischargeOwner",
       "delayedDischargeChaseBy",
+      // R2-39-03 (26 Dec 2026): a listed reason, so the weekly report never reads it as "Not recorded".
+      "outOfAreaReason",
       "stepDownCandidate",
       // Redacted to counts and tick times below, after grant expansion (#403).
       "dischargeCriteria",

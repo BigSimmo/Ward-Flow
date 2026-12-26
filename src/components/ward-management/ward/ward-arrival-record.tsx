@@ -53,7 +53,7 @@ export function WardArrivalRecord({ movement, unit }: { movement: Movement; unit
         </div>
       ) : null}
       {entry?.corrections?.length ? (
-        <Badge variant="tag" size="sm" data-testid={`ward-arrival-corrected-${movement.id}`}>
+        <Badge size="sm" data-testid={`ward-arrival-corrected-${movement.id}`}>
           Corrected
         </Badge>
       ) : null}

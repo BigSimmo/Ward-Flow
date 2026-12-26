@@ -9,7 +9,7 @@
 
 import { UsersRound } from "lucide-react";
 
-import { useDeskNavCounts } from "@/components/ward-management/use-desk-nav-counts";
+import { useMidlandDemoReferrals } from "@/components/ward-management/use-desk-nav-counts";
 import { communityTeamSlug } from "@/components/ward-management/community/community-derivations";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { homeHrefFor } from "@/components/ward-management/ward-role-access";
@@ -21,8 +21,8 @@ export type CommunityDesk = {
   /** The team's own page, where its Waiting list is. */
   teamHref: string;
   /**
-   * The rail's Referrals count on a team desk, which reads the team page's "Referrals to answer"
-   * (`teamReferralsToAnswer`, D-220). Those referrals are answered on the team page, not here.
+   * The Midland demo page's "Referrals to answer" (D-220), which are answered on that page, not here.
+   * 0 for every other team and on the signed-in site: their referrals are in this list (FE-18).
    */
   teamToAnswer: number;
 };
@@ -30,14 +30,13 @@ export type CommunityDesk = {
 /** The community clinician's team and its page; `undefined` at every other desk. */
 export function useCommunityDesk(): CommunityDesk | undefined {
   const access = useEffectiveWardAccess();
-  // The rail's own Referrals count for this desk (on a team desk, the team page's figure).
-  const railReferrals = useDeskNavCounts().referrals?.value ?? 0;
+  const teamToAnswer = useMidlandDemoReferrals(access.scope) ?? 0;
   if (access.role !== "community") return undefined;
   const teamName = access.scope.kind === "team" ? access.scope.teamName : undefined;
   return {
     teamLabel: teamName ? (/\bteam\b/i.test(teamName) ? teamName : `${teamName} team`) : undefined,
     teamHref: homeHrefFor(access, communityTeamSlug),
-    teamToAnswer: access.scope.kind === "team" ? railReferrals : 0,
+    teamToAnswer,
   };
 }
 
@@ -62,7 +61,7 @@ export function communityQueueTitle(count: number, teamLabel?: string, teamToAns
 export function communityTeamChip(desk: CommunityDesk): HeroChipItem {
   return {
     id: "team",
-    label: "Team Waiting list",
+    label: "Team waiting list",
     icon: <UsersRound size={16} strokeWidth={1.75} aria-hidden="true" />,
     href: desk.teamHref,
     testId: "ward-referral-team-page",

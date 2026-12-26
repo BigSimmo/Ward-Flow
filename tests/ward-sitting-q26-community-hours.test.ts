@@ -36,7 +36,8 @@ function referral(kind: "community_team" | "psychiatric_ward", urgency: 1 | 2 | 
   const destination =
     kind === "community_team"
       ? { kind, teamName: TEAM }
-      : { ...base.destinations.find((arm) => arm.destination.kind === "psychiatric_ward")!.destination };
+      : // REG-243: a request that names no ward is the coordinator's to place, so this one names a ward.
+        { kind: "psychiatric_ward" as const, unitId: "rph-adult-secure" };
   return {
     ...base,
     urgency,

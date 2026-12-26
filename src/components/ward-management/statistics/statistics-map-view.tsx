@@ -1,9 +1,9 @@
 "use client";
 
-import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CalendarClock, ChevronRight, Clock, List, Lock, Map as MapIcon, Stethoscope, X } from "lucide-react";
+import { ChevronRight, X } from "lucide-react";
 
 import {
   BarList,
@@ -27,7 +27,13 @@ import {
   wardStatisticsHref,
 } from "@/components/ward-management/shell/ward-facade";
 import { BED_ALERT_THRESHOLD_PERCENT } from "@/components/ward-management/shell/ward-service-bed-alerts";
-import { endedInWardTransfer, type Admission } from "@/components/ward-management/ward-admissions";
+import type { Admission } from "@/components/ward-management/ward-admissions";
+import {
+  EXPECTED_TO_LEAVE_BY_MIDNIGHT_LABEL,
+  expectedToLeaveToday,
+  LEFT_SINCE_MIDNIGHT_LABEL,
+  leftSinceMidnight,
+} from "@/components/ward-management/ward-leaving-today";
 import {
   calendarDateOf,
   dayOf,
@@ -55,6 +61,7 @@ import { pastAbsenceRows } from "./past-absences";
 import { PastAbsencesCard } from "./past-absences-card";
 import type { Referral } from "@/components/ward-management/ward-model";
 import { LONG_WAIT_HOURS, VERY_LONG_WAIT_HOURS, edStatisticsFigures, type EdWaitingEntry } from "./statistics-ed-waits";
+import { EdName } from "./statistics-ed-name";
 import { StatisticsEdSwarm } from "./statistics-ed-swarm";
 import { StatCard, useStatisticsLive } from "./statistics-hero";
 import { FlushRow, Follow } from "./statistics-layout";
@@ -163,25 +170,6 @@ type MapNetwork = Pick<
 };
 
 /**
- * Gone today: discharged from the ward on today's date. A transfer to another psychiatric ward is a
- * move, not a discharge, so it is left out (M35, Josh, 10 Nov 2026).
- */
-const leftToday = (admission: Admission, now: Instant) =>
-  admission.leftAt !== null && dayOf(admission.leftAt) === dayOf(now) && !endedInWardTransfer(admission);
-
-/**
- * Due today: still on the ward (not pulled, not departed) with a written discharge date today, by
- * Perth calendar day, so a date earlier today that has not happened yet still counts (time audit
- * T2, 13 Nov 2026). The ward page's Expected discharges uses the same rule for its first day.
- */
-const dueToday = (admission: Admission, now: Instant) =>
-  admission.state !== "departed" &&
-  admission.state !== "pulled" &&
-  admission.expectedDischargeAt !== null &&
-  Number.isFinite(admission.expectedDischargeAt) &&
-  dayOf(admission.expectedDischargeAt) === dayOf(now);
-
-/**
  * Pools a set of wards' admissions under one id so `wardStatistics` gives the set's own mean stay and
  * long-stay count, rather than an average of averages.
  */
@@ -233,8 +221,13 @@ export function siteFigures({
         occupied,
         pct: occupancyPercent({ beds: unit.beds, inUse: occupied }),
         pctText: occupancyText({ beds: unit.beds, inUse: occupied }),
-        dischargedToday: onWard.filter((admission) => leftToday(admission, now)).length,
-        dueToday: onWard.filter((admission) => dueToday(admission, now)).length,
+        // N-21, N-22 (26 Dec 2026): the hero's own two rules, so a move to another ward has left and a
+        // planned time already passed, or held up, is not expected.
+        dischargedToday: leftSinceMidnight(onWard, now).length,
+        dueToday: expectedToLeaveToday(
+          bedReleases.filter((release) => release.unitId === unit.id),
+          now,
+        ).length,
         meanStay: wardStatistics(unit.id, [...admissions], now).averageCompletedStayDays,
       };
     });
@@ -332,8 +325,7 @@ const lensRing = (site: PresentedSiteFigures, lens: MapLens): number => {
 };
 
 /**
- * Shape-coded status. Red only where somebody must act now: an ED wait past 48 hours (`veryLongWait`).
- * A wait past 24 hours is Josh's default, shown neutral with no mark (D-24, restored by D-194).
+ * Shape-coded status, for beds and discharges only.
  */
 const lensStatus = (site: PresentedSiteFigures, lens: MapLens): WaMapNode["status"] => {
   // A wait is never coloured (clinical sitting 26 Dec 2026, Q15), so the ED lens has no mark.
@@ -358,7 +350,7 @@ const lensAria = (site: PresentedSiteFigures, lens: MapLens): string => {
     return `${site.name} ED: ${statisticsCountText(site.edWaiting)} open ED movements${longest}${over}`;
   }
   if (lens === "dis")
-    return `${site.name}: ${statisticsCountText(site.dischargedToday)} left today, ${statisticsCountText(site.dueToday)} expected to leave today${exactStatisticsCount(site.blocked) !== 0 ? `, ${statisticsCountText(site.blocked)} blocked` : ""}`;
+    return `${site.name}: ${statisticsCountText(site.dischargedToday)} left since midnight, ${statisticsCountText(site.dueToday)} expected to leave by midnight${exactStatisticsCount(site.blocked) !== 0 ? `, ${statisticsCountText(site.blocked)} blocked` : ""}`;
   return `${site.name}: average completed stay ${site.meanStay === null ? "none" : `${site.meanStay.toFixed(1)} days`}, ${statisticsCountText(site.longStays)} over 3 months`;
 };
 
@@ -373,13 +365,13 @@ const LENSES: ReadonlyArray<{ id: MapLens; label: string; listTitle: string; key
     id: "ed",
     label: "Open ED movements",
     listTitle: "Open ED movements by ED",
-    key: `Ring: longest wait in ED, to ${VERY_LONG_WAIT_HOURS}h. Centre: Open ED movements.`,
+    key: `Ring: longest wait in ED, to ${VERY_LONG_WAIT_HOURS} h. Centre: Open ED movements.`,
   },
   {
     id: "dis",
     label: "Discharge",
     listTitle: "Discharges by site",
-    key: "Ring: share already left. Centre: left or expected to leave today. Amber dot: a blocked discharge.",
+    key: "Ring: share already left. Centre: left since midnight or expected to leave by midnight. Amber dot: a blocked discharge.",
   },
   {
     id: "stay",
@@ -449,7 +441,7 @@ function OperationalMapView({
       pct: occupancyPercent({ beds, inUse: occupied }),
       pctText: occupancyText({ beds, inUse: occupied }),
       ready: sites.reduce((sum, site) => sum + site.ready, 0),
-      preparing: units.reduce((sum, unit) => sum + bedsPendingPreparation(unit.id, bedReleases), 0),
+      preparing: units.reduce((sum, unit) => sum + bedsPendingPreparationToOffer(unit, bedReleases), 0),
       wardsOverLine: sites.reduce((sum, site) => sum + site.wardsOverLine, 0),
       edWaiting: sites.reduce((sum, site) => sum + site.edWaiting, 0),
       edOver24: sites.reduce((sum, site) => sum + site.edOver24, 0),
@@ -617,8 +609,8 @@ function MapPresentation({
           ]
         : lens === "dis"
           ? [
-              { value: String(statisticsCountText(network.dischargedToday)), label: "Left since midnight" },
-              { value: String(statisticsCountText(network.dueToday)), label: "Expected to leave today" },
+              { value: String(statisticsCountText(network.dischargedToday)), label: LEFT_SINCE_MIDNIGHT_LABEL },
+              { value: String(statisticsCountText(network.dueToday)), label: EXPECTED_TO_LEAVE_BY_MIDNIGHT_LABEL },
               {
                 value: String(statisticsCountText(network.blocked)),
                 // D-220: any date; "Held up" alone is the by-tomorrow figure.
@@ -660,7 +652,6 @@ function MapPresentation({
       <FlushRow layout="lead3">
         <StatCard
           id="map-canvas"
-          icon={MapIcon}
           title="Network map"
           meta="Choose a site for its wards and ED"
           action={viewSwitch}
@@ -717,7 +708,6 @@ function MapPresentation({
           {chosen ? <SiteCard site={chosen} lens={lens} onClose={closeSite} /> : null}
           <StatCard
             id="map-rank"
-            icon={List}
             title={lensInfo.listTitle}
             meta={`${listed.length} ${lens === "ed" ? "EDs" : "sites"}`}
             data-testid="ward-statistics-map-rank"
@@ -814,7 +804,6 @@ function SiteCard({ site, lens, onClose }: { site: PresentedSiteFigures; lens: M
   );
   return (
     <StatCard
-      icon={Stethoscope}
       title={site.name}
       meta={`${site.service}${site.beds ? ` · ${site.beds} beds` : ""}`}
       data-testid="ward-statistics-map-site"
@@ -896,7 +885,6 @@ function BelowMap({
       return (
         <StatCard
           id="map-below"
-          icon={Clock}
           title="Waiting in ED, by ED"
           aside={`${aggregate.emergencyDepartments.length} EDs`}
           data-testid="ward-statistics-map-below"
@@ -908,11 +896,11 @@ function BelowMap({
                 <li key={ed.id}>
                   {aggregate.openableEmergencyDepartmentIds.includes(ed.id) && canOpen(edStatisticsHref(ed.id)) ? (
                     <Link href={edStatisticsHref(ed.id)}>
-                      {ed.name}: {statisticsCountText(ed.physicalWaiting)}
+                      <EdName ed={ed} />: {statisticsCountText(ed.physicalWaiting)}
                     </Link>
                   ) : (
                     <span>
-                      {ed.name}: {statisticsCountText(ed.physicalWaiting)}
+                      <EdName ed={ed} />: {statisticsCountText(ed.physicalWaiting)}
                     </span>
                   )}
                 </li>
@@ -926,7 +914,6 @@ function BelowMap({
       .sort((a, b) => compareSites(a, b, "ed"))
       .map((site) => ({
         id: site.ed!.id,
-        name: site.name,
         href: canOpen(edStatisticsHref(site.ed!.id)) ? edStatisticsHref(site.ed!.id) : undefined,
         entries: site.edEntries,
         acceptedNotPulled: site.edAccepted,
@@ -934,7 +921,6 @@ function BelowMap({
     return (
       <StatCard
         id="map-below"
-        icon={Clock}
         title="Waiting in ED, by ED"
         aside={`${rows.length} EDs`}
         data-testid="ward-statistics-map-below"
@@ -964,16 +950,12 @@ function BelowMap({
       const blocked = aggregate.networkDetails.blocked;
       return (
         <FlushRow layout="halves" id="map-below" data-testid="ward-statistics-map-below">
-          <StatCard icon={CalendarClock} title="Expected discharges" aside="Next 7 days">
+          <StatCard title="Expected discharges" aside="Next 7 days">
             <CardBody>
               <ColumnChart columns={columns} gridlines label="Expected discharges across the network, next 7 days" />
             </CardBody>
           </StatCard>
-          <StatCard
-            icon={Lock}
-            title="Discharges held up"
-            aside={`${statisticsCountText(blocked.total)} not yet discharged`}
-          >
+          <StatCard title="Discharges held up" aside={`${statisticsCountText(blocked.total)} not yet discharged`}>
             <CardBody>
               <BarList
                 label="Discharges held up, by reason"
@@ -1008,12 +990,12 @@ function BelowMap({
     const blocked = blockedDischargesByReason([...admissions]);
     return (
       <FlushRow layout="halves" id="map-below" data-testid="ward-statistics-map-below">
-        <StatCard icon={CalendarClock} title="Expected discharges" aside="Next 7 days">
+        <StatCard title="Expected discharges" aside="Next 7 days">
           <CardBody>
             <ColumnChart columns={columns} gridlines label="Expected discharges across the network, next 7 days" />
           </CardBody>
         </StatCard>
-        <StatCard icon={Lock} title="Discharges held up" aside={`${blocked.totalCount} not yet discharged`}>
+        <StatCard title="Discharges held up" aside={`${blocked.totalCount} not yet discharged`}>
           <CardBody>
             <BarList
               label="Discharges held up, by reason"
@@ -1047,7 +1029,6 @@ function BelowMap({
       <>
         <StatCard
           id="map-below"
-          icon={Clock}
           title="Average completed stay by ward"
           aside="Top 10, days"
           data-testid="ward-statistics-map-below"
@@ -1056,7 +1037,6 @@ function BelowMap({
             <BarList
               label="Average completed stay by ward, top 10"
               labelWidth="min(14rem, 42%)"
-              axis
               rows={wards.map(({ ward, site }) => ({
                 id: ward.unit.id,
                 label: canOpen(wardStatisticsHref(ward.unit.id)) ? (
@@ -1095,7 +1075,6 @@ function BelowMap({
   return (
     <StatCard
       id="map-below"
-      icon={MapIcon}
       title="Ready beds by health service"
       aside={`as at ${formatInstant(now)}`}
       data-testid="ward-statistics-map-below"

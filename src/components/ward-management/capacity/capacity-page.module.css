@@ -70,8 +70,6 @@
   font-size: var(--wf-fs-12);
   line-height: var(--wf-lh-12);
   font-weight: 600;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 .srOnly {
@@ -473,37 +471,30 @@
 .mapCard {
   min-width: 0;
 }
-/* G4 (5 Dec 2026): the title block never wraps its "as at" time into the rows below; the chips
-   take their own line when they do not fit beside it, the same in filtered and unfiltered states. */
-@media (min-width: 746px) {
-  /* R1 (fix 3): a grid, not a wrapping flex row, so the head grows by one whole row: the title and
-     Find a bed on row one, the highlight chips on their own row under them (same height in the
-     filtered and unfiltered states, nothing negative or absolute). */
-  .mapCard .mapHead {
-    flex-shrink: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--wf-s-2) var(--wf-s-3);
-  }
-  .mapCard .mapHead > div:first-child {
-    min-width: 0;
-    white-space: nowrap;
-    grid-row: 1;
-    grid-column: 1;
-  }
-  .mapCard .mapHead > div:nth-child(2) {
-    display: contents;
-  }
-  .mapCard .mapHead [data-testid="capacity-map-find-bed"] {
-    grid-row: 1;
-    grid-column: 2;
-  }
+/* The title sits left with its count under it; the quick filters and the Cards or Table switch sit right,
+   and drop to their own line only when they do not fit. */
+.mapCard .mapHead {
+  flex-wrap: wrap;
+  gap: var(--wf-s-2) var(--wf-s-3);
+}
+.mapCard .mapHead > div:first-child {
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.mapHeadTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--wf-s-2);
 }
 .mapBody {
   display: flex;
   flex-direction: column;
-  padding: 0 var(--wf-s-2);
 }
 .highlights {
   display: flex;
@@ -620,12 +611,6 @@
     justify-content: center;
     padding-inline: 4px;
   }
-  /* The subtitle always sits under the title on a phone, filtered or not (no jump between them). */
-  .mapCard .mapHead > div:first-child {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-  }
 }
 /* The bed squares key sits at the top of the map (wave 4, notes item 5). */
 .mapKey {
@@ -637,6 +622,7 @@
 }
 .mapGroupHead {
   margin: 0;
+  background: var(--wf-surface-2);
 }
 .mapGroupToggle {
   display: flex;
@@ -645,7 +631,7 @@
   gap: var(--wf-s-1) var(--wf-s-2);
   width: 100%;
   min-height: var(--wf-h-lg);
-  padding: var(--wf-s-2);
+  padding: var(--wf-s-2) var(--wf-s-4);
   border: 0;
   background: none;
   font: inherit;
@@ -682,24 +668,27 @@
   font-weight: 650;
   color: var(--wf-ink-1);
 }
-/* Two wards across inside the one card, no card borders (boxes inside a box). */
+/* Two wards across inside the one card, thin lines between them. The grid's own lines come from each
+   ward's top and right edges, so the last row needs none. */
 .mapGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  padding-bottom: var(--wf-s-2);
+  overflow: hidden;
 }
 .mapGrid[hidden] {
   display: none;
 }
 
 .wardCard {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
   gap: var(--wf-s-1);
   min-width: 0;
-  padding: var(--wf-s-2) var(--wf-s-2) var(--wf-s-3);
+  padding: var(--wf-s-3) var(--wf-s-4);
   border: 0;
-  border-radius: var(--wf-r-sm);
+  border-top: 1px solid var(--wf-line);
+  border-radius: 0;
   background: transparent;
   font: inherit;
   color: var(--wf-ink-1);
@@ -709,16 +698,25 @@
     background-color var(--wf-m-fast) var(--wf-ease),
     opacity var(--wf-m-fast) var(--wf-ease);
 }
-/* FA-4: the card's figures and note line, named as its description; no box of its own. */
+/* FA-4: the card's figures and note line, full width under the name. */
 .cardDetail {
-  display: contents;
+  display: block;
+  grid-column: 1 / -1;
+}
+.wardCard:nth-child(odd):not(:last-child) {
+  border-inline-end: 1px solid var(--wf-line);
+}
+/* The bed type sits on the same line as the ward's name. */
+.wardTag {
+  align-self: start;
+  margin-inline-start: var(--wf-s-1);
 }
 .wardCard:hover {
   background: var(--wf-hover);
 }
 .wardCard:focus-visible {
   outline: 2px solid var(--wf-focus-ring);
-  outline-offset: 0;
+  outline-offset: -2px;
 }
 .wardCard[data-selected] {
   box-shadow: inset 0 0 0 1px var(--wf-accent);
@@ -732,9 +730,16 @@
   font-weight: 600;
   overflow-wrap: break-word;
 }
+.mapNoMatch {
+  margin: 0;
+  padding: var(--wf-s-3) var(--wf-s-4);
+  font-size: var(--wf-fs-14);
+  line-height: var(--wf-lh-14);
+  color: var(--wf-ink-2);
+}
 .mapEmpty {
   margin: 0;
-  padding: var(--wf-s-3) var(--wf-s-2);
+  padding: var(--wf-s-3) var(--wf-s-4);
   border-top: 1px solid var(--wf-line);
   font-size: var(--wf-fs-12);
   color: var(--wf-ink-3);
@@ -1027,6 +1032,9 @@
     padding: var(--wf-s-3) var(--wf-s-4);
     border-radius: 0;
     border-top: 1px solid var(--wf-line);
+  }
+  .wardCard:nth-child(odd):not(:last-child) {
+    border-inline-end: 0;
   }
   .mapGroupToggle {
     min-height: var(--wf-row-touch);
@@ -1789,7 +1797,7 @@ a.popRow:focus-visible {
   font-family: var(--wf-mono);
   font-size: var(--wf-fs-12);
   color: var(--wf-ink-2);
-  white-space: nowrap;
+  text-align: right;
 }
 .popFoot {
   display: flex;
@@ -2023,8 +2031,6 @@ button.helpLink {
   grid-area: name;
   font-size: var(--wf-fs-12);
   font-weight: 650;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-3);
   white-space: nowrap;
   overflow: hidden;
@@ -2091,8 +2097,6 @@ button.helpLink {
   font-size: var(--wf-fs-12);
   line-height: var(--wf-lh-12);
   font-weight: 650;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-2);
 }
 .pmGroupHead::after {
@@ -2246,12 +2250,12 @@ button.helpLink {
   max-width: 100%;
   padding: 3px 10px;
   border-radius: 999px;
-  background: var(--wf-surface-2);
   font-size: var(--wf-fs-12);
   line-height: var(--wf-lh-12);
-  font-weight: 600;
-  color: var(--wf-ink-2);
   white-space: nowrap;
+  border: 1px solid var(--wf-line-3);
+  color: var(--wf-ink-2);
+  font-weight: 500;
 }
 .pmPill::before {
   content: "";
@@ -2399,8 +2403,6 @@ button.helpLink {
   font-size: var(--wf-fs-12);
   line-height: var(--wf-lh-12);
   font-weight: 650;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 .pmStops {
@@ -2674,8 +2676,6 @@ button.helpLink {
 .mmTile .mmTileTitle {
   font-size: var(--wf-fs-12);
   font-weight: 650;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-3);
   white-space: nowrap;
   overflow: hidden;
@@ -2709,8 +2709,6 @@ button.helpLink {
 }
 .fcStrip .fcFigLabel {
   font-weight: 650;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
 }
 .fcStrip .fcFigValue {
   font-size: var(--wf-fs-20);
@@ -2952,8 +2950,6 @@ button.helpLink {
 .mmKicker {
   font-size: var(--wf-fs-12);
   font-weight: 650;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 .mmRange {
@@ -3168,7 +3164,8 @@ button.helpLink {
   row-gap: var(--wf-s-1);
   border-radius: var(--wf-r-md);
 }
-.pillWrap [data-testid="capacity-hero-confirmed"] > span:not([aria-hidden]) {
+.pillWrap [data-testid="capacity-hero-confirmed"] > span:not([aria-hidden]),
+.pillWrap .pillOpen > span {
   display: block;
   flex: 1 1 12rem;
   overflow: visible;
@@ -3177,10 +3174,58 @@ button.helpLink {
   -webkit-line-clamp: unset;
   line-clamp: none;
 }
+.pillWrap .pillOpen {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.pillWrap .pillOpen > span {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+/* The counts label opens the list of wards with their confirm times. */
+.countsPill {
+  composes: pill from "../../wf/hero-top.module.css";
+}
+.countsPillDot {
+  composes: pillDot from "../../wf/hero-top.module.css";
+}
+.countsPillAction {
+  composes: pillAction from "../../wf/hero-top.module.css";
+}
+.pillOpen {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wf-s-2);
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.pillOpen > svg {
+  flex: none;
+  color: var(--wf-hero-ink);
+}
+.pillOpen::after {
+  content: "";
+  position: absolute;
+  inset: -15px -8px;
+}
+.pillOpen:focus-visible {
+  outline: 2px solid var(--wf-hero-ink);
+  outline-offset: 2px;
+  border-radius: var(--wf-r-xs);
+}
 
 /* Overview: the bed map, with Held up and Forecast in a sticky rail a third wide. The rail stays
    beside the map down to a 900 px column (1280 px with the shell's rail, wave 4 mock-up); a tablet's
-   column (820 px) puts the two rail cards side by side above the map. */
+   column (820 px) puts the map first, then the site desk's own cards, then the rail cards. */
 .overview {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
@@ -3196,7 +3241,7 @@ button.helpLink {
 }
 .rail {
   position: sticky;
-  top: var(--wf-s-4);
+  top: var(--ward-sticky-top, 4.5rem);
 }
 .phoneOverview {
   display: flex;
@@ -3205,7 +3250,19 @@ button.helpLink {
 }
 @container page (max-width: 899px) {
   .overview {
-    grid-template-columns: minmax(0, 1fr);
+    display: contents;
+  }
+  .overviewMain {
+    display: contents;
+  }
+  .overviewMain > .mapCard ~ * {
+    order: 2;
+  }
+  .overview ~ * {
+    order: 3;
+  }
+  .needsMe:has(~ .overview) {
+    order: 1;
   }
   /* Audit four item 22 (820): side by side, Held up stood half the height of Next few days and left a
      hole under it; stretching it would only move the hole inside the card. The two cards stack full
@@ -3214,7 +3271,7 @@ button.helpLink {
     position: static;
     display: flex;
     flex-direction: column;
-    order: -1;
+    order: 2;
   }
 }
 
@@ -3273,6 +3330,10 @@ a.railRow:focus-visible,
 .railHelp svg {
   flex: none;
   color: var(--wf-ink-3);
+}
+/* REG-85: the act-now triangle is red, not the grey of a row's chevron. */
+.railRow svg[data-wf-glyph="danger"] {
+  color: var(--wf-danger);
 }
 .railRowMain {
   display: flex;
@@ -3456,6 +3517,11 @@ a.railRow:focus-visible,
   min-width: 0;
   max-width: 100%;
 }
+@media (min-width: 64rem) {
+  .pillWrap {
+    justify-self: end;
+  }
+}
 button.railFoot {
   width: 100%;
   border: 0;
@@ -3501,7 +3567,6 @@ button.railFoot {
 .needsMe {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  align-items: start;
   gap: var(--wf-s-4);
 }
 @media (max-width: 900px) {
@@ -3549,8 +3614,12 @@ button.railFoot {
   align-items: center;
   justify-content: space-between;
   gap: var(--wf-s-2) var(--wf-s-3);
-  padding-inline-end: var(--wf-s-4);
+  padding: var(--wf-s-3) var(--wf-s-4) var(--wf-s-3) 0;
   border-bottom: 1px solid var(--wf-line);
+}
+/* The key pads itself; the Cards and Table switch lines up under it when the row wraps. */
+.mapKeyRow > :not(.mapKey) {
+  margin-inline-start: var(--wf-s-4);
 }
 .mapKeyRow .mapKey {
   flex: 1 1 auto;
@@ -3624,4 +3693,33 @@ button.railFoot {
   flex-direction: column;
   align-items: flex-start;
   gap: var(--wf-s-2);
+}
+
+/* The bed map prints: its service heads and ward cards are buttons, which the global print rule drops. */
+@media print {
+  .mapControls {
+    display: none;
+  }
+  .mapGroupToggle {
+    display: flex !important;
+    min-height: 0;
+  }
+  .mapGroupToggle > svg {
+    display: none;
+  }
+  .mapGroupHead {
+    break-after: avoid;
+  }
+  .mapGrid,
+  .mapGrid[hidden] {
+    display: grid;
+  }
+  .mapBody[hidden] .mapGrid {
+    display: none;
+  }
+  .wardCard {
+    display: flex !important;
+    break-inside: avoid;
+    opacity: 1;
+  }
 }

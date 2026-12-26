@@ -47,7 +47,7 @@ export function PatientArrivalDialogs({
         comingFrom={comingFrom}
         bed={arrivalBedWords(movement, admissions)}
         onClose={onClose}
-        enteredLate
+        enteredLate={movement}
         onConfirm={onRecord}
         testId="ward-patient-arrival-identity"
       />
@@ -57,7 +57,7 @@ export function PatientArrivalDialogs({
         action="Record check-in"
         gaps={arrivalGaps(movement)}
         onClose={onClose}
-        enteredLate
+        enteredLate={movement}
         onConfirm={(reason, late) => onRecord({ exception: { gaps: arrivalGaps(movement), reason }, ...late })}
         testId="ward-patient-arrive-check"
       />

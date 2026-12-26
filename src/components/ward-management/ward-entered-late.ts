@@ -8,23 +8,43 @@ import {
 import { LATE_ENTRY_REASONS, type LateEntryReason } from "@/components/ward-management/ward-clinical-reasons";
 import type { WardFlowEvent, WardFlowRole } from "@/components/ward-management/ward-flow-events";
 import { LATE_ENTRY_BOUNDARY_TOLERANCE_MINUTES } from "@/components/ward-management/ward-operational-defaults";
+import {
+  latestOutage,
+  standingOutages,
+  type OutageWindowRecord,
+} from "@/components/ward-management/ward-outage-records";
+import type { Movement } from "@/components/ward-management/ward-model";
 
 /**
  * ENTERED LATE (D-339 item 3, widened by the clinical sitting of 26 Dec 2026, Q12). A person may type
- * the real time a legal, leave, discharge or arrival event happened, at any time, not only after a
+ * the real time a legal, leave, seclusion, discharge or arrival event happened, not only after a
  * recorded outage. The event keeps its own `now` (when it was entered) and adds `happenedAt`; the
- * patient's timeline facts use `happenedAt`. More than 24 hours late needs a listed reason.
+ * patient's timeline facts use `happenedAt`. History shows "Entered late, happened at 2:10 am".
+ *
+ * Two limits, one check. Legal, seclusion and leave events take any past time, and more than 24 hours
+ * late needs a listed reason. A discharge or a check-in takes the last 24 hours, or a time inside a
+ * window the coordinator recorded ("We were down from __ to __").
  *
  * 🔒 **NOTHING GUESSED (D-135).** The time is typed by a person, it is optional, and it is never later
- * than now. Older saves may carry a time typed inside an outage; they read the same way.
+ * than now or before the step it follows.
  */
+
+/** How far back a discharge or check-in reaches: the last 24 hours, or an outage that ended this recently. */
+export const ENTERED_LATE_OFFER_MINUTES = 24 * 60;
 
 /** The label on the typed real time. */
 export const ENTERED_LATE_FIELD_LABEL = "When it happened";
-export const LATE_REASON_REFUSAL = "Choose a reason. It happened more than 24 hours ago.";
+/** The words for it, so the screen and the refusal read the one limit. */
+export const LATE_REASON_AFTER = `more than ${ENTERED_LATE_OFFER_MINUTES / 60} hours`;
+export const LATE_REASON_REFUSAL = `Choose a reason. It happened ${LATE_REASON_AFTER} ago.`;
 
 /** The two optional fields a late event carries. */
 export type LateEntry = { happenedAt?: Instant; lateReason?: LateEntryReason };
+
+/** The step this one follows: a typed time cannot be before it. */
+export type EnteredLateFloor = { at: Instant | null | undefined; message: string };
+
+type OutageState = { outageWindows?: readonly OutageWindowRecord[] };
 
 /** Whether a typed time is more than 24 hours old, so the screen asks for a reason. */
 export function needsLateReason(at: Instant, now: Instant): boolean {
@@ -36,6 +56,20 @@ function isLateReason(value: unknown): value is LateEntryReason {
 }
 
 /**
+ * The outage a typed time is read against first: the latest recorded window that ended within the
+ * last 24 hours (and not after now), or `null`.
+ */
+export function enteredLateOutage(
+  windows: readonly OutageWindowRecord[] | undefined,
+  now: Instant,
+): OutageWindowRecord | null {
+  return latestOutage(
+    standingOutages(windows).filter((window) => now - window.to <= ENTERED_LATE_OFFER_MINUTES),
+    now,
+  );
+}
+
+/**
  * The reducer check: `null` when `happenedAt` is absent or acceptable, else the refusal in plain
  * words. `notBefore` is the earliest the step can have happened (for a discharge, the arrival). A few
  * minutes' tolerance at 24 hours, so a page and the server that disagree by minutes still agree.
@@ -44,7 +78,9 @@ export function enteredLateRefusal(
   happenedAt: unknown,
   now: Instant,
   lateReason: unknown,
-  notBefore?: { at: Instant | null | undefined; message: string },
+  notBefore?: EnteredLateFloor,
+  /** Set for a discharge or a check-in: the record whose outages may reach past the last 24 hours. */
+  dayLimit?: OutageState,
 ): string | null {
   if (happenedAt === undefined) return lateReason === undefined ? null : "Type the time it happened";
   if (typeof happenedAt !== "number" || !Number.isSafeInteger(happenedAt))
@@ -52,6 +88,14 @@ export function enteredLateRefusal(
   if (happenedAt > now) return "The time it happened cannot be later than now";
   if (typeof notBefore?.at === "number" && happenedAt < notBefore.at) return notBefore.message;
   if (lateReason !== undefined && !isLateReason(lateReason)) return "Choose a reason from the list.";
+  if (dayLimit) {
+    const inOutage = standingOutages(dayLimit.outageWindows).some(
+      (window) => happenedAt >= window.from && happenedAt <= window.to,
+    );
+    return inOutage || now - happenedAt <= ENTERED_LATE_OFFER_MINUTES + LATE_ENTRY_BOUNDARY_TOLERANCE_MINUTES
+      ? null
+      : "The time it happened must be in the last 24 hours";
+  }
   if (lateReason === undefined && now - happenedAt > MINUTES_PER_DAY + LATE_ENTRY_BOUNDARY_TOLERANCE_MINUTES)
     return LATE_REASON_REFUSAL;
   return null;
@@ -87,32 +131,67 @@ export function readHappenedAt(source: unknown): Instant | null {
   return typeof value === "number" && Number.isSafeInteger(value) ? value : null;
 }
 
+/** The parts of a journey that say when its last step was. */
+export type JourneySteps = Pick<Movement, "openedAt" | "stageChanges" | "transport"> | null | undefined;
+
+/** The last recorded step of a journey, which an arrival cannot be before. */
+export function arrivalFloor(movement: JourneySteps, sourceArrivedAt?: Instant | null): EnteredLateFloor {
+  const steps = [
+    movement?.openedAt,
+    movement?.stageChanges.at(-1)?.at,
+    movement?.transport?.collectedAt,
+    movement?.transport?.arrivedAt,
+    sourceArrivedAt,
+  ].filter((value): value is number => typeof value === "number" && Number.isFinite(value));
+  return {
+    at: steps.length > 0 ? Math.max(...steps) : undefined,
+    message: "The time they arrived cannot be before the last recorded step of this journey",
+  };
+}
+
+/** A discharge cannot be before the person arrived. */
+export function departureFloor(stay: { arrivedAt: Instant | null } | undefined): EnteredLateFloor {
+  return { at: stay?.arrivedAt, message: "The time they left cannot be before they arrived" };
+}
+
 export type RealTimeReading =
   | { kind: "blank" }
   | { kind: "ok"; at: Instant }
   | { kind: "unreadable" }
   | { kind: "future" }
   /** A date with no time beside it, so the moment is not known. */
-  | { kind: "date-only" };
+  | { kind: "date-only" }
+  /** Before the step it follows. */
+  | { kind: "early"; message: string };
 
 /**
  * What the "When it happened" and "Date" boxes say. With no date the time is the latest such clock
  * time, so "23:50" typed just after midnight is last night; the note under the boxes shows the day.
- * `onDate` turns a typed Perth day and time into one instant.
+ * `onDate` turns a typed Perth day and time into one instant. The latest such clock time inside a recent
+ * `outage` wins, so a time from yesterday's outage reads as yesterday even when typed today (Codex
+ * review on #1765).
  */
 export function readRealTime(
   typed: { time: string; timeText: string; date: string; dateText: string },
   now: Instant,
   onDate: (date: string, time: string) => Instant | undefined,
+  { outage, notBefore }: { outage?: Pick<OutageWindowRecord, "from" | "to"> | null; notBefore?: EnteredLateFloor } = {},
 ): RealTimeReading {
   const timeBlank = typed.time === "" && typed.timeText.trim() === "";
   const dateBlank = typed.date === "" && typed.dateText.trim() === "";
   if (timeBlank) return dateBlank ? { kind: "blank" } : { kind: "date-only" };
   // A box with text the kit cannot read is not blank: it must not record as "now".
   if (typed.time === "" || (!dateBlank && typed.date === "")) return { kind: "unreadable" };
-  const at = dateBlank ? pastInstantFromClockText(typed.time, now) : onDate(typed.date, typed.time);
+  const inOutage = outage && dateBlank ? pastInstantFromClockText(typed.time, Math.min(now, outage.to)) : undefined;
+  const at = !dateBlank
+    ? onDate(typed.date, typed.time)
+    : outage && inOutage !== undefined && inOutage >= outage.from
+      ? inOutage
+      : pastInstantFromClockText(typed.time, now);
   if (at === undefined) return { kind: "unreadable" };
-  return at > now ? { kind: "future" } : { kind: "ok", at };
+  if (at > now) return { kind: "future" };
+  if (typeof notBefore?.at === "number" && at < notBefore.at) return { kind: "early", message: notBefore.message };
+  return { kind: "ok", at };
 }
 
 /** Why the step cannot be saved with these boxes, or `undefined` when it can. */
@@ -120,6 +199,7 @@ export function realTimeBlock(reading: RealTimeReading): string | undefined {
   if (reading.kind === "unreadable") return "Type a real date and time, like 2:10 am or 02:10.";
   if (reading.kind === "date-only") return "Type the time as well as the date.";
   if (reading.kind === "future") return "The time cannot be later than now.";
+  if (reading.kind === "early") return `${reading.message}.`;
   return undefined;
 }
 

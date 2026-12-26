@@ -17,7 +17,9 @@ import { edById } from "@/components/ward-management/ward-sites";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { CountBreakdown } from "@/components/ward-management/count-breakdown";
 import type { BreakdownRow } from "@/components/ward-management/count-breakdown-model";
-import { waitingTransitFacts } from "@/components/ward-management/count-breakdown-rows";
+import { acceptedNotPulledRows, waitingTransitFacts } from "@/components/ward-management/count-breakdown-rows";
+import { patientHref } from "@/components/ward-management/shell/ward-facade";
+import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { useSinceLastLookReview } from "@/components/ward-management/since-last-look-pill";
 
 import {
@@ -67,8 +69,6 @@ type Props = {
     rows: () => readonly BreakdownRow[];
     waiting: number;
     inTransit: number;
-    /** FLOW-1: accepted, bed not pulled: counted above, listed on Home, not a row here. */
-    acceptedNotPulled?: number;
   };
   /** Audit two #115: the act button opens the longest-waiting person over the access target. */
   onOpenNext?: () => void;
@@ -131,7 +131,7 @@ export function EdOverview({
   const now = useWardFlowClock();
   // FLOW-1: people accepted into a ward, bed not pulled, have no movement but are still in the
   // department, so every count here includes them, as Home's "Accepted, bed not pulled" list does.
-  const { referrals, units, movements } = useWardFlowSelect("referrals", "units", "movements");
+  const { patients, referrals, units, movements } = useWardFlowSelect("patients", "referrals", "units", "movements");
   const edAccepted = useMemo(
     () => acceptedNotPulledInEd(acceptedReferralsAwaitingPull(referrals, units, movements)),
     [referrals, units, movements],
@@ -145,8 +145,21 @@ export function EdOverview({
   const onBoard = reportedOnBoard + acceptedHere;
   const onBoardBreakdown = reportedBreakdown && {
     ...reportedBreakdown,
+    // DA-064: the accepted people are rows too, so the list always adds up to the figure.
+    rows: () => [
+      ...reportedBreakdown.rows(),
+      ...acceptedNotPulledRows(
+        edAccepted.filter((item) => item.referral.originSiteCode === edById(departmentId)?.siteCode),
+        (item) => {
+          const person = resolveSubjectPatient(item.referral, { patients, referrals, movements });
+          return person.patient
+            ? { name: person.formalName, umrn: person.umrn, href: patientHref(person.patient.id) }
+            : { name: "Name not recorded" };
+        },
+        canOpen,
+      ),
+    ],
     waiting: reportedBreakdown.waiting + acceptedHere,
-    acceptedNotPulled: acceptedHere,
   };
   // Page tops (QA, 10 Nov 2026): the since-you-last-looked review is a hero chip, as on the ward
   // ("Updates 2"); it shows only while there is something to review (Simplification A4).
@@ -209,7 +222,7 @@ export function EdOverview({
                             ...waitingTransitFacts({
                               waiting: onBoardBreakdown.waiting,
                               inTransit: onBoardBreakdown.inTransit,
-                              acceptedNotPulled: onBoardBreakdown.acceptedNotPulled,
+                              acceptedNotPulled: acceptedHere,
                             }),
                           ]}
                           className={press.className}

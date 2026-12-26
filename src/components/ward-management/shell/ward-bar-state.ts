@@ -1,5 +1,6 @@
 "use client";
 
+import { ownWardIdsOf } from "@/components/ward-management/ward-own-reminders";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 
@@ -51,6 +52,7 @@ type WardBarData = ReturnType<
     | "bedReleases"
     | "leaveBeds"
     | "refreshRequests"
+    | "staffRequests"
     | "notices"
     | "dispatch"
     | "plannedAdmissions"
@@ -92,6 +94,10 @@ export function useWardBarTasks({
 > & { shellRole: WardChromeRole; now: Instant }) {
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   const access = useEffectiveWardAccess();
+  // REG-31 and BL-31: a ward desk's own reminders.
+  const morningRollupConfirmations =
+    useOptionalWardFlowSelect("morningRollupConfirmations")?.morningRollupConfirmations;
+  const ownWardIds = ownWardIdsOf(access);
   const inboxOwnership = useOptionalWardFlowSelect("inboxOwnership")?.inboxOwnership;
   // Clinical sitting 26 Dec 2026, Q17 (REG-276): every desk's bell counts the alerts that desk owns, by
   // the one owner table (`ward-alert-owners.ts`), one for each person. It used to be the coordinator's
@@ -123,6 +129,8 @@ export function useWardBarTasks({
         leaveBeds,
         stuckHandoverMinutes: configuration.transportBookedTargetMinutes,
         dayZero,
+        ownWardIds,
+        morningRollupConfirmations,
       },
       now,
     );
@@ -130,6 +138,8 @@ export function useWardBarTasks({
   }, [
     access.role,
     dayZero,
+    ownWardIds,
+    morningRollupConfirmations,
     movements,
     now,
     units,
@@ -209,6 +219,7 @@ export function useWardBarActivity({
   admissions,
   leaveBeds,
   refreshRequests,
+  staffRequests,
   notices,
   dispatch,
 }: Pick<
@@ -222,6 +233,7 @@ export function useWardBarActivity({
   | "admissions"
   | "leaveBeds"
   | "refreshRequests"
+  | "staffRequests"
   | "notices"
   | "dispatch"
 > & {
@@ -250,6 +262,7 @@ export function useWardBarActivity({
         admissions,
         leaveBeds,
         refreshRequests,
+        staffRequests,
         now,
         sites: network.sites,
         thresholds,
@@ -264,6 +277,7 @@ export function useWardBarActivity({
       admissions,
       leaveBeds,
       refreshRequests,
+      staffRequests,
       now,
       thresholds,
       network,

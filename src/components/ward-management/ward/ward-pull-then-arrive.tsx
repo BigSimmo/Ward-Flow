@@ -45,6 +45,8 @@ type SentPull = {
   stageCount: number;
   /** The bed chosen in the pull step; the arrival opens once the pull is recorded. */
   arriveBed?: number;
+  /** REG-29: pulled from the Bed board, so the bed is recorded and no arrival opens. */
+  noArrival?: true;
 };
 
 const pad = (bed: number) => String(bed).padStart(2, "0");
@@ -65,7 +67,7 @@ export function pullMadeHere(
 }
 
 /** The open pull step: whose, and whether it asks for the bed (Confirm arrival) or only the level. */
-type PullStepAsk = { movementId: string; askBed: boolean };
+type PullStepAsk = { movementId: string; askBed: boolean; boardBed?: number };
 
 export type WardPullThenArrive = {
   /** The pull step that is open, if any. */
@@ -77,6 +79,8 @@ export type WardPullThenArrive = {
   /** Pull the bed from a row, keeping its inline Undo once the pull is recorded. With no observation
    *  level recorded, the pull step asks for one first (D-188). */
   pullAndKeep: (movementId: string) => void;
+  /** REG-29: an accepted person placed on the Bed board: the same pull, into the bed chosen there. */
+  pullIntoBed: (movementId: string, bedNumber: number) => void;
   /** The pull step's answer: record the level when asked, pull (into this bed), then open the arrival. */
   choose: (choice: PullStepChoice) => void;
   cancel: () => void;
@@ -133,13 +137,17 @@ export function useWardPullThenArrive(unitId: string, raise: WardRaise, screen: 
       return rest;
     });
 
-  function send(movementId: string, arriveBed?: number) {
+  function send(movementId: string, arriveBed?: number, noArrival?: boolean) {
     const movement = movements.find((candidate) => candidate.id === movementId);
     if (!movement) return;
     const stageCount = movement.stageChanges.length;
     setSent((current) => ({
       ...current,
-      [movementId]: { stageCount, ...(arriveBed === undefined ? {} : { arriveBed }) },
+      [movementId]: {
+        stageCount,
+        ...(arriveBed === undefined ? {} : { arriveBed }),
+        ...(noArrival ? { noArrival } : {}),
+      },
     }));
     screen.handlePullPatient(movementId, unitId, (recorded) => {
       if (recorded === false) forget(movementId);
@@ -147,7 +155,7 @@ export function useWardPullThenArrive(unitId: string, raise: WardRaise, screen: 
   }
 
   /** D-188: the chosen observation level is recorded on the movement first; a refusal pulls nothing. */
-  function recordLevelThenSend(movementId: string, observation: Observation, arriveBed?: number) {
+  function recordLevelThenSend(movementId: string, observation: Observation, arriveBed?: number, noArrival?: boolean) {
     const movement = movements.find((candidate) => candidate.id === movementId);
     if (!movement) return;
     complete(
@@ -169,7 +177,7 @@ export function useWardPullThenArrive(unitId: string, raise: WardRaise, screen: 
           toast?.push({ tone: "warning", title: "The bed is not pulled.", body: failure });
           return;
         }
-        send(movementId, arriveBed);
+        send(movementId, arriveBed, noArrival);
       },
     );
   }
@@ -185,9 +193,12 @@ export function useWardPullThenArrive(unitId: string, raise: WardRaise, screen: 
       arrived.current.add(key);
       const bed = entry.arriveBed;
       const { admissions: stays, screen: steps, raise: place } = latest.current;
+      const openArrival = () => {
+        if (!entry.noArrival) steps.openArrival(movementId);
+      };
       const admission = stays.find((stay) => stay.id === movement?.admissionId);
       if (!admission || admission.bedNumber === bed) {
-        steps.openArrival(movementId);
+        openArrival();
         continue;
       }
       complete(
@@ -202,7 +213,7 @@ export function useWardPullThenArrive(unitId: string, raise: WardRaise, screen: 
               title: `The bed is pulled, but Bed ${pad(bed)} is not recorded. Choose the bed on the Bed board.`,
               body: failure,
             });
-          steps.openArrival(movementId);
+          openArrival();
         },
       );
     }
@@ -250,23 +261,28 @@ export function useWardPullThenArrive(unitId: string, raise: WardRaise, screen: 
     };
   }
 
+  function pullOrAsk(movementId: string, boardBed?: number) {
+    const movement = movements.find((candidate) => candidate.id === movementId);
+    // D-188: a missing observation level is asked first; item 45 (30 Nov 2026 rulings): so is a
+    // missing legal form, which stays on the pull and is not recorded.
+    if (movement && (!observationIsRecorded(movement.observation) || pullAsksLegalForm(movement)))
+      setAsking({ movementId, askBed: false, boardBed });
+    else send(movementId, boardBed, boardBed !== undefined);
+  }
+
   return {
     asking,
     onPullThenArrive: (movementId) => setAsking({ movementId, askBed: true }),
-    pullAndKeep: (movementId) => {
-      const movement = movements.find((candidate) => candidate.id === movementId);
-      // D-188: a missing observation level is asked first; item 45 (30 Nov 2026 rulings): so is a
-      // missing legal form, which stays on the pull and is not recorded.
-      if (movement && (!observationIsRecorded(movement.observation) || pullAsksLegalForm(movement)))
-        setAsking({ movementId, askBed: false });
-      else send(movementId);
-    },
+    pullAndKeep: (movementId) => pullOrAsk(movementId),
+    pullIntoBed: pullOrAsk,
     choose: ({ bedNumber, observation }) => {
       const open = asking;
       setAsking(undefined);
       if (!open) return;
-      if (observation) recordLevelThenSend(open.movementId, observation, bedNumber);
-      else send(open.movementId, bedNumber);
+      const bed = bedNumber ?? open.boardBed;
+      const noArrival = open.boardBed !== undefined;
+      if (observation) recordLevelThenSend(open.movementId, observation, bed, noArrival);
+      else send(open.movementId, bed, noArrival);
     },
     cancel: () => setAsking(undefined),
     undoPullFor,

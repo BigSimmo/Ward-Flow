@@ -100,6 +100,9 @@ describe("Alerts: the ward desk pulls its own ward's accepted bed", () => {
     const { referral, unitId } = ACCEPTED!;
     renderAs(wardDesk(unitId), <AlertsScreen />);
     const rows = screen.getByTestId("ward-alerts-accepted-to-pull");
+    // DA-050: five rows, then "Show all N".
+    const showAll = screen.queryByRole("button", { name: /^Show all \d+$/u });
+    if (showAll) fireEvent.click(showAll);
     const row = rows.querySelector<HTMLElement>(`[data-referral-id="${referral.id}"]`);
     expect(row).not.toBeNull();
     // Only the desk's own ward: every listed row is for its unit.
@@ -129,6 +132,8 @@ describe("Alerts: the ward desk pulls its own ward's accepted bed", () => {
     renderAs(COORDINATOR, <AlertsScreen />);
     const rows = screen.getByTestId("ward-alerts-accepted-to-pull");
     const all = acceptedReferralsAwaitingPull(SEED.referrals, SEED.units, SEED.movements);
+    // DA-050: five rows, then "Show all N".
+    fireEvent.click(screen.getByRole("button", { name: /^Show all \d+$/u }));
     expect(rows.querySelectorAll("[data-pull-unit-id]")).toHaveLength(all.length);
     expect(rows.querySelector(`[data-referral-id="${ACCEPTED!.referral.id}"]`)).not.toBeNull();
   });

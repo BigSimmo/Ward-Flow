@@ -98,9 +98,21 @@ const PREREQUISITES: Partial<Record<WardFlowEvent["type"], readonly WardFlowEven
   END_COMMUNITY_TREATMENT_ORDER: ["RECORD_COMMUNITY_TREATMENT_ORDER"],
 };
 
+/** RECORD_AFTER_EXAMINATION (Josh, 26 Dec 2026) needs an examination that made no treatment order. */
+const seedFor = (type: WardFlowEvent["type"]): WardFlowState =>
+  type === "RECORD_AFTER_EXAMINATION"
+    ? wardFlowReducer(seedWardFlowState(), {
+        type: "RECORD_EXAMINATION",
+        role: "ed",
+        now: NOW,
+        movementId: "WF-001",
+        outcome: "revoked",
+      })
+    : seedWardFlowState();
+
 /** Accept a step, take it back as `role`, and expect the world exactly as before the step. */
 function expectExactUndo(type: WardFlowEvent["type"], undoRole: WardFlowRole, actingUnitId?: string) {
-  const before = (PREREQUISITES[type] ?? []).reduce((state, prior) => step(state, prior).applied, seedWardFlowState());
+  const before = (PREREQUISITES[type] ?? []).reduce((state, prior) => step(state, prior).applied, seedFor(type));
   const { applied, event } = step(before, type);
   expect(world(applied)).not.toEqual(world(before));
   // A typed-text step (a repatriation's CAD number) locks storage anyway; every other step, and

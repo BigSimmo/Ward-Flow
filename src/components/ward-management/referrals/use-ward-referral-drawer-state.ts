@@ -46,11 +46,12 @@ import {
   NOT_ON_SENDING_WARD_OTHER,
   type NotOnSendingWardReason,
 } from "@/components/ward-management/ward-change-reasons";
-import { edById, siteByCode, siteDirectory } from "@/components/ward-management/ward-sites";
+import { edById } from "@/components/ward-management/ward-sites";
 import { catchmentRoutingDestinations, lookupCatchment } from "../ward-catchment";
 import { suburbOptions } from "./referral-destination-options";
 import { clearanceNeeded, communityPurposeRow, communityReferralError, communityUrgency } from "./community-short-form";
 import { isTentativeDiagnosisBlock } from "../ward-diagnosis";
+import { referrerUnchangedSinceLastSend } from "./referrer-unchanged";
 import { documentationError, intakeCharts, type DocumentationDraft } from "./referral-flow-panels";
 import { UNIDENTIFIED_REFERRAL_PREFIX } from "./referral-inbox";
 import {
@@ -79,7 +80,7 @@ import { type ReferralTextInput } from "./referral-letter";
 import { TIME_FIELD_ERROR, useIsPhone, useModalFocus, useOptionalToast } from "@/components/wf";
 import { usePathname } from "next/navigation";
 import { wardChromeRole } from "@/components/ward-management/ward-chrome-role";
-import { profileForChromeRole } from "@/components/ward-management/settings/settings-profile";
+import { useReferrerProfile } from "./use-referrer-profile";
 import { createReadmissionIndex, priorDischargeWithinWindow } from "@/components/ward-management/ward-readmission";
 import {
   CLEARANCE_CHECKS,
@@ -112,6 +113,7 @@ import {
   transportRequested,
   PATIENT_KEY_PREFIX,
   sampleProfile,
+  profileWithSex,
   ageSexLabel,
   wardRecipientLabels,
   useWardCapacity,
@@ -124,6 +126,7 @@ import {
   documentationItems,
   contactFieldErrors,
   communityDestinations,
+  referralOriginLabel,
   singleRecipientLabel,
   missingDestinationError,
   type KeptDraft,
@@ -160,11 +163,13 @@ export function useWardReferralDrawerState({
   initialPatientId,
   initialOriginSiteCode,
   initialSendingTeam,
+  initialRecipientTeam,
   initialUnitIds,
   closeRequestRef,
   view,
   onViewChange,
   onRestart,
+  onOpenKeptDraft,
 }: WardReferralDrawerContentProps) {
   const searchId = useId();
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -176,7 +181,7 @@ export function useWardReferralDrawerState({
   const accessEnabled = useWardAccessEnabled();
   const pathname = usePathname() ?? "";
   const deskRole = access.role === "coordinator" || access.role === "admin" ? wardChromeRole(pathname) : access.role;
-  const myProfile = profileForChromeRole(deskRole); // Live audit 8 Nov 2026: a desk names itself.
+  const myProfile = useReferrerProfile(deskRole); // Live audit 8 Nov 2026: a desk names itself.
   const addPatientGate = gate("ADD_PATIENT");
   const {
     movements,
@@ -251,7 +256,7 @@ export function useWardReferralDrawerState({
   const [selectedUnitIds, setSelectedUnitIds] = useState<string[]>(
     kept?.selectedUnitIds ?? [...(initialUnitIds ?? [])],
   );
-  const [selectedRecipient, setSelectedRecipient] = useState(kept?.selectedRecipient ?? "");
+  const [selectedRecipient, setSelectedRecipient] = useState(initialRecipientTeam ?? kept?.selectedRecipient ?? "");
   const [communityPurpose, setCommunityPurpose] = useState(kept?.communityPurpose ?? ("" as const));
   const { carry, start, carryFor } = useReferralCarryOver(kept, initialPatientKey); // Feature 39
   // Q27b and P6 (clinical sitting 26 Dec 2026): the listed reason for each chosen ward that warned.
@@ -273,6 +278,8 @@ export function useWardReferralDrawerState({
   const [sentReferralId, setSentReferralId] = useState<string | null>(null);
   const [sentAt, setSentAt] = useState<Instant | null>(null);
   const [flowError, setFlowError] = useState<string | null>(null);
+  /** The last fault a Next or Send check found, so its line can go once the question is answered (DA-057). */
+  const [checkedError, setCheckedError] = useState<string | null>(null);
   const [attempted, setAttempted] = useState<Partial<Record<DrawerSection | "contact", boolean>>>({});
   const confirmationHeadingRef = useRef<HTMLHeadingElement>(null);
   const [inboxUnitId, setInboxUnitId] = useState<string | null>(null);
@@ -642,12 +649,9 @@ export function useWardReferralDrawerState({
   }, [onViewChange]);
 
   const rawCurrentPatient = sampleProfiles[activePatientKey] ?? sampleProfiles["WF-009"]!;
-  const currentPatient: MockPatientProfile =
-    !rawCurrentPatient.gender && referralSex !== "Not recorded"
-      ? { ...rawCurrentPatient, gender: referralSex.charAt(0).toUpperCase() }
-      : rawCurrentPatient;
+  const currentPatient = profileWithSex(rawCurrentPatient, referralSex);
   const profileRecord = { movements, patients, referrals, dayZero, admissions, units };
-  const { filteredPatients, handleSelectPatient } = useReferralPatientSelection({
+  const patientSelection = useReferralPatientSelection({
     activePatientKey,
     searchQuery,
     profiles: sampleProfiles,
@@ -662,6 +666,10 @@ export function useWardReferralDrawerState({
     setSearchQuery,
     setIsSearchOpen,
     onSelect: selectPatient,
+    stopDraftAutosave,
+    draftDiscardOwner,
+    onOpenKeptDraft,
+    draftDesk,
   });
 
   function selectPatient(key: string, addedInForm: boolean) {
@@ -673,11 +681,10 @@ export function useWardReferralDrawerState({
     setNotOnWard(undefined);
     setUnidentified(null);
     setNewPatientOpen(false);
-    setSearchQuery("");
-    setIsSearchOpen(false);
     setSelectedUnitIds([]);
     setChoiceReasons({});
-    setSelectedRecipient("");
+    // REG-269: the team chosen before the form opened stays chosen when the person is picked.
+    setSelectedRecipient(destType === "community" ? (initialRecipientTeam ?? "") : "");
     setCommunityPurpose("");
     const matchedMovement = movements.find((movement) => movement.id === key);
     setDocumentation(fromRecord.documentationFromBoard(matchedMovement));
@@ -753,7 +760,7 @@ export function useWardReferralDrawerState({
       allowed: addPatientGate.allowed,
       reason: addPatientGate.reason,
       patient: newPatient,
-      onSelect: (id) => handleSelectPatient(`${PATIENT_KEY_PREFIX}${id}`, true),
+      onSelect: (id) => patientSelection.handleSelectPatient(`${PATIENT_KEY_PREFIX}${id}`, true),
       intentVersion: registrationDraft.intentVersion,
       getIntentVersion: registrationDraft.getIntentVersion,
     });
@@ -950,20 +957,25 @@ export function useWardReferralDrawerState({
     sendPending,
     sentReferralId,
   });
+  const destinationMissingError = () =>
+    selectedDestinations.length ? null : missingDestinationError(destType === "community" && !!selectedRecipient);
+  /** Shows what a Next or Send check found and opens its section; true when there was a fault. */
+  function faultShown(error: string | null): boolean {
+    setFlowError(error);
+    setCheckedError(error);
+    const failed = error ? sectionFor(error) : null;
+    if (failed) {
+      setAttempted((current) => ({ ...current, [failed]: true }));
+      activateSection(failed, true);
+    }
+    return error !== null;
+  }
   function goNext(section: "patient" | "referral" | "documentation") {
     const error =
       patientError() ??
       (section !== "patient" ? (referralError() ?? storyError()) : null) ??
       (section === "documentation" ? docsError() : null);
-    setFlowError(error);
-    if (error) {
-      const failed = sectionFor(error);
-      if (failed) {
-        setAttempted((current) => ({ ...current, [failed]: true }));
-        activateSection(failed, true);
-      }
-      return;
-    }
+    if (faultShown(error)) return;
     activateSection(sectionIds[sectionIds.indexOf(section) + 1] ?? "placement");
   }
   function goBack() {
@@ -972,21 +984,8 @@ export function useWardReferralDrawerState({
   }
   function handleDispatch() {
     const error =
-      patientError() ??
-      referralError() ??
-      storyError() ??
-      docsError() ??
-      (selectedDestinations.length ? null : missingDestinationError(destType === "community" && !!selectedRecipient)) ??
-      choiceError;
-    setFlowError(error);
-    if (error) {
-      const failed = sectionFor(error);
-      if (failed) {
-        setAttempted((current) => ({ ...current, [failed]: true }));
-        activateSection(failed, true);
-      }
-      return;
-    }
+      patientError() ?? referralError() ?? storyError() ?? docsError() ?? destinationMissingError() ?? choiceError;
+    if (faultShown(error)) return;
     setConfirmationOpen(true);
     if (bodyRef.current) bodyRef.current.scrollTop = 0;
     requestAnimationFrame(() => confirmationHeadingRef.current?.focus());
@@ -997,23 +996,10 @@ export function useWardReferralDrawerState({
     if (confirmCanBeSkipped()) sendReferral();
   }
   function confirmCanBeSkipped(): boolean {
-    const lastSent = readLastReferrerContact<ReferralContact>();
-    if (lastSent === null || !sendGate.allowed) return false;
-    const current = cleanReferralContact(contact);
-    const before = cleanReferralContact(lastSent);
-    const unchanged = (["name", "role", "phone", "email", "location"] as const).every(
-      (key) => (current[key] ?? "") === (before[key] ?? ""),
-    );
-    const catchmentRecorded = catchmentNotKnown || catchmentTeam.trim() !== "";
-    const tierRecorded = URGENCY_LEVELS.some((level) => String(level) === shownUrgency);
-    // Fable SF1: anything still missing (a send warning) keeps the confirm screen.
-    return (
-      unchanged &&
-      referralContactSendError(current) === null &&
-      catchmentRecorded &&
-      tierRecorded &&
-      sendWarnings.length === 0
-    );
+    if (!sendGate.allowed || sendWarnings.length > 0) return false;
+    if (!catchmentNotKnown && catchmentTeam.trim() === "") return false;
+    if (!URGENCY_LEVELS.some((level) => String(level) === shownUrgency)) return false;
+    return referrerUnchangedSinceLastSend(contact);
   }
   function confirmAndSend(event: React.FormEvent) {
     event.preventDefault();
@@ -1030,6 +1016,7 @@ export function useWardReferralDrawerState({
       referralContactSendError(cleanReferralContact(contact));
     if (validation) {
       setFlowError(validation);
+      setCheckedError(validation);
       setAttempted((current) => ({ ...current, contact: true }));
       focusFirstInvalidField(confirmationHeadingRef);
       return;
@@ -1119,6 +1106,7 @@ export function useWardReferralDrawerState({
   const contactNeeded = Object.keys(contactErrors).length;
   const sendWarnings = warn.referralSendWarnings({
     catchmentAnswered,
+    catchmentNotKnown,
     homeRegion,
     reasonMissing: reasonNoteRequired && !doctorNote.trim(),
     documentation,
@@ -1141,13 +1129,7 @@ export function useWardReferralDrawerState({
   const suburbKnown =
     !!catchmentSuburb &&
     suburbOptions().some((suburb) => suburb.toLowerCase() === catchmentSuburb.trim().toLowerCase());
-  const originLabel = sendingWard
-    ? sendingWard.name
-    : originValid
-      ? sourceKind === "ed"
-        ? (siteDirectory.find((site) => site.code === originSiteCode)?.emergencyDepartment?.name ?? originSiteCode)
-        : (siteByCode(originSiteCode)?.name ?? originSiteCode)
-      : "";
+  const originLabel = referralOriginLabel({ sendingWard, originValid, sourceKind, originSiteCode, sendingTeam });
   /** The board calls a referral overdue after this tier window, a service default (`OPERATIONAL_DEFAULT_LABEL`). */
   function decisionDueAt(from: Instant): string | undefined {
     return tier === undefined ? undefined : formatInstantWithDay(from + OVERDUE_AFTER_MINUTES_BY_TIER[tier], now);
@@ -1246,6 +1228,17 @@ export function useWardReferralDrawerState({
     announceToWardShell(`Referring to ${DESTINATIONS[kind].phrase}.`);
   }
 
+  const checkedErrorAnswered =
+    flowError === checkedError &&
+    ![
+      patientError(),
+      referralError(),
+      storyError(),
+      docsError(),
+      destinationMissingError(),
+      choiceError,
+      referralContactSendError(cleanReferralContact(contact)),
+    ].includes(flowError);
   const footStatus = drawerFootStatus({
     view,
     inboxWard,
@@ -1256,7 +1249,7 @@ export function useWardReferralDrawerState({
     recipientLabels,
     destType,
     submissionAwaitingRecord,
-    flowError,
+    flowError: checkedErrorAnswered ? null : flowError,
     confirmationOpen,
     contactNeeded,
     choiceError: activeSection === "placement" ? choiceError : null,
@@ -1527,9 +1520,8 @@ export function useWardReferralDrawerState({
     handleDrawerClose,
     rawCurrentPatient,
     currentPatient,
-    handleSelectPatient,
+    ...patientSelection,
     toggleRisk,
-    filteredPatients,
     addNewPatient,
     realTimeMatch,
     coordinatorToPlace,

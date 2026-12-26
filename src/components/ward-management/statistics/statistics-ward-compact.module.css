@@ -7,7 +7,7 @@
 .bedGrid {
   display: grid;
   grid-template-columns: repeat(var(--bed-cols, 10), minmax(0, 1fr));
-  gap: 6px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -19,7 +19,7 @@
   flex-direction: column;
   justify-content: flex-end;
   min-width: 0;
-  height: 2.75rem;
+  height: var(--bed-height, 2.75rem);
   padding: 4px 6px;
   box-sizing: border-box;
   border: 1px solid transparent;
@@ -80,10 +80,10 @@
   background: repeating-linear-gradient(135deg, var(--wf-data-1) 0 3px, var(--wf-surface) 3px 6px);
 }
 
-/* Closed: the closed fill, with an edge so it still reads on a dark card. */
+/* Closed: an empty dashed outline, so it is never read as a length of stay. */
 .bedTile[data-bed-kind="closed"] {
-  border-color: var(--wf-line);
-  background: var(--wf-data-closed);
+  border: 1.5px dashed var(--wf-data-closed);
+  background: transparent;
 }
 
 /* Being made ready: the ready colour as an outline over a soft tint, so it is not yet ready. */
@@ -168,6 +168,10 @@
 
 .phoneBed.phoneBed[data-stay-band="3"] {
   background: color-mix(in srgb, var(--wf-data-1) 42%, var(--wf-surface));
+}
+
+.bedFoot > ul:first-child {
+  column-gap: 11px;
 }
 
 .bedFoot {

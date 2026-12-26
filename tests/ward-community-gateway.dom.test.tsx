@@ -351,7 +351,7 @@ describe("Community gateway — accessible plumbing the brief specifically asks 
   it("gives every letter heading a real level-2 heading role with tabindex -1", () => {
     renderGateway();
     const headings = screen.getAllByRole("heading", { level: 2 });
-    const letterHeadings = headings.filter((heading) => /^[A-Z]$/.test((heading.textContent ?? "").trim()));
+    const letterHeadings = headings.filter((heading) => /^[A-Z]\d+ teams?$/.test((heading.textContent ?? "").trim()));
     expect(letterHeadings.length).toBeGreaterThan(0);
     for (const heading of letterHeadings) {
       expect(heading).toHaveAttribute("tabindex", "-1");

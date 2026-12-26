@@ -498,7 +498,7 @@ export const CRAWL_JOBS: readonly HowTo[] = [
       {
         target: { sel: '[data-testid="ward-morning-rollup-confirmed-banner"]' },
         title: "Confirmed",
-        body: "Then reads Morning bed numbers confirmed, with the discharges due today.",
+        body: "Then reads Morning discharge and bed numbers confirmed, with the discharges due today.",
       },
     ],
   },

@@ -81,6 +81,17 @@ export const RECORDABLE_LEGAL_FORMS: readonly LegalForm[] = SHARED_LEGAL_FORMS.f
   ({ form }) => form,
 );
 
+/**
+ * R2-30-8 (Josh, 26 Dec 2026): every form a record can hold, so the top search finds each by number.
+ */
+export const SEARCHABLE_LEGAL_FORMS: readonly LegalForm[] = SHARED_LEGAL_FORMS.map(({ form }) => form);
+
+/**
+ * R2-30-8: the short words staff say for one form, matched whole. "Sectioned" is left out on purpose:
+ * it could mean several forms. Josh checks every pair here; add none without his answer.
+ */
+export const LEGAL_FORM_SHORT_WORDS: Readonly<Record<string, string>> = { cto: "5A", ito: "6A" };
+
 /** Continuations have a separate vocabulary; 5B is not an initial intake form. */
 export const CONTINUATION_LEGAL_FORMS: readonly LegalForm[] = [...SELECTABLE_LEGAL_FORMS, { code: "5B" }];
 
@@ -165,24 +176,25 @@ export function legalStatusFull(movement: Pick<Movement, "legalForm" | "legalSta
 export const EXAMINATION_OUTCOME_LABEL: Record<ExaminationOutcome, string> = {
   inpatient_order: "Inpatient treatment order",
   community_order: "Community treatment order",
-  revoked: "No order made, does not proceed",
+  // Josh, 26 Dec 2026: the search stays open until "Not going ahead", so the label no longer says it stops.
+  revoked: "No treatment order made",
   further_examination_ordered: "Further examination ordered",
 };
 
 const EXAMINATION_OUTCOME_SHORT: Record<ExaminationOutcome, string> = {
   inpatient_order: "Inpatient treatment order",
   community_order: "Community treatment order",
-  revoked: "No order made",
+  revoked: "No treatment order made",
   further_examination_ordered: "Further examination ordered",
 };
 
-/** "No order made", "Inpatient treatment order": the chip wording. An unknown code reads as itself. */
+/** "No treatment order made", "Inpatient treatment order": the chip wording. An unknown code reads as itself. */
 export function examinationOutcomeShort(outcome: ExaminationOutcome | string): string {
   return EXAMINATION_OUTCOME_SHORT[outcome as ExaminationOutcome] ?? outcome.replace(/_/g, " ");
 }
 
 /**
- * F-15 (A3-4): the in-sentence wording, "no order made", for the reasons and notices the engine
+ * F-15 (A3-4): the in-sentence wording, "no treatment order made", for the reasons and notices the engine
  * writes when an examination closes a record or a pulled bed is released after one. The same words
  * as the chip, lower-cased as `ed-screen-model.ts` already does, so no saved reason or notice
  * carries the stored code. An unknown code reads as itself.
@@ -191,7 +203,7 @@ export function examinationOutcomeInSentence(outcome: ExaminationOutcome | strin
   return examinationOutcomeShort(outcome).toLowerCase();
 }
 
-/** The list wording, "No order made, does not proceed". An unknown code reads as itself. */
+/** The list wording, "No treatment order made". An unknown code reads as itself. */
 export function examinationOutcomeLabel(outcome: ExaminationOutcome | string): string {
   return EXAMINATION_OUTCOME_LABEL[outcome as ExaminationOutcome] ?? outcome.replace(/_/g, " ");
 }

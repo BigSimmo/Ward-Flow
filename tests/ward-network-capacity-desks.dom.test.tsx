@@ -22,6 +22,7 @@ import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/w
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR, siteByCode } from "@/components/ward-management/ward-sites";
+import { acceptedWithNoBedNamed } from "@/components/ward-management/capacity/capacity-accepted-not-pulled";
 import type { WardAccess } from "@/components/ward-management/ward-role-access";
 
 /**
@@ -59,13 +60,16 @@ describe("Capacity for the bed coordinator", () => {
     const seed = seedWardFlowState();
     const rows = networkWardRows(seed.units, NOW_ANCHOR, seed.bedReleases, seed.admissions, seed.leaveBeds);
     const totals = networkTotals(rows);
+    // FE-65 (26 Dec 2026): people accepted with no bed pulled are said beside Ready.
+    const notPulled = acceptedWithNoBedNamed(seed.units, seed.movements, seed.referrals);
+    expect(notPulled).toBeGreaterThan(0);
     renderCapacity();
     // Page tops (Josh, 9 Nov 2026): the ready beds are the hero's first figure, and the mismatch by
     // bed type is the hero's band.
     expect(screen.getByTestId("capacity-hero-ready")).toHaveTextContent(
       // D-179 item 8: the beds still being made ready are said beside Ready.
       new RegExp(
-        `^${totals.ready}\\s*/ ${totals.beds}\\s*Ready${totals.pendingPreparation ? `, ${totals.pendingPreparation} being made ready` : ""}$`,
+        `^${totals.ready}\\s*/ ${totals.beds}\\s*Ready${totals.pendingPreparation ? `, ${totals.pendingPreparation} being made ready` : ""}, ${notPulled} accepted, bed not pulled$`,
         "u",
       ),
     );
@@ -131,13 +135,15 @@ describe("Capacity for a site bed manager", () => {
     const own = seed.units.filter((unit) => unit.siteCode === siteCode);
     const rows = networkWardRows(own, NOW_ANCHOR, seed.bedReleases, seed.admissions, seed.leaveBeds);
     const totals = networkTotals(rows);
+    const notPulled = acceptedWithNoBedNamed(own, seed.movements, seed.referrals);
+    expect(notPulled).toBeGreaterThan(0);
     const siteName = siteByCode(siteCode)!.name;
     expect(screen.getByRole("group", { name: `${siteName} beds` })).toBeInTheDocument();
     // The site is named by the header place chip and the figure group, not an eyebrow (page tops, 29 Nov 2026).
     expect(screen.getByTestId("capacity-hero-ready")).toHaveTextContent(
       // D-179 item 8: the beds still being made ready are said beside Ready.
       new RegExp(
-        `^${totals.ready}\\s*/ ${totals.beds}\\s*Ready${totals.pendingPreparation ? `, ${totals.pendingPreparation} being made ready` : ""}$`,
+        `^${totals.ready}\\s*/ ${totals.beds}\\s*Ready${totals.pendingPreparation ? `, ${totals.pendingPreparation} being made ready` : ""}, ${notPulled} accepted, bed not pulled$`,
         "u",
       ),
     );

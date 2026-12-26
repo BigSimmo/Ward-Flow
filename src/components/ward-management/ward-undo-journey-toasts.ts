@@ -12,13 +12,16 @@ import { sameRecord, type StepUndo } from "./ward-undo";
  */
 type Waiting =
   | { kind: "step"; movementId: string; before: unknown; after: unknown }
-  | { kind: "pull"; movementId: string; unitId: string; stageIndex: number };
+  | { kind: "pull"; movementId: string; unitId: string; stageIndex: number }
+  | { kind: "leave"; admissionId: string; seen: boolean };
 
 const waiting = new Map<string, Waiting>();
 
 type UndoEventFields = {
   type?: unknown;
   movementId?: unknown;
+  admissionId?: unknown;
+  stayStep?: unknown;
   expectedPull?: { unitId?: unknown; stageIndex?: unknown };
 };
 
@@ -30,6 +33,10 @@ type UndoEventFields = {
 export function noteJourneyUndoToast(toastId: string | undefined, offered: object, record?: StepUndo): void {
   if (toastId === undefined) return;
   const fields = offered as UndoEventFields;
+  if (fields.stayStep === "leave-start" && typeof fields.admissionId === "string") {
+    waiting.set(toastId, { kind: "leave", admissionId: fields.admissionId, seen: false });
+    return;
+  }
   const movementId = fields.movementId;
   if (typeof movementId !== "string" || movementId.length === 0) return;
   const pull = fields.type === "RELEASE_PULL" ? fields.expectedPull : undefined;
@@ -45,7 +52,7 @@ export function noteJourneyUndoToast(toastId: string | undefined, offered: objec
 }
 
 /** Whether the journey has moved past the step this toast would take back. */
-function movedOn(entry: Waiting, movement: Movement): boolean {
+function movedOn(entry: Exclude<Waiting, { kind: "leave" }>, movement: Movement): boolean {
   if (entry.kind === "step")
     // Still as the step left it, or the step's own save has not reached this screen yet.
     return !sameRecord(movement, entry.after) && !sameRecord(movement, entry.before);
@@ -68,11 +75,22 @@ function movedOn(entry: Waiting, movement: Movement): boolean {
 export function journeyUndoToastsMovedOn(
   movements: readonly Movement[],
   isShown?: (toastId: string) => boolean,
+  leaveBeds: readonly { admissionId?: string | null }[] = [],
 ): string[] {
   const stale: string[] = [];
   for (const [toastId, entry] of waiting) {
     if (isShown && !isShown(toastId)) {
       waiting.delete(toastId);
+      continue;
+    }
+    if (entry.kind === "leave") {
+      // REG-267: the leave this Undo would take back has ended. Until its own save reaches this
+      // screen the leave is not on record yet, so it must have been seen first.
+      if (leaveBeds.some((bed) => bed.admissionId === entry.admissionId)) entry.seen = true;
+      else if (entry.seen) {
+        waiting.delete(toastId);
+        stale.push(toastId);
+      }
       continue;
     }
     const movement = movements.find((candidate) => candidate.id === entry.movementId);
@@ -126,11 +144,35 @@ export function takeUndoRefusalToasts(): string[] {
   return all;
 }
 
+/**
+ * R2-11-6 (Josh, 26 Dec 2026): "Not recorded" warnings by what they were about (one step, one form,
+ * one patient), so the same record saving on a later try closes the warning it answers, and no other.
+ */
+const refusedAbout = new Map<string, string[]>();
+
+export function noteRefusalAbout(about: string | undefined, toastId: string | undefined): void {
+  if (about === undefined || toastId === undefined) return;
+  refusedAbout.set(about, [...(refusedAbout.get(about) ?? []), toastId]);
+}
+
+/** One step on one legal form of one patient's journey, as `noteRefusalAbout` names it. */
+export function legalFormStepAbout(step: string, movementId: string, formCode: string | undefined): string {
+  return `legal-form:${step}:${movementId}:${formCode ?? ""}`;
+}
+
+/** The warnings about this record, forgotten as they are returned. */
+export function takeRefusalsAbout(about: string | undefined): string[] {
+  const toasts = about === undefined ? [] : (refusedAbout.get(about) ?? []);
+  if (about !== undefined) refusedAbout.delete(about);
+  return toasts;
+}
+
 /** Forgets every noted toast (a demo reset closes them all itself; also for tests). */
 export function forgetJourneyUndoToasts(): void {
   waiting.clear();
   windowEnds.clear();
   refusals.clear();
+  refusedAbout.clear();
 }
 
 const ARRIVED = /closed movement \(Patient arrived\b/u;

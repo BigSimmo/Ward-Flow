@@ -1,3 +1,4 @@
+import { examinationStopsMove } from "@/components/ward-management/ward-after-examination";
 import { INBOX_CATEGORIES } from "./ward-inbox-reducer";
 import { cancelRetainedTransport, officerTransportCancellationAbout } from "./ward-transport-cancellation";
 import { WARD_FLOW_ROLE_LABELS } from "./ward-flow-roles";
@@ -41,7 +42,7 @@ import { openRestrictivePracticeRefusal } from "./restrictive-practice/ward-rest
 import { sameObservation, journeyObservationWins } from "./ward-observation";
 import type { TransportEventHelpers, WardFlowState } from "./ward-flow-reducer";
 import { isExaminationAwaitingReleaseBlocker } from "@/components/ward-management/ward-examination-hold-up";
-import { enteredLateRefusal, happenedAtOr } from "./ward-entered-late";
+import { arrivalFloor, enteredLateRefusal, happenedAtOr } from "./ward-entered-late";
 
 /**
  * Handover, transport and arrival: `reduceClinicalEvent`'s cases for these events, moved here
@@ -175,10 +176,7 @@ export function reduceTransportEvent(
       // WLQ-4: do not advance the transport pathway while a revoked or community_order examination
       // still holds a bed. PATIENT_ARRIVED stays reachable (owner answer 5).
       {
-        const examinationOutcome = movement.examination?.outcome;
-        const examinationRevokedHoldingBed =
-          (examinationOutcome === "community_order" || examinationOutcome === "revoked") &&
-          movementHoldsBedByStage(movement);
+        const examinationRevokedHoldingBed = examinationStopsMove(movement) && movementHoldsBedByStage(movement);
         const awaitingRelease = isExaminationAwaitingReleaseBlocker(movement.blocker);
         if (examinationRevokedHoldingBed || awaitingRelease) {
           return reject(
@@ -225,10 +223,7 @@ export function reduceTransportEvent(
       // WLQ-4: do not advance the transport pathway while a revoked or community_order examination
       // still holds a bed. PATIENT_ARRIVED stays reachable (owner answer 5).
       {
-        const examinationOutcome = movement.examination?.outcome;
-        const examinationRevokedHoldingBed =
-          (examinationOutcome === "community_order" || examinationOutcome === "revoked") &&
-          movementHoldsBedByStage(movement);
+        const examinationRevokedHoldingBed = examinationStopsMove(movement) && movementHoldsBedByStage(movement);
         const awaitingRelease = isExaminationAwaitingReleaseBlocker(movement.blocker);
         if (examinationRevokedHoldingBed || awaitingRelease) {
           return reject(
@@ -276,10 +271,7 @@ export function reduceTransportEvent(
       // collection is refused until someone releases the bed or records a repeat examination.
       // `PATIENT_ARRIVED` must stay reachable. Inlines `examinationRevokedWhileBedHeld`
       // (`ward-derivations.ts`) to avoid a circular import.
-      const examinationOutcome = movement.examination?.outcome;
-      const examinationRevokedHoldingBed =
-        (examinationOutcome === "community_order" || examinationOutcome === "revoked") &&
-        movementHoldsBedByStage(movement);
+      const examinationRevokedHoldingBed = examinationStopsMove(movement) && movementHoldsBedByStage(movement);
       const awaitingRelease = isExaminationAwaitingReleaseBlocker(movement.blocker);
       if (examinationRevokedHoldingBed || awaitingRelease) {
         return reject(
@@ -430,25 +422,14 @@ export function reduceTransportEvent(
       }
       const unit = findUnit(state, movement.acceptedUnitId);
       if (!unit) return reject(state, event, `no unit found for id ${movement.acceptedUnitId}`);
-      // D-339 item 3: an arrival done on paper during a recorded outage may carry its real time. It
+      // D-339 item 3: an arrival entered late may carry its real time. It
       // is the arrival's timeline fact; `event.now` stays the entry time.
-      const lastStepAt = Math.max(
-        ...[
-          movement.openedAt,
-          movement.stageChanges.at(-1)?.at,
-          movement.transport?.collectedAt,
-          movement.transport?.arrivedAt,
-          movementSourceAdmission(state, movement)?.arrivedAt,
-        ].filter((value): value is number => typeof value === "number" && Number.isFinite(value)),
-      );
-      const lateRefusal = enteredLateRefusal(event.happenedAt, event.now, event.lateReason, {
-        at: Number.isFinite(lastStepAt) ? lastStepAt : undefined,
-        message: "The time they arrived cannot be before the last recorded step of this journey",
-      });
+      const floor = arrivalFloor(movement, movementSourceAdmission(state, movement)?.arrivedAt);
+      const lateRefusal = enteredLateRefusal(event.happenedAt, event.now, event.lateReason, floor, state);
       if (lateRefusal) return reject(state, event, lateRefusal);
       // MECH-11 (30 Nov 2026 audit): the entry time itself may not run back past the journey's last step.
-      if (event.happenedAt === undefined && Number.isFinite(lastStepAt) && event.now < lastStepAt) {
-        return reject(state, event, "The time they arrived cannot be before the last recorded step of this journey");
+      if (event.happenedAt === undefined && typeof floor.at === "number" && event.now < floor.at) {
+        return reject(state, event, floor.message);
       }
       const arrivedAt = happenedAtOr(event);
 
@@ -748,7 +729,6 @@ export function reduceTransportEvent(
           gender: movement.gender,
           arrivedAt,
           ...(arrivalBedNumber === undefined ? {} : { bedNumber: arrivalBedNumber }),
-          ...(isBedTurnaround ? { blockReason: "Awaiting clean" } : {}),
         });
         // A4-24: an arrival seated in a bed still being made ready ends that bed's marker.
         withPerson = {
@@ -793,7 +773,7 @@ export function reduceTransportEvent(
           patientId: patientId ?? null,
           sex: movement.sex,
           gender: movement.gender,
-          homeRegion: referral?.homeRegion ?? null,
+          homeRegion: referral?.homeRegion ?? movement.homeRegion ?? null,
           tentativeDiagnosis: movement.tentativeDiagnosis ?? null,
           bedKind: unpulledBedKind,
           ...(unpulledBedNumber === undefined ? {} : { bedNumber: unpulledBedNumber }),
@@ -807,7 +787,8 @@ export function reduceTransportEvent(
           dischargeDateSetBy: null,
           dischargeConfirmedAt: null,
           dischargeConfirmedBy: null,
-          blockReason: isBedTurnaround ? "Awaiting clean" : null,
+          // R2-4-5, D-181 item 6: the bed note stays on the movement; it is no reason for a person not leaving.
+          blockReason: null,
           leavingDestination: null,
           leftAt: null,
           followUp: null,
@@ -848,6 +829,10 @@ export function reduceTransportEvent(
           arrivedAt,
           "transferred-to-another-psychiatric-ward",
           event.role,
+          false,
+          false,
+          undefined,
+          movement.acceptedUnitId,
         );
       }
       if (heldReferral && movement.referralId) {
@@ -1250,6 +1235,22 @@ export function reduceTransportEvent(
             { role: "ward", placeId: receivingUnitId },
             { movementId: movement.id, unitId: receivingUnitId },
             `The transport bringing your patient for ${movement.id} was cancelled (${event.reason.replace(/_/g, " ")}); ${cancelledNote}`,
+          ),
+        );
+      }
+      // PJ-04 (clinical sitting 26 Dec 2026, Q98): the ED still holding the patient books again, so it
+      // is told too, unless it cancelled the job itself.
+      if (movement.originEdId !== undefined && event.role !== "ed") {
+        transportNotices.push(
+          makeNotice(
+            event.now,
+            state.notices.length,
+            "transport_cancelled_ed",
+            { role: "ed", placeId: movement.originEdId },
+            { movementId: movement.id },
+            bedIsHeld
+              ? `Transport for ${movement.id} was cancelled (${event.reason.replace(/_/g, " ")}). Record a new booking.`
+              : `Transport for ${movement.id} was cancelled (${event.reason.replace(/_/g, " ")}); ${cancelledNote}`,
           ),
         );
       }

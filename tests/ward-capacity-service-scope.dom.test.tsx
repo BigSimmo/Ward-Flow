@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { acceptedWithNoBedNamed } from "@/components/ward-management/capacity/capacity-accepted-not-pulled";
 import { CapacityScreen } from "@/components/ward-management/capacity/capacity-screen";
 import { bedMapWards, groupBedMapWardsByService } from "@/components/ward-management/capacity/bed-map";
 import {
@@ -63,10 +64,13 @@ function renderScreen() {
  */
 function expectWholeNetworkHero() {
   const figures = screen.getByRole("group", { name: "Network beds" });
+  // FE-65 (26 Dec 2026): the whole network's people accepted with no bed pulled, beside Ready.
+  const notPulled = acceptedWithNoBedNamed(seeded.units, seeded.movements, seeded.referrals);
+  expect(notPulled).toBeGreaterThan(0);
   expect(within(figures).getByTestId("capacity-hero-ready")).toHaveTextContent(
     // D-179 item 8: the beds still being made ready are said beside Ready.
     new RegExp(
-      `^${netTotals.ready}\\s*/ ${netTotals.beds}\\s*Ready${netTotals.pendingPreparation ? `, ${netTotals.pendingPreparation} being made ready` : ""}$`,
+      `^${netTotals.ready}\\s*/ ${netTotals.beds}\\s*Ready${netTotals.pendingPreparation ? `, ${netTotals.pendingPreparation} being made ready` : ""}, ${notPulled} accepted, bed not pulled$`,
       "u",
     ),
   );

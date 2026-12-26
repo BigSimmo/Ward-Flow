@@ -16,12 +16,11 @@ import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import {
   LEAVING_DESTINATIONS,
   stayDayNumber,
-  type DischargeBarrier,
   type LeavingDestination,
 } from "@/components/ward-management/ward-admissions";
 import { WardLastDayReminder, lastDayReminder } from "@/components/ward-management/ward/ward-last-day-reminder";
 import { stalePreparingReleases } from "@/components/ward-management/ward-bed-availability";
-import { useBlockerSave } from "./ward-bed-blocker-editor";
+import { useBlockerSave, type SetBarrier, type UpdateBlocker } from "./ward-bed-blocker-editor";
 import { readyLinkedReason, whyNotLeavingAnswer } from "@/components/ward-management/ward-why-not-leaving";
 import { WhyNotLeavingPicker } from "./ward-why-not-leaving-picker";
 import { WardBedBoardTool, type WardBedBoardTools } from "./ward-bed-board-tools";
@@ -33,6 +32,7 @@ import {
   useStayJourneyIsMine,
 } from "@/components/ward-management/movements/sent-journey-changes";
 import { WardDischargeCriteriaCard, type DischargeCriteriaUpdate } from "./ward-discharge-criteria-card";
+import { DischargeDateMoves, expectedDischargeWords } from "./ward-discharge-date-lines";
 import { WardDischargeChecklistCard } from "./ward-discharge-checklist-card";
 import {
   dischargeChecklist,
@@ -48,12 +48,14 @@ import {
 import { LEGAL_STATUS_CHANGED_BED, LEGAL_STATUS_CHANGED_CHIP } from "@/components/ward-management/ward-stay-legal";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { dayOf, formatInstantWithDay } from "@/components/ward-management/ward-clock";
+import { departureFloor } from "@/components/ward-management/ward-entered-late";
 import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import { patientHref } from "@/components/ward-management/shell/ward-facade";
 import { patientIdentityLine } from "@/components/ward-management/ward-patient-resolver";
 import {
   Badge,
   Button,
+  Checkbox,
   Dialog,
   Icon,
   PanelDrawer,
@@ -76,7 +78,8 @@ import {
 import { WardObservationControl, observationWithReview } from "./ward-observation-control";
 import { askBeforeLosingObservation } from "./observation-discard";
 import { WardLeavePaperAuthority } from "./ward-leave-paper-authority";
-import { paperFirstWords, useAlreadyLeftChoice } from "./ward-already-left-choice";
+import { paperFirstWords } from "./ward-already-left-choice";
+import { useDepartureChoice } from "./ward-departure-choice";
 import {
   BedActions,
   ChoiceChips,
@@ -94,6 +97,7 @@ import { WardDrawerDischargeDate } from "./ward-drawer-discharge-date";
 import { observationEditingToken } from "@/components/ward-management/ward-flow-observation-events";
 import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-roles";
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
+import { BedConfirmedValue } from "./ward-bed-confirm-date";
 import { WardUnder18Notice } from "./ward-under-18-notice";
 
 const roleLabel = (role: keyof typeof WARD_FLOW_ROLE_LABELS) => WARD_FLOW_ROLE_LABELS[role];
@@ -122,6 +126,8 @@ interface WardBedDossierDrawerProps {
   onClose: () => void;
   drawerLeavingDestination: LeavingDestination | "";
   setDrawerLeavingDestination: (dest: LeavingDestination) => void;
+  /** FE-30: confirms this bed's discharge date; given only while it is expected and not held up. */
+  onConfirmDate?: () => void;
   onRecordLeft: (
     admissionId: string,
     who: string,
@@ -130,10 +136,12 @@ interface WardBedDossierDrawerProps {
     awaitingTransport?: boolean,
     /** D-339 item 3: the typed real time of a discharge, when one was typed. */
     late?: DepartureEntry,
+    /** Q5 (D-330): "Bed ready now" was ticked, so the bed skips Being made ready. */
+    bedReadyNow?: boolean,
   ) => void;
   /** Records or clears the stay's discharge blocker. Absent where this desk may not: the blocker
    *  controls are then not offered, rather than a Save that does nothing. */
-  onUpdateBlocker?: (admissionId: string, blocker: string | null) => ReturnType<WardCommandDispatch>;
+  onUpdateBlocker?: UpdateBlocker;
   /** Records a new observation level for the stay (fix plan item 10). Absent where this desk may not. */
   onSetObservation?: (
     admissionId: string,
@@ -169,7 +177,7 @@ interface WardBedDossierDrawerProps {
   /** Item #5a: role-locked notice with 1-click Switch to Ward desk action when not on Ward desk. */
   roleLockNote?: React.ReactNode;
   /** Top 25 item 5: records the stay's discharge barrier (`SET_DISCHARGE_BARRIER`). Absent when the role cannot. */
-  onSetBarrier?: (admissionId: string, barrier: DischargeBarrier | null, alsoHoldUp?: boolean) => void;
+  onSetBarrier?: SetBarrier;
   /** Top 25 item 9 (D-60): set when the criteria led discharge flag is on. */
   criteriaEligibility?: CriteriaEligibility;
   /** Records the stay's discharge criteria (`SET_DISCHARGE_CRITERIA`). Absent when the role cannot. */
@@ -218,6 +226,7 @@ export function WardBedDossierDrawer({
   drawerLeavingDestination,
   setDrawerLeavingDestination,
   onRecordLeft,
+  onConfirmDate,
   onUpdateBlocker,
   onSetObservation,
   onMarkAtEd,
@@ -241,11 +250,12 @@ export function WardBedDossierDrawer({
 }: WardBedDossierDrawerProps) {
   const {
     admissions,
+    dayZero,
     bedReleases,
     resolvePatientIdentity,
     movements,
     eventLog = [],
-  } = useWardFlowSelect("admissions", "bedReleases", "resolvePatientIdentity", "movements", "eventLog");
+  } = useWardFlowSelect("admissions", "bedReleases", "resolvePatientIdentity", "movements", "eventLog", "dayZero");
   const now = useWardFlowClock();
   // One bed record (batch 3, A): the Bed board's "Has their transport come?", asked under Going to
   // while this stay's transport is still pending and they are going somewhere on site to wait.
@@ -269,9 +279,15 @@ export function WardBedDossierDrawer({
   const [shownBed, setShownBed] = useState(selectedBed);
   // Audit 1, Josh 20 Oct (CS-07): leaving and going to an ED each ask once before they are recorded.
   const [confirmStep, setConfirmStep] = useState<"leave" | "ed" | null>(null);
-  // D-339 item 3: the discharge confirm offers "It happened earlier (during the outage)" after a
-  // recorded outage; a new confirm or another bed clears the box.
-  const late = useEnteredLateField("ward-drawer-confirm-happened-at", `${confirmStep ?? ""}:${selectedBed}`);
+  // Q5 (D-330): "Bed ready now", unticked until the ward ticks it and cleared with the confirm.
+  const [bedReadyNow, setBedReadyNow] = useState(false);
+  if (confirmStep === null && bedReadyNow) setBedReadyNow(false);
+  // D-339 item 3: the discharge confirm offers "It happened at"; a new confirm or another bed clears it.
+  const late = useEnteredLateField(
+    "ward-drawer-confirm-happened-at",
+    `${confirmStep ?? ""}:${selectedBed}`,
+    departureFloor(admissions.find((stay) => stay.id === bedItem?.admissionId)),
+  );
   const tabRefs = useRef<TabButtons>(new Map());
   const isPhone = useIsPhone();
   const blockerSelectRef = useRef<HTMLDivElement | null>(null);
@@ -333,9 +349,9 @@ export function WardBedDossierDrawer({
   const observationToken =
     admission && observationEditingToken("admission", admission.id, admission.observation, observationChanges);
   // Q27e (26 Dec 2026): the stop stays, and someone who has already left is recorded with a reason.
-  const alreadyLeft = useAlreadyLeftChoice(admission, drawerLeavingDestination || null, "ward-drawer-already-left");
+  const leaving = useDepartureChoice(admission, drawerLeavingDestination || null, "ward-drawer");
   const leavePaper =
-    alreadyLeft.needsPaper && admission ? (
+    leaving.needsPaper && admission ? (
       <>
         <WardLeavePaperAuthority
           key={admission.id}
@@ -344,11 +360,11 @@ export function WardBedDossierDrawer({
           unitId={unit.id}
           againstAdvice={drawerLeavingDestination === "left-against-advice"}
         />
-        {confirmStep === "leave" ? null : alreadyLeft.field}
+        {confirmStep === "leave" ? null : leaving.field}
       </>
     ) : null;
   // The paper is recorded in the Going to part, on a phone and on a computer.
-  const paperFirst = alreadyLeft.held ? paperFirstWords("Going to") : undefined;
+  const paperFirst = leaving.held ? paperFirstWords("Going to") : undefined;
   // D-80: the open journey this ward sent for the person in this bed, with its own urgency and legal status controls.
   const sentJourney = admission ? openJourneyFromStay(movements, admission) : undefined;
   const sentJourneyControls = useStayJourneyIsMine(sentJourney) ? (
@@ -357,7 +373,7 @@ export function WardBedDossierDrawer({
   const tone = bedTone(bedItem, isReady);
 
   const stayDays = typeof bedItem?.stayDays === "number" ? bedItem.stayDays : null;
-  const ageSex = [typeof bedItem?.age === "number" ? String(bedItem.age) : null, bedItem?.sex ?? null];
+  const ageSex = [typeof bedItem?.age === "number" ? `Age ${bedItem.age}` : null, bedItem?.sex ?? null];
   // Item 178: a ready bed's hero already says "Empty bed", so the head does not say it again.
   const subline = isReady
     ? undefined
@@ -368,22 +384,29 @@ export function WardBedDossierDrawer({
           bedItem?.stayBand ??
             (bedItem?.status === "incoming"
               ? typeof bedItem?.deliveredAt === "number"
-                ? "Arrived at ward, confirm arrival"
+                ? "Arrived at ward, check in"
                 : "Arriving"
               : null),
         ]
           .filter(Boolean)
           .join(" · ") || "On this ward";
 
-  // Redesign: the expected date is a day, not a moment, so it reads "2 days ago" rather than "10:42, 2 days ago".
+  // F44: the expected date shows its day and time, then how far off it is.
   const expectedDay = (() => {
     const at = admission?.expectedDischargeAt;
     if (at == null || !Number.isFinite(at)) return bedItem?.expectedDischargeLabel ?? null;
     const days = dayOf(at) - dayOf(now);
-    if (days === 0) return "Today";
-    if (days === -1) return "Yesterday";
-    if (days === 1) return "Tomorrow";
-    return days < 0 ? `${-days} days ago` : `In ${days} days`;
+    const words =
+      days === 0
+        ? "Today"
+        : days === -1
+          ? "Yesterday"
+          : days === 1
+            ? "Tomorrow"
+            : days < 0
+              ? `${-days} days ago`
+              : `In ${days} days`;
+    return expectedDischargeWords(at, dayZero, words);
   })();
   const expectedPlan = bedItem?.pastDate
     ? expectedDay
@@ -433,12 +456,18 @@ export function WardBedDossierDrawer({
 
   // Polish (9 Nov 2026): once the Expected line carries the "Date moved N times" badge, the count
   // is said there once, not again as its own row.
-  const dateMoves =
+  const moveCount =
     eddMoved === null && typeof bedItem?.dischargeDateMoves === "number"
       ? bedItem.dischargeDateMoves === 0
         ? "Not moved"
         : `Moved ${bedItem.dischargeDateMoves} time${bedItem.dischargeDateMoves === 1 ? "" : "s"}`
       : null;
+  const dateMoves =
+    admission && (moveCount !== null || eddMoved !== null) ? (
+      <DischargeDateMoves count={moveCount} admission={admission} now={now} />
+    ) : (
+      moveCount
+    );
 
   const observation = bedItem?.observation
     ? observationWithReview(bedItem.observation, now)
@@ -481,8 +510,6 @@ export function WardBedDossierDrawer({
       stored={whyStored}
       blockerSave={blockerSave}
       onSetBarrier={admission && stayDays !== null ? onSetBarrier : undefined}
-      boardTools={boardTools}
-      unitId={unit.id}
       groupRef={blockerSelectRef}
       onAsking={setAskingWhy}
     />
@@ -542,6 +569,7 @@ export function WardBedDossierDrawer({
   const checklistCard =
     checklistRows && admission ? (
       <WardDischargeChecklistCard
+        key={admission.id}
         rows={checklistRows}
         onRecord={
           onRecordDischargeCheck ? (item, state) => onRecordDischargeCheck(admission.id, item, state) : undefined
@@ -727,7 +755,7 @@ export function WardBedDossierDrawer({
           ? `Record that ${occupantAlias} has gone to an emergency department? The bed stays held while they are away.`
           : awaitingTransport
             ? `Record that ${occupantAlias} has left the ward and is waiting for transport? The bed is ready now.${goingTo}`
-            : `Record that ${occupantAlias} has left the ward?${goingTo}`
+            : `Record that ${occupantAlias} has left the ward? ${bedReadyNow ? "The bed is ready." : "The bed goes to Being made ready."}${pickInConfirm ? "" : goingTo}`
       }
       secondary={[{ label: "Cancel", onAction: () => setConfirmStep(null) }]}
       primary={{
@@ -748,10 +776,14 @@ export function WardBedDossierDrawer({
           if (step === "ed") onMarkAtEd?.(selectedBed);
           else if (bedItem?.admissionId) {
             setDepartedHere(personKey ?? null);
-            onRecordLeft(bedItem.admissionId, occupantAlias, drawerLeavingDestination, awaitingTransport === true, {
-              ...late.entry,
-              ...alreadyLeft.entry,
-            });
+            onRecordLeft(
+              bedItem.admissionId,
+              occupantAlias,
+              drawerLeavingDestination,
+              awaitingTransport === true,
+              { ...late.entry, ...leaving.entry },
+              awaitingTransport !== true && bedReadyNow,
+            );
           }
         },
       }}
@@ -770,7 +802,20 @@ export function WardBedDossierDrawer({
           {transportQuestion}
         </div>
       ) : null}
-      {confirmStep === "leave" ? alreadyLeft.field : null}
+      {confirmStep === "leave" ? leaving.field : null}
+      {confirmStep === "leave" && awaitingTransport !== true ? (
+        <div>
+          <Checkbox
+            label="Bed ready now"
+            aria-describedby="ward-drawer-confirm-bed-ready-hint"
+            checked={bedReadyNow}
+            onChange={(event) => setBedReadyNow(event.target.checked)}
+          />
+          <p id="ward-drawer-confirm-bed-ready-hint" className={cx(styles.meta, styles.confirmReadyHint)}>
+            Leave unticked and the bed shows as Being made ready.
+          </p>
+        </div>
+      ) : null}
       {confirmStep === "leave" ? late.field : null}
       {confirmStep === "leave" && outstandingChecks.length > 0 ? (
         <p className={styles.meta} role="note" data-testid="ward-drawer-confirm-checklist">
@@ -948,7 +993,7 @@ export function WardBedDossierDrawer({
             {isAwayAtEd
               ? `Away at an ED ${bedItem?.awayAtEdHours} h, bed held`
               : typeof bedItem?.deliveredAt === "number"
-                ? "Arrived at ward, confirm arrival"
+                ? "Arrived at ward, check in"
                 : "Arriving"}
           </Row>
         ) : null}
@@ -1193,7 +1238,7 @@ export function WardBedDossierDrawer({
             whyRows={whyRows}
             diagnosisTool={diagnosisTool}
             personRows={hasPersonRows ? personRows : null}
-            confirmation={confirmation}
+            confirmation={<BedConfirmedValue words={confirmation} onConfirm={onConfirmDate} />}
             dateMoves={dateMoves}
             readyTool={readyTool}
           />
@@ -1345,7 +1390,7 @@ export function WardBedDossierDrawer({
                     </div>
                   ) : (
                     <div>
-                      <dt>Pulled for</dt>
+                      <dt>{bedItem?.heldNotPulled ? "Held for, not yet pulled" : "Pulled for"}</dt>
                       <dd>
                         {bedItem?.heldFor}
                         {/* H-30 (5 Dec 2026): legal status changed after the bed was pulled. */}
@@ -1439,7 +1484,9 @@ export function WardBedDossierDrawer({
                         {dateEditor}
                       </div>
                     </Row>
-                    <Row label="Confirmed">{confirmation}</Row>
+                    <Row label="Confirmed">
+                      <BedConfirmedValue words={confirmation} onConfirm={onConfirmDate} />
+                    </Row>
                     {dateMoves ? <Row label="Date moves">{dateMoves}</Row> : null}
                     {holdUpRow}
                   </dl>

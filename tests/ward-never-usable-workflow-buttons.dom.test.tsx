@@ -21,6 +21,7 @@ import { LeaveScreen } from "@/components/ward-management/leave/leave-screen";
 import { MovementWorkflowActions } from "@/components/ward-management/movements/movement-workflow-actions";
 import { WardFlowOverride, WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
+import type { Movement } from "@/components/ward-management/ward-model";
 import { setDeskRole } from "@/components/ward-management/ward-role-gate";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
@@ -49,13 +50,13 @@ function LeaveOpenTooLong() {
   );
 }
 
-function renderAs(role: "ward" | "ed" | "bed_manager" | "coordinator") {
+function renderAs(role: "ward" | "ed" | "bed_manager" | "coordinator", over: Partial<Movement> = {}) {
   desk.role = role;
   setDeskRole(role, navigation.pathname);
   const state = seedWardFlowState();
   render(
     <WardFlowProvider initialNow={NOW_ANCHOR}>
-      <MovementWorkflowActions movement={{ ...state.movements[0], acceptedUnitId: state.units[0].id }} />
+      <MovementWorkflowActions movement={{ ...state.movements[0], acceptedUnitId: state.units[0].id, ...over }} />
       <LeaveOpenTooLong />
     </WardFlowProvider>,
   );
@@ -77,4 +78,21 @@ describe("workflow buttons a desk can never use", () => {
     expect(screen.getByRole("button", { name: "Request ward capacity review" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Review leave bed warnings" })).toBeEnabled();
   });
+
+  // D-221 item 5: late notices raise themselves, so the button that asked for one stays gone (R2-46-09).
+  it.each(["coordinator", "ward", "ed", "bed_manager"] as const)(
+    "the %s desk is not shown Review late arrival, even for a person well past their estimate",
+    (role) => {
+      renderAs(role, {
+        stage: "moving",
+        arrivalDetails: {
+          mode: "hospital_transfer",
+          estimatedArrivalAt: NOW_ANCHOR - 180,
+          recordedAt: NOW_ANCHOR - 240,
+          recordedBy: "ward",
+        },
+      });
+      expect(screen.queryByRole("button", { name: /late arrival/iu })).toBeNull();
+    },
+  );
 });

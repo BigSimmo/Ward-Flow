@@ -50,7 +50,7 @@ describe("bed manager and referrals (#820)", () => {
     );
     expect(screen.queryByTestId("ward-bar-primary-action")).toBeNull();
     // U20: its one start is the button itself, never a New menu of one.
-    expect(screen.getByTestId("ward-bar-quick-start")).toHaveTextContent("Go to Wards");
+    expect(screen.getByTestId("ward-bar-quick-start")).toHaveTextContent("Update a bed");
     expect(screen.getByTestId("ward-bar-quick-start")).not.toHaveAttribute("aria-haspopup");
   });
 

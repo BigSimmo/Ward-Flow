@@ -6,7 +6,6 @@
 .feed {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-  align-items: start;
   gap: var(--wf-s-3);
   padding: 0 var(--wf-s-4) var(--wf-s-4);
 }

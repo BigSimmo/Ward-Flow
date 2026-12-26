@@ -41,7 +41,7 @@ export function actNowOrderOfItems(
 }
 
 /** The heading's words for that order, printed on Home and Alerts alike. */
-export const ACT_NOW_ORDER_LINE = "yours first, not yet seen first, then oldest first";
+export const ACT_NOW_ORDER_LINE = "yours, then not yet seen, then oldest";
 
 /** The line under Act now when it is empty (DA-038), on Home, Alerts and the bell. */
 export const NOTHING_TO_ACT_ON = "Nothing to act on now";

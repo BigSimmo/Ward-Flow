@@ -73,13 +73,13 @@ describe("the page never reads as finished or ready when it is not", () => {
       acceptingUnit: { name: "Synthetic Ward" },
       stayUnit: undefined,
       originName: "Synthetic ED",
-      suburb: undefined,
+      notActive: undefined,
     });
 
-  it("does not say ready to go once no order was made (MR-12)", () => {
+  it("does not say ready to go once no treatment order was made (MR-12)", () => {
     expect(where({})).toBe("Ready to go to Synthetic Ward");
     expect(where({ examination: { at: 1, outcome: "revoked" } as Movement["examination"] })).toBe(
-      "No order made · Synthetic ED",
+      "No treatment order made · Synthetic ED",
     );
   });
 

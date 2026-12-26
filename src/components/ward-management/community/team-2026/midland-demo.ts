@@ -952,5 +952,4 @@ export const MIDLAND_SAMPLE_PEOPLE: Readonly<Record<MidlandSamplePerson, string>
   dunmore: "Dunmore, Felicity",
   emberfall: "Emberfall, Cassia",
 };
-/** The team page that carries this demo team: Midland (Q132). */
-export const MIDLAND_DEMO_TEAM = /^midland$/i;
+export { MIDLAND_DEMO_TEAM } from "./team-referral-count";

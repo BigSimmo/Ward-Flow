@@ -286,8 +286,6 @@
   color: var(--wf-ink-2);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .fitGroupCount {
@@ -980,63 +978,6 @@
   border-color: var(--line-strong);
 }
 
-/* Tier & priority badges with WCAG AA contrast (>4.5:1) in light and dark themes */
-.tierBadge,
-.queueTier {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 3px;
-  padding: 0.125rem 0.5rem;
-  font-size: var(--t-0);
-  font-weight: 700;
-  line-height: 1;
-  border: 0.0625rem solid var(--line);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.tierBadge[data-tier="1"],
-.queueTier[data-tier="1"] {
-  border-color: var(--danger);
-  background: transparent;
-  color: var(--ink);
-}
-
-.tierBadge[data-tier="2"],
-.queueTier[data-tier="2"] {
-  border-color: var(--warn);
-  background: transparent;
-  color: var(--ink);
-}
-
-.tierBadge[data-tier="3"],
-.queueTier[data-tier="3"] {
-  border-color: var(--line-strong);
-  background: var(--sunk);
-  color: var(--ink);
-}
-
-:global([data-theme="dark"]) .tierBadge[data-tier="1"],
-:global([data-theme="dark"]) .queueTier[data-tier="1"] {
-  border-color: var(--danger);
-  background: transparent;
-  color: var(--ink);
-}
-
-:global([data-theme="dark"]) .tierBadge[data-tier="2"],
-:global([data-theme="dark"]) .queueTier[data-tier="2"] {
-  border-color: var(--warn);
-  background: transparent;
-  color: var(--ink);
-}
-
-:global([data-theme="dark"]) .tierBadge[data-tier="3"],
-:global([data-theme="dark"]) .queueTier[data-tier="3"] {
-  border-color: var(--line-strong);
-  background: var(--sunk);
-  color: var(--ink);
-}
-
 /* Touch targets: 44px minimum on touch devices and desktop */
 .allocationButtonTouch,
 .shortlistOverrideButton {
@@ -1073,8 +1014,6 @@
   font-size: var(--t-0);
   font-weight: 700;
   line-height: 1;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
   border: 0.0625rem solid var(--line);
 }
@@ -1307,16 +1246,6 @@
     padding-bottom: 6px;
   }
 
-  .subjectHeader .tierBadge {
-    display: inline-flex;
-    align-items: center;
-    height: 20px;
-    padding: 0 6px;
-    border: 1.5px solid var(--wf-ink-2);
-    border-radius: var(--wf-r-pill);
-    font: 600 var(--wf-fs-12) / 1 var(--wf-mono);
-  }
-
   /* The times read in mono, as everywhere else on the phone. */
   .factGrid > .fact:nth-child(5) dd,
   .factGrid > .fact:nth-child(6) dd {
@@ -1509,4 +1438,10 @@
 /* Referral placement's Decide: the kit's primary button, taking the row's width. */
 .decide {
   flex: 1 1 auto;
+}
+
+/* The override reason, under the chosen ward in the list. */
+.overrideItem {
+  margin-block: var(--wf-s-2);
+  list-style: none;
 }

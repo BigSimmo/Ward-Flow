@@ -102,10 +102,12 @@ describe("closed Activity panel performance", () => {
     expect(window.sessionStorage.getItem(LAST_LOOK_STORAGE_KEY)).toBe(stored);
     view.rerender(<Fixture open now={NOW_ANCHOR + 1} />);
     const reopened = await screen.findByRole("dialog", { name: "Activity · Statewide" });
-    await waitFor(() => expect(within(reopened).getByText("escalated to Synthetic duty contact")).toBeInTheDocument());
+    await waitFor(() => expect(within(reopened).getByText("Synthetic duty contact")).toBeInTheDocument());
     expect(window.sessionStorage.getItem(LAST_LOOK_STORAGE_KEY)).toBe(stored);
     fireEvent.click(
-      within(reopened).getByRole("button", { name: /^Mark these \d+ seen(, including \d+ escalations?)?$/u }),
+      within(reopened).getByRole("button", {
+        name: /^Mark (this change|these \d+) seen(, an escalation|, including \d+ escalations?)?$/u,
+      }),
     );
     expect(window.sessionStorage.getItem(LAST_LOOK_STORAGE_KEY)).not.toBe(stored);
   });
@@ -211,7 +213,9 @@ describe("Activity lifetime stress", () => {
     const view = render(<Fixture open />);
     let dialog = await screen.findByRole("dialog", { name: "Activity · Statewide" });
     fireEvent.click(
-      within(dialog).getByRole("button", { name: /^Mark these \d+ seen(, including \d+ escalations?)?$/u }),
+      within(dialog).getByRole("button", {
+        name: /^Mark (this change|these \d+) seen(, an escalation|, including \d+ escalations?)?$/u,
+      }),
     );
     const firstReview = window.sessionStorage.getItem(LAST_LOOK_STORAGE_KEY);
     expect(firstReview).not.toBeNull();
@@ -231,13 +235,11 @@ describe("Activity lifetime stress", () => {
     expect(window.sessionStorage.getItem(LAST_LOOK_STORAGE_KEY)).toBe(firstReview);
     view.rerender(<Fixture open now={NOW_ANCHOR + 1} />);
     dialog = await screen.findByRole("dialog", { name: "Activity · Statewide" });
-    expect(within(dialog).getByText("escalated to Synthetic later contact")).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Mark these 1 seen, including 1 escalation" }));
+    expect(within(dialog).getByText("Synthetic later contact")).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mark this change seen, an escalation" }));
     expect(window.sessionStorage.getItem(LAST_LOOK_STORAGE_KEY)).not.toBe(firstReview);
     fireEvent.click(within(dialog).getByRole("button", { name: "Undo" }));
     expect(window.sessionStorage.getItem(LAST_LOOK_STORAGE_KEY)).toBe(firstReview);
-    expect(
-      within(dialog).getByRole("button", { name: "Mark these 1 seen, including 1 escalation" }),
-    ).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Mark this change seen, an escalation" })).toBeInTheDocument();
   });
 });

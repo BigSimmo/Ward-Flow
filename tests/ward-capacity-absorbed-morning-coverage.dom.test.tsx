@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { acceptedWithNoBedNamed } from "@/components/ward-management/capacity/capacity-accepted-not-pulled";
 import { CapacityScreen } from "@/components/ward-management/capacity/capacity-screen";
 import {
   countCellText,
@@ -174,13 +175,16 @@ describe("Case 2 — the hero headline states availableNow alone", () => {
     // Page tops (Josh, 9 Nov 2026): the headline became "Beds ready and short" and the count moved
     // to the hero's first figure, "N / M beds ready". The figure is held to the same exact claim.
     const headline = screen.getByTestId("capacity-hero-ready");
+    // FE-65 (26 Dec 2026): people accepted with no bed pulled are said beside Ready, never taken off it.
+    const notPulled = acceptedWithNoBedNamed(seed.units, seed.movements, seed.referrals);
+    expect(notPulled).toBeGreaterThan(0);
     expect(
       headline.textContent?.replace(/\s+/gu, " ").trim(),
       `the hero must state exactly ${netTotals.ready} beds ready of ${netTotals.beds}`,
       // Wave 4 (D-191): the count label carries its window, "Ready"; D-179 item 8 says the
       // beds still being made ready beside it.
     ).toBe(
-      `${netTotals.ready}/ ${netTotals.beds} Ready${netTotals.pendingPreparation ? `, ${netTotals.pendingPreparation} being made ready` : ""}`,
+      `${netTotals.ready}/ ${netTotals.beds} Ready${netTotals.pendingPreparation ? `, ${netTotals.pendingPreparation} being made ready` : ""}, ${notPulled} accepted, bed not pulled`,
     );
   });
 });

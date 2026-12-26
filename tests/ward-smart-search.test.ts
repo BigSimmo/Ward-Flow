@@ -8,6 +8,7 @@ import {
   searchWardFlow,
   type SearchIntent,
 } from "@/components/ward-management/search/ward-smart-search";
+import { deskFindView } from "@/components/ward-management/search/ward-search-views";
 import { smartSearchGroups } from "@/components/ward-management/ward-global-search-groups";
 import { buildActionInbox, isOpen, searchMovements } from "@/components/ward-management/ward-derivations";
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
@@ -43,6 +44,31 @@ describe("reference search recovery", () => {
 
   it("keeps the existing near-spelling returns for Fremantle", () => {
     expect(search("Free   mantle").wards.map((row) => row.unit.siteCode)).toContain("FRE");
+  });
+
+  // R2-30-8 (questions page no. 7, 26 Dec 2026): CTO and ITO find one form each; "sectioned" finds none.
+  it.each([
+    ["CTO", "5A"],
+    ["ito", "6A"],
+    ["3C", "3C"],
+    ["Form 3E", "3E"],
+    ["5B", "5B"],
+    ["6b", "6B"],
+    ["Form 6C", "6C"],
+    ["6D", "6D"],
+  ])("%s finds only Form %s, whole or in the panel", (query, code) => {
+    const result = search(query);
+    expect(result.legalForms.map((row) => row.form.code)).toEqual([code]);
+    const shown = smartSearchGroups(result, query, units, {
+      patients: wardPatients,
+      movements: wardMovements,
+      referrals: [],
+    });
+    expect(JSON.stringify(shown)).toContain(`Form ${code}`);
+  });
+
+  it("finds no legal form for sectioned", () => {
+    expect(search("sectioned").legalForms).toEqual([]);
   });
 
   it("recovers a dictated form code and keeps the reference link", () => {
@@ -408,5 +434,42 @@ describe("search: people in flow first, once each (item 151)", () => {
     expect(people.items.some((item) => item.umrn === active.umrn)).toBe(true);
     const moved = groups.find((group) => group.key === "movements");
     expect(moved?.items.some((item) => item.subjectUmrn === active.umrn) ?? false).toBe(false);
+  });
+});
+
+describe("pages by their own name (SA-15, R2-30-7)", () => {
+  const titles = (query: string) =>
+    searchWardFlow({ query, patients: [], movements: [], units }).views.map(({ view }) => view.title);
+
+  it("lists Waiting once, and the old escalation words still reach it", () => {
+    for (const query of ["wait", "waiting", "escalation desk"])
+      expect(titles(query).filter((title) => title === "Waiting")).toHaveLength(1);
+  });
+
+  it.each([
+    "Home",
+    "Find",
+    "All wards",
+    "All EDs",
+    "Transport",
+    "Discharges",
+    "Alerts",
+    "Governance",
+    "Seclusion",
+    "Out of area",
+    "Bed meeting",
+    "New referral",
+    "Downtime pack",
+    "Patient chronology",
+    "Privacy and data",
+    "About this demo",
+  ])("finds %s", (name) => {
+    expect(titles(name)).toContain(name);
+  });
+
+  it("points Find at the page a desk with no Find hub may open", () => {
+    const find = { id: "hub", href: "/bedchart/hub" };
+    expect(deskFindView(find, () => true).href).toBe("/bedchart/hub");
+    expect(deskFindView(find, (href) => href === "/bedchart/search").href).toBe("/bedchart/search");
   });
 });

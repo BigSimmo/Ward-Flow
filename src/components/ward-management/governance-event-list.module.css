@@ -12,6 +12,19 @@
   padding-block: var(--wf-s-2);
 }
 
+/* One mark and one text style for every outcome; a second line ("Record changed first") sits under the words. */
+.eventRow .outcome {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr);
+  gap: 2px 6px;
+  color: var(--wf-ink-1);
+  font-weight: 500;
+}
+
+.outcome > :nth-child(2) {
+  grid-column: 2;
+}
+
 /* Access admin with nothing waiting: the review panel is gone, so the list card takes the full width. */
 .fullWidth {
   grid-column: 1 / -1;
@@ -22,6 +35,10 @@
   color: var(--wf-accent-ink);
   font-weight: 600;
   text-decoration: none;
+}
+
+p.linkLine.linkLine {
+  margin-block: var(--wf-s-2);
 }
 
 /* Audit two #124: in Governance the link is a button that opens the Audit trail's Access log. */
@@ -77,5 +94,14 @@ button.accessLink {
 
   .placeCode.placeCode {
     display: block;
+  }
+}
+
+/* The events are buttons on screen; on paper they are the sheet's rows. */
+@media print {
+  .registerBody .eventRow {
+    display: grid !important;
+    min-width: 0;
+    break-inside: avoid;
   }
 }

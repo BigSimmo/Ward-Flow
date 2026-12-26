@@ -76,18 +76,19 @@ export function referralPresentationLists(
       ? presentation.state !== "queued" || presentation.withdrawn
       : presentation.kind === "record" && ordinaryDecided.has(referral.id),
   );
-  const recentlyDecided = [...decidedEntries]
+  const decidedNewestFirst = [...decidedEntries]
     .sort(
       (a, b) =>
         (b.presentation.kind === "unavailable" ? -Infinity : (b.presentation.decidedAt ?? -Infinity)) -
         (a.presentation.kind === "unavailable" ? -Infinity : (a.presentation.decidedAt ?? -Infinity)),
     )
-    .slice(0, RECENTLY_DECIDED_DISPLAY_LIMIT)
     .map(({ referral }) => referral);
   return {
     queued,
     decided: decidedEntries.map(({ referral }) => referral),
-    recentlyDecided,
+    /** Uncapped, so a screen that leaves some out can still fill its ten rows. */
+    decidedNewestFirst,
+    recentlyDecided: decidedNewestFirst.slice(0, RECENTLY_DECIDED_DISPLAY_LIMIT),
     unavailable: entries
       .filter(({ presentation }) => presentation.kind === "unavailable")
       .map(({ referral }) => referral),

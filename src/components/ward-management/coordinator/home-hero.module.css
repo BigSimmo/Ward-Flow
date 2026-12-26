@@ -34,8 +34,6 @@
 .edLabel {
   margin: 0;
   font: 600 var(--wf-fs-12) / 16px var(--wf-font);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--wf-hero-ink-3);
 }
 
@@ -276,9 +274,50 @@
     display: none;
   }
 
-  .edButton {
-    min-width: 76px;
+  /* One line per department: code, count, longest wait. A form due or overdue still shows; the plain
+     "3 on forms" is in the button's name. */
+  .edButton,
+  .edClear,
+  .edLead {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
     padding: 0 14px;
+    white-space: nowrap;
+  }
+
+  .edLead {
+    padding-left: 0;
+    font: 600 var(--wf-fs-12) / 16px var(--wf-font);
+    color: var(--wf-hero-ink-3);
+    text-decoration: none;
+  }
+
+  .edLead:focus-visible {
+    outline: 2px solid var(--wf-focus-ring);
+    outline-offset: -2px;
+  }
+
+  .edClear {
+    padding: 0;
+  }
+
+  .edWaiting {
+    order: 1;
+    font-size: 0;
+  }
+
+  .edWaitingValue {
+    font-size: var(--wf-fs-14);
+  }
+
+  .edLine {
+    order: 2;
+  }
+
+  .edButton:not([data-forms]) .edDeadline {
+    display: none;
   }
 }
 
@@ -338,6 +377,18 @@
 
   .edStrip.edStrip .edButton[aria-pressed="true"] {
     padding-left: 10px;
+  }
+}
+
+/* From 1280 the nine departments sit in one even row; more than fit still wrap. */
+@media (min-width: 80rem) and (max-width: 89.9375rem) {
+  .edStrip.edStrip {
+    grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+  }
+
+  .edStrip.edStrip .edButton,
+  .edStrip.edStrip .edClearCell {
+    padding-right: 0;
   }
 }
 
@@ -503,5 +554,53 @@ button.actLine {
     max-width: 100%;
     text-align: start;
     white-space: normal;
+  }
+}
+
+/* A phone turned sideways: the app's 40px floor for buttons (globals.css) stretched the two figure
+   labels and pushed the row out of line. They keep their 16px line; the tap area grows around it. */
+@media (pointer: coarse) and (max-height: 500px) and (min-width: 46.5rem) {
+  .heroTop.heroTop.heroTop [data-wf-hero-figure] button {
+    min-height: 0 !important;
+  }
+
+  .heroTop.heroTop.heroTop [data-wf-hero-figure] button::after {
+    inset: -24px -4px -4px;
+  }
+
+  /* DA-052 (Josh, 26 Dec 2026): a sideways phone gets one line, the figures, then the next step, then
+     the demo chip. The quick controls are in Tools; the page name is in the bar above. */
+  .hero.hero.hero {
+    position: relative;
+  }
+
+  .hero.hero.hero > :first-child {
+    position: absolute;
+    top: var(--wf-s-4);
+    right: var(--wf-s-4);
+    z-index: 1;
+    width: auto;
+  }
+
+  .hero [data-wf-hero-title-line] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .heroTop.heroTop > div:has(> [data-wf-hero-next]) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 20px;
+    padding-right: 104px;
+  }
+
+  .heroTop.heroTop [data-wf-hero-next] p + p,
+  .heroTop [data-testid="ward-quick-bar"],
+  .edHead {
+    display: none;
   }
 }

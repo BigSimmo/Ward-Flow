@@ -445,7 +445,8 @@ describe("read-only report screens", () => {
       const rows = table.getAllByRole("row").slice(1);
       expect(rows).toHaveLength(lines.length);
       for (const [index, line] of lines.entries()) {
-        expect(within(rows[index]).getByRole("cell", { name: line.observation })).toBeTruthy();
+        // N-06: a person accepted with no bed pulled may have other cells that also read "Not recorded".
+        expect(within(rows[index]).getAllByRole("cell", { name: line.observation }).length).toBeGreaterThan(0);
       }
     }
   });
@@ -518,7 +519,8 @@ describe("read-only report screens", () => {
         fireEvent.click(screen.getAllByRole("button", { name: /Synthetic person/u })[0]);
         const sheet = within(screen.getByRole("dialog", { name: "Synthetic person" }));
         expect(sheet.getByText("Recorded observations")).toBeTruthy();
-        expect(sheet.getByText(observation)).toBeTruthy();
+        const row = sheet.getByText("Recorded observations").parentElement!;
+        expect(within(row).getByText(observation)).toBeTruthy();
         fireEvent.click(sheet.getByRole("button", { name: "Close" }));
       }
     } finally {
@@ -673,6 +675,7 @@ describe("read-only report screens", () => {
           beds: 4,
           counts: { ready: 2, pulled: 0, closed: 0, occupied: 2, beingMadeReady: 1, onLeave: 0 },
           pendingPreparation: 1,
+          countedAt: 600,
         },
       ],
     };
@@ -703,6 +706,7 @@ describe("read-only report screens", () => {
           beds: 4,
           counts: { ready: 1, pulled: 0, closed: 0, occupied: 3, beingMadeReady: 0, onLeave: 1 },
           pendingPreparation: 0,
+          countedAt: 600,
           absentWithoutLeave: [{ admissionId: "A1", person: "Synthetic person", since: OLD_PACK.generatedAt }],
         },
       ],
@@ -725,6 +729,7 @@ describe("read-only report screens", () => {
           beds: 4,
           counts: { ready: 1, pulled: 0, closed: 0, occupied: 3, beingMadeReady: 0, onLeave: 1 },
           pendingPreparation: 0,
+          countedAt: 600,
         },
       ],
     };

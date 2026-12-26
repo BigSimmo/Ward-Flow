@@ -128,11 +128,13 @@ describe("walk-through carry-forward (WT-04, WT-05, WT-06, WT-30)", () => {
     expect(journey.medicalClearance).toEqual({ cleared: true, at: referral.raisedAt });
   });
 
-  it("prefills the legal form the referral chose, and works out no status from it (WT-06)", () => {
+  it("shows the legal form the referral chose, and preselects neither form nor status (WT-06)", () => {
     const { referral } = edReferralAwaitingPull(seedWardFlowState());
     const withForm = { ...referral, intake: { ...(referral.intake ?? {}), legalStatus: "Form 1A" } } as Referral;
     const details = recordedPullDetails(withForm, []);
-    expect(details.legalFormCode).toBe("1A");
+    // Clinical sitting 26 Dec 2026, S4: staff choose; the referral's form is shown, not prefilled.
+    expect(details.referralSaid).toBe("Form 1A");
+    expect(details.legalFormCode).toBeUndefined();
     expect(details.legalStatus).toBeUndefined();
     const voluntary = { ...referral, intake: { ...(referral.intake ?? {}), legalStatus: "Voluntary" } } as Referral;
     expect(recordedPullDetails(voluntary, [])).toMatchObject({ legalStatus: "Voluntary", fromEdBoard: false });

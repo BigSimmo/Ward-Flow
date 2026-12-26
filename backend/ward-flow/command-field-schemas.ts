@@ -68,6 +68,7 @@ export const commandFieldSchemas = {
     overrideSignOff: overrideSignOff.optional(),
     bedNumber: number.optional(),
     extendedHold: flag.optional(),
+    bedFromAt: number.optional(),
     actingUnitId: text.optional(),
   }),
   ACKNOWLEDGE_BROADCAST_ALERT: z.looseObject({
@@ -511,6 +512,10 @@ export const commandFieldSchemas = {
     examined: object.optional(),
     ...lateEntry,
   }),
+  RECORD_AFTER_EXAMINATION: z.looseObject({
+    movementId: text,
+    decision: text,
+  }),
   // Clinical sitting 26 Dec 2026, Q11: corrections. The reducer checks the desk, the list and the times.
   CORRECT_EXAMINATION: z.looseObject({
     movementId: text,
@@ -572,6 +577,7 @@ export const commandFieldSchemas = {
     leavingDestination: text,
     awaitingTransport: flag.optional(),
     alreadyLeftReason: z.enum(ALREADY_LEFT_REASONS).optional(),
+    receivingUnitId: text.optional(),
     bedReadyNow: flag.optional(),
   }),
   RECORD_LEFT_DEPARTMENT: z.looseObject({ movementId: text }),
@@ -654,6 +660,7 @@ export const commandFieldSchemas = {
     leavingDestination: text,
     awaitingTransport: flag.optional(),
     alreadyLeftReason: z.enum(ALREADY_LEFT_REASONS).optional(),
+    receivingUnitId: text.optional(),
     bedReadyNow: flag.optional(),
     ...lateEntry,
   }),
@@ -882,6 +889,8 @@ export const commandFieldSchemas = {
     actingUnitId: text.optional(),
     admissionId: text,
     barrier: text.nullable(),
+    blocker: text.nullable().optional(),
+    readyReason: text.optional(),
   }),
   SET_INTAKE_WINDOW: z.looseObject({
     unitId: text,

@@ -77,7 +77,8 @@ describe("the dialog", () => {
     render(<NotClearedPullDialog name="SYNTHETIC, Test" onCancel={() => {}} onPull={onPull} />);
     fireEvent.click(screen.getByTestId("not-cleared-pull-confirm"));
     expect(onPull).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByTestId("not-cleared-pull-reason"), { target: { value: NOT_CLEARED_PULL_REASONS[1] } });
+    fireEvent.click(screen.getByTestId("not-cleared-pull-reason"));
+    fireEvent.click(screen.getByRole("option", { name: NOT_CLEARED_PULL_REASONS[1] }));
     fireEvent.click(screen.getByTestId("not-cleared-pull-confirm"));
     expect(onPull).toHaveBeenCalledWith(NOT_CLEARED_PULL_REASONS[1]);
   });

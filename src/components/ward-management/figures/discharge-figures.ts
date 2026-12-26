@@ -75,7 +75,7 @@ export const LEFT_TODAY_FIGURE = defineFigure({
 export const EXPECTED_TO_LEAVE_TODAY_FIGURE = defineFigure({
   id: "expected-to-leave-today",
   name: EXPECTED_TO_LEAVE_TODAY_LABEL,
-  rule: "Planned discharges still to happen later today, not yet left.",
+  rule: "Planned discharges still to happen later today, not yet left and not held up.",
   window: "today",
   windowId: "today",
   population: "Bed releases not yet discharged",
@@ -86,6 +86,7 @@ export const EXPECTED_TO_LEAVE_TODAY_FIGURE = defineFigure({
   how: [
     "A release planned for later today that has not happened.",
     "A planned time already passed is overdue, not expected.",
+    "Somebody held up is counted beside it, not in it.",
   ],
   basis: "R-FIGS-12 (D-216); A16-05",
 });

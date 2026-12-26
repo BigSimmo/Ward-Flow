@@ -1,6 +1,7 @@
 "use client";
 
-import { useContext, useEffect, useState, type ReactNode } from "react";
+import { twoClocksText } from "@/components/ward-management/ward-two-clocks";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 import { Button, Drawer, durMinutes } from "@/components/wf";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
@@ -25,7 +26,6 @@ import {
   type ReferralDossier,
 } from "@/components/ward-management/ward-referral-dossier-seed";
 import { originName } from "@/components/ward-management/ward-movement-origin";
-import { ED_ARRIVAL_NOT_RECORDED, inEdWaitText, minutesInEd } from "@/components/ward-management/ward-shared-figures";
 import { formatReferralIntakeTime } from "@/components/ward-management/ward-referral-seed-time";
 import {
   CLEARANCE_CHECK_LABELS,
@@ -44,6 +44,9 @@ import styles from "./ward-referral-detail.module.css";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 
 const NOT_RECORDED = "Not recorded on this referral.";
+/** PJ-07: the journey began with a referral to somebody else, which holds these details. */
+const HELD_EARLIER = "Held on an earlier referral, not shown here";
+const HeldEarlier = createContext(false);
 
 export type WardReferralDetailProps = {
   movement: Movement;
@@ -64,6 +67,8 @@ export type WardReferralDetailProps = {
   corrections?: WardReferralInboxEntry["corrections"];
   /** The ward has said yes, so the bed checks it answered on are left out. */
   accepted?: boolean;
+  /** PJ-07: the referral this journey names is not one sent to this ward, so its details are not shown. */
+  heldEarlier?: boolean;
 };
 
 function Rows({ rows }: { rows: DossierRow[] }) {
@@ -89,7 +94,7 @@ function Section({ title, children, testId }: { title: string; children: ReactNo
 }
 
 function Empty() {
-  return <p className={styles.muted}>{NOT_RECORDED}</p>;
+  return <p className={styles.muted}>{useContext(HeldEarlier) ? `${HELD_EARLIER}.` : NOT_RECORDED}</p>;
 }
 
 /** R2-13-12 (26 Dec 2026): the referral form has no question for this, so nothing was left out. */
@@ -157,6 +162,7 @@ export function WardReferralDetail({
   corrections,
   accepted = false,
   notices,
+  heldEarlier = false,
 }: WardReferralDetailProps) {
   const { dayZero } = useWardFlowSelect("dayZero");
   const zone = useClockZoneLabel();
@@ -177,6 +183,11 @@ export function WardReferralDetail({
   const toCheck = fitToCheck(movement, intake, dossier, now, riskFlagLabel).flatMap((row) =>
     row.key === "observation" && oneToOne ? [row, oneToOneStaffRow(oneToOne.used, oneToOne.staffed)] : [row],
   );
+  // Escort need and observation are the journey's own, so only these two can be on the earlier referral.
+  const checkWords = (row: (typeof toCheck)[number]) =>
+    heldEarlier && row.value === "Not recorded" && (row.key === "risk" || row.key === "clearance")
+      ? HELD_EARLIER
+      : row.value;
   const reason = intake?.reasonForReferral ?? dossier?.reasonForReferral;
   const diagnosis = tentativeDiagnosisPhrase(movement.tentativeDiagnosis ?? null) ?? dossier?.workingDiagnosis;
   // Audit 24-1 A-03: the chip reads recorded facts only, as the answer card does. The seeded
@@ -222,7 +233,7 @@ export function WardReferralDetail({
   else {
     // Audit 24-1 A-03: no recorded clearance reads "Not recorded", as the answer card says. The
     // referral letter's own words stay, labelled as such, with no time invented for them.
-    clearanceRows.push({ label: "Status", detail: "Not recorded" });
+    clearanceRows.push({ label: "Status", detail: heldEarlier ? HELD_EARLIER : "Not recorded" });
     if (dossier?.medicalClearance.clearedBy)
       clearanceRows.push({
         label: "Referral letter says",
@@ -298,253 +309,252 @@ export function WardReferralDetail({
     .join(" · ");
 
   return (
-    <div className={styles.detail} data-testid={`ward-referral-detail-${movement.id}`}>
-      <div className={styles.head}>
-        <p className={styles.sub}>{subLine}</p>
-        <div className={styles.chips}>
-          <span className={styles.chip}>Tier {movement.urgency}</span>
-          <span className={styles.chip}>{movement.legalStatus}</span>
-          <span className={styles.chip}>{observationSummary(movement.observation)}</span>
-          {cleared ? <span className={`${styles.chip} ${styles.chipGood}`}>Medically cleared</span> : null}
-          {riskFlags.map((flag) => (
-            <span key={flag} className={`${styles.chip} ${styles.chipRisk}`}>
-              {riskFlagLabel(flag)}
-            </span>
-          ))}
+    <HeldEarlier.Provider value={heldEarlier}>
+      <div className={styles.detail} data-testid={`ward-referral-detail-${movement.id}`}>
+        <div className={styles.head}>
+          <p className={styles.sub}>{subLine}</p>
+          <div className={styles.chips}>
+            <span className={styles.chip}>Tier {movement.urgency}</span>
+            <span className={styles.chip}>{movement.legalStatus}</span>
+            <span className={styles.chip}>{observationSummary(movement.observation)}</span>
+            {cleared ? <span className={`${styles.chip} ${styles.chipGood}`}>Medically cleared</span> : null}
+            {riskFlags.map((flag) => (
+              <span key={flag} className={`${styles.chip} ${styles.chipRisk}`}>
+                {riskFlagLabel(flag)}
+              </span>
+            ))}
+          </div>
+          <p className={styles.sub}>
+            {/* Item 2c (D-296): no recorded ED arrival says so, never a raise-time wait. */}
+            {twoClocksText(movement, now, durMinutes)} · {origin ? `Now at ${origin}` : "Origin not recorded"}
+          </p>
         </div>
-        <p className={styles.sub}>
-          {/* Item 2c (D-296): no recorded ED arrival says so, never a raise-time wait. */}
-          {minutesInEd(movement, now) === undefined
-            ? ED_ARRIVAL_NOT_RECORDED
-            : `Waiting ${inEdWaitText(movement, now, durMinutes)}`}{" "}
-          · {origin ? `Now at ${origin}` : "Origin not recorded"}
-        </p>
-      </div>
 
-      {notices}
-      {accepted ? null : (
-        <div className={styles.fit} data-testid="ward-referral-fit">
-          <div className={styles.fitRow}>
-            <span
-              className={`${styles.dot} ${fit.patientIssues.length === 0 ? styles.dotOk : styles.dotWarn}`}
-              aria-hidden="true"
-            />
-            <div>
-              {fit.patientIssues.length === 0 ? (
-                <>
-                  <strong>Passes the {fit.patientTotal} bed checks.</strong>
-                </>
-              ) : (
-                <>
-                  <strong>Does not fit this ward.</strong> {fit.patientIssues.join(" ")}
-                </>
-              )}
-              <small>Checks: {fit.patientCheckNames.join(", ")}.</small>
-            </div>
-          </div>
-          {/* D-187 item 9: recorded facts to check, never a fail and never counted above. */}
-          <div className={styles.fitRow} data-testid="ward-referral-fit-to-check">
-            <span className={styles.dot} aria-hidden="true" />
-            <div>
-              <strong>{FIT_TO_CHECK_HEADING}</strong>
-              {toCheck.map((row) => (
-                <small key={row.key} data-testid={`ward-referral-fit-to-check-${row.key}`}>
-                  {row.label}: {row.value}
-                </small>
-              ))}
-              {/* Josh, 13 Nov 2026 (go question 3): only when the recorded status needs it. */}
-              {fit.authorisationToCheck ? (
-                <small data-testid="ward-referral-fit-to-check-authorisation">{fit.authorisationToCheck}</small>
-              ) : null}
-            </div>
-          </div>
-          {fit.wardIssues.length > 0 ? (
+        {notices}
+        {accepted ? null : (
+          <div className={styles.fit} data-testid="ward-referral-fit">
             <div className={styles.fitRow}>
-              <span className={`${styles.dot} ${styles.dotWarn}`} aria-hidden="true" />
+              <span
+                className={`${styles.dot} ${fit.patientIssues.length === 0 ? styles.dotOk : styles.dotWarn}`}
+                aria-hidden="true"
+              />
               <div>
-                <strong>
-                  Your ward has {fit.wardIssues.length} {fit.wardIssues.length === 1 ? "thing" : "things"} to fix.
-                </strong>
-                {fit.wardIssues.map((issue) => (
-                  <small key={issue.gate}>
-                    {issue.text}{" "}
-                    {issue.gate === "capacity_freshness" && onUpdateBeds ? (
-                      <button type="button" className={styles.link} onClick={onUpdateBeds}>
-                        Update beds
-                      </button>
-                    ) : null}
-                  </small>
-                ))}
+                {fit.patientIssues.length === 0 ? (
+                  <>
+                    <strong>Passes the {fit.patientTotal} bed checks.</strong>
+                  </>
+                ) : (
+                  <>
+                    <strong>Does not fit this ward.</strong> {fit.patientIssues.join(" ")}
+                  </>
+                )}
+                <small>Checks: {fit.patientCheckNames.join(", ")}.</small>
               </div>
             </div>
-          ) : null}
-        </div>
-      )}
-
-      {/* R2-37-7: what the sender put right after sending, above the details it corrects. */}
-      {corrections?.length ? (
-        <Section title="Corrected" testId="ward-referral-corrections">
-          <ul className={styles.timeline}>
-            {corrections.map((correction, index) => (
-              <li key={`${correction.at}-${index}`}>
-                <span>{formatInstantWithDay(correction.at, now)}</span>
-                <span>{correction.note}</span>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      ) : null}
-
-      <Section title="Reason for referral">{reason ? <p className={styles.text}>{reason}</p> : <Empty />}</Section>
-
-      {history?.trim() ? (
-        <Section title="Patient story" testId="ward-referral-story">
-          <p className={styles.text}>{history.trim()}</p>
-        </Section>
-      ) : null}
-
-      <Section title="Risk">
-        {dossier ? (
-          <Rows rows={dossier.risk} />
-        ) : riskFlags.length ? (
-          <p className={styles.text}>{riskFlags.map(riskFlagLabel).join(", ")}</p>
-        ) : intake ? (
-          // Q2 (26 Dec 2026): "No known risks" and "None ticked on the referral" are both answers.
-          <p className={styles.text}>{riskFlagsWords([], intake.noKnownRisks)}</p>
-        ) : (
-          <Empty />
+            {/* D-187 item 9: recorded facts to check, never a fail and never counted above. */}
+            <div className={styles.fitRow} data-testid="ward-referral-fit-to-check">
+              <span className={styles.dot} aria-hidden="true" />
+              <div>
+                <strong>{FIT_TO_CHECK_HEADING}</strong>
+                {toCheck.map((row) => (
+                  <small key={row.key} data-testid={`ward-referral-fit-to-check-${row.key}`}>
+                    {row.label}: {checkWords(row)}
+                  </small>
+                ))}
+                {/* Josh, 13 Nov 2026 (go question 3): only when the recorded status needs it. */}
+                {fit.authorisationToCheck ? (
+                  <small data-testid="ward-referral-fit-to-check-authorisation">{fit.authorisationToCheck}</small>
+                ) : null}
+              </div>
+            </div>
+            {fit.wardIssues.length > 0 ? (
+              <div className={styles.fitRow}>
+                <span className={`${styles.dot} ${styles.dotWarn}`} aria-hidden="true" />
+                <div>
+                  <strong>
+                    Your ward has {fit.wardIssues.length} {fit.wardIssues.length === 1 ? "thing" : "things"} to fix.
+                  </strong>
+                  {fit.wardIssues.map((issue) => (
+                    <small key={issue.gate}>
+                      {issue.text}{" "}
+                      {issue.gate === "capacity_freshness" && onUpdateBeds ? (
+                        <button type="button" className={styles.link} onClick={onUpdateBeds}>
+                          Update beds
+                        </button>
+                      ) : null}
+                    </small>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
         )}
-      </Section>
 
-      <Section title="Legal">
-        <Rows rows={legalRows} />
-      </Section>
+        {/* R2-37-7: what the sender put right after sending, above the details it corrects. */}
+        {corrections?.length ? (
+          <Section title="Corrected" testId="ward-referral-corrections">
+            <ul className={styles.timeline}>
+              {corrections.map((correction, index) => (
+                <li key={`${correction.at}-${index}`}>
+                  <span>{formatInstantWithDay(correction.at, now)}</span>
+                  <span>{correction.note}</span>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        ) : null}
 
-      <Section title="Observation">
-        <Rows rows={[{ label: "Level", detail: observationSummary(movement.observation) }]} />
-      </Section>
+        <Section title="Reason for referral">{reason ? <p className={styles.text}>{reason}</p> : <Empty />}</Section>
 
-      <Section title="Medical clearance">{clearanceRows.length ? <Rows rows={clearanceRows} /> : <Empty />}</Section>
+        {history?.trim() ? (
+          <Section title="Patient story" testId="ward-referral-story">
+            <p className={styles.text}>{history.trim()}</p>
+          </Section>
+        ) : null}
 
-      <Section title="Physical health">
-        {dossier?.physicalHealth.length ? <Rows rows={dossier.physicalHealth} /> : <NotAsked />}
-      </Section>
+        <Section title="Risk">
+          {dossier ? (
+            <Rows rows={dossier.risk} />
+          ) : riskFlags.length ? (
+            <p className={styles.text}>{riskFlags.map(riskFlagLabel).join(", ")}</p>
+          ) : intake ? (
+            // Q2 (26 Dec 2026): "No known risks" and "None ticked on the referral" are both answers.
+            <p className={styles.text}>{riskFlagsWords([], intake.noKnownRisks)}</p>
+          ) : (
+            <Empty />
+          )}
+        </Section>
 
-      <Section title="Substance use">
-        {dossier?.substanceUse.length ? <Rows rows={dossier.substanceUse} /> : <NotAsked />}
-      </Section>
+        <Section title="Legal">
+          <Rows rows={legalRows} />
+        </Section>
 
-      <Section title="Medications">
-        {dossier ? (
-          <Rows
-            rows={[
-              { label: "Regular", detail: dossier.medications.regular.join(", ") },
-              { label: "Given in ED", detail: dossier.medications.givenInEd },
-            ]}
-          />
-        ) : (
-          <NotAsked />
-        )}
-      </Section>
+        <Section title="Observation">
+          <Rows rows={[{ label: "Level", detail: observationSummary(movement.observation) }]} />
+        </Section>
 
-      <Section title="Working diagnosis">
-        {diagnosis ? <p className={styles.text}>{diagnosis} Provisional.</p> : <Empty />}
-        {dossier?.history ? <Rows rows={[{ label: "History", detail: dossier.history }]} /> : null}
-      </Section>
+        <Section title="Medical clearance">{clearanceRows.length ? <Rows rows={clearanceRows} /> : <Empty />}</Section>
 
-      <Section title="Family and supports">{supportRows.length ? <Rows rows={supportRows} /> : <Empty />}</Section>
+        <Section title="Physical health">
+          {dossier?.physicalHealth.length ? <Rows rows={dossier.physicalHealth} /> : <NotAsked />}
+        </Section>
 
-      <Section title="Referrer" testId="ward-referral-referrer">
-        {referrer ? (
-          <>
+        <Section title="Substance use">
+          {dossier?.substanceUse.length ? <Rows rows={dossier.substanceUse} /> : <NotAsked />}
+        </Section>
+
+        <Section title="Medications">
+          {dossier ? (
             <Rows
               rows={[
-                { label: "Name", detail: `${referrer.name}, ${referrer.role}` },
-                { label: "Where", detail: referrer.location },
-                { label: "Phone", detail: referrer.phone },
-                // Finding 44: the email is not required, so a blank one reads as not given.
-                { label: "Email", detail: referrer.email.trim() || "Not given" },
+                { label: "Regular", detail: dossier.medications.regular.join(", ") },
+                { label: "Given in ED", detail: dossier.medications.givenInEd },
               ]}
             />
-            <div className={styles.actions}>
-              {/* A15-14: a demo number copies, it does not dial. */}
-              <DemoPhoneNumber number={referrer.phone} label="Copy referrer's number" className={styles.action} />
-            </div>
-          </>
-        ) : (
-          <Empty />
-        )}
-      </Section>
+          ) : (
+            <NotAsked />
+          )}
+        </Section>
 
-      <Section title="Arrival">{arrivalRows.length ? <Rows rows={arrivalRows} /> : <Empty />}</Section>
+        <Section title="Working diagnosis">
+          {diagnosis ? <p className={styles.text}>{diagnosis} Provisional.</p> : <Empty />}
+          {dossier?.history ? <Rows rows={[{ label: "History", detail: dossier.history }]} /> : null}
+        </Section>
 
-      <Section title="Documents" testId="ward-referral-documents">
-        {(dossier?.documents.length ?? 0) +
-          (intake?.charts.length ?? 0) +
-          (intake?.chartsToFollow?.length ?? 0) +
-          (movement.uploadedForms?.length ?? 0) ===
-        0 ? (
-          <Empty />
-        ) : (
-          <ul className={styles.docs}>
-            {dossier?.documents.map((document) => (
-              <li key={document.id}>
-                <span className={styles.docMain}>
-                  <strong>{document.title}</strong>
-                  <span>
-                    {document.pages} {document.pages === 1 ? "page" : "pages"} · {document.author}
-                    {timeAfter(movement, document.addedAfterMinutes, now)
-                      ? ` · ${timeAfter(movement, document.addedAfterMinutes, now)}`
-                      : ""}
+        <Section title="Family and supports">{supportRows.length ? <Rows rows={supportRows} /> : <Empty />}</Section>
+
+        <Section title="Referrer" testId="ward-referral-referrer">
+          {referrer ? (
+            <>
+              <Rows
+                rows={[
+                  { label: "Name", detail: `${referrer.name}, ${referrer.role}` },
+                  { label: "Where", detail: referrer.location },
+                  { label: "Phone", detail: referrer.phone },
+                  // Finding 44: the email is not required, so a blank one reads as not given.
+                  { label: "Email", detail: referrer.email.trim() || "Not given" },
+                ]}
+              />
+              <div className={styles.actions}>
+                {/* A15-14: a demo number copies, it does not dial. */}
+                <DemoPhoneNumber number={referrer.phone} label="Copy referrer's number" className={styles.action} />
+              </div>
+            </>
+          ) : (
+            <Empty />
+          )}
+        </Section>
+
+        <Section title="Arrival">{arrivalRows.length ? <Rows rows={arrivalRows} /> : <Empty />}</Section>
+
+        <Section title="Documents" testId="ward-referral-documents">
+          {(dossier?.documents.length ?? 0) +
+            (intake?.charts.length ?? 0) +
+            (intake?.chartsToFollow?.length ?? 0) +
+            (movement.uploadedForms?.length ?? 0) ===
+          0 ? (
+            <Empty />
+          ) : (
+            <ul className={styles.docs}>
+              {dossier?.documents.map((document) => (
+                <li key={document.id}>
+                  <span className={styles.docMain}>
+                    <strong>{document.title}</strong>
+                    <span>
+                      {document.pages} {document.pages === 1 ? "page" : "pages"} · {document.author}
+                      {timeAfter(movement, document.addedAfterMinutes, now)
+                        ? ` · ${timeAfter(movement, document.addedAfterMinutes, now)}`
+                        : ""}
+                    </span>
                   </span>
-                </span>
-                <Button variant="sec" size="sm" type="button" onClick={() => setOpenDocumentId(document.id)}>
-                  View
-                </Button>
-              </li>
-            ))}
-            {movement.uploadedForms?.map((form) => (
-              <li key={form.id}>
-                <span className={styles.docMain}>
-                  <strong>{form.formName}</strong>
-                  <span>
-                    {uploadedFileLabel(form)} · added {formatInstantWithDay(form.uploadedAt, now)}
+                  <Button variant="sec" size="sm" type="button" onClick={() => setOpenDocumentId(document.id)}>
+                    View
+                  </Button>
+                </li>
+              ))}
+              {movement.uploadedForms?.map((form) => (
+                <li key={form.id}>
+                  <span className={styles.docMain}>
+                    <strong>{form.formName}</strong>
+                    <span>
+                      {uploadedFileLabel(form)} · added {formatInstantWithDay(form.uploadedAt, now)}
+                    </span>
                   </span>
-                </span>
-              </li>
-            ))}
-            {intake?.charts.map((chart) => (
-              <li key={chart.kind}>
-                <span className={styles.docMain}>
-                  <strong>{referralChartLabel(chart)}</strong>
-                  <span>Held by the sender.</span>
-                </span>
-              </li>
-            ))}
-            {/* A27: a chart the sender marked to follow is named, so the ward sees it is still owed. */}
-            {intake?.chartsToFollow?.map((kind) => (
-              <li key={`${kind}-to-follow`}>
-                <span className={styles.docMain}>
-                  <strong>{documentLabel(kind)}</strong>
-                  <span>To follow, not attached yet.</span>
-                </span>
+                </li>
+              ))}
+              {intake?.charts.map((chart) => (
+                <li key={chart.kind}>
+                  <span className={styles.docMain}>
+                    <strong>{referralChartLabel(chart)}</strong>
+                    <span>Held by the sender.</span>
+                  </span>
+                </li>
+              ))}
+              {/* A27: a chart the sender marked to follow is named, so the ward sees it is still owed. */}
+              {intake?.chartsToFollow?.map((kind) => (
+                <li key={`${kind}-to-follow`}>
+                  <span className={styles.docMain}>
+                    <strong>{documentLabel(kind)}</strong>
+                    <span>To follow, not attached yet.</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+
+        <Section title="Timeline">
+          <ul className={styles.timeline}>
+            {timeline.map((entry) => (
+              <li key={`${entry.at}-${entry.text}`}>
+                <span>{formatInstantWithDay(entry.at, now)}</span>
+                <span>{entry.text}</span>
               </li>
             ))}
           </ul>
-        )}
-      </Section>
-
-      <Section title="Timeline">
-        <ul className={styles.timeline}>
-          {timeline.map((entry) => (
-            <li key={`${entry.at}-${entry.text}`}>
-              <span>{formatInstantWithDay(entry.at, now)}</span>
-              <span>{entry.text}</span>
-            </li>
-          ))}
-        </ul>
-      </Section>
-    </div>
+        </Section>
+      </div>
+    </HeldEarlier.Provider>
   );
 }
 
@@ -618,6 +628,7 @@ export function WardReferralDetailDrawer({
   // FD-23: the ward's own inbox entry, the same source the referral tray reads, never the record.
   const entry = wardReferralInbox(unit.id).find((item) => item.id === movement.referralId);
   const intake = entry?.intake;
+  const dossier = seededReferralDossier(movement.id, movement);
   const answering = onDecline !== undefined && onAccept !== undefined;
   const fit = referralFit(eligibility(movement, unit, now).gates, unit, now);
   const ageYears = identity.patient ? patientAgeYears(identity.patient, calendarDateOf(now, dayZero)) : undefined;
@@ -652,13 +663,14 @@ export function WardReferralDetailDrawer({
         identity={identity}
         ageYears={ageYears}
         intake={intake}
-        dossier={seededReferralDossier(movement.id, movement)}
+        dossier={dossier}
         fit={fit}
         oneToOne={{ used: observationStaffOnWard(unit.id, admissions), staffed: unit.speciallingCapacity }}
         onUpdateBeds={onUpdateBeds}
         history={entry?.history}
         corrections={entry?.corrections}
         accepted={!answering}
+        heldEarlier={movement.referralId !== undefined && entry === undefined && dossier === undefined}
         notices={
           <WardReferralNotices movement={movement} unit={unit} choiceReasons={entry?.destination.choiceReasons} />
         }

@@ -36,9 +36,7 @@
   color: var(--letter-ink-3);
   font-size: var(--wf-fs-11);
   font-weight: 600;
-  letter-spacing: var(--wf-tr-caps);
   line-height: var(--wf-lh-11);
-  text-transform: uppercase;
 }
 
 .title {
@@ -119,9 +117,7 @@
   color: var(--letter-ink-3);
   font-size: var(--wf-fs-11);
   font-weight: 600;
-  letter-spacing: var(--wf-tr-caps);
   line-height: var(--wf-lh-11);
-  text-transform: uppercase;
 }
 
 .keyStrip dd,
@@ -154,9 +150,7 @@
   color: var(--letter-ink-3);
   font-size: var(--wf-fs-11);
   font-weight: 600;
-  letter-spacing: var(--wf-tr-caps);
   line-height: var(--wf-lh-11);
-  text-transform: uppercase;
 }
 
 .prose h4:first-child {

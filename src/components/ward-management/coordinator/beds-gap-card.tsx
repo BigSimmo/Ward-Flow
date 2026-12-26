@@ -6,7 +6,7 @@ import { BedSingle, ChevronDown, ChevronRight } from "lucide-react";
 
 import { Badge, Card, CardHead, StatusGlyph } from "@/components/wf";
 import { bedKindGaps, bedKindTotals } from "@/components/ward-management/capacity/capacity-derivations";
-import { gapRangeWord, gapWord } from "@/components/ward-management/capacity/capacity-gap-words";
+import { bedsFitWords, gapRangeWord, gapWord } from "@/components/ward-management/capacity/capacity-gap-words";
 import { forecastByKind, type KindForecast } from "@/components/ward-management/forecast/forecast-by-kind";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { Instant } from "@/components/ward-management/ward-clock";
@@ -88,7 +88,12 @@ export function BedsGapCard({
     </Link>
   );
   return (
-    <Card data-testid="home-beds-fit" data-folded={folded ? "true" : undefined} aria-labelledby="home-beds-fit-title">
+    <Card
+      data-testid="home-beds-fit"
+      data-folded={folded ? "true" : undefined}
+      className={folded ? styles.folded : undefined}
+      aria-labelledby="home-beds-fit-title"
+    >
       <CardHead
         id="home-beds-fit-title"
         title="Beds that fit"
@@ -155,7 +160,7 @@ export function BedsGapCard({
                           shortNeed(row.need)
                         )}
                         <span>
-                          {row.waiting} waiting · {row.bedsThatFit} fit
+                          {row.waiting} waiting · {bedsFitWords(row.bedsThatFit)}
                         </span>
                       </th>
                       <td>

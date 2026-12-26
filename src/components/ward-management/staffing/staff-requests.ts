@@ -127,9 +127,21 @@ export function staffRequestShiftWord(record: Pick<StaffRequestRecord, "shiftSta
   return record.shiftStartAt <= now ? "this shift" : "next shift";
 }
 
-/** "Staff requested 10:44 · 2 · this shift". */
-export function staffRequestTagText(record: StaffRequestRecord, now: Instant): string {
-  return `Staff requested ${formatInstantWithDay(record.updatedAt ?? record.requestedAt, now)} · ${record.count >= 4 ? "4+" : record.count} · ${staffRequestShiftWord(record, now)}`;
+/** The chosen reasons in short words: "constant observation, staff short". Shown wherever the request appears. */
+export function staffRequestReasonText(record: Pick<StaffRequestRecord, "reasons">): string {
+  return record.reasons
+    .map((reason) => STAFF_REQUEST_REASON_LABELS[reason].replace(/ \(.*\)$/u, "").toLowerCase())
+    .join(", ");
+}
+
+/** "Staff requested 10:44 am · 2 · this shift · high acuity". `compact` (a phone) leaves out the shift. */
+export function staffRequestTagText(record: StaffRequestRecord, now: Instant, compact = false): string {
+  return [
+    `Staff requested ${formatInstantWithDay(record.updatedAt ?? record.requestedAt, now)}`,
+    record.count >= 4 ? "4+" : String(record.count),
+    ...(compact ? [] : [staffRequestShiftWord(record, now)]),
+    staffRequestReasonText(record),
+  ].join(" · ");
 }
 
 /** The start of the shift a "This shift" or "Next shift" choice names at `now`. */

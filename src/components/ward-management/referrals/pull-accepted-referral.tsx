@@ -480,6 +480,16 @@ function PullAcceptedReferralForm({
   const foot = (
     <>
       <div className={cx(styles.actions, footSlot ? styles.actionsPinned : undefined)}>
+        {onCancel ? (
+          <Button type="button" variant="ghost" onClick={onCancel} data-testid="ward-pull-accepted-cancel">
+            Cancel
+          </Button>
+        ) : null}
+        {pullRefused && !journeyStarted ? (
+          <Button type="button" variant="sec" onClick={() => start(false)} data-testid="ward-pull-accepted-start-only">
+            Start the movement without the bed
+          </Button>
+        ) : null}
         <Button
           type="submit"
           form={formElementId}
@@ -491,16 +501,6 @@ function PullAcceptedReferralForm({
         >
           Pull the bed
         </Button>
-        {pullRefused && !journeyStarted ? (
-          <Button type="button" variant="sec" onClick={() => start(false)} data-testid="ward-pull-accepted-start-only">
-            Start the movement without the bed
-          </Button>
-        ) : null}
-        {onCancel ? (
-          <Button type="button" variant="ghost" onClick={onCancel} data-testid="ward-pull-accepted-cancel">
-            Cancel
-          </Button>
-        ) : null}
         {refusal ? <DisabledReason id={`${baseId}-why`}>{refusal}</DisabledReason> : null}
       </div>
       <p role="status" className={styles.status} data-testid="ward-pull-accepted-status">

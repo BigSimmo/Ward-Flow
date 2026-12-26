@@ -2,11 +2,14 @@
 
 // A board row's actions: every control the row's menu offers, and the actions group the person
 // sheet shows. Split out of `ed-screen.tsx` unchanged (fix list 2.5 and 9.6, 15 Oct 2026).
-import { EdCorrectionItems, EdReceivedEarlierItem } from "./ed-correction-items";
+import { canDecideAfterExamination } from "@/components/ward-management/ward-after-examination";
+import { EdCorrectionItems } from "./ed-correction-items";
 import { EdEndFormItem } from "./ed-end-form";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
 import { Dialog, DisabledReason } from "@/components/wf";
+import type { Instant } from "@/components/ward-management/ward-clock";
+import type { LateEntryReason } from "@/components/ward-management/ward-clinical-reasons";
 import { MOVEMENT_STAGES, type Movement } from "@/components/ward-management/ward-model";
 import { edShortName } from "@/components/ward-management/ward-sites";
 import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
@@ -110,6 +113,15 @@ export function pressEdHandoverReady(
     return;
   }
   ctx.recordEdStep({ type: "HANDOVER_READY", role: "ed", now: ctx.now, movementId: row.movement.id });
+}
+
+/** REG-5: a Form 1A receipt, saved with the time typed on the receipt form. */
+export function recordEdFormReceived(
+  movementId: string,
+  received: { receivedAt: Instant; lateReason?: LateEntryReason },
+  ctx: Pick<EdScreenContext, "now" | "recordEdStep">,
+) {
+  ctx.recordEdStep({ type: "RECORD_LEGAL_FORM_RECEIVED", role: "ed", now: ctx.now, movementId, ...received });
 }
 
 /** The reason dialog for one row's Mark ready to move. Renders nothing until that row asks. */
@@ -392,6 +404,7 @@ export function renderEdRowMenuItems(row: EdBoardRowModel, ctx: EdScreenContext)
     legalFormExpiryOpen,
     legalFormExpiryIsExtension,
     receiptCorrectionOpen,
+    formReceivedOpen,
     isForm1A,
     primaryAction,
   } = row;
@@ -409,15 +422,13 @@ export function renderEdRowMenuItems(row: EdBoardRowModel, ctx: EdScreenContext)
     toggleLegalStatusChange,
     toggleWithdrawReferral,
     toggleReceiptCorrection,
+    setFormReceivedOpenFor,
     toggleLegalFormExpiry,
     communityReferralOpenFor,
     setCommunityReferralOpenFor,
     setCommunityTeamChoice,
     setCommunityPurposeChoice,
   } = ctx;
-  /** Marks the Form 1A received now, or at the time typed from the paper (Q12, 26 Dec 2026). */
-  const recordReceived = (typed: Partial<Parameters<Parameters<typeof EdReceivedEarlierItem>[0]["onSave"]>[0]> = {}) =>
-    recordEdStep({ type: "RECORD_LEGAL_FORM_RECEIVED", role: "ed", now, movementId: movement.id, ...typed });
   return (
     <>
       {/* Change 2 (D-77): off the phone sheet when it is already the sheet's pinned next step, so the
@@ -438,6 +449,18 @@ export function renderEdRowMenuItems(row: EdBoardRowModel, ctx: EdScreenContext)
         </button>
       )}
       {!boardTable && primaryAction === "exam" ? null : note("exam", unavailable.exam)}
+      {canDecideAfterExamination(movement) && (boardTable || primaryAction !== "after_exam") ? (
+        <button
+          type="button"
+          data-testid={`ward-ed-after-exam-toggle-${movement.id}`}
+          aria-expanded={examOpen}
+          data-next-step={primaryAction === "after_exam" ? "" : undefined}
+          className={`${styles.declineButton}${primaryAction === "after_exam" ? ` ${styles.primaryActionButton}` : ""}`}
+          onClick={() => toggleExamination(movement.id)}
+        >
+          Record decision
+        </button>
+      ) : null}
       <button
         type="button"
         data-testid={`ward-ed-outcome-toggle-${movement.id}`}
@@ -594,19 +617,12 @@ export function renderEdRowMenuItems(row: EdBoardRowModel, ctx: EdScreenContext)
           type="button"
           data-testid={`ed-mark-form-received-${movement.id}`}
           data-action={`ed-mark-form-received-${movement.id}`}
+          aria-expanded={formReceivedOpen}
           className={styles.acceptButton}
-          onClick={() => recordReceived()}
+          onClick={() => setFormReceivedOpenFor(formReceivedOpen ? undefined : movement.id)}
         >
           Mark Form 1A received
         </button>
-      ) : null}
-      {isForm1A && movement.legalFormReceivedAt === undefined ? (
-        <EdReceivedEarlierItem
-          movementId={movement.id}
-          who={row.patientInfo.formalName}
-          onSave={recordReceived}
-          className={styles.acceptButton}
-        />
       ) : null}
       {isForm1A && movement.legalFormReceivedAt !== undefined ? (
         <button

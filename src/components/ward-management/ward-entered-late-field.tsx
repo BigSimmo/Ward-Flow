@@ -12,10 +12,13 @@ import {
 import { LATE_ENTRY_REASONS, type LateEntryReason } from "@/components/ward-management/ward-clinical-reasons";
 import {
   ENTERED_LATE_FIELD_LABEL,
+  enteredLateOutage,
   needsLateReason,
   readRealTime,
   realTimeBlock,
   willShowAs,
+  LATE_REASON_AFTER,
+  type EnteredLateFloor,
   type LateEntry,
 } from "@/components/ward-management/ward-entered-late";
 import { useOptionalWardFlowSelect, useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
@@ -63,6 +66,8 @@ export function useRealTimeField({
   required = false,
   asksReason = true,
   help = "Leave blank if it happened just now.",
+  lastDayOnly = false,
+  notBefore,
 }: {
   testId: string;
   /** A change (a dialog opening or closing) puts the boxes back, so a time never carries to the next person. */
@@ -73,9 +78,15 @@ export function useRealTimeField({
   /** Off for a correction, which has its own reason, and for a time that is not when the step happened. */
   asksReason?: boolean;
   help?: string;
+  /** A discharge or a check-in: one time box, read as the last 24 hours or a recent outage. */
+  lastDayOnly?: boolean;
+  /** The step this one follows, which the typed time cannot be before. */
+  notBefore?: EnteredLateFloor;
 }): RealTimeField {
   const now = useWardFlowClock(0);
-  const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
+  const world = useOptionalWardFlowSelect("dayZero", "outageWindows");
+  const dayZero = world?.dayZero;
+  const outageWindows = world?.outageWindows;
   const start = () => {
     const boxes = boxesFor(initial, dayZero);
     return { ...boxes, timeText: boxes.time, dateText: isoDateAsTyped(boxes.date), reason: "" };
@@ -86,9 +97,12 @@ export function useRealTimeField({
     setLastKey(resetKey);
     setTyped(start());
   }
-  const reading = readRealTime(typed, now, (date, time) => (dayZero ? onPerthDate(date, time, dayZero) : undefined));
+  const reading = readRealTime(typed, now, (date, time) => (dayZero ? onPerthDate(date, time, dayZero) : undefined), {
+    outage: lastDayOnly ? enteredLateOutage(outageWindows, now) : null,
+    notBefore,
+  });
   const at = reading.kind === "ok" ? reading.at : undefined;
-  const late = asksReason && at !== undefined && needsLateReason(at, now);
+  const late = asksReason && !lastDayOnly && at !== undefined && needsLateReason(at, now);
   const reason = LATE_ENTRY_REASONS.find((entry) => entry === typed.reason);
   const problem = realTimeBlock(reading);
   const block =
@@ -103,30 +117,37 @@ export function useRealTimeField({
       ? required
         ? undefined
         : help
-      : `${willShowAs(at, now)}${late ? " More than 24 hours late needs a reason." : ""}`;
+      : `${willShowAs(at, now)}${late ? ` A time ${LATE_REASON_AFTER} ago needs a reason.` : ""}`;
   const field = (
     <div className={styles.group}>
       <div className={styles.boxes}>
-        <Field label={label} error={reading.kind === "future" ? problem : undefined}>
+        <Field
+          label={label}
+          optional={lastDayOnly && !required}
+          error={reading.kind === "future" || reading.kind === "early" ? problem : undefined}
+        >
           <TimeField
             key={`time-${String(lastKey)}`}
             value={typed.time}
             onValueChange={(time) => setTyped((current) => ({ ...current, time }))}
             onTextChange={(timeText) => setTyped((current) => ({ ...current, timeText }))}
+            placeholder={lastDayOnly ? "Like 2:30 pm or 14:30" : undefined}
             data-testid={testId}
           />
         </Field>
-        <Field label="Date">
-          <DateField
-            key={`date-${String(lastKey)}`}
-            aria-label={`${label}, date`}
-            value={typed.date}
-            onValueChange={(date) => setTyped((current) => ({ ...current, date }))}
-            rawText={typed.dateText}
-            onRawTextChange={(dateText) => setTyped((current) => ({ ...current, dateText }))}
-            data-testid={`${testId}-date`}
-          />
-        </Field>
+        {lastDayOnly ? null : (
+          <Field label="Date">
+            <DateField
+              key={`date-${String(lastKey)}`}
+              aria-label={`${label}, date`}
+              value={typed.date}
+              onValueChange={(date) => setTyped((current) => ({ ...current, date }))}
+              rawText={typed.dateText}
+              onRawTextChange={(dateText) => setTyped((current) => ({ ...current, dateText }))}
+              data-testid={`${testId}-date`}
+            />
+          </Field>
+        )}
       </div>
       {note ? (
         <p className={styles.note} aria-live="polite" data-testid={`${testId}-note`}>
@@ -181,7 +202,7 @@ export function LateEntryBoxes({
   return field;
 }
 
-/** The same boxes for the discharge, arrival and transfer dialogs, where blank means it happened now. */
-export function useEnteredLateField(testId: string, resetKey?: unknown): RealTimeField {
-  return useRealTimeField({ testId, resetKey });
+/** The time box for the discharge, check-in and transfer dialogs, where blank means it happened now. */
+export function useEnteredLateField(testId: string, resetKey?: unknown, notBefore?: EnteredLateFloor): RealTimeField {
+  return useRealTimeField({ testId, resetKey, notBefore, lastDayOnly: true });
 }

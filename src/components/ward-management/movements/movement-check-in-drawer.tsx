@@ -36,6 +36,7 @@ import { useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { usePermit } from "@/components/ward-management/shell/use-permit";
 import type { Change } from "@/components/ward-management/ward-permit";
 import { edById } from "@/components/ward-management/ward-sites";
+import { arrivalFloor } from "@/components/ward-management/ward-entered-late";
 import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import { transportRouteLabels } from "./movements-screen-helpers";
 import s from "./movement-check-in-drawer.module.css";
@@ -83,11 +84,9 @@ export function MovementCheckInDrawer({
     movementId: movementId ?? "",
   } as Change);
   const arrivalHidden = access.role === "coordinator" && arrivalPermit.kind === "never";
-  // D-339 item 3: after a recorded outage, the arrival step offers "It happened earlier (during the
-  // outage)" for an arrival done on paper. Nothing shows otherwise. A new leg clears the box.
-  const late = useEnteredLateField("movement-check-in-happened-at", movementId);
-
   const movement = movementId ? movements.find((candidate) => candidate.id === movementId) : undefined;
+  // D-339 item 3: the arrival step offers the optional "It happened at". A new leg clears the box.
+  const late = useEnteredLateField("movement-check-in-happened-at", movementId, arrivalFloor(movement));
   if (!movement) return null;
 
   const info = resolveSubjectPatient(movement, { patients, referrals, movements });

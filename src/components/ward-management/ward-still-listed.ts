@@ -61,7 +61,7 @@ export function isLostOnTheWay(movement: Movement): boolean {
 
 /** The board's groups after everybody waiting, in order. The first and last titles are the approved words. */
 export const ED_STANDING_GROUPS: readonly { id: EdStanding; title: string }[] = [
-  { id: "no_order", title: "No order made, still in ED" },
+  { id: "no_order", title: "No treatment order made, still in ED" },
   { id: "community_order", title: "Community order made, still in ED" },
   { id: "back_in_ed", title: "Back in ED after transport" },
   { id: "left", title: "Left, on the way" },

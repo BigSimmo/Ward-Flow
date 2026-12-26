@@ -63,7 +63,7 @@ const RAIL_HELP = id("ward-bar-help-trigger");
 const RAIL_MORE = id("ward-rail-more");
 // DK1 (3 Nov 2026): Settings is in the account menu, which the person at the foot of the menu opens.
 const RAIL_SETTINGS = id("ward-rail-persona-trigger");
-const PHONE_MENU = id("ward-bar-phone-menu");
+const PHONE_MENU = { sel: '[data-testid="ward-bar-phone-menu"], [data-testid="ward-phone-dock-menu"]' };
 
 function more(
   chapter: Chapter,
@@ -112,8 +112,8 @@ function joinAnd(parts: readonly string[]): string {
  * What Help holds for learning. `alone` is for a desk whose tour has no Help step of its own, so this
  * one introduces Help and says the tour can be replayed from it.
  */
-function learnStep(role: TourRole, device: TourDevice, alone: boolean): MoreStep {
-  const where = device === "desk" ? "Help" : "Help, in the menu,";
+function learnStep(role: TourRole, alone: boolean): MoreStep {
+  const where = "Help, the ? button,";
   const body = [
     alone ? `${where} explains the screen you are on.` : "",
     `How to lists your jobs, many with a Show me, and Show me around this screen walks you round a screen that has one.`,
@@ -123,13 +123,7 @@ function learnStep(role: TourRole, device: TourDevice, alone: boolean): MoreStep
   ]
     .filter(Boolean)
     .join(" ");
-  return more(
-    "Finding your way",
-    "learn",
-    device === "desk" ? RAIL_HELP : PHONE_MENU,
-    alone ? "Help is always here" : "Learn as you go",
-    body,
-  );
+  return more("Finding your way", "learn", RAIL_HELP, alone ? "Help is always here" : "Learn as you go", body);
 }
 
 const DESK_SEARCH = more(
@@ -180,11 +174,11 @@ const BOARD_TIME_STEP = more(
 
 /** The desktop's extra steps, or a tablet's, where the side menu is behind the bar's Menu button. */
 function deskMore(role: TourRole, device: "desk" | "tablet"): MoreStep[] {
-  const steps = deskMoreSteps(role, device);
+  const steps = deskMoreSteps(role);
   return device === "tablet" ? steps.map((each) => ({ ...each, step: forTablet(each.step) })) : steps;
 }
 
-function deskMoreSteps(role: TourRole, device: "desk" | "tablet"): MoreStep[] {
+function deskMoreSteps(role: TourRole): MoreStep[] {
   switch (role) {
     case "coordinator":
       return [
@@ -203,7 +197,7 @@ function deskMoreSteps(role: TourRole, device: "desk" | "tablet"): MoreStep[] {
           "Waiting, in your menu, groups everyone still waiting for a bed by the cause. Find, below it, holds the EDs, with each emergency department's waits.",
         ),
         { ...ACTIVITY_STEP, after: "tasks" },
-        learnStep(role, device, false),
+        learnStep(role, false),
       ];
     case "ward":
       return [
@@ -216,7 +210,7 @@ function deskMoreSteps(role: TourRole, device: "desk" | "tablet"): MoreStep[] {
         ),
         DESK_SEARCH,
         alertsStep("your ward"),
-        learnStep(role, device, true),
+        learnStep(role, true),
       ];
     case "ed":
       return [
@@ -229,7 +223,7 @@ function deskMoreSteps(role: TourRole, device: "desk" | "tablet"): MoreStep[] {
         ),
         DESK_SEARCH,
         alertsStep("your ED"),
-        learnStep(role, device, true),
+        learnStep(role, true),
       ];
     case "community":
       return [
@@ -242,7 +236,7 @@ function deskMoreSteps(role: TourRole, device: "desk" | "tablet"): MoreStep[] {
         ),
         DESK_SEARCH,
         alertsStep("your team"),
-        learnStep(role, device, true),
+        learnStep(role, true),
       ];
     case "officer":
       return [
@@ -254,7 +248,7 @@ function deskMoreSteps(role: TourRole, device: "desk" | "tablet"): MoreStep[] {
           "On-call, under More, shows who answers each on-call line now, for hospitals, teams and state lines.",
         ),
         ACTIVITY_STEP,
-        learnStep(role, device, true),
+        learnStep(role, true),
       ];
     case "bed_manager":
       return [
@@ -279,7 +273,7 @@ function deskMoreSteps(role: TourRole, device: "desk" | "tablet"): MoreStep[] {
           "Discharges",
           "Discharges, under More, lists your site's planned discharges, held-up discharges first.",
         ),
-        learnStep(role, device, false),
+        learnStep(role, false),
       ];
     case "executive":
       return [
@@ -291,7 +285,7 @@ function deskMoreSteps(role: TourRole, device: "desk" | "tablet"): MoreStep[] {
           "Capacity, in your menu, shows each ward's confirmed beds and what is ready, pulled or closed, as counts with no patient names.",
         ),
         BOARD_TIME_STEP,
-        learnStep(role, device, true),
+        learnStep(role, true),
       ];
     case "admin":
       return [
@@ -304,13 +298,13 @@ function deskMoreSteps(role: TourRole, device: "desk" | "tablet"): MoreStep[] {
           "record-review",
         ),
         BOARD_TIME_STEP,
-        learnStep(role, device, true),
+        learnStep(role, true),
       ];
   }
 }
 
 function phoneMore(role: TourRole): MoreStep[] {
-  const learn = learnStep(role, "phone", false);
+  const learn = learnStep(role, false);
   switch (role) {
     case "coordinator":
       return [

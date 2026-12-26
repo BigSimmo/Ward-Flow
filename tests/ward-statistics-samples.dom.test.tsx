@@ -23,7 +23,7 @@ function Workspace() {
   return (
     <WardFlowProvider initialNow={NOW_ANCHOR}>
       {/* v6 (7 Oct 2026): the page's own hero band carries the section track and the Samples switch. */}
-      <StatisticsSampleFigures />
+      <StatisticsSampleFigures inFold />
       <StatisticsWardScreen unitId="rph-adult-secure" />
     </WardFlowProvider>
   );

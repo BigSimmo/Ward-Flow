@@ -23,6 +23,7 @@ import type {
   NotClearedPullReason,
 } from "@/components/ward-management/ward-clinical-reasons";
 import type { Examined } from "@/components/ward-management/ward-examination-record";
+import type { AfterExaminationEvent } from "@/components/ward-management/ward-flow-after-examination-events";
 import type { EntryCorrectionEvent } from "@/components/ward-management/ward-flow-correction-events";
 import type { PlaceWishEvent } from "@/components/ward-management/ward-place-wishes";
 import type { After3EReason } from "@/components/ward-management/ward-legal-after-3e";
@@ -39,6 +40,7 @@ import type { UndoBedMeetingActionEvent } from "./ward-bed-meeting-undo-event-ty
 import type { Tier1UndoEvent } from "./ward-tier1-undo-event-types";
 import type {
   AmendTransportBookingEvent,
+  PatientArrivedEvent,
   PatientCollectedEvent,
   RecordOrderSightedEvent,
   RecordTransportCadEvent,
@@ -198,6 +200,7 @@ export type WardFlowEvent =
       leavingDestination: LeavingDestination;
       awaitingTransport?: true; // Item 18, "Left the ward": see `ward-left-ward.ts`.
       alreadyLeftReason?: AlreadyLeftReason; // Q27e (26 Dec 2026): gone already, paper not recorded.
+      receivingUnitId?: string; // MR-24 (26 Dec 2026): the psychiatric ward they moved to, when recorded.
       /** D-339 item 3, Q12: when they really left. `now` stays the entry time. */
       happenedAt?: Instant;
       lateReason?: LateEntryReason;
@@ -502,6 +505,8 @@ export type WardFlowEvent =
       bedNumber?: number;
       /** D-72: the extra-travel bed hold, stored as `Movement.extendedHoldAt`. `true` or absent. */
       extendedHold?: true;
+      /** FE-27: the ward's own "Bed from about", a listed whole hour, stored as `Movement.expectedBedTime`. */
+      bedFromAt?: Instant;
       /** B1: a ward answering names itself; refused when it answers for another ward. The
        *  coordinator acts for any ward and sends none. */
       actingUnitId?: string;
@@ -573,23 +578,7 @@ export type WardFlowEvent =
   | AmendTransportBookingEvent
   | RecordOrderSightedEvent
   | RecordPatientUmrnEvent
-  | {
-      type: "PATIENT_ARRIVED";
-      role: WardFlowRole;
-      now: Instant;
-      movementId: string;
-      actingUnitId?: string;
-      /** Audit r1 item 4: arrived with no transport leg and fit to travel not recorded, and why. */
-      exception?: TransportExceptionInput;
-      /** MR-21: the bed the ward chose at check-in, only for someone with no bed pulled. */
-      bedNumber?: number;
-      /**
-       * D-339 item 3, Q12: when they really arrived (an admission or a ward transfer). `now` stays
-       * the entry time. See `ward-entered-late.ts`.
-       */
-      happenedAt?: Instant;
-      lateReason?: LateEntryReason;
-    }
+  | PatientArrivedEvent
   | {
       /**
        * Physical receipt of a form this prototype owns a clock for: 1A, 3A, 3C, 3D, 6A, 6B, 6C,
@@ -1001,6 +990,7 @@ export type WardFlowEvent =
   // D-72 (21 Oct 2026): seclusion, restraint and incidents, operational only.
   | RestrictivePracticeWardFlowEvent
   | EntryCorrectionEvent
+  | AfterExaminationEvent
   | PlaceWishEvent
   // Psychiatry review tracker and ward ready for next patient (Josh, 9 Nov 2026).
   | ReviewReadyWardFlowEvent
@@ -2012,6 +2002,7 @@ export type WardFlowEvent =
       leavingDestination: LeavingDestination;
       awaitingTransport?: true; // Item 18, "Left the ward": see `ward-left-ward.ts`.
       alreadyLeftReason?: AlreadyLeftReason; // Q27e (26 Dec 2026): gone already, paper not recorded.
+      receivingUnitId?: string; // MR-24 (26 Dec 2026): the psychiatric ward they moved to, when recorded.
       bedReadyNow?: true; // Q5 (D-330): "Bed ready now" ticked; the bed skips "Being made ready".
     }
   | MarkTransportCollectedEvent
@@ -2860,6 +2851,7 @@ export type WardFlowEvent =
   | import("./site-sign-off/site-handover-sign-off").SiteHandoverSignOffEvent
   // Out of area "Flag early" (Josh, 3 Nov 2026), and its Undo.
   | import("./out-of-area/return-early").ReturnEarlyEvent
+  | import("./out-of-area/out-of-area-reason").OutOfAreaReasonEvent
   // Triage and risk (Josh's approved mock-up, built 7 Nov 2026): a signed triage on one person.
   | import("./triage/triage-record").TriageSignedEvent
   // Staff needed (feature 10, 9 Nov 2026); batch 3 items 21 and 23 (handing on own work, carer callbacks).

@@ -655,7 +655,7 @@ function TimeField({
           onChange={(event) => time.setText(event.target.value)}
           inputMode="text"
           autoComplete="off"
-          placeholder="HH:MM"
+          placeholder="HH:MM or am/pm"
           data-testid={testId}
         />
         {now === undefined ? null : (

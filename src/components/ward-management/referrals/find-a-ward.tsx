@@ -23,7 +23,7 @@
  *     <FindAWard query={q} onQueryChange={setQ} rows={rows} chosen={ids} onToggle={toggle}
  *       note="Usually up to 3 wards at once." testIdPrefix="ward-ask-ward" />
  */
-import { useId, useState, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 import { cx, SearchField, ShowMoreRow, StatusGlyph, EmptyState } from "@/components/wf";
 import type { Unit } from "@/components/ward-management/ward-model";
@@ -35,8 +35,9 @@ import { fieldsMatchEveryWord, queryWords } from "@/components/ward-management/s
 import ph from "./referral-match-phone.module.css";
 
 import styles from "./find-a-ward.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
-/** Needs review opens on this many rows, then Show more. */
+/** Needs review and Not suitable open on this many rows, then Show more. */
 const REVIEW_FIRST_ROWS = 3;
 
 export type FindAWardRow = {
@@ -75,6 +76,8 @@ export type FindAWardRow = {
    * tickable, with no reason needed.
    */
   locked?: boolean;
+  /** R2-1-6: a fact about this ward and this person that does not change the fit ("Already declined this movement: Acuity mix"). */
+  note?: string;
 };
 
 export type FindAWardProps = {
@@ -95,6 +98,8 @@ export type FindAWardProps = {
    * ticked and the host asks it with a recorded reason. "Not suitable" and "No bed now" stay unticked.
    */
   reasonTickable?: boolean;
+  /** REG-115: false where the host takes no reason at all, so a misfit never says it can be asked with one. */
+  reasonsTaken?: boolean;
   /** Wards already asked, each with the host's own answer or action, drawn first. */
   asked?: { count: number; rows: ReactNode };
   /** One quiet line at the foot, after "Listed A to Z, never ranked." */
@@ -171,6 +176,7 @@ export function FindAWard({
   canTick,
   disabled = false,
   reasonTickable = false,
+  reasonsTaken = true,
   asked,
   note,
   testIdPrefix,
@@ -179,7 +185,9 @@ export function FindAWard({
   // R-BEDS-1: the clock, so a ready count says how old the ward's count is. None outside the provider.
   const now = useOptionalWardFlowSelect("now")?.now;
   const baseId = useId();
-  const [showAllReview, setShowAllReview] = useState(false);
+  const reviewTitle = reasonsTaken ? "Does not fit: ask only with a reason" : "Does not fit";
+  const [showAllReview, setShowAllReview] = useShowAll();
+  const [showAllUnsuitable, setShowAllUnsuitable] = useShowAll();
   const searching = query.trim().length > 0;
   const shown = rows.filter((row) => wardMatchesQuery(query, row.unit));
   const fits = shown.filter((row) => row.fit && row.stale === undefined && !row.locked).sort(byName);
@@ -189,13 +197,14 @@ export function FindAWard({
   const review = shown.filter((row) => !row.fit && !row.unsuitable && !row.noBed).sort(byName);
   const notSuitable = shown.filter((row) => !row.fit && row.unsuitable).sort(byName);
   const reviewShown = showAllReview || searching ? review : review.slice(0, REVIEW_FIRST_ROWS);
+  const unsuitableShown = showAllUnsuitable || searching ? notSuitable : notSuitable.slice(0, REVIEW_FIRST_ROWS);
   const askedCount = asked?.count ?? 0;
 
   const ageOf = (unit: Unit) =>
     now !== undefined && unit.allocatable
       ? ` (${bedCountMarker(unit.allocatable.confirmedAt, now).toLowerCase()})`
       : "";
-  const row = ({ unit, fit, reason, ready, stale, unsuitable, noBed, locked }: FindAWardRow) => {
+  const row = ({ unit, fit, reason, ready, stale, unsuitable, noBed, locked, note: fact }: FindAWardRow) => {
     const checked = chosen.includes(unit.id);
     const site = siteByCode(unit.siteCode)?.name;
     const askable = fit || (noBed && !unsuitable) || (reasonTickable && !unsuitable);
@@ -236,6 +245,7 @@ export function FindAWard({
               fit ? (stale ?? `${ready} ready${ageOf(unit)}`) : noBed ? `${ready} ready${ageOf(unit)}` : reason,
               // Q27d: a locked ward that is full or does not fit still says so.
               !fit && locked ? LOCKED_WARD_LABEL : undefined,
+              fact === reason ? undefined : fact,
             ]
               .filter(Boolean)
               .join(" · ")}
@@ -257,7 +267,9 @@ export function FindAWard({
               ? "Not suitable"
               : noBed
                 ? "No bed now"
-                : "Needs a recorded reason"}
+                : reasonsTaken
+                  ? "Needs a recorded reason"
+                  : "Does not fit"}
           {/* P17 (D-373): when no ward fits, ticking this row is how its reason is given. */}
           {!fit && !noBed && !unsuitable && askable ? <span className={ph.recordReason}>Record reason</span> : null}
         </span>
@@ -341,14 +353,9 @@ export function FindAWard({
       {review.length > 0 ? (
         <section className={styles.group} aria-labelledby={`${baseId}-review`}>
           <p className={ph.ch} id={`${baseId}-review`}>
-            Does not fit: ask only with a reason <span className={ph.k}>{review.length}</span>
+            {reviewTitle} <span className={ph.k}>{review.length}</span>
           </p>
-          <div
-            className={styles.rows}
-            role="group"
-            aria-label="Does not fit: ask only with a reason"
-            id={`${baseId}-review-rows`}
-          >
+          <div className={styles.rows} role="group" aria-label={reviewTitle} id={`${baseId}-review-rows`}>
             {reviewShown.map(row)}
           </div>
           {!searching && review.length > REVIEW_FIRST_ROWS ? (
@@ -367,9 +374,18 @@ export function FindAWard({
           <p className={ph.ch} id={`${baseId}-unsuitable`}>
             Not suitable <span className={ph.k}>{notSuitable.length}</span>
           </p>
-          <div className={styles.rows} role="group" aria-label="Not suitable">
-            {notSuitable.map(row)}
+          <div className={styles.rows} role="group" aria-label="Not suitable" id={`${baseId}-unsuitable-rows`}>
+            {unsuitableShown.map(row)}
           </div>
+          {!searching && notSuitable.length > REVIEW_FIRST_ROWS ? (
+            <ShowMoreRow
+              onClick={() => setShowAllUnsuitable((all) => !all)}
+              expanded={showAllUnsuitable}
+              controls={`${baseId}-unsuitable-rows`}
+            >
+              {showAllUnsuitable ? "Show fewer" : `Show all ${notSuitable.length}`}
+            </ShowMoreRow>
+          ) : null}
         </section>
       ) : null}
       <p className={styles.note}>

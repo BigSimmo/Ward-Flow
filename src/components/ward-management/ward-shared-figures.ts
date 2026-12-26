@@ -161,14 +161,14 @@ export function minutesInEdToDeparture(
 /**
  * The in-ED wait as words, formatted by the screen's own duration style, or
  * `ED_ARRIVAL_NOT_RECORDED` when no ED arrival time is recorded. Never "0 min" for an unknown
- * arrival (item 2c, D-296).
+ * arrival (item 2c, D-296). It stops at the recorded departure (N-10, 26 Dec 2026).
  */
 export function inEdWaitText(
-  movement: Pick<Movement, "openedAt" | "edArrivalNotRecorded">,
+  movement: Parameters<typeof minutesInEdToDeparture>[0],
   end: Instant,
   format: (minutes: number) => string,
 ): string {
-  const minutes = minutesInEdUntil(movement, end);
+  const minutes = minutesInEdToDeparture(movement, end);
   return minutes === undefined ? ED_ARRIVAL_NOT_RECORDED : format(minutes);
 }
 
@@ -200,12 +200,12 @@ export function leftEdLast(a: Movement, b: Movement): number {
   return Number(recordedEdDeparture(a) !== undefined) - Number(recordedEdDeparture(b) !== undefined);
 }
 
-/** The longest recorded in-ED wait among `movements`, leaving out any with no arrival recorded. */
+/** The longest recorded in-ED wait among `movements`, each stopped at its departure (N-10). No arrival is left out. */
 export function longestInEd(
-  movements: readonly Pick<Movement, "openedAt" | "edArrivalNotRecorded">[],
+  movements: readonly Parameters<typeof minutesInEdToDeparture>[0][],
   now: Instant,
 ): number | undefined {
-  const waits = movements.map((movement) => minutesInEd(movement, now)).filter((wait) => wait !== undefined);
+  const waits = movements.map((movement) => minutesInEdToDeparture(movement, now)).filter((wait) => wait !== undefined);
   return waits.length === 0 ? undefined : Math.max(...waits);
 }
 
@@ -478,7 +478,7 @@ function scopedChipLabel(label: string, scopedLabel: string, siteShort: string |
 /**
  * P032 (Josh 27 Oct 2026): a ward has accepted and the patient is still waiting for the bed to be
  * pulled. That step is the coordinator's ("Waiting on you" on Waiting, "Pull the bed" on Movements,
- * "Bed desk" on Patients), so Handover names the coordinator too, whatever owner the record holds.
+ * "State bed desk" on Patients), so Handover names the coordinator too, whatever owner the record holds.
  */
 export function coordinatorOwnsAcceptedAwaitingBed(movement: Movement): boolean {
   return isOpen(movement) && movement.stage === "accepted_awaiting_bed" && movement.acceptedUnitId !== undefined;
@@ -501,6 +501,8 @@ export const BEDS_READY_SCOPED_TITLE = "Beds ready statewide (your desk's admiss
 export {
   isExpectedToFree,
   isFreeingToday,
+  isHeldUpToday,
+  isLeavingToday,
   releasesExpectedToFree,
 } from "@/components/ward-management/ward-releases-expected-to-free";
 

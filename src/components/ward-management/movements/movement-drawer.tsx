@@ -1,5 +1,7 @@
 "use client";
 
+import { isEdOriginJourney } from "@/components/ward-management/ward-ed-presence";
+import { twoClocksText } from "@/components/ward-management/ward-two-clocks";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import Link from "next/link";
 import { movementStatusLabel } from "@/components/ward-management/ward-stage-copy";
@@ -39,14 +41,18 @@ import { currentLegalDueAt } from "@/components/ward-management/legal-forms/lega
 import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { standingSuffix, typedTimeStanding } from "@/components/ward-management/legal-forms/legal-forms-view";
 import { useDueSoonThresholds, useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
-import { patientDisplayName, type Patient } from "@/components/ward-management/ward-patients";
+import { patientListName, type Patient } from "@/components/ward-management/ward-patients";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { edById, siteByCode } from "@/components/ward-management/ward-sites";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import { wardLabel } from "@/components/ward-management/ward-absence-labels";
 import { movementOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { ED_SEVERE_PRESSURE_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
-import { ED_ARRIVAL_NOT_RECORDED, minutesInEdUntil } from "@/components/ward-management/ward-shared-figures";
+import {
+  ED_ARRIVAL_NOT_RECORDED,
+  minutesInEdToDeparture,
+  minutesSinceReferral,
+} from "@/components/ward-management/ward-shared-figures";
 import {
   URGENT_MARK_REASONS,
   changeReasonLabels,
@@ -58,6 +64,7 @@ import {
   Badge,
   DrawerPager,
   Menu,
+  type MenuItem,
   PhoneSheet,
   StatusGlyph,
   TierTile,
@@ -175,7 +182,7 @@ export function personLine(movement: Movement, referrals: Referral[], patients: 
   if (patient === undefined) {
     return "Person not held in this system.";
   }
-  return patient.umrn ? `${patientDisplayName(patient)} · UMRN: ${patient.umrn}` : patientDisplayName(patient);
+  return patient.umrn ? `${patientListName(patient)} · UMRN: ${patient.umrn}` : patientListName(patient);
 }
 
 /** The six steps a coordinator reads, in order. Arrival is the end of the track, not a step. */
@@ -221,8 +228,9 @@ export type MovementDrawerWaiting = {
   /**
    * Audit four item 110: Waiting's foot "More" (Find a bed, Open on Home), so a laptop coordinator
    * reaches Home's Placement for this person as the phone's Waiting sheet does.
+   * `items` (the ED board, the urgent flag) join it, so the foot has one More menu (DA-021).
    */
-  more?: React.ReactNode;
+  more?: ((items: MenuItem[], className: string) => React.ReactNode) | null;
 };
 
 export function MovementDrawer({
@@ -279,7 +287,6 @@ export function MovementDrawer({
     toast,
   });
   const router = useRouter();
-  // Phone only: the tier uses the shared TierTile; desktop keeps its own pill (owner, 2026-10-11).
   const isPhone = useIsPhone();
   // The typed legal time's colour reads the user's own warning settings, as Waiting and Legal forms do.
   const thresholds = useDueSoonThresholds();
@@ -313,7 +320,7 @@ export function MovementDrawer({
   // Wait against the configured access target, with the named 8 hour severe-pressure mark.
   // Item 2c (D-296): undefined when no ED arrival is recorded; the drawer then shows the words and
   // never draws or tones the wait past a limit.
-  const waited = minutesInEdUntil(movement, closure ? closure.at : now);
+  const waited = minutesInEdToDeparture(movement, closure ? closure.at : now);
   // Q15 (26 Dec 2026): the words say it is long; the wait has no colour or mark.
   const waitLength: "over" | "long" | undefined =
     closure || waited === undefined
@@ -323,16 +330,19 @@ export function MovementDrawer({
         : waited >= ED_SEVERE_PRESSURE_WAIT_MINUTES
           ? "long"
           : undefined;
+  // N-09 (26 Dec 2026): since referral first, then the ED clock, each named.
+  const clockWords = isEdOriginJourney(movement) ? "in ED" : "since the request";
+  const sinceReferral = closure ? undefined : minutesSinceReferral(movement, now);
   const waitWord =
     waited === undefined
       ? null
       : closure
         ? "in journey before it ended"
         : waitLength === "over"
-          ? `waited · over the ${splitDuration(edAccessTargetMinutes)} target`
+          ? `${clockWords} · over the ${splitDuration(edAccessTargetMinutes)} target`
           : waitLength === "long"
-            ? `over ${splitDuration(ED_SEVERE_PRESSURE_WAIT_MINUTES)}`
-            : "waited";
+            ? `${clockWords} · over ${splitDuration(ED_SEVERE_PRESSURE_WAIT_MINUTES)}`
+            : clockWords;
   const severeMark = Math.min(100, (ED_SEVERE_PRESSURE_WAIT_MINUTES / edAccessTargetMinutes) * 100);
 
   // Transport: the leg's latest recorded step and when.
@@ -459,7 +469,7 @@ export function MovementDrawer({
         <p className={d.waiting}>
           <StatusGlyph tone="neutral" size={9} />
           <span>
-            Next: <strong>{step.label}</strong>, waiting on {step.owner}
+            Next step: <strong>{step.label}</strong> · Waiting on: {step.owner}
           </span>
         </p>
       );
@@ -478,9 +488,8 @@ export function MovementDrawer({
     waiting && movement.originEdId && canOpen(edHref(movement.originEdId)) ? edHref(movement.originEdId) : undefined;
 
   // Movements redesign (1 Nov 2026): the useful buttons sit in one band pinned to the foot of the
-  // pop-up, the next step first, so they never scroll away. The urgent flag's picker opens above them.
-  // Simplification item 10: at most four buttons in the row (record, Escalate, Pull now, Flag); the
-  // board links sit under More, or stand alone when only one applies.
+  // pop-up, the next step first, so they never scroll away.
+  // At most four buttons in the row (record, Escalate, Pull now, More).
   const moreLinks = [
     ...(edBoard ? [{ id: "ed-board", label: "ED board", icon: Hospital, href: edBoard }] : []),
     ...(acceptedBoard
@@ -494,6 +503,43 @@ export function MovementDrawer({
         ]
       : []),
   ];
+  // DA-021: the board links and the urgent flag share the foot's one More menu.
+  const moreItems: MenuItem[] = [
+    ...moreLinks.map((link) => ({
+      id: link.id,
+      label: link.label,
+      icon: link.icon,
+      onSelect: () => router.push(link.href),
+    })),
+    ...(!open
+      ? []
+      : movement.flaggedUrgent
+        ? [
+            { kind: "heading" as const, id: "flagged", label: "Leads the queue ahead of every tier" },
+            {
+              id: "unflag",
+              icon: Flag,
+              label: "Remove the urgent flag",
+              onSelect: () => clearUrgentFlag(dispatch, now, movement.id),
+            },
+          ]
+        : [
+            { kind: "heading" as const, id: "flag", label: "Flag urgent because" },
+            ...URGENT_MARK_REASONS.map((reason) => ({
+              id: `flag-${reason}`,
+              label: changeReasonLabels[reason],
+              // Codex review (PR #1742): success and Undo show only once the command is accepted;
+              // a refused or unconfirmed flag says so instead of claiming the queue moved.
+              onSelect: () =>
+                runUrgentStep(flagUrgentEvent(now, movement.id, reason), {
+                  success: `Flagged urgent: ${changeReasonLabels[reason]}`,
+                  who: subject.formalName,
+                  undo: (at) => clearUrgentEvent(at, movement.id),
+                  undone: "Urgent flag removed",
+                }),
+            })),
+          ]),
+  ];
   const footer = (
     <div className={d.footBand}>
       {nextAction}
@@ -504,70 +550,19 @@ export function MovementDrawer({
           Patient page
         </Link>
         {escalateInRow ? escalateButton(false) : null}
-        {waiting?.more ?? null}
         {open ? <PullNowButton movement={movement} /> : null}
-        {open ? (
-          <Menu
-            className={d.footMenu}
-            label={movement.flaggedUrgent ? "Flagged urgent" : "Flag urgent because"}
-            items={
-              movement.flaggedUrgent
-                ? [
-                    { kind: "heading" as const, id: "flagged", label: "Leads the queue ahead of every tier" },
-                    {
-                      id: "unflag",
-                      icon: Flag,
-                      label: "Remove",
-                      onSelect: () => clearUrgentFlag(dispatch, now, movement.id),
-                    },
-                  ]
-                : [
-                    { kind: "heading" as const, id: "flag", label: "Flag urgent because" },
-                    ...URGENT_MARK_REASONS.map((reason) => ({
-                      id: `flag-${reason}`,
-                      label: changeReasonLabels[reason],
-                      // Codex review (PR #1742): success and Undo show only once the command is accepted;
-                      // a refused or unconfirmed flag says so instead of claiming the queue moved.
-                      onSelect: () =>
-                        runUrgentStep(flagUrgentEvent(now, movement.id, reason), {
-                          success: `Flagged urgent: ${changeReasonLabels[reason]}`,
-                          who: subject.formalName,
-                          undo: (at) => clearUrgentEvent(at, movement.id),
-                          undone: "Urgent flag removed",
-                        }),
-                    })),
-                  ]
-            }
-            trigger={(props) => (
-              <button
-                type="button"
-                {...props}
-                className={buttonClass({ variant: "sec", size: "sm" })}
-                data-flagged={movement.flaggedUrgent ? "true" : undefined}
-                data-testid="ward-movement-drawer-urgent-toggle"
-              >
-                <Flag size={14} aria-hidden="true" />
-                {movement.flaggedUrgent ? "Flagged urgent" : "Flag urgent"}
-                <ChevronDown size={14} aria-hidden="true" />
-              </button>
-            )}
-          />
-        ) : null}
-        {moreLinks.length === 1 ? (
+        {waiting?.more ? (
+          waiting.more(moreItems, d.footMenu)
+        ) : !open && moreLinks.length === 1 ? (
           <Link className={buttonClass({ variant: "ghost", size: "sm" })} href={moreLinks[0].href}>
             {moreLinks[0].label}
           </Link>
-        ) : moreLinks.length > 1 ? (
+        ) : moreItems.length > 0 ? (
           <Menu
             className={d.footMenu}
             label="More for this movement"
             align="end"
-            items={moreLinks.map((link) => ({
-              id: link.id,
-              label: link.label,
-              icon: link.icon,
-              onSelect: () => router.push(link.href),
-            }))}
+            items={moreItems}
             trigger={(props) => (
               <button
                 type="button"
@@ -595,7 +590,6 @@ export function MovementDrawer({
         from={originEd ? `${originEd.siteCode} ED` : originLabel}
         to={accepted ? accepted.name : "Destination pending"}
         accepted={accepted}
-        waited={waited}
         legalTitle={legalTitle}
         legalWhen={legalWhen}
         legalTone={legalTone}
@@ -639,21 +633,13 @@ export function MovementDrawer({
         </div>
         {/* Audit four #31: the kit pager sits before the tier and Close, as in every kit drawer head. */}
         {pager ? <DrawerPager {...pager} /> : null}
-        {isPhone ? (
-          <TierTile
-            tier={movement.urgency}
-            label="Urgency tier"
-            className={d.tierTile}
-            data-tier={movement.urgency}
-            title={`Urgency tier ${movement.urgency}`}
-          />
-        ) : (
-          <span className={d.tier} data-tier={movement.urgency} title={`Urgency tier ${movement.urgency}`}>
-            <span className="sr-only">Urgency tier </span>
-            <span aria-hidden="true">T</span>
-            {movement.urgency}
-          </span>
-        )}
+        <TierTile
+          tier={movement.urgency}
+          label="Urgency tier"
+          className={d.tierTile}
+          data-tier={movement.urgency}
+          title={`Urgency tier ${movement.urgency}`}
+        />
         <button
           type="button"
           className={buttonClass({ variant: "sec", size: "sm", iconOnly: true })}
@@ -677,13 +663,22 @@ export function MovementDrawer({
         <div className={d.status}>
           <p className={d.statusLine}>
             <StatusGlyph tone={movement.flaggedUrgent ? "danger" : "neutral"} size={9} />
-            <strong>{movementStatusLabel(movement)}</strong>
+            <strong>
+              {movementStatusLabel(movement)}
+              {movement.flaggedUrgent ? " · Flagged urgent" : null}
+            </strong>
             {legState && legAt !== undefined ? (
               <span className={d.trunc}>
                 · {LEG_WORD[legState] ?? legState} <span className={d.mono}>{formatInstantWithDay(legAt, now)}</span>
               </span>
             ) : null}
             <span className={d.spacer} />
+            {sinceReferral === undefined ? null : (
+              <>
+                <span className={d.waitValue}>{splitDuration(sinceReferral)}</span>
+                <span className={d.waitWord}>since referral</span>
+              </>
+            )}
             <span className={d.waitValue}>
               {waited === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waited)}
             </span>
@@ -907,7 +902,6 @@ function MovementPhoneSheet({
   from,
   to,
   accepted,
-  waited,
   legalTitle,
   legalWhen,
   legalTone,
@@ -930,7 +924,6 @@ function MovementPhoneSheet({
   to: string;
   accepted: Unit | undefined;
   /** Undefined when no ED arrival time is recorded (item 2c). */
-  waited: number | undefined;
   legalTitle: string;
   legalWhen: string;
   /** Set when the RECORDED expiry has passed or is near (D5: a typed time, never a computed one). */
@@ -1014,7 +1007,7 @@ function MovementPhoneSheet({
           </div>
           <div>
             <dt>Waited</dt>
-            <dd className={d.mono}>{waited === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waited)}</dd>
+            <dd className={d.mono}>{twoClocksText(movement, closure ? closure.at : now)}</dd>
           </div>
           <div>
             <dt>Legal</dt>

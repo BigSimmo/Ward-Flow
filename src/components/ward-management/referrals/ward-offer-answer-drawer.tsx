@@ -32,7 +32,7 @@ export function WardOfferAnswerDrawer({
     >
       {/* K12 (D-375): one column at every width; ward-answer-view.module.css keys its grids on data-stacked. */}
       <div data-stacked="true" style={{ display: "contents" }}>
-        <WardAnswerView unitId={unitId} initialMovementId={movementId} embedded />
+        <WardAnswerView unitId={unitId} initialMovementId={movementId} />
       </div>
     </PanelDrawer>
   );

@@ -5,6 +5,7 @@ import { formatInstantWithDay, type Instant } from "@/components/ward-management
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import type { useWardFlow } from "./ward-flow-provider";
+import { STALE_OUTCOME_LABEL } from "./ward-refusal-words";
 import { isHistoryLine, type AuditEvent } from "./ward-audit";
 import {
   AUDIT_CATEGORY,
@@ -74,7 +75,7 @@ export const outcomeLabels = {
   accepted: "Accepted",
   partial: "Partly accepted",
   denied: "Refused",
-  stale: "Record changed before the request was saved",
+  stale: STALE_OUTCOME_LABEL,
 } as const;
 export const reasonLabels: Record<AuditEvent["reasonCode"], string> = {
   none: "None",
@@ -172,11 +173,13 @@ export const UNDONE_STEP_LABELS: Partial<Record<string, string>> = {
   COMPLETE_BED_MEETING_ACTION: "Mark bed meeting action done",
   RECORD_REPATRIATION: "Repatriation record",
   FLAG_RETURN_EARLY: "Flag early return",
+  RECORD_OUT_OF_AREA_REASON: "Out of area reason",
   RECORD_HANDOVER_SIGN_OFF: "Handover sign-off",
   RECORD_SITE_HANDOVER_SIGN_OFF: "Site handover sign-off",
   RECORD_ARRIVED_IN_DEPARTMENT: "Arrived in the department",
   RECORD_EXAMINATION: "Examination recorded",
   CORRECT_EXAMINATION: "Examination corrected",
+  RECORD_AFTER_EXAMINATION: "What happens after the examination recorded",
   CORRECT_RESTRICTIVE_PRACTICE: "Seclusion or restraint corrected",
   CORRECT_WARD_INCIDENT: "Ward incident corrected",
   RECORD_MEDICAL_CLEARANCE: "Medical clearance",
@@ -226,7 +229,7 @@ export function subjectPerson(
             ? patientOf({ id: subject.admissionId })
             : null;
   if (!info) return null;
-  return info.patient ? { name: info.displayName, umrn: info.umrn } : null;
+  return info.patient ? { name: info.formalName, umrn: info.umrn } : null;
 }
 export function subjectLabel(event: AuditEvent, patientOf: ReturnType<typeof usePatientOf>): string {
   const subject = event.subject;
@@ -237,7 +240,7 @@ export function subjectLabel(event: AuditEvent, patientOf: ReturnType<typeof use
       return "Bed record, UMRN not recorded";
     case "movement": {
       // Owner, 26 Sept 2026: the patient's name, not the WF journey number.
-      return patientOf({ movementId: subject.movementId }).displayName;
+      return patientOf({ movementId: subject.movementId }).formalName;
     }
     case "referral":
       return "Referral, UMRN not recorded";
@@ -289,5 +292,5 @@ export const OUTCOME_TONE: Record<keyof typeof outcomeLabels, WfTone> = {
 
 /** Item 5 (18 Dec 2026): the access admin's count of access requests still waiting, a count only. */
 export function accessRequestsWaitingText(count: number): string {
-  return `${count} access ${count === 1 ? "request" : "requests"} waiting`;
+  return `${count} access ${count === 1 ? "request" : "requests"} to review`;
 }

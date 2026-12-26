@@ -29,7 +29,7 @@ import {
 import { unitCapacity, wardServiceOrder } from "@/components/ward-management/ward-derivations";
 import { needsABed } from "@/components/ward-management/figures/bed-demand";
 import { siteByCode } from "@/components/ward-management/ward-sites";
-import { isFreeingToday } from "@/components/ward-management/ward-shared-figures";
+import { isLeavingToday } from "@/components/ward-management/ward-shared-figures";
 import { byServiceThenName } from "@/components/ward-management/ward-derivations-shortlist";
 import type {
   Cohort,
@@ -449,7 +449,8 @@ function releasesFreeingToday(releases: BedRelease[] | undefined, now: Instant):
     // would double-count the same bed on the same row.
     // A16-05: the shared rule (`isFreeingToday`) also leaves out a time earlier today that has
     // already passed: that release is overdue, as Discharges counts it, not about to free a bed.
-    if (!isFreeingToday(release, now)) continue;
+    // N-18 (26 Dec 2026): somebody held up is not expected to leave today, on any screen.
+    if (!isLeavingToday(release, now)) continue;
     freeingByUnit.set(release.unitId, (freeingByUnit.get(release.unitId) ?? 0) + 1);
   }
   return freeingByUnit;

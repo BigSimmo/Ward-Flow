@@ -5,6 +5,7 @@
 // one scroll. A sheet rising from the foot on a phone. The drawer is titled with the person, not
 // "Who is in this bed"; the one main action ("Record that they have left") is the foot's primary.
 // Split out of ward-board.tsx to keep that file under the line cap; WardBoard still owns every value.
+import type { ComponentProps } from "react";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import {
   DrawerFootRow,
@@ -52,6 +53,7 @@ import { DischargeDateForecastNote } from "@/components/ward-management/discharg
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 import { usePermitFor } from "@/components/ward-management/shell/use-permit";
 import type { Change } from "@/components/ward-management/ward-permit";
+import { asksReceivingWard } from "@/components/ward-management/ward/ward-departure-choice";
 // Batch 3 item 23: a carer call back, from the ward's bed record. Loaded with the open drawer.
 const CarerCallbackCard = dynamic(
   withLoadRetry(() => import("@/components/ward-management/carer-callback-card").then((m) => m.CarerCallbackCard)),
@@ -119,6 +121,7 @@ export function WardBoardDetailPanel({
   dayZero,
   dialogTriggerRef,
   dispatchAndReport,
+  clearReady,
   emptyTileCount,
   leavingDestination,
   movements,
@@ -151,6 +154,8 @@ export function WardBoardDetailPanel({
   dayZero: Date;
   dialogTriggerRef: RefObject<HTMLElement | null>;
   dispatchAndReport: (record: () => ReturnType<WardCommandDispatch>, success: string, who?: string) => void;
+  /** REG-95: clears the clinically ready record and offers its Undo. */
+  clearReady: ComponentProps<typeof ClinicallyReadyControl>["onClear"];
   emptyTileCount: number;
   leavingDestination: LeavingDestination | "";
   movements: Movement[];
@@ -317,7 +322,8 @@ export function WardBoardDetailPanel({
 
               // Audit CS3-07: with no destination chosen yet, the confirmation asks for one.
               // Item 18: with transport still pending, it always asks whether they are waiting for it.
-              if (!requireConfirmation && leavingDestination !== "" && !transportPending) {
+              const settled = leavingDestination !== "" && !asksReceivingWard(leavingDestination);
+              if (!requireConfirmation && settled && !transportPending) {
                 executeLeaving(leavingDestination);
                 return;
               }
@@ -628,6 +634,7 @@ export function WardBoardDetailPanel({
                       dayZero={dayZero}
                       raise={raise}
                       dispatchAndReport={dispatchAndReport}
+                      onClear={clearReady}
                       nameFor={nameFor}
                       linkedReason={readyLinkedReason(whyStored)}
                       holdUp={whyAnswer[0]}

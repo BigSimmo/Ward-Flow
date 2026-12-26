@@ -71,7 +71,7 @@
 }
 .umrn,
 .mono {
-  font-family: var(--wf-mono);
+  font-family: var(--wf-mono-code);
   font-feature-settings: "tnum" 1;
   white-space: nowrap;
 }

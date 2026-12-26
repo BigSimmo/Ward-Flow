@@ -33,10 +33,7 @@ export const OTHER_SEX_WARD_REASONS = [
 export type OtherSexWardReason = (typeof OTHER_SEX_WARD_REASONS)[number];
 
 /** Q27e and Q27g: the person has gone, so the record must accept it although starting the step now stops. */
-export const ALREADY_LEFT_REASONS = [
-  "Already left before this was recorded",
-  "Paper seen, not yet entered",
-] as const;
+export const ALREADY_LEFT_REASONS = ["Already left before this was recorded", "Paper seen, not yet entered"] as const;
 export type AlreadyLeftReason = (typeof ALREADY_LEFT_REASONS)[number];
 
 /** P6 (D-313 item 1): why a ward off the authorised register is asked for an involuntary person. */
@@ -46,3 +43,12 @@ export const UNAUTHORISED_WARD_REASONS = [
   "Authorisation is being checked with the hospital",
 ] as const;
 export type UnauthorisedWardReason = (typeof UNAUTHORISED_WARD_REASONS)[number];
+
+/** R2-39-03 (26 Dec 2026): why someone is in a bed out of area. */
+export const OUT_OF_AREA_REASONS = [
+  "No local bed",
+  "Needed a specialist unit",
+  "Person or family chose it",
+  "Not recorded",
+] as const;
+export type OutOfAreaReason = (typeof OUT_OF_AREA_REASONS)[number];

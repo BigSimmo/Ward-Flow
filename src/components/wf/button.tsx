@@ -37,7 +37,7 @@ type ButtonOwnProps = {
   /** Shows a spinner and sets `aria-busy`. Clicks are ignored while loading. */
   loading?: boolean;
   /**
-   * Why the action is unavailable. Renders `aria-disabled` (keeps the tab stop), the dashed
+   * Why the action is unavailable. Renders `aria-disabled` (keeps the tab stop), the faint
    * disabled style, and the reason as visible text beside the button (or a tooltip).
    */
   disabledReason?: string;

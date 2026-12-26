@@ -9,6 +9,7 @@ import { usePrinting } from "../use-printing";
 import { useWardFlowSelect } from "../ward-flow-provider";
 import type { HealthService } from "../ward-model-vocabulary";
 import { unitHealthService } from "../ward-service-scope";
+import { useDeskInScope } from "../shell/ward-access";
 import { bedRoundAnswers, notConfirmedOnly } from "@/components/ward-management/bed-round-answers";
 import styles from "./bed-meeting-agenda.module.css";
 
@@ -25,7 +26,11 @@ export function BedRoundAnswersCard({ service }: { service: HealthService | null
   const [all, setAll] = useState(false);
   const listId = useId();
 
-  const scoped = service === null ? units : units.filter((unit) => unitHealthService(unit) === service);
+  // REG-297: a site desk's round is its own site's wards, as the closed beds list beside it is.
+  const deskInScope = useDeskInScope();
+  const scoped = units.filter(
+    (unit) => (service === null || unitHealthService(unit) === service) && (!deskInScope || deskInScope(unit.id)),
+  );
   const answers = bedRoundAnswers(scoped, broadcastAlerts, now);
   const missing = notConfirmedOnly(answers);
   const shown = notConfirmed ? missing : answers;

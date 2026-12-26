@@ -8,7 +8,7 @@
  * patient-history-tab.tsx); nothing is inferred between them and no time is computed from them.
  */
 
-import { useState } from "react";
+import { AFTER_EXAMINATION_LABEL } from "@/components/ward-management/ward-after-examination";
 import { Route } from "lucide-react";
 
 import { Card, CardHead, ShowMoreRow, StatusGlyph, type WfTone } from "@/components/wf";
@@ -20,6 +20,7 @@ import { recordedByWords } from "@/components/ward-management/ward-flow-roles";
 import { examinationOutcomeInSentence } from "@/components/ward-management/ward-legal-forms";
 import { STAGES } from "./patient-now-records";
 import styles from "./patient-journey-timeline.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 type JourneyEvent = { at: number; tone: WfTone; text: string };
 
@@ -39,6 +40,8 @@ export function journeyEvents(movement: Movement, unitName: (id: string) => stri
       // MR-12 (26 Dec 2026): the outcome, never only that it was recorded.
       text: `Psychiatric examination, ${examinationOutcomeInSentence(movement.examination.outcome)}`,
     });
+  const afterwards = movement.examination?.afterwards;
+  if (afterwards) events.push({ at: afterwards.at, tone: "info", text: AFTER_EXAMINATION_LABEL[afterwards.decision] });
   const formAt = movement.legalFormReceivedAt ?? movement.formedAt;
   if (movement.legalForm && formAt !== undefined)
     events.push({ at: formAt, tone: "success", text: `Form ${movement.legalForm.code} recorded` });
@@ -104,7 +107,7 @@ export function journeyEvents(movement: Movement, unitName: (id: string) => stri
 
 export function PatientJourneyTimeline({ movement, now }: { movement: Movement; now: number }) {
   const { units, dayZero } = useWardFlowSelect("units", "dayZero");
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useShowAll();
   const unitName = (id: string) => units.find((unit) => unit.id === id)?.name;
   const events = journeyEvents(movement, unitName);
   const long = events.length > LONG_LIST;

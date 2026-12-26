@@ -20,10 +20,8 @@ vi.mock("next/link", () => ({
 
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
-import { formatInstant } from "@/components/ward-management/ward-clock";
 import { eligibility, wardFacingGateDetail } from "@/components/ward-management/ward-eligibility";
 import { MOVEMENT_DECLINE_REASONS } from "@/components/ward-management/ward-model";
-import { DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referrals";
 import { movementById } from "@/components/ward-management/ward-movements";
 import {
   allEmergencyDepartments,
@@ -32,7 +30,7 @@ import {
   unitById,
   wardSites,
 } from "@/components/ward-management/ward-sites";
-import { WardScreen } from "@/components/ward-management/ward/ward-screen";
+import { WardAnswerView } from "@/components/ward-management/ward/ward-answer-view";
 import { identityAbsenceNote } from "@/components/ward-management/ward/ward-screen-derivations";
 import { NAME_NOT_RECORDED } from "@/components/ward-management/ward-patient-resolver";
 import { namesRealPlace } from "./helpers/ward-place-names";
@@ -42,7 +40,6 @@ const UNIT = unitById("fsh-older-adult")!;
 const LINKED_REFERRAL = seedWardFlowState().referrals.find((referral) => referral.id === MOVEMENT.referralId)!;
 const COADDRESSED = movementById("WF-013")!;
 const COADDRESSED_UNIT = unitById("bty-older-adult")!;
-const HISTORY_UNIT = unitById("rph-adult-secure")!;
 
 function DeclineProbe() {
   const { movements } = useWardFlow();
@@ -56,7 +53,7 @@ function DeclineProbe() {
 function renderAnswer(withProbe = false) {
   return render(
     <WardFlowProvider initialNow={NOW_ANCHOR}>
-      <WardScreen unitId={UNIT.id} presentation="answer" />
+      <WardAnswerView unitId={UNIT.id} />
       {withProbe ? <DeclineProbe /> : null}
     </WardFlowProvider>,
   );
@@ -161,13 +158,15 @@ describe("Ward answer current facts", () => {
 
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <WardScreen unitId={COADDRESSED_UNIT.id} presentation="answer" />
+        <WardAnswerView unitId={COADDRESSED_UNIT.id} />
       </WardFlowProvider>,
     );
 
     const card = screen.getByTestId(`ward-incoming-${COADDRESSED.id}`);
-    const shown = card.textContent ?? "";
-    expect(within(card).getByText("Emergency department (not named)")).toBeInTheDocument();
+    // DA-081: the card names the ED the request came from, and no other place.
+    const origin = allEmergencyDepartments().find((department) => department.id === COADDRESSED.originEdId)!;
+    expect(within(card).getByText(origin.name)).toBeInTheDocument();
+    const shown = (card.textContent ?? "").replaceAll(origin.name, "");
 
     for (const other of allUnits()) {
       if (other.id === COADDRESSED_UNIT.id) continue;
@@ -201,65 +200,12 @@ describe("Ward answer current facts", () => {
     );
   });
 
-  it("reuses one live capacity form and retains every ward-owned accepted or declined answer", () => {
-    const initial = seedWardFlowState();
-    const accepted = initial.movements.filter((movement) => movement.acceptedUnitId === HISTORY_UNIT.id);
-    const declines = initial.movements.flatMap((movement) =>
-      movement.declines
-        .filter((decline) => decline.unitId === HISTORY_UNIT.id)
-        .map((decline, declineIndex) => ({ movementId: movement.id, decline, declineIndex })),
-    );
-    expect(accepted.length).toBeGreaterThan(0);
-    expect(declines.length).toBeGreaterThan(0);
-    expect(accepted.some((movement) => movement.acceptedAt === undefined)).toBe(true);
-
-    render(
-      <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <WardScreen unitId={HISTORY_UNIT.id} presentation="answer" />
-      </WardFlowProvider>,
-    );
-
-    const capacityPanel = screen.getByRole("region", { name: "Confirm your beds" });
-    expect(screen.getAllByTestId("ward-capacity-form")).toHaveLength(1);
-    expect(within(capacityPanel).getByText("Empty, ready or not")).toBeInTheDocument();
-    // D-496 item 3: one Ready figure, so the offered count is no longer printed beside it as "Confirmed ready".
-    expect(within(capacityPanel).getByText("Ready now")).toBeInTheDocument();
-    expect(within(capacityPanel).queryByText("Confirmed ready")).not.toBeInTheDocument();
-
-    const nextCapacity = HISTORY_UNIT.allocatable.value + 1;
-    // v10: allocatable is a stepper only (no free number box).
-    fireEvent.click(within(capacityPanel).getByRole("button", { name: "Increase ready beds" }));
-    expect(within(capacityPanel).getByTestId("ward-capacity-input")).toHaveAttribute(
-      "aria-valuenow",
-      String(nextCapacity),
-    );
-    fireEvent.click(within(capacityPanel).getByTestId("ward-capacity-submit"));
-    expect(within(capacityPanel).getByTestId("ward-capacity-save-status")).toHaveTextContent(/Saved \d/);
-
-    const historyPanel = screen.getByRole("region", { name: "Recent answers" });
-    const history = within(historyPanel).getByTestId("ward-answer-history");
-    expect(within(history).getAllByRole("listitem")).toHaveLength(accepted.length + declines.length);
-    accepted.forEach((movement) => {
-      expect(within(history).getByTestId(`ward-answer-history-${movement.id}-accepted`)).toHaveTextContent(
-        "Accepted in principle",
-      );
-    });
-    declines.forEach(({ movementId, decline, declineIndex }) => {
-      const row = within(history).getByTestId(`ward-answer-history-${movementId}-declined-${declineIndex}`);
-      expect(row).toHaveTextContent(DECLINE_REASON_LABELS[decline.reason!]);
-      expect(row).toHaveTextContent(formatInstant(decline.at));
-    });
-    expect(within(history).getAllByText("Not recorded")).toHaveLength(
-      accepted.filter((movement) => movement.acceptedAt === undefined).length,
-    );
-  });
-
   it("suppresses the false-alarm Tier 1 badge and Emergency Department Origin subtitle when incoming is empty", () => {
     renderAnswer();
 
     // Initially has an incoming movement (WF-002, urgency tier 1)
     // Audit two #60 (r10): the "Emergency department origin" subtitle is gone from the card head.
-    expect(screen.getByRole("heading", { name: "Incoming referral" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Bed request" })).toBeInTheDocument();
     expect(screen.queryByText("none waiting")).not.toBeInTheDocument();
 
     // Decline the incoming movement so incoming is empty

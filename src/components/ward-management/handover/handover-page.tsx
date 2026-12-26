@@ -125,7 +125,7 @@ import * as desk from "./handover-desk";
 import { HandoverBeds } from "./handover-beds";
 import { LongStaySummary } from "./long-stay-summary";
 // Closing-the-loop package A (24 Oct 2026): open promises and callbacks carried over.
-import { HandoverOpenPromises, promisesHeroAct, promisesPhoneAct, useCarerDue } from "./handover-open-promises";
+import { HandoverOpenPromises, promisesHeroAct, promisesPhoneAct, usePromises } from "./handover-open-promises";
 import {
   HandoverMeetingChip,
   HandoverShiftMenu,
@@ -216,6 +216,7 @@ export function HandoverPage() {
     supportNotifications,
     plannedAdmissions,
     broadcastAlerts,
+    morningRollupConfirmations,
   } = useWardFlowSelect(
     "movements",
     "units",
@@ -234,11 +235,11 @@ export function HandoverPage() {
     "supportNotifications",
     "plannedAdmissions",
     "broadcastAlerts",
+    "morningRollupConfirmations",
   );
   const now = useWardFlowClock();
   const router = useRouter();
   const zone = useClockZoneLabel();
-  const carerDue = useCarerDue(now).length; // batch 3 item 23: carer call backs join the promises count
   const partialDisplay = useWardPartialDisplay();
   const partialHost = useWardPartialDisplayHost();
   const access = useEffectiveWardAccess();
@@ -290,7 +291,7 @@ export function HandoverPage() {
   const [tab, setTab] = useState<HandoverTab>("pts");
   const [sheetOpen, setSheetOpen] = useState(false);
   const [phoneBedsAsk, setPhoneBedsAsk] = useState(0);
-  const [promisesOpen, setPromisesOpen] = useState(false); // Note 12: hero strip opens the promises card
+  const { carerDue, promisesOpen, setPromisesOpen } = usePromises(referrals, now); // Note 12, REG-107
   // Feature 15: the Shift digest; `?digest=1` (the rail's "Read digest" near handover) opens it.
   const [digestOpen, setDigestOpen] = useHandoverDigestOpen(searchParams?.get("digest") === "1");
   const [grouping, setGrouping] = useState<HandoverGrouping>("meet");
@@ -327,7 +328,7 @@ export function HandoverPage() {
   const { actNowItems, actNowMovementIds, noEligibleMovementIds } = useHandoverActNow(
     {
       ...{ movements, units, configuration, inboxSnoozes, admissions, patients, referrals },
-      ...{ supportNotifications, plannedAdmissions, leaveBeds, broadcastAlerts, dayZero },
+      ...{ supportNotifications, plannedAdmissions, leaveBeds, broadcastAlerts, dayZero, morningRollupConfirmations },
     },
     now,
   );
@@ -348,6 +349,7 @@ export function HandoverPage() {
             ),
             actNow: actNowMovementIds.has(movement.id),
             noEligibleWard: noEligibleMovementIds.has(movement.id),
+            acceptedAtWard: desk.acceptedAtSameWard(movement, movements, referrals),
           };
         }),
     [
@@ -990,7 +992,7 @@ export function HandoverPage() {
   );
   // Batch 3: the review block is the coordinator's, the one desk that opened Today's review.
   const showReview = canOpenHref("/bedchart/review");
-  const siteSignOff = <HandoverSiteSignOffSlot phone={isPhoneWidth} onScope={setScopeValue} />;
+  const siteSignOff = <HandoverSiteSignOffSlot phone={isPhoneWidth} scope={scope} onScope={setScopeValue} />;
   if (isPhoneWidth) {
     return (
       <main id="main-content" data-testid="ward-handover-page" data-ward-design="v6">
@@ -1073,7 +1075,6 @@ export function HandoverPage() {
   );
 
   const shiftClock = formatInstantWithDay(shiftAt, now);
-  const checksDone = signChecks.filter((check) => check.done).length;
   /* Page tops (Josh, 9 Nov 2026). NA2-01: the title counts Act now, Flagged urgent and Due by, as the
    * phone title does. Sign off stays in the top on every tab (3 Nov) and opens the checklist drawer. */
   const promisesAct = sheetOpen ? undefined : promisesHeroAct(referrals, now, promisesOpen, setPromisesOpen, carerDue);
@@ -1088,7 +1089,7 @@ export function HandoverPage() {
         <>
           <SrOnly>{`Handover, ${scopeLabel}:`}</SrOnly>{" "}
           {/* U26 (30 Nov 2026): the figure says it is part of the Patients tab's whole. */}
-          {ownWard ? desk.peopleToHandOver(handoverCount) : `${handoverCount} flagged of ${rows.length}`}
+          {desk.movesToHandOver(handoverCount, ownWard ? undefined : rows.length)}
         </>
       }
       aside={
@@ -1108,7 +1109,7 @@ export function HandoverPage() {
             items={(
               [
                 ["act", counts.act, actNowLabel(counts.act, actNowItems, rows, scope.kind === "network")],
-                ["urg", counts.urg, "urgent"],
+                ["urg", counts.urg, "flagged urgent"],
                 ["due", counts.due, `due by ${formatInstantWithDay(cutoff, now)}`],
               ] as const
             ).map(([id, value, label]) => ({
@@ -1139,9 +1140,10 @@ export function HandoverPage() {
                       label: "Sign off",
                       node: (
                         <HandoverSignOffChip
-                          done={checksDone}
+                          done={signChecks.filter((check) => check.done).length}
                           total={signChecks.length}
                           signed={signedAt === null ? null : formatInstantWithDay(signedAt, now)}
+                          main={!promisesAct}
                           onClick={showSignOff}
                         />
                       ),

@@ -115,7 +115,10 @@ describe("bedMeetingSheet agrees with the screens it summarises", () => {
 
   it("delays keep the Delays screen's causes and worst-first order", () => {
     const groups = delayGroups(wardMovements.filter(isOpen), units, NOW_ANCHOR, DEFAULT_DUE_SOON_THRESHOLDS);
-    expect(sheet.delays.groups.map((group) => group.cause)).toEqual(groups.map((group) => group.cause));
+    // REG-17: people already collected are listed last, apart from the cause that ended with it.
+    const causes = sheet.delays.groups.map((group) => group.cause);
+    expect(causes.filter((cause) => cause !== "in_transit")).toEqual(groups.map((group) => group.cause));
+    expect(causes.indexOf("in_transit")).toBe(causes.length - 1);
     expect(sheet.delays.total).toBe(groups.reduce((sum, group) => sum + group.movements.length, 0));
   });
 
@@ -179,7 +182,7 @@ describe("the sheet on Capacity", () => {
     // D-218 (Josh, 14 Nov 2026): no legal-limit disclaimer on the sheet.
     expect(copy.textContent).not.toMatch(/legal limit|not checked/u);
     expect(within(copy).getByTestId("ward-print-attribution").textContent).toBe(
-      "Printed by Bed coordinator, Statewide, at 10:42 am board time. Synthetic data.",
+      "Printed by Bed coordinator, Statewide, at 10:42 board time. Synthetic data.",
     );
   });
 

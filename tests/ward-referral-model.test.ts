@@ -587,6 +587,7 @@ describe("front-door contract — an ED may close to all admissions, never refus
     RECORD_WARD_INCIDENT: false,
     // Clinical sitting 26 Dec 2026, Q11 and Q28g: corrections to an entry, and a stated wish.
     CORRECT_EXAMINATION: false,
+    RECORD_AFTER_EXAMINATION: false,
     CORRECT_RESTRICTIVE_PRACTICE: false,
     CORRECT_WARD_INCIDENT: false,
     RECORD_PLACE_WISH: false,
@@ -729,6 +730,8 @@ describe("front-door contract — an ED may close to all admissions, never refus
     MARK_CARER_CALLBACK_MADE: false,
     // Out of area "Flag early" (3 Nov 2026): records that a return may come sooner. Not a refusal.
     FLAG_RETURN_EARLY: false,
+    // R2-39-03 (26 Dec 2026): records why a stay is out of area. Not a refusal.
+    RECORD_OUT_OF_AREA_REASON: false,
     SET_DISCHARGE_BARRIER: false,
     SET_CLINICALLY_READY: false,
     SET_DISCHARGE_CRITERIA: false,

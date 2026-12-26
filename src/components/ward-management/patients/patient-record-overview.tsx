@@ -15,19 +15,24 @@ type RecordTab = "history" | "community" | "details" | "documents";
 export function PatientRecordOverview({
   patient,
   record,
+  finishedStays = 0,
   onOpen,
 }: {
   patient?: Patient;
   record: PatientNowRecord;
+  /** Ended ward stays the record's presentations do not show (`finishedStaysNotListed`). */
+  finishedStays?: number;
   onOpen: (tab: RecordTab) => void;
 }) {
   // Round 2 (1 Nov 2026): the tiles read the fuller record (earlier episodes, community engagement,
   // the document register), and Community appears only when engagement is noted, as its tab does.
   const extras = recordExtrasFor(patient?.id);
   const episodes = extras?.episodes ?? [];
-  const presentations = record.presentations.length + episodes.length;
+  const presentations = record.presentations.length + episodes.length + finishedStays;
   const documents = record.documents.length + (extras?.documents.length ?? 0);
-  const lastDischarge = episodes.find((episode) => episode.kind === "admission" && episode.end);
+  // The written history's last discharge is not the last one once a ward stay has ended since.
+  const lastDischarge =
+    finishedStays > 0 ? undefined : episodes.find((episode) => episode.kind === "admission" && episode.end);
   const engagement = extras?.community?.find((item) => item.status === "active") ?? extras?.community?.[0];
   const showCommunity = hasCommunityEngagement(patient?.id, patient?.communityTreatmentOrder);
   const tiles: { tab: RecordTab; icon: LucideIcon; label: string; value: string; sub: string }[] = [

@@ -3,6 +3,11 @@
 // One board row: what the row knows about its person, and how it is put together as a board table
 // row (wider screens) or a phone list row. Split out of `ed-screen.tsx` unchanged (fix list 2.5 and
 // 9.6, 15 Oct 2026).
+import {
+  awaitingAfterExaminationDecision,
+  canDecideAfterExamination,
+} from "@/components/ward-management/ward-after-examination";
+import { examinationOutcomeShort } from "@/components/ward-management/ward-legal-forms";
 import { transportCancelledAwaitingRebook } from "./ed-referral-status";
 import { Fragment, type ReactNode } from "react";
 import { communityTeamOptionsForSuburb } from "@/components/ward-management/referrals/referral-destination-options";
@@ -74,6 +79,7 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
     legalFormExpiryOpenFor,
     legalFormExpiryDraft,
     receiptCorrectionOpenFor,
+    formReceivedOpenFor,
     toggleExamination,
     toggleBookTransport,
   } = ctx;
@@ -147,6 +153,7 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
   // unreachable from here, the same reasoning `isForm1A`'s "Mark Form 1A
   // received" button below follows for its own precondition.
   const receiptCorrectionOpen = receiptCorrectionOpenFor === movement.id;
+  const formReceivedOpen = formReceivedOpenFor === movement.id && movement.legalFormReceivedAt === undefined;
   // Whole-branch review Critical 1: resolved from the live `units`, not `unitById`.
   const acceptedUnit = movement.acceptedUnitId ? units.find((unit) => unit.id === movement.acceptedUnitId) : undefined;
   // The three disjuncts this dropped never fired: `LegalForm` has no `form`
@@ -187,23 +194,25 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
         ? "left"
         : movement.closure
           ? "closure"
-          : // Live ED review (20 Dec 2026): a pull past its limit is the row's fact, not Record booking.
-            pullExpired
-            ? "pull_expired"
-            : (movement.stage === "pulled" || transportCancelledAwaitingRebook(movement)) &&
-                movement.transport === undefined
-              ? "transport"
-              : movement.examination === undefined
-                ? "exam"
-                : movement.stage === "pulled" && movement.transport !== undefined
-                  ? "handover"
-                  : bedSearch === "refer"
-                    ? "refer"
-                    : bedSearch === "underway"
-                      ? undefined
-                      : movement.edOutcome === undefined
-                        ? "outcome"
-                        : undefined;
+          : awaitingAfterExaminationDecision(movement)
+            ? "after_exam"
+            : // Live ED review (20 Dec 2026): a pull past its limit is the row's fact, not Record booking.
+              pullExpired
+              ? "pull_expired"
+              : (movement.stage === "pulled" || transportCancelledAwaitingRebook(movement)) &&
+                  movement.transport === undefined
+                ? "transport"
+                : movement.examination === undefined
+                  ? "exam"
+                  : movement.stage === "pulled" && movement.transport !== undefined
+                    ? "handover"
+                    : bedSearch === "refer"
+                      ? "refer"
+                      : bedSearch === "underway"
+                        ? undefined
+                        : movement.edOutcome === undefined
+                          ? "outcome"
+                          : undefined;
   const nextAction:
     | {
         label: string;
@@ -221,40 +230,48 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
           expanded: examOpen,
           run: () => toggleExamination(movement.id),
         }
-      : primaryAction === "refer"
+      : primaryAction === "after_exam"
         ? {
-            label: "Refer to a ward",
+            label: "Record decision",
             blocked: undefined,
-            describedBy: `ward-ed-refer-ward-${movement.id}`,
-            run: openWardReferralSheet,
+            describedBy: `ward-ed-after-exam-${movement.id}`,
+            expanded: examOpen,
+            run: () => toggleExamination(movement.id),
           }
-        : primaryAction === "outcome"
+        : primaryAction === "refer"
           ? {
-              label: "Record outcome",
-              blocked: edOutcomeBlocked,
-              describedBy: `ward-ed-outcome-unavailable-${movement.id}`,
-              expanded: edOutcomeOpen,
-              run: () => setEdOutcomeOpenFor((current) => (current === movement.id ? undefined : movement.id)),
+              label: "Refer to a ward",
+              blocked: undefined,
+              describedBy: `ward-ed-refer-ward-${movement.id}`,
+              run: openWardReferralSheet,
             }
-          : primaryAction === "transport"
+          : primaryAction === "outcome"
             ? {
-                // Worded apart from the row menu's Transport booked, like Record exam beside
-                // Record examination, so the sheet never shows two buttons with one name.
-                label: "Record booking",
-                blocked: transportBlocked,
-                describedBy: `ward-ed-book-transport-unavailable-${movement.id}`,
-                expanded: transportOpen,
-                run: () => toggleBookTransport(movement.id),
+                label: "Record outcome",
+                blocked: edOutcomeBlocked,
+                describedBy: `ward-ed-outcome-unavailable-${movement.id}`,
+                expanded: edOutcomeOpen,
+                run: () => setEdOutcomeOpenFor((current) => (current === movement.id ? undefined : movement.id)),
               }
-            : primaryAction === "handover"
+            : primaryAction === "transport"
               ? {
-                  label: "Ready to move",
-                  blocked: handoverBlocked,
-                  describedBy: `ward-ed-handover-unavailable-${movement.id}`,
-                  // D-187 item 10: asks for a reason first when fit to travel is not recorded.
-                  run: () => pressEdHandoverReady({ movement, medicalClearance }, ctx),
+                  // Worded apart from the row menu's Transport booked, like Record exam beside
+                  // Record examination, so the sheet never shows two buttons with one name.
+                  label: "Record booking",
+                  blocked: transportBlocked,
+                  describedBy: `ward-ed-book-transport-unavailable-${movement.id}`,
+                  expanded: transportOpen,
+                  run: () => toggleBookTransport(movement.id),
                 }
-              : undefined;
+              : primaryAction === "handover"
+                ? {
+                    label: "Ready to move",
+                    blocked: handoverBlocked,
+                    describedBy: `ward-ed-handover-unavailable-${movement.id}`,
+                    // D-187 item 10: asks for a reason first when fit to travel is not recorded.
+                    run: () => pressEdHandoverReady({ movement, medicalClearance }, ctx),
+                  }
+                : undefined;
 
   // PJ-14 (26 Dec 2026): with transport booked, the crew waits on "Ready to move" while the exam may
   // still be due, so the row shows both steps. Neither waits on the other in the engine.
@@ -270,7 +287,7 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
   const destinationLabel =
     standing !== undefined && movement.closure
       ? standing === "no_order"
-        ? "No order made"
+        ? examinationOutcomeShort("revoked")
         : standing === "community_order"
           ? "Community order made"
           : "Back in ED after transport"
@@ -326,6 +343,7 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
     legalFormExpirySaveBlocked,
     legalFormExpirySaveBlockedReason,
     receiptCorrectionOpen,
+    formReceivedOpen,
     acceptedUnit,
     isForm1A,
     openWardReferral,
@@ -367,6 +385,7 @@ export function renderEdBoardRow(
     legalStatusChangeOpen,
     legalFormExpiryOpen,
     receiptCorrectionOpen,
+    formReceivedOpen,
   } = row;
   const {
     boardTable,
@@ -382,6 +401,7 @@ export function renderEdBoardRow(
     setWithdrawOpenFor,
     setLegalFormExpiryOpenFor,
     setReceiptCorrectionOpenFor,
+    setFormReceivedOpenFor,
     communityReferralOpenFor,
     setCommunityReferralOpenFor,
   } = ctx;
@@ -399,12 +419,13 @@ export function renderEdBoardRow(
     (communityReferralOpenFor === movement.id && !cmhtBlocked) ||
     (withdrawOpen && !withdrawBlocked) ||
     isEdTransportDialogOpen(row) ||
-    (examOpen && !examBlocked) ||
+    (examOpen && (!examBlocked || canDecideAfterExamination(movement))) ||
     (edOutcomeOpen && !edOutcomeBlocked) ||
     urgencyChangeOpen ||
     legalStatusChangeOpen ||
     legalFormExpiryOpen ||
-    receiptCorrectionOpen;
+    receiptCorrectionOpen ||
+    formReceivedOpen;
   const phoneBay = patientBay(movement.id);
   // An action that opens a form opens the person sheet, so edits happen there.
   const sheetOpen = phoneSheetFor === movement.id || subFormOpen;
@@ -420,6 +441,7 @@ export function renderEdBoardRow(
     setWithdrawOpenFor(undefined);
     setLegalFormExpiryOpenFor(undefined);
     setReceiptCorrectionOpenFor(undefined);
+    setFormReceivedOpenFor(undefined);
     setCommunityReferralOpenFor(undefined);
   };
   const personSheet = sheetOpen

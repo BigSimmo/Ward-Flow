@@ -70,6 +70,7 @@ const REGISTER: Record<string, { cover: Cover; why?: string; formIn?: string }> 
     cover: "page form",
     why: "Item 9: the three crew time boxes and Save crew times sit in one form (D-93, D-141).",
   },
+  "ed/ed-end-form.tsx": { cover: "popup", why: "End this form opens in its own dialog (REG-139, 26 Dec 2026)." },
   "ed/ed-screen-row-forms.tsx": { cover: "popup", why: "Row forms render in the person sheet (A2)." },
   "ed/ed-screen-person-sheet.tsx": { cover: "popup", why: "Record gender sits inside the person sheet (R-LEGAL-6)." },
   "ed/ed-screen-row-menu.tsx": { cover: "popup" },
@@ -100,6 +101,10 @@ const REGISTER: Record<string, { cover: Cover; why?: string; formIn?: string }> 
   "loop-checks/ward-closure-loop-checks.tsx": { cover: "held" },
   // movements/movement-drawer.tsx left the register (r10, 28 Nov 2026): it keeps no form or open state of
   // its own now; its edit forms live in the files below, inside the Sheet the board already holds.
+  "movements/waiting-urgency-raise.tsx": {
+    cover: "page form",
+    why: "FE-19 (26 Dec 2026): the higher level and its reason sit in one form with Record higher urgency.",
+  },
   "movements/movement-workflow-actions.tsx": { cover: "page form" },
   "movements/movement-workspace-cockpit.tsx": { cover: "held" },
   "movements/sent-journey-changes.tsx": { cover: "held" },
@@ -113,6 +118,10 @@ const REGISTER: Record<string, { cover: Cover; why?: string; formIn?: string }> 
     why: "The booking panel holds the board while open (useHoldOpenForm).",
   },
   "out-of-area/home-service-return-panel.tsx": { cover: "page form" },
+  "out-of-area/out-of-area-reason-panel.tsx": {
+    cover: "page form",
+    why: "R2-39-03: the reasons and Save reason sit in one form.",
+  },
   "patients/add-patient.tsx": { cover: "popup" },
   "patients/patient-now-screen.tsx": { cover: "popup", why: "Clearance and transport edit in modals." },
   "patients/patient-transit-operations.tsx": { cover: "page form" },

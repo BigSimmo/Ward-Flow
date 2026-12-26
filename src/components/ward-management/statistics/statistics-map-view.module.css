@@ -41,8 +41,6 @@
 
 .eyebrow {
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 
@@ -167,8 +165,6 @@ a.rankRow:focus-visible {
 
 .siteLabel {
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
   padding: 0 var(--wf-s-2) var(--wf-s-1);
 }

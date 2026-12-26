@@ -1,9 +1,20 @@
 /* Record an outage (Batch 4 item 25, D-142): the coordinator's form under the downtime pack's
    tabs. Kit card, fields and buttons; tokens only. Text keeps the 12px floor. */
 
-/* The old packs band: "Never printed" is words, so it takes the sans face beside the mono times. */
-.never {
-  font-family: var(--wf-font);
+/* The old packs notice: a line on how many wards, then their names. */
+.oldGroup,
+.oldTitle,
+.oldWards {
+  display: block;
+}
+
+.oldGroup + .oldGroup {
+  margin-block-start: var(--wf-s-1);
+}
+
+.oldWards {
+  color: var(--wf-hero-ink-2);
+  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
 }
 
 .record {

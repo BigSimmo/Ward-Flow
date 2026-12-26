@@ -113,7 +113,7 @@ export function bedSquaresNotes({
   closed = 0,
   onLeave = 0,
   overBy = 0,
-  staffRequested = false,
+  staffRequested,
   closedToAdmissions,
   extra = [],
 }: {
@@ -130,7 +130,8 @@ export function bedSquaresNotes({
   onLeave?: number | readonly Pick<LeaveBed, "span" | "confirmedAt" | "expectedReturn">[];
   /** People beyond the ward's beds (B7): a full ward shows "0 ready", so say by how many it is over. */
   overBy?: number;
-  staffRequested?: boolean;
+  /** The open staff request's reasons in words, e.g. "high acuity". */
+  staffRequested?: string;
   extra?: readonly BedSquaresNote[];
 }): BedSquaresNote[] {
   const notes: BedSquaresNote[] = [];
@@ -145,14 +146,14 @@ export function bedSquaresNotes({
   const overnight = typeof onLeave === "number" ? 0 : overnightLeaveCount(onLeave);
   if (leaveCount > 0) notes.push({ text: `${leaveCount} on leave${overnight > 0 ? `, ${overnight} overnight` : ""}` });
   if (overBy > 0) notes.push({ text: `over by ${overBy}`, tone: "warning" });
-  if (staffRequested) notes.push({ text: "Staff requested" });
+  if (staffRequested) notes.push({ text: `Staff requested: ${staffRequested}` });
   return [...notes, ...extra];
 }
 
 /**
  * The neutral cohort and lock tag from the record: "Adult · Locked", "Older adult · Open",
- * "Adult · Mixed" (some locked beds). Never a service colour (F-78). MR-19: a ward that takes one
- * sex says so, and there "Mixed" would read as men and women, so the locks are named instead.
+ * "Adult · open and locked beds". Never a service colour (F-78). FE-63 (26 Dec 2026): "Mixed" read as
+ * men and women, so a ward with both kinds names its beds.
  */
 export function bedSquaresTag(unit: {
   cohort: string;
@@ -161,8 +162,7 @@ export function bedSquaresTag(unit: {
   sexDesignation?: Unit["sexDesignation"];
 }): string {
   const sexRule = unit.sexDesignation ? wardSexRule({ sexDesignation: unit.sexDesignation }) : null;
-  const mixed = sexRule ? "Locked and open" : "Mixed";
-  const lock = unit.lockedBeds >= unit.beds ? "Locked" : unit.lockedBeds <= 0 ? "Open" : mixed;
+  const lock = unit.lockedBeds >= unit.beds ? "Locked" : unit.lockedBeds <= 0 ? "Open" : "open and locked beds";
   return [unit.cohort, lock, sexRule].filter(Boolean).join(" · ");
 }
 
