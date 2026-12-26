@@ -179,7 +179,16 @@ const NESTED_KEY_RULES = new Map<string, z.ZodMiniType>([
   ["referralAnswerHistory", history({ unitId: text, answer: z.enum(["waitlisted", "declined", "withdrawn"]) })],
   ["unwinds", history({ kind: text, by: text, reason: text })],
   // D-191: a pull's entry may name the pull form facts its desk changed, from the fixed list only.
-  ["stageChanges", history({ to: text, by: text, changedOnPull: z.optional(z.array(z.enum(PULL_FORM_FIELDS))) })],
+  // FE-24: it may also hold the hold-up note the pull cleared.
+  [
+    "stageChanges",
+    history({
+      to: text,
+      by: text,
+      changedOnPull: z.optional(z.array(z.enum(PULL_FORM_FIELDS))),
+      clearedHoldUp: z.optional(text),
+    }),
+  ],
   // `by` is a role key: an arbitrary string such as "__proto__" would reach the role label lookup.
   [
     "escalations",

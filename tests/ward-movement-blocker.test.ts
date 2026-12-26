@@ -305,12 +305,9 @@ describe("Movement.blocker — the staleness that made it wrong on screen", () =
     );
     step(
       { type: "PULL_PATIENT", role: "ward", now: NOW + 30, movementId, unitId: unit.id, actingUnitId: unit.id },
-      // ⚠️ A PULL DOES NOT RESTATE IT, and that is deliberate rather than an omission. The seed
-      // carries three different sentences for three `pulled` movements ("Escort provider organising
-      // secure transport", "Awaiting single-room clean", "Ward finalising bed clean"), so the stage
-      // demonstrably does NOT determine the value here — writing one would be inventing a fact.
-      // Acceptance is still the true statement until transport is booked.
-      STAGE_TRANSITION_BLOCKERS.accepted,
+      // FE-24: the bed is pulled, so "Awaiting a bed" no longer stands. The pull invents no new
+      // sentence (the stage does not say what the ward is doing now); it clears the old one.
+      "None — cleared",
     );
     step(
       {

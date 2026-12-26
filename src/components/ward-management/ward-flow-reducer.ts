@@ -242,8 +242,8 @@ export const REFERRABLE_MOVEMENT_STAGES: readonly MovementStage[] = ["placement_
  *
  * The property is "never contradicted by the record beside it", not "never older than the stage". A
  * transition restates the blocker only where it has just been told something the standing sentence
- * contradicts; `PULL_PATIENT` and `HANDOVER_READY` deliberately leave a ward's own observation in
- * place.
+ * contradicts; `HANDOVER_READY` deliberately leaves a ward's own observation in place. `PULL_PATIENT`
+ * clears the note and keeps it on its own stage change (FE-24).
  *
  * These sentences restate only what the model has been told and invent no fact about a ward, person
  * or provider; richer prose is only ever written by `RECORD_MOVEMENT_BLOCKER`. A human's prose is
