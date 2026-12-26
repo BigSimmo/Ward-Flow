@@ -1,3 +1,4 @@
+import { heldUpAnyDate, stayIsHeldUp } from "@/components/ward-management/ward-bed-availability";
 import { updateExpectedDischargeDate } from "./ward-expected-discharge-update";
 import { endPreparationForSeatedBed } from "./ward-bed-numbers";
 import { withStayHoldUp } from "./ward-stay-hold-up";
@@ -885,9 +886,7 @@ export function reduceBedEvent(
       if (blocker) return withStayHoldUp(updated, updatedAdmission, blocker, event);
       if (blocker === null) {
         const { role, now, actingUnitId = admission.unitId } = event;
-        const release = updated.bedReleases.find(
-          (r) => r.admissionId === admission.id && r.state !== "discharged" && r.blocker !== null,
-        );
+        const release = heldUpAnyDate(updated.bedReleases).find((r) => r.admissionId === admission.id);
         const by = { role, now, actingUnitId };
         if (release)
           return reduceBedEvent(
@@ -896,7 +895,7 @@ export function reduceBedEvent(
             decision,
             helpers,
           );
-        if (admission.blockReason !== null)
+        if (stayIsHeldUp(admission))
           return reduceBedEvent(
             updated,
             { ...by, type: "CLEAR_STAY_DISCHARGE_BLOCKER", admissionId: admission.id },

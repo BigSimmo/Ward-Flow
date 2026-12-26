@@ -670,8 +670,8 @@ export function communityCoveragePanel(view: CommunityScreenView) {
         >
           <div className={styles.noticeGroup}>
             <p className={styles.notice} data-testid="ward-community-placeholder-notice">
-              <strong>This team name comes from the 2015 suburb and team list.</strong> It is not a current list of
-              Western Australian community services, and no team has agreed to be shown.{" "}
+              <strong>This team name comes from the 2015 suburb and team list.</strong> It is not a current roster of
+              Western Australian community services. No team has agreed to be represented.{" "}
               {nearDuplicates.length > 0 ? (
                 <strong data-testid="ward-community-near-duplicate-warning">
                   {" "}

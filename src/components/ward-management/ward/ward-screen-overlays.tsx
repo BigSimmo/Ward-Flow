@@ -272,9 +272,7 @@ export function WardScreenBedDrawer({
                       })());
                     // An open discharge whose hold-up is not the stay's own is cleared on the discharge.
                     const releaseOnly =
-                      pendingRelease !== undefined &&
-                      pendingRelease.blocker !== null &&
-                      pendingRelease.blocker !== stay?.blockReason;
+                      Boolean(pendingRelease?.blocker) && pendingRelease?.blocker !== stay?.blockReason;
                     if (stay && (also || blocker !== null || !releaseOnly))
                       runBedRecorded(
                         record,
