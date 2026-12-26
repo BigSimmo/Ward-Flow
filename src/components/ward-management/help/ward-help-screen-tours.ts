@@ -280,7 +280,7 @@ const MORE_SCREENS: readonly Around[] = [
       }),
       step([starts("ward-officer-next-"), named("Next action", "section")], {
         title: "The next step",
-        body: "Each job's button is its next stage, such as En route or Arrived at ward. It is recorded with the time.",
+        body: "Each job's button is its next stage, such as En route or Check in. It is recorded with the time.",
       }),
     ],
   },

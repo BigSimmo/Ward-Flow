@@ -5,13 +5,14 @@ import { confirmLeavingShell } from "../shell/ward-leave-guard";
 
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
 import { areCharacterShortcutsEnabled } from "@/components/ward-management/shell/ward-character-shortcuts";
+import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { useOfficerAwaitingBooking } from "@/components/ward-management/shell/ward-access";
 import { isOfficerJob, officerCancellationNotices } from "./officer-jobs";
 import { useOfficerDiversionSave } from "./use-officer-diversion-save";
 import { ReturnEarlyAlerts } from "@/components/ward-management/out-of-area/return-early-alerts";
 import { useTransportCommandFeedback } from "./use-transport-command-feedback";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Circle, ClipboardList, Lock, MapPin, Search, ShieldCheck, X } from "lucide-react";
 
 import {
@@ -809,6 +810,10 @@ export function OfficerScreen() {
   const officerAwaiting = useOfficerAwaitingBooking();
   const awaitingOnly = officerDesk && needing.length === 0;
   const needCount = awaitingOnly ? (officerAwaiting ?? booking.waitingCount) : needing.length;
+  // REG-285: signed in, the server sends this desk its own jobs only and never the count of beds with
+  // no transport, so a 0 recounted here is not an all-clear. It is left out rather than said wrongly.
+  const signedIn = useContext(SharedSessionContext) !== null || process.env.NEXT_PUBLIC_WARD_SHARED_ENABLED === "true";
+  const needUnknown = signedIn && awaitingOnly && needCount === 0;
   const escortCount = jobs.filter((job) => job.transport?.escortRequired).length;
   const involuntaryCount = jobs.filter(jobIsInvoluntary).length;
   // Audit two #108: the provider highlights join Escort and Involuntary in the tab row.
@@ -843,22 +848,26 @@ export function OfficerScreen() {
       figures={
         <HeroFigures
           items={[
-            {
-              id: "need",
-              value: needCount,
-              label: "need transport",
-              // A phone has no act line: the figure's quiet note says who books them.
-              sub: awaitingOnly && isPhone && needCount > 0 ? "sender books" : undefined,
-              onClick:
-                needing.length > 0
-                  ? () => {
-                      setNeedsHighlight((on) => !on);
-                      if (!needsHighlight) scrollToNeedsTransport();
-                    }
-                  : undefined,
-              pressed: needsHighlight,
-              testId: "ward-officer-figure-need",
-            },
+            ...(needUnknown
+              ? []
+              : [
+                  {
+                    id: "need",
+                    value: needCount,
+                    label: "need transport",
+                    // A phone has no act line: the figure's quiet note says who books them.
+                    sub: awaitingOnly && isPhone && needCount > 0 ? "sender books" : undefined,
+                    onClick:
+                      needing.length > 0
+                        ? () => {
+                            setNeedsHighlight((on) => !on);
+                            if (!needsHighlight) scrollToNeedsTransport();
+                          }
+                        : undefined,
+                    pressed: needsHighlight,
+                    testId: "ward-officer-figure-need",
+                  },
+                ]),
             {
               id: "forms",
               value: formsOutstanding,
@@ -898,7 +907,7 @@ export function OfficerScreen() {
             testId="ward-officer-act"
             title={`${needCount} pulled ${needCount === 1 ? "bed has" : "beds have"} no transport booked yet · the sending ED, ward or team books`}
           />
-        ) : (
+        ) : needUnknown ? undefined : (
           <HeroAct tone="calm" testId="ward-officer-act" title="Every pulled bed has transport logged" />
         )
       }
@@ -1135,9 +1144,13 @@ export function OfficerScreen() {
                   />
                   {anyHighlight ? (
                     <span className={styles.highlightNote}>
-                      <span aria-hidden="true">{highlightedCount} highlighted</span>
+                      <span aria-hidden="true">
+                        {highlightedCount === 0 ? "No job matches, all rows stay" : `${highlightedCount} highlighted`}
+                      </span>
                       <span className="sr-only" role="status">
-                        {highlightedCount} synthetic rows highlighted
+                        {highlightedCount === 0
+                          ? "No job matches, all rows stay"
+                          : `${highlightedCount} synthetic rows highlighted`}
                       </span>
                       <Button variant="ghost" size="sm" onClick={clearHighlights}>
                         Clear

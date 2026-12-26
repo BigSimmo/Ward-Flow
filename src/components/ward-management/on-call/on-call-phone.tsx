@@ -10,6 +10,7 @@ import {
   hhmm,
   isAnswering,
   keyLineLabel,
+  type DirectoryService,
   numberAt,
   type DirectoryEntry,
   type DirectoryTab,
@@ -226,6 +227,7 @@ export function PhoneDirectory({
   rows,
   tab,
   groupBy,
+  firstService,
   actions,
   isHighlighted,
   dimming = false,
@@ -239,6 +241,7 @@ export function PhoneDirectory({
   rows: readonly DirectoryEntry[];
   tab: DirectoryTab;
   groupBy: "place" | "role";
+  firstService?: DirectoryService;
   actions: ContactActions;
   isHighlighted: (entry: DirectoryEntry) => boolean;
   dimming?: boolean;
@@ -251,7 +254,7 @@ export function PhoneDirectory({
   // The open group belongs to one tab and grouping; switching either opens that view's first group.
   const scope = `${tab}:${groupBy}`;
   const [opened, setOpened] = useState<{ scope: string; key: string } | null>(null);
-  const blocks = groupRows(entries, rows, tab, groupBy);
+  const blocks = groupRows(entries, rows, tab, groupBy, firstService);
   const firstKey = blocks[0]?.groups[0]?.key;
   const openKey = opened?.scope === scope ? opened.key : firstKey;
   const byRole = (tab === "hospitals" && groupBy === "role") || tab === "mine";

@@ -460,7 +460,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "actions",
           { sel: '[role="toolbar"][aria-label="Team actions"] button', text: "Record contact", up: 1 },
           "Team actions",
-          "Record contact sits beside the tabs. More holds the CTO register, Catchment counts and the samples. Refer from team is in the header.",
+          "Record contact sits beside the tabs. More holds the CTO register, Print catchment counts and the samples. Refer from team is in the header.",
         ),
         step(
           "Your daily work",
@@ -534,7 +534,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "next",
           { sel: '[data-testid^="ward-officer-next-"]' },
           "Record the next step",
-          "Next is the one step to record now, such as En route or Arrived at ward. It is recorded with the time.",
+          "Next is the one step to record now, such as En route or Check in. It is recorded with the time.",
         ),
         step(
           "Your daily work",
@@ -909,7 +909,7 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "chips",
           { sel: '[aria-label="Team tools"]' },
           "Team actions",
-          "How to reach, On duty, Refer from team, Record contact, the CTO register, Catchment counts and more.",
+          "How to reach, On duty, Refer from team, Record contact, the CTO register, Print catchment counts and more.",
           "Swipe the row to see the rest.",
         ),
         step(

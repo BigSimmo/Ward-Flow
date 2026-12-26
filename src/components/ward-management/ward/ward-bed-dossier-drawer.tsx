@@ -355,7 +355,7 @@ export function WardBedDossierDrawer({
           bedItem?.stayBand ??
             (bedItem?.status === "incoming"
               ? typeof bedItem?.deliveredAt === "number"
-                ? "Arrived at ward, confirm arrival"
+                ? "Arrived at ward, check in"
                 : "Arriving"
               : null),
         ]
@@ -924,7 +924,7 @@ export function WardBedDossierDrawer({
             {isAwayAtEd
               ? `Away at an ED ${bedItem?.awayAtEdHours} h, bed held`
               : typeof bedItem?.deliveredAt === "number"
-                ? "Arrived at ward, confirm arrival"
+                ? "Arrived at ward, check in"
                 : "Arriving"}
           </Row>
         ) : null}
