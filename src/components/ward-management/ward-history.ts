@@ -53,6 +53,8 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   REVIEW_AUDIT_EVENT: { category: "neither", plainWording: "Governance audit review completed" },
   RECORD_LEAVING: { category: "both", plainWording: "Patient departed ward" },
   MARK_TRANSPORT_COLLECTED: { category: "patient", plainWording: "Collected by transport" },
+  CLOSE_TRANSFER_ARRIVAL_CHECK: { category: "patient", plainWording: "No arrival recorded, cleared" },
+  CORRECT_DEPARTURE: { category: "both", plainWording: "Departure corrected, still here" },
   RECORD_AWAY_AT_EMERGENCY_DEPARTMENT: {
     category: "patient",
     plainWording: "Patient temporarily away at Emergency Department",
@@ -85,6 +87,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   SET_SITE_FEATURE_SWITCH: { category: "neither", plainWording: "Feature switched off or on at a site" },
   RECORD_DOWNTIME_PACK_PRINTED: { category: "neither", plainWording: "Downtime pack printed or saved" },
   RECORD_OUTAGE_WINDOW: { category: "neither", plainWording: "Outage window recorded" },
+  RECORD_OUTAGE_ENTRIES: { category: "neither", plainWording: "Paper changes answered after an outage" },
   // Batch 3 items 21 and 23 (10 Nov 2026).
   HAND_OVER_ITEM: { category: "neither", plainWording: "Open work handed to another desk" },
   ACCEPT_HANDED_ITEM: { category: "neither", plainWording: "Handed work accepted" },
@@ -96,6 +99,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   // 2.2 Front-door referrals
   ADD_PATIENT: { category: "patient", plainWording: "Patient registered in system" },
   RECORD_PATIENT_UMRN: { category: "patient", plainWording: "UMRN added to the record" },
+  CORRECT_PATIENT_IDENTITY: { category: "patient", plainWording: "Identity details corrected" },
   ARCHIVE_PATIENT: { category: "patient", plainWording: "Patient record archived, added in error" },
   RECEIVE_REFERRAL: { category: "patient", plainWording: "New referral received" },
   ACCEPT_REFERRAL: { category: "patient", plainWording: "Referral accepted by destination service" },

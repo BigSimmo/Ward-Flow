@@ -3,7 +3,7 @@
 import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { useSharedReadyLookup } from "@/components/ward-management/use-shared-ready";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
-import { useLocationSearch } from "@/components/ward-management/ward-url-state";
+import { useAddressPick, useLocationSearch } from "@/components/ward-management/ward-url-state";
 import { ORIGIN_NOT_RECORDED } from "@/components/ward-management/ward-model";
 
 import { areCharacterShortcutsEnabled } from "@/components/ward-management/shell/ward-character-shortcuts";
@@ -221,6 +221,7 @@ const DUE_TIMES_NOTE = allClinicalValuesSigned([
  * they are shown a pattern to copy that looks safe because it cites a real precedent. State the
  * property this file has; cite a neighbour only with the commit that fixes what it is being cited for.
  */
+const REFERRAL_VIEWS = ["queue", "history"] as const;
 type InspectorTab = "place" | "patient" | "timeline";
 type BoardSheet = "summary" | "keys" | null;
 
@@ -333,8 +334,8 @@ export function ReferralBoard({
           : linkedReferralId
         : undefined
       : (chosenReferralId ?? undefined);
-  const [chosenView, setView] = useState<"queue" | "history">();
-  const [chosenHighlight, setHighlight] = useState<HighlightKey | null>(null);
+  const [chosenView, setView] = useAddressPick("pane", REFERRAL_VIEWS);
+  const [chosenHighlight, setHighlight] = useAddressPick("mark", HIGHLIGHT_KEYS);
   // A collection count cannot classify rows whose recipient details are withheld. Ignore an
   // earlier recipient filter as well, so switching desks never filters those rows out.
   const recipientFiltersAvailable =
@@ -403,7 +404,7 @@ export function ReferralBoard({
   useSheetRestore("referral-detail", selectedReferralId ?? null, handleSelect);
   const clearHighlights = useCallback(() => {
     setHighlight(null);
-  }, []);
+  }, [setHighlight]);
 
   // One state object, so the resolver's identity-keyed index is built once per render, not per row.
   const resolverState = useMemo(() => ({ patients, referrals, movements }), [patients, referrals, movements]);

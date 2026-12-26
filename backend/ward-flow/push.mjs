@@ -154,8 +154,11 @@ export const REFERRALS_PATH = "/bedchart/referrals";
  * (engine `scopedActNowAlerts`): act-now rows, an officer's jobs or a community team's updates.
  * `waiting` (optional, act-now only) is the desk's current total of act-now rows; the title then
  * says that total, not the batch size (D-339 item 1). A bare number only, no identifier.
+ * `desk` (optional) is the place name of the one desk this phone buzzes for (card 26, R2-24-4): a
+ * ward, ED, site or team, never a patient. It opens the words, so a person with two desks knows which.
  */
-export function pushPayload(alerts, waiting) {
+export function pushPayload(alerts, waiting, desk) {
+  const forDesk = typeof desk === "string" && desk ? `For ${desk.slice(0, 80)}. ` : "";
   const count = alerts.length;
   const sites = [...new Set(alerts.map((alert) => alert?.site).filter((site) => typeof site === "string" && site))];
   const where = sites.length === 1 ? sites[0] : sites.length > 1 ? `${sites.length} sites` : "BedChart network";
@@ -166,7 +169,7 @@ export function pushPayload(alerts, waiting) {
       // Previously installed workers recognise this title and still open Transport jobs.
       // Workers with L17-3 use the count to identify cancellations or stops explicitly.
       title: `BedChart: ${count} new or changed transport ${count === 1 ? "job" : "jobs"}`,
-      body: `${where}. Open Transport jobs to review. Synthetic demo data.`,
+      body: `${forDesk}${where}. Open Transport jobs to review. Synthetic demo data.`,
       url: OFFICER_PATH,
       tag: "ward-flow-jobs",
       ...(endedJobs > 0 && { endedJobs }),
@@ -175,28 +178,28 @@ export function pushPayload(alerts, waiting) {
   if (kinds.size === 1 && kinds.has("community"))
     return {
       title: `BedChart: ${count} ${count === 1 ? "update" : "updates"} for your team`,
-      body: "A referral answered, or a client admitted or discharged. Open Referrals to review. Synthetic demo data.",
+      body: `${forDesk}A referral answered, or a client admitted or discharged. Open Referrals to review. Synthetic demo data.`,
       url: REFERRALS_PATH,
       tag: "ward-flow-team",
     };
-  // D-329 item 3: a Pull now just sent. Count only; no ward, patient or bed is named.
+  // D-329 item 3: a Pull now just sent. Count only; no patient or bed is named, only the desk it is for.
   if (kinds.size === 1 && kinds.has("pull-now"))
     return {
       title: count === 1 ? "BedChart: Pull now. A bed is needed." : `BedChart: ${count} Pull now requests`,
-      body: "Open Alerts to answer. Synthetic demo data.",
+      body: `${forDesk}Open Alerts to answer. Synthetic demo data.`,
       url: ALERTS_PATH,
       tag: "ward-flow-act-now",
     };
   if (Number.isInteger(waiting) && waiting >= 1 && waiting <= 99999)
     return {
       title: `BedChart: ${waiting} act now ${waiting === 1 ? "item" : "items"} waiting`,
-      body: `${where}. Open Alerts to review. Synthetic demo data.`,
+      body: `${forDesk}${where}. Open Alerts to review. Synthetic demo data.`,
       url: ALERTS_PATH,
       tag: "ward-flow-act-now",
     };
   return {
     title: `BedChart: ${count} new act now ${count === 1 ? "item" : "items"}`,
-    body: `${where}. Open Alerts to review. Synthetic demo data.`,
+    body: `${forDesk}${where}. Open Alerts to review. Synthetic demo data.`,
     url: ALERTS_PATH,
     tag: "ward-flow-act-now",
   };

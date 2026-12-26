@@ -21,9 +21,11 @@ import {
   RELEASE_PULL_REASONS,
   type ReleasePullReason,
 } from "@/components/ward-management/ward-change-reasons";
+import { historyFactsText, type FactLineDetails } from "@/components/ward-management/ward-history-facts";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import { WARD_FLOW_ROLE_LABELS, type WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 import { EVENT_HISTORY_TABLE } from "@/components/ward-management/ward-history";
+import type { Instant } from "@/components/ward-management/ward-clock";
 import type { TribunalOutcome } from "@/components/ward-management/ward-patient-care-plans";
 import type { WardAccessScope } from "@/components/ward-management/ward-role-access";
 
@@ -41,6 +43,8 @@ export interface HistoryPlaceNames {
   /** A community team, by id or by the team name a membership scope holds. */
   team?: (teamIdOrName: string) => string | null | undefined;
   site?: (siteCode: string) => string | null | undefined;
+  /** The screen's own date (`day`) or date and time wording, for a line's old and new times. */
+  when?: (at: Instant, day: boolean) => string;
 }
 
 function named(lookup: ((id: string) => string | null | undefined) | undefined, id: unknown): string | null {
@@ -79,7 +83,7 @@ type PulledBedLineDetails = {
 /** What a care record line keeps. The tribunal outcome, from its closed list, only. */
 type CareRecordLineDetails = { outcome?: TribunalOutcome | null };
 
-export type HistoryLineDetails = BedCallLineDetails | PulledBedLineDetails | CareRecordLineDetails;
+export type HistoryLineDetails = BedCallLineDetails | PulledBedLineDetails | CareRecordLineDetails | FactLineDetails;
 
 // ---------------------------------------------------------------------------------------------------
 // Line wording
@@ -228,7 +232,9 @@ export function historyLineWording(
       careRecordLine(type, details as CareRecordLineDetails);
     if (specific !== null) return specific;
   }
-  return PLAIN_FALLBACK[type] ?? EVENT_HISTORY_TABLE[type]?.plainWording ?? "Change recorded";
+  const plain = PLAIN_FALLBACK[type] ?? EVENT_HISTORY_TABLE[type]?.plainWording ?? "Change recorded";
+  const facts = details && "facts" in details ? historyFactsText(details.facts, places) : "";
+  return facts === "" ? plain : `${plain}: ${facts}`;
 }
 
 // ---------------------------------------------------------------------------------------------------

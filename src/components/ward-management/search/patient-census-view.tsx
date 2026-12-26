@@ -493,6 +493,7 @@ export function CensusTable(props: CensusTableProps) {
               sections={groups.filter((entry) => entry.rows.length > 0 || !(searching || props.narrowed))}
               renderRow={(row) => (
                 <CensusTableRow
+                  searching={searching}
                   key={row.key}
                   row={row}
                   needle={effectiveNeedle}
@@ -555,6 +556,7 @@ export function CensusTable(props: CensusTableProps) {
                           .slice(0, cap)
                           .map((row) => (
                             <CensusTableRow
+                              searching={searching}
                               key={row.key}
                               row={row}
                               needle={effectiveNeedle}
@@ -606,6 +608,7 @@ export function CensusTable(props: CensusTableProps) {
 const CensusTableRow = memo(function CensusTableRow({
   row,
   needle,
+  searching,
   selected,
   lifted,
   flash,
@@ -614,6 +617,7 @@ const CensusTableRow = memo(function CensusTableRow({
 }: {
   row: CensusRow;
   needle: string;
+  searching: boolean;
   selected: boolean;
   lifted: boolean;
   flash: boolean;
@@ -673,6 +677,8 @@ const CensusTableRow = memo(function CensusTableRow({
               <Marked text={row.umrn} needle={needle} />
             </UmrnOrGap>{" "}
             · {ageSex(row)}
+            {searching ? ` · ${dobText(row.dob)}` : null}
+            {searching && row.goesBy ? ` · Goes by ${row.goesBy}` : null}
           </span>
         </span>
       </td>
@@ -1241,6 +1247,8 @@ export type PhoneCensusProps = {
   /** Absent while a search is on: History does not follow the search, so it shows no count (shell-16). */
   historyCount: number | undefined;
   empty: ReactNode;
+  /** Who is not in the bed a search named (`CensusBedNote`). */
+  notice?: ReactNode;
   /** Scrolls the list to a group's band. */
   onJump: (group: CensusGroup) => void;
 };
@@ -1339,6 +1347,7 @@ export function PhoneCensus(props: PhoneCensusProps) {
           </Button>
         </div>
       ) : null}
+      {props.tab === "history" ? null : props.notice}
       {props.tab === "history" ? (
         props.history
       ) : rows.length === 0 ? (
@@ -1399,6 +1408,10 @@ export function PhoneCensus(props: PhoneCensusProps) {
                               </UmrnOrGap>{" "}
                               {/* Date of birth tells near-spelling names apart while a search runs. */}
                               {searching ? <span>· {dobText(row.dob)} </span> : null}
+                              {/* Discreet names hides it: a goes-by name is a name. */}
+                              {searching && row.goesBy && nameFor(row.name, row.umrn) === row.name ? (
+                                <span>· Goes by {row.goesBy} </span>
+                              ) : null}
                               {/* Redesign: the step line below already says "In transit"; say it once. */}
                               {row.next.startsWith(row.where) ? null : <>· {row.where}</>}
                             </span>

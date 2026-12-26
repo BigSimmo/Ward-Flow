@@ -148,6 +148,8 @@ const FIELD_CLASS: Record<string, "identity" | "operational" | "clinical"> = {
   carePlans: "operational",
   tribunalHearing: "operational",
   culturalSupportRequested: "operational",
+  // R2-14-6 (26 Dec 2026): the earlier UMRN, name or date of birth a correction replaced.
+  identityCorrections: "identity",
 };
 
 describe("the governance data and audit disclosures", () => {

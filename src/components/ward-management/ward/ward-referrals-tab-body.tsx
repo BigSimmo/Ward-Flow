@@ -16,7 +16,7 @@ import { useAcceptThenPull } from "./use-accept-pull-offer";
 import styles from "./ward-screen-referrals-tab.module.css";
 import { WardAnswerInReferrals, WardReferralInbox } from "./ward-screen-lazy";
 import { WardRecentAnswersFold, wardRecentAnswers } from "./ward-recent-answers";
-import { WardWaitList, wardWaitList } from "./ward-wait-list";
+import { WardWaitList, wardWaitListEntries } from "./ward-wait-list";
 
 export type WardReferralsTabBodyProps = {
   unit: Unit;
@@ -59,7 +59,7 @@ export function WardReferralsTabBody({
     waiting === 0 &&
     bedRequests === 0 &&
     !namedMovementId &&
-    wardWaitList(movements, unit.id).length === 0 &&
+    wardWaitListEntries(movements, entries, unit.id).length === 0 &&
     wardRecentAnswers(movements, unit.id).length === 0;
   return (
     // Wave 4 (D-191, notes 3 and 6, review FS-12): the mock-up's two parts. The referrals to answer,

@@ -202,7 +202,9 @@ export function NeedsTransportCard({
           <>
             <span className={styles.needCount}>{needing.length}</span>
             <span className={styles.needNote}>
-              {isPhone ? "Bed pulled, nothing booked" : "Bed pulled, no transport logged. Most urgent first."}
+              {isPhone ? "Bed pulled, nothing booked. " : "Bed pulled, no transport logged. "}
+              Most urgent first, then longest wait.
+              {shown.length < needing.length ? ` Showing ${shown.length} of ${needing.length}.` : null}
             </span>
           </>
         }

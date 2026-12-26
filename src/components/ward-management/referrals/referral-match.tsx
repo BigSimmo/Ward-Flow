@@ -84,6 +84,7 @@ import {
   REJECTED_DECISION_LABELS,
 } from "./referral-match-model";
 import { ReferralHistoryAndCorrections } from "./referral-history-corrections";
+import { WardIntakeNote } from "@/components/ward-management/ward-intake-note";
 import { AskMoreWardsFoot, useAskMoreWards } from "./referral-ask-more-wards";
 // D-91: the card's open list is the one Find a ward list, shared with the patient record.
 import { AskMoreWardsCard } from "./ask-more-wards-card";
@@ -1035,6 +1036,7 @@ export function ReferralMatchView({
                   (decided?.detail ?? candidateReason(c.verdict))
                 : `${readyBedsFor(c.unit, ready)} ready`}
           </span>
+          <WardIntakeNote unit={c.unit} now={now} className={ph.sub} />
         </span>
         <span className={ph.lab}>
           <StatusGlyph tone={tone} size={9} />

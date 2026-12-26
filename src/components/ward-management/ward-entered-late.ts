@@ -1,4 +1,9 @@
-import { formatInstantWithDay, pastInstantFromClockText, type Instant } from "@/components/ward-management/ward-clock";
+import {
+  dayOf,
+  formatInstantWithDay,
+  pastInstantFromClockText,
+  type Instant,
+} from "@/components/ward-management/ward-clock";
 import type { WardFlowEvent, WardFlowRole } from "@/components/ward-management/ward-flow-events";
 import {
   latestOutage,
@@ -73,6 +78,11 @@ export function enteredLateNote(happenedAt: Instant, now: Instant): string {
   return `Entered late, happened at ${formatInstantWithDay(happenedAt, now)}`;
 }
 
+/** The typed time with its day always said: "2:10 am today", "11:50 pm yesterday" (R2-50-01). */
+export function lateTimeWithDay(at: Instant, now: Instant): string {
+  return `${formatInstantWithDay(at, now)}${dayOf(at) === dayOf(now) ? " today" : ""}`;
+}
+
 /** `happenedAt` from an event, log entry or audit detail, when it holds a whole time. */
 export function readHappenedAt(source: unknown): Instant | null {
   if (!source || typeof source !== "object") return null;
@@ -101,6 +111,14 @@ export function arrivalFloor(movement: JourneySteps, sourceArrivedAt?: Instant |
   return {
     at: steps.length > 0 ? Math.max(...steps) : undefined,
     message: "The time they arrived cannot be before the last recorded step of this journey",
+  };
+}
+
+/** A crew step (accepted, set off, collected) entered after an outage cannot be before the step it follows. */
+export function crewStepFloor(movement: JourneySteps): EnteredLateFloor {
+  return {
+    at: arrivalFloor(movement).at,
+    message: "The time it happened cannot be before the last recorded step of this journey",
   };
 }
 

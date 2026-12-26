@@ -549,7 +549,7 @@ export function CommunityScreenDrawer({ view }: { view: CommunityScreenView }) {
                     ? "empty catchment"
                     : "network simulation error"}
             </p>
-            <div className={d.choices}>
+            <div className={d.choices} data-leave-free="">
               <Button
                 variant="sec"
                 size="sm"

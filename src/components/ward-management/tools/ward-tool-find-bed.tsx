@@ -113,7 +113,7 @@ type FoundRow = {
 /**
  * L11-2 (approved 1 Dec 2026): opened for one patient, the finder starts at their age group and
  * recorded gender ("Any" when none is recorded). REG-81: opened for a shortage, it starts at that
- * bed type. Legal status is never carried over (D-309).
+ * bed type. Legal status is never carried over.
  */
 export function bedFinderStartFilters(preset: BedFinderPreset | undefined): Filters {
   if (!preset) return DEFAULT_FILTERS;

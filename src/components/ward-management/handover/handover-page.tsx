@@ -147,6 +147,7 @@ import { BeforeHandoverReview } from "@/components/ward-management/review/todays
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import styles from "./handover-refined.module.css";
 
+import { GROUPING_LABEL, SORT_LABEL, useHandoverScope, useHandoverView } from "./handover-view-state";
 import { NETWORK_SCOPE_VALUE, handoverScopeValue, parseHandoverScope } from "./handover-scope";
 import { HandoverChoiceMenu, HandoverHistory, HandoverScopeControl } from "./handover-page-parts";
 import {
@@ -175,22 +176,6 @@ export {
 export { type HandoverScope, handoverScopeValue, parseHandoverScope } from "./handover-scope";
 
 /* ================================================================== the page */
-
-type HandoverTab = "pts" | "beds" | "hist";
-
-const SORT_LABEL: Record<HandoverSort, string> = {
-  wait: "Longest wait first",
-  tier: "Tier first",
-  due: "Due first",
-};
-
-const GROUPING_LABEL: Record<HandoverGrouping, string> = {
-  meet: "Group: meeting order",
-  ed: "Group: emergency department",
-  ward: "Group: destination ward",
-  owner: "Group: owner",
-  none: "No groups",
-};
 
 /** "Meeting order" from "Group: meeting order", for the arrange button and the Group menu. */
 function groupingName(id: HandoverGrouping): string {
@@ -272,23 +257,24 @@ export function HandoverPage() {
   /* iPad portrait (820px, device audit 11 Oct 2026): list rows and the rail as a slide-over. */
   const portrait = isTabletPortrait && !isPhoneWidth;
 
-  /* scope, read once from the URL */
+  /* scope, read from the URL */
   const searchParams = useSearchParams();
   const headerService = useServiceScope();
-  // A link's scope, read once. A link naming a ward, ED or team that does not exist falls back to
+  // A link's scope. A link naming a ward, ED or team that does not exist falls back to
   // the whole network: a quiet empty sheet is the dangerous direction on a handover.
-  const [linkedScope] = useState<string | null>(() => {
-    const requested = searchParams?.get("scope")?.trim();
+  // The chosen scope is kept there too, so Back and a reload keep it (card 30, 26 Dec 2026).
+  const requestedScope = searchParams?.get("scope")?.trim();
+  const linkedScope = useMemo<string | null>(() => {
+    const requested = requestedScope;
     if (requested === undefined || requested.length === 0) return null;
     const parsed = parseHandoverScope(requested);
     return handoverScopeLabel(parsed, units) === undefined ? NETWORK_SCOPE_VALUE : handoverScopeValue(parsed);
-  });
+  }, [requestedScope, units]);
   // Audit two (#64): with no link and no choice from the menu, the header's service is the scope and
   // follows it when it changes or arrives after hydration (Codex review, PR #1742).
-  const [chosenScope, setScopeValue] = useState<string | null>(null);
+  const [heldScope, setScopeValue] = useHandoverScope(linkedScope);
   const scopeValue =
-    chosenScope ??
-    linkedScope ??
+    heldScope ??
     (headerService === null ? NETWORK_SCOPE_VALUE : handoverScopeValue({ kind: "service", id: headerService }));
   const scope = useMemo(() => parseHandoverScope(scopeValue), [scopeValue]);
   const scopeLabel = handoverScopeLabel(scope, units, allRecordsLabel) ?? allRecordsLabel;
@@ -303,19 +289,15 @@ export function HandoverPage() {
   const cutoff = heldHandoverCutoff(shiftAt, now);
   const newSince = heldHandoverNewSince(shiftAt, now);
 
-  /* view state */
-  const [tab, setTab] = useState<HandoverTab>("pts");
+  /* view state: tab, grouping, order and highlights live in the address (card 30) */
+  const { tab, setTab, grouping, setGrouping, sort, setSort, pill, setPill, chips, setChips } = useHandoverView();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [phoneBedsAsk, setPhoneBedsAsk] = useState(0);
   const { carerDue, promisesOpen, setPromisesOpen } = usePromises(referrals, now); // Note 12, REG-107
   // Feature 15: the Shift digest; `?digest=1` (the rail's "Read digest" near handover) opens it.
   const [digestOpen, setDigestOpen] = useHandoverDigestOpen(searchParams?.get("digest") === "1");
-  const [grouping, setGrouping] = useState<HandoverGrouping>("meet");
-  const [sort, setSort] = useState<HandoverSort>("wait");
   const [density, setDensity] = useState<HandoverDensity>("std");
   const [customColumns, setCustomColumns] = useState<HandoverColumnId[] | null>(null);
-  const [pill, setPill] = useState<HandoverPill | null>(null);
-  const [chips, setChips] = useState<ReadonlySet<HandoverChip>>(() => new Set());
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
@@ -848,7 +830,7 @@ export function HandoverPage() {
     });
   const clearHighlight = () => {
     setPill(null);
-    setChips(new Set());
+    setChips(() => new Set());
   };
 
   /* shared controls */
@@ -1005,7 +987,14 @@ export function HandoverPage() {
   );
   // Batch 3: the review block is the coordinator's, the one desk that opened Today's review.
   const showReview = canOpenHref("/bedchart/review");
-  const siteSignOff = <HandoverSiteSignOffSlot phone={isPhoneWidth} scope={scope} onScope={setScopeValue} />;
+  const siteSignOff = (
+    <HandoverSiteSignOffSlot
+      phone={isPhoneWidth}
+      scope={scope}
+      // Back to everyone: a scope the page was opened with must not take the place of the ward just left.
+      onScope={(value) => setScopeValue(value ?? (linkedScope === null ? null : NETWORK_SCOPE_VALUE))}
+    />
+  );
   if (isPhoneWidth) {
     return (
       <main id="main-content" data-testid="ward-handover-page" data-ward-design="v6">

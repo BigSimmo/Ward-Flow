@@ -1,11 +1,18 @@
 /** Short sentences the discharge board says about its own figures and place. Pure. */
 
 /** Recorded's Copy summary: its own figures, the same ones its headline and list show (Codex review, #1374). */
-export function recordedSummaryText(input: { count: number; toCheck: number; days: number; asOf: string }): string {
-  const { count, toCheck, days, asOf } = input;
+export function recordedSummaryText(input: {
+  count: number;
+  olderOpen?: number;
+  toCheck: number;
+  days: number;
+  asOf: string;
+}): string {
+  const { count, olderOpen = 0, toCheck, days, asOf } = input;
   return (
     `Recorded discharges, last ${days} days, as of ${asOf}. ` +
     `${count} ${count === 1 ? "discharge" : "discharges"} recorded, ` +
+    (olderOpen > 0 ? `${olderOpen} older still open, ` : "") +
     `${toCheck} ${toCheck === 1 ? "follow-up" : "follow-ups"} to check.`
   );
 }

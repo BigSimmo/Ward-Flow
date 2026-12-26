@@ -32,6 +32,7 @@ import {
   PLANNED_ADMISSION_STATES,
   isStayBlockRecords,
 } from "./ward-admissions";
+import { WARD_WITHHELD_ID } from "./ward-withheld";
 import { referralIntakeError, type ReferralIntakeDetails } from "./referrals/referral-submission";
 import { alternativesConsideredError } from "./referrals/referral-alternatives"; // Feature 26
 import { REFERRAL_INFORMATION_NEED_IDS } from "./referrals/referral-information-needs";
@@ -56,6 +57,11 @@ import { BROADCAST_ANSWER_LABELS } from "./alerts/ward-broadcast-model";
 import { validateConfiguration } from "./ward-configuration";
 import { WARD_CLOSURE_REASONS, type WardClosureReason } from "./capacity/ward-closure";
 import { unitBedFields } from "./ward-flow-storage-bed-fields";
+import {
+  confirmationCorrectionFields,
+  departureCorrectionFields,
+  identityCorrectionFields,
+} from "./ward-flow-storage-correction-fields";
 import { storedTriageRecords } from "./triage/triage-record-schema";
 import {
   ACCEPTANCE_CONDITION_AGREED_WITH,
@@ -98,7 +104,7 @@ import { communityTeamById } from "./community/community-derivations";
 import { syntheticGovernanceAuditEvents } from "./ward-governance-seed";
 import { isBreakGlassReviewId } from "./ward-break-glass-review-id";
 import { UNDO_STEP_ACTIONS } from "./ward-undo";
-import { BED_RELEASE_BLOCKERS } from "./ward-change-reasons";
+import { BED_RELEASE_BLOCKERS, OVERRIDE_REASONS } from "./ward-change-reasons";
 import { dischargeLogisticsFields } from "./discharges/discharge-dependency-validation";
 import { numberedBedKind } from "./ward-bed-designation";
 import { isObservation, type Observation } from "./ward-observation";
@@ -306,6 +312,7 @@ const patient = z.catchall(
       z.strictObject({ kind: z.enum(["ed", "ward", "team", "site", "service"]), placeId: text }),
     ),
     ...STORED_PATIENT_CARE_PLAN_FIELDS,
+    ...identityCorrectionFields,
   }),
   // Every other patient field stays plain text.
   text,
@@ -694,6 +701,7 @@ const admission = z
     blockReason: z.nullable(z.enum(BED_RELEASE_BLOCKERS)),
     stayBlockRecords: z.optional(z.custom(isStayBlockRecords)), // absent in older saves.
     endedLeaves: z.optional(z.array(endedLeave).check(z.refine(distinctIds))), // P-296; absent in older saves.
+    ...departureCorrectionFields,
     ...dischargeFollowThroughFields, // Features 6, 37, 13 and 14 (9 Nov 2026), item 18; absent in older saves.
     leavingDestination: z.nullable(z.custom(isLeavingDestination)),
     // A stored barrier is a list value or absent; free text would be typed text restored (finding A2-2).
@@ -817,6 +825,18 @@ const referral = z.looseObject({
   patientId: link,
   originUnitId: link,
   ownerHistory: z.optional(z.array(referralOwnerEntry)),
+  acceptOverrides: z.optional(
+    z.array(
+      z.looseObject({
+        at: finite,
+        by: text,
+        reason: z.enum(OVERRIDE_REASONS),
+        unitId: text,
+        gate: text,
+        undoneAt: z.optional(finite),
+      }),
+    ),
+  ),
   contactLog: z.optional(z.array(referralContactEntry)),
   alternativesConsidered: z.optional(z.unknown().check(z.refine((list) => alternativesConsideredError(list) === null))),
 });
@@ -830,6 +850,7 @@ const bedRelease = z.looseObject({
   confirmedAt: finite,
   confirmedBy: text,
   blockerRecordedAt: z.optional(finite),
+  ...confirmationCorrectionFields,
   preparing: bool,
   // #398: each service is notified at most once.
   supportNoticesSent: z.optional(
@@ -1378,7 +1399,14 @@ function consistent(state: StoredState, value: RecordValue): boolean {
   }
   for (const admission of state.admissions) {
     const ward = stateUnitById.get(admission.unitId);
-    if (!ward || (admission.bedNumber !== undefined && admission.bedNumber > ward.beds)) return false;
+    // REG-174: a community desk's copy of a catchment stay names no ward, bed or journey.
+    const withheld =
+      admission.unitId === WARD_WITHHELD_ID &&
+      admission.bedNumber === undefined &&
+      admission.referralId === null &&
+      admission.movementId === null;
+    if ((!ward && !withheld) || (admission.bedNumber !== undefined && ward && admission.bedNumber > ward.beds))
+      return false;
     if (
       !reference(admission.patientId, patientIds) ||
       !reference(admission.referralId, referralIds) ||

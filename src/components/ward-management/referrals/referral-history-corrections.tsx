@@ -84,7 +84,11 @@ export function ReferralHistoryAndCorrections({
   }
 
   return (
-    <section className={styles.historyCorrectionsSection} data-testid="ward-referral-history-and-corrections">
+    <section
+      data-leave-form=""
+      className={styles.historyCorrectionsSection}
+      data-testid="ward-referral-history-and-corrections"
+    >
       <div className={styles.historyCard}>
         <h3 className={styles.historySectionHeading}>Written history</h3>
         <div className={styles.historyTextContainer}>

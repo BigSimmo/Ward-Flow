@@ -149,7 +149,7 @@ export function WardObservationControl({
   if (!onSave && !showCurrent) return null;
 
   return (
-    <div className={styles.cardInner} data-testid="ward-observation-control">
+    <div className={styles.cardInner} data-testid="ward-observation-control" data-leave-form="">
       {showCurrent ? (
         <p className={styles.meta} data-testid="ward-observation-current">
           {observationReviewPassed(observation, now) ? <StatusGlyph tone="warning" /> : null}{" "}

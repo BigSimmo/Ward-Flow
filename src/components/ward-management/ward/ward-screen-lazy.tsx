@@ -197,3 +197,9 @@ export const WardBoardPart = dynamic(
     loading: () => <StateLine kind="loading" compact title="Loading" reason="Long stays and Before handover" />,
   },
 );
+
+/** Card 26: the other wards this desk holds. Most desks hold no cover, so it loads after the page. */
+export const WardCoverLine = dynamic(
+  withLoadRetry(() => import("./ward-cover-line").then((m) => m.WardCoverLine)),
+  { ssr: false },
+);

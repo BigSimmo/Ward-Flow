@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { Field, TimeField } from "@/components/wf";
-import { dayOf, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import type { Instant } from "@/components/ward-management/ward-clock";
 import {
   ENTERED_LATE_FIELD_LABEL,
   enteredLateBlock,
   enteredLateOutage,
   type EnteredLateFloor,
+  lateTimeWithDay,
   readEnteredLate,
 } from "@/components/ward-management/ward-entered-late";
 import { useOptionalWardFlowSelect, useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
@@ -23,6 +24,8 @@ export function useEnteredLateField(
   resetKey?: unknown,
   /** The step this one follows, which the typed time cannot be before. */
   notBefore?: EnteredLateFloor,
+  /** R2-50-01: a crew step asks only after a recorded outage; otherwise it is recorded as it happens. */
+  { afterOutageOnly = false }: { afterOutageOnly?: boolean } = {},
 ): {
   field: React.ReactNode;
   /** The typed time to send as `happenedAt`, when one is typed and it can stand. */
@@ -41,22 +44,23 @@ export function useEnteredLateField(
     setValue("");
     setText("");
   }
+  if (afterOutageOnly && outage === null) return { field: null, happenedAt: undefined, block: undefined };
   // A box with text the kit cannot read as a time is not blank: it must not record as "now".
   const reading =
     value === "" && text.trim() !== ""
       ? ({ kind: "unreadable" } as const)
       : readEnteredLate(value, outage, now, notBefore);
   const block = enteredLateBlock(reading);
-  // A clock time not reached yet today is yesterday's, so the box says which day it will record.
-  const otherDay =
-    reading.kind === "ok" && dayOf(reading.at) !== dayOf(now)
-      ? `This records ${formatInstantWithDay(reading.at, now)}.`
-      : undefined;
   const field = (
     <Field
       label={ENTERED_LATE_FIELD_LABEL}
       optional
-      help={otherDay ?? "Leave blank if it happened just now."}
+      // A clock time not reached yet today is yesterday's, so the box says which day it will record.
+      help={
+        reading.kind === "ok"
+          ? `This records ${lateTimeWithDay(reading.at, now)}.`
+          : "Leave blank if it happened just now."
+      }
       error={reading.kind === "early" ? block : undefined}
     >
       <TimeField

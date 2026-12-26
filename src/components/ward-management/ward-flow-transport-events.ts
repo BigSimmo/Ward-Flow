@@ -206,9 +206,15 @@ export function reduceTransportEvent(
       // Audit 2 E-03: the same re-check for a legal status change since the bed was held.
       const transportAcceptedLegalRefusal = heldBedAuthorisationRefusal(state, movement);
       if (transportAcceptedLegalRefusal) return reject(state, event, transportAcceptedLegalRefusal);
+      // R2-50-01: a crew arranged on paper during a recorded outage may carry its real time.
+      const acceptedLate = enteredLateRefusal(state, event.happenedAt, event.now, {
+        at: movement.openedAt,
+        message: "The time the crew accepted cannot be before this journey began",
+      });
+      if (acceptedLate) return reject(state, event, acceptedLate);
       const updated: Movement = {
         ...movement,
-        transport: { ...movement.transport, acceptedAt: event.now },
+        transport: { ...movement.transport, acceptedAt: happenedAtOr(event) },
         // The provider has answered, so "Awaiting a transport provider response" is contradicted by
         // `acceptedAt` beside it.
         blocker: STAGE_TRANSITION_BLOCKERS.transportAccepted,
@@ -258,9 +264,14 @@ export function reduceTransportEvent(
       if (movement.transport.enRouteAt !== undefined) {
         return reject(state, event, `transport for movement ${movement.id} is already en route`);
       }
+      const enRouteLate = enteredLateRefusal(state, event.happenedAt, event.now, {
+        at: movement.transport.acceptedAt,
+        message: "The time the crew set off cannot be before the crew accepted",
+      });
+      if (enRouteLate) return reject(state, event, enRouteLate);
       const updated: Movement = {
         ...movement,
-        transport: { ...movement.transport, enRouteAt: event.now },
+        transport: { ...movement.transport, enRouteAt: happenedAtOr(event) },
         // The vehicle is moving. Still an active blocker: nobody has been collected.
         blocker: STAGE_TRANSITION_BLOCKERS.transportEnRoute,
       };
@@ -332,12 +343,17 @@ export function reduceTransportEvent(
           : transportExceptionRecord(event.exception, event.now, event.role, "collected");
       if (typeof collectedException === "string")
         return reject(state, event, `PATIENT_COLLECTED ${collectedException}`);
+      const collectedLate = enteredLateRefusal(state, event.happenedAt, event.now, {
+        at: movement.transport.enRouteAt,
+        message: "The time they were collected cannot be before the crew set off",
+      });
+      if (collectedLate) return reject(state, event, collectedLate);
       const updated: Movement = {
         ...movement,
         stage: "moving",
         transport: {
           ...movement.transport,
-          collectedAt: movement.transport.collectedAt ?? event.now,
+          collectedAt: movement.transport.collectedAt ?? happenedAtOr(event),
           ...(collectedException ? { exceptions: [...(movement.transport.exceptions ?? []), collectedException] } : {}),
           // #236 and item 5 (30 Nov 2026 rulings): required above, so always recorded.
           identityChecked: { at: event.now, by: event.role },
@@ -350,7 +366,8 @@ export function reduceTransportEvent(
         stageChanges: [
           ...movement.stageChanges,
           {
-            at: event.now,
+            // The real time, so an arrival typed for the same outage is not read as too early.
+            at: happenedAtOr(event),
             from: movement.stage,
             to: "moving",
             by: event.role,

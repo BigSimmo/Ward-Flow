@@ -7,10 +7,12 @@ import { usePathname } from "next/navigation";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import {
   COORDINATOR_DESK_ACKNOWLEDGER_ID,
+  alertAsksDesk,
   broadcastKind,
 } from "@/components/ward-management/alerts/ward-broadcast-model";
 import {
   bannerEntriesForDesk,
+  deskName,
   type AlertDesk,
   type BannerEntry,
 } from "@/components/ward-management/alerts/global-alert-view";
@@ -18,6 +20,7 @@ import { useActNowNotificationPreference } from "@/components/ward-management/sh
 import { OFFICER_DESK_ID, currentDeskId } from "@/components/ward-management/settings/workstation-desks";
 import { wardChromeRole, type WardChromeRole } from "@/components/ward-management/ward-chrome-role";
 import type { WardAccess } from "@/components/ward-management/ward-role-access";
+import { unitHref } from "@/components/ward-management/shell/ward-facade";
 import { useAccessShellRole, useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { preloadWhenIdle } from "@/components/ward-management/preload-when-idle";
@@ -72,6 +75,16 @@ function bannerDesk(
 }
 
 /**
+ * R2-24-9: the ward a call is for. The ward this banner answers for when it is asked; otherwise the
+ * other wards the desk holds that are asked, so cover is named. Which desks answer is unchanged.
+ */
+function askedWards({ alert }: BannerEntry, deskId: string | null, access: WardAccess): readonly string[] {
+  const asked = (id: string) => alertAsksDesk(alert, { role: "ward", id });
+  if (deskId && asked(deskId)) return [deskId];
+  return access.scope.kind === "ward" ? access.scope.unitIds.filter(asked) : [];
+}
+
+/**
  * THE ONE GLOBAL ALERT SLOT (option A, 10 Oct 2026). Sits under the top bar on every page and
  * shows the most urgent live alert for the desk this route is. Red (a thin edge, never a fill) only
  * when this desk must act now. No full screen flash: one pulse on arrival, then a steady edge.
@@ -105,7 +118,9 @@ function ContextBroadcastBanner({ currentUnitId }: { currentUnitId?: string }) {
 
   const entries = bannerEntriesForDesk(broadcastAlerts, movements, desk, now, units);
   const top = entries[0];
-  useActNowNotice(top, desk.id);
+  const named = top && desk.role === "ward" ? askedWards(top, desk.id, access) : [];
+  const wardNames = named.map((id) => deskName(id, units)).join(", ");
+  useActNowNotice(top, desk.id, wardNames);
   // Top 25 item 25: the desks EVENT_ROLE lets extend or stand down an alert can do it from here.
   const gate = useRoleGate();
   const actingRole = useRouteRole();
@@ -136,6 +151,7 @@ function ContextBroadcastBanner({ currentUnitId }: { currentUnitId?: string }) {
       more={more}
       others={entries.slice(1)}
       desk={desk}
+      askedWard={wardNames ? { name: wardNames, href: named[0] === desk.id ? null : unitHref(named[0]) } : null}
       now={now}
       units={units}
       lookup={{ patients, referrals, movements }}
@@ -150,7 +166,7 @@ function ContextBroadcastBanner({ currentUnitId }: { currentUnitId?: string }) {
  * Settings. Carries no patient name or record number: the operating system may show it on a lock
  * screen.
  */
-function useActNowNotice(top: BannerEntry | undefined, deskId: string | null) {
+function useActNowNotice(top: BannerEntry | undefined, deskId: string | null, wardNames: string) {
   const [enabled] = useActNowNotificationPreference();
   const seen = useRef<Set<string>>(new Set());
   const id = top?.tone === "act_now" ? `${top.alert.id}:${deskId ?? ""}` : null;
@@ -160,11 +176,11 @@ function useActNowNotice(top: BannerEntry | undefined, deskId: string | null) {
     if (!enabled || typeof window === "undefined" || window.Notification?.permission !== "granted") return;
     try {
       new window.Notification("BedChart: act now", {
-        body: "A Pull now alert needs an answer. Synthetic demo data.",
+        body: `A Pull now alert${wardNames ? ` for ${wardNames}` : ""} needs an answer. Synthetic demo data.`,
         tag: "ward-flow-pull-now",
       });
     } catch {
       // Notifications are best effort.
     }
-  }, [id, enabled]);
+  }, [id, enabled, wardNames]);
 }

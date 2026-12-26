@@ -15,7 +15,12 @@ import {
   questionFor,
   whereNowLine,
 } from "@/components/ward-management/search/search-answers";
-import { isReadyBedQuery, parseBedQuery, wardFactsLine } from "@/components/ward-management/search/search-places";
+import {
+  isReadyBedQuery,
+  isBedNumberQuery,
+  parseBedQuery,
+  wardFactsLine,
+} from "@/components/ward-management/search/search-places";
 import { searchWardFlow, unitReadyBedCount } from "@/components/ward-management/search/ward-smart-search";
 import { censusRowItem, smartSearchGroups } from "@/components/ward-management/ward-global-search-groups";
 import { demoDayZero, dueSoonThresholdsOf } from "@/components/ward-management/ward-clock";
@@ -272,9 +277,10 @@ describe("beds and ready beds", () => {
   it("reads a bed question with or without a ward", () => {
     expect(parseBedQuery(`${ward.name} bed 4`)).toEqual({ wardText: ward.name.toLowerCase(), bedNumber: 4 });
     for (const bare of ["who is in bed 4", "bed 4", "4"]) {
-      expect(parseBedQuery(bare), bare).toEqual({ wardText: "", bedNumber: 4 });
+      expect(parseBedQuery(bare), bare).toBeUndefined();
+      expect(isBedNumberQuery(bare), bare).toBe(true);
     }
-    for (const other of ["bed", "0", "bed 0", "4b", "1234", "4 5"]) expect(parseBedQuery(other), other).toBeUndefined();
+    for (const other of ["bed", "0", "bed 0", "4b", "1234", "4 5"]) expect(isBedNumberQuery(other), other).toBe(false);
   });
 
   it("opens the named bed on the ward screen, and never a bed the ward does not have", () => {

@@ -39,4 +39,15 @@ export const dischargeFollowThroughFields = {
   waitingForTransport: z.optional(
     z.strictObject({ since: z.number(), by: z.enum(Object.keys(WARD_FLOW_ROLE_LABELS) as [string, ...string[]]) }),
   ),
+  // R2-3-6: how a move to another ward was settled. Absent in older saves; a fixed word, a time and a role only.
+  transferArrival: z.optional(
+    z.union([
+      z.strictObject({ state: z.literal("arrived") }),
+      z.strictObject({
+        state: z.literal("closed"),
+        at: z.number(),
+        by: z.enum(Object.keys(WARD_FLOW_ROLE_LABELS) as [string, ...string[]]),
+      }),
+    ]),
+  ),
 };

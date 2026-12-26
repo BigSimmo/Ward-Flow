@@ -33,7 +33,7 @@ import foldRow from "./ed-phone-fold.module.css";
  * uses `EdBoardTabs`; the redesigned ED board (`ed-board-redesign.tsx`) keeps this row.
  */
 export function EdPhonePanes({ ctx }: { ctx: EdScreenContext }) {
-  const { phonePane, setPhonePane, patients, boardFilter } = ctx;
+  const { phonePane, setPhonePane, boardFilter } = ctx;
   return (
     <div className={`${styles.phonePanes} ${foldRow.paneRow}`}>
       <div>
@@ -43,7 +43,7 @@ export function EdPhonePanes({ ctx }: { ctx: EdScreenContext }) {
           value={phonePane}
           onChange={setPhonePane}
           items={[
-            { id: "board" as const, label: "Board", count: patients.length },
+            { id: "board" as const, label: "Board", count: ctx.boardTotal },
             { id: "needs" as const, label: "My list", count: edMyListCount(ctx) },
             { id: "lists" as const, label: "Lists" },
           ]}
@@ -70,7 +70,7 @@ export function EdPhonePanes({ ctx }: { ctx: EdScreenContext }) {
  * only, where they apply. Wider screens end the row with Enlarge (the handover view).
  */
 export function EdBoardTabs({ ctx }: { ctx: EdScreenContext }) {
-  const { phonePane, setPhonePane, patients, boardFilter, isPhone, fullscreenBoard, setFullscreenBoard } = ctx;
+  const { phonePane, setPhonePane, boardFilter, isPhone, fullscreenBoard, setFullscreenBoard } = ctx;
   // Batch 1 item 14 (26 Nov 2026): Lists joined My list, so a stale "lists" pane reads as My list.
   const pane = phonePane === "lists" ? "needs" : phonePane;
   return (
@@ -120,7 +120,7 @@ export function EdBoardTabs({ ctx }: { ctx: EdScreenContext }) {
         value={pane}
         onChange={setPhonePane}
         items={[
-          { id: "board" as const, label: "Board", count: patients.length },
+          { id: "board" as const, label: "Board", count: ctx.boardTotal },
           { id: "needs" as const, label: "My list", count: edMyListCount(ctx) },
         ]}
       />

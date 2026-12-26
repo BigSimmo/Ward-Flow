@@ -62,28 +62,28 @@ afterEach(() => {
 
 describe("a bare bed number", () => {
   it("lists the bed on every ward that has it, each with its ward", () => {
-    const beds = searchBeds(`bed ${taken}`, state.units, all);
+    const beds = searchBeds(`bed ${taken}`, state.units, [], all);
     expect(beds.map((bed) => bed.unit.id)).toEqual(
       state.units.filter((candidate) => candidate.beds >= taken).map((candidate) => candidate.id),
     );
-    expect(searchBeds(String(taken), state.units, all)).toEqual(beds);
+    expect(searchBeds(String(taken), state.units, [], all)).toEqual(beds);
   });
 
   it("leads an occupied bed to its patient and an empty one to its ward", () => {
-    const at = (bed: number) => searchBeds(String(bed), [unit], all)[0]!;
+    const at = (bed: number) => searchBeds(String(bed), [unit], [], all)[0]!;
     expect(at(taken)).toMatchObject({ occupied: true, href: patientHref(patientId) });
     expect(at(free)).toMatchObject({ occupied: false, href: `${unitHref(unit.id)}?bed=${free}` });
   });
 
   it("offers no bed on a ward the desk may not open, even though it holds the patient", () => {
-    const beds = searchBeds(String(taken), state.units, { ...all, canOpenHref: own });
+    const beds = searchBeds(String(taken), state.units, [], { ...all, canOpenHref: own });
     expect(beds.map((bed) => bed.unit.id)).toEqual([unit.id]);
   });
 
   it("answers a bed held by somebody the desk is not sent exactly as it answers an empty one", () => {
     const scoped = { ...unit, seatHistoryStays: [stay] } as typeof unit;
     const admissions = state.admissions.filter((admission) => admission.id !== stay.id);
-    expect(searchBeds(String(taken), [scoped], { ...all, admissions })[0]).toMatchObject({
+    expect(searchBeds(String(taken), [scoped], [], { ...all, admissions })[0]).toMatchObject({
       occupied: false,
       href: `${unitHref(unit.id)}?bed=${taken}`,
     });
@@ -121,9 +121,12 @@ describe("the Find page", () => {
   it.each([false, true])("lists only the desk's own ward (phone: %s)", (phone) => {
     open(phone);
     type(`bed ${free}`);
-    const links = within(screen.getByTestId("ward-patient-search-beds")).getAllByRole("link");
+    // Card 27: a ward desk is told who is in its own bed, so the list of every ward's bed is not drawn.
+    expect(screen.queryByTestId("ward-patient-search-beds")).toBeNull();
+    const note = screen.getByTestId("ward-patient-search-bed-note");
+    expect(note).toHaveTextContent(`Nobody is recorded in bed ${free}, ${unit.name}.`);
+    const links = within(note).getAllByRole("link");
     expect(links).toHaveLength(1);
-    expect(links[0]).toHaveTextContent(`Bed ${free} · ${unit.name}`);
     expect(links[0]).toHaveAttribute("href", `${unitHref(unit.id)}?bed=${free}`);
     expect(screen.queryByText(/No patient matches/)).toBeNull();
   });

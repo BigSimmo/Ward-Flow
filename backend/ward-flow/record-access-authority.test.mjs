@@ -268,6 +268,12 @@ async function fixture(t) {
     assert.equal(typeof result.body.membership?.id, "string");
     return result.body.membership.id;
   };
+  // REG-286: a role goes only to an account the server knows, so each person has asked for access.
+  for (const actorId of actors.slice(1))
+    await control.query(
+      "INSERT INTO ward_flow.access_requests(id, workspace_id, actor_id, role, scope) VALUES ($1,$2,$3,'ward',$4)",
+      [randomUUID(), workspaceId, actorId, { kind: "ward", unitIds: [unitA] }],
+    );
   const membership = await grant();
   const open = (desk = membership, patient = chosen.patient, server = 0) =>
     call(1, "/record-access", { patientId: patient, surface: "patient" }, desk, server);

@@ -305,6 +305,18 @@ const CONSTANT_EXCLUSIONS: ReadonlyArray<{ id: string; why: string; file?: RegEx
     name: /^(?:FIND_TIMEOUT_MS|REMEASURE_MS|TOUR_SETTLE_MS)$/,
   },
   {
+    id: "referral-still-open-pace",
+    why: "Also open on (FR-14, 26 Dec 2026): how often an open referral tells the server it is still open; network pacing, never shown, not a limit.",
+    file: /^referrals\/referral-also-open\.tsx$/,
+    name: /^STILL_OPEN_MS$/,
+  },
+  {
+    id: "governance-refusals-read-pace",
+    why: "Refused saves in Governance (R2-15-04, 26 Dec 2026): how often, and how far back, the open page reads the server's audit; network pacing, never shown, not a limit.",
+    file: /^use-governance-refusals\.ts$/,
+    name: /^(?:READ_EVERY_MS|FIRST_READ_MS)$/,
+  },
+  {
     id: "governance-access-read-pace",
     why: "Governance's break glass rows (D-80 item 14, 24 Oct 2026): how often the open page reads the server's openings again; network pacing, never shown, not a limit.",
     file: /^use-governance-access-review\.ts$/,

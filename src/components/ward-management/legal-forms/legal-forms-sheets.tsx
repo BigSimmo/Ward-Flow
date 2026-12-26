@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  ColleagueEntryLine,
+  legalFormEntry,
+  REPLACE_LABEL,
+  useColleagueEntry,
+} from "@/components/ward-management/ward-colleague-entry";
 import { useEffect, useId, useRef, useState } from "react";
 import { useDirtyStateGuard } from "../use-dirty-state-guard";
 import { draftSessionVersion, sessionDraftKey } from "../ward-session-drafts";
@@ -215,7 +221,7 @@ export function RecordFormSheet({
   // leaves it, not only after a refused save (Josh's iPhone, 25 Oct 2026).
   const [timeLeft, setTimeLeft] = useState(false);
   const submissionVersion = useRef(0);
-  const world = useOptionalWardFlowSelect("scenario", "sessionAdopted", "worldGeneration", "dayZero");
+  const world = useOptionalWardFlowSelect("scenario", "sessionAdopted", "worldGeneration", "dayZero", "eventLog");
   const dayZero = world?.dayZero;
   const scenario = world?.scenario ?? "standard";
   const [storageKey] = useState(() =>
@@ -278,6 +284,10 @@ export function RecordFormSheet({
   const baseId = useId();
   const parsedWrittenAt = parseWrittenInstant(timeOnForm, now, dayZero ? dateOnForm : "", dayZero);
   const selectedMovement = openMovements.find((movement) => movement.id === draft.movement);
+  const colleague = useColleagueEntry(
+    open && draft.movement ? draft.movement : null,
+    legalFormEntry(selectedMovement, world?.eventLog ?? [], now),
+  );
   // R-LEGAL-11 (Josh, 14 Nov 2026): a form after a recorded Form 3E warns here, never blocks (AK-L-14).
   const afterEndedOrder = afterEndedOrderWarning(selectedMovement, draft.form || undefined);
   // D-332 item 3: a different form replaces the end time in force; say so, never block.
@@ -364,7 +374,7 @@ export function RecordFormSheet({
       portal={portal}
       testId="ward-legal-record"
       footer={
-        <div className={styles.recordFoot}>
+        <div className={styles.recordFoot} data-own-leave="">
           <Button
             variant="ghost"
             onClick={() => {
@@ -440,7 +450,7 @@ export function RecordFormSheet({
               }
             }}
           >
-            {afterEndedOrder || after3E ? `Save Form ${draft.form} anyway` : "Record form"}
+            {colleague ? REPLACE_LABEL : afterEndedOrder || after3E ? `Save Form ${draft.form} anyway` : "Record form"}
           </Button>
         </div>
       }
@@ -579,6 +589,7 @@ export function RecordFormSheet({
             {saveRefusal}
           </p>
         ) : null}
+        <ColleagueEntryLine entry={colleague} now={now} />
       </div>
     </Sheet>
   );

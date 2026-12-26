@@ -305,7 +305,7 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
   const deskEdSiteCode = deskEdId ? (edById(deskEdId)?.siteCode ?? "") : "";
   const registrationUnavailable =
     access.scope.kind === "ward" && !registrationScope
-      ? "Open a referral from a single source ward before registering the patient."
+      ? "Your desk holds more than one ward. Open one ward's page and start the referral there."
       : undefined;
   const router = useRouter();
 
@@ -592,7 +592,9 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
               : {
                   // a new record is on no board until something brings them in; say so and
                   // offer the next step there and then.
-                  body: "Not on a board yet. Start a referral to add this presentation.",
+                  body: deskEdId
+                    ? "Not on a board yet. If they are here, choose Add to my ED now on this page."
+                    : "Not on a board yet. Start a referral to add this presentation.",
                   nextStep: {
                     label: "Start referral",
                     onNextStep: () =>

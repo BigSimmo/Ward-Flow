@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { Button, Dialog, DisabledReason, StatusGlyph } from "@/components/wf";
 
+import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import { useWardFeatureFlag } from "../shell/ward-feature-flag-store";
 import { formatInstantWithDay, type Instant } from "../ward-clock";
 import type { WardRecordActor } from "../ward-discharge-records";
@@ -106,10 +107,17 @@ function WardClosureControls({
     setOvertakenBy(null);
     shared?.retry();
   };
-  const mayAct = actor.role === "coordinator" || (actor.role === "ward" && actor.actingUnitId === unit.id);
-  const refusal = mayAct ? undefined : "Only this ward or the coordinator can close or reopen it.";
+  // FE-08 (D-80 item 3): the site bed manager closes wards at its own site, under its own role. The
+  // server's scope check refuses any other site.
+  const access = useEffectiveWardAccess();
+  const ownSite =
+    actor.role === "bed_manager" && access.scope.kind === "site" && access.scope.siteCode === unit.siteCode;
+  const mayAct = actor.role === "coordinator" || ownSite || (actor.role === "ward" && actor.actingUnitId === unit.id);
+  const refusal = mayAct
+    ? undefined
+    : "Only this ward, its site bed manager or the coordinator can close or reopen it.";
   const actingUnitId = actor.role === "ward" ? actor.actingUnitId : undefined;
-  const role = actor.role === "ward" ? "ward" : "coordinator";
+  const role = actor.role === "ward" || actor.role === "bed_manager" ? actor.role : "coordinator";
   // NB-01: the outcome is said on the toast, recorded or refused, not left to the panel changing.
   const { dispatch, rejections } = useWardFlowSelect("dispatch", "rejections");
   // The live clock stamps the step; `now` may be a paused page clock, kept for display only.

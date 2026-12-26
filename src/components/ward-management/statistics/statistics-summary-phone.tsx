@@ -1,5 +1,6 @@
 "use client";
 
+import { WARDS_DIFFER_NOTE } from "@/components/ward-management/statistics/ward-case-mix-note";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Activity, Building2, ChevronRight, Clock, Download, Ellipsis, Layers, Siren } from "lucide-react";
@@ -351,7 +352,7 @@ function StatisticsSummaryPhoneView({
   if (sheet?.kind === "pressure")
     currentSheet = {
       title: "Where the pressure is",
-      description: `Wards at or over ${BED_ALERT_THRESHOLD_PERCENT}% of beds in use, fullest first.`,
+      description: `Wards at or over ${BED_ALERT_THRESHOLD_PERCENT}% of beds in use, fullest first. ${WARDS_DIFFER_NOTE}.`,
       body:
         overCount === 0 ? (
           <p className={styles.note}>{`No ward is at or over ${BED_ALERT_THRESHOLD_PERCENT}%.`}</p>

@@ -1,3 +1,4 @@
+import type { TransferArrival } from "@/components/ward-management/ward-discharge-still-open";
 import type { BedMeetingAction } from "./bed-meeting/bed-meeting-actions";
 import type { CareJourney } from "./ward-care-journey";
 import type { DischargeDateTrail } from "./ward-discharge-date-trail";
@@ -847,6 +848,10 @@ export type Admission = {
    * a name or typed text. Absent on every other stay and on older saves.
    */
   waitingForTransport?: { readonly since: Instant; readonly by: WardFlowRole };
+  /** R2-3-6: how a move to another ward was settled. Absent while no arrival is recorded. See `ward-discharge-still-open`. */
+  transferArrival?: TransferArrival;
+  /** R2-14-7: departures recorded in error and put back, kept and marked Corrected. */
+  departureCorrections?: import("./ward-corrections").DepartureCorrection[];
   /**
    * WHETHER ANYBODY ARRANGED FOLLOW-UP, AND WHETHER ANYBODY SAID.
    *
@@ -952,6 +957,8 @@ const ADMISSION_FIELD_PRESENCE: Record<keyof Admission, true> = {
   leavingDestination: true,
   leftAt: true,
   waitingForTransport: true,
+  transferArrival: true,
+  departureCorrections: true,
   followUp: true,
   careJourney: true,
   dischargeChecks: true,

@@ -72,6 +72,7 @@ export function ScenarioDialog({
           disabledReason: scenarioIsEmpty(scenario) ? "Nothing is ticked yet." : undefined,
         },
       ]}
+      data-own-leave=""
       data-testid="ward-capacity-scenario-dialog"
     >
       <div className={styles.scenarioAnswer} aria-live="polite">
