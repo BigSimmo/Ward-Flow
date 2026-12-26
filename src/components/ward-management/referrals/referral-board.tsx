@@ -264,7 +264,6 @@ export function ReferralBoard({
   const access = useEffectiveWardAccess();
   const wardDesk = access.role === "ward";
   const edDesk = access.role === "ed";
-  const communityDesk = access.role === "community";
   const siteManager = routeRole === "bed_manager";
   // Community desk (Josh, 31 Oct 2026): the team's own referrals. Its branches are marked
   // "Community desk"; the board's permissions for this desk are unchanged.
@@ -474,8 +473,8 @@ export function ReferralBoard({
   // length names how many rows are shown and cannot name how many have been decided.
   const allDecided = historyLists.decided.filter((referral) => !declinedStayIds.has(referral.id));
   const decidedTotal = allDecided.length;
-  // Community desk: an empty queue opens on History, the team's decided referrals.
-  const view = chosenView ?? (communityDesk && queued.length === 0 && decidedTotal > 0 ? "history" : "queue");
+  // D-686: every desk opens on its queue. An empty one says so; History opens only when chosen.
+  const view = chosenView ?? "queue";
   const [historyOpened, setHistoryOpened] = useState(view === "history");
   // Keep History mounted once opened so its list and filters survive a return to Queue.
   if (view === "history" && !historyOpened) setHistoryOpened(true);
@@ -885,7 +884,7 @@ export function ReferralBoard({
   const deskTitle = edDesk
     ? edDeskView.heroTitle(queued.length)
     : community
-      ? communityQueueTitle(queued.length, community.teamLabel, community.teamToAnswer)
+      ? communityQueueTitle(queued, community)
       : wardDesk
         ? (wardDeskTitle(ownWardName, wardAnswerCount) ?? `${wardAnswerCount} to decide`)
         : siteDeskTitle(deskCount, siteName);
@@ -961,9 +960,7 @@ export function ReferralBoard({
   const deskAct = wardDesk
     ? undefined
     : community
-      ? // Item 42 (30 Nov 2026 rulings): with the queue empty the title already says "N to answer on
-        // the team page", so the act line that repeated it is dropped; the Team Waiting list chip opens it.
-        community.teamToAnswer > 0 && queued.length > 0
+      ? community.teamToAnswer > 0
         ? communityTeamAct(community)
         : undefined
       : edDesk && edQueueEmpty
@@ -1403,7 +1400,7 @@ export function ReferralBoard({
                   </>
                 ) : null) ??
                 nextButton ??
-                (!readOnly && !decisionShown && queuedNow ? (
+                (!readOnly && !community && !decisionShown && queuedNow ? (
                   <Button
                     variant="pri"
                     size="md"
@@ -1469,8 +1466,9 @@ export function ReferralBoard({
                             : [
                                 {
                                   id: "place" as const,
-                                  label: wardArm(selectedReferral) ? "Place" : "Decide",
-                                  count: selectedReadyUnits,
+                                  // FE-37: a community desk decides nothing here, so its tab says how it stands.
+                                  label: community ? "Progress" : wardArm(selectedReferral) ? "Place" : "Decide",
+                                  count: community ? undefined : selectedReadyUnits,
                                 },
                               ]),
                           { id: "patient" as const, label: "Patient" },

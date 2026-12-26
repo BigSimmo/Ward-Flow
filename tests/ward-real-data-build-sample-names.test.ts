@@ -20,11 +20,6 @@ import { wardPatients } from "@/components/ward-management/ward-patients-seed";
 import { generatedMovementPatients } from "@/components/ward-management/ward-movements";
 import { generatedOccupantPatients } from "@/components/ward-management/ward-admissions-seed";
 import { combineWardPatients } from "@/components/ward-management/ward-patients-seed";
-import {
-  CLIENTS,
-  MIDLAND_SAMPLE_PEOPLE,
-  REFERRALS,
-} from "@/components/ward-management/community/team-2026/midland-demo";
 
 const projectRoot = path.resolve(__dirname, "..");
 const srcRoot = path.join(projectRoot, "src");
@@ -98,7 +93,7 @@ function bundledFiles(live: boolean): Map<string, string> {
 
 /**
  * The synthetic sample people, by their full "Family, Given" name as screens print it: the network's
- * patients and the Midland community team's clients and referrals. A family name alone is not
+ * patients. A family name alone is not
  * looked for: some are also suburbs ("Embleton").
  */
 const samplePeople = combineWardPatients(wardPatients, generatedMovementPatients, generatedOccupantPatients);
@@ -107,9 +102,6 @@ const sampleNames = [
     ...samplePeople
       .filter((patient) => patient.familyName && patient.givenName)
       .map((patient) => `${patient.familyName}, ${patient.givenName}`),
-    ...CLIENTS.map((client) => client.n),
-    ...REFERRALS.map((referral) => referral.n),
-    ...Object.values(MIDLAND_SAMPLE_PEOPLE),
   ]),
 ];
 

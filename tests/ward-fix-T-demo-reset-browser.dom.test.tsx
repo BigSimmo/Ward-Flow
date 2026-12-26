@@ -8,7 +8,6 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
 }));
 
-import { MIDLAND_DECISIONS_KEY } from "@/components/ward-management/community/team-2026/midland-decisions";
 import { LAST_LOOK_STORAGE_KEY } from "@/components/ward-management/coordinator/since-last-look";
 import { noteTvLockControl, TV_LOCK_STORAGE_KEY } from "@/components/ward-management/bed-meeting/tv-lock-guard";
 import {
@@ -33,6 +32,9 @@ import { WARD_BED_MEETING_TV_HREF } from "@/components/ward-management/ward-nav"
  * demo desk, a Midland team decision, the TV lock, pins and the Home ED filter in the browser, and the
  * TV lock could trap a browser whose TV view drew no Unlock. Synthetic data only.
  */
+
+/** Retired by D-686: nothing writes it now, but an older browser may still hold it. */
+const MIDLAND_DECISIONS_KEY = "ward-flow:midland-decisions:v1";
 
 const WARD_DESK: WardAccess = { role: "ward", scope: { kind: "ward", unitIds: ["scgh-adult-open"] } };
 

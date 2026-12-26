@@ -41,6 +41,7 @@ import {
   wardArm,
 } from "./referral-board-parts";
 import a from "./referral-board.module.css";
+import { communityRowLine, useCommunityTeamDesk } from "./referral-community-desk";
 import { openInformationNeeds } from "./referral-information-needs";
 import {
   ReferralNoReplyFlag,
@@ -128,10 +129,11 @@ export function QueuedSection({
   // A2-20: initials plus UMRN on a phone when Discreet names is on.
   const nameFor = usePatientNameDisplay();
   const sender = useSenderPresentation();
+  const community = useCommunityTeamDesk();
   return (
     <section className={styles.v6Section} data-testid="ward-referral-board-queued">
       <h2 className="sr-only">
-        To decide <Count n={queued.length} />
+        {community ? "Waiting" : "To decide"} <Count n={queued.length} />
       </h2>
       {queued.length === 0 ? (
         <p className={styles.v6Empty} data-testid="ward-referral-board-queued-empty">
@@ -141,7 +143,9 @@ export function QueuedSection({
               ? filterMiss
                 ? "No queued referral matches this chip."
                 : "No queued referral matches the search."
-              : "No referrals queued."}
+              : community
+                ? "No referrals waiting. Answered ones are under History."
+                : "No referrals queued."}
         </p>
       ) : (
         <>
@@ -254,6 +258,12 @@ export function QueuedSection({
                       {referralNeedsGenderReview(referral) ? (
                         <span className={a.rowNote} data-testid={`ward-referral-board-review-${referral.id}`}>
                           <StatusGlyph tone="warning" size={8} /> {GENDER_REVIEW_FLAG}
+                        </span>
+                      ) : null}
+                      {/* FE-37 (D-686): sent by the team or asked of it, and who it waits on. */}
+                      {community ? (
+                        <span className={a.rowNote} data-testid={`ward-referral-board-waits-on-${referral.id}`}>
+                          {communityRowLine(referral, community, units)}
                         </span>
                       ) : null}
                       {/* Fix plan item 4: who is chasing it and when it was last rung about. */}
@@ -375,16 +385,16 @@ export function QueuedSection({
                       <span className={listRowClasses.actionCell}>
                         <Button
                           size="sm"
-                          variant={firstOverdue ? "pri" : "sec"}
+                          variant={firstOverdue && !community ? "pri" : "sec"}
                           data-testid={`ward-referral-board-decide-${referral.id}`}
-                          aria-label={`Decide for ${shownName}`}
+                          aria-label={community ? `Open ${shownName}` : `Decide for ${shownName}`}
                           onPointerDown={holdLiveRowPress}
                           onClick={(event) => {
                             event.stopPropagation();
                             onSelect(referral.id);
                           }}
                         >
-                          Decide
+                          {community ? "Open" : "Decide"}
                         </Button>
                         <RowChevron />
                       </span>
@@ -506,6 +516,11 @@ export function QueuedSection({
                   {referralNeedsGenderReview(referral) ? (
                     <span className={a.cardNote} data-testid={`ward-referral-board-card-review-${referral.id}`}>
                       {GENDER_REVIEW_FLAG}
+                    </span>
+                  ) : null}
+                  {community ? (
+                    <span className={a.cardNote} data-testid={`ward-referral-board-card-waits-on-${referral.id}`}>
+                      {communityRowLine(referral, community, units)}
                     </span>
                   ) : null}
                   {referralFollowUpLine(referral, now) ? (

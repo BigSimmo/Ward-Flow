@@ -8,11 +8,9 @@ vi.mock("next/link", () => ({
 }));
 
 import { CommunityIndex } from "@/components/ward-management/community/community-index";
-import { MIDLAND_DECISIONS_KEY } from "@/components/ward-management/community/team-2026/midland-decisions";
-import { TeamHome } from "@/components/ward-management/community/team-2026/team-home";
 import { noticeDraftKept } from "@/components/ward-management/referrals/referral-draft-saved-notice";
 import { downloadStatisticsFigures } from "@/components/ward-management/statistics/statistics-hero";
-import { calendarDateOf, formatSheetMoment, perthMidnight } from "@/components/ward-management/ward-clock";
+import { formatSheetMoment, perthMidnight } from "@/components/ward-management/ward-clock";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { Timer } from "@/components/wf";
 
@@ -72,23 +70,6 @@ describe("D8: Draft saved reads the board clock", () => {
   it("stamps the board's 10:00, not the device's 11:00", () => {
     const push = vi.fn(() => "t");
     expect(noticeDraftKept({ push }, true, BOARD_NOW, DAY_ZERO)).toBe("Draft saved at 10:00 am");
-  });
-});
-
-describe("D8 and C5: Midland contacts are stamped and counted on the board's day", () => {
-  it("records the contact at the board's moment and lists it as today's", () => {
-    onBoard(<TeamHome go={vi.fn()} now="10:00" />);
-    fireEvent.click(screen.getByText("Record contact").closest("button")!);
-    expect(screen.getByText("Contact recorded at 10:00 am")).toBeInTheDocument();
-    const stored = JSON.parse(window.localStorage.getItem(MIDLAND_DECISIONS_KEY) ?? "{}") as Record<
-      string,
-      { at: number }
-    >;
-    expect(Object.values(stored).map((decision) => decision.at)).toEqual([
-      calendarDateOf(BOARD_NOW, DAY_ZERO).getTime(),
-    ]);
-    fireEvent.click(screen.getByRole("radio", { name: /Today's log/ }));
-    expect(screen.getByText("Thornbury, Cleo · by Community")).toBeInTheDocument();
   });
 });
 

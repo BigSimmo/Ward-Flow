@@ -20,7 +20,6 @@ for (const name of [
   "ward-loop-checks-demo",
   "ward-staff-names-seed",
   "ward-demo-waitlist",
-  "community/team-2026/midland-demo",
   "coordinator/since-last-look-seed",
   "ward-demo-stage-times",
   "ward-seed-clock",

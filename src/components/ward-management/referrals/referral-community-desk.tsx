@@ -11,58 +11,91 @@ import { UsersRound } from "lucide-react";
 
 import { useDeskNavCounts } from "@/components/ward-management/use-desk-nav-counts";
 import { communityTeamSlug } from "@/components/ward-management/community/community-derivations";
+import { asksTeam } from "@/components/ward-management/community/team-referral-count";
+import type { Referral, Unit } from "@/components/ward-management/ward-model";
+import { awaitsCoordinatorPlacement } from "@/components/ward-management/ward-referrals";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { homeHrefFor } from "@/components/ward-management/ward-role-access";
 import { HeroAct, type HeroChipItem } from "@/components/wf";
+import { openArms } from "./referral-board-parts";
+import { destinationWords } from "./referral-ward-names";
 
-export type CommunityDesk = {
+export type CommunityTeamDesk = {
+  /** The desk's team as its scope names it. Undefined when unscoped. */
+  teamName: string | undefined;
   /** "Midland team", or the name as given when it already says team. Undefined when unscoped. */
   teamLabel: string | undefined;
-  /** The team's own page, where its Waiting list is. */
+  /** The team's own page, where it answers what was asked of it. */
   teamHref: string;
-  /**
-   * The rail's Referrals count on a team desk, which reads the team page's "Referrals to answer"
-   * (`teamReferralsToAnswer`, D-220). Those referrals are answered on the team page, not here.
-   */
+};
+
+export type CommunityDesk = CommunityTeamDesk & {
+  /** The rail's Referrals count on a team desk (`teamReferralsToAnswer`, D-220): live, answered on the team page. */
   teamToAnswer: number;
 };
 
 /** The community clinician's team and its page; `undefined` at every other desk. */
-export function useCommunityDesk(): CommunityDesk | undefined {
+export function useCommunityTeamDesk(): CommunityTeamDesk | undefined {
   const access = useEffectiveWardAccess();
-  // The rail's own Referrals count for this desk (on a team desk, the team page's figure).
-  const railReferrals = useDeskNavCounts().referrals?.value ?? 0;
   if (access.role !== "community") return undefined;
   const teamName = access.scope.kind === "team" ? access.scope.teamName : undefined;
   return {
+    teamName,
     teamLabel: teamName ? (/\bteam\b/i.test(teamName) ? teamName : `${teamName} team`) : undefined,
     teamHref: homeHrefFor(access, communityTeamSlug),
-    teamToAnswer: access.scope.kind === "team" ? railReferrals : 0,
   };
 }
 
-/** The page names the team, never "statewide". */
-export function communityEyebrow(desk: CommunityDesk): string {
-  return desk.teamLabel ? `Referrals · ${desk.teamLabel}` : "Referrals";
+/** The same, with how many referrals wait on the team's answer. */
+export function useCommunityDesk(): CommunityDesk | undefined {
+  const desk = useCommunityTeamDesk();
+  // The rail's own Referrals count for this desk (on a team desk, the team page's figure).
+  const railReferrals = useDeskNavCounts().referrals?.value ?? 0;
+  return desk && { ...desk, teamToAnswer: desk.teamName === undefined ? 0 : railReferrals };
+}
+
+/** FE-37 (D-686): "asked" when the referral waits on this team; "sent" when it waits on somebody else. */
+export function communityReferralSide(referral: Referral, desk: CommunityTeamDesk): "asked" | "sent" {
+  return desk.teamName !== undefined && asksTeam(referral, desk.teamName) ? "asked" : "sent";
+}
+
+/** Every place still to answer, by name: "Ward A and the bed coordinator". Empty once all have answered. */
+export function referralWaitsOn(referral: Referral, units: readonly Unit[]): string {
+  const names = [
+    ...new Set(
+      openArms(referral).map((arm) =>
+        awaitsCoordinatorPlacement(arm) ? "the bed coordinator" : destinationWords(arm.destination, units),
+      ),
+    ),
+  ];
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? "");
+}
+
+/** The row's own line: which of the two kinds it is, and who it waits on. */
+export function communityRowLine(referral: Referral, desk: CommunityTeamDesk, units: readonly Unit[]): string {
+  return communityReferralSide(referral, desk) === "asked"
+    ? "Asked of us · answer on the team page"
+    : `Sent by us · waiting on ${referralWaitsOn(referral, units)}`;
 }
 
 /**
- * An empty list reads as a state, as on the team page. D-285: the title names the team.
- * U2 (friction review, 30 Nov 2026): with the queue empty and referrals to answer on the team page,
- * the title gives the rail's figure ("3 to answer on the team page"), never "Nothing waiting" over
- * an act card that says 3.
+ * The title names the team and never counts a referral the team sent as waiting on it (FE-37). An
+ * empty list reads as a state, as on the team page.
  */
-export function communityQueueTitle(count: number, teamLabel?: string, teamToAnswer = 0): string {
-  const team = teamLabel ? `the ${teamLabel}` : "the team";
-  if (count > 0) return `${count} waiting on ${team}`;
-  return teamToAnswer > 0 ? `${teamToAnswer} to answer on the team page` : `Nothing waiting on ${team}`;
+export function communityQueueTitle(queued: readonly Referral[], desk: CommunityTeamDesk): string {
+  const team = desk.teamLabel ? `the ${desk.teamLabel}` : "the team";
+  const asked = queued.filter((referral) => communityReferralSide(referral, desk) === "asked").length;
+  const sent = queued.length - asked;
+  if (asked === 0 && sent === 0) return `Nothing waiting on ${team}`;
+  if (asked === 0) return `${sent} sent, waiting on others`;
+  return sent === 0 ? `${asked} waiting on ${team}` : `${asked} waiting on ${team}, ${sent} on others`;
 }
 
-/** D-285: the team's Waiting list as a quick chip on the desk's top, where the coordinator's Bed meeting sits. */
+/** D-285: the team page, where the referrals asked of the team are answered, as a quick chip on the desk's top, where the coordinator's Bed meeting sits. */
 export function communityTeamChip(desk: CommunityDesk): HeroChipItem {
   return {
     id: "team",
-    label: "Team Waiting list",
+    label: "Asked of us",
     icon: <UsersRound size={16} strokeWidth={1.75} aria-hidden="true" />,
     href: desk.teamHref,
     testId: "ward-referral-team-page",

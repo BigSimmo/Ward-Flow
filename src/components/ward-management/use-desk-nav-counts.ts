@@ -9,8 +9,7 @@ import {
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
 import { wardNavCounts, type WardNavCounts } from "@/components/ward-management/ward-nav-counts";
-import { useMidlandDecisions } from "@/components/ward-management/community/team-2026/midland-decisions";
-import { teamReferralsToAnswer } from "@/components/ward-management/community/team-2026/team-referral-count";
+import { teamReferralsToAnswer } from "@/components/ward-management/community/team-referral-count";
 
 /**
  * The rail's counts for the signed-in desk: `wardNavCounts` over the board, the chosen service and
@@ -31,7 +30,6 @@ export function useDeskNavCounts(): WardNavCounts {
   const network = useWardNetwork();
   const service = useServiceScope();
   const { scope } = useEffectiveWardAccess();
-  const decided = useMidlandDecisions();
   return wardNavCounts({
     movements,
     units,
@@ -44,6 +42,6 @@ export function useDeskNavCounts(): WardNavCounts {
     thresholds,
     service,
     scope,
-    teamReferrals: scope.kind === "team" ? teamReferralsToAnswer(decided) : undefined,
+    teamReferrals: scope.kind === "team" ? teamReferralsToAnswer(referrals, scope.teamName) : undefined,
   });
 }

@@ -9,6 +9,7 @@ import {
 } from "@/components/ward-management/ward-ready-bed-promises";
 import { ReferralIntakeSummary } from "./referral-intake-summary";
 import { ReferralAlternativesFacts } from "./referral-alternatives-facts";
+import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
@@ -71,7 +72,7 @@ import notes from "./referral-match-notes.module.css";
 import rs from "./referral-match.module.css";
 import tabs from "./referral-tabs.module.css";
 import { Check, Info, X } from "lucide-react";
-import { Button, RadioGroup, Select, StatusGlyph } from "@/components/wf";
+import { Button, RadioGroup, Select, StatusGlyph, buttonClass } from "@/components/wf";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
 import {
   GATE_LABELS,
@@ -110,6 +111,8 @@ import { useSharedReadyLookup } from "@/components/ward-management/use-shared-re
 import { readyPartition } from "@/components/ward-management/ward-shared-ready";
 import { wardRaise } from "@/components/ward-management/ward-flow-raise";
 import { outcomeLabel } from "./referral-board-model";
+import { communityReferralSide, referralWaitsOn, useCommunityTeamDesk } from "./referral-community-desk";
+import { openArms } from "./referral-board-parts";
 import { destinationWords, outcomeDetail } from "./referral-ward-names";
 import { ReferralInformationNeedsPanel } from "./referral-information-needs-lazy";
 
@@ -173,9 +176,9 @@ export function ReferralMatchView({
   const access = useEffectiveWardAccess();
   const answers = (desk: string) =>
     deskRole === "coordinator" || (deskRole === desk && (desk !== "ward" || access.scope.kind === "ward"));
-  // Josh, 31 Oct 2026 (answer 33): the community desk does not see the community arm's Accept and
-  // Decline, because they record the answer as the coordinator's. Its own team page is unchanged.
-  const communityDeskView = access.role === "community";
+  // Josh, 31 Oct 2026 (answer 33) and FE-37 (D-686): the community desk answers nothing in this
+  // view, so it gets no Accept or Decline here. Its team page answers what was asked of it.
+  const community = useCommunityTeamDesk();
   // M4 (strict): a ward always names itself. A demonstration ward desk with no ward scope names the
   // ward it answers for; the shared server checks that claim against the desk's scope.
   const actingUnitId = (unitId: string | undefined) =>
@@ -262,6 +265,33 @@ export function ReferralMatchView({
       </section>
     );
   }
+  const rejectionLine = lastRejection ? (
+    <p className={styles.rejection} data-testid="ward-referral-match-rejection" role="alert">
+      {REJECTED_DECISION_LABELS[lastRejection.attempted as (typeof MATCH_VIEW_DECISION_EVENTS)[number]]} not recorded:{" "}
+      {refusalReasonText(lastRejection.reason)}
+    </p>
+  ) : null;
+  if (community && openArms(referral).length > 0) {
+    const asked = communityReferralSide(referral, community) === "asked";
+    return (
+      <section className={styles.matchPanel} data-testid="ward-referral-match-waits-on">
+        <p className={ph.ch}>{asked ? "Asked of us" : "Sent by us"}</p>
+        <p className={styles.matchSummary}>
+          <b>Waiting on {referralWaitsOn(referral, units)}.</b>{" "}
+          {asked ? "Your team answers it on the team page." : "They answer it, not your team."}
+        </p>
+        {asked ? (
+          <Link className={buttonClass({ variant: "pri", size: "md" })} href={community.teamHref}>
+            Open team page
+          </Link>
+        ) : null}
+        {rejectionLine}
+        {wholeWithdrawControl}
+        <FoldedHistory referral={referral} now={now} dispatch={dispatch} />
+        {phone}
+      </section>
+    );
+  }
   // Round 4 (Josh, 31 Oct 2026): the desktop panel uses the same ED review, so Decline and Accept
   // presentation are anchored at the bottom there too rather than sitting mid-pane.
   if (!ward && edAddressing?.state === "queued" && communityAddressing?.state !== "queued") {
@@ -293,7 +323,6 @@ export function ReferralMatchView({
       handleEdAccept,
       handleCommunityDecline,
       handleCommunityAccept,
-      hideCommunityDecision: communityDeskView,
     });
     return (
       <DecidedBy allowed={answers("ed") || answers("community")} who="the receiving team">
@@ -728,12 +757,7 @@ export function ReferralMatchView({
           </div>
         ) : null}
         {wholeWithdrawControl}
-        {lastRejection ? (
-          <p className={styles.rejection} data-testid="ward-referral-match-rejection" role="alert">
-            {REJECTED_DECISION_LABELS[lastRejection.attempted as (typeof MATCH_VIEW_DECISION_EVENTS)[number]]} not
-            recorded: {refusalReasonText(lastRejection.reason)}
-          </p>
-        ) : null}
+        {rejectionLine}
         <FoldedHistory referral={referral} now={now} dispatch={dispatch} />
         {phone}
       </section>
@@ -1326,11 +1350,9 @@ export function ReferralMatchView({
             </p>
             {phone}
           </DecidedBy>
-          {communityDeskView ? null : (
-            <DecidedBy allowed={answers("community")} who="the community team">
-              {communityControls}
-            </DecidedBy>
-          )}
+          <DecidedBy allowed={answers("community")} who="the community team">
+            {communityControls}
+          </DecidedBy>
           <DecidedBy allowed={answers("ed")} who="the emergency department">
             {edControls}
           </DecidedBy>

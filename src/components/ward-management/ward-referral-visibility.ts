@@ -18,6 +18,7 @@ import type {
   WardAddressing,
 } from "@/components/ward-management/ward-model";
 import {
+  isAwaitingAnswer,
   referralAddressingStateLabel,
   referralState,
   referralWithdrawn,
@@ -747,6 +748,8 @@ export type CommunitySentAddressing = {
   state: ReferralAddressingState;
   /** That place's answer in words, from `referralAddressingStateLabel`. */
   answer: string;
+  /** Still to answer: not answered, and not withdrawn by the team that sent it (FE-37). */
+  open: boolean;
 };
 
 /**
@@ -792,6 +795,7 @@ export function communitySentView(referrals: readonly Referral[]): CommunitySent
           destination: addressing.destination,
           state: addressing.state,
           answer: referralAddressingStateLabel(addressing),
+          open: isAwaitingAnswer(addressing),
         })),
       });
   }

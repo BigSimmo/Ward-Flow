@@ -16,14 +16,13 @@ import { transportEtaRemainingLabel } from "@/components/ward-management/ward-bo
 import { WardTable } from "@/components/ward-management/ward-table/ward-table";
 import styles from "./community.module.css";
 import { DEMO_COMMUNITY_INPATIENTS } from "./community-demo-cohort";
-import { unitName, bedStateLabel, elapsedSinceOrUnderADay } from "./community-screen-helpers";
+import { expectedBackLabel, elapsedSinceOrUnderADay } from "./community-screen-helpers";
 import type { CommunityScreenView } from "./community-screen";
 
 /** Tab 2: people referred to this team in a bed or with one pulled. */
 export function CommunityScreenInBedTab({ view }: { view: CommunityScreenView }) {
   const {
     teamId,
-    units,
     movements,
     patients,
     now,
@@ -249,11 +248,11 @@ export function CommunityScreenInBedTab({ view }: { view: CommunityScreenView })
                   <thead>
                     <tr>
                       <th scope="col">Person</th>
-                      <th scope="col">Unit</th>
-                      <th scope="col">Legal status</th>
+                      {/* D-497 item 2: dates only. No ward, legal status or absence for someone in hospital. */}
                       <th scope="col" className={styles.n}>
-                        In bed
+                        In hospital
                       </th>
+                      <th scope="col">Expected home</th>
                       <th scope="col">With team before bed</th>
                       <th scope="col">Since accepted</th>
                       {anyTransport ? (
@@ -308,16 +307,8 @@ export function CommunityScreenInBedTab({ view }: { view: CommunityScreenView })
                               {pt ? ` · ${pt.sex === "Male" ? "M" : "F"}` : ""}
                             </span>
                           </td>
-                          <td>
-                            <span className={styles.cellLead}>{unitName(admission.unitId, units)}</span>
-                            {/* Redesign: the panel is "In a bed or with one pulled", so only a bed that is not
-                                simply occupied (pulled, or its person at an ED) says so. */}
-                            {bedStateLabel(admission) === "In the bed" ? null : (
-                              <span className={styles.cellSub}>{bedStateLabel(admission)}</span>
-                            )}
-                          </td>
-                          <td>{pt?.legalStatus ?? "Not recorded"}</td>
                           <td className={styles.n}>{stayDays === null ? "Not arrived" : `${stayDays}d`}</td>
+                          <td>{expectedBackLabel(admission, now)}</td>
                           <td>
                             {accepted
                               ? elapsedSinceOrUnderADay(daysBetween(accepted.acceptedAt, accepted.arrivedAt))

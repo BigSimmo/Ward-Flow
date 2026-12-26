@@ -19,7 +19,6 @@ vi.mock("next/link", () => ({
 import { communityTeamSlug } from "@/components/ward-management/community/community-derivations";
 import { ReferralBoard } from "@/components/ward-management/referrals/referral-board";
 import { ReferralTeamUpdates } from "@/components/ward-management/referrals/referral-team-updates";
-import { TEAM_REFERRAL_IDS } from "@/components/ward-management/community/team-2026/team-referral-count";
 import { DecidedSection } from "@/components/ward-management/referrals/referral-board-sections";
 import { WardAccessScope } from "@/components/ward-management/shell/ward-access";
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
@@ -50,6 +49,7 @@ const scopedReferrals = (teamName: string) =>
     .referrals;
 // The demo has nothing waiting on a team, so one synthetic referral is sent to this one.
 const BUSY_TEAM = "Mead Centre (Armadale)";
+const WARD = SEED.units.find((unit) => unit.id === "scgh-adult-open")!;
 // A team with none waiting but some decided.
 const QUIET_TEAM = TEAMS.find((team) => {
   const own = scopedReferrals(team);
@@ -64,6 +64,38 @@ function deskAs(access: WardAccess) {
     setWardFeatureFlagOnDevice("role-access", true);
     setWardAccess(access);
   });
+}
+
+/** A referral this team sent to a ward (FE-37): it waits on the ward, never on the team. */
+function SendFromTeam() {
+  const { dispatch } = useWardFlow();
+  useEffect(() => {
+    dispatch({
+      type: "RECEIVE_REFERRAL",
+      role: "coordinator",
+      now: NOW_ANCHOR,
+      ageBand: "Adult",
+      source: "community",
+      sendingTeamName: BUSY_TEAM,
+      originSiteCode: "BTY",
+      urgency: 2,
+      destinations: [
+        {
+          kind: "psychiatric_ward",
+          unitId: WARD.id,
+          sex: "Female",
+          secureBedNeeded: false,
+          involuntaryBedNeeded: false,
+          highAcuityNursingNeeded: false,
+        },
+      ],
+      homeRegion: "Perth Metropolitan",
+      suburb: { kind: "named", name: "Bentley" },
+      transportNeeded: false,
+      history: "Synthetic referral.",
+    });
+  }, [dispatch]);
+  return null;
 }
 
 function ReferToTeam() {
@@ -87,10 +119,11 @@ function ReferToTeam() {
   return null;
 }
 
-function renderBoard({ refer = false } = {}) {
+function renderBoard({ refer = false, send = false } = {}) {
   render(
     <WardFlowProvider initialNow={NOW_ANCHOR}>
       {refer ? <ReferToTeam /> : null}
+      {send ? <SendFromTeam /> : null}
       <WardAccessScope>
         <ReferralBoard />
       </WardAccessScope>
@@ -149,37 +182,50 @@ describe("the community clinician's Referrals board", () => {
     const rows = await screen.findAllByTestId(/^ward-referral-board-select-(?!decided)/);
     fireEvent.click(rows[0]!);
     const detail = screen.getByTestId("ward-referral-detail");
-    expect(await within(detail).findByTestId("ward-referral-match-not-a-bed-question")).toBeInTheDocument();
+    const waits = await within(detail).findByTestId("ward-referral-match-waits-on");
+    expect(waits).toHaveTextContent("Asked of us");
+    expect(within(waits).getByRole("link", { name: "Open team page" })).toHaveAttribute(
+      "href",
+      `/bedchart/community/${communityTeamSlug(BUSY_TEAM)}`,
+    );
     expect(within(detail).queryByTestId("ward-referral-match-accept-community_team")).not.toBeInTheDocument();
     expect(within(detail).queryByTestId("ward-referral-match-decline-controls-community_team")).not.toBeInTheDocument();
   });
 
-  it("opens on History when nothing is waiting on the team", () => {
+  it("says who a referral the team sent is waiting on, with no Accept or Decline (FE-37, D-686)", async () => {
+    deskAs(teamDesk(BUSY_TEAM));
+    renderBoard({ send: true });
+    const hero = await screen.findByTestId("ward-referral-kpis");
+    expect(
+      await within(hero).findByRole("heading", { name: endsWith("1 sent, waiting on others") }),
+    ).toBeInTheDocument();
+    expect(within(hero).queryByText(/waiting on the/)).toBeNull();
+    const line = screen.getByTestId(/^ward-referral-board-waits-on-/);
+    expect(line).toHaveTextContent(`Sent by us · waiting on ${WARD.name}`);
+    fireEvent.click(screen.getByRole("button", { name: /^Open / }));
+    const detail = screen.getByTestId("ward-referral-detail");
+    const waits = await within(detail).findByTestId("ward-referral-match-waits-on");
+    expect(waits).toHaveTextContent(`Waiting on ${WARD.name}.`);
+    expect(within(detail).queryByRole("button", { name: /accept|decline|decide/i })).toBeNull();
+    expect(within(detail).queryByTestId("ward-referral-match-not-your-decision")).toBeNull();
+  });
+
+  it("stays on the queue and says so when nothing is waiting (D-686)", () => {
     expect(QUIET_TEAM).toBeDefined();
-    // Every team page referral answered in this browser, so nothing waits anywhere.
-    const answered = Object.fromEntries(TEAM_REFERRAL_IDS.map((id) => [id, { line: "Accepted", at: 1 }]));
-    window.localStorage.setItem("ward-flow:midland-decisions:v1", JSON.stringify(answered));
     deskAs(teamDesk(QUIET_TEAM!));
     renderBoard();
-    window.localStorage.removeItem("ward-flow:midland-decisions:v1");
     expect(
       screen.getByRole("heading", { name: endsWith(`Nothing waiting on the ${teamWords(QUIET_TEAM!)}`) }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /^History/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: /^Queue/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByTestId("ward-referral-board-queued-empty")).toHaveTextContent(
+      "No referrals waiting. Answered ones are under History.",
+    );
     // D-285: no key hint row on a desk; the demo's own list has none.
     expect(document.querySelector("[data-kbd-hint]")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: /^History/ }));
     const decided = screen.getByTestId("ward-referral-board-decided");
     expect(within(decided).queryByTestId("ward-referral-board-decided-note")).not.toBeInTheDocument();
-  });
-
-  it("gives the team page's figure as the title when its queue is empty (U2, 30 Nov 2026)", () => {
-    window.localStorage.removeItem("ward-flow:midland-decisions:v1");
-    deskAs(teamDesk(QUIET_TEAM!));
-    renderBoard();
-    expect(
-      screen.getByRole("heading", { name: endsWith(`${TEAM_REFERRAL_IDS.length} to answer on the team page`) }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: /Nothing waiting/ })).toBeNull();
   });
 
   it("leaves the coordinator's board as it was", () => {
@@ -195,9 +241,7 @@ describe("the community clinician's Referrals board", () => {
 });
 
 describe("the community clinician's top on the phone", () => {
-  it("names the team, says where the team's own referrals are answered and keeps the team link", async () => {
-    // D-285: the rail's team count reads the team page's list, so the act card points there.
-    window.localStorage.removeItem("ward-flow:midland-decisions:v1");
+  it("names the team and keeps the team link", async () => {
     const before = window.matchMedia;
     Object.defineProperty(window, "matchMedia", {
       configurable: true,
@@ -215,14 +259,9 @@ describe("the community clinician's top on the phone", () => {
       deskAs(teamDesk("Midland"));
       renderBoard();
       const hero = await screen.findByTestId("ward-referral-phone-hero");
-      // U2 (30 Nov 2026): the title gives the rail's figure, never "Nothing waiting" over the act card's 3.
-      expect(
-        within(hero).getByRole("heading", { name: endsWith(`${TEAM_REFERRAL_IDS.length} to answer on the team page`) }),
-      ).toBeTruthy();
-      expect(within(hero).queryByText(/Nothing waiting/)).toBeNull();
+      expect(within(hero).getByRole("heading", { name: endsWith("Nothing waiting on the Midland team") })).toBeTruthy();
       // Item 42 (30 Nov 2026 rulings): the act line that repeated the title is gone; the chip keeps the link.
       expect(within(hero).queryByTestId("ward-referral-team-act")).toBeNull();
-      expect(within(hero).getAllByText(/to answer on the team page/u)).toHaveLength(1);
       expect(within(hero).getByTestId("ward-referral-team-page")).toHaveAttribute(
         "href",
         `/bedchart/community/${communityTeamSlug("Midland")}`,

@@ -85,22 +85,17 @@ async function openReferralStep(sheet: Locator, name: string) {
 
 /**
  * How many referrals wait for this team's own answer, as its desk shows it: the Referrals count in
- * the team's section row, a tab on desktop (locked design, 1 Nov 2026). Page tops (Josh, 9 Nov 2026):
- * a phone shows three section tabs and keeps Referrals, with its count, under More team sections.
+ * the team's section row, a tab on desktop (locked design, 1 Nov 2026), and the Asked us list on a
+ * phone. Midland uses the same phone page as every other team (D-686).
  */
 async function teamWaitingCount(page: Page): Promise<number> {
   const screen = page.getByTestId("ward-community-screen");
   const phone = isPhoneLayout(page);
-  if (phone) await screen.getByRole("button", { name: "More team sections" }).click();
   const control = phone
-    ? page.getByRole("menuitem", { name: /^Referrals/u })
+    ? screen.getByRole("radio", { name: /^Asked us/u })
     : screen.getByRole("tab", { name: /^Referrals/u });
   await expect(control).toBeVisible();
   const text = (await control.innerText()).trim();
-  if (phone) {
-    await page.keyboard.press("Escape");
-    await expect(control).toBeHidden();
-  }
   const match = /(\d+)/u.exec(text);
   return match ? Number(match[1]) : 0;
 }
@@ -137,12 +132,6 @@ test("Community referral: a community team refers from its own desk, the ward it
   await expectAccessible(page, testInfo, "community team desk");
 
   // --- The team refers from its own desk. The slide-out opens over the team page. ---
-  // On the Midland phone page (Q155) Refer from team is the Referrals section's hero action. Page
-  // tops (Josh, 9 Nov 2026): a phone keeps Referrals under More team sections.
-  if (isPhoneLayout(page)) {
-    await page.getByTestId("ward-community-screen").getByRole("button", { name: "More team sections" }).click();
-    await page.getByRole("menuitem", { name: /^Referrals/u }).click();
-  }
   await page.getByRole("button", { name: "Refer from team", exact: true }).click();
   const sheet = page.getByTestId("ward-bar-referral-sheet");
   await expect(sheet).toBeVisible({ timeout: 15_000 });

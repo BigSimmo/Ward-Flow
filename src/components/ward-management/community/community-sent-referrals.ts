@@ -102,10 +102,13 @@ export function sentAnswer(
       : undefined;
   if (accepted) return { text: `${sentPlaceName(accepted, units)} accepted.`, tone: "accepted" };
   if (referral.state === "declined") return { text: "Declined everywhere it was sent.", tone: "declined" };
+  // FE-37 (D-686): a sent referral says who it waits on, never the team that sent it.
+  const open = referral.addressings.filter((addressing) => addressing.open);
+  const waiting = `Waiting on ${open.length === 1 ? sentPlaceName(open[0]!, units) : `${open.length} places`}.`;
   const declined = referral.addressings.filter((addressing) => addressing.state === "declined").length;
   return declined > 0
-    ? { text: `Declined by ${declined}. Waiting for the others.`, tone: "declined" }
-    : { text: "Waiting for an answer.", tone: "waiting" };
+    ? { text: `Declined by ${declined}. ${waiting}`, tone: "declined" }
+    : { text: waiting, tone: "waiting" };
 }
 
 export type SentFilter = "all" | "waiting" | "answered";

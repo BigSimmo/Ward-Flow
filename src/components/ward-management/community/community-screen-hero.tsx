@@ -8,7 +8,7 @@
  */
 
 import Link from "next/link";
-import { ChevronDown, ChevronRight, Clock, House, MapPin, Phone, Plus, Search } from "lucide-react";
+import { ChevronDown, Clock, House, MapPin, Phone, Plus, Search } from "lucide-react";
 import { Button, Hero, HeroStat, Icon, Drawer, SrOnly, TextInput } from "@/components/wf";
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
 import { communityTeamSuburbCounts } from "@/components/ward-management/community/community-vocabulary";
@@ -18,9 +18,6 @@ import { moveBetweenWardTabs } from "@/components/ward-management/ward/ward-scre
 import ward from "@/components/ward-management/ward/ward.module.css";
 import { contactForTeam } from "@/components/ward-management/community/community-team-contact-mapping";
 import { communityRosterCounts } from "./community-screen-panels";
-import { DEMO_FIGURES, MIDLAND_SAMPLE_PEOPLE } from "./team-2026/midland-demo";
-import { useMidlandLiveFigures } from "./team-2026/midland-live-figures";
-import { useMidlandDay } from "./team-2026/use-midland-demo";
 import { nextHomeWhen, type ActiveTabType } from "./community-screen-helpers";
 import v6 from "./community-team-v6.module.css";
 import type { CommunityScreenView } from "./community-screen";
@@ -89,28 +86,19 @@ export function CommunityScreenDesktopHero({ view }: { view: CommunityScreenView
   const oldest = waitingReferrals[0];
   const hours = contactForTeam(team.name)?.publishedHours ?? null;
   const roster = communityRosterCounts();
-  // Midland carries the locked mock-up's demo team (Q126, Q132); its figures are stated, not derived.
-  const midland = view.midlandDemo;
-  const f = DEMO_FIGURES;
-  const liveFigures = useMidlandLiveFigures();
-  const caseloadShown = midland ? f.caseload : caseloadCount;
   return (
     <div className={v6.standing}>
       <Hero
         level={1}
-        eyebrow={midland ? MIDLAND_EYEBROW : `${team.name} · Community mental health`}
+        eyebrow={`${team.name} · Community mental health`}
         title={
           <span data-testid="ward-community-hero-answer">
-            {caseloadShown} on the caseload<SrOnly>, {team.name}</SrOnly>
+            {caseloadCount} on the caseload<SrOnly>, {team.name}</SrOnly>
           </span>
         }
         titleMeta={
           <>
-            <span className={v6.heroSub}>
-              {midland
-                ? `${f.inHospital} in hospital · ${f.unallocated} waiting for a case manager`
-                : `${inHospital} in hospital`}
-            </span>
+            <span className={v6.heroSub}>{inHospital} in hospital</span>
             {/* A community team desk opens its own team only, so it has no way across. */}
             {ownTeamOnly ? null : (
               <button
@@ -138,10 +126,10 @@ export function CommunityScreenDesktopHero({ view }: { view: CommunityScreenView
             <HeroStat
               inline
               command
-              value={midland ? f.actNow : urgentAnswerCount}
+              value={urgentAnswerCount}
               label="Act now"
-              tone={(midland ? f.actNow : urgentAnswerCount) > 0 ? "danger" : undefined}
-              onToggle={() => openTeamSection(midland ? "home" : "referrals")}
+              tone={urgentAnswerCount > 0 ? "danger" : undefined}
+              onToggle={() => openTeamSection("referrals")}
             />
             <HeroStat
               inline
@@ -149,36 +137,19 @@ export function CommunityScreenDesktopHero({ view }: { view: CommunityScreenView
               value={waitingCount}
               label="Referrals to answer"
               // WF-01: the live waiting count, the same one the Referrals tab and menu badge read.
-              tone={midland ? "neutral" : undefined}
               onToggle={() => openTeamSection("referrals")}
             />
             <HeroStat
               inline
               command
-              value={midland ? liveFigures.homeIn7Days : leavingSoon.length}
+              value={leavingSoon.length}
               label="Leaving hospital in 7 days"
               onToggle={() => openTeamSection("hospital")}
             />
-            {midland ? (
-              <HeroStat
-                inline
-                command
-                value={f.ctoReviewsDue}
-                label="CTO reviews due"
-                onToggle={() => openTeamSection("caseload")}
-              />
-            ) : null}
           </div>
         }
         barAside={
-          midland ? (
-            <button type="button" className={v6.heroLink} onClick={() => openTeamSection("clinicians")}>
-              <b>
-                {f.working} of {f.clinicians}
-              </b>{" "}
-              working today · Clinicians
-            </button>
-          ) : isDemoMode ? (
+          isDemoMode ? (
             <button type="button" className={v6.heroLink} onClick={() => openTeamSection("clinicians")}>
               <b>
                 {roster.working} of {roster.total}
@@ -188,78 +159,40 @@ export function CommunityScreenDesktopHero({ view }: { view: CommunityScreenView
           ) : null
         }
         foot={
-          midland ? (
-            <MidlandGlance go={openTeamSection} />
-          ) : (
-            <div className={v6.glance} data-testid="ward-community-glance">
-              <button type="button" className={v6.glanceItem} onClick={() => openTeamSection("referrals")}>
-                <Icon icon={Clock} size={14} />
-                <span>Oldest referral</span>
-                {oldest ? (
-                  <>
-                    <b className={v6.glanceMono}>{referralWaitLine(oldest, now)}</b>
-                    <b>{identityOf(oldest)}</b>
-                  </>
-                ) : (
-                  <b>None waiting</b>
-                )}
-              </button>
-              <button type="button" className={v6.glanceItem} onClick={() => openTeamSection("hospital")}>
-                <Icon icon={House} size={14} />
-                <span>Next home</span>
-                {nextHome && nextHome.expectedDischargeAt !== null ? (
-                  <b className={v6.glanceMono}>
-                    {/* Elapsed wording, never a clock face (the page's rule). */}
-                    {nextHomeWhen(nextHome.expectedDischargeAt, now)}
-                  </b>
-                ) : (
-                  <b>None planned</b>
-                )}
-              </button>
-            </div>
-          )
+          <div className={v6.glance} data-testid="ward-community-glance">
+            <button type="button" className={v6.glanceItem} onClick={() => openTeamSection("referrals")}>
+              <Icon icon={Clock} size={14} />
+              <span>Oldest referral</span>
+              {oldest ? (
+                <>
+                  <b className={v6.glanceMono}>{referralWaitLine(oldest, now)}</b>
+                  <b>{identityOf(oldest)}</b>
+                </>
+              ) : (
+                <b>None waiting</b>
+              )}
+            </button>
+            <button type="button" className={v6.glanceItem} onClick={() => openTeamSection("hospital")}>
+              <Icon icon={House} size={14} />
+              <span>Next home</span>
+              {nextHome && nextHome.expectedDischargeAt !== null ? (
+                <b className={v6.glanceMono}>
+                  {/* Elapsed wording, never a clock face (the page's rule). */}
+                  {nextHomeWhen(nextHome.expectedDischargeAt, now)}
+                </b>
+              ) : (
+                <b>None planned</b>
+              )}
+            </button>
+          </div>
         }
-        footAside={!midland && hours ? <span>{hours}</span> : undefined}
+        footAside={hours ? <span>{hours}</span> : undefined}
       />
       <SrOnly>
         {ownTeamOnly
           ? "Your team's referrals and bed flow."
           : "The bed coordinator's view of this team's referrals and bed flow."}
       </SrOnly>
-    </div>
-  );
-}
-
-const MIDLAND_EYEBROW = "Midland · Community mental health · East Metro · Adult";
-
-/** Midland's at-a-glance strip, as the locked mock-up states it (demo data). */
-function MidlandGlance({ go }: { go: (section: CommunityTeamSection) => void }) {
-  const day = useMidlandDay();
-  return (
-    <div className={v6.glance} data-testid="ward-community-glance">
-      <button type="button" className={v6.glanceItem} onClick={() => go("clinicians")}>
-        <Icon icon={Phone} size={14} />
-        <span>Duty officer</span>
-        <b>Byrne, Tom</b>
-        <span className={v6.glanceMono}>ext 4105</span>
-        <Icon icon={ChevronRight} size={14} />
-      </button>
-      <button type="button" className={v6.glanceItem} onClick={() => go("referrals")}>
-        <Icon icon={Clock} size={14} />
-        <span>Oldest referral</span>
-        <b className={v6.glanceMono}>{DEMO_FIGURES.oldestReferral}</b>
-        <b>{MIDLAND_SAMPLE_PEOPLE.sallowfield}</b>
-        <span>from GP</span>
-        <Icon icon={ChevronRight} size={14} />
-      </button>
-      <button type="button" className={v6.glanceItem} onClick={() => go("hospital")}>
-        <Icon icon={House} size={14} />
-        <span>Next home</span>
-        <b className={v6.glanceMono}>{day("Wed 4 Nov")}</b>
-        <b>{MIDLAND_SAMPLE_PEOPLE.greymantle}</b>
-        <span>Moodjar</span>
-        <Icon icon={ChevronRight} size={14} />
-      </button>
     </div>
   );
 }
@@ -273,14 +206,7 @@ const SECTION_TABS: { id: CommunityTeamSection; label: string }[] = [
 ];
 
 /** The ward page's tab row, carrying the team's five sections, with Record contact and More on the right. */
-export function CommunityScreenTabRow({
-  view,
-  find,
-}: {
-  view: CommunityScreenView;
-  /** The Midland team's find box; left out for teams without searchable lists. */
-  find?: { value: string; set: (value: string) => void };
-}) {
+export function CommunityScreenTabRow({ view }: { view: CommunityScreenView }) {
   const {
     teamSection,
     openTeamSection,
@@ -291,15 +217,12 @@ export function CommunityScreenTabRow({
     caseloadRows,
     setActiveModalType,
   } = view;
-  const f = DEMO_FIGURES;
-  const counts: Partial<Record<CommunityTeamSection, number>> = view.midlandDemo
-    ? { caseload: f.caseload, hospital: f.inHospital, referrals: waitingCount, clinicians: f.clinicians }
-    : {
-        caseload: isDemoMode ? teamConfig.caseload : caseloadRows.length,
-        hospital: isDemoMode ? teamConfig.inpatients : lists.currentlyAdmitted.length,
-        referrals: waitingCount,
-        clinicians: isDemoMode ? communityRosterCounts().total : undefined,
-      };
+  const counts: Partial<Record<CommunityTeamSection, number>> = {
+    caseload: isDemoMode ? teamConfig.caseload : caseloadRows.length,
+    hospital: isDemoMode ? teamConfig.inpatients : lists.currentlyAdmitted.length,
+    referrals: waitingCount,
+    clinicians: isDemoMode ? communityRosterCounts().total : undefined,
+  };
   return (
     <nav className={`${ward.tabBarWrap} ${v6.tabRow}`} aria-label="Team sections">
       <ul className={ward.tabList} role="tablist" aria-label="Team sections" onKeyDown={moveBetweenWardTabs}>
@@ -326,23 +249,6 @@ export function CommunityScreenTabRow({
         })}
       </ul>
       <div className={ward.tabTools} role="toolbar" aria-label="Team actions">
-        {find ? (
-          <TextInput
-            type="search"
-            autoComplete="off"
-            icon={Search}
-            boxClassName={ward.findBox}
-            aria-label="Find a client or clinician"
-            placeholder="Find client or clinician"
-            value={find.value}
-            onChange={(event) => {
-              find.set(event.target.value);
-              if (teamSection !== "caseload" && teamSection !== "clinicians") openTeamSection("caseload");
-            }}
-            onClear={() => find.set("")}
-            data-testid="community-find-input"
-          />
-        ) : null}
         <Button variant="ghost" size="sm" icon={Phone} onClick={() => setActiveModalType("contact")}>
           Record contact
         </Button>

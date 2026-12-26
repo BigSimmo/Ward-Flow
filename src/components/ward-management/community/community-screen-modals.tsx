@@ -6,17 +6,9 @@
  * are unchanged; the frame, layout and buttons are the redesign.
  */
 
-import { DEMO_FIGURES } from "./team-2026/midland-demo";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { HOME_REGION_NOT_RECORDED } from "@/components/ward-management/ward-model";
-import { Button, Dialog, Segmented } from "@/components/wf";
-import {
-  CLINICAL_FOLLOW_UP_RESULTS,
-  CLINICAL_FOLLOW_UP_WORDS,
-  type ClinicalFollowUpResult,
-} from "@/components/ward-management/ward-clinical-follow-up";
-import { useMidlandDischarged } from "./team-2026/use-midland-demo";
-import { setMidlandFollowUpTarget, useMidlandFollowUpTarget } from "./team-2026/midland-follow-up-target";
+import { Button, Dialog } from "@/components/wf";
 import { SAVE_NOT_CONFIRMED } from "@/components/ward-management/ward-save-failure";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { formatInstant, formatInstantWithDay, formatSheetMoment } from "@/components/ward-management/ward-clock";
@@ -162,24 +154,10 @@ export function CommunityScreenNoteModal({ view }: { view: CommunityScreenView }
     caseloadRows,
     recordedCtoCount,
     isDemoMode,
-    midlandDemo,
   } = view;
   // Audit four #3: the print view's figures are the page's own (hero caseload, Referrals tab count).
-  const caseloadCount = midlandDemo ? DEMO_FIGURES.caseload : isDemoMode ? teamConfig.caseload : caseloadRows.length;
+  const caseloadCount = isDemoMode ? teamConfig.caseload : caseloadRows.length;
   const flow = useOptionalWardFlowSelect("dayZero");
-  // Item 120: what happened at a 7-day follow-up. Nothing is pre-picked. The person is the one whose
-  // row opened the sheet (no second "Who" pick). The result is saved on the contact record itself
-  // (`RECORD_CLINICAL_CONTACT`), so it is kept only when the contact is, and a failed save keeps
-  // nothing. Closing the sheet clears both the person and the pick.
-  const discharged = useMidlandDischarged();
-  const followTarget = useMidlandFollowUpTarget();
-  const followPerson = midlandDemo ? discharged.find((d) => d.u === followTarget?.umrn) : undefined;
-  // The pick belongs to the opening it was made in, so a sheet opened again starts with nothing picked.
-  const [followPick, setFollowPick] = useState<{ opening: number; result: ClinicalFollowUpResult } | null>(null);
-  const followResult = followPick && followPick.opening === followTarget?.opening ? followPick.result : "";
-  useEffect(() => {
-    if (activeModalType === null) setMidlandFollowUpTarget(null);
-  }, [activeModalType]);
   // The page's own modal-focus hook (inert page, Tab wrap, Escape, focus return) holds these two
   // refs; they point at the kit Dialog's panel and scrim, so that hook keeps working round the frame.
   // The panel also keeps the dialog's element id.
@@ -227,23 +205,6 @@ export function CommunityScreenNoteModal({ view }: { view: CommunityScreenView }
                 </dd>
               </div>
             </dl>
-            {followPerson ? (
-              <fieldset className={styles.followUp} data-testid="ward-community-followup">
-                <legend className={styles.followUpLegend}>7-day follow-up result (optional)</legend>
-                <p className={styles.note} data-testid="ward-community-followup-person">
-                  For {followPerson.n}
-                </p>
-                <Segmented<ClinicalFollowUpResult | "">
-                  label="What happened at the follow-up"
-                  layout="answers"
-                  value={followResult}
-                  onChange={(result) =>
-                    setFollowPick(result === "" || !followTarget ? null : { opening: followTarget.opening, result })
-                  }
-                  items={CLINICAL_FOLLOW_UP_RESULTS.map((id) => ({ id, label: CLINICAL_FOLLOW_UP_WORDS[id] }))}
-                />
-              </fieldset>
-            ) : null}
             {contactSaveMessage ? (
               <p role="status" id="ward-community-contact-message" className={styles.note}>
                 {contactSaveMessage}
@@ -264,11 +225,7 @@ export function CommunityScreenNoteModal({ view }: { view: CommunityScreenView }
                       ? "Wait for confirmation or use Retry before submitting again."
                       : "Contact cannot be recorded here."
                 }
-                onClick={() =>
-                  handleSaveClinicalContact(
-                    followPerson && followResult !== "" ? { umrn: followPerson.u, result: followResult } : undefined,
-                  )
-                }
+                onClick={handleSaveClinicalContact}
               >
                 Record
               </Button>
