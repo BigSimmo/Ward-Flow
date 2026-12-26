@@ -754,7 +754,10 @@ export function createSharedHandler({
         if (typeof body?.patientId !== "string" || !RECORD_ID.test(body.patientId) || !VIEW_SURFACES.has(body?.surface))
           return reply(400, { error: "A patient and a screen are required" });
         if (!store.logView) return reply(200, { logged: false });
-        const result = await store.logView(view, body.patientId, body.surface);
+        // REG-35: a coordinator's reason, from the fixed list only; anything else is refused.
+        if (body.reason !== undefined && !(typeof body.reason === "string" && store.viewReason?.(body.reason)))
+          return reply(400, { error: "Choose a reason from the list" });
+        const result = await store.logView(view, body.patientId, body.surface, body.reason ?? null);
         return reply(result.status, result.body);
       }
       // Item 39 (30 Nov 2026 rulings, privacy P5): a print, copy or download leaves the app, so the

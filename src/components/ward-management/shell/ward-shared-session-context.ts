@@ -1,5 +1,7 @@
 import { createContext } from "react";
 
+import type { OnBehalfReasonId } from "../ward-on-behalf-reason";
+
 /**
  * The signed-in shared workspace's session, for the idle lock and the record access log. Absent in
  * the local demo. Its own module, so the shell can read it without importing the shared client.
@@ -16,8 +18,9 @@ export type SharedSession = {
   /**
    * Tells the server this desk opened a patient's record (review item 9). Best effort. Settles once
    * the server's reply is taken: true when it sent the record's detail (H-0731) and it is shown.
+   * REG-35: with the reason a coordinator chose, from the fixed list.
    */
-  logRecordView: (patientId: string, surface: RecordViewSurface) => Promise<boolean> | void;
+  logRecordView: (patientId: string, surface: RecordViewSurface, reason?: OnBehalfReasonId) => Promise<boolean> | void;
   /** #791: the signed-in account's email, beside Sign out in the rail and the phone menu. */
   accountEmail?: string;
   /** Work as another of this account's roles; absent when the account has only one. */

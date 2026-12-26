@@ -77,6 +77,8 @@ import { offlineEntryTime } from "../../src/components/ward-management/ward-offl
 
 export { checkSyntheticPayload, governanceSeedEnabled, hasFullPatientAccess, syntheticGovernanceAuditEvents };
 
+export { isOnBehalfReason } from "../../src/components/ward-management/ward-on-behalf-reason";
+
 export type SharedWorld = { version: 1; state: WardFlowState; dayZero: string; startedAt: string };
 
 /**

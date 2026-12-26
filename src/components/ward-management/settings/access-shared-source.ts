@@ -240,6 +240,8 @@ export type RecordOpening = {
    * it was opened inside the desk's own scope, undefined when the server did not say.
    */
   readonly breakGlassReason?: string | null;
+  /** REG-35: a coordinator's own reason, a list id. */
+  readonly onBehalfReason?: string | null;
 };
 
 export type SharedRecordViewSource = {
@@ -261,6 +263,7 @@ function sharedRecordOpening(row: SharedRecordView, now: Instant): RecordOpening
     ...(row.break_glass_reason === undefined
       ? {}
       : { breakGlassReason: typeof row.break_glass_reason === "string" ? row.break_glass_reason : null }),
+    ...(typeof row.on_behalf_reason === "string" ? { onBehalfReason: row.on_behalf_reason } : {}),
   };
 }
 

@@ -11,6 +11,7 @@
  * The shared workspace reads the server's log (`useSharedRecordViews`). The local demo has no
  * server log, so it shows a few made-up openings by the demo staff, said so on the card.
  */
+import { isOnBehalfReason, onBehalfReasonLabel } from "../ward-on-behalf-reason";
 import { useContext, useMemo, useState } from "react";
 import { History } from "lucide-react";
 
@@ -47,8 +48,10 @@ const SENT_WHOLE: Record<string, string> = {
  * scope; a break glass opening names the reason picked from the list (the typed words for "Other"
  * are never sent or kept).
  */
-function openingReason(opening: Pick<RecordOpening, "breakGlassReason">): string {
+function openingReason(opening: Pick<RecordOpening, "breakGlassReason" | "onBehalfReason">): string {
   const reason = opening.breakGlassReason;
+  if (typeof reason !== "string" && isOnBehalfReason(opening.onBehalfReason))
+    return onBehalfReasonLabel(opening.onBehalfReason);
   if (reason === undefined) return "Reason not sent by the server";
   if (reason === null) return "Within desk scope";
   const label = BREAK_GLASS_REASONS.find((option) => option.id === reason)?.label;

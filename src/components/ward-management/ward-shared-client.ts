@@ -33,6 +33,7 @@ import type { WardCommandMetadata } from "./ward-command-metadata";
 import { WardAuthError } from "./ward-supabase-auth";
 import type { WardFlowEvent } from "./ward-flow-events";
 import type { WardFlowState } from "./ward-flow-reducer";
+import type { OnBehalfReasonId } from "./ward-on-behalf-reason";
 import type { RecordViewSurface } from "./shell/ward-shared-session-context";
 import { appendSharedCommandLog } from "./ward-event-log";
 import { bindReferralDraftAccessContext, clearReferralDraftSession } from "./referrals/referral-draft-lifecycle";
@@ -1409,11 +1410,15 @@ export class SharedWorkspaceClient {
   pushUnsubscribe = (endpoint: string) => push.pushUnsubscribe(this.ask, endpoint);
   pushDesks = () => push.pushDesks(this.ask);
   /** D-80: log an opening best-effort; true only once its H-0731 detail was adopted. */
-  async logRecordView(patientId: string, surface: RecordViewSurface): Promise<boolean> {
+  async logRecordView(patientId: string, surface: RecordViewSurface, reason?: OnBehalfReasonId): Promise<boolean> {
     if (this.view.executiveSnapshot || !this.view.snapshot) return false;
     const asked = this.recordDetail.view; // H-0731: a logged opening also sends that record's detail.
     try {
-      const { response, value } = await this.request("/v1/workspace/record-access", { patientId, surface });
+      const { response, value } = await this.request("/v1/workspace/record-access", {
+        patientId,
+        surface,
+        ...(reason ? { reason } : {}),
+      });
       const held = this.view.snapshot;
       if (!held || !this.rawPayload || !this.recordDetail.take(response.ok ? value : null, asked)) return false;
       const payload = this.withArchive(this.rawPayload, held.accessContext);
