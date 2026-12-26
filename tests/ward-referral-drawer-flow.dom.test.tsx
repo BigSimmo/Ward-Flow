@@ -112,6 +112,27 @@ describe("approved four-tab referral drawer journey", () => {
     expect(screen.queryByRole("textbox", { name: /Patient story/ })).not.toBeInTheDocument();
   });
 
+  it("marks the wards of the confirmed catchment Local and leaves the order alone (REG-131)", () => {
+    setup();
+    const names = () =>
+      within(screen.getByRole("list", { name: "Destinations" }))
+        .getAllByRole("listitem")
+        .map((row) => row.querySelector("strong")!.textContent);
+    changeCatchment();
+    tab("Wards");
+    const before = names();
+    expect(screen.queryByText("Local")).not.toBeInTheDocument();
+    tab("Patient");
+    confirmCatchment();
+    tab("Wards");
+    expect(names()).toEqual(before);
+    const rows = within(screen.getByRole("list", { name: "Destinations" })).getAllByRole("listitem");
+    const local = rows.filter((row) => within(row).queryByText("Local"));
+    expect(local.length).toBeGreaterThan(0);
+    for (const row of local) expect(row).not.toHaveTextContent("Outside catchment");
+    for (const row of rows) if (!local.includes(row)) expect(row).toHaveTextContent("Outside catchment");
+  });
+
   it("keeps draft text through tabs and clears patient-specific catchment and documentation on switching patient", async () => {
     setup();
     render(<ConfirmHost />);

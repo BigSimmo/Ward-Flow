@@ -16,6 +16,7 @@ import {
 } from "@/components/ward-management/ward-model";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { boundedBedAvailability } from "@/components/ward-management/ward-ready-beds";
+import { byNetworkOrder } from "@/components/ward-management/ward-sites";
 import { stayLegalStatus, type StayLegalSource } from "@/components/ward-management/ward-stay-legal";
 
 /**
@@ -173,8 +174,8 @@ export function deriveStepDownBoard(input: {
       }))
       .filter((ward) => ward.verdict.eligible && ward.readyBeds > 0)
       .map((ward) => ({ ...ward, readyBeds: input.ready?.(ward.unit) ?? ward.readyBeds }))
-      // Audit 1, Josh 20 Oct: a fixed order by name, not most Ready beds first.
-      .sort((a, b) => a.unit.name.localeCompare(b.unit.name));
+      // Audit 1, Josh 20 Oct: a fixed order, not most Ready beds first. REG-131: the network's order.
+      .sort((a, b) => byNetworkOrder(a.unit, b.unit));
     const transferMovement = input.movements.find(
       (movement) =>
         movement.sourceAdmissionId === admission.id &&

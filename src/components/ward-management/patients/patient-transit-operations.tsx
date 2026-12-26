@@ -83,6 +83,7 @@ import { useWardFormSave } from "@/components/ward-management/use-ward-form-save
 import { patientIdentityLine, resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { ArrivalIdentityDialog } from "@/components/ward-management/arrival-identity-dialog";
 import { originName, sourceWardName } from "@/components/ward-management/ward-movement-origin";
+import { movementHomeCatchment } from "../referrals/referral-home-catchment";
 import ph from "../referrals/referral-match-phone.module.css";
 import styles from "./patient-transit-operations.module.css";
 import {
@@ -319,15 +320,14 @@ export function PatientTransitOperations({
   const candidates = units
     .filter((u) => u.cohort === movement.cohort)
     .map((unit) => ({ unit, verdict: shortlistVerdict(unit, eligibility(movement, unit, now, ready), ready) }));
-  const eligibleCount = candidates.filter((c) => c.verdict.eligible).length;
   // D-77 (Josh, 21 Oct 2026): one Ask wards list. Wards already asked come first, then the wards that
-  // fit, then the rest to review, three at a time. D-91: the list is the one Find a ward list, A to Z,
+  // fit, then the rest to review, three at a time. D-91: the list is the one Find a ward list,
   // and its search reads the ward and its hospital, here as there.
-  const askedRows = candidates
-    .filter((c) => movement.referredUnitIds.includes(c.unit.id) && wardMatchesQuery(wardQuery, c.unit))
-    .sort((a, b) => a.unit.name.localeCompare(b.unit.name));
+  // REG-131: `candidates` keep the network's own order, so the asked wards need no sort of their own.
+  const isAsked = (c: { unit: { id: string } }) => movement.referredUnitIds.includes(c.unit.id);
+  const askedRows = candidates.filter((c) => isAsked(c) && wardMatchesQuery(wardQuery, c.unit));
   const notAskedRows = candidates
-    .filter((c) => !movement.referredUnitIds.includes(c.unit.id))
+    .filter((c) => !isAsked(c))
     .map(({ unit, verdict }) => {
       const kind = placementFit(verdict).kind;
       return {
@@ -564,7 +564,7 @@ export function PatientTransitOperations({
           <span className={styles.eyebrow}>DESTINATION REVIEW</span>
           <h3 id={`${baseId}-candidate-title`}>Ask wards</h3>
         </div>
-        <span className={styles.count}>{eligibleCount} fit</span>
+        <span className={styles.count}>{candidates.filter((c) => c.verdict.eligible).length} fit</span>
       </div>
       {/* D-91: the one Find a ward list, shared with Referrals' Ask more wards. Asked wards keep
           their own Accept bed action; the cap stays a warning, never a limit on ticking (finding 188). */}
@@ -590,6 +590,7 @@ export function PatientTransitOperations({
           query={wardQuery}
           onQueryChange={setWardQuery}
           rows={notAskedRows}
+          home={movementHomeCatchment(movement, referrals, subjectPatient.patient)}
           chosen={selectedTargets}
           onToggle={(unitId, on) => setSelected(on ? [...selected, unitId] : selected.filter((id) => id !== unitId))}
           disabled={!canRefer}

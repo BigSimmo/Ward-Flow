@@ -19,7 +19,7 @@ import styles from "./ward-referral-drawer.module.css";
 import { communityTeamOptions } from "./referral-destination-options";
 import { communityTeamsMatching } from "./community-short-form";
 import { DocumentationPanel, documentationProblems } from "./referral-flow-panels";
-import { DateTimeField, EmptyState, ErrorSummary, StatusGlyph } from "@/components/wf";
+import { Badge, DateTimeField, EmptyState, ErrorSummary, StatusGlyph } from "@/components/wf";
 import {
   CLEARANCE_CHECKS,
   CLEARANCE_CHECK_LABELS,
@@ -40,6 +40,8 @@ import { mixSexOf, referralEligibility, type ReadyBedsLookup } from "@/component
 import { useSharedReadyLookup } from "@/components/ward-management/use-shared-ready";
 import { isConfirmationFresh } from "@/components/ward-management/capacity/capacity-gap-words";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { NOT_RECORDED_LABEL, TRAVEL_BAND_LABELS, travelBand } from "@/components/ward-management/ward-distance";
+import { type HomeCatchment, wardIsLocal } from "@/components/ward-management/ward-local";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 import { wardReferralDestinations } from "./ward-referral-drawer-model";
 import { COORDINATOR_TO_PLACE_LINE } from "@/components/ward-management/ward-referrals";
@@ -201,6 +203,8 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
     catchmentTeam,
     catchmentService,
     catchmentConfirmed,
+    catchmentNotKnown,
+    homeRegion,
     activeSection,
     arrivalEta,
     setArrivalEta,
@@ -248,6 +252,16 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
         ...(matchingTeams.indexOf(selectedRecipient) >= COMMUNITY_TEAMS_SHOWN ? [selectedRecipient] : []),
       ]
     : matchingTeams;
+  // REG-131: the same travel words as the Decide sheet, said once when no listed ward has one.
+  const home: HomeCatchment = {
+    ...(homeRegion ? { region: homeRegion } : {}),
+    ...(catchmentConfirmed && catchmentService && !catchmentNotKnown ? { service: catchmentService } : {}),
+  };
+  const bandWords = (siteCode: string) => {
+    const band = travelBand(home.region, siteCode);
+    return band && TRAVEL_BAND_LABELS[band];
+  };
+  const noTravel = !realTimeMatch.sortedUnits.some((unit) => bandWords(unit.siteCode));
   return (
     <div
       id={`${sectionId}-placement`}
@@ -311,6 +325,11 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
             ) : null}
           </div>
           <div className={styles.wardTable}>
+            {realTimeMatch.sortedUnits.length ? (
+              <p className={styles.bodyMeta} data-testid="ward-referral-ward-order">
+                Wards are in fixed network order, not ranked.{noTravel ? ` ${NOT_RECORDED_LABEL}.` : ""}
+              </p>
+            ) : null}
             {/* Gate r10 (2 upgrade 2): no column head over an empty list. */}
             {realTimeMatch.sortedUnits.length ? (
               <div className={styles.wardTableHead} aria-hidden="true">
@@ -330,6 +349,7 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
                     : undefined;
                 const inCatchment =
                   catchmentConfirmed && catchmentService ? unit.healthService === catchmentService : null;
+                const local = wardIsLocal(unit.siteCode, home);
                 const waiting =
                   referrals.filter((referral) =>
                     referral.destinations.some(
@@ -368,6 +388,14 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
                     <span className={styles.wardIdentity}>
                       <span className={styles.wardTitle}>
                         <strong>{unit.name}</strong> <span className={styles.wardHospital}>{unit.hospital}</span>
+                        {local ? (
+                          <span>
+                            {" "}
+                            <Badge variant="tag" size="sm">
+                              Local
+                            </Badge>
+                          </span>
+                        ) : null}
                       </span>
                       <span className={styles.wardMeta}>
                         {/* Audit 1 (CS-06, Josh 20 Oct): green only when the engine's own check passes;
@@ -378,14 +406,17 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
                         </span>
                         {/* CS-10: the count's age, by the Capacity screen's freshness rule. */}
                         {model ? ` · ${confirmedWords(model, now)}` : null}
+                        {noTravel ? null : ` · ${bandWords(unit.siteCode) ?? NOT_RECORDED_LABEL}`}
                         {/* Audit round 2 (A2-7): once the catchment is confirmed this never
                                         says "not confirmed". With no service area given there is no
                                         match to show, so the part is left out. */}
-                        {inCatchment !== null
-                          ? ` · ${inCatchment ? "In catchment" : "Outside catchment"}`
-                          : catchmentConfirmed
-                            ? null
-                            : " · Catchment not confirmed"}
+                        {local
+                          ? null
+                          : inCatchment !== null
+                            ? ` · ${inCatchment ? "In catchment" : "Outside catchment"}`
+                            : catchmentConfirmed
+                              ? null
+                              : " · Catchment not confirmed"}
                         <span className={styles.wardMetaMore}>
                           {unit.healthService ? ` · ${unit.healthService}` : ""}
                           {/* Walk-through WT-27: the site code only, never the internal ward id. */}

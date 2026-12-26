@@ -10,7 +10,7 @@ import { referralTimeline } from "@/components/ward-management/referrals/referra
 import { referralFollowUpLine } from "@/components/ward-management/referrals/referral-owner-and-calls-model";
 import { WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
-import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { REPEAT_TAP_WINDOW_MS } from "@/components/ward-management/ward-repeat-tap-guard";
 
 /** Fix plan item 4 on screen: the referral's owner desk, Assign, and Log a call. */
@@ -117,14 +117,14 @@ describe("referral owner and call log", () => {
     expect(screen.getByTestId("timeline")).toHaveTextContent(`Bed coordinator rang ${WARD.name}: Said yes`);
   });
 
-  it("offers wards in name order with no suggestion, and the referrer", () => {
+  it("offers wards in network order with no suggestion, and the referrer", () => {
     setup();
     const who = screen.getByRole("combobox", { name: "Who was rung" });
     expect(within(who).getByRole("option", { name: "The referrer" })).toBeInTheDocument();
     const wardNames = within(within(who).getByRole("group", { name: "Wards" }))
       .getAllByRole("option")
       .map((option) => option.textContent ?? "");
-    expect(wardNames).toEqual([...wardNames].sort((a, b) => a.localeCompare(b)));
+    expect(wardNames).toEqual(allUnits().map((unit) => unit.name));
     expect(wardNames).toHaveLength(seed.units.length);
   });
 

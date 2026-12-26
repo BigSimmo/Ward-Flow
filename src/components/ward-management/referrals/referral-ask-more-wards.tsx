@@ -26,6 +26,7 @@ import {
 } from "@/components/ward-management/ward-model";
 import { isAwaitingAnswer, referralWithdrawn } from "@/components/ward-management/ward-referrals";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
+import { byNetworkOrder } from "@/components/ward-management/ward-sites";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 import { useHoldOpenForm } from "@/components/ward-management/use-hold-open-form";
 import { referralClosedForFollowUp } from "./referral-owner-and-calls-model";
@@ -35,7 +36,7 @@ import ph from "./referral-match-phone.module.css";
  * Fix plan item 16 (D-76, mock-up version 2 locked in by Josh on 22 Oct 2026): the coordinator asks
  * more wards about an open community referral from the decision pane. The card lists every ward
  * asked and its answer, how many are waiting out of the cap, and one control. The list it opens is
- * A to Z and never ranked (D-71); only a ward that fits can be ticked. While it is open the pane's
+ * in the network's fixed order and never ranked (D-71, REG-131); only a ward that fits can be ticked. While it is open the pane's
  * footer shows Cancel and Ask instead of Decline and Accept, so there is only one set of actions.
  */
 
@@ -107,7 +108,7 @@ export function useAskMoreWards({
     applies && template
       ? units
           .filter((unit) => !askedIds.has(unit.id))
-          .sort((a, b) => a.name.localeCompare(b.name))
+          .sort(byNetworkOrder)
           .map((unit) => {
             const verdict = referralEligibility(referral, { ...template, unitId: unit.id }, unit, now, ready);
             // H8: the shared classifier. A ward whose only failing check is an old bed count can

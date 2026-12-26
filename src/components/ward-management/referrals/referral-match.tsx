@@ -25,6 +25,7 @@ import {
   formatInstantWithDay,
   type Instant,
 } from "@/components/ward-management/ward-clock";
+import { wardIsLocal } from "@/components/ward-management/ward-local";
 import { NOT_RECORDED_LABEL, SYNTHETIC_TRAVEL_TIMES_NOTICE } from "@/components/ward-management/ward-distance";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import {
@@ -71,7 +72,7 @@ import notes from "./referral-match-notes.module.css";
 import rs from "./referral-match.module.css";
 import tabs from "./referral-tabs.module.css";
 import { Check, Info, X } from "lucide-react";
-import { Button, RadioGroup, Select, StatusGlyph } from "@/components/wf";
+import { Badge, Button, RadioGroup, Select, StatusGlyph } from "@/components/wf";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
 import {
   GATE_LABELS,
@@ -84,6 +85,7 @@ import {
 import { ReferralHistoryAndCorrections } from "./referral-history-corrections";
 import { AskMoreWardsFoot, useAskMoreWards } from "./referral-ask-more-wards";
 // D-91: the card's open list is the one Find a ward list, shared with the patient record.
+import { homeCatchment } from "./referral-home-catchment";
 import { AskMoreWardsCard } from "./ask-more-wards-card";
 import { MatchRow } from "./referral-match-rows";
 import { useReferralMatchState } from "./use-referral-match-state";
@@ -898,6 +900,7 @@ export function ReferralMatchView({
    * every row; it now uses the phone's own list. Nothing is ranked or pre-selected (D-71). Every
    * dispatch below is one of this view's own handlers above.
    */
+  const home = homeCatchment(referral.homeRegion, referral);
   const bandOf = new Map<string, string>();
   bandGroups.forEach((group) =>
     group.candidates.forEach((candidate) => bandOf.set(candidate.unit.id, travelBandGroupLabel(group.band))),
@@ -987,7 +990,17 @@ export function ReferralMatchView({
       >
         <span className={checked ? `${ph.rad} ${ph.radOn}` : ph.rad} aria-hidden="true" />
         <span className={ph.who}>
-          <span className={ph.nm}>{c.unit.name}</span>
+          <span className={ph.nm}>
+            {c.unit.name}
+            {wardIsLocal(c.unit.siteCode, home) ? (
+              <>
+                {" "}
+                <Badge variant="tag" size="sm">
+                  Local
+                </Badge>
+              </>
+            ) : null}
+          </span>
           <span className={ph.sub}>
             {/* When no ward has a travel time, "Travel time not recorded" is said once above the list instead. */}
             {everyCandidateUnrecorded ? "" : `${bandOf.get(c.unit.id) ?? NOT_RECORDED_LABEL} · `}

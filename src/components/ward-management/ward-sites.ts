@@ -923,6 +923,19 @@ export function allUnits(): Unit[] {
   return unitList;
 }
 
+/**
+ * REG-131 (Josh, 26 Dec 2026): the one order for every list a ward is chosen from, the network's own
+ * fixed order (metro first), as the Decide sheet lists them. Never a ranking (D-71, D-110). A ward
+ * outside the active network goes last.
+ */
+export function byNetworkOrder(a: Pick<Unit, "id">, b: Pick<Unit, "id">): number {
+  const place = (id: string) => {
+    const index = allUnits().findIndex((unit) => unit.id === id);
+    return index === -1 ? unitList.length : index;
+  };
+  return place(a.id) - place(b.id);
+}
+
 /** Returns `undefined` for an unknown id. Never falls back to a different unit. */
 export function unitById(id: string): Unit | undefined {
   return allUnits().find((unit) => unit.id === id);
