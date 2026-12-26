@@ -54,6 +54,7 @@ import {
   managesAccess,
   membershipStatus,
   reviewNotes,
+  longerLiveRoles,
   sameLiveRole,
   scopeWithinScope,
   type AccessMembership,
@@ -541,14 +542,14 @@ function GrantForm({
   // A role with only one place (statewide) needs no choice.
   const place = options.find((option) => option.key === placeKey) ?? (options.length === 1 ? options[0] : undefined);
   const [sending, setSending] = useState(false);
-  const same =
+  const wanted =
     person && role && place && days !== null
-      ? sameLiveRole(
-          source.memberships,
-          { actorId: person, access: { role, scope: place.scope }, expiresAt: now + days * MINUTES_PER_DAY },
-          now,
-        )
-      : undefined;
+      ? { actorId: person, access: { role, scope: place.scope }, expiresAt: now + days * MINUTES_PER_DAY }
+      : null;
+  // REG-50: a shorter end replaces the longer role, or the person would keep the later end.
+  const longer = wanted ? longerLiveRoles(source.memberships, wanted, now) : [];
+  const held = wanted ? sameLiveRole(source.memberships, wanted, now) : undefined;
+  const same = longer.length === 0 ? held : undefined;
   const missing = sending
     ? "Giving the role."
     : !person
@@ -633,12 +634,22 @@ function GrantForm({
           size="sm"
           disabledReason={missing}
           onClick={() => {
-            if (!place || !person || !role || days === null) return;
-            const access: WardAccess = { role, scope: place.scope };
+            if (!wanted || !place || !role) return;
             setSending(true);
             void onRun(
-              () => source.grant({ actorId: person, access, expiresAt: now + days * MINUTES_PER_DAY }),
-              `Given: ${source.label(person)}, ${ACCESS_ROLE_LABELS[role]}, ${place.label}, for ${days} days.`,
+              async () => {
+                // The new end first, so a failure part way never leaves the person with no access.
+                const refused = held ? null : await source.grant(wanted);
+                if (refused !== null) return refused;
+                for (const old of longer) {
+                  if ((await source.revoke(old.id)) !== null)
+                    return `The new end is saved, but the role ending ${whenText(old.expiresAt, now)} is still there. Remove it below.`;
+                }
+                return null;
+              },
+              longer.length > 0
+                ? `End changed: ${source.label(person)}, ${ACCESS_ROLE_LABELS[role]}, ${place.label}, now ends in ${days} days.`
+                : `Given: ${source.label(person)}, ${ACCESS_ROLE_LABELS[role]}, ${place.label}, for ${days} days.`,
             ).then((given) => {
               setSending(false);
               // REG-50: an empty form cannot give the same role again, nor ask before leaving the page.

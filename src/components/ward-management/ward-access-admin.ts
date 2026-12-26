@@ -171,28 +171,50 @@ export function grantRefusal(input: {
   return null;
 }
 
-/** A new end this close to the current one is the same grant again, not a longer role. */
+/** A new end this close to the current one is the same grant again, not a changed end. */
 const SAME_GRANT_MINUTES = MINUTES_PER_DAY;
 
-/**
- * REG-50: the role this person already holds, working now, at the same place until about the same time
- * or later. Giving it again would only list it twice. A later end is a real change, and a role
- * switched off through disuse may be given again.
- */
-export function sameLiveRole(
-  memberships: readonly AccessMembership[],
-  wanted: { readonly actorId: string; readonly access: WardAccess; readonly expiresAt: Instant },
-  now: Instant,
-): AccessMembership | undefined {
+type WantedRole = { readonly actorId: string; readonly access: WardAccess; readonly expiresAt: Instant };
+
+/** The roles this person holds, working now, with the same job at the same place. */
+function liveRolesLike(memberships: readonly AccessMembership[], wanted: WantedRole, now: Instant): AccessMembership[] {
   const scope = JSON.stringify(wanted.access.scope);
-  return memberships.find(
+  return memberships.filter(
     (held) =>
       held.kind === "role" &&
       held.actorId === wanted.actorId &&
       held.access.role === wanted.access.role &&
       JSON.stringify(held.access.scope) === scope &&
-      membershipStatus(held, now) === "active" &&
-      wanted.expiresAt < held.expiresAt + SAME_GRANT_MINUTES,
+      membershipStatus(held, now) === "active",
+  );
+}
+
+/**
+ * REG-50: the role this person already holds, working now, at the same place until about the same
+ * time. Giving it again would only list it twice. A later or an earlier end is a real change, and a
+ * role switched off through disuse may be given again.
+ */
+export function sameLiveRole(
+  memberships: readonly AccessMembership[],
+  wanted: WantedRole,
+  now: Instant,
+): AccessMembership | undefined {
+  return liveRolesLike(memberships, wanted, now).find(
+    (held) => Math.abs(wanted.expiresAt - held.expiresAt) < SAME_GRANT_MINUTES,
+  );
+}
+
+/**
+ * REG-50: the same role held until later than `wanted`. A shorter end works only once these are
+ * removed, because the longest one still held is the one that counts.
+ */
+export function longerLiveRoles(
+  memberships: readonly AccessMembership[],
+  wanted: WantedRole,
+  now: Instant,
+): AccessMembership[] {
+  return liveRolesLike(memberships, wanted, now).filter(
+    (held) => held.expiresAt - wanted.expiresAt >= SAME_GRANT_MINUTES,
   );
 }
 

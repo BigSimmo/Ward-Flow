@@ -209,6 +209,39 @@ describe("the Access tab", () => {
     expect(screen.getAllByTestId("ward-access-role-row")).toHaveLength(rows);
   });
 
+  it("changes the end, longer or shorter, and never keeps the longer role beside a shorter one (REG-50)", async () => {
+    act(() => {
+      setWardFeatureFlagOnDevice("role-access", true);
+      setWardAccess({ role: "admin", scope: { kind: "statewide" } });
+    });
+    settings();
+    const form = screen.getByTestId("ward-access-grant");
+    const submit = () => screen.getByTestId("ward-access-grant-submit");
+    const ends = () => within(form).getByRole("combobox", { name: "Ends" });
+    const give = (days: string) => {
+      choose(form);
+      fireEvent.change(ends(), { target: { value: days } });
+      expect(submit()).not.toHaveAttribute("aria-disabled");
+      fireEvent.click(submit());
+    };
+    const rows = () => screen.getAllByTestId("ward-access-role-row").map((row) => row.textContent ?? "");
+    const before = rows().length;
+    give("180");
+    await act(async () => confirmStepUp());
+    expect(rows()).toHaveLength(before + 1);
+    expect(rows().filter((row) => row.includes("ends in 180 days"))).toHaveLength(1);
+
+    await act(async () => give("90"));
+    expect(screen.getByTestId("ward-access-result")).toHaveTextContent(/^End changed: .*now ends in 90 days\.$/u);
+    expect(rows()).toHaveLength(before + 1);
+    expect(rows().filter((row) => row.includes("ends in 180 days"))).toHaveLength(0);
+
+    choose(form);
+    fireEvent.change(ends(), { target: { value: "90" } });
+    expect(submit()).toHaveAttribute("aria-disabled", "true");
+    expect(form).toHaveTextContent("Already holds this role. It ends in 90 days.");
+  });
+
   it("offers Give back after a role is removed (REG-266)", async () => {
     act(() => {
       setWardFeatureFlagOnDevice("role-access", true);
