@@ -12,6 +12,9 @@ import {
 } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { LiveChip } from "@/components/wf";
+import { ToastProvider } from "@/components/wf/toast-provider";
+
+import { ResetDemoButton } from "./helpers/ward-reset-demo-button";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/bedchart/capacity",
@@ -31,7 +34,14 @@ function renderPanel(wrap: (panel: ReactNode) => ReactNode = (panel) => panel) {
   return render(
     <WardFlowProvider initialNow={NOW_ANCHOR}>
       <ClockProbe />
-      {wrap(<WardDemoPanel />)}
+      <ToastProvider>
+        {wrap(
+          <>
+            <WardDemoPanel />
+            <ResetDemoButton />
+          </>,
+        )}
+      </ToastProvider>
     </WardFlowProvider>,
   );
 }
@@ -39,13 +49,13 @@ function renderPanel(wrap: (panel: ReactNode) => ReactNode = (panel) => panel) {
 const panel = () => screen.getByTestId("ward-tools-demo-panel");
 const status = () => within(panel()).getByRole("status");
 
-describe("Reset demo in Tools, Demo (DA-10)", () => {
+describe("Reset demo (DA-10, D-693) and the Tools scenario cards", () => {
   it("asks first, and changes nothing when cancelled", () => {
     renderPanel();
     fireEvent.click(within(panel()).getByRole("button", { name: "+1 hour" }));
     const moved = screen.getByTestId("clock").textContent;
 
-    fireEvent.click(screen.getByTestId("ward-tools-demo-reset"));
+    fireEvent.click(screen.getByTestId("reset-demo"));
     const dialog = screen.getByRole("dialog", { name: "Reset the demo?" });
     // On this device the reset reaches this browser only, and the confirm says so.
     expect(dialog).toHaveTextContent("This puts Standard day back to its start");
@@ -69,11 +79,11 @@ describe("Reset demo in Tools, Demo (DA-10)", () => {
     fireEvent.click(within(panel()).getByRole("button", { name: "+1 hour" }));
     expect(screen.getByTestId("clock").textContent).not.toBe(start);
 
-    fireEvent.click(screen.getByTestId("ward-tools-demo-reset"));
+    fireEvent.click(screen.getByTestId("reset-demo"));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Reset demo" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByTestId("clock").textContent).toBe(start);
-    expect(status()).toHaveTextContent("Standard day reset to its start in this browser only.");
+    expect(screen.getByText(/^Standard day reset to its start in this browser only\./)).toBeInTheDocument();
   });
 
   it("resets the scenario that is loaded, not the standard night", () => {
@@ -92,12 +102,12 @@ describe("Reset demo in Tools, Demo (DA-10)", () => {
     expect(screen.getByTestId("scenario")).toHaveTextContent("scarce");
 
     fireEvent.click(within(panel()).getByRole("button", { name: "+1 hour" }));
-    fireEvent.click(screen.getByTestId("ward-tools-demo-reset"));
+    fireEvent.click(screen.getByTestId("reset-demo"));
     const dialog = screen.getByRole("dialog", { name: "Reset the demo?" });
     expect(dialog).toHaveTextContent("This puts Scarce beds back to its start");
     fireEvent.click(within(dialog).getByRole("button", { name: "Reset demo" }));
     expect(screen.getByTestId("scenario")).toHaveTextContent("scarce");
-    expect(status()).toHaveTextContent("Scarce beds reset to its start");
+    expect(screen.getByText(/^Scarce beds reset to its start/)).toBeInTheDocument();
   });
 
   it("asks before a scenario card replaces the demo data, and changes nothing when cancelled", () => {
@@ -129,7 +139,7 @@ describe("Reset demo in Tools, Demo (DA-10)", () => {
       );
     }
     renderPanel((child) => <Shared>{child}</Shared>);
-    fireEvent.click(screen.getByTestId("ward-tools-demo-reset"));
+    fireEvent.click(screen.getByTestId("reset-demo"));
     const dialog = screen.getByRole("dialog", { name: "Reset the demo?" });
     expect(dialog).toHaveTextContent("replaces the demo data for everyone in this workspace");
     expect(dialog).not.toHaveTextContent("this browser only");
@@ -147,10 +157,11 @@ describe("Reset demo in Tools, Demo (DA-10)", () => {
       );
     }
     renderPanel((child) => <Refusing>{child}</Refusing>);
-    fireEvent.click(screen.getByTestId("ward-tools-demo-reset"));
+    fireEvent.click(screen.getByTestId("reset-demo"));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Reset demo" }));
-    expect(status()).toHaveTextContent("The demo was not reset. Nothing changed.");
-    expect(status()).not.toHaveTextContent("Demo reset to the start");
+    expect(screen.getByText("The demo was not reset")).toBeInTheDocument();
+    expect(screen.getByText("Nothing changed.")).toBeInTheDocument();
+    expect(screen.queryByText(/reset to its start/)).toBeNull();
   });
   it("says the reset is not confirmed when a shared save fails, rather than promising nothing changed", () => {
     function Failing({ children }: { children: ReactNode }) {
@@ -162,18 +173,19 @@ describe("Reset demo in Tools, Demo (DA-10)", () => {
       );
     }
     renderPanel((child) => <Failing>{child}</Failing>);
-    fireEvent.click(screen.getByTestId("ward-tools-demo-reset"));
+    fireEvent.click(screen.getByTestId("reset-demo"));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Reset demo" }));
-    expect(status()).toHaveTextContent("The reset was not confirmed.");
-    expect(status()).not.toHaveTextContent("Nothing changed");
+    expect(screen.getByText("The reset was not confirmed")).toBeInTheDocument();
+    expect(screen.queryByText("Nothing changed.")).toBeNull();
   });
 });
 
 // pop-demo (Josh, 31 Oct 2026): layout and wording only. Scenario and See it as are grids, Practise
 // a placement is a closed row, and Save to file and Load from file share one footer. Shared design
-// parts item 8 (13 Nov 2026): the clock row and Reset demo come first, before Scenario.
+// parts item 8 (13 Nov 2026): the clock row comes first, before Scenario; D-693 moved Reset demo
+// to the account menu.
 describe("Demo menu layout (pop-demo)", () => {
-  it("heads the grids, folds practice away, puts the clock and Reset first and keeps the files in the footer", () => {
+  it("heads the grids, folds practice away, puts the clock first and keeps the files in the footer", () => {
     renderPanel();
     expect(within(panel()).getByRole("heading", { name: "Scenario" })).toBeTruthy();
     expect(within(panel()).getByRole("region", { name: "See it as" })).toBeTruthy();
@@ -183,8 +195,8 @@ describe("Demo menu layout (pop-demo)", () => {
     expect(current.textContent).toContain("Current");
     const practice = within(panel()).getByText("Practise a placement", { selector: "summary" });
     expect(practice.closest("details")?.open).toBe(false);
-    const first = within(panel()).getByRole("region", { name: "Demo clock and reset" });
-    expect(within(first).getByTestId("ward-tools-demo-reset")).toBeTruthy();
+    const first = within(panel()).getByRole("region", { name: "Demo clock" });
+    expect(within(panel()).queryByRole("button", { name: "Reset demo" })).toBeNull();
     expect(within(first).getByRole("button", { name: "+15 min" })).toBeTruthy();
     const scenarioHeading = within(panel()).getByRole("heading", { name: "Scenario" });
     expect(first.compareDocumentPosition(scenarioHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -241,7 +253,7 @@ describe("Demo clock Pause", () => {
       return <WardFlowOverride value={{ ...value, clearDemoDeviceState: clear }}>{children}</WardFlowOverride>;
     }
     renderPanel((child) => <Spy>{child}</Spy>);
-    fireEvent.click(screen.getByTestId("ward-tools-demo-reset"));
+    fireEvent.click(screen.getByTestId("reset-demo"));
     expect(clear).not.toHaveBeenCalled();
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Reset demo" }));
     expect(clear).toHaveBeenCalledTimes(1);
@@ -264,7 +276,7 @@ describe("Demo clock Pause", () => {
       );
     }
     renderPanel((child) => <Shared>{child}</Shared>);
-    fireEvent.click(screen.getByTestId("ward-tools-demo-reset"));
+    fireEvent.click(screen.getByTestId("reset-demo"));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Reset demo" }));
     expect(clear).not.toHaveBeenCalled();
   });

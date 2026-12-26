@@ -35,6 +35,8 @@ import { wardPlaceLookup } from "@/components/ward-management/ward-access-places
 import { NOW_ANCHOR, STANDARD_WARD_SITES } from "@/components/ward-management/ward-sites";
 import { scenarioUnits } from "@/components/ward-management/ward-scenarios";
 
+import { ResetDemoButton } from "./helpers/ward-reset-demo-button";
+
 const navigation = vi.hoisted(() => ({ path: "/bedchart", push: vi.fn() }));
 vi.mock("next/navigation", () => ({
   usePathname: () => navigation.path,
@@ -76,6 +78,7 @@ function renderPanel(wrap: (children: ReactNode) => ReactNode = (child) => child
         <WardAccessScope>
           <Probe />
           <WardDemoPanel oneList />
+          <ResetDemoButton />
         </WardAccessScope>,
       )}
     </WardFlowProvider>,
@@ -271,12 +274,12 @@ describe("Roles within the existing Demo selector", () => {
     choose("ED clinician");
     expect(proof()).toHaveAttribute("data-scenario", scenario);
     expect(proof()).toHaveAttribute("data-generation", generation);
-    fireEvent.click(screen.getByTestId("ward-tools-demo-reset"));
+    fireEvent.click(screen.getByTestId("reset-demo"));
     fireEvent.click(
       within(screen.getByRole("dialog", { name: "Reset the demo?" })).getByRole("button", { name: "Cancel" }),
     );
     expect(proof()).toHaveAttribute("data-generation", generation);
-    fireEvent.click(screen.getByTestId("ward-tools-demo-reset"));
+    fireEvent.click(screen.getByTestId("reset-demo"));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Reset demo" }));
     // F-65 (A12-03, A14-17, approved by Josh 13 Nov 2026): Reset demo puts the tab back on the bed
     // coordinator's desk and ends the role demo; the scenario stays.

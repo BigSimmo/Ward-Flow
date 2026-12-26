@@ -59,12 +59,13 @@ demo code out for up to 10 minutes, and a shared venue network counts as one add
    page and Dabakarn's page, a **Tip** card appears at the lower right. Press **Turn off tips**
    during the rehearsal so none appear in the real run.
 4. As the audience sits down (not earlier), open **Tools** (the spanner at the top right) and press **Board time** at
-   its foot. Tools then shows **Demo**, with **Demo clock** and **Reset demo** at the top of the panel and
-   **Scenario** below them. Check the scenario is **Standard day**, and pick it first if it is not:
+   its foot. Tools then shows **Demo**, with **Demo clock** at the top of the panel and
+   **Scenario** below it. Check the scenario is **Standard day**, and pick it first if it is not:
    Reset demo reloads whichever scenario is loaded. Check **Worked examples** shows the button **Hide
    worked examples** (the demo needs them on; a fresh browser starts with them off). If it says **Show worked examples**, press it, then
-   **Show worked examples** in the box. Reset demo keeps them on. Press **Reset demo**, then **Reset
-   demo** again in the "Reset the demo?" box. Press **Esc**.
+   **Show worked examples** in the box. Reset demo keeps them on. Press **Esc** to close
+   Tools. Then press your name at the foot of the left-hand menu, **Reset demo**, and **Reset demo** again in the
+   "Reset the demo?" box.
 5. Touch the app within 15 minutes of starting, and click somewhere harmless now and then while you
    wait for the room. If the screen is covered after 15 minutes untouched ("Locked after 15 minutes
    without use"), press **Carry on**; nothing is lost.
@@ -103,8 +104,8 @@ If something goes wrong after the bed pull: press **Undo** on the "Bed pulled" m
 ends "Undo until" and a clock time five minutes after the pull, and stays until then unless you
 close it with its **X**. Until that time, the **Destination and placement** panel also keeps **Undo
 pull** under its "Bed pulled · … left" line. After that, press the **Destination** row, **Release bed
-pull**, choose **Pull made in error**, then **Release pull**. Or open **Tools** and press **Board time** at its foot,
-**Reset demo**, and start again from Act 2. Acts 1 and 2 change nothing.
+pull**, choose **Pull made in error**, then **Release pull**. Or press your name at the foot of the left-hand menu,
+then **Reset demo**, and start again from Act 2. Acts 1 and 2 change nothing.
 
 If the code screen says "Too many tries", someone on the same network has typed wrong codes. A
 presenter already inside is not affected. Open the demo from another network (a phone hotspot), or
@@ -604,5 +605,5 @@ Things that happen without a wrong press:
 | 6   | Graylands Adult Secure; More, Legal forms; clock | Loxbury, Saoirse, Esc; Rooms tab; Board time, Demo clock                                                                                                                                          |
 | -   | Home                                             | -                                                                                                                                                                                                 |
 
-Before every run, as the audience sits down: **Tools**, **Board time**, **Reset demo**, confirm. Avoid
+Before every run, as the audience sits down: your name at the foot of the left-hand menu, **Reset demo**, confirm. Avoid
 reloads and typed addresses; if "Part of this page did not load" appears, press **Reload page**.

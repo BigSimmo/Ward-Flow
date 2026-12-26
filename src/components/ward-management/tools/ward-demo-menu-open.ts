@@ -8,7 +8,7 @@ const DEMO_MENU_EVENT = "ward-flow-demo-menu-open";
 
 /**
  * Opens the Demo menu under the header's Synthetic pill (change 8, D-77, 21 Oct 2026). The Board
- * time pills use it, so the scenario, clock and reset controls still live in one place. The phone's
+ * time pills use it, so the scenario and clock controls still live in one place. The phone's
  * lean bar has no pill, so there the demo controls stay in Tools and this opens them there.
  */
 export function requestDemoMenu(returnFocus?: HTMLElement) {

@@ -253,7 +253,8 @@ describe("Tools sheet mockup (Tools review, 15 Oct 2026)", () => {
     const panel = screen.getByTestId("ward-tools-demo-panel");
     expect(within(panel).getByRole("group", { name: "Demo scenario" })).toBeTruthy();
     expect(within(panel).getByRole("button", { name: "+15 min" })).toBeTruthy();
-    expect(within(panel).getByRole("button", { name: "Reset demo" })).toBeTruthy();
+    // D-693: Reset demo has one home, the account menu.
+    expect(within(panel).queryByRole("button", { name: "Reset demo" })).toBeNull();
     // The one tap Demo reset (#298) lives in the same panel, behind its own flag.
     expect(within(panel).getByTestId("ward-demo-reset-winter-surge")).toBeTruthy();
     // Its three scenarios load from the reset, after a confirm, so the picker does not repeat them.
