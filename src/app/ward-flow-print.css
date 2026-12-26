@@ -65,8 +65,6 @@
   [data-wf-print-doc="triage"] > div:first-child > div > div:first-child {
     font-size: 7.5pt;
     font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     color: var(--wf-print-muted);
   }
 
@@ -119,8 +117,6 @@
     margin: 0;
     font-size: 8pt;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
     color: var(--wf-print-ink);
   }
 
@@ -768,8 +764,6 @@
     display: block;
     margin-block-end: 4pt;
     font: 600 9pt / 1.2 var(--wf-font-mono, ui-monospace, monospace);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     color: var(--wf-print-ink);
   }
 }

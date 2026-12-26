@@ -123,8 +123,6 @@
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
 }
 .label span {
   color: var(--wf-ink-3);

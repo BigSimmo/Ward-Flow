@@ -754,8 +754,6 @@
   color: var(--ink);
   font-size: var(--t-0);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .diagramDepartmentsList {
@@ -817,8 +815,6 @@
   color: var(--ink);
   font-size: var(--t-0);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .diagramUnitGrid {
@@ -1197,8 +1193,6 @@
   color: var(--ink);
   font-size: var(--t-0);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 /*
@@ -1855,8 +1849,6 @@
   color: var(--muted);
   font-size: var(--t-0);
   font-weight: 600;
-  letter-spacing: 0.025em;
-  text-transform: uppercase;
   box-shadow: none;
   transition:
     background-color 0.15s ease,
@@ -2480,8 +2472,6 @@
   color: var(--muted);
   font-size: var(--t-0);
   font-weight: 600;
-  letter-spacing: 0.025em;
-  text-transform: uppercase;
   box-shadow: none;
 }
 

@@ -55,8 +55,6 @@
   font-size: var(--wf-fs-12);
   line-height: var(--wf-lh-12);
   font-weight: 600;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
 }
 
 .policy {

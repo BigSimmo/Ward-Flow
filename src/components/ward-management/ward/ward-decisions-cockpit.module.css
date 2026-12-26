@@ -271,8 +271,6 @@
   margin: 0;
   color: var(--wf-ink-3);
   font: 600 var(--wf-fs-11) / var(--wf-lh-11) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -562,8 +560,6 @@
     background: var(--wf-surface-2);
     color: var(--wf-ink-3);
     font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   .phoneCount {

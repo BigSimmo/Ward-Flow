@@ -98,8 +98,6 @@
   background: var(--wf-surface-2);
   font-size: var(--wf-fs-11);
   font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
   white-space: nowrap;
 }
@@ -140,8 +138,6 @@
   margin: 0;
   font-size: var(--wf-fs-11);
   font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   color: var(--wf-ink-2);
   white-space: nowrap;
 }
@@ -444,8 +440,6 @@
   margin: 0 0 var(--wf-s-2);
   font-size: var(--wf-fs-11);
   font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 
@@ -537,8 +531,6 @@
   margin: 0 0 var(--wf-s-2);
   font-size: var(--wf-fs-11);
   font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   color: var(--wf-ink-2);
   white-space: nowrap;
 }
@@ -847,8 +839,6 @@
   .groupHead {
     font-size: var(--wf-fs-12);
     font-weight: 600;
-    letter-spacing: var(--wf-tr-caps);
-    text-transform: uppercase;
     color: var(--wf-ink-2);
   }
 

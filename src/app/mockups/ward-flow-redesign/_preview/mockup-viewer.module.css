@@ -46,8 +46,6 @@
   margin: 0 var(--wf-s-1) 0 var(--wf-s-3);
   font-size: var(--wf-fs-12);
   font-weight: 650;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 .group:first-child {
@@ -127,8 +125,6 @@
 .notes h3 {
   margin: var(--wf-s-4) 0 var(--wf-s-1);
   font-size: var(--wf-fs-12);
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 .notes ol {

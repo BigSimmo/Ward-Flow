@@ -513,8 +513,6 @@
   margin: 0;
   font-size: var(--wf-fs-12);
   font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 
@@ -696,8 +694,6 @@
   margin: 0;
   color: var(--wf-ink-3);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: var(--wf-tr-caps, 0.06em);
-  text-transform: uppercase;
 }
 
 .phLine {

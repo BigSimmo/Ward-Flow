@@ -1649,8 +1649,6 @@ html .downtimeTable td {
   padding: 0 12px;
   background: var(--wf-surface-2);
   font: 600 var(--wf-fs-12) / 1 var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--wf-ink-2);
 }
 

@@ -286,8 +286,6 @@
   color: var(--wf-ink-2);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .fitGroupCount {
@@ -1073,8 +1071,6 @@
   font-size: var(--t-0);
   font-weight: 700;
   line-height: 1;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
   border: 0.0625rem solid var(--line);
 }

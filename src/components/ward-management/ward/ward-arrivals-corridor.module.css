@@ -85,7 +85,7 @@
 }
 
 .patientUmrn {
-  font-family: var(--mono);
+  font-family: var(--wf-mono-code);
   font-size: 12px; /* 12px floor */
   font-weight: 700;
   color: var(--muted);

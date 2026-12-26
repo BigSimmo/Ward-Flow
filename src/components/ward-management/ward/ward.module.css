@@ -113,8 +113,6 @@
   color: var(--ink);
   font-size: var(--t-0);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .bedSection,
@@ -935,8 +933,6 @@
   font-family: var(--mono);
   font-size: var(--t-0);
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .unitFacts dd {
@@ -1026,8 +1022,6 @@
 .bedGrid .bedChip > span {
   color: var(--muted);
   font-size: var(--t-0);
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
 }
 .bedGrid .bedChip > strong {
   color: var(--ink);
@@ -1291,8 +1285,6 @@
   margin: 0;
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--muted);
 }
 
@@ -1335,8 +1327,6 @@
 .actionClusterLabel {
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--muted);
   margin-right: 2px;
 }
@@ -2265,8 +2255,6 @@
 .metaLbl {
   font-size: var(--t-0, 12px);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--muted);
 }
 
@@ -2467,8 +2455,6 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   margin-right: 4px;
 }
 
@@ -2592,8 +2578,6 @@
   font-size: var(--t-1, 13px);
   font-weight: 700;
   color: var(--ink);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .breakdownStatsGrid {
@@ -2617,8 +2601,6 @@
 .statBoxLabel {
   font-size: var(--t-0, 0.75rem);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -2754,7 +2736,6 @@
 .cardWaitingLabel {
   font-size: var(--t-0, 0.75rem);
   font-weight: 600;
-  text-transform: uppercase;
   color: var(--muted);
 }
 

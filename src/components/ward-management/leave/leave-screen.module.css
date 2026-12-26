@@ -77,7 +77,7 @@
 }
 
 .umrn {
-  font-family: var(--wf-mono);
+  font-family: var(--wf-mono-code);
   font-variant-numeric: tabular-nums;
 }
 

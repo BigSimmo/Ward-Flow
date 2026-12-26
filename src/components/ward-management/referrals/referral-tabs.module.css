@@ -23,8 +23,6 @@
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
 }
 .blockHead > span {
   color: var(--wf-ink-3);
@@ -444,8 +442,6 @@
 }
 .sumWaitLabel {
   font-weight: 600;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
 }
 .sumWait b {
   display: inline-flex;
@@ -570,8 +566,6 @@
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
 }
 .full {
   display: grid;

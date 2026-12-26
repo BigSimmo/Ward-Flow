@@ -202,7 +202,7 @@
   font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
 }
 .rowUmrn {
-  font-family: var(--wf-mono);
+  font-family: var(--wf-mono-code);
 }
 .rowSide {
   display: flex;

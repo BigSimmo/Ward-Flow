@@ -55,8 +55,6 @@
 
 /* The eyebrow reads in caps, as the mockup's "COMMUNITY TEAM · EMHS". */
 .teamHero > div:first-child > p:first-child {
-  letter-spacing: var(--wf-tr-caps, 0.06em);
-  text-transform: uppercase;
   font-weight: 600;
 }
 
@@ -328,8 +326,6 @@
   padding: 0;
   color: var(--wf-ink-2);
   font: 600 var(--wf-fs-12) / 1 var(--wf-font);
-  letter-spacing: var(--wf-tr-caps, 0.06em);
-  text-transform: uppercase;
 }
 
 .reason {

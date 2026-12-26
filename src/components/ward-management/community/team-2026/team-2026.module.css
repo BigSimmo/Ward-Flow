@@ -586,8 +586,6 @@ select.ctl {
 .lgHead h3 {
   margin: 0;
   font: 600 var(--wf-fs-12) / 1 var(--wf-font);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--wf-ink-2);
 }
 .lgHint {
@@ -921,8 +919,6 @@ select.ctl {
 }
 .isbar dt {
   font: 600 var(--wf-fs-12) / 20px var(--wf-font);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 .isbar dd {

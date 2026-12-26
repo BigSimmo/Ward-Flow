@@ -111,8 +111,6 @@
   margin: 0;
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 
@@ -307,8 +305,6 @@
 .clearLabel {
   font-size: var(--wf-fs-12);
   font-weight: 650;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 
@@ -383,8 +379,6 @@
   min-height: 36px;
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 
@@ -1262,7 +1256,7 @@
   }
 
   .previewUmrn {
-    font-family: var(--wf-mono);
+    font-family: var(--wf-mono-code);
     font-variant-numeric: tabular-nums;
   }
 
