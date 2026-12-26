@@ -1364,7 +1364,12 @@ export function OfficerScreen() {
                     value={historyTab}
                     onChange={setHistoryTab}
                     items={[
-                      { id: "delivered", label: "Arrived today", count: deliveredToday.length },
+                      // FE-73: this desk is never sent an arrived job (D-59), so its count would always be 0.
+                      {
+                        id: "delivered",
+                        label: "Arrived today",
+                        count: officerDesk ? undefined : deliveredToday.length,
+                      },
                       { id: "refused", label: "Refused", count: officerRefusals.length },
                       { id: "cancelled", label: "Cancelled", count: cancelledTransports.length },
                     ]}

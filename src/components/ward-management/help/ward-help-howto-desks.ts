@@ -66,7 +66,7 @@ export const DESK_JOBS: readonly HowTo[] = [
     title: "Check in at the ward",
     keywords: "arrived delivered handed over drop off dropped destination officer job",
     answer:
-      "Open the job and press Check in, then Record check-in to confirm. The message after it offers Undo until the time shown. The job moves to History, Arrived today, and the receiving ward then confirms the arrival.",
+      "Open the job and press Check in, then Record check-in to confirm. The message after it offers Undo until the time shown. The job leaves this desk, and the receiving ward then confirms the arrival.",
     desks: ["officer"],
     acts: ["PATIENT_ARRIVED"],
     go: "home",
@@ -98,7 +98,7 @@ export const DESK_JOBS: readonly HowTo[] = [
       {
         target: { sel: "#ward-officer-jobs-tab-history" },
         title: "Where it goes",
-        body: "The job leaves Jobs and shows in History, Arrived today. The receiving ward confirms the arrival.",
+        body: "The job leaves this desk. The receiving ward confirms the arrival.",
       },
     ],
   },
@@ -269,14 +269,14 @@ export const DESK_JOBS: readonly HowTo[] = [
     title: "See jobs finished today",
     keywords: "history done finished completed delivered refused cancelled jobs today officer",
     answer:
-      "On My jobs, choose History. It lists Arrived today, Refused and Cancelled, each with its count. Refused and Cancelled hold this session only. Jobs takes you back to the open jobs.",
+      "On My jobs, choose History. It lists Refused and Cancelled, each with its count, for this session only. A job leaves this desk once it arrives, so Arrived today stays empty here. Jobs takes you back to the open jobs.",
     desks: ["officer"],
     go: "home",
     showMe: [
       {
         target: { sel: "#ward-officer-jobs-tab-history" },
         title: "History",
-        body: "Beside Jobs. Arrived today, Refused and Cancelled, each with its count.",
+        body: "Beside Jobs. Refused and Cancelled show their counts.",
       },
       {
         target: { sel: '[role="tablist"][aria-label="History lists"]' },
@@ -286,7 +286,7 @@ export const DESK_JOBS: readonly HowTo[] = [
       {
         target: [{ sel: '[data-testid="ward-officer-delivered"]' }, { sel: "#ward-officer-history-tab-delivered" }],
         title: "Arrived today",
-        body: "Each job that arrived today, with the time it arrived.",
+        body: "Empty at this desk: a job leaves it once it arrives at the ward.",
       },
       {
         target: { sel: "#ward-officer-history-tab-refused" },
