@@ -120,6 +120,8 @@ function WardReferralDrawerContent(props: WardReferralDrawerContentProps) {
         role={withBackdrop ? "dialog" : "complementary"}
         aria-modal={withBackdrop ? true : undefined}
         aria-labelledby="referralDrawerTitle"
+        // This form has its own leaving guard, which knows when a kept draft makes a reload safe (P158).
+        data-unload-free=""
         onKeyDownCapture={(event) => {
           if (event.key === "Escape" && isSearchOpen) {
             event.preventDefault();

@@ -37,7 +37,7 @@ import type { RecordViewSurface } from "./shell/ward-shared-session-context";
 import { appendSharedCommandLog } from "./ward-event-log";
 import { bindReferralDraftAccessContext, clearReferralDraftSession } from "./referrals/referral-draft-lifecycle";
 import type { BoundWardPartialView, WardPartialView } from "./ward-partial-view-contract";
-import { boardNotRefreshed, isServerOwnReply, saveProblem } from "./ward-save-failure";
+import { boardNotRefreshed, isServerOwnReply, reportSaveRefused, saveProblem } from "./ward-save-failure";
 import { anchorSharedBoard, anchoredBoardNow } from "./ward-shared-clock";
 import {
   archivePartial,
@@ -207,6 +207,8 @@ export class SharedWorkspaceClient {
       ...(partly ? { partly } : {}),
     };
     if (status !== "failed" && !this.disposed) this.clearRecovery(commandId);
+    // FR-24: closing the tab before reading a refusal would lose the work without a word.
+    if (status === "refused" && !this.disposed) reportSaveRefused();
     this.completions.get(commandId)?.(outcome);
     this.completions.delete(commandId);
     if (status !== "failed") {

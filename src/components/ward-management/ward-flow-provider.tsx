@@ -1132,6 +1132,22 @@ function WardFlowWorld({
     return () => window.removeEventListener("beforeunload", warn);
   }, [ownDevice, initialNow, deviceSave]);
 
+  // FR-24: half-filled forms and unread refusals also ask before the page closes. Loaded after first paint.
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    let left = false;
+    void import("./unsaved-form-warning").then(
+      ({ watchUnsavedForms }) => {
+        if (!left) stop = watchUnsavedForms();
+      },
+      () => {},
+    );
+    return () => {
+      left = true;
+      stop?.();
+    };
+  }, []);
+
   /**
    * Restores a saved same-day session once the mount effect in `WardFlowProvider` has supplied
    * `mountedAtAbsolute`. The restored state arrives through the reducer. The screens are re-keyed
