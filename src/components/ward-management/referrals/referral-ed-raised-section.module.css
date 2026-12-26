@@ -75,6 +75,14 @@
   font-feature-settings: "tnum" 1;
   white-space: nowrap;
 }
+/* REG-136: "Referral time not recorded" wraps, so the words never widen the column or a phone row. */
+.mono.noTime {
+  max-width: 8rem;
+  font-family: inherit;
+  font-weight: 400;
+  white-space: normal;
+  color: var(--wf-ink-2);
+}
 .statusTitle {
   display: inline-flex;
   align-items: center;
