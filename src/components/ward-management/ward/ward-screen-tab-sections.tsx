@@ -223,7 +223,8 @@ export function WardScreenTabSections({
             }}
           >
             {/* Simplification 26 Nov 2026 (REPAIR 3): it opens placement, not the Bed board page. */}
-            Place accepted referrals
+            {/* D-705: the page also lists referrals not yet decided. */}
+            Bed placement board
           </button>
         </div>
         <WardArrivalsCorridor
@@ -269,17 +270,6 @@ export function WardScreenTabSections({
             Back to Ward home
           </button>
           <h2 className={styles.subViewTitle}>All discharges</h2>
-          <button
-            type="button"
-            className={buttonClass({ variant: "sec", size: "sm" })}
-            data-testid="ward-subview-open-board-btn"
-            onClick={() => {
-              setActiveTab("board");
-            }}
-          >
-            {/* Simplification 26 Nov 2026 (REPAIR 3): it opens placement, not the Bed board page. */}
-            Place accepted referrals
-          </button>
         </div>
         <WardDischargesMatrix
           unit={unit}
@@ -323,7 +313,8 @@ export function WardScreenTabSections({
             }}
           >
             {/* Simplification 26 Nov 2026 (REPAIR 3): it opens placement, not the Bed board page. */}
-            Place accepted referrals
+            {/* D-705: the page also lists referrals not yet decided. */}
+            Bed placement board
           </button>
         </div>
         <WardBedsMatrix
