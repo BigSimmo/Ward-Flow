@@ -36,7 +36,6 @@ import {
   Units,
 } from "@/components/wf";
 import {
-  ED_HELD_STAGES,
   ED_HOME_SERVICE_BAND_ORDER,
   ED_LEAVING_STAGES,
   ED_STAGE_LABELS,
@@ -69,6 +68,7 @@ import {
   type EdPerson,
   type EdRow,
   type Highlight,
+  ED_INDEX_ACCEPTED_STAGES,
 } from "./ed-index-parts";
 import { PeoplePips } from "./ed-index-pips";
 import { EdPreview, EdPreviewFoot } from "./ed-index-preview-load";
@@ -105,7 +105,7 @@ const VIEWS: readonly ViewMode[] = ["cards", "table", "lanes"];
 type PhoneView = "list" | "lanes" | "snapshot";
 
 const STAGE_LABEL = ED_STAGE_LABELS;
-const HELD = ED_HELD_STAGES;
+const HELD = ED_INDEX_ACCEPTED_STAGES;
 const LEAVING = ED_LEAVING_STAGES;
 
 /** Page tops (Josh, 9 Nov 2026): the figures read longest-first, as the page does. */
@@ -163,10 +163,8 @@ export function EdIndex({
     // FLOW-1 (D-420): people in an ED accepted into a ward, bed not pulled, wait here too (no movement yet).
     const acceptedInEd = acceptedNotPulledInEd(acceptedReferralsAwaitingPull(referrals, units, movements));
     return edHomeSummaries(movements, now, accessTarget).map((movementSummary) => {
-      const summary = {
-        ...movementSummary,
-        waiting: movementSummary.waiting + acceptedInEdAt(acceptedInEd, movementSummary.ed.siteCode),
-      };
+      const acceptedNoMovement = acceptedInEdAt(acceptedInEd, movementSummary.ed.siteCode);
+      const summary = { ...movementSummary, waiting: movementSummary.waiting + acceptedNoMovement };
       const people = summary.open
         .map((movement): EdPerson => {
           // Item 2 (30 Nov 2026 rulings): no recorded ED arrival is never past a wait line.
@@ -205,7 +203,7 @@ export function EdIndex({
         severe: people.filter((person) => person.clock !== "in").length,
         // S-19: the one "No bed yet" rule the ED board uses.
         noBed: people.filter((person) => edHasNoBedYet(person.movement)).length,
-        held: inStages(HELD),
+        held: inStages(HELD) + acceptedNoMovement,
         leaving: inStages(LEAVING),
         forms: people.filter((person) => isUnderAForm(person.movement)).length,
         trend,

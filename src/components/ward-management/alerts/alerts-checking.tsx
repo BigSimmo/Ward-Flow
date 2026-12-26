@@ -117,11 +117,11 @@ export function ChecksCard({
       <Activity size={18} aria-hidden="true" />
       <span className={styles.phoneCardText}>
         <span className={styles.phoneCardTitle}>
-          Checking <span className={styles.mono}>{checks.length}</span> conditions
+          Checking <span className={styles.mono}>{checks.length}</span> kinds of alert
         </span>
         <span className={styles.phoneCardMeta}>
-          <b className={styles.mono}>{checks.filter((check) => check.n > 0).length}</b> flagged · handover sheets not
-          checked
+          <b className={styles.mono}>{checks.filter((check) => check.n > 0).length}</b> have something · handover sheets
+          not checked
         </span>
       </span>
       <ChevronRight size={16} aria-hidden="true" />

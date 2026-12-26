@@ -8,6 +8,7 @@
 // can open it; Sent to only for the coordinator and the desk that sent it (referral-sheet-access.ts).
 // Openable from anywhere through `openReferralRecord` (referral-sheet-bus.ts).
 
+import { riskFlagLabel } from "@/components/ward-management/referral-risk-flags";
 import { useState } from "react";
 import { ORIGIN_NOT_RECORDED } from "@/components/ward-management/ward-model";
 import Link from "next/link";
@@ -152,7 +153,7 @@ export function ReferralSummarySheet({
     [
       "A",
       "Assessment",
-      `Risk flags: ${risks.length > 0 ? risks.join(", ") : intake ? "none selected" : "not recorded"}. Medical clearance ${clearance ? (clearance.cleared ? "cleared" : "not cleared") : "not recorded"}.`,
+      `Risk flags: ${risks.length > 0 ? risks.map(riskFlagLabel).join(", ") : intake ? "none selected" : "not recorded"}. Medical clearance ${clearance ? (clearance.cleared ? "cleared" : "not cleared") : "not recorded"}.`,
     ],
     ["R", "Recommendation", tags.length > 0 ? tags.join(", ") : "No bed needs recorded."],
   ];
@@ -350,7 +351,7 @@ export function ReferralSummarySheet({
                 {risks.map((risk) => (
                   <li key={risk}>
                     <StatusGlyph tone="warning" size={9} />
-                    {risk.charAt(0).toUpperCase() + risk.slice(1)} risk
+                    {riskFlagLabel(risk)}
                   </li>
                 ))}
               </ul>

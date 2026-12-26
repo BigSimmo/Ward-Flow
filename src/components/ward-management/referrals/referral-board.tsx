@@ -37,7 +37,7 @@ import type { WardCommandDispatch } from "@/components/ward-management/ward-shar
 import { createReadmissionIndex, referralReadmissionFlag } from "@/components/ward-management/ward-readmission";
 import { ReadmissionFlag, useReadmissionFlagVisible } from "@/components/ward-management/ward-readmission-flag";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
-import { queueWaitStartedAt, urgencyTierLabel } from "@/components/ward-management/ward-priority";
+import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { acceptedAddressing, referralClocks } from "@/components/ward-management/ward-referrals";
 import {
@@ -837,7 +837,8 @@ export function ReferralBoard({
     : queued.length + deskOffers.length;
   const deskOldestMinutes = Math.max(
     oldestClocks ? oldestClocks.sinceReferral : -1,
-    deskOffers[0] ? now - queueWaitStartedAt(deskOffers[0]) : -1,
+    // REG-136: only from a recorded referral time (D-210 item 4), never from when the person came to ED.
+    ...deskOffers.map((offer) => (offer.referredAt === undefined ? -1 : now - offer.referredAt)),
   );
   const deskOldest = edDesk
     ? edDeskView.oldestWait
@@ -1202,6 +1203,7 @@ export function ReferralBoard({
                     queued={listedQueued}
                     searchMiss={phoneFiltered && listedQueued.length === 0 && queued.length > 0}
                     filterMiss={phoneFiltered}
+                    readOnly={siteManager}
                     now={now}
                     selectedId={selectedReferralId}
                     onSelect={handleRowPick}
@@ -1410,8 +1412,14 @@ export function ReferralBoard({
                   pager={
                     queued.length < 2
                       ? undefined
-                      : // eslint-disable-next-line react-hooks/refs -- onStep runs on a press, never in render; selecting only records the opener ref
-                        { index: position, total: queued.length, noun: "referral", onStep: selectAt }
+                      : {
+                          index: position,
+                          total: queued.length,
+                          noun: "referral",
+                          list: "in the queue",
+                          // eslint-disable-next-line react-hooks/refs -- onStep runs on a press, never in render; selecting only records the opener ref
+                          onStep: selectAt,
+                        }
                   }
                   closeLabel="Close referral detail (Esc)"
                   tabs={

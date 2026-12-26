@@ -18,10 +18,12 @@ import {
   legalTypedEnd,
   minutesText,
   shownAgeFrom,
+  silentWardAskedAt,
   type AlertAction,
   type AlertGroup,
   type AlertSubject,
 } from "./alerts-model";
+import { useCanUseAlertAction } from "./use-can-use-alert-action";
 import styles from "./alerts.module.css";
 import homeStyles from "@/components/ward-management/coordinator/home-list.module.css";
 
@@ -104,6 +106,7 @@ export function pastLimit(entry: QueueEntry): boolean {
 }
 
 function RowAction({ entry, handlers, size = "sm" }: { entry: QueueEntry; handlers: QueueHandlers; size?: "sm" }) {
+  const canUse = useCanUseAlertAction();
   // Only a row past its limit has a filled action (P22); with no first in line, the row keeps its usual look.
   const variant =
     handlers.firstInLineId === undefined ? undefined : pastLimit(entry) ? ("pri" as const) : ("sec" as const);
@@ -120,6 +123,7 @@ function RowAction({ entry, handlers, size = "sm" }: { entry: QueueEntry; handle
       </Button>
     );
   }
+  if (!canUse(entry.action, entry.movement)) return null;
   if (entry.action.kind === "release") {
     return (
       <Button
@@ -166,6 +170,7 @@ function ageNoteFor(entry: QueueEntry, age: string | undefined, now: Instant, da
   if (entry.snooze) return snoozedLine(entry.snooze, now);
   const ended = legalTypedEnd(entry.item);
   if (ended !== undefined) return typedTimeLine(ended, now, dayZero);
+  if (silentWardAskedAt(entry.item) !== undefined) return "since asked";
   if (entry.raised === undefined) return "Time not recorded";
   const overdue = extractOverdue(entry.item.detail);
   if (!overdue) return `since ${formatInstantWithDay(entry.raised, now)}`;

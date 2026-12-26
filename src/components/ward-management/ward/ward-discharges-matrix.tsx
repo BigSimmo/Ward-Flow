@@ -13,6 +13,12 @@ import {
   splitDuration,
   type Instant,
 } from "@/components/ward-management/ward-clock";
+import { useOptionalToast } from "@/components/wf";
+import { undoneToastTitle } from "@/components/ward-management/use-undoable-step";
+import { UNDO_WINDOW_TOAST_MS } from "@/components/ward-management/ward-operational-defaults";
+import { undoWindowUntil } from "@/components/ward-management/ward-undo-until";
+import type { DecisionReport } from "./ward-decisions-cockpit";
+import { undoableToast } from "./ward-undo-toast";
 import { SuburbTeamPanel } from "./suburb-team-panel";
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 import { onRowTap } from "@/components/ward-management/row-tap-guard";
@@ -23,7 +29,7 @@ interface WardDischargesMatrixProps {
   unitLeaveBeds: LeaveBed[];
   blockedReleases: BedRelease[];
   now: Instant;
-  confirmBedRelease: (id: string) => void;
+  confirmBedRelease: (id: string, report?: DecisionReport) => void;
   clearBedReleaseBlock: (id: string) => void;
   endLeaveBed: (id: string) => void;
 }
@@ -43,6 +49,27 @@ export function WardDischargesMatrix({
   // Demo-Actions-AC1-2: a desk whose role may not end a leave bed (the site bed manager) is not
   // offered Ended, which saved nothing (DESIGN-SYSTEM.md, Actions; F-54).
   const mayEndLeave = useRoleGate()("END_LEAVE_BED").allowed;
+
+  // FE-47 (D-129 M37, D-192 item 3): the sign-off says it was recorded and offers the same Undo as
+  // Ward Decisions. A refusal is already said by the screen.
+  const toast = useOptionalToast();
+  function confirmReady(releaseId: string) {
+    confirmBedRelease(releaseId, (recorded, undo) => {
+      if (recorded === false) return;
+      toast?.push(
+        undo
+          ? undoableToast("Discharge confirmed", undefined, {
+              until: undoWindowUntil(now),
+              durationMs: UNDO_WINDOW_TOAST_MS,
+              onUndo: () =>
+                undo((undone) => {
+                  if (undone !== false) toast.push({ tone: "info", title: undoneToastTitle("Discharge confirmed") });
+                }),
+            })
+          : { tone: "success", title: "Discharge confirmed" },
+      );
+    });
+  }
 
   return (
     <div className={styles.dischargesWrap}>
@@ -141,7 +168,7 @@ export function WardDischargesMatrix({
                       type="button"
                       className={styles.btnDischargeAction}
                       data-testid={`ward-today-release-confirm-${release.id}`}
-                      onClick={() => onRowTap(() => confirmBedRelease(release.id))}
+                      onClick={() => onRowTap(() => confirmReady(release.id))}
                     >
                       Confirm ready
                     </button>

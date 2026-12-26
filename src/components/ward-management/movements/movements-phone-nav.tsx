@@ -132,7 +132,7 @@ export function MovementsPhoneNav({
         open={phoneSheet === "shape"}
         onClose={() => setPhoneSheet(null)}
         title="Shape of the day"
-        description="Open movements by stage, transport and wait"
+        description="All open movements by stage, transport and wait"
         height="tall"
       >
         {shapeOfDay}

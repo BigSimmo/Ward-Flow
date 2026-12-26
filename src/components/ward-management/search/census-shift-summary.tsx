@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Clock } from "lucide-react";
 
 import { Icon } from "@/components/wf";
-import type { Instant } from "@/components/ward-management/ward-clock";
+import { isClockBreached, type Instant } from "@/components/ward-management/ward-clock";
 import { typedClock } from "@/components/ward-management/ward-legal-time-as-typed";
 import { CensusGlyphMark } from "./patient-census-view";
 import type { CensusGlyph, CensusHighlight, CensusRow, ClosedTodayRow } from "./patient-census";
@@ -34,6 +34,8 @@ export function ShiftSummary(props: ShiftSummaryProps) {
       null,
     );
   const dues = rows.filter((row) => row.formDueAt !== null).sort((a, b) => (a.formDueAt ?? 0) - (b.formDueAt ?? 0));
+  // REG-138: a form whose typed end has gone by has ended, so it is never the "Next" one.
+  const nextDue = dues.find((row) => row.formDueAt !== null && !isClockBreached(row.formDueAt, now));
   const noEnd = rows.filter((row) => row.formEndMissing).length;
   // F39: one row, each figure beside its words (it was three tiles, #86, audit two). Over 24h, Past expected date and
   // Away at an ED repeat the Highlight chips (their words are the chips' hover text); Arrived today is
@@ -70,7 +72,11 @@ export function ShiftSummary(props: ShiftSummaryProps) {
       // P-251: amber, and counted in words, while any current form has no end time typed.
       glyph: noEnd > 0 ? "risk" : null,
       title: "forms with an end time",
-      sub: dues[0] ? `Next ${typedClock(dues[0].formDueAt ?? now, now, props.dayZero)}` : undefined,
+      sub: nextDue
+        ? `Next ${typedClock(nextDue.formDueAt ?? now, now, props.dayZero)}`
+        : dues.length > 0
+          ? "All ended"
+          : undefined,
       note: noEnd > 0 ? `, ${noEnd} with no end time recorded` : undefined,
       value: dues.length,
       chip: "form",

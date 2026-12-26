@@ -30,6 +30,7 @@ import {
 } from "@/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
+import { rememberScreenReturn, takeScreenReturn } from "@/components/ward-management/ward-screen-return";
 import type { WardAccess } from "@/components/ward-management/ward-role-access";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
@@ -74,6 +75,15 @@ describe("a sign-in that lands on a page closed to the new desk", () => {
     expect(screen.queryByText("This page belongs to another desk")).toBeNull();
   });
 
+  it("says no refusal when the page was left open by the person before (REG-298)", () => {
+    rememberScreenReturn("/bedchart/capacity", "account-a");
+    signInAs(WARD2, "/bedchart/capacity");
+    renderGate();
+    expect(screen.getByText("Opening your home")).toHaveAttribute("role", "status");
+    expect(screen.queryByTestId("ward-access-own-home-notice")).toBeNull();
+    expect(takeScreenReturn("account-b")).toBe("/bedchart");
+  });
+
   it("opens the ED desk's own home when landing on bed-meeting with query parameters", () => {
     nav.pathname = "/bedchart/bed-meeting";
     signInAs({ role: "ed", scope: { kind: "ed", edId: "rph-ed" } }, "/bedchart/bed-meeting?ward=rph-adult");
@@ -90,6 +100,23 @@ describe("a sign-in that lands on a page closed to the new desk", () => {
     expect(nav.replace).toHaveBeenCalledWith("/bedchart/ward/fsh-adult-secure");
     expect(screen.getByText("Opening your home")).toHaveAttribute("role", "status");
     expect(screen.queryByText("This page belongs to another desk")).toBeNull();
+  });
+
+  it("says a page was not found only when the address matches no page (REG-239)", () => {
+    document.title = "Before";
+    nav.pathname = "/bedchart/no-such-page";
+    signInAs(WARD2, "/bedchart/somewhere-else");
+    const view = renderGate();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Page not found");
+    expect(document.title).toBe("Page not found — BedChart");
+    // An unknown ward answers as a refused one does (WF-13).
+    nav.pathname = "/bedchart/ward/no-such-ward";
+    view.unmount();
+    // REG-212: the tab's own title comes back when the refusal leaves.
+    expect(document.title).toBe("Before");
+    renderGate();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Not part of your role");
+    expect(document.title).toBe("Not part of your role — BedChart");
   });
 
   it("still refuses a closed page the person moves to later", () => {

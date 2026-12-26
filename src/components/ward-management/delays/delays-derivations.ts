@@ -121,6 +121,11 @@ export const DELAY_CAUSE_COPY: readonly {
   readonly note: string;
 }[] = ORDER;
 
+/** REG-17: a wait on transport or on the bed, which is over once the person has been collected. */
+export function isOverOnceCollected(cause: DelayCause): boolean {
+  return cause === "awaiting_transport" || cause === "awaiting_bed_ready";
+}
+
 /**
  * 🔴 **THE CAUSES NOTHING ROUTINE RESOLVES — HERE, BESIDE THE RANKING, BECAUSE THE TWO DISAGREED.**
  *

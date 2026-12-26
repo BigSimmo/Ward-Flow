@@ -127,7 +127,8 @@ describe("Tools sheet mockup (Tools review, 15 Oct 2026)", () => {
     });
     fireEvent.click(within(card).getAllByRole("button", { name: "Refer to this team" })[0]!);
     expect(onNewReferral).toHaveBeenCalledTimes(1);
-    expect(onNewReferral).toHaveBeenCalledWith("community");
+    // REG-269: the team tapped goes with it, so the form does not ask for it again.
+    expect(onNewReferral).toHaveBeenCalledWith("community", expect.stringMatching(/\S/u));
   });
 
   // Josh, 6 Nov 2026: below two panes a tool opens as its own page, with All tools to go back.
@@ -142,7 +143,7 @@ describe("Tools sheet mockup (Tools review, 15 Oct 2026)", () => {
     // list at once, with a quiet line to pick one.
     expect(
       within(screen.getByTestId("ward-tools-bed-finder")).getByTestId("ward-bed-finder-legal-unset"),
-    ).toHaveTextContent("Pick a legal status to filter");
+    ).toHaveTextContent("Every ward is shown, whatever the legal status.");
     fireEvent.click(screen.getByRole("button", { name: "All tools" }));
     expect(screen.queryByTestId("ward-tools-page")).toBeNull();
     expect(screen.getByRole("region", { name: "Look up" })).toBeTruthy();

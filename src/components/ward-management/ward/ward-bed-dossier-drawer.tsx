@@ -14,13 +14,12 @@ import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import {
   LEAVING_DESTINATIONS,
   stayDayNumber,
-  type DischargeBarrier,
   type LeavingDestination,
 } from "@/components/ward-management/ward-admissions";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import { deriveAfternoonDischarges } from "@/components/ward-management/ward-derivations";
 import { stalePreparingReleases } from "@/components/ward-management/ward-bed-availability";
-import { useBlockerSave } from "./ward-bed-blocker-editor";
+import { useBlockerSave, type SetBarrier, type UpdateBlocker } from "./ward-bed-blocker-editor";
 import { readyLinkedReason, whyNotLeavingAnswer } from "@/components/ward-management/ward-why-not-leaving";
 import { WhyNotLeavingPicker } from "./ward-why-not-leaving-picker";
 import { WardBedBoardTool, type WardBedBoardTools } from "./ward-bed-board-tools";
@@ -130,7 +129,7 @@ interface WardBedDossierDrawerProps {
   ) => void;
   /** Records or clears the stay's discharge blocker. Absent where this desk may not: the blocker
    *  controls are then not offered, rather than a Save that does nothing. */
-  onUpdateBlocker?: (admissionId: string, blocker: string | null) => ReturnType<WardCommandDispatch>;
+  onUpdateBlocker?: UpdateBlocker;
   /** Records a new observation level for the stay (fix plan item 10). Absent where this desk may not. */
   onSetObservation?: (
     admissionId: string,
@@ -166,7 +165,7 @@ interface WardBedDossierDrawerProps {
   /** Item #5a: role-locked notice with 1-click Switch to Ward desk action when not on Ward desk. */
   roleLockNote?: React.ReactNode;
   /** Top 25 item 5: records the stay's discharge barrier (`SET_DISCHARGE_BARRIER`). Absent when the role cannot. */
-  onSetBarrier?: (admissionId: string, barrier: DischargeBarrier | null, alsoHoldUp?: boolean) => void;
+  onSetBarrier?: SetBarrier;
   /** Top 25 item 9 (D-60): set when the criteria led discharge flag is on. */
   criteriaEligibility?: CriteriaEligibility;
   /** Records the stay's discharge criteria (`SET_DISCHARGE_CRITERIA`). Absent when the role cannot. */
@@ -345,7 +344,7 @@ export function WardBedDossierDrawer({
   const tone = bedTone(bedItem, isReady);
 
   const stayDays = typeof bedItem?.stayDays === "number" ? bedItem.stayDays : null;
-  const ageSex = [typeof bedItem?.age === "number" ? String(bedItem.age) : null, bedItem?.sex ?? null];
+  const ageSex = [typeof bedItem?.age === "number" ? `Age ${bedItem.age}` : null, bedItem?.sex ?? null];
   // Item 178: a ready bed's hero already says "Empty bed", so the head does not say it again.
   const subline = isReady
     ? undefined
@@ -356,7 +355,7 @@ export function WardBedDossierDrawer({
           bedItem?.stayBand ??
             (bedItem?.status === "incoming"
               ? typeof bedItem?.deliveredAt === "number"
-                ? "Arrived at ward, confirm arrival"
+                ? "Arrived at ward, check in"
                 : "Arriving"
               : null),
         ]
@@ -459,8 +458,6 @@ export function WardBedDossierDrawer({
       stored={whyStored}
       blockerSave={blockerSave}
       onSetBarrier={admission && stayDays !== null ? onSetBarrier : undefined}
-      boardTools={boardTools}
-      unitId={unit.id}
       groupRef={blockerSelectRef}
       onAsking={setAskingWhy}
     />
@@ -927,7 +924,7 @@ export function WardBedDossierDrawer({
             {isAwayAtEd
               ? `Away at an ED ${bedItem?.awayAtEdHours} h, bed held`
               : typeof bedItem?.deliveredAt === "number"
-                ? "Arrived at ward, confirm arrival"
+                ? "Arrived at ward, check in"
                 : "Arriving"}
           </Row>
         ) : null}
@@ -1324,7 +1321,7 @@ export function WardBedDossierDrawer({
                     </div>
                   ) : (
                     <div>
-                      <dt>Pulled for</dt>
+                      <dt>{bedItem?.heldNotPulled ? "Held for, not yet pulled" : "Pulled for"}</dt>
                       <dd>
                         {bedItem?.heldFor}
                         {/* H-30 (5 Dec 2026): legal status changed after the bed was pulled. */}

@@ -120,7 +120,7 @@ describe("the Recent activity count and the Notices count are never summed", () 
   // fixture notice (`ONE_WARD_NOTICE`) carries no `readAt`, so it is unread and the count is 1.
   it("keeps the Notices tab counting unread notices on its own", async () => {
     const { user, sheet } = await openActivityPanel();
-    const noticesTab = within(sheet).getByRole("tab", { name: /Notices/u });
+    const noticesTab = within(sheet).getByRole("tab", { name: /Unread notices/u });
     expect(tabCount(noticesTab)).toBe(1);
     await user.click(noticesTab);
     expect(within(sheet).getByText("1 unread")).toBeInTheDocument();

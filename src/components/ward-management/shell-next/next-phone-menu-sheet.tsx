@@ -66,6 +66,7 @@ import {
 import { useShellPersonaRole } from "@/components/ward-management/settings/persona-sync";
 import type { CountMap, DrawerId, PhoneMenuModel } from "@/components/ward-management/shell/ward-phone-menu";
 import type { DockOption } from "@/components/ward-management/shell-next/next-phone-menu";
+import { updateBedHref } from "@/components/ward-management/shell-next/update-bed-href";
 import { NEW_CHOICES, NEW_SHEET_DESCRIPTION } from "@/components/ward-management/shell-next/next-new-choices";
 import styles from "@/components/ward-management/shell/ward-phone-menu.module.css";
 import { PhoneAppearanceRow } from "@/components/ward-management/shell-next/next-phone-appearance-row";
@@ -104,7 +105,7 @@ const CREATE_LINKS: readonly {
     meta: "To record a delay: choose the patient, then the reason",
     icon: Clock3,
   },
-  { id: "wards", label: "Go to Wards", meta: "To update a bed: open or close it", icon: BedSingle },
+  { id: "wards", label: "Update a bed", meta: "Choose the ward, then open or close the bed", icon: BedSingle },
 ];
 
 function RowBody({ icon: Icon, label, meta }: { icon: typeof Plus; label: string; meta?: ReactNode }) {
@@ -507,7 +508,8 @@ function CreateSheet({
   const currentUnitId = /^\/bedchart\/(?:ward|board)\/([^/?#]+)/u.exec(usePathname() ?? "")?.[1];
   const rows = CREATE_LINKS.flatMap((item) => {
     if (!ids.includes(item.id)) return [];
-    const entry = item.href !== undefined ? { href: item.href } : byId.get(item.id);
+    const listed = item.href !== undefined ? { href: item.href } : byId.get(item.id);
+    const entry = listed && item.id === "wards" ? { href: updateBedHref(canOpen, listed.href) } : listed;
     return entry
       ? [
           <li key={item.id}>
@@ -533,10 +535,9 @@ function CreateSheet({
   // (Triage, Referral, Add patient, Record a delay, Update a bed), from the one shared list, with the
   // same gates. The extra Tools starts that used to sit here are reached from Tools.
   const hrefForCreateId = (id: PhoneCreateId): string | undefined => {
-    const link = CREATE_LINKS.find((item) => item.id === id);
-    return id === "wards" && currentUnitId !== undefined
-      ? unitHref(decodeURIComponent(currentUnitId))
-      : (link?.href ?? byId.get(id)?.href);
+    const href = CREATE_LINKS.find((item) => item.id === id)?.href ?? byId.get(id)?.href;
+    if (id !== "wards" || href === undefined) return href;
+    return currentUnitId === undefined ? updateBedHref(canOpen, href) : unitHref(decodeURIComponent(currentUnitId));
   };
   const coordItems: CreateItem[] = coordinator
     ? NEW_CHOICES.flatMap((choice): CreateItem[] => {

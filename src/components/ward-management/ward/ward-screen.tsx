@@ -37,7 +37,13 @@ import {
   type OverrideReason,
   type ReleasePullReason,
 } from "@/components/ward-management/ward-change-reasons";
-import { dayOf, formatInstant, formatInstantWithDay, minuteOfDay } from "@/components/ward-management/ward-clock";
+import {
+  bedCountAgeWords,
+  dayOf,
+  formatInstant,
+  formatInstantWithDay,
+  minuteOfDay,
+} from "@/components/ward-management/ward-clock";
 import { ageText } from "@/components/ward-management/ward-confirmation-age";
 import { CLINICAL_VALUES, isBedCountStale } from "@/components/ward-management/ward-clinical-values";
 import { deriveAfternoonDischarges, overridesAgainstUnit } from "@/components/ward-management/ward-derivations";
@@ -150,7 +156,15 @@ import { namedNotRecordedMessage, notRecordedMessage, wardLabels } from "./ward-
 import { WardChecksFoot } from "./ward-checks-foot";
 import { WardScreenTabSections } from "./ward-screen-tab-sections";
 import { boardWaitingReferrals } from "./ward-screen-board-waiting";
-import { WARD_FLOW_TABS, WARD_SHIFT_VIEWS, WARD_TABS, type WardScreenProps, type WardTab } from "./ward-screen-tabs";
+import { WardRequestLeftNotice } from "./ward-request-left-notice";
+import {
+  WARD_FLOW_TABS,
+  WARD_SHIFT_VIEWS,
+  WARD_TAB_ADDRESS,
+  WARD_TABS,
+  type WardScreenProps,
+  type WardTab,
+} from "./ward-screen-tabs";
 import { useHoldOpenForm } from "@/components/ward-management/use-hold-open-form";
 
 export function WardScreen({ unitId, presentation = "overview", departurePlanning = false }: WardScreenProps) {
@@ -308,7 +322,12 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
   const [answerIndex, setAnswerIndex] = useState(0);
   // H-0186: the chosen tab, flow list and shift view stay in the address, so a reload opens the same
   // view. `?tab=board` from other screens' links is the same key.
-  const [activeTab, chooseActiveTab] = useAddressTab("tab", WARD_TABS, departurePlanning ? "return" : "attn");
+  const [activeTab, chooseActiveTab] = useAddressTab(
+    "tab",
+    WARD_TABS,
+    departurePlanning ? "return" : "attn",
+    WARD_TAB_ADDRESS,
+  );
   const activeTabRef = useRef(activeTab);
   useEffect(() => {
     activeTabRef.current = activeTab;
@@ -1282,7 +1301,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
       const check: BoardCheck = {
         prior: rejections.length,
         bed: bedNumber,
-        success: `Placed ${pick.name} in bed ${bedNumberLabel(bedNumber)}. Accepted in principle`,
+        success: `Bed ${bedNumberLabel(bedNumber)} held for ${pick.name}, not yet pulled. Accepted in principle`,
         who: pick.name,
         undo: {
           kind: "movement",
@@ -1396,6 +1415,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
       reason: declineReason,
       who: declined && resolvePatientIdentity(declined).formalName,
       undoLimit: roleLimitReason(routeRole, "UNDO_WARD_DECLINE"),
+      now,
       say: setToastMessage,
       warn: warnToast,
       onRecorded: () => {
@@ -1595,7 +1615,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
       (outcome) => {
         const failure = wardCommandFailure(outcome);
         if (failure) warnToast(failure);
-        else savedAtToast(toast, `Beds confirmed: ${ready} ready`, submittedAt);
+        else savedAtToast(toast, `${ready} ${ready === 1 ? "bed" : "beds"} ready now, confirmed`, submittedAt);
       },
     );
   }
@@ -1965,6 +1985,8 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
     // Audit two B7: the hero counts what the Decisions tab badge counts.
     decisionsDue,
     decisionsOverdue: !isRollupConfirmedToday && morningRollupDeadlinePassed,
+    rollupOpen: !isRollupConfirmedToday,
+    countOld: bedCountsStale ? bedCountAgeWords(now - unit.allocatable.confirmedAt) : undefined,
     openNextDecision,
     waitingReferrals: referralsWaiting,
     obsNotRecorded,
@@ -1991,7 +2013,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
       {bedCountsStale ? " " : null}
       {/* Walk-through WT-18: "Capacity", so it does not read as the morning bed numbers being confirmed. */}
       {unit.allocatable.source === "ward" ? "Capacity confirmed" : "Last capacity figure"}{" "}
-      {formatInstant(unit.allocatable.confirmedAt)} · {ageText(unit.allocatable.confirmedAt, now)}
+      {formatInstantWithDay(unit.allocatable.confirmedAt, now)} · {ageText(unit.allocatable.confirmedAt, now)}
       {/* Batch 4 item 24 (D-142): the outage pack's time, after the capacity time (it left the hero band). */}
       <WardPackPrintedLine unitId={unit.id} now={now} lead=" · " />
     </span>
@@ -2512,6 +2534,9 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
         />
 
         {/* Q93: the Decisions cockpit's Accept names the person first, as the answer view does. */}
+        {cockpitAccept && !cockpitAcceptMovement ? (
+          <WardRequestLeftNotice onClose={() => setCockpitAccept(null)} />
+        ) : null}
         {cockpitAcceptMovement ? (
           <WardAcceptDialog
             movement={cockpitAcceptMovement}

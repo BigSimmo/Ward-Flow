@@ -239,7 +239,7 @@ function OpenActivityPanel({
   const tabs = [
     { id: "changes" as const, label: "Changes", count: review.shown.length },
     { id: "recent" as const, label: "Recent", count: events.length },
-    { id: "notices" as const, label: "Notices", count: unreadCount },
+    { id: "notices" as const, label: "Unread notices", count: unreadCount },
   ];
 
   const scope = accessIsWholeNetwork(access) ? "Statewide" : "Your desk";
@@ -247,7 +247,7 @@ function OpenActivityPanel({
   // an alert-style empty row in the Notices tab.
   const noticeLine =
     noticeViews.length === 0
-      ? "Nothing sent to this desk today"
+      ? "No notices for this desk today"
       : unreadCount > 0
         ? `${unreadCount} unread ${unreadCount === 1 ? "notice" : "notices"} for this desk`
         : "Every notice for this desk is read";
@@ -487,9 +487,13 @@ function ReviewFoot({ review, now }: { review: Review; now: Instant }) {
           {/* Psychology audit P27 (group C, 30 Nov 2026 mock-up): the button names the serious items it
               clears, at the moment of dismissal. The one press is kept. */}
           <Button variant="sec" onClick={review.markReviewed}>
-            {escalations > 0
-              ? `Mark these ${count} seen, including ${plural(escalations, "escalation", "escalations")}`
-              : `Mark these ${count} seen`}
+            {`Mark ${count === 1 ? "this change" : `these ${count}`} seen${
+              escalations === 0
+                ? ""
+                : count === 1
+                  ? ", an escalation"
+                  : `, including ${plural(escalations, "escalation", "escalations")}`
+            }`}
           </Button>
           <p className={styles.reviewNote}>
             <button type="button" className={styles.textButton} onClick={copyHandover}>

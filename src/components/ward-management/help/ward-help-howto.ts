@@ -553,7 +553,7 @@ const JOBS: readonly HowTo[] = [
     title: "Cancel transport",
     keywords: "stop ambulance unbook transfer",
     answer:
-      "Open the movement and press its Destination row. Under Review & corrections, open Cancel transport, choose the reason and press Cancel transport. The bed stays pulled. Do this before you release a pulled bed, so the officer is not sent for a patient whose bed has gone.",
+      "Open the movement and press its Destination row. Under Review and corrections, open Cancel transport, choose the reason and press Cancel transport. The bed stays pulled. Do this before you release a pulled bed, so the officer is not sent for a patient whose bed has gone.",
     desks: ["coordinator"],
     acts: ["CANCEL_TRANSPORT"],
     go: "movements",
@@ -575,7 +575,7 @@ const JOBS: readonly HowTo[] = [
       {
         target: [tid("ward-patient-cancel-transport"), tid("ward-cancel-transport-toggle")],
         title: "Cancel transport",
-        body: "Under Review & corrections. Open it to see the reasons.",
+        body: "Under Review and corrections. Open it to see the reasons.",
       },
       {
         target: [

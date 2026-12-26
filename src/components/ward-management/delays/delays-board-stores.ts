@@ -7,16 +7,42 @@
 import { useEffect, useState } from "react";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { type Movement } from "@/components/ward-management/ward-model";
+import {
+  collectedOnTheWayAt,
+  deliveredAwaitingWard,
+  divertedAwaitingRelease,
+  movementStatusLabel,
+} from "@/components/ward-management/ward-stage-copy";
+import type { BoardRow } from "./delays-board-model";
+import { isOverOnceCollected, type DelayCause } from "./delays-derivations";
 
 /**
  * Audit A3-16: a collected patient is on the road, not in the ED. Their row says so; the waiting
  * count is unchanged until the rule for collected patients is agreed.
  */
 export function transitNote(movement: Movement, now: Instant): string | undefined {
-  const collectedAt = movement.transport?.collectedAt;
-  if (collectedAt === undefined || movement.transport?.cancelledAt !== undefined || movement.stage === "arrived")
-    return undefined;
-  return `In transit since ${formatInstantWithDay(collectedAt, now)}`;
+  const collectedAt = collectedOnTheWayAt(movement);
+  return collectedAt === undefined ? undefined : `In transit since ${formatInstantWithDay(collectedAt, now)}`;
+}
+
+/** The transit note beside a reason that does not already say it (`rowReason`), so it is said once. */
+export function transitNoteBeside(row: Pick<BoardRow, "movement" | "cause">, now: Instant): string | undefined {
+  return isOverOnceCollected(row.cause) ? undefined : transitNote(row.movement, now);
+}
+
+/**
+ * REG-17: what holds one person up, from what has happened. Once they are collected, "Awaiting
+ * transport" and "Awaiting the bed itself" are over, so the row says where they are instead.
+ */
+export function rowReason(
+  row: Pick<BoardRow, "movement" | "cause">,
+  now: Instant,
+  causeTitle: (cause: DelayCause) => string,
+): string {
+  if (!isOverOnceCollected(row.cause)) return causeTitle(row.cause);
+  if (deliveredAwaitingWard(row.movement) || divertedAwaitingRelease(row.movement))
+    return movementStatusLabel(row.movement);
+  return transitNote(row.movement, now) ?? causeTitle(row.cause);
 }
 
 /** DA-26 (design audit): which edges of a sideways-scrolling area still hide content. */

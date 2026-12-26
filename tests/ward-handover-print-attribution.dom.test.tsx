@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { DEFAULT_PRINT_OPTIONS, HandoverPrintSheet } from "@/components/ward-management/handover/handover-print-sheet";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
-import { formatInstant, perthMidnight, type Instant } from "@/components/ward-management/ward-clock";
+import { formatClock24, perthMidnight, type Instant } from "@/components/ward-management/ward-clock";
 import { setWardAccess, resetWardAccessStoreForTests } from "@/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
 
@@ -114,12 +114,12 @@ it("prints the current desk and full place on every sheet, using the copy genera
   expect(stamps().length).toBeGreaterThan(1);
   for (const stamp of stamps()) {
     expect(stamp).toHaveTextContent("Prepared for printing by Nurse in charge, Mabu Liyan / Broome Mental Health Unit");
-    expect(stamp).toHaveTextContent(`at ${formatInstant(earlier)} board time yesterday. Synthetic data.`);
+    expect(stamp).toHaveTextContent(`at ${formatClock24(earlier)} board time yesterday. Synthetic data.`);
   }
   const print = vi.spyOn(window, "print").mockImplementation(() => {
     // flushSync must update the paper before the native print dialog is opened.
     for (const stamp of stamps())
-      expect(stamp).toHaveTextContent(`at ${formatInstant(NOW_ANCHOR)} board time. Synthetic data.`);
+      expect(stamp).toHaveTextContent(`at ${formatClock24(NOW_ANCHOR)} board time. Synthetic data.`);
   });
   fireEvent.click(screen.getByRole("button", { name: "Print or save PDF" }));
   expect(print).toHaveBeenCalledOnce();

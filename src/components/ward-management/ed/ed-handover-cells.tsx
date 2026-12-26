@@ -30,8 +30,6 @@ const RecordFormSheet = dynamic(
 );
 
 const WRITTEN_TIME_NOT_ENTERED = "Written time not entered";
-/** The same note as it shows under the chip; the chip's own name carries the full words. */
-const TIME_NOT_ENTERED_SHORT = "Time not entered";
 
 export function PresentationCell({
   movementId,
@@ -198,7 +196,7 @@ export function FormCell({
       {/* Owner polish (3 Nov 2026): one short line tucked under the chip, never a second block. */}
       {timeMissing ? (
         <span className={handover.formNote} aria-hidden="true" data-testid={`ward-ed-form-time-missing-${movementId}`}>
-          {TIME_NOT_ENTERED_SHORT}
+          {WRITTEN_TIME_NOT_ENTERED}
         </span>
       ) : null}
       {children}

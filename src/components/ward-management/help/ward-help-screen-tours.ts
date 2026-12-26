@@ -78,7 +78,7 @@ const MORE_SCREENS: readonly Around[] = [
       step(id("ward-home-review"), { title: "Today's review", body: "Bed counts and overrides to look over today." }),
       step(id("home-since-banner"), {
         title: "Since the time shown",
-        body: "What changed since the time shown, such as Since 07:00. Review opens the changes to go through.",
+        body: "What changed since the time shown, such as Since 7:00 am. Review opens the changes to go through.",
       }),
       step(id("home-my-list"), {
         title: "Needs you",
@@ -280,7 +280,7 @@ const MORE_SCREENS: readonly Around[] = [
       }),
       step([starts("ward-officer-next-"), named("Next action", "section")], {
         title: "The next step",
-        body: "Each job's button is its next stage, such as En route or Arrived at ward. It is recorded with the time.",
+        body: "Each job's button is its next stage, such as En route or Check in. It is recorded with the time.",
       }),
     ],
   },
@@ -687,8 +687,8 @@ const AROUND: readonly Around[] = [
         body: "How many lines are answering, closed or due a check, then the State bed desk's number. Copy number copies it.",
       }),
       step(id("ward-on-call-cover"), {
-        title: "Cover at",
-        body: "Shows who answers at a later time, such as 22:00 or 03:00. Choose Now to go back.",
+        title: "Cover now",
+        body: "Shows who answers at a later time, such as 10:00 pm or 3:00 am. Choose Now to go back.",
       }),
       step(named("On-call actions", "ul"), {
         device: "desk",
@@ -1286,7 +1286,7 @@ export const MORE_JOBS: readonly HowTo[] = [
     title: "Find who is on call",
     keywords: "oncall phone number call roster consultant registrar switchboard",
     answer:
-      "Open On-call and search by role, hospital, ward, team or number. A line opens on who answers now, with Copy number, and If no answer names who to try next. Use Cover at for a later time, and star a line to keep it under Mine.",
+      "Open On-call and search by role, hospital, ward, team or number. A line opens on who answers now, with Copy number, and If no answer names who to try next. Use Cover now to choose a later time, and star a line to keep it under Mine.",
     desks: "all",
     go: "on-call",
     showMe: [
@@ -1324,8 +1324,8 @@ export const MORE_JOBS: readonly HowTo[] = [
         },
       ),
       step(id("ward-on-call-cover"), {
-        title: "Cover at",
-        body: "Shows who answers at a later time, such as 22:00 or 03:00. Choose Now to go back.",
+        title: "Cover now",
+        body: "Shows who answers at a later time, such as 10:00 pm or 3:00 am. Choose Now to go back.",
       }),
       step([starts("ward-on-call-row-"), id("ward-on-call-phone-more")], {
         title: "Keep it under Mine",

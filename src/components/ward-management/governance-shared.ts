@@ -5,6 +5,7 @@ import { formatInstantWithDay, type Instant } from "@/components/ward-management
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import type { useWardFlow } from "./ward-flow-provider";
+import { STALE_OUTCOME_LABEL } from "./ward-refusal-words";
 import { isHistoryLine, type AuditEvent } from "./ward-audit";
 import {
   AUDIT_CATEGORY,
@@ -74,7 +75,7 @@ export const outcomeLabels = {
   accepted: "Accepted",
   partial: "Partly accepted",
   denied: "Refused",
-  stale: "Not saved, record changed first",
+  stale: STALE_OUTCOME_LABEL,
 } as const;
 export const reasonLabels: Record<AuditEvent["reasonCode"], string> = {
   none: "None",

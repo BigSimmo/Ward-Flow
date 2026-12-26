@@ -506,7 +506,7 @@ export const MORE_PAGES: readonly Around[] = [
           { sel: '#main-content [role="toolbar"][aria-label="Team actions"] button', text: "More" },
         ],
         title: "More team actions",
-        body: "CTO register, Catchment counts, How to reach the team and the demo samples.",
+        body: "CTO register, Print catchment counts, How to reach the team and the demo samples.",
       },
       {
         device: "desk",
@@ -660,7 +660,7 @@ export const MORE_PAGES: readonly Around[] = [
       {
         target: [id("ward-downtime-frozen"), HERO],
         title: "When it was taken",
-        body: "The pack is a copy from this time. It does not update by itself.",
+        body: "The pack is a copy from this time. It is remade every hour and at each shift change while BedChart is open.",
       },
       {
         target: [named("Pack totals", '[role="group"]'), HERO],

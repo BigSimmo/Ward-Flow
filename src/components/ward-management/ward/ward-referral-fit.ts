@@ -56,7 +56,10 @@ export type ReferralFit = {
 export function referralFit(gates: readonly GateResult[], unit: Unit, now: Instant): ReferralFit {
   const checked = checkedGates(gates);
   const patient = checked.filter((gate) => !WARD_GATES.has(gate.gate));
-  const ward = checked.filter((gate) => WARD_GATES.has(gate.gate) && !gate.pass);
+  // R2-4-6: a bed gate that passes with no Ready bed is information, and the ward still reads that.
+  const ward = gates.filter(
+    (gate) => WARD_GATES.has(gate.gate) && (gate.info ? gate.gate === "allocatable_bed" : !gate.pass),
+  );
   // The information-only authorisation gate, marked as a need when the status needs it (D-69).
   const authorisation = gates.find(
     (gate) => (gate.gate === "authorisation" || gate.gate === "legal_status") && gate.info && gate.need,

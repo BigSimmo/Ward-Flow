@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 
-import { formatInstant, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { capacityBreakdown } from "@/components/ward-management/ward-bed-availability";
 import { pullHoldText } from "@/components/ward-management/ward-bed-hold";
 import {
@@ -27,6 +27,7 @@ import {
   eligibility,
   gateMark,
   wardFacingGateDetail,
+  withReadyWords,
 } from "@/components/ward-management/ward-eligibility";
 import { BED_STATE_LABELS, bedStates, networkNamedHolds } from "@/components/ward-management/ward-bed-states";
 import { awaitingWardAnswer } from "@/components/ward-management/ward-waitlist";
@@ -45,6 +46,7 @@ import { DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referra
 import { CardSafetyTags } from "@/components/ward-management/patients/card-safety-tags";
 import { ArrivalStaffingNote } from "@/components/ward-management/ward-arrival-staffing-note";
 import { referralDated } from "@/components/ward-management/referrals/referral-inbox";
+import { bedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
 import { undoneToastTitle, useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { HIGH_ACUITY_STAFFING_REFUSAL, OVERRIDE_REASON_REQUIRED } from "@/components/ward-management/ward-flow-reducer";
 import {
@@ -128,6 +130,9 @@ export interface WardAnswerViewProps {
    * dialog and the tab's "This ward's answers" rail carry those); Previous and Next sit in the head.
    */
   embedded?: boolean;
+  /** FE-16: the tab's own accept step, so its message and Undo (D-192 item 3) outlast this panel, which
+   * goes with the last request. Left out, this view raises them. */
+  acceptStep?: ReturnType<typeof useUndoableStep>["run"];
 }
 
 /** A decline reason in the one list's wording (D-78); a value off the list shows as written. */
@@ -146,7 +151,7 @@ function declineReasonLabel(reason: DeclineReason): string {
  * counts. Confirm your beds keeps its stepper and Confirm; Recent answers and "writes to this ward
  * only" stay as they are.
  */
-export function WardAnswerView({ unitId, initialMovementId, embedded = false }: WardAnswerViewProps) {
+export function WardAnswerView({ unitId, initialMovementId, embedded = false, acceptStep }: WardAnswerViewProps) {
   const [, startTransition] = useTransition();
   const {
     movements,
@@ -268,7 +273,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
   // D-223: permit() asks the role and this ward's place for each request, so a desk that can never
   // answer it is not offered Decline or Accept.
   const permitFor = usePermitFor();
-  const { run: runStep } = useUndoableStep({
+  const { run: ownStep } = useUndoableStep({
     dispatch,
     rejections,
     now,
@@ -276,6 +281,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
     onMessage: triggerToast,
     sayRefusal: wardSafeRejectionReason,
   });
+  const runStep = acceptStep ?? ownStep;
 
   const hasUnsavedAnswerDraft = Boolean(
     declineReason !== undefined ||
@@ -550,7 +556,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
     .filter((movement) => edWaitStart(movement) !== undefined)
     .sort((left, right) => left.openedAt - right.openedAt)[0];
 
-  const phoneGatesVerdict = activeMovement ? eligibility(activeMovement, unit, now) : undefined;
+  const phoneGatesVerdict = activeMovement && withReadyWords(eligibility(activeMovement, unit, now), readyNow);
   const identityNote = activeMovement && identityAbsenceNote(resolvePatientIdentity(activeMovement));
   const phoneGates = phoneGatesVerdict
     ? {
@@ -881,8 +887,9 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                 // The kit's phone button (40px, with its 48px invisible cover); the desk keeps the small one.
                 const decisionSize = isPhone ? "md" : "sm";
                 const notice = restrictionNotice(activeMovement, unit);
+                const declineLabel = `Decline for ${resolvePatientIdentity(activeMovement).formalName}`;
                 const eligibilityIssue = eligibilityWarning(activeMovement, unit, now);
-                const eligibilityVerdict = eligibility(activeMovement, unit, now);
+                const eligibilityVerdict = withReadyWords(eligibility(activeMovement, unit, now), readyNow);
                 const failedGateCount = eligibilityVerdict.gates.filter((gate) => !gate.pass).length;
                 // Information-only gates (acuity, specialling) are listed but never counted as passing.
                 const checkedGateCount = checkedGates(eligibilityVerdict.gates).length;
@@ -1296,7 +1303,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                             height="tall"
                             secondary={{ label: "Cancel", onAction: () => toggleDecline(activeMovement.id) }}
                             primary={{
-                              label: declinePending ? "Confirming decline…" : `Decline for ${answerSelection.name}`, // 24-7 CT-19
+                              label: declinePending ? "Confirming decline…" : declineLabel, // 24-7 CT-19
                               disabledReason: declinePending ? "Waiting for confirmation" : undefined,
                               onAction: () => confirmDecline(activeMovement.id),
                             }}
@@ -1525,7 +1532,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                             title={!canSubmitDecline(declineReason) ? DECLINE_SUBMIT_UNAVAILABLE_REASON : undefined}
                             className={`${styles.btn} ${styles.btnDanger}`}
                           >
-                            {declinePending ? "Confirming decline…" : `Decline for ${answerSelection.name}`}
+                            {declinePending ? "Confirming decline…" : declineLabel}
                           </button>
                           {!canSubmitDecline(declineReason) ? (
                             <span id={`ward-decline-submit-reason-${activeMovement.id}`} className="sr-only">
@@ -1612,8 +1619,8 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                         </button>
                       </div>
                       <p className={styles.capacityConfirmed} data-testid="ward-capacity-checked">
-                        Checked {formatInstant(unit.allocatable.confirmedAt)} ·{" "}
-                        {Math.max(0, Math.floor(now - unit.allocatable.confirmedAt))} min ago. Changes {unit.name} only.
+                        {bedCountMarker(unit.allocatable.confirmedAt, now)},{" "}
+                        {formatInstantWithDay(unit.allocatable.confirmedAt, now)}. Changes {unit.name} only.
                       </p>
                       {capacitySave?.unitId === unitId ? (
                         <p className={styles.capacityConfirmed} role="status" data-testid="ward-capacity-save-status">

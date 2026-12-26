@@ -159,7 +159,6 @@ export function EdScreen({ edId }: EdScreenProps) {
   const { draft, raisingFromReferralId } = referralDraft;
   const boardDrafts = useEdBoardDrafts();
   const rowPanels = useEdRowPanels();
-  const expirySave = useEdExpirySave({ dispatch, now, dayZero, panels: rowPanels });
   const recordSave = useEdRecordSave({ dispatch, now, panels: rowPanels });
   const { arrivalPlanOpenFor, setArrivalPlanOpenFor, transportOpenFor, closeTransportDialog, toggleBookTransport } =
     rowPanels;
@@ -174,6 +173,16 @@ export function EdScreen({ edId }: EdScreenProps) {
   const { run: runStep, offer: offerStep } = useUndoableStep({ dispatch, rejections, now, routeRole: "ed", toast });
   // Each step's toast names its person (surname first), so stacked toasts never Undo the wrong one.
   const patientOf = usePatientOf();
+  // FE-33: the two saves with no Undo say they saved, in the words Forms and Transport use.
+  const sayRecorded = (what: string) => (movementId: string) =>
+    toast?.push({ tone: "success", title: `${what} recorded for ${patientOf({ movementId }).formalName}` });
+  const expirySave = useEdExpirySave({
+    dispatch,
+    now,
+    dayZero,
+    panels: rowPanels,
+    onSaved: sayRecorded("End time"),
+  });
   const referralSave = useEdReferralSave(referralDraft, edId);
   const examinationSave = useEdExaminationSave({ dispatch, movements, rejections, now, panels: rowPanels, offerStep });
   function recordEdStep(event: EdStepEvent) {
@@ -385,6 +394,7 @@ export function EdScreen({ edId }: EdScreenProps) {
     submitLegalFormExpiry: expirySave.submitLegalFormExpiry,
     recordSave,
     panels: rowPanels,
+    onTransportBooked: sayRecorded("Transport booking"),
   });
 
   function submitReferral(event: FormEvent<HTMLFormElement>) {

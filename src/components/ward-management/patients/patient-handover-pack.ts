@@ -9,7 +9,7 @@
  * (D-93), never as a countdown. Ward Flow holds no medication list, and the pack says so.
  * Synthetic prototype, not a medical device.
  */
-import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { formatClock24WithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { SYNTHETIC_COPY_LINE } from "@/components/ward-management/ward-clipboard";
 import { FORM_RECORDED_ENDED, formRecordedEnded } from "@/components/ward-management/ward-legal-form-ended";
 import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
@@ -137,7 +137,7 @@ function letterRow(rows: readonly ReferralLetterRow[], label: string): ReferralL
  * accepted" does, and says only the time was not recorded rather than the whole acceptance.
  */
 function acceptedRow(wardName: string | undefined, acceptedAt: Instant | undefined, now: Instant): ReferralLetterRow {
-  const when = acceptedAt === undefined ? "time not recorded" : formatInstantWithDay(acceptedAt, now);
+  const when = acceptedAt === undefined ? "time not recorded" : formatClock24WithDay(acceptedAt, now);
   if (wardName === undefined) {
     return {
       label: "Accepted",
@@ -168,7 +168,7 @@ export function handoverPackModel(input: HandoverPackInput, dayZero?: Date): Han
       ? { label: "Medical clearance", value: NOT_RECORDED, missing: true }
       : {
           label: "Medical clearance",
-          value: `${letterRow(letter.key, "Medical clearance").value}, recorded ${formatInstantWithDay(input.clearance.at, now)}`,
+          value: `${letterRow(letter.key, "Medical clearance").value}, recorded ${formatClock24WithDay(input.clearance.at, now)}`,
         };
 
   const outstanding = input.checklist.filter((item) => item.state === "outstanding");

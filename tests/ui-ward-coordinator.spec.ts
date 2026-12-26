@@ -44,7 +44,7 @@ async function waitingRowId(row: Locator): Promise<string> {
  * drawer covers the queue and the list menu. Close it, as a coordinator would, before reaching them.
  */
 async function closePlacement(page: Page) {
-  const close = page.getByRole("button", { name: "Close placement and clear selection" });
+  const close = page.getByRole("button", { name: "Close placement" });
   if ((await close.count()) === 0) return;
   await close.click();
   await expect(page.getByRole("complementary", { name: "Placement", exact: true })).toHaveCount(0);

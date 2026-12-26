@@ -32,6 +32,8 @@ import {
   toggleMyWard,
 } from "@/components/ward-management/shell/ward-my-wards-store";
 import { endWardFlowBrowserSession } from "@/components/ward-management/ward-browser-data";
+import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
+import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 
@@ -117,6 +119,20 @@ describe("My wards section", () => {
     expect(screen.queryByTestId("ward-my-wards-pin")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: `Remove ${first.name} from My wards` }));
     expect(screen.queryByRole("link", { name: first.name })).toBeNull();
+  });
+
+  it("offers no pin on a ward page this desk may not open (REG-66)", () => {
+    act(() => {
+      setWardFeatureFlagOnDevice("role-access", true);
+      setWardAccess({ role: "ward", scope: { kind: "ward", unitIds: [second!.id] } });
+    });
+    route.pathname = `/bedchart/ward/${first!.id}`;
+    renderSection();
+    expect(screen.queryByTestId("ward-my-wards-pin")).toBeNull();
+    act(() => {
+      setWardFeatureFlagOnDevice("role-access", null);
+      resetWardAccessStoreForTests();
+    });
   });
 
   it("says beside the pin that My wards is full, rather than only announcing it (H-0125)", () => {

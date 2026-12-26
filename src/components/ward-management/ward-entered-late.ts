@@ -1,6 +1,10 @@
 import { formatInstantWithDay, pastInstantFromClockText, type Instant } from "@/components/ward-management/ward-clock";
 import type { WardFlowEvent, WardFlowRole } from "@/components/ward-management/ward-flow-events";
-import type { OutageWindowRecord } from "@/components/ward-management/ward-outage-catch-up";
+import {
+  latestOutage,
+  standingOutages,
+  type OutageWindowRecord,
+} from "@/components/ward-management/ward-outage-catch-up";
 
 /**
  * ENTERED LATE (D-339 item 3, Josh, 1 Dec 2026). After a recorded outage, a person may type the real
@@ -21,18 +25,18 @@ export const ENTERED_LATE_FIELD_LABEL = "It happened earlier (during the outage)
 type OutageState = { outageWindows?: readonly OutageWindowRecord[] };
 
 /**
- * The outage a late time may be typed for in a dialog: the latest recorded window that ended within
- * the last 24 hours (and not after now), or `null`, when the field is not shown.
+ * The outage a late time may be typed for in a dialog: the catch-up card's own (`latestOutage`), read
+ * over the outages that still stand and ended within the last 24 hours, or `null`, when the field is
+ * not shown (R2-50-10).
  */
 export function enteredLateOutage(
   windows: readonly OutageWindowRecord[] | undefined,
   now: Instant,
 ): OutageWindowRecord | null {
-  let latest: OutageWindowRecord | null = null;
-  for (const window of windows ?? [])
-    if (window.to <= now && now - window.to <= ENTERED_LATE_OFFER_MINUTES && (latest === null || window.to > latest.to))
-      latest = window;
-  return latest;
+  return latestOutage(
+    standingOutages(windows).filter((window) => now - window.to <= ENTERED_LATE_OFFER_MINUTES),
+    now,
+  );
 }
 
 /**
@@ -49,7 +53,9 @@ export function enteredLateRefusal(
   if (typeof happenedAt !== "number" || !Number.isSafeInteger(happenedAt))
     return "The time it happened must be a typed time";
   if (happenedAt > now) return "The time it happened cannot be later than now";
-  const inside = (state.outageWindows ?? []).some((window) => happenedAt >= window.from && happenedAt <= window.to);
+  const inside = standingOutages(state.outageWindows).some(
+    (window) => happenedAt >= window.from && happenedAt <= window.to,
+  );
   if (!inside) return "The time it happened must be inside a recorded outage";
   if (typeof notBefore?.at === "number" && happenedAt < notBefore.at) return notBefore.message;
   return null;

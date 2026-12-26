@@ -223,3 +223,16 @@ describe("All EDs — design review (Josh, 31 Oct 2026): title count and the nob
     expect(clearOnly()).toHaveLength(0);
   });
 });
+
+describe("All EDs: every person waiting is in one of the two bed figures (N-27)", () => {
+  it("adds No bed yet and Accepted up to the number waiting", () => {
+    renderIndex();
+    const cardIds = screen.getAllByTestId(/^ed-index-card-/u);
+    expect(cardIds.length).toBeGreaterThan(0);
+    const figure = (card: HTMLElement, label: RegExp) => Number(label.exec(card.textContent ?? "")?.[1]);
+    for (const card of cardIds) {
+      const waiting = Number(within(card).getAllByText(/^\d+$/u, { selector: "b" })[0].textContent);
+      expect(figure(card, /(\d+) no bed/u) + figure(card, /(\d+) accepted/u)).toBe(waiting);
+    }
+  });
+});

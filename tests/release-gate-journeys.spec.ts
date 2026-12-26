@@ -196,7 +196,7 @@ test("ED referral to bed offer: the ED raises a referral, the coordinator offers
   // close it, as a coordinator would, before going to the ward.
   // Item 182 (D-483): under 40rem the placement drawer opens as a page, and its labelled way out is Back.
   if (isPhoneLayout(page)) await page.getByTestId("wf-sheet-page-back").last().click();
-  else await page.getByRole("button", { name: "Close placement and clear selection" }).click();
+  else await page.getByRole("button", { name: "Close placement" }).click();
   await expect(shortlist).toHaveCount(0);
 
   // The ward accepts and pulls the patient into a bed.

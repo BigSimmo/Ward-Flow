@@ -306,10 +306,11 @@ export function LiveChip({ state: requested, age, asAt, onHero = false, onToggle
   const pausedAt = useMinuteNow({ paused });
   const isPhone = useIsPhone();
   const clock = useLiveClock();
-  // The board's own time where there is one, never the device's: a demo board runs on its own clock.
-  const [held, setHeld] = useState({ paused, clock });
-  if (held.paused !== paused || (held.clock === undefined && clock !== undefined)) setHeld({ paused, clock });
-  const pausedWords = paused ? `since ${typeof age === "string" ? age : (held.clock ?? clk(pausedAt))}` : null;
+  // REG-127: on a board with its own clock (the demo), the pause began at the board's time, not the
+  // computer's. The shell's clock runs on through a page pause (D-229), so the minute is held here.
+  const [heldClock, setHeldClock] = useState(clock);
+  if (!paused && heldClock !== clock) setHeldClock(clock);
+  const pausedWords = paused ? `since ${typeof age === "string" ? age : (heldClock ?? clk(pausedAt))}` : null;
   // M8: one clock, in the top bar. A phone has no bar clock, so its chip keeps the freshness line:
   // "Demo 10:42" from the shared clock (v10 phone hero), or its own age when none is published.
   // Tablet and desktop chips never show an age or a clock.

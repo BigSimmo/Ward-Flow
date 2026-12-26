@@ -282,6 +282,8 @@ function PhoneRow({
       <span className={`${alertStyles.phoneRowEnd} ${styles.compactEnd}`}>
         <span className={alertStyles.phoneRowAge}>
           {age ?? ""}
+          {/* REG-191: a space so a screen reader hears "30 min since". */}
+          {age && ageNote ? " " : null}
           {ageNote ? <span className={styles.phoneAgeNote}>{ageNote}</span> : null}
         </span>
         {action ? <span className={styles.phoneRowAction}>{action}</span> : null}

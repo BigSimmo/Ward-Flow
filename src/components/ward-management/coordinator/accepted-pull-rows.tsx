@@ -82,6 +82,9 @@ export function AcceptedPullRows({
         const age = waitFrom === undefined ? undefined : splitDuration(Math.max(0, now - waitFrom));
         const ageNote =
           decidedAt !== undefined ? "since accepted" : askedAt !== undefined ? "since asked" : "Time not recorded";
+        // Mechanism review Q1 (1 Dec 2026): a referral the engine cannot start a journey from is
+        // listed too, and its action is the link to the accepting ward's bed board, where the bed is held.
+        const holdHref = acceptedPullWardBoardHref(entry);
         const shared = {
           data: { "data-referral-id": referral.id, "data-pull-unit-id": entry.unitId },
           // D-437 (MIND-10): neutral; no pull limit runs before the pull (`accepted-pull-tone.ts`).
@@ -90,16 +93,13 @@ export function AcceptedPullRows({
           act: false,
           selected: pulling?.referral.id === referral.id,
           title: "Accepted, bed not pulled",
-          openLabel: `Pull the bed for ${name} at ${entry.unitName}`,
+          openLabel: `${holdHref ? "Open ward to pull" : "Pull the bed"} for ${name} at ${entry.unitName}`,
           name,
           umrn: who.umrn,
         };
         // FS-7: the place in words ("from Royal Perth ED"), as the referral rows say it.
         // P22: tint and filled button agree. An accepted row is never past a limit, so its button is the plain one.
         const from = withSendingTeam(`from ${originPlace(referral)}`, referral);
-        // Mechanism review Q1 (1 Dec 2026): a referral the engine cannot start a journey from is
-        // listed too, and its action is the link to the accepting ward's bed board, where the bed is held.
-        const holdHref = acceptedPullWardBoardHref(entry);
         return phone ? (
           <AcceptedPullPhoneRow
             key={referral.id}
@@ -134,11 +134,11 @@ export function AcceptedPullRows({
                   href={holdHref}
                   className={buttonClass({ variant: "sec", size: "sm" })}
                   title={`Open ${entry.unitName} bed board`}
-                  aria-label={`Pull the bed for ${name} at ${entry.unitName}`}
+                  aria-label={shared.openLabel}
                   data-placement-action
                 >
-                  {/* Audit tidy (13 Dec 2026): one label for the pull step; the link still opens the bed board. */}
-                  Pull the bed
+                  {/* REG-272: a link that opens the ward's board says so; the button pulls here. */}
+                  Open ward to pull
                 </Link>
               ) : (
                 <Button

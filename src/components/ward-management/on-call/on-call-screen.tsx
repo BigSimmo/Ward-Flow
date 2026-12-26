@@ -83,6 +83,7 @@ import {
   placeOf,
   type ContactActions,
 } from "./on-call-parts";
+import { ownLineIds, ownLineService } from "./on-call-own-lines";
 import { PhoneDirectory, PhoneSheet } from "./on-call-phone";
 
 import { readFavourites, saveFavourites, subscribeFavourites } from "./on-call-favourites";
@@ -441,11 +442,12 @@ export function OnCallScreen() {
                   type="button"
                   className={heroChipClassName}
                   data-testid="ward-on-call-cover"
-                  aria-label={`Cover at ${coverLabel}`}
+                  aria-label={atLater ? `Cover at ${coverLabel}` : "Cover now"}
                 >
                   <Icon icon={Clock} size={16} />
                   <span>
-                    Cover at <b className={styles.coverValue}>{coverLabel}</b>
+                    {atLater ? "Cover at " : "Cover "}
+                    <b className={styles.coverValue}>{atLater ? coverLabel : "now"}</b>
                   </span>
                   <Icon icon={ChevronDown} size={14} />
                 </button>
@@ -467,7 +469,7 @@ export function OnCallScreen() {
             <button
               type="button"
               className={heroChipClassName}
-              title="Preview until the Downtime page exists"
+              title="Key phone lines and My list, to copy for paper use"
               data-testid="ward-on-call-downtime-open"
               onClick={() => setDowntimeOpen(true)}
             >
@@ -487,9 +489,14 @@ export function OnCallScreen() {
   // Audit three #67 (mock-up): the starred lines lead Key lines, so there is one place to keep numbers
   // close on a desktop; the service lines follow as the defaults. The Mine tab stays on the phone only,
   // where there is no Key lines band.
-  const defaultLines = scopeKey
-    ? [`${scopeKey}-bfc`, `${scopeKey}-scon`, `${scopeKey}-exec`, "sw-mherl"]
-    : KEY_LINE_IDS.filter((id) => id !== "sw-bfc");
+  // REG-49: a community team's desk leads with its own lines, the ones answering now first.
+  const ownService = ownLineService(access);
+  const defaultLines =
+    ownService && access.scope.kind === "team" && (!scope || scope === ownService)
+      ? ownLineIds(access.scope.teamName, SERVICE_META[ownService].short.toLowerCase(), entries, minute)
+      : scopeKey
+        ? [`${scopeKey}-bfc`, `${scopeKey}-scon`, `${scopeKey}-exec`, "sw-mherl"]
+        : KEY_LINE_IDS.filter((id) => id !== "sw-bfc");
   const bandLines = [...favourites, ...defaultLines.filter((id) => !favourites.includes(id))]
     .map((id) => entries.find((entry) => entry.id === id))
     .filter((entry): entry is DirectoryEntry => entry !== undefined);
@@ -502,7 +509,7 @@ export function OnCallScreen() {
         : entry.kind === "bedFlow"
           ? scope
             ? "Bed flow"
-            : SERVICE_META[entry.service].short
+            : SERVICE_META[entry.service].name
           : entry.name;
   const band =
     isPhone || bandLines.length === 0 ? undefined : (
@@ -695,7 +702,7 @@ export function OnCallScreen() {
 
   // OC2 mock-up: one service index in the toolbar replaces the jump pills repeated on every service row.
   const shownRows = showTest ? tabRows.filter((entry) => showTest(entry, minute)) : tabRows;
-  const indexServices = groupRows(entries, shownRows, tab, tab === "hospitals" ? groupBy : "place")
+  const indexServices = groupRows(entries, shownRows, tab, tab === "hospitals" ? groupBy : "place", ownService)
     .map((block) => block.service)
     .filter(
       (service): service is Exclude<DirectoryService, "Statewide"> => service !== null && service !== "Statewide",
@@ -810,6 +817,7 @@ export function OnCallScreen() {
             </div>
           </div>
           <PhoneDirectory
+            firstService={ownService}
             entries={entries}
             rows={tabRows}
             tab={tab}
@@ -880,6 +888,7 @@ export function OnCallScreen() {
               {groupByChip}
             </div>
             <DirectoryTable
+              firstService={ownService}
               entries={entries}
               rows={shownRows}
               tab={tab}
@@ -1049,7 +1058,9 @@ function DirectoryTable({
   onToggleGroup,
   isHighlighted,
   dimming = false,
+  firstService,
 }: {
+  firstService?: DirectoryService;
   entries: readonly DirectoryEntry[];
   rows: readonly DirectoryEntry[];
   tab: DirectoryTab;
@@ -1062,7 +1073,7 @@ function DirectoryTable({
   isHighlighted: (entry: DirectoryEntry) => boolean;
   dimming?: boolean;
 }) {
-  const blocks = groupRows(entries, rows, tab, groupBy);
+  const blocks = groupRows(entries, rows, tab, groupBy, firstService);
   const byRole = tab === "hospitals" && groupBy === "role";
   const scroller = useRef<HTMLDivElement>(null);
   // R4 (5 Dec 2026): as on the phone, one group is open to start: the first, or one holding a match. `collapsed` holds the groups the person has turned the other way.

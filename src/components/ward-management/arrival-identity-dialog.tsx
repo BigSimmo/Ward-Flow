@@ -84,7 +84,7 @@ export function ArrivalIdentityDialog({
       }
       secondary={[{ label: "Not yet", onAction: onClose }]}
       primary={{
-        label: step === "collection" ? "Identity checked · collected" : "Record check-in",
+        label: step === "collection" ? "Record collected" : "Record check-in",
         onAction: () => onConfirm(offerLate && late.happenedAt !== undefined ? { happenedAt: late.happenedAt } : {}),
         ...(disabledReason ? { disabledReason } : {}),
       }}

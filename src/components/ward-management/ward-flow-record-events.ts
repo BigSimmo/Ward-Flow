@@ -18,7 +18,6 @@ import type {
   patientRecordIsInvoluntary,
   recordedByLabel,
   reduceClinicalEvent,
-  referralReferrer,
   reject,
   releasePulledBedAndAdmission,
   withoutReferralBedHold,
@@ -46,6 +45,7 @@ import {
 import { WARD_FLOW_ROLE_LABELS, type WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import { isLegalClockFormCode } from "@/components/ward-management/ward-legal-clock";
 import { examinationOutcomeInSentence } from "@/components/ward-management/ward-legal-forms";
+import type { referralReferrer } from "./ward-referral-addressee";
 import { isExaminationAwaitingReleaseBlocker } from "@/components/ward-management/ward-examination-hold-up";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import {

@@ -3,7 +3,7 @@
 // The ward screen's client-only sections, each loaded when first needed. Split out of
 // `ward-screen.tsx` (18 October 2026) to keep that file under the line cap.
 
-import type { CSSProperties } from "react";
+import type { ComponentProps, CSSProperties } from "react";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { usePathname } from "next/navigation";
@@ -180,8 +180,16 @@ const WardAnswerEmbedded = dynamic(
   withLoadRetry(() => import("./ward-answer-view").then((m) => m.WardAnswerView)),
   { ssr: false, loading: () => <WardAnswerLoading /> },
 );
-export function WardAnswerInReferrals({ unitId, movementId }: { unitId: string; movementId?: string }) {
-  return <WardAnswerEmbedded unitId={unitId} initialMovementId={movementId} embedded />;
+export function WardAnswerInReferrals({
+  unitId,
+  movementId,
+  acceptStep,
+}: {
+  unitId: string;
+  movementId?: string;
+  acceptStep?: ComponentProps<typeof WardAnswerEmbedded>["acceptStep"];
+}) {
+  return <WardAnswerEmbedded unitId={unitId} initialMovementId={movementId} acceptStep={acceptStep} embedded />;
 }
 
 export function WardAnswerFromLink({ unitId }: { unitId: string }) {

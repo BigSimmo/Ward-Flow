@@ -1,6 +1,12 @@
-import { daysInBed, type Admission, type DischargeBarrier } from "@/components/ward-management/ward-admissions";
+import {
+  daysInBed,
+  type Admission,
+  type DelayedDischargeReason,
+  type DischargeBarrier,
+} from "@/components/ward-management/ward-admissions";
 import type { BedReleaseBlocker } from "@/components/ward-management/ward-change-reasons";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
+import { clinicallyReadyOf } from "@/components/ward-management/ward-delayed-discharge";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { BedRelease } from "@/components/ward-management/ward-model";
 
@@ -139,6 +145,8 @@ const MINUTES_PER_HOUR = 60;
 
 export type LongStaySummary = {
   flag: StrandedFlag;
+  /** Why a person recorded as ready has not left (D-391 item 2), when the ward has said. */
+  delayReason: DelayedDischargeReason | null;
   /** The ward's recorded hold on the admission, shown as recorded. */
   blockReason: BedReleaseBlocker | null;
   /** Hours the escalation point sits after the expected discharge date. */
@@ -200,6 +208,7 @@ export function longStaySummaries(
           ?.blocker ??
         admission?.blockReason ??
         null,
+      delayReason: admission ? (clinicallyReadyOf(admission, now)?.reason ?? null) : null,
       escalateAfterHours,
       escalationAt,
       hoursPastExpected,

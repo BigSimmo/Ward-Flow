@@ -71,9 +71,9 @@ export type TourFacts = {
 
 export const TOUR_ROLE_LABELS: Record<TourRole, string> = { ...CHROME_ROLE_LABELS, admin: "Access admin" };
 
-/** How the card greets them: the rail's person, or the role for a desk with no drawn person. */
-export function tourGreeting(role: TourRole): string {
-  return role === "admin" ? TOUR_ROLE_LABELS.admin : DESK_PERSONAS[role].greeting;
+/** How the card greets them: the rail's person, or the role when signed in or with no drawn person. */
+export function tourGreeting(role: TourRole, signedIn = false): string {
+  return signedIn || role === "admin" ? TOUR_ROLE_LABELS[role] : DESK_PERSONAS[role].greeting;
 }
 
 const PERSONA: TourTarget = { sel: '[data-testid="ward-rail-persona-trigger"]' };
@@ -460,7 +460,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "actions",
           { sel: '[role="toolbar"][aria-label="Team actions"] button', text: "Record contact", up: 1 },
           "Team actions",
-          "Record contact sits beside the tabs. More holds the CTO register, Catchment counts and the samples. Refer from team is in the header.",
+          "Record contact sits beside the tabs. More holds the CTO register, Print catchment counts and the samples. Refer from team is in the header.",
         ),
         step(
           "Your daily work",
@@ -534,7 +534,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "next",
           { sel: '[data-testid^="ward-officer-next-"]' },
           "Record the next step",
-          "Next is the one step to record now, such as En route or Arrived at ward. It is recorded with the time.",
+          "Next is the one step to record now, such as En route or Check in. It is recorded with the time.",
         ),
         step(
           "Your daily work",
@@ -790,7 +790,7 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
               : ` ${count(f.referralsWaiting, "referral is", "referrals are")} waiting for a decision.`
           } Flow lists every open movement, and Later today what is planned for the rest of the shift.`,
         ),
-        phoneCreate("New referral, New triage, Go to Waiting, Go to Wards and Add patient"),
+        phoneCreate("New referral, New triage, Go to Waiting, Update a bed and Add patient"),
         phoneDock(
           `Home, Capacity, Alerts and Tools. Referrals${f.referralsWaiting === undefined ? "" : `, with ${f.referralsWaiting} awaiting a decision,`} is in the menu.`,
         ),
@@ -845,7 +845,7 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Referrals to answer",
           `Referrals sent to ${place ?? "your ward"} wait here for your answer.`,
         ),
-        phoneCreate("New referral, New triage, Go to Waiting, Go to Wards and Add patient"),
+        phoneCreate("New referral, New triage, Go to Waiting, Update a bed and Add patient"),
         phoneDock(
           "My ward, Referrals, Alerts and Movements. Handover, the sheet you pass to the next nurse in charge, is in the menu.",
         ),
@@ -909,7 +909,7 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "chips",
           { sel: '[aria-label="Team tools"]' },
           "Team actions",
-          "How to reach, On duty, Refer from team, Record contact, the CTO register, Catchment counts and more.",
+          "How to reach, On duty, Refer from team, Record contact, the CTO register, Print catchment counts and more.",
           "Swipe the row to see the rest.",
         ),
         step(

@@ -19,6 +19,7 @@ import {
 
 import { countCellText } from "./capacity-derivations";
 import { bedMeetingSheetScope, type BedMeetingSheet } from "./bed-meeting-derivations";
+import { plural } from "@/components/ward-management/ward-plural";
 import styles from "./bed-meeting-sheet.module.css";
 import capacityStyles from "./capacity-page.module.css";
 
@@ -104,7 +105,7 @@ function BedMeetingSheetView({
             <div>
               <dt>Beds ready now</dt>
               <dd>
-                <Count value={capacity.ready} /> of {capacity.beds} in {capacity.wards} wards
+                <Count value={capacity.ready} /> of {capacity.beds} in {plural(capacity.wards, "ward", "wards")}
               </dd>
             </div>
             <div>
@@ -262,6 +263,12 @@ function BedMeetingSheetView({
               ))}
             </ol>
             <More count={waitingLongest.morePeople} noun="people" />
+            {waitingLongest.arrivalNotRecorded > 0 ? (
+              <p className={styles.note} data-testid="bed-meeting-arrival-not-recorded">
+                {waitingLongest.arrivalNotRecorded}{" "}
+                {waitingLongest.arrivalNotRecorded === 1 ? "person has" : "people have"} no ED arrival time recorded.
+              </p>
+            ) : null}
           </section>
         )}
 

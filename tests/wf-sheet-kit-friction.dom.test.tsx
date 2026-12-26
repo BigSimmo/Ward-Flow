@@ -161,7 +161,8 @@ describe("item 150: Enter saves an opted-in plain form, once", () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
-  it("does nothing in a pop-up that has not opted in (legal times, seclusion, sign-offs)", async () => {
+  // Which real sheets have opted in is held by tests/wf-enter-saves-allow-list.test.ts.
+  it("does nothing in a pop-up that has not opted in", async () => {
     const onSave = vi.fn();
     render(<SaveDialog onSave={onSave} enterSaves={false} />);
     await enterIn(screen.getByRole("textbox", { name: "From" }));

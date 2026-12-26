@@ -17,12 +17,18 @@ export function alertChecks({
   referrals,
   movements,
   now,
+  coordDesk = true,
+  awaitingPull,
 }: {
   allInbox: readonly InboxItem[];
   openMovements: readonly Movement[];
   referrals: readonly Referral[] | undefined;
   movements: readonly Movement[];
   now: Instant;
+  /** A held bed row is the coordinator's alone, so no other desk is told that check is clear. */
+  coordDesk?: boolean;
+  /** Accepted referrals with no bed pulled, listed beside the alert rows (Q111). Undefined on a desk that has no such list. */
+  awaitingPull?: number;
 }) {
   const countKind = (kind: AlertKind) => allInbox.filter((item) => alertKindOf(item.id) === kind).length;
   // 1.1 (K1): the typed end still in force, from the one current legal position (none once recorded ended).
@@ -37,6 +43,15 @@ export function alertChecks({
   ).length;
   const overrideCount = movements.reduce((total, movement: Movement) => total + movement.overrides.length, 0);
   const checks: { key: string; kind?: AlertKind; label: string; n: number; href?: string; scope: string }[] = [
+    // REG-323: every kind of alert this screen lists has a check here, so nothing listed reads as clear.
+    // `tests/ward-alerts-checks-cover-every-kind.test.ts` pins it.
+    {
+      key: "awol",
+      kind: "awol",
+      label: "Absent, or late back from leave, on an order",
+      n: countKind("awol"),
+      scope: "Watches people on an order for an absence without leave and for a leave return time that has passed.",
+    },
     {
       key: "legal",
       kind: "legal",
@@ -72,6 +87,42 @@ export function alertChecks({
       label: "Pull expired",
       n: countKind("hold"),
       scope: "Watches pulled beds against their pull time limit.",
+    },
+    {
+      key: "agreed",
+      kind: "agreed",
+      label: "Accepted, bed not pulled",
+      n: countKind("agreed") + (awaitingPull ?? 0),
+      scope: "Watches people a ward has accepted who have no bed pulled yet.",
+    },
+    {
+      key: "pullnow",
+      kind: "pullnow",
+      label: "Pull now not answered",
+      n: countKind("pullnow"),
+      scope: "Watches each Pull now for a ward's answer by its answer time.",
+    },
+    {
+      key: "heldbed",
+      kind: "heldbed",
+      label: "Bed held for someone in a bed elsewhere",
+      n: countKind("heldbed"),
+      scope: "Watches beds held for a referral whose person is now in a bed on another ward.",
+    },
+    {
+      key: "duplicate",
+      kind: "duplicate",
+      label: "More than one bed request",
+      n: countKind("duplicate"),
+      scope: "Watches for one person with more than one active bed request.",
+    },
+    {
+      key: "reminder",
+      kind: "reminder",
+      label: "No reply, or leave bed still held",
+      n: countKind("reminder"),
+      scope:
+        "Watches wards that have not replied to a referral, and leave beds still held, against their reminder times.",
     },
     {
       key: "transport",
@@ -126,5 +177,9 @@ export function alertChecks({
         "Watches referrals made by override. The record keeps who, when, which fixed reason and which wards. It does not retain a prior gate verdict.",
     },
   ];
-  return checks;
+  return checks.filter((check) => {
+    if (check.key === "heldbed") return coordDesk;
+    if (check.key === "agreed") return awaitingPull !== undefined || check.n > 0;
+    return true;
+  });
 }

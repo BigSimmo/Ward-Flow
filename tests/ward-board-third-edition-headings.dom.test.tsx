@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { WardBoard } from "@/components/ward-management/board/ward-board";
@@ -126,8 +126,13 @@ describe("the bed board's third-edition headings", () => {
   it("keeps every panel heading, by ROLE rather than by test id", () => {
     renderBoard(WALKED[0].id);
     for (const heading of PANEL_HEADINGS) {
+      // The daily sheet lower down has its own "Coming in" list (N-31), so its headings are left out.
+      const own = screen
+        .getAllByRole("heading", { name: heading, hidden: true })
+        .filter((node) => !node.closest('[data-testid="ward-daily-sheet"]'));
+      expect(own).toHaveLength(1);
       expect(
-        screen.getByRole("heading", { name: heading, hidden: true }),
+        own[0],
         `"${heading}" is not a heading on this board — it may have been renamed, or demoted to a div, ` +
           "which every test-id assertion in this suite would survive",
       ).toBeInTheDocument();
@@ -150,7 +155,7 @@ describe("the bed board's third-edition headings", () => {
     expect(incoming).toHaveFocus();
     expect(incoming).toHaveAttribute("aria-selected", "true");
     expect(screen.getByTestId("ward-board-incoming")).toBeVisible();
-    expect(screen.getByRole("heading", { name: "Coming in" })).toBeVisible();
+    expect(within(screen.getByTestId("ward-board-incoming")).getByRole("heading", { name: "Coming in" })).toBeVisible();
     expect(screen.getByTestId("ward-board-outgoing")).not.toBeVisible();
     fireEvent.keyDown(incoming, { key: "End" });
     expect(since).toHaveFocus();

@@ -290,7 +290,8 @@ function AccessForecastRow({ forecast, now }: { forecast: AccessForecast; now: I
           </span>
         </p>
         <p className={styles.line}>
-          From ward dates · {forecast.atEd} at {forecastEdName(forecast.edId)} ·{" "}
+          From ward dates · {forecast.atEd} at {forecastEdName(forecast.edId)}
+          {forecast.total > forecast.atEd ? `, ${forecast.total - forecast.atEd} elsewhere` : ""} ·{" "}
           <Link href={edHref(forecast.edId)} className={styles.link}>
             See who
           </Link>

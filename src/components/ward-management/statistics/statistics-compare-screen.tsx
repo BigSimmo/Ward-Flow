@@ -27,7 +27,7 @@ import {
 import { statisticsSectionById } from "./statistics-sections";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { isOpen } from "@/components/ward-management/ward-derivations";
-import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
 import { readyBedsNow, totalReadyBedsNow } from "@/components/ward-management/ward-bed-states";
 import { wardBedsInUse } from "@/components/ward-management/ward-occupancy";
 import type { EmergencyDepartment, Unit } from "@/components/ward-management/ward-model";
@@ -142,7 +142,7 @@ function OperationalCompareScreen({
   const totalBeds = units.reduce((sum, u) => sum + u.beds, 0);
   // Audit 6 (Josh, 20 Oct 2026): the one ready figure, leaving out beds pulled for an incoming patient.
   const readyBeds = totalReadyBedsNow(units, admissions, bedReleases, namedHolds);
-  const pendingPreparationBeds = units.reduce((sum, u) => sum + bedsPendingPreparation(u.id, bedReleases), 0);
+  const pendingPreparationBeds = units.reduce((sum, u) => sum + bedsPendingPreparationToOffer(u, bedReleases), 0);
 
   const wardStats = allWardStatistics(units, admissions, now);
   const unitIds = new Set(units.map((unit) => unit.id));

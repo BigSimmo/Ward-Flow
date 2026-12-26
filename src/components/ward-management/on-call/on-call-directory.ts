@@ -517,7 +517,7 @@ export function buildOnCallDirectory(sites: readonly Site[] = wardSites): Direct
           sendWith: SEND_WITH.placement,
           note: coordinatorWindow
             ? NOTE.bedFlow
-            : "No after-hours coordinator is recorded. Use the State bed desk after 17:00.",
+            : "No after-hours coordinator is recorded. Use the State bed desk after 5:00 pm.",
           rostered: coordinatorWindow !== null,
         },
       );
@@ -953,7 +953,7 @@ export const KEY_LINE_IDS = [
 export function keyLineLabel(entry: DirectoryEntry): string {
   if (entry.id === "sw-bfc") return "State bed desk";
   if (entry.id === "sw-mherl") return "MHERL crisis line";
-  return `${SERVICE_META[entry.service].short} bed flow`;
+  return `${SERVICE_META[entry.service].name} bed flow`;
 }
 
 /* ---------------- grouping, shared by desktop and phone ---------------- */
@@ -997,6 +997,8 @@ export function groupRows(
   rows: readonly DirectoryEntry[],
   tab: DirectoryTab,
   groupBy: "place" | "role",
+  /** REG-49: the community desk's own service, whose rows lead. */
+  first?: DirectoryService,
 ): ServiceBlock[] {
   if (tab === "hospitals" && groupBy === "role") {
     const groups = ROLE_ORDER.map(([kind, title]) => ({
@@ -1010,7 +1012,10 @@ export function groupRows(
   }
   if (tab === "mine")
     return [{ service: null, groups: rows.length ? [{ key: "mine", title: "Mine", rows: [...rows] }] : [] }];
-  const order = tab === "statewide" ? (["Statewide"] as const) : SERVICE_ORDER;
+  const order =
+    tab === "statewide"
+      ? (["Statewide"] as const)
+      : [...SERVICE_ORDER].sort((a, b) => Number(b === first) - Number(a === first));
   return order
     .map((service) => {
       const inService = rows.filter((entry) => entry.service === service);
