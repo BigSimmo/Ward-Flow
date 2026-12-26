@@ -1,5 +1,6 @@
 "use client";
 
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { useSharedReadyLookup } from "@/components/ward-management/use-shared-ready";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import { useLocationSearch } from "@/components/ward-management/ward-url-state";
@@ -298,9 +299,7 @@ export function ReferralBoard({
     : [];
   const declinedStayIds = new Set(declinedStay.map((referral) => referral.id));
   const queued = declinedStay.length
-    ? [...presentationLists.queued, ...declinedStay].sort(
-        (a, b) => a.raisedAt - b.raisedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
-      )
+    ? [...presentationLists.queued, ...declinedStay].sort((a, b) => a.raisedAt - b.raisedAt || byRecordOrder(a, b))
     : presentationLists.queued;
   const decidedAtFor = (referral: Referral) => presentationDecidedAt(referral, sender.referralFor(referral));
   // `undefined` = nobody has chosen yet; `null` = the coordinator closed the detail. Only the first

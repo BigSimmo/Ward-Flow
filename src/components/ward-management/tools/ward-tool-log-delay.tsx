@@ -1,5 +1,6 @@
 "use client";
 
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { useId, useMemo, useState } from "react";
 import { Clock3, Search } from "lucide-react";
 
@@ -56,7 +57,7 @@ export function ToolLogDelay() {
     () =>
       movements
         .filter((movement) => isOpen(movement) && canOpen(movementHref(movement.id)))
-        .sort((a, b) => a.openedAt - b.openedAt)
+        .sort((a, b) => a.openedAt - b.openedAt || byRecordOrder(a, b))
         .map((movement) => ({ movement, who: resolveSubjectPatient(movement, { patients, referrals, movements }) })),
     [movements, patients, referrals, canOpen],
   );

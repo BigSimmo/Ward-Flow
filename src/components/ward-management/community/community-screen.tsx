@@ -1,5 +1,6 @@
 "use client";
 
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import type { ClinicalFollowUp } from "@/components/ward-management/ward-clinical-follow-up";
 import { ReturnEarlyAlerts } from "@/components/ward-management/out-of-area/return-early-alerts";
 import { DiversionReturnReview } from "./diversion-return-review-lazy";
@@ -835,7 +836,9 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
   // The team's own queue — referrals naming this team whose addressing to it has not yet been
   // answered — oldest raised first, so position alone carries "who has waited longest" with no
   // colour or threshold doing it instead.
-  const waitingReferrals = [...referralsWaitingOnTeam(sourceReferrals, team)].sort((a, b) => a.raisedAt - b.raisedAt);
+  const waitingReferrals = [...referralsWaitingOnTeam(sourceReferrals, team)].sort(
+    (a, b) => a.raisedAt - b.raisedAt || byRecordOrder(a, b),
+  );
   const urgentWaitingCount = waitingReferrals.filter((r) => r.urgency === 1 || r.urgency === 2).length;
   const p1ReferralsCount = waitingReferrals.filter((r) => r.urgency === 1).length;
   const p2ReferralsCount = waitingReferrals.filter((r) => r.urgency === 2).length;

@@ -2,6 +2,7 @@
 // the counts, the Needs you items and the hero chips. Split out of `ed-screen.tsx` unchanged (fix
 // list 2.5 and 9.6, 15 Oct 2026). A plain function, not a hook: `EdScreen` calls it after its early
 // return, exactly where this code used to run.
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { arrivalTiming, arrivalTimingPhrase } from "@/components/ward-management/ward-arrival-timing";
 import { currentLegalDueAt, currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { edHasNoBedYet } from "@/components/ward-management/ed/ed-no-bed";
@@ -215,11 +216,11 @@ export function deriveEdScreen({
     const etaA = movements.find((m) => m.referralId === a.referral.id)?.transport?.estimatedAt;
     const etaB = movements.find((m) => m.referralId === b.referral.id)?.transport?.estimatedAt;
     if (etaA !== undefined && etaB !== undefined) {
-      return etaA - etaB;
+      return etaA - etaB || byRecordOrder(a.referral, b.referral);
     }
     if (etaA !== undefined) return -1;
     if (etaB !== undefined) return 1;
-    return a.referral.raisedAt - b.referral.raisedAt;
+    return a.referral.raisedAt - b.referral.raisedAt || byRecordOrder(a.referral, b.referral);
   });
 
   /**
@@ -326,7 +327,7 @@ export function deriveEdScreen({
           : [],
       ),
     }))
-    .sort((a, b) => a.sentAt - b.sentAt);
+    .sort((a, b) => a.sentAt - b.sentAt || byRecordOrder(a, b));
 
   // P3-1 (Ward Lead audit, 2026-09-17): `&& !m.edOutcome` on both chips below. A patient whose ED
   // outcome is already recorded has a settled answer — "for discharge" or "for community
@@ -387,7 +388,7 @@ export function deriveEdScreen({
     // Item 2c (D-296): the recorded ED arrival (`openedAt`); with none recorded, the row sorts as if
     // its wait ran from the request, never last.
     // A row with no ED arrival recorded opens at its raise, so it sorts among requests made then.
-    if (patientSort === "longest") return a.openedAt - b.openedAt;
+    if (patientSort === "longest") return a.openedAt - b.openedAt || byRecordOrder(a, b);
     if (patientSort === "name")
       return resolveSubjectPatient(a, resolveState).displayName.localeCompare(
         resolveSubjectPatient(b, resolveState).displayName,

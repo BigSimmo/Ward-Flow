@@ -1,5 +1,6 @@
 "use client";
 
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { areCharacterShortcutsEnabled } from "@/components/ward-management/shell/ward-character-shortcuts";
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import Link from "next/link";
@@ -662,14 +663,14 @@ export function PatientSearchPage({
 
     // Sort according to current sortBy
     return [...list].sort((a, b) => {
-      if (sortBy === "wait-desc") return b.waitHours - a.waitHours;
+      if (sortBy === "wait-desc") return b.waitHours - a.waitHours || byRecordOrder(a, b);
       if (sortBy === "tier-asc") {
         const rank: Record<string, number> = { "Tier 1": 1, "Tier 2": 2, "Tier 3": 3, Discharged: 4 };
         return (rank[a.urgency] ?? 99) - (rank[b.urgency] ?? 99);
       }
       if (sortBy === "form-asc") {
         // Recorded legal due times first, soonest first; rows without one keep the wait order.
-        if (a.legalDueAt === null && b.legalDueAt === null) return b.waitHours - a.waitHours;
+        if (a.legalDueAt === null && b.legalDueAt === null) return b.waitHours - a.waitHours || byRecordOrder(a, b);
         if (a.legalDueAt === null) return 1;
         if (b.legalDueAt === null) return -1;
         return a.legalDueAt - b.legalDueAt;

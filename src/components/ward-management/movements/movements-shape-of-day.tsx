@@ -2,6 +2,7 @@
 
 // The Movements screen's Shape of the day panel and its transport and movement rows. Split out of
 // movements-screen.tsx to keep that file under the line cap.
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { dayOf, minuteOfDay, type Instant, splitDuration } from "@/components/ward-management/ward-clock";
 import { ChartColumn, ChevronRight, CircleCheck, Grid3x3 } from "lucide-react";
 import { StatusGlyph } from "@/components/wf";
@@ -289,7 +290,7 @@ export function ShapeOfTheDay({
                             {stage.label} · {WAIT_BANDS[band].toLowerCase()}
                           </span>
                           {[...cell]
-                            .sort((a, b) => a.openedAt - b.openedAt)
+                            .sort((a, b) => a.openedAt - b.openedAt || byRecordOrder(a, b))
                             .slice(0, 5)
                             .map((movement) => (
                               <span key={movement.id} className={sh.peekRow}>

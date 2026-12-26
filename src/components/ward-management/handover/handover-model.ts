@@ -1,3 +1,4 @@
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { inboxOwnerRoles } from "../ward-act-now-items";
 import type { WardChromeRole } from "../ward-chrome-role";
 /**
@@ -810,9 +811,9 @@ export function sortRows(rows: HandoverRow[], sort: HandoverSort): HandoverRow[]
     Math.min(row.pullExpiresAt ?? Number.MAX_SAFE_INTEGER, row.formDueAt ?? Number.MAX_SAFE_INTEGER);
   const compare: Record<HandoverSort, (a: HandoverRow, b: HandoverRow) => number> = {
     // Item 2c: an unknown ED arrival sorts from when the request was made, never last.
-    wait: (a, b) => waitSortKey(a) - waitSortKey(b),
-    tier: (a, b) => a.tier - b.tier || a.openedAt - b.openedAt,
-    due: (a, b) => dueKey(a) - dueKey(b) || a.openedAt - b.openedAt,
+    wait: (a, b) => waitSortKey(a) - waitSortKey(b) || byRecordOrder(a, b),
+    tier: (a, b) => a.tier - b.tier || a.openedAt - b.openedAt || byRecordOrder(a, b),
+    due: (a, b) => dueKey(a) - dueKey(b) || a.openedAt - b.openedAt || byRecordOrder(a, b),
   };
   return [...rows].sort(compare[sort]);
 }

@@ -6,6 +6,7 @@
 // stays one tidy line instead of a tower of stacked lanes. Every marker and group has a hover card
 // with the core facts (who, tier, wait, from, asking for), and a group's card lists its people.
 
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ORIGIN_NOT_RECORDED } from "@/components/ward-management/ward-model";
 import { TriangleAlert } from "lucide-react";
@@ -205,7 +206,7 @@ export function WaitRunway({
         ) : null}
         <ul>
           {[...shown.entries]
-            .sort((a, b) => b.minutes - a.minutes)
+            .sort((a, b) => b.minutes - a.minutes || byRecordOrder(a.referral, b.referral))
             .map((entry) => {
               const f = facts(entry.referral);
               const umrn = umrnOf?.(entry.referral);

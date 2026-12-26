@@ -1,3 +1,4 @@
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { lockedBedsFree } from "@/components/ward-management/ward-bed-designation";
@@ -133,7 +134,7 @@ export function deriveStepDownSwapCandidates(input: {
     .sort(
       (a, b) =>
         a.incomingMovement.openedAt - b.incomingMovement.openedAt ||
-        (a.incomingMovement.id < b.incomingMovement.id ? -1 : a.incomingMovement.id > b.incomingMovement.id ? 1 : 0),
+        byRecordOrder(a.incomingMovement, b.incomingMovement),
     );
   return {
     candidates: matches.filter((candidate) => !needsGenderPlacementReview(candidate.incomingMovement, fromUnit.id)),

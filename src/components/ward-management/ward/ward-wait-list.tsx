@@ -1,5 +1,6 @@
 "use client";
 
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import Link from "next/link";
 import { useMemo } from "react";
 import { Button, StatusGlyph, WindowWord, cx } from "@/components/wf";
@@ -30,7 +31,7 @@ function waitListSince(movement: Movement): Instant {
 export function wardWaitList(movements: readonly Movement[], unitId: string): Movement[] {
   return movements
     .filter((movement) => !movement.closure && waitlistStands(movement, unitId))
-    .sort((a, b) => waitListSince(a) - waitListSince(b) || a.id.localeCompare(b.id));
+    .sort((a, b) => waitListSince(a) - waitListSince(b) || byRecordOrder(a, b));
 }
 
 /**

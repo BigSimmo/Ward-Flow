@@ -1,5 +1,6 @@
 "use client";
 
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -49,9 +50,9 @@ function lanePosition(minutes: number): number {
  * Phone lanes: people whose marks would overlap share one counted mark, drawn at the longest wait.
  * The phone lane is about 190px and a mark 22px, so marks within 12% of the lane chain together.
  */
-function laneClusters<T extends { wait: number }>(people: readonly T[]): T[][] {
+function laneClusters<T extends { wait: number; movement: { id: string } }>(people: readonly T[]): T[][] {
   const clusters: T[][] = [];
-  for (const person of [...people].sort((a, b) => a.wait - b.wait)) {
+  for (const person of [...people].sort((a, b) => a.wait - b.wait || byRecordOrder(b.movement, a.movement))) {
     const last = clusters[clusters.length - 1];
     if (last && lanePosition(person.wait) - lanePosition(last[last.length - 1]!.wait) < 12) last.push(person);
     else clusters.push([person]);

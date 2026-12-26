@@ -1,3 +1,4 @@
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
 import { S2015_CATCHMENT_ROWS, parseFollowUpClinicSet } from "@/components/ward-management/ward-catchment";
@@ -29,7 +30,7 @@ export function placePeople(
     return movement.originEdId === entry.id && isWaitingInEd(movement);
   });
   return [...here]
-    .sort((left, right) => left.openedAt - right.openedAt || left.id.localeCompare(right.id))
+    .sort((left, right) => left.openedAt - right.openedAt || byRecordOrder(left, right))
     .map((movement) => {
       const info = resolve(movement);
       const id = info.patient?.id;

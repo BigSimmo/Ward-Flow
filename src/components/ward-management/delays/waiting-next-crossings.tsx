@@ -10,6 +10,7 @@
  * Positions are the clock compared with the recorded times. Nothing here is a countdown, and the
  * legal times are as typed, not legally checked.
  */
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { useState } from "react";
 import { Clock8, FileClock, FileQuestion, Hourglass } from "lucide-react";
 
@@ -48,7 +49,7 @@ function nextCrossings(rows: readonly BoardRow[], window = RUNWAY_WINDOW): Cross
     if (row.dueIn !== undefined && row.dueIn > 0 && row.dueIn <= window && row.movement.legalForm)
       out.push({ key: `${row.movement.id}-form`, row, at: row.dueIn, kind: "form" });
   }
-  return out.sort((a, b) => a.at - b.at);
+  return out.sort((a, b) => a.at - b.at || byRecordOrder(a.row.movement, b.row.movement));
 }
 
 // D-194 item 3 (review R5): reaching 24 hours is neutral, never act-now red. The count's words stay for the walk.

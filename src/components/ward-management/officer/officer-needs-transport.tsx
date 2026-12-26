@@ -5,6 +5,7 @@
 // is made by phone; Ward Flow logs it (owner's third ruling, 17 Sep 2026), so the button never says
 // "Book transport". Only a desk that may raise `BOOK_TRANSPORT` sees the list.
 
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { useState } from "react";
 import { Phone } from "lucide-react";
 
@@ -134,7 +135,7 @@ export function scrollToNeedsTransport() {
 function movementsNeedingTransport(movements: readonly Movement[]): Movement[] {
   return movements
     .filter((movement) => !movement.closure && bookTransportBlockedReason(movement) === undefined)
-    .sort((a, b) => a.urgency - b.urgency || a.openedAt - b.openedAt);
+    .sort((a, b) => a.urgency - b.urgency || a.openedAt - b.openedAt || byRecordOrder(a, b));
 }
 
 /**
