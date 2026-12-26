@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { PatientReleasePullFold } from "@/components/ward-management/patients/patient-release-pull-fold";
 import { ReleasePulledBedSheet } from "@/components/ward-management/release-pulled-bed-sheet";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
+import { releasePullReasonsFor } from "@/components/ward-management/ward-bed-hold";
 import { WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState, wardFlowReducer, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
@@ -52,11 +53,12 @@ function Chips() {
 }
 
 function Fold() {
-  const { dispatch, rejections, now } = useWardFlow();
+  const { dispatch, rejections, now, movements } = useWardFlow();
   const { run } = useUndoableStep({ dispatch, rejections, now, routeRole: "coordinator" });
   return (
     <PatientReleasePullFold
       movementId={ID}
+      reasons={releasePullReasonsFor(movementIn({ movements }), now)}
       routeRole="coordinator"
       acting={{}}
       now={now}
