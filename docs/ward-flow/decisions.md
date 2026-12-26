@@ -52,12 +52,12 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-27](#d-27-ward-flow-uses-its-dedicated-repository-28-september)                                                                                                             | Ward Flow uses its dedicated repository                                                                                    | Active                                                                               |
 | [D-28](#d-28-design-modernization--anti-box-architecture-30-september-2026)                                                                                                    | Design modernisation and anti-box rules                                                                                    | Partly replaced by D-42, D-94; Source unverified                                     |
 | [D-29](#d-29-act-time-limits-shown-as-a-labelled-synthetic-demo-4-october-2026)                                                                                                | Act time limits shown as a labelled synthetic demo                                                                         | Replaced by D-70                                                                     |
-| [D-30](#d-30-central-coordinator-approval-for-inter-ward-bed-transfers-6-october-2026)                                                                                         | Coordinator approves inter-ward transfers                                                                                  | Source unverified; community deferral replaced by D-76                               |
-| [D-31](#d-31-gender-diverse-bed-placement-policy--clinical-override-safety-6-october-2026)                                                                                     | Gender-diverse bed placement needs clinician review                                                                        | Source unverified                                                                    |
-| [D-32](#d-32-fifo-waiting-time-with-clinical-triage-badging-vs-algorithmic-urgency-sorting-6-october-2026)                                                                     | Wait order with triage badges                                                                                              | Source unverified                                                                    |
-| [D-33](#d-33-separation-of-local-ward-shift-notes-from-statewide-coordinator-telemetry-6-october-2026)                                                                         | Ward shift notes stay local                                                                                                | Source unverified                                                                    |
+| [D-30](#d-30-central-coordinator-approval-for-inter-ward-bed-transfers-6-october-2026)                                                                                         | Coordinator approves inter-ward transfers                                                                                  | Kept by D-785; community deferral replaced by D-76                                   |
+| [D-31](#d-31-gender-diverse-bed-placement-policy--clinical-override-safety-6-october-2026)                                                                                     | Gender-diverse bed placement needs clinician review                                                                        | Kept by D-785; source unverified                                                     |
+| [D-32](#d-32-fifo-waiting-time-with-clinical-triage-badging-vs-algorithmic-urgency-sorting-6-october-2026)                                                                     | Wait order with triage badges                                                                                              | Kept by D-785; source unverified                                                     |
+| [D-33](#d-33-separation-of-local-ward-shift-notes-from-statewide-coordinator-telemetry-6-october-2026)                                                                         | Ward shift notes stay local                                                                                                | Kept by D-785; source unverified                                                     |
 | [D-34](#d-34-acute-medical-deterioration-bed-release-and-escalation-protocol-6-october-2026)                                                                                   | Medical deterioration releases the bed                                                                                     | Source unverified                                                                    |
-| [D-35](#d-35-deferral-of-regional-multi-leg-transport--rfds-repatriation-6-october-2026)                                                                                       | Regional multi-leg transport deferred                                                                                      | Source unverified                                                                    |
+| [D-35](#d-35-deferral-of-regional-multi-leg-transport--rfds-repatriation-6-october-2026)                                                                                       | Regional multi-leg transport deferred                                                                                      | Kept by D-785; source unverified                                                     |
 | [D-36](#d-36-affirmation-of-external-governance--clinical-safety-hard-gates-6-october-2026-replaced-by-d-87)                                                                   | External governance hard gates                                                                                             | Replaced by D-87                                                                     |
 | [D-37](#d-37-external-governance-hard-gate-operational-postures--resolution-roadmap-6-october-2026-replaced-by-d-87)                                                           | Governance gate postures                                                                                                   | Replaced by D-87                                                                     |
 | [D-38](#d-38-leave-absent-without-leave-and-cto-on-the-patient-page-9-october-2026)                                                                                            | Leave, absent without leave and CTO on the Patient page                                                                    | Partly replaced by D-105 (next of kin and carer may be recorded)                     |
@@ -444,6 +444,14 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-521](#d-521-fourteen-answers-to-the-questions-the-pictures-raised-26-december-2026)                                                                                         | Fourteen answers to the questions the pictures raised                                                                      | Active                                                                               |
 | [D-522](#d-522-phone-page-size-limits-may-rise-by-up-to-16-kb-a-page-for-tonights-updates-26-december-2026)                                                                    | Phone page size limits: up to 16 KB a page for tonight's updates                                                           | Active                                                                               |
 | [D-640](#d-640-quick-unlock-after-the-idle-lock-passkey-chosen-then-left-as-it-is-26-december-2026)                                                                            | Quick unlock: passkey chosen, then left as it is                                                                           | Active                                                                               |
+| [D-780](#d-780-the-live-branch-gets-its-last-protection-after-the-27-december-release-26-december-2026)                                                                        | Live branch: last protection waits for a safe route                                                                        | Deferred by D-787                                                                    |
+| [D-781](#d-781-the-invented-test-patients-are-already-off-the-live-site-26-december-2026)                                                                                      | Test patients already off the live site                                                                                    | Done; nothing to archive                                                             |
+| [D-782](#d-782-supabase-ai-and-data-sharing-options-are-turned-off-by-josh-26-december-2026)                                                                                   | Supabase AI and data sharing off, by Josh                                                                                  | Deferred by D-787                                                                    |
+| [D-783](#d-783-restore-shift-long-sign-in-and-two-person-tests-run-once-the-builds-are-live-26-december-2026)                                                                  | Three live tests run after the builds                                                                                      | Deferred by D-787                                                                    |
+| [D-784](#d-784-server-error-reports-wait-for-a-pilot-26-december-2026)                                                                                                         | Server error reports wait for a pilot                                                                                      | Active                                                                               |
+| [D-785](#d-785-older-decisions-with-no-source-are-kept-26-december-2026)                                                                                                       | Older decisions with no source are kept                                                                                    | Active                                                                               |
+| [D-786](#d-786-the-lost-list-of-seven-settings-is-dropped-26-december-2026)                                                                                                    | Lost list of seven settings dropped                                                                                        | Active                                                                               |
+| [D-787](#d-787-the-live-site-safety-checks-wait-until-before-a-pilot-26-december-2026)                                                                                         | Live-site safety checks wait until before a pilot                                                                          | Active; defers D-780, D-782, D-783                                                   |
 
 ---
 
@@ -824,7 +832,7 @@ is inferred.
 
 ## D-28. Design Modernization & Anti-Box Architecture (30 September 2026)
 
-- **Later status (9 November 2026):** partly replaced. Item 4 by D-42; item 5's 2px left hairlines by D-94 item 2. Source unverified: the approval quoted above has no thread, time or message recorded; awaiting his keep/strike pass (9 Nov 2026 audit).
+- **Later status (9 November 2026):** partly replaced. Item 4 by D-42; item 5's 2px left hairlines by D-94 item 2. Source unverified: the approval quoted above has no thread, time or message recorded; kept by D-785 (26 December 2026).
 - **Date:** 30 September 2026. **Decided by:** Josh ("I approve these 7 recommendations").
 - **Decision:** The 7 rigid design rules that caused repetitive boxy styling, clumsy accordion layout shifts, and artificial UI bloat are modernized:
   1. **Floating Dynamic Island HUD (0 Clicks, 0 Layout Shift):** The Standing Figures rule is modernized. Alarms remain 0-clicks away in a persistent header HUD that dynamically expands and pulses on active alerts, replacing the bulky accordion dropdown panel that shoved page content down.
@@ -843,28 +851,28 @@ Replaced by [D-70](#d-70-no-computed-mental-health-act-periods-show-only-the-rec
 ## D-30. Central Coordinator Approval for Inter-Ward Bed Transfers (6 October 2026)
 
 - **Later changed (26 December 2026 check):** source unverified; community deferral replaced by D-76.
-- **Source unverified:** no words of Josh's recorded; awaiting his keep/strike pass (9 Nov 2026 audit).
+- **Source unverified:** no words of Josh's recorded; kept by D-785 (26 December 2026).
 - **Date:** 6 October 2026. **Decided by:** Josh (product owner & psychiatrist).
 - **Decision:** Inter-ward patient transfers between hospitals/facilities must receive central bed coordinator approval and visibility; direct uncoordinated ward-to-ward transfers are not permitted in the matching engine. Direct community clinic referrals (e.g. Alma Street, Stirling Clinic) are deferred to Phase 2 (resolving DECISION-03).
 - **Why:** Uncoordinated transfers between hospital wards bypass the statewide acute bed allocation queue, creating blind spots for ED patients awaiting urgent admission. Central coordinator oversight ensures equitable allocation based on statewide clinical acuity.
 
 ## D-31. Gender-Diverse Bed Placement Policy & Clinical Override Safety (6 October 2026)
 
-- **Source unverified:** no words of Josh's recorded; awaiting his keep/strike pass (9 Nov 2026 audit).
+- **Source unverified:** no words of Josh's recorded; kept by D-785 (26 December 2026).
 - **Date:** 6 October 2026. **Decided by:** Josh.
 - **Decision:** Automatic algorithmic room placement for gender-diverse or non-binary patients is deferred. The bed-matching engine retains gender eligibility rules in `ward-eligibility.ts` (Female, Male, Non-binary, Different term, Not recorded) and alerts the coordinator when a patient's gender identity requires individual room accommodation (e.g. single room with ensuite vs shared bay). Placement requires explicit clinician review, multi-disciplinary agreement, and documented clinical rationale (resolving DECISION-05).
 - **Why:** Algorithmic assignment of shared multi-bed bays carries clinical, cultural, and psychological safety risks. Human clinical judgment must govern individual bed assignments while honoring patient identity and ward physical layout.
 
 ## D-32. FIFO Waiting Time with Clinical Triage Badging vs Algorithmic Urgency Sorting (6 October 2026)
 
-- **Source unverified:** no words of Josh's recorded; awaiting his keep/strike pass (9 Nov 2026 audit).
+- **Source unverified:** no words of Josh's recorded; kept by D-785 (26 December 2026).
 - **Date:** 6 October 2026. **Decided by:** Josh.
 - **Decision:** The emergency referral queue defaults to sorting by waiting time (FIFO) with prominent, standardized ATS Triage Category badges (1–5) and clinical urgency flags displayed on each row. Pure automated algorithmic re-ordering by urgency or predictive wait times is deferred (resolving DECISION-07).
 - **Why:** Pure algorithmic re-sorting creates clinical bias, gaming, and "black box" queue jumping that obscures how long lower-acuity patients have been waiting in emergency departments. Clinicians and bed managers require transparent, chronological visibility with clear acuity visual aids to make defensible allocation decisions.
 
 ## D-33. Separation of Local Ward Shift Notes from Statewide Coordinator Telemetry (6 October 2026)
 
-- **Source unverified:** no words of Josh's recorded; awaiting his keep/strike pass (9 Nov 2026 audit).
+- **Source unverified:** no words of Josh's recorded; kept by D-785 (26 December 2026).
 - **Date:** 6 October 2026. **Decided by:** Josh.
 - **Decision:** Local nursing and medical shift notes recorded on the Handover screen remain strictly local to that ward's operational view. Only standardized operational telemetry—patient transfer status, departure/arrival timestamps, clinical alert flags (e.g., falls risk, 1:1 nursing requirement), and statutory MHA form statuses—are published to the central statewide coordinator (resolving DECISION-06).
 - **Why:** Granular nursing observations and shift handovers contain sensitive, point-in-time clinical observations intended for direct bedside care. Publishing raw nursing notes statewide creates privacy exposure and information overload for central coordinators, who need concise operational facts.
@@ -878,7 +886,7 @@ Replaced by [D-70](#d-70-no-computed-mental-health-act-periods-show-only-the-rec
 
 ## D-35. Deferral of Regional Multi-Leg Transport & RFDS Repatriation (6 October 2026)
 
-- **Source unverified:** no words of Josh's recorded; awaiting his keep/strike pass (9 Nov 2026 audit).
+- **Source unverified:** no words of Josh's recorded; kept by D-785 (26 December 2026).
 - **Date:** 6 October 2026. **Decided by:** Josh.
 - **Decision:** Regional multi-leg patient journeys (e.g., Kimberley, Pilbara, or Goldfields transport involving Royal Flying Doctor Service flights and secondary road ambulances) are formally deferred to the post-pilot regional expansion phase. The current prototype models metropolitan road transport via St John WA Patient Transfer.
 - **Why:** Regional aeromedical transfers involve complex flight logistics, weather delays, and multi-agency coordination that would add excessive complexity to the core metropolitan prototype demonstration.
@@ -4530,3 +4538,57 @@ D-500 is reserved for other threads, noted in PR #1865. D-501 is reserved for ot
 - **Decision:** Josh chose a passkey for quick unlock after the idle lock, then chose to leave the lock as it is until the sign-in service's passkeys are safer.
 - **Why:** Supabase does not enforce the PIN or fingerprint check (supabase/auth issue 2907), and a passkey sign-in would restart the 12-hour limit in our code.
 - **Boundary:** do not switch passkeys on in the sign-in settings before both are fixed. Not built.
+
+## D-780. The live branch gets its last protection after the 27 December release (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 87 (BL-01) on the questions page, "As recommended". **Decided by:** Josh.
+- **Decision:**
+  1. Protect `live` on GitHub so that only the release process can move it.
+  2. Do it with a release-only key, after the 6 am release on 27 December 2026 is confirmed live, then prove it with one real release (Josh, 26 December 2026, 8:20 pm AWST, 12:20 UTC: "Ok I approve", to that recommendation in the project chat).
+- **Status (26 December 2026):** not switched on. `live` already cannot be deleted or force-pushed (ruleset "Live protections"). The remaining rule, "Restrict updates", would stop the 6 am release: the release uses GitHub Actions' own identity, and GitHub does not let a personal repository exempt that identity (D-121 status, rechecked 26 December). Item 2 is the way round that. No setting was changed.
+- **Boundary:** `live` still moves only by the daily release, "release now" or the guarded rollback.
+
+## D-781. The invented test patients are already off the live site (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 88 (BL-15) on the questions page, "As recommended". **Decided by:** Josh.
+- **Decision:** archive the invented ZZTEST patients on the live site. Archive, never delete.
+- **Status (26 December 2026):** nothing was left to archive. A read-only check found no ZZTEST patient in either hosted workspace. A demo scenario loaded by a coordinator account on 19 December 2026, 4:29 pm AWST (08:29 UTC, audit row 691) replaced the shared board and took them off it. The board held 30 of them just before that, not six. Their history stays in the audit trail. This check made no live write.
+- **Boundary:** synthetic data only.
+
+## D-782. Supabase AI and data-sharing options are turned off by Josh (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 89 (BL-05) on the questions page, "As recommended". **Decided by:** Josh.
+- **Decision:** turn off the Supabase organisation's AI and data-sharing options. Josh does this himself, and it is done before anyone real is near the app. This is H2 in [PROVIDER-ACCOUNT-HARDENING.md](governance/PROVIDER-ACCOUNT-HARDENING.md) and Q391.
+- **Boundary:** no agent changes this setting.
+
+## D-783. Restore, shift-long sign-in and two-person tests run once the builds are live (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 90 (BL-07, BL-04, BL-21) on the questions page, "As recommended". **Decided by:** Josh.
+- **Decision:** run the backup restore, the shift-long sign-in and the two-person tests once the 26 December builds are live. The restore needs Josh's computer connected.
+- **Boundary:** the restore goes into a throwaway local copy, never over the live database. The other two use synthetic data and test accounts. No spending is approved.
+
+## D-784. Server error reports wait for a pilot (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 91 (BL-06) on the questions page, "As recommended". **Decided by:** Josh.
+- **Decision:** leave the choice of where server error reports go until a pilot is planned.
+- **Why:** it needs an account choice, and nothing is lost meanwhile.
+
+## D-785. Older decisions with no source are kept (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 92 (BL-11) on the questions page, "As recommended". **Decided by:** Josh.
+- **Decision:** keep D-28, D-30, D-31, D-32, D-33 and D-35, still marked "Source unverified". This closes the keep or strike pass from the 9 November 2026 audit (D-107). D-34 was settled separately in the 26 December clinical sitting, and its entry is updated by the change that builds that answer.
+- **Why:** removing them could undo working rules.
+- **Boundary:** keeping them does not supply the missing source. Parts already replaced stay replaced.
+
+## D-786. The lost list of seven settings is dropped (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 93 (BL-13) on the questions page, "As recommended". **Decided by:** Josh.
+- **Decision:** drop the list of seven setting changes that D-447 left waiting on Josh. Only one was ever written down ("Require review from Code Owners"), and it stays off as it is now.
+- **Boundary:** no repository, Supabase or Railway setting changes. A setting worth changing later is put to Josh afresh.
+
+## D-787. The live-site safety checks wait until before a pilot (26 December 2026)
+
+- **Date:** 26 December 2026, 8:46 to 8:47 pm AWST (12:46 to 12:47 UTC), in the thread "Run the approved live-site jobs". **Decided by:** Josh: "ok but supabase is temporary so it is not important", "should i defer this", then "I just want the site activity done". Read as: finish the site first, and defer these checks.
+- **Decision:** put off the release-only key and live lock (D-780), Supabase's AI and data-sharing options (D-782), and the backup restore, shift-long sign-in and two-person tests (D-783). They come back before a pilot, and before any real patient information goes in. The restore, sign-in and data-sharing checks are done on whichever database and sign-in are permanent.
+- **Why:** the app holds invented patients only, and Supabase is temporary.
+- **Boundary:** Supabase stays the current provider (D-55), synthetic data only. `live` still cannot be deleted or force-pushed. No setting was changed.
