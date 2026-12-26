@@ -2637,6 +2637,13 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
   ],
   [0, (state, random) => ({ type: "RECORD_DOWNTIME_PACK_PRINTED", unitIds: [id(pick(random, state.units))] })],
   [0, () => ({ type: "RECORD_OUTAGE_WINDOW", from: currentNow - 120, to: currentNow - 10 })],
+  [
+    0,
+    (state, random) => {
+      const unitId = id(pick(random, state.units));
+      return { type: "RECORD_OUTAGE_ENTRIES", unitId, actingUnitId: unitId, item: "moves", answer: "none" };
+    },
+  ],
   // Care plans and safety flags (Josh, 9 Nov 2026): facts on the person, synthetic values only.
   // Weight 0 and last in the list: only the coverage sweep sends them, so the weighted draws of
   // every other builder stay as they were.
@@ -2876,6 +2883,35 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
         movementId: movement.id,
         formId: chance(random, 0.95) ? order.id : "missing-form",
         name,
+      };
+    },
+  ],
+  // R2-14-6 and R2-14-7: a corrected identity, and a departure recorded in error.
+  [
+    0,
+    (state, random) => {
+      const person = pick(random, state.patients);
+      return {
+        type: "CORRECT_PATIENT_IDENTITY",
+        patientId: person?.id ?? MISSING_ID,
+        umrn: person?.umrn ?? "",
+        givenName: person?.givenName ?? "",
+        familyName: `Corrected${int(random, 1, 9_999)}`,
+        dateOfBirth: person?.dateOfBirth ?? "",
+      };
+    },
+  ],
+  [
+    0,
+    (state, random) => {
+      const left = pick(
+        random,
+        state.admissions.filter((candidate) => candidate.state === "departed"),
+      );
+      return {
+        type: "CORRECT_DEPARTURE",
+        admissionId: left?.id ?? MISSING_ID,
+        actingUnitId: left?.unitId ?? MISSING_ID,
       };
     },
   ],

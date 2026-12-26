@@ -1,5 +1,7 @@
 "use client";
 
+import { crewStepFloor } from "@/components/ward-management/ward-entered-late";
+import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import { plural } from "../ward-plural";
 import { confirmLeavingShell } from "../shell/ward-leave-guard";
 
@@ -374,6 +376,13 @@ export function OfficerScreen() {
   };
   const selectedJob = selectedId === undefined ? undefined : jobs.find((job) => job.id === selectedId);
   useLogJourneyOpening(selectedJob?.id, jobs);
+  // R2-50-01: after a recorded outage, the time a step done on paper happened. A new leg clears it.
+  const enteredLate = useEnteredLateField(
+    "ward-officer-happened-at",
+    `${selectedId}:${selectedJob?.transport ? officerLeg(selectedJob.transport) : ""}`,
+    crewStepFloor(selectedJob),
+    { afterOutageOnly: true },
+  );
   // ROLE BRANCH (officer): the officer's own desk (as-officer-home, Josh 31 Oct 2026). A long list opens on
   // its first rows, then "Show all"; a highlight, search or chosen job past the cut shows every row.
   const access = useEffectiveWardAccess();
@@ -540,17 +549,22 @@ export function OfficerScreen() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [formModalJob, selectedId, setJobsTab]);
 
+  // R2-50-01: the open job's step may carry the real time it happened on paper in a recorded outage.
+  const lateFor = (movement: Movement) =>
+    movement.id === selectedJob?.id && enteredLate.happenedAt !== undefined
+      ? { happenedAt: enteredLate.happenedAt }
+      : {};
   const runAccepted = (movement: Movement) =>
     reportOutcome(
       movement.id,
-      () => raise("TRANSPORT_ACCEPTED", { movementId: movement.id }),
+      () => raise("TRANSPORT_ACCEPTED", { movementId: movement.id, ...lateFor(movement) }),
       `Transport accepted for ${officerPatientName(movement)}.`,
       "Transport acceptance",
     );
   const runEnRoute = (movement: Movement) =>
     reportOutcome(
       movement.id,
-      () => raise("TRANSPORT_EN_ROUTE", { movementId: movement.id }),
+      () => raise("TRANSPORT_EN_ROUTE", { movementId: movement.id, ...lateFor(movement) }),
       `Transport en route for ${officerPatientName(movement)}.`,
       "En route",
     );
@@ -570,6 +584,7 @@ export function OfficerScreen() {
           movementId: movement.id,
           ...(exception ? { exception } : {}),
           ...(identityCheckedIds.has(identityCheckKey(movement)) ? { identityChecked: true as const } : {}),
+          ...lateFor(movement),
         }),
       `Patient collected for ${officerPatientName(movement)}. In transit.`,
       "Collection",
@@ -579,14 +594,20 @@ export function OfficerScreen() {
   const runDelivered = async (movement: Movement) => {
     return reportOutcome(
       movement.id,
-      () => raise("PATIENT_ARRIVED", { movementId: movement.id }),
+      () => raise("PATIENT_ARRIVED", { movementId: movement.id, ...lateFor(movement) }),
       `Arrival at ward recorded for ${officerPatientName(movement)}. The receiving ward confirms the arrival.`,
       "Arrived at ward",
     );
   };
 
   /** The one action a job is waiting on, why it cannot be taken yet, and how to take it. */
-  const nextStep = (movement: Movement) => withCrewLimit(officerStep(movement), booking.crewLimit);
+  const nextStep = (movement: Movement) => {
+    const step = withCrewLimit(officerStep(movement), booking.crewLimit);
+    // A typed late time that cannot be read, or is outside the outage, never records as "now".
+    return step && !step.blocked && movement.id === selectedJob?.id && enteredLate.block
+      ? { ...step, blocked: enteredLate.block }
+      : step;
+  };
   const officerStep = (movement: Movement) => {
     const transport = movement.transport;
     const leg = transport ? officerLeg(transport) : undefined;
@@ -766,6 +787,8 @@ export function OfficerScreen() {
 
   // The job panel's render helpers (`officer-job-detail.tsx`) read this screen's state through this context.
   const detailContext: OfficerJobDetailContext = {
+    lateField: enteredLate.field,
+    lateBlock: enteredLate.block,
     blockedNote,
     destinationLabelFor,
     detailTab,

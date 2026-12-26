@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  ColleagueEntryLine,
+  movementHoldUpEntry,
+  REPLACE_LABEL,
+  useColleagueEntry,
+} from "@/components/ward-management/ward-colleague-entry";
 import { useId, useMemo, useState } from "react";
 import { Clock3, Search } from "lucide-react";
 
@@ -34,7 +40,12 @@ export function onPath(pathname: string, href: string): boolean {
 }
 
 export function ToolLogDelay() {
-  const { movements, patients, referrals } = useWardFlowSelect("movements", "patients", "referrals");
+  const { movements, patients, referrals, eventLog } = useWardFlowSelect(
+    "movements",
+    "patients",
+    "referrals",
+    "eventLog",
+  );
   const now = useWardFlowClock();
   const canOpen = useCanOpenHref();
   const routeRole = useRouteRole();
@@ -77,6 +88,10 @@ export function ToolLogDelay() {
   const folded = matches.slice(0, foldLimit(matches.length, PERSON_LIMIT));
   const shown = all || needle ? matches : chosen && !folded.includes(chosen) ? [...folded, chosen] : folded;
   const hidden = needle ? 0 : foldHidden(matches.length, PERSON_LIMIT);
+  const colleague = useColleagueEntry(
+    chosen?.movement.id ?? null,
+    movementHoldUpEntry(chosen?.movement, eventLog ?? []),
+  );
   const missing = !gate.allowed
     ? gate.reason
     : !chosen
@@ -172,6 +187,7 @@ export function ToolLogDelay() {
         </p>
       </div>
 
+      <ColleagueEntryLine entry={colleague} now={now} />
       <div className={remind.actions}>
         <Button
           variant="pri"
@@ -180,7 +196,7 @@ export function ToolLogDelay() {
           onClick={submit}
           data-testid="tools-log-delay-save"
         >
-          Log delay
+          {colleague ? REPLACE_LABEL : "Log delay"}
         </Button>
       </div>
       {save.error ? (

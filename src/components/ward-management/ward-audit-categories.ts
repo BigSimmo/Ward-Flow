@@ -226,6 +226,7 @@ export const AUDIT_CATEGORY: Readonly<Record<WardFlowEvent["type"], HistoryCateg
   PATIENT_COLLECTED: "journey",
   MARK_TRANSPORT_COLLECTED: "journey",
   CLOSE_TRANSFER_ARRIVAL_CHECK: "journey",
+  CORRECT_DEPARTURE: "journey",
   BOOK_TRANSPORT: "journey",
   CANCEL_TRANSPORT: "journey",
   STOP_TRANSPORT: "journey",
@@ -323,8 +324,10 @@ export const AUDIT_CATEGORY: Readonly<Record<WardFlowEvent["type"], HistoryCateg
   REOPEN_INBOX_ITEM: "inbox",
   ADD_PATIENT: "patient-record",
   RECORD_PATIENT_UMRN: "patient-record",
+  CORRECT_PATIENT_IDENTITY: "patient-record",
   SET_SITE_FEATURE_SWITCH: "configuration",
   RECORD_OUTAGE_WINDOW: "configuration",
+  RECORD_OUTAGE_ENTRIES: "configuration",
   RECORD_DOWNTIME_PACK_PRINTED: "configuration",
   RECORD_DIRECTORY_CHECK: "configuration",
 };

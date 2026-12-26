@@ -594,6 +594,11 @@ export function reduceBedEvent(
         state: "expected",
         waitingOn: event.waitingOn,
         confirmedAt: event.now,
+        // R2-37-2 (Josh, 26 Dec 2026): the confirmation taken back stays on the record, marked Corrected.
+        confirmationCorrections: [
+          ...(release.confirmationCorrections ?? []),
+          { at: event.now, by: event.role, confirmedAt: release.confirmedAt },
+        ],
       };
       decision.outcome = "accepted";
       decision.reasonCode = "none";

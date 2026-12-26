@@ -50,9 +50,10 @@ describe("Coordinated call sheet (closing-the-loop package A)", () => {
     expect(sheet.textContent).not.toMatch(/suggested|recommended|best|priority score/i);
   });
 
-  it("records one call outcome against every referral linked to the ward", async () => {
+  it("records one call outcome against the referral ticked", async () => {
     const user = userEvent.setup();
     inProvider(<CallSheet />);
+    await user.click(screen.getByTestId("ward-call-sheet-about-bty-youth-RF-001"));
     await user.selectOptions(screen.getByTestId("ward-call-sheet-outcome-bty-youth"), "no_answer");
     await user.selectOptions(screen.getByTestId("ward-call-sheet-callback-bty-youth"), "60");
     await user.click(screen.getByTestId("ward-call-sheet-record-bty-youth"));

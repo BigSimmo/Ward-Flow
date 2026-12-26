@@ -1310,7 +1310,12 @@ export function WardIdleLock() {
     // Every desk locks when idle, the statewide coordinator's too: its view is the widest (review on PR #330).
     if (onTv) return () => window.removeEventListener(LOCK_NOW_EVENT, onLockNow);
     timer = arm();
-    const reset = () => {
+    const reset = (event?: Event) => {
+      // A press on one of the warning's own controls is answered by that control's click: closing the
+      // warning on the press would take the control away before the click lands.
+      const pressed = event?.target;
+      if (event?.type !== "keydown" && pressed instanceof Element && lockRef.current?.contains(pressed))
+        if (pressed.closest("a, button") && msToLock() > 0) return;
       if (msToLock() <= 0) {
         window.clearTimeout(timer);
         lock();

@@ -465,6 +465,8 @@ describe("front-door contract — an ED may close to all admissions, never refus
     // Item 18: the end of a wait for transport home. Not a refusal of anyone.
     MARK_TRANSPORT_COLLECTED: false,
     CLOSE_TRANSFER_ARRIVAL_CHECK: false,
+    // R2-14-7: puts a stay back in its own bed. Refuses nobody a placement.
+    CORRECT_DEPARTURE: false,
     RECORD_LEFT_DEPARTMENT: false,
     // Item 9: a police or ambulance crew's typed times. Records when a crew waited; refuses nobody.
     RECORD_CREW_TIMES: false,
@@ -616,6 +618,7 @@ describe("front-door contract — an ED may close to all admissions, never refus
     // FLOW-15 / FLOW-17 (D-441): correct a booking, fill a UMRN; neither refuses anybody.
     AMEND_TRANSPORT_BOOKING: false,
     RECORD_PATIENT_UMRN: false,
+    CORRECT_PATIENT_IDENTITY: false,
     CANCEL_TRANSPORT: false,
     // WLQ-38 (owner, 2026-09-15): the referrer or the coordinator stopping a collected journey.
     // Same shape as CANCEL_TRANSPORT and RELEASE_PULL above: it unwinds an earlier reservation of
@@ -749,6 +752,7 @@ describe("front-door contract — an ED may close to all admissions, never refus
     SET_SITE_FEATURE_SWITCH: false,
     RECORD_DOWNTIME_PACK_PRINTED: false,
     RECORD_OUTAGE_WINDOW: false,
+    RECORD_OUTAGE_ENTRIES: false,
     RAISE_EXPECT_FLAG: false,
     FLAG_LEGAL_MISMATCH: false,
     EVALUATE_LEAVE_BED_WARNINGS: false,

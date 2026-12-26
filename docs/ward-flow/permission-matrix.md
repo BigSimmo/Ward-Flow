@@ -18,7 +18,7 @@ and the reducer still limit each desk to records in its own place.
 | Backend  | `deskCommand`, the role clause of `validSharedCommand` and `commandRefusal` (`backend/ward-flow/engine.ts`): the role refusal, and a place refusal that holds whatever record is named (`FIXED_PLACE_REFUSALS`, L11); no role is refused 403 in `shared-http.mjs`                                                                                                    | Called per cell                                     |
 | Database | Row level security policies and grants in `backend/ward-flow/migrations/` and `infra/`                                                                                                                                                                                                                                                                               | SQL read as text                                    |
 
-**219 actions x 10 desks = 2190 cells.**
+**222 actions x 10 desks = 2220 cells.**
 
 ## Matrix
 
@@ -61,7 +61,9 @@ and the reducer still limit each desk to records in its own place.
 | `CONFIRM_CAPACITY`                          |            Y            |             Y             |         -         |     Y     |        Y         |      -       |       -        |     -     |      -       |    -    |
 | `CONFIRM_MORNING_ROLLUP`                    |            Y            |             Y             |         -         |     Y     |        Y         |      -       |       -        |     -     |      -       |    -    |
 | `CONVERT_PLANNED_ADMISSION`                 |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
+| `CORRECT_DEPARTURE`                         |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `CORRECT_LEGAL_FORM_RECEIPT`                |            Y            |             Y             |         -         |     Y     |        -         |      Y       |       Y        |     -     |      -       |    -    |
+| `CORRECT_PATIENT_IDENTITY`                  |            Y            |             Y             |         -         |     Y     |        -         |      Y       |       Y        |     -     |      -       |    -    |
 | `DECLINE`                                   |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `DECLINE_REFERRAL`                          |            Y            |             Y             |         -         |     Y     |        -         |      Y       |       Y        |     -     |      -       |    -    |
 | `DISPATCH_BROADCAST_ALERT`                  |            Y            |             Y             |         -         |     -     |        Y         |      -       |       -        |     -     |      -       |    -    |
@@ -152,6 +154,7 @@ and the reducer still limit each desk to records in its own place.
 | `RECORD_NO_REFERRAL`                        |            Y            |             Y             |         -         |     -     |        -         |      Y       |       -        |     -     |      -       |    -    |
 | `RECORD_OBSERVATION_LEVEL`                  |            Y            |             Y             |         -         |     Y     |        -         |      Y       |       -        |     -     |      -       |    -    |
 | `RECORD_ORDER_SIGHTED`                      |            Y            |             Y             |         Y         |     Y     |        -         |      Y       |       -        |     -     |      -       |    -    |
+| `RECORD_OUTAGE_ENTRIES`                     |            -            |             -             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `RECORD_OUTAGE_WINDOW`                      |            Y            |             -             |         -         |     -     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `RECORD_PATIENT_DISCHARGE`                  |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `RECORD_PATIENT_UMRN`                       |            Y            |             Y             |         -         |     Y     |        -         |      Y       |       Y        |     -     |      -       |    -    |

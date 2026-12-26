@@ -850,6 +850,8 @@ export type Admission = {
   waitingForTransport?: { readonly since: Instant; readonly by: WardFlowRole };
   /** R2-3-6: how a move to another ward was settled. Absent while no arrival is recorded. See `ward-discharge-still-open`. */
   transferArrival?: TransferArrival;
+  /** R2-14-7: departures recorded in error and put back, kept and marked Corrected. */
+  departureCorrections?: import("./ward-corrections").DepartureCorrection[];
   /**
    * WHETHER ANYBODY ARRANGED FOLLOW-UP, AND WHETHER ANYBODY SAID.
    *
@@ -956,6 +958,7 @@ const ADMISSION_FIELD_PRESENCE: Record<keyof Admission, true> = {
   leftAt: true,
   waitingForTransport: true,
   transferArrival: true,
+  departureCorrections: true,
   followUp: true,
   careJourney: true,
   dischargeChecks: true,

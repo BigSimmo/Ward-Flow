@@ -534,3 +534,13 @@ Source digests re-reviewed for the leftover audit fixes (PR #1792, 5 December 20
 Source digests re-reviewed after Day/Overnight leave was merged into PR #1792 (D-366, 5 December 2026). Citations were re-anchored by a line diff against the reviewed revision. One reviewed behaviour gained a field: `ward-flow-record-stay-events.ts` `RECORD_LEAVE_BED` now keeps an optional `span` ("day" or "overnight") on the leave record when the event carries one; no role, guard or dispatch type changed. `board/ward-board.tsx` and `patients/patient-now-screen.tsx` only pass the span through or shift cited lines.
 
 Source digests re-reviewed after the weekly report reminder module moved from `alerts/` to the ward-management root (PR #1792, 6 December 2026, layer rule: no new screen-to-screen import). `alerts/alerts-screen.tsx` changed one import path only; no reviewed behaviour changed.
+
+## Source review — 26 Dec 2026 (cards 17, 18, 19 and 25)
+
+Citations were re-anchored by a line diff against the reviewed revision, so each still points at the same code, and the digests were re-recorded. Reviewed behaviour changed as follows:
+
+- New commands `CORRECT_PATIENT_IDENTITY`, `CORRECT_DEPARTURE` and `RECORD_OUTAGE_ENTRIES` have models in `event-dispositions.json`.
+- `ward-flow-transport-events.ts`: `TRANSPORT_ACCEPTED`, `TRANSPORT_EN_ROUTE` and `PATIENT_COLLECTED` take an optional `happenedAt`, accepted only inside a recorded outage and in step order. Without it they behave as before.
+- `ward-outage-catch-up.ts`: a ward is caught up only once it has confirmed its beds and answered all four paper checks. The beds' own tags still clear on the confirm alone.
+- `ward-access-state.ts`: `outageEntries` goes to the desks that see the ward. No existing field rule changed.
+- Screens that save over a colleague's entry show it first and the button reads Replace. The commands they send are unchanged.

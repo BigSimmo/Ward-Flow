@@ -204,6 +204,8 @@ export type Patient = {
    * Absent on every seeded patient and on any patient saved before this field existed.
    */
   addedAt?: Instant;
+  /** R2-14-6: identity details a correction replaced, kept and marked Corrected. Absent when none. */
+  identityCorrections?: import("./ward-corrections").IdentityCorrection[];
   /**
    * Care plans (Josh, 9 Nov 2026, care plans and safety flags thread: defaults approved). Newest
    * last; recording a new one marks the previous Current one Superseded, never deleted. An
@@ -275,6 +277,7 @@ export const PATIENT_FIELDS = [
   "communityTreatmentOrder",
   "addedAt",
   "registrationScope",
+  "identityCorrections",
   "mobilePhone",
   "otherPhone",
   "email",

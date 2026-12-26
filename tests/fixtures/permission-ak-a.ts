@@ -105,6 +105,11 @@ export const AK_A_ROWS: readonly AkARow[] = [
         answer: "never",
         cells: ["UNDO_SITE_HANDOVER_SIGN_OFF"],
       },
+      {
+        phrase: "(added 26 Dec, R2-50-02) saying Entered or None for a ward's paper changes is the ward's alone",
+        answer: "never",
+        cells: ["RECORD_OUTAGE_ENTRIES"],
+      },
     ],
     rest: "allow",
   },

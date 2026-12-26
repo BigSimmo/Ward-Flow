@@ -91,6 +91,7 @@ function anAdmission(overrides: Partial<Admission> = {}): Admission {
     // Item 18 (10 Nov 2026), so the built fixture carries every field.
     waitingForTransport: { since: DAY_ZERO, by: "ward" },
     transferArrival: { state: "closed", at: DAY_ZERO, by: "ward" },
+    departureCorrections: [{ at: DAY_ZERO, by: "ward", leftAt: DAY_ZERO }],
     followUp: null,
     careJourney: { contacts: [], plan: {}, documents: {}, episodes: [] },
     dischargeBarrier: null,
@@ -659,6 +660,8 @@ describe("Admission privacy — structural", () => {
     // Features 37 and 13 (9 Nov 2026): listed checklist states and a listed reply, each with a time and role.
     "dischargeChecks",
     "followUpReply",
+    // R2-14-7 (26 Dec 2026): times and roles only.
+    "departureCorrections",
     // Smart features idea 5: chosen actions, owners and instants only.
     "meetingActions",
   ].sort();
@@ -673,6 +676,7 @@ describe("Admission privacy — structural", () => {
       // Populated, not null — this fixture's whole job is to carry EVERY field at a real value, so
       // a null here would leave the new field indistinguishable from an absent one.
       awayAtEmergencyDepartmentSince: 9 * 60,
+      departureCorrections: [{ at: 9 * 60, by: "ward", leftAt: 8 * 60 }],
       bedNumber: 4,
       id: "ADM-CANON",
       unitId: "rph-adult-open",
