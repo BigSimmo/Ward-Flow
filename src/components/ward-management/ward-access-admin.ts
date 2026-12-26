@@ -171,6 +171,31 @@ export function grantRefusal(input: {
   return null;
 }
 
+/** A new end this close to the current one is the same grant again, not a longer role. */
+const SAME_GRANT_MINUTES = 24 * 60;
+
+/**
+ * REG-50: the role this person already holds, working now, at the same place until about the same time
+ * or later. Giving it again would only list it twice. A later end is a real change, and a role
+ * switched off through disuse may be given again.
+ */
+export function sameLiveRole(
+  memberships: readonly AccessMembership[],
+  wanted: { readonly actorId: string; readonly access: WardAccess; readonly expiresAt: Instant },
+  now: Instant,
+): AccessMembership | undefined {
+  const scope = JSON.stringify(wanted.access.scope);
+  return memberships.find(
+    (held) =>
+      held.kind === "role" &&
+      held.actorId === wanted.actorId &&
+      held.access.role === wanted.access.role &&
+      JSON.stringify(held.access.scope) === scope &&
+      membershipStatus(held, now) === "active" &&
+      wanted.expiresAt < held.expiresAt + SAME_GRANT_MINUTES,
+  );
+}
+
 /** Why this role may not be removed by this person, or `null`. Cover is ended by its giver too. */
 export function revokeRefusal(input: {
   readonly remover: WardAccess;

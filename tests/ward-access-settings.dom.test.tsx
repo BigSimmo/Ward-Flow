@@ -119,6 +119,12 @@ function choose(container: HTMLElement, picks: Readonly<Record<string, string>> 
 }
 const chooseGrant = () => choose(screen.getByTestId("ward-access-grant"), { Role: "ward" });
 
+/** Presses a button in the kit confirm, which loads on demand. */
+async function press(name: string) {
+  const button = await screen.findByRole("button", { name });
+  await act(async () => fireEvent.click(button));
+}
+
 function confirmStepUp() {
   const dialog = screen.getByTestId("ward-step-up");
   fireEvent.click(within(dialog).getByRole("button", { name: "Confirm and carry on" }));
@@ -191,6 +197,33 @@ describe("the Access tab", () => {
 
     expect(screen.queryByTestId("ward-step-up")).not.toBeInTheDocument();
     expect(screen.queryByTestId("ward-access-waiting")).not.toBeInTheDocument();
+
+    // REG-50: the form empties, and the same role at the same place is not given twice.
+    const submit = screen.getByTestId("ward-access-grant-submit");
+    expect(within(screen.getByTestId("ward-access-grant")).getByRole("combobox", { name: "Person" })).toHaveValue("");
+    const rows = screen.getAllByTestId("ward-access-role-row").length;
+    chooseGrant();
+    expect(submit).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByTestId("ward-access-grant")).toHaveTextContent("Already holds this role. It ends in 30 days.");
+    await act(async () => fireEvent.click(submit));
+    expect(screen.getAllByTestId("ward-access-role-row")).toHaveLength(rows);
+  });
+
+  it("offers Give back after a role is removed (REG-266)", async () => {
+    act(() => {
+      setWardFeatureFlagOnDevice("role-access", true);
+      setWardAccess({ role: "admin", scope: { kind: "statewide" } });
+    });
+    settings();
+    const list = () => screen.getAllByTestId("ward-access-role-row").map((row) => row.textContent);
+    const before = list();
+    await act(async () => fireEvent.click(screen.getAllByTestId("ward-access-role-remove")[0]));
+    await press("Remove role");
+    await act(async () => confirmStepUp());
+    expect(list()).toHaveLength(before.length - 1);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Give back" })));
+    expect(screen.getByTestId("ward-access-result")).toHaveTextContent(/^Given back: Demo staff A, Nurse in charge/u);
+    expect(list()).toHaveLength(before.length);
   });
 
   it("names the person on a declined or given request and offers Undo (item 172)", async () => {
@@ -305,6 +338,16 @@ describe("the Access tab", () => {
     expect(readWardAccessSnapshot().covers).toHaveLength(1);
     // M58 (D-129): the form asks why, and the cover keeps the reason.
     expect(readWardAccessSnapshot().covers[0]?.reason).not.toBeNull();
+
+    // REG-118: choosing the same cover again changes when it ends, never a second identical cover.
+    choose(screen.getByTestId("ward-access-cover"));
+    fireEvent.change(within(screen.getByTestId("ward-access-cover")).getByLabelText("For"), { target: { value: "8" } });
+    fireEvent.click(within(screen.getByTestId("ward-access-cover-reason")).getAllByRole("radio")[0]!);
+    expect(screen.getByTestId("ward-access-cover-running")).toHaveTextContent("already running until");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Change end time" })));
+    expect(screen.getByTestId("ward-access-result")).toHaveTextContent("Cover changed");
+    expect(readWardAccessSnapshot().covers.map((cover) => cover.until)).toEqual([NOW_ANCHOR + 8 * 60]);
+
     // A statewide coordinator sees cover given by a ward inside its place, and may end it.
     act(() => setWardAccess({ role: "coordinator", scope: { kind: "statewide" } }));
     // R3 (5 Dec 2026): real tabs; the coordinator's cover list is on Staff access.
@@ -314,10 +357,15 @@ describe("the Access tab", () => {
     ).toBeInTheDocument();
     act(() => setWardAccess({ role: "ward", scope: { kind: "ward", unitIds: ["fsh-adult-secure"] } }));
     fireEvent.click(screen.getByTestId("ward-settings-jump-you"));
-    // Ending it goes through the same confirm, still fresh here, so it asks nothing more. The
+    // REG-118: ending it always asks. The identity check is still fresh here, so it asks nothing more. The
     // coordinator's cover sat in Staff access, so the ward's list is read again in Your desk.
     const list = screen.getByTestId("ward-access-cover-list");
     await act(async () => fireEvent.click(within(list).getByRole("button", { name: "End cover" })));
+    await press("Keep cover");
+    expect(readWardAccessSnapshot().covers).toHaveLength(1);
+    await act(async () => fireEvent.click(within(list).getByRole("button", { name: "End cover" })));
+    const ask = (await screen.findByRole("button", { name: "Keep cover" })).closest<HTMLElement>("[role$='dialog']")!;
+    await act(async () => fireEvent.click(within(ask).getByRole("button", { name: "End cover" })));
     expect(screen.queryByTestId("ward-step-up")).not.toBeInTheDocument();
     expect(readWardAccessSnapshot().covers).toHaveLength(0);
     expect(screen.getByTestId("ward-access-result")).toHaveTextContent("Cover ended.");
@@ -431,7 +479,9 @@ describe("the Access tab", () => {
     expect(log).toHaveTextContent("Demo only: made-up openings by the demo staff");
     const rows = within(log).getAllByTestId("ward-access-log-row");
     expect(rows.length).toBeGreaterThan(0);
-    expect(rows[0]).toHaveTextContent("Demo staff A, Nurse in charge, FSH Adult Secure. 12 min ago.");
+    expect(rows[0]).toHaveTextContent(
+      /Demo staff A, Nurse in charge, FSH Adult Secure\. \w{3} \d+ \w{3}, \d+:\d\d [ap]m, 12 min ago\./,
+    );
     fireEvent.change(within(log).getByLabelText("Find a record id or account"), { target: { value: "staff b" } });
     const left = within(log).getAllByTestId("ward-access-log-row");
     expect(left.length).toBeGreaterThan(0);
@@ -507,7 +557,7 @@ describe("the Access tab", () => {
     expect(rows[0]).toHaveTextContent("Account 1a2b3c4d, ED clinician");
     expect(rows[0]).toHaveTextContent("1 h 30 min ago.");
     expect(rows[1]).toHaveTextContent("PT-2002, Patient record");
-    expect(rows[1]).toHaveTextContent("You, Bed coordinator, Statewide. 3 min ago.");
+    expect(rows[1]).toHaveTextContent(/You, Bed coordinator, Statewide\. \w{3} \d+ \w{3}, \d+:\d\d [ap]m, 3 min ago\./);
     // H-0731: a read the server logged itself names no record.
     expect(rows[2]).toHaveTextContent("TV board sent to this desk");
     expect(rows[2]).not.toHaveTextContent("*");
