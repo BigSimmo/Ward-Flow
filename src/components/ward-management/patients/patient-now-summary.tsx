@@ -3,6 +3,8 @@
 // The patient page's summary section: the flight header with its mode pill, figures, legal and stay
 // facts and the stage strip. Split out of `patient-now-screen.tsx`, which renders it with the values
 // it has already derived.
+import { wardAskedAt } from "@/components/ward-management/movement-referral-time";
+import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { REFERRAL_TIME_NOT_RECORDED, tierOverdueAfterMinutes, tierWaitFromReferral } from "../ward-shared-figures";
 import { TIER_NOT_RECORDED, TIER_QUALIFIER } from "../ward-priority";
 import { securityWord, type Security } from "../ward-model-vocabulary";
@@ -274,7 +276,15 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
   // register and the Referrals board do, never from arrival; no referral time is said, not guessed.
   const tierWait = movementTop ? tierWaitFromReferral({ ...movementTop, urgency: urgencyTier }, now) : undefined;
   const overTarget = tierWait?.recorded === true && tierWait.overdue;
-  const noReferralTime = tierWait?.recorded === false;
+  // REG-136: the linked referral's own time is read first; a transfer from a ward has no ED referral.
+  const referrals = useOptionalWardFlowSelect("referrals")?.referrals;
+  const noReferralTime =
+    tierWait?.recorded === false &&
+    movementTop?.originUnitId === undefined &&
+    wardAskedAt(
+      movementTop ?? {},
+      referrals?.find((referral) => referral.id === movementTop?.referralId),
+    ) === undefined;
   // D-187 (F-30): no tier keeps tier 3's window but never reads as "T3" (or "Tundefined").
   const targetHours = `${tierOverdueAfterMinutes(urgencyTier) / 60} h`;
   const targetWords =

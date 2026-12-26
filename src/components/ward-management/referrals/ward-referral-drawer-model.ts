@@ -542,18 +542,20 @@ export function documentationItems(draft: DocumentationDraft): number {
  * Per-field contact warnings for display. FORM-REF (Josh, 5 Nov 2026): none of them blocks a send,
  * and the email (finding 44) is never named.
  */
-export function contactFieldErrors(contact: ReferralContact): Partial<Record<keyof ReferralContact, string>> {
+export function contactFieldErrors(
+  contact: ReferralContact,
+  /** REG-175: required items are still left, so Send is locked and no warning may say you can send. */
+  sendLocked = false,
+): Partial<Record<keyof ReferralContact, string>> {
   const errors: Partial<Record<keyof ReferralContact, string>> = {};
   // C14: a typed number Send refuses says so in Send's own words; only a short one is a warning.
   const phoneRefused = referrerPhoneError(contact.phone);
   // REG-175: while Send refuses that number, no other field says you can still send.
-  const gap = (words: string) => (phoneRefused ? words : `${words} You can still send.`);
+  const gap = (words: string) => (phoneRefused || sendLocked ? words : `${words} You can still send.`);
   if (!contact.name.trim()) errors.name = gap("Name not recorded.");
   if (phoneRefused) errors.phone = phoneRefused;
   else if (!/^[+\d\s().-]+$/.test(contact.phone) || contact.phone.replace(/\D/g, "").length < 8)
-    errors.phone = contact.phone.trim()
-      ? "This phone number cannot be rung. You can still send."
-      : "Phone number not recorded. You can still send.";
+    errors.phone = contact.phone.trim() ? gap("This phone number cannot be rung.") : gap("Phone number not recorded.");
   if (!contact.role.trim()) errors.role = gap("Role not recorded.");
   if (!contact.location.trim()) errors.location = gap("Location or service not recorded.");
   return errors;

@@ -351,9 +351,9 @@ export function DowntimePackScreen() {
   const provenance = pack.offline
     ? `Taken offline ${formatSheetMoment(pack.generatedAt, dayZero, { includeYearAndZone: true, zone })} · last updated ${syncedAt === null ? NOT_RECORDED.toLowerCase() : formatSheetMoment(syncedAt, dayZero, { includeYearAndZone: true, zone })}`
     : `Frozen ${formatSheetMoment(pack.generatedAt, dayZero, { includeYearAndZone: true, zone })}`;
-  // R2-50-05: the printed copy says when BedChart was down and whose beds are still from before it.
+  // R2-50-05: the printed copy says when BedChart was down and which wards have not caught up since.
   const outageLine = pack.outage
-    ? `BedChart was down from ${formatSheetMoment(pack.outage.from, dayZero)} to ${formatSheetMoment(pack.outage.to, dayZero)}. ${pack.outage.notCaughtUp.length > 0 ? `Beds not confirmed since: ${pack.outage.notCaughtUp.join(", ")}` : "Check facts from before then"}.`
+    ? `BedChart was down from ${formatSheetMoment(pack.outage.from, dayZero)} to ${formatSheetMoment(pack.outage.to, dayZero)}. ${pack.outage.notCaughtUp.length > 0 ? `Wards not caught up since: ${pack.outage.notCaughtUp.join(", ")}` : "Check facts from before then"}.`
     : null;
   const ageMinutes = syncedAt === null ? Infinity : Math.max(0, now - syncedAt);
   const stale = ageMinutes >= STALE_AFTER_MINUTES;

@@ -6,6 +6,7 @@ import { useEnteredLateField } from "@/components/ward-management/ward-entered-l
 import { usePermit } from "@/components/ward-management/shell/use-permit";
 import type { Change } from "@/components/ward-management/ward-permit";
 import { journeySentByKind } from "@/components/ward-management/ward-journey-sender";
+import { useAnsweredElsewhere } from "@/components/ward-management/patients/use-answered-elsewhere";
 import { AskedWardAnswer } from "@/components/ward-management/patients/patient-asked-ward-answer";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowRight, BedSingle, Check, Hospital, ShieldCheck, Ambulance } from "lucide-react";
@@ -144,7 +145,7 @@ export function PatientTransitOperations({
     referrals,
     patients,
     movements,
-    dispatch,
+    dispatch: send,
     rejections,
     readAuditEvents,
     configuration,
@@ -173,6 +174,11 @@ export function PatientTransitOperations({
   // B2 (site review, 12 Oct 2026): every step is raised as the route's own role, so the history
   // names who acted rather than a borrowed ward, ED or officer.
   const routeRole = useRouteRole();
+  const answerable =
+    !movement.closure && movement.stage === "destination_review"
+      ? movement.referredUnitIds.filter((unitId) => gate("ACCEPT_IN_PRINCIPLE", unitId).allowed)
+      : [];
+  const dispatch = useAnsweredElsewhere(answerable.join("|"), send, rejections);
   // A ward acts for the ward the patient is accepted at; the other roles name no unit. M9: only when
   // that ward is one of the desk's own; otherwise the desk is not offered Release pull.
   const { acting: wardActing, bedElsewhere } = useDeskActingWard(routeRole, movement.acceptedUnitId);

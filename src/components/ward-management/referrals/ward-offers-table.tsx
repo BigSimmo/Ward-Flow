@@ -1,5 +1,6 @@
 "use client";
 
+import { wardAskedAt } from "@/components/ward-management/movement-referral-time";
 import { placeDisplayName, placeShortCode } from "@/components/ward-management/ward-place-names";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
@@ -116,8 +117,14 @@ export function WardOffersTable({
   // Note 11 (Josh, 9 Nov 2026): the list's state before its rows. Offers are oldest first, so the
   // first one is the longest wait; the bar on each row compares against it (no threshold, no colour).
   // REG-136 (D-210 item 4): only a recorded referral time is "sent"; ED arrival never stands in.
-  const longest = Math.max(0, ...offers.flatMap((movement) => sinceSent(movement.referredAt, now) ?? []));
-  const anySent = offers.some((movement) => movement.referredAt !== undefined);
+  // With no time on the journey, the linked referral's own time is read.
+  const sentAt = (movement: Movement) =>
+    wardAskedAt(
+      movement,
+      referrals.find((referral) => referral.id === movement.referralId),
+    );
+  const longest = Math.max(0, ...offers.flatMap((movement) => sinceSent(sentAt(movement), now) ?? []));
+  const anySent = offers.some((movement) => sentAt(movement) !== undefined);
   const declinedTotal = offers.reduce(
     (sum, movement) =>
       sum +
@@ -146,7 +153,7 @@ export function WardOffersTable({
     const toAnswer = movement.referredUnitIds.find((unitId) => !declined.has(unitId));
     const chased = openMeetingAction(movement.meetingActions, "chase_ward");
     const askMore = movementNextStep(movement, now)?.kind === "refer";
-    const waited = sinceSent(movement.referredAt, now);
+    const waited = sinceSent(sentAt(movement), now);
     const waits = configuration ? movementOfferNoReplyWaits(movement, now, configuration, units) : [];
     const overdue = waits.find((wait) => wait.pastLimit);
     return (

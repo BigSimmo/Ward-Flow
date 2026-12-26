@@ -66,23 +66,8 @@ export function placeOf(entry: DirectoryEntry): string {
  * A service is named, never coloured (F-78). With a label it is that word; without one it is the
  * short name ("NMHS") in the kit's neutral tag, for rows where the service is not written elsewhere.
  */
-export function ServiceTag({
-  service,
-  label,
-  strong,
-}: {
-  service: DirectoryService;
-  label?: string;
-  strong?: boolean;
-}) {
+export function ServiceTag({ service, label, strong }: { service: DirectoryService; label: string; strong?: boolean }) {
   const meta = SERVICE_META[service];
-  if (label === undefined) {
-    return (
-      <Badge size="sm" className={styles.svcTag}>
-        {meta.short}
-      </Badge>
-    );
-  }
   return (
     <span className={cx(styles.svc, strong && styles.svcStrong)} data-tone={meta.tone}>
       {label}

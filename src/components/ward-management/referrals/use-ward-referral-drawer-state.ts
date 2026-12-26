@@ -1090,7 +1090,7 @@ export function useWardReferralDrawerState({
   );
   const clearance = warn.clearanceLabel(documentation.medical);
   // FORM-REF: the referrer's contact warns, never blocks, so each blank field is named as it is.
-  const contactErrors = contactFieldErrors(contact);
+  const contactErrors = contactFieldErrors(contact, totalNeeded > 0);
   const contactNeeded = Object.keys(contactErrors).length;
   const sendWarnings = warn.referralSendWarnings({
     catchmentAnswered,

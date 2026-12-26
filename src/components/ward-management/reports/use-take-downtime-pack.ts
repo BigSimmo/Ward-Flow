@@ -77,6 +77,7 @@ export function useTakeDowntimePack(): (options?: { shiftChangeAt?: Instant | nu
     plannedAdmissions,
     dayZero,
     outageWindows,
+    outageEntries,
   } = useWardFlowSelect(
     "units",
     "admissions",
@@ -92,6 +93,7 @@ export function useTakeDowntimePack(): (options?: { shiftChangeAt?: Instant | nu
     "plannedAdmissions",
     "dayZero",
     "outageWindows",
+    "outageEntries",
   );
   // D-339 item 7: the bed-by-bed list reads the ward screen's own roster inputs.
   const thresholds = useDueSoonThresholds();
@@ -141,6 +143,7 @@ export function useTakeDowntimePack(): (options?: { shiftChangeAt?: Instant | nu
         referrals,
         now,
         outageWindows,
+        outageEntries,
         // Surname first (D-83): "Family, Given · UMRN", the one identity line (bug list row 17).
         identify: (subject) => patientIdentityLine(patientOf(subject)),
         // D-339 item 7: who is in each of the desk's own beds, as the ward's printed bed list shows.
@@ -193,6 +196,7 @@ export function useTakeDowntimePack(): (options?: { shiftChangeAt?: Instant | nu
       plannedAdmissions,
       dayZero,
       outageWindows,
+      outageEntries,
       wardReferralInbox,
       worldGeneration,
       owner,

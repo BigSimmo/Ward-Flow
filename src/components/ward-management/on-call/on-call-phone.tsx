@@ -220,10 +220,7 @@ function PhoneRow({
     >
       <button type="button" className={styles.phoneRowOpen} onClick={() => onOpen(entry.id)}>
         <span className={styles.phoneRowName}>
-          <b>
-            {byRole ? <ServiceTag service={entry.service} /> : null}
-            {name}
-          </b>
+          <b>{name}</b>
           <span className={styles.phoneRowMeta}>
             <Until entry={entry} minute={actions.minute} days={actions.days} />
             {/* Redesign: the place wraps rather than ending in "…" ("St John of God Midland Public …"). */}

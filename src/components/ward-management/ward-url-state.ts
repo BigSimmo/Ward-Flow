@@ -131,7 +131,7 @@ function pickedFrom<T extends string>(
 
 /** The tab, filter and order keys the hooks here keep; Reset demo clears them from the open page. */
 const VIEW_KEYS =
-  "pane sub show mark chips group order status service cohort ward to age beds gender followup triage caseload inbed back".split(
+  "pane sub shape show mark chips group order status service cohort ward to age beds gender followup triage caseload inbed back".split(
     " ",
   );
 onWardDemoReset(() => {

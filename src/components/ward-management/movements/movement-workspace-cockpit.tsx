@@ -9,6 +9,10 @@
 
 "use client";
 import {
+  DiversionDestinationEdit,
+  DiversionDestinationField,
+} from "@/components/ward-management/ward-diversion-destination-field";
+import {
   ColleagueEntryLine,
   movementHoldUpEntry,
   REPLACE_LABEL,
@@ -141,8 +145,6 @@ export function MovementWorkspaceCockpit({
       releaseConfirm !== null,
   );
 
-  // R2-4-6: the bed line names the shared Ready, the figure the ward header prints.
-  const ready = useSharedReadyLookup();
 
   if (!patient) {
     return null;

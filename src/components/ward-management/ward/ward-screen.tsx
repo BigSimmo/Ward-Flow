@@ -37,12 +37,7 @@ import {
   type OverrideReason,
   type ReleasePullReason,
 } from "@/components/ward-management/ward-change-reasons";
-import {
-  bedCountAgeWords,
-  formatInstant,
-  formatInstantWithDay,
-  minuteOfDay,
-} from "@/components/ward-management/ward-clock";
+import { bedCountAgeWords, formatInstant, formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { ageText } from "@/components/ward-management/ward-confirmation-age";
 import { CLINICAL_VALUES, isBedCountStale } from "@/components/ward-management/ward-clinical-values";
 import { deriveAfternoonDischarges, overridesAgainstUnit } from "@/components/ward-management/ward-derivations";
@@ -1129,9 +1124,7 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
 
   const rollupConfirmation = morningRollupConfirmations?.[unit.id];
   const morningRollupDeadlineMinutes = configuration?.morningRollupDeadlineMinutes ?? 570;
-  // The Notices list says how late the numbers are, whichever shift missed them.
-  const morningRollupDeadlinePassed = minuteOfDay(now) >= morningRollupDeadlineMinutes;
-  // REG-89 (D-702): everywhere else they are overdue only in the shift that owes them.
+  // REG-89 (D-702): Notices, its count and this page all say they are overdue only in the shift that owes them.
   const morningNumbers = morningNumbersState(rollupConfirmation?.confirmedAt, morningRollupDeadlineMinutes, now);
   const isRollupConfirmedToday = morningNumbers === "confirmed";
   const morningRollupTimeLabel = formatInstant(morningRollupDeadlineMinutes);
@@ -1186,7 +1179,7 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
         refreshRequests,
         allocatable: unit.allocatable,
         dismissedBuzzKeys: dismissedBuzzes,
-        censusOverdue: !isRollupConfirmedToday && morningRollupDeadlinePassed,
+        censusOverdue: morningNumbers === "overdue",
       }).counts.total
     : 0;
   const staffedSpecialling = observationStaffOnWard(unit.id, admissions ?? []);
@@ -2262,7 +2255,7 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
             notices={wardNotices}
             refreshRequests={refreshRequests}
             isRollupConfirmedToday={isRollupConfirmedToday}
-            morningRollupDeadlinePassed={morningRollupDeadlinePassed}
+            morningRollupDeadlinePassed={morningNumbers === "overdue"}
             morningRollupDeadlineMinutes={morningRollupDeadlineMinutes}
             handleConfirmMorningRollup={handleConfirmMorningRollup}
             handleAcknowledgeNotice={handleAcknowledgeNotice}

@@ -256,6 +256,19 @@ describe("the sending desk hears a change someone else made, in Alerts only (Q40
     expect(added(own.state, after).some((row) => row.to.role === "ed")).toBe(false);
   });
 
+  it("names the desk that stopped the transport (PJ-05)", () => {
+    const { state, movementId } = collected("community");
+    const text = (role: "coordinator" | "ed", from = state) =>
+      apply(from, stop(role, movementId)).notices.find((row) => row.kind === "transport_stopped_referrer")?.sentence;
+    expect(text("coordinator")).toMatch(/^The coordinator stopped the transport/u);
+    expect(text("ed")).toMatch(/^The emergency department stopped the transport/u);
+    const named = {
+      ...state,
+      movements: state.movements.map((row) => (row.id === movementId ? { ...row, originEdId: ED_ID } : row)),
+    };
+    expect(text("ed", named)).toMatch(/Emergency Department stopped the transport/u);
+  });
+
   it("tells the ward when another desk releases the bed it held, and not when it did so itself", () => {
     const { state, movementId } = collected("ed_medical");
     const stopped = apply(state, stop("coordinator", movementId));
