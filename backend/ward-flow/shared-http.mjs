@@ -606,7 +606,8 @@ export function createSharedHandler({
         const tvScreen = request.headers.get(SCREEN) === "tv" && TV_BOARD_ROLES.has(view.access.role);
         // Item 38 (30 Nov 2026 rulings): the row names the board revision this desk was sent.
         const logListRead = async (revision) => {
-          if (view.access.role !== "executive" && store.logList)
+          // REG-322: an access admin is sent no patients, so nothing says it was sent the list.
+          if (view.access.role !== "executive" && view.access.role !== "admin" && store.logList)
             await store.logList(view, tvScreen ? "tv" : "list", revision);
         };
         // `?since=<revision>`: the poll. An unchanged workspace answers with its revision and clock only.

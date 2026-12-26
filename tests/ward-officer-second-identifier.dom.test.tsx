@@ -14,6 +14,10 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+import {
+  SharedSessionContext,
+  type SharedSession,
+} from "@/components/ward-management/shell/ward-shared-session-context";
 import { OfficerScreen, isOfficerJob } from "@/components/ward-management/officer/officer-screen";
 import { WardFlowOverride, WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
@@ -63,5 +67,20 @@ describe("the officer desk names who to collect with two identifiers (R-MOVE-5)"
     const identity = within(panel).getByTestId(`ward-officer-identity-${job.id}`);
     expect(identity).toHaveTextContent("UMRN not shown on this desk");
     expect(identity).toHaveTextContent(`DOB ${formatDateOfBirth(person.dateOfBirth)}`);
+  });
+
+  it("REG-303: opening one job on the signed-in site goes in the record access log, once", () => {
+    const logRecordView = vi.fn();
+    const session = { logRecordView } as unknown as SharedSession;
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <SharedSessionContext value={session}>
+          <OfficerCopy />
+        </SharedSessionContext>
+      </WardFlowProvider>,
+    );
+    expect(logRecordView).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId(`ward-officer-select-${job.id}`));
+    expect(logRecordView.mock.calls).toEqual([[person.id, "movement"]]);
   });
 });
