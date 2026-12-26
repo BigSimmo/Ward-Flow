@@ -84,7 +84,8 @@ export function journeyEvents(movement: Movement, unitName: (id: string) => stri
   }
   const job = movement.transport;
   if (job?.acceptedAt !== undefined) events.push({ at: job.acceptedAt, tone: "info", text: "Transport accepted" });
-  if (job?.enRouteAt !== undefined) events.push({ at: job.enRouteAt, tone: "info", text: "Transport en route" });
+  if (job?.enRouteAt !== undefined)
+    events.push({ at: job.enRouteAt, tone: "info", text: "Transport on the way to collect" });
   if (job?.collectedAt !== undefined) events.push({ at: job.collectedAt, tone: "info", text: "Collected" });
   if (job?.arrivedAt !== undefined) events.push({ at: job.arrivedAt, tone: "success", text: "Arrived" });
   if (movement.closure)

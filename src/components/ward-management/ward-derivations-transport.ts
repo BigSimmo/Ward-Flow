@@ -125,13 +125,13 @@ export function transportStatusLabel(transport: TransportJob | undefined) {
   if (transport.cancelledAt !== undefined) return "Cancelled";
   if (transport.arrivedAt !== undefined) return "Arrived";
   if (transport.collectedAt !== undefined) return "Collected";
-  if (transport.enRouteAt !== undefined) return "En route";
+  if (transport.enRouteAt !== undefined) return "On the way to collect";
   if (transport.acceptedAt !== undefined) return `${transport.provider} accepted, awaiting departure`;
   return `${transport.provider} requested`;
 }
 
 /** The five discrete stages a transport job progresses through, in order. */
-export type TransportLeg = "Requested" | "Accepted" | "En route" | "Collected" | "Arrived";
+export type TransportLeg = "Requested" | "Accepted" | "On the way to collect" | "Collected" | "Arrived";
 
 /**
  * The discrete transport leg, separated from `transportStatusLabel`'s provider narrative.
@@ -153,7 +153,7 @@ export function transportLeg(transport: TransportJob | undefined): TransportLeg 
   if (transport.cancelledAt !== undefined) return "Cancelled";
   if (transport.arrivedAt !== undefined) return "Arrived";
   if (transport.collectedAt !== undefined) return "Collected";
-  if (transport.enRouteAt !== undefined) return "En route";
+  if (transport.enRouteAt !== undefined) return "On the way to collect";
   if (transport.acceptedAt !== undefined) return "Accepted";
   return "Requested";
 }

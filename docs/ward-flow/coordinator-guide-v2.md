@@ -154,7 +154,7 @@ To decline, choose a reason:
 
 ### The transport officer's screen
 
-The officer moves each job through "Accepted", "En route", "Collected" and "Delivered". Each job card
+The officer moves each job through "Accepted", "On the way to collect", "Collected" and "Delivered". Each job card
 names the patient. After each step, a short message says whether it was recorded or why it was
 refused. A step is refused if the patient's examination order was revoked while their bed was still
 pulled. That bed must be released first.

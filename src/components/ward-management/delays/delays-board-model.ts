@@ -617,7 +617,7 @@ export function rowEvents(row: BoardRow, units: readonly Unit[], now: Instant): 
   if (transport?.acceptedAt !== undefined)
     events.push({ at: transport.acceptedAt, what: "Transport accepted", tone: "info" });
   if (transport?.enRouteAt !== undefined)
-    events.push({ at: transport.enRouteAt, what: "Transport en route", tone: "info" });
+    events.push({ at: transport.enRouteAt, what: "Transport on the way to collect", tone: "info" });
   if (transport?.collectedAt !== undefined)
     events.push({ at: transport.collectedAt, what: "Patient collected", tone: "info" });
   if (transport?.cancelledAt !== undefined)

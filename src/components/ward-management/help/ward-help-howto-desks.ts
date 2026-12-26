@@ -66,7 +66,7 @@ export const DESK_JOBS: readonly HowTo[] = [
     title: "Check in at the ward",
     keywords: "arrived delivered handed over drop off dropped destination officer job",
     answer:
-      "Open the job and press Check in, then Record check-in to confirm. The message after it offers Undo until the time shown. The job moves to History, Arrived today, and the receiving ward then confirms the arrival.",
+      "Open the job and press Check in. It is recorded straight away. The message after it offers Undo until the time shown. The job moves to History, Arrived today, and the receiving ward then confirms the arrival.",
     desks: ["officer"],
     acts: ["PATIENT_ARRIVED"],
     go: "home",
@@ -83,12 +83,7 @@ export const DESK_JOBS: readonly HowTo[] = [
           { sel: '[data-testid^="ward-officer-next-"]', text: "Check in" },
         ],
         title: "Check in",
-        body: "Shows once the patient is collected. If it is greyed, the reason is printed under it.",
-      },
-      {
-        target: confirmButton("Record check-in"),
-        title: "Record check-in",
-        body: "BedChart names the patient and asks you to confirm. Not yet goes back without recording.",
+        body: "Shows once the patient is collected. One tap records the arrival. If it is greyed, the reason is printed under it.",
       },
       {
         target: { sel: '[data-testid="ward-officer-toast-undo"]' },
@@ -106,7 +101,7 @@ export const DESK_JOBS: readonly HowTo[] = [
     id: "officer-undo-step",
     topic: "Transport",
     title: "Undo a job step pressed by mistake",
-    keywords: "undo wrong step mistake accepted en route collected arrived back officer",
+    keywords: "undo wrong step mistake accepted en route on the way to collect collected arrived back officer",
     answer:
       "Each step you record shows a message at the foot of the screen with Undo. Press Undo while it shows and the job goes back as it was; its stage in the list says so. After the message has gone, ask the bed coordinator to correct the record.",
     desks: ["officer"],

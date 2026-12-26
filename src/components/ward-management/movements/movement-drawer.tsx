@@ -191,7 +191,7 @@ const STEPS: { stage: Movement["stage"]; label: string }[] = [
 const LEG_WORD: Record<string, string> = {
   Requested: "Requested",
   Accepted: "Accepted",
-  "En route": "En route",
+  "On the way to collect": "On the way to collect",
   Collected: "Collected",
   Arrived: "Arrived",
   Cancelled: "Cancelled",
@@ -959,7 +959,7 @@ function MovementPhoneSheet({
     onCheckIn !== undefined &&
     canOpen(CHECK_IN_TRANSPORT_HREF) &&
     movement.transport?.acceptedAt !== undefined &&
-    (leg === "Accepted" || leg === "En route" || leg === "Collected");
+    (leg === "Accepted" || leg === "On the way to collect" || leg === "Collected");
   const closure = movement.closure;
   return (
     <PhoneSheet
@@ -993,7 +993,12 @@ function MovementPhoneSheet({
       primary={
         checksIn
           ? {
-              label: leg === "Accepted" ? "Mark en route" : leg === "En route" ? "Record collected" : "Check in",
+              label:
+                leg === "Accepted"
+                  ? "On the way to collect"
+                  : leg === "On the way to collect"
+                    ? "Record collected"
+                    : "Check in",
               onAction: () => onCheckIn?.(movement.id),
             }
           : step && target

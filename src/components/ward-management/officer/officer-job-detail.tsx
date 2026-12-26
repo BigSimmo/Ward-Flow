@@ -150,7 +150,8 @@ export function renderPhoneNextStep(movement: Movement, ctx: OfficerJobDetailCon
       blocked: () => acceptedBlockedReason(movement, patientName),
     },
     {
-      label: "En route",
+      label: "On the way to collect",
+      button: "On the way to collect",
       testId: "ward-officer-enroute",
       run: () => runEnRoute(movement),
       blocked: () => enRouteBlockedReason(movement, patientName),
@@ -271,7 +272,7 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
       id: "en-route",
       at: formatInstantWithDay(transport.enRouteAt, now),
       tone: "info",
-      text: "Crew en route",
+      text: "Crew on the way to collect",
     });
   }
   // FLOW-15 (D-441 item 4): each in-place CAD number or ETA change, as the record keeps it.
@@ -301,7 +302,7 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
     edById(movement.originEdId)?.referenceEdId,
     destinationUnit ? siteByCode(destinationUnit.siteCode)?.referenceSiteId : undefined,
   );
-  const stepLabels = ["Accepted", "En route", "Collected", "Arrived"] as const;
+  const stepLabels = ["Accepted", "On the way to collect", "Collected", "Arrived"] as const;
   const stepTimes = [transport.acceptedAt, transport.enRouteAt, transport.collectedAt, transport.arrivedAt];
   const packOpen = packRequired(movement) ? PACK_SLOTS.length - packCount(movement) : 0;
   const tab = detailTab;
@@ -355,7 +356,7 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
       </ol>
 
       {/* #236 (Josh, 27 Oct 2026): one tap before Collected, with the facts to check. Never a gate. */}
-      {leg === "En route" && !movement.closure
+      {leg === "On the way to collect" && !movement.closure
         ? (() => {
             const identity = identityFor(movement);
             const checked = identityChecked(movement);

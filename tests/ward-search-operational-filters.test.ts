@@ -65,7 +65,7 @@ describe("search operational projections and location filters", () => {
     const movement = { ...booked, transport: { ...booked.transport!, enRouteAt: 0, collectedAt: undefined } };
     expect(matchesSetting(result(movement), "transit")).toBe(false);
     expect(matchesSetting(result(movement), "ed")).toBe(true);
-    expect(movementSearchState(movement).transportStatus).toBe("En route");
+    expect(movementSearchState(movement).transportStatus).toBe("On the way to collect");
   });
 
   it("collection at zero remains transit after a stage correction", () => {

@@ -277,7 +277,7 @@ export function OfficerScreen() {
     if (which === "requested") return readyToAccept(movement);
     if (which === "waiting") return leg === "Requested" && !readyToAccept(movement);
     if (which === "accepted") return leg === "Accepted";
-    if (which === "en_route") return leg === "En route";
+    if (which === "en_route") return leg === "On the way to collect";
     if (which === "collected") return leg === "Collected";
     if (which === "late") return late(movement);
     return packNeedsForms(movement);
@@ -481,7 +481,7 @@ export function OfficerScreen() {
   // 179: a requested job whose bed is not yet at handover is in the Jobs count, so the stage strip names it.
   const waitingOnSender = legCount("Requested") - awaitingDeparture;
   const crewToSend = legCount("Accepted");
-  const crewEnRoute = legCount("En route");
+  const crewEnRoute = legCount("On the way to collect");
   const pastEta = jobs.filter(late).length;
   const formsOutstanding = jobs.filter(packNeedsForms).length;
 
@@ -541,8 +541,8 @@ export function OfficerScreen() {
     reportOutcome(
       movement.id,
       () => raise("TRANSPORT_EN_ROUTE", { movementId: movement.id }),
-      `Transport en route for ${officerPatientName(movement)}.`,
-      "En route",
+      `Transport on the way to collect ${officerPatientName(movement)}.`,
+      "On the way to collect",
     );
   // Collected with no Form 4A or no fit to travel records a coded reason after confirmation.
   const runCollected = (movement: Movement) => {
@@ -586,9 +586,9 @@ export function OfficerScreen() {
       return { leg, verb: "Accept", blocked: acceptedBlockedReason(movement, who), run: runAccepted };
     }
     if (leg === "Accepted") {
-      return { leg, verb: "Mark en route", blocked: enRouteBlockedReason(movement, who), run: runEnRoute };
+      return { leg, verb: "On the way to collect", blocked: enRouteBlockedReason(movement, who), run: runEnRoute };
     }
-    if (leg === "En route") {
+    if (leg === "On the way to collect") {
       return {
         leg,
         verb: "Record collected",
@@ -686,7 +686,7 @@ export function OfficerScreen() {
     // Audit 1 (CS-12, Josh 20 Oct): the synthetic line first in every copy.
     const text = [
       SYNTHETIC_COPY_LINE,
-      `Transport handover ${formatSheetMoment(now, dayZero)}. ${jobs.length} open, ${inCustody} on board, ${crewEnRoute} en route, ${pastEta} past ward ETA.`,
+      `Transport handover ${formatSheetMoment(now, dayZero)}. ${jobs.length} open, ${inCustody} on board, ${crewEnRoute} on the way to collect, ${pastEta} past ward ETA.`,
       ...lines,
     ].join("\n");
     copyTextToClipboard(text).then(
@@ -927,7 +927,7 @@ export function OfficerScreen() {
                 ["requested", "To accept", awaitingDeparture],
                 ...(waitingOnSender > 0 ? ([["waiting", "Waiting on sender", waitingOnSender]] as const) : []),
                 ["accepted", "Crew to send", crewToSend],
-                ["en_route", "En route", crewEnRoute],
+                ["en_route", "On the way to collect", crewEnRoute],
                 ["collected", "Collected", inCustody],
               ] as const
             ).map(([which, label, value]) => ({
@@ -1320,7 +1320,7 @@ export function OfficerScreen() {
                                 // repeat down it. A phone card has no column heading, so it says "No ETA" only where
                                 // an ETA is due: a crew en route (second visual review, 13 Dec 2026).
                                 isPhone ? (
-                                  leg === "En route" ? (
+                                  leg === "On the way to collect" ? (
                                     <span className={styles.etaNote}>No ETA</span>
                                   ) : null
                                 ) : (

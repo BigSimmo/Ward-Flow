@@ -46,7 +46,7 @@ import { wardLabel } from "@/components/ward-management/ward-absence-labels";
  */
 export const OFFICER_ACTION_REJECTION_LABELS: Record<string, string> = {
   TRANSPORT_ACCEPTED: "Accepted",
-  TRANSPORT_EN_ROUTE: "En route",
+  TRANSPORT_EN_ROUTE: "On the way to collect",
   PATIENT_COLLECTED: "Collected",
   // The officer's last step reads "Arrived at ward" (Josh, 26 Oct 2026, H-0808 and H-0809, replacing
   // item 31's "Delivered"). The event dispatched stays `PATIENT_ARRIVED`, and it ends the transport
@@ -115,18 +115,18 @@ export function enRouteBlockedReason(movement: Movement, who?: string): string |
   if (movement.closure) {
     return `${who ?? "This patient"} has already closed (${movement.closure.reason}). Transport cannot be moved for a movement that has ended.`;
   }
-  const revoked = revokedHoldingBedReason(movement, "sent en route", who);
+  const revoked = revokedHoldingBedReason(movement, "sent for collection", who);
   if (revoked) return revoked;
   if (movement.stage !== "handover_ready" || movement.transport?.acceptedAt === undefined) {
     return (
-      `Transport for ${who ?? "this patient"} cannot go en route: the movement must be at ` +
+      `Transport for ${who ?? "this patient"} cannot leave to collect: the movement must be at ` +
       `${stageCopy.handover_ready.label} with transport accepted (it is at ` +
       `${stageCopy[movement.stage].label}, transport ` +
       `${movement.transport?.acceptedAt === undefined ? "not accepted" : "accepted"}).`
     );
   }
   if (movement.transport.enRouteAt !== undefined) {
-    return `Transport for ${who ?? "this patient"} is already en route.`;
+    return `Transport for ${who ?? "this patient"} is already on the way to collect.`;
   }
   return undefined;
 }
@@ -156,9 +156,9 @@ export function collectedBlockedReason(
   if (movement.stage !== "handover_ready" || movement.transport?.enRouteAt === undefined) {
     return (
       `${who ?? "This patient"} cannot be marked collected: the movement must be at ` +
-      `${stageCopy.handover_ready.label} with transport en route (it is at ` +
+      `${stageCopy.handover_ready.label} with transport on the way to collect (it is at ` +
       `${stageCopy[movement.stage].label}, transport ` +
-      `${movement.transport?.enRouteAt === undefined ? "not en route" : "en route"}).`
+      `${movement.transport?.enRouteAt === undefined ? "not on the way" : "on the way"}).`
     );
   }
   // Item 5 (30 Nov 2026 rulings): the engine refuses a collection without the identity check.
@@ -230,19 +230,21 @@ export function estimatedTimeLabel(transport: TransportJob, now: Instant): strin
 /**
  * THE FOUR STAGES A TRANSPORT LEG PASSES THROUGH, in `transportLeg`'s own order.
  */
-export const OFFICER_LEG_STEPS = ["Requested", "Accepted", "En route", "Collected"] as const;
+export const OFFICER_LEG_STEPS = ["Requested", "Accepted", "On the way to collect", "Collected"] as const;
 
 export type OfficerLeg = (typeof OFFICER_LEG_STEPS)[number];
 
 export function officerLeg(transport: TransportJob): OfficerLeg | undefined {
   const leg = transportLeg(transport);
-  return leg === "Requested" || leg === "Accepted" || leg === "En route" || leg === "Collected" ? leg : undefined;
+  return leg === "Requested" || leg === "Accepted" || leg === "On the way to collect" || leg === "Collected"
+    ? leg
+    : undefined;
 }
 
 export function nextActionVerb(leg: OfficerLeg): string {
   if (leg === "Requested") return "Accepted";
-  if (leg === "Accepted") return "En route";
-  if (leg === "En route") return "Collected";
+  if (leg === "Accepted") return "On the way to collect";
+  if (leg === "On the way to collect") return "Collected";
   return "Arrived at ward";
 }
 
@@ -345,6 +347,6 @@ export function pastWardEta(movement: Movement, now: Instant): boolean {
 export const LEG_TONE: Record<OfficerLeg, WfTone> = {
   Requested: "neutral",
   Accepted: "info",
-  "En route": "info",
+  "On the way to collect": "info",
   Collected: "success",
 };

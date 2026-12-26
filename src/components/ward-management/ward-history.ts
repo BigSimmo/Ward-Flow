@@ -189,7 +189,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
 
   // 2.6 Transport
   TRANSPORT_ACCEPTED: { category: "patient", plainWording: "Transport job accepted by crew" },
-  TRANSPORT_EN_ROUTE: { category: "patient", plainWording: "Transport crew en route to collect patient" },
+  TRANSPORT_EN_ROUTE: { category: "patient", plainWording: "Transport on the way to collect the patient" },
   PATIENT_COLLECTED: { category: "patient", plainWording: "Patient collected by transport crew" },
   BOOK_TRANSPORT: { category: "patient", plainWording: "Patient transport booking requested" },
   CANCEL_TRANSPORT: { category: "patient", plainWording: "Patient transport booking cancelled" },

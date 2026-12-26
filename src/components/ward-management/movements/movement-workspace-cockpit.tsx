@@ -382,7 +382,7 @@ export function MovementWorkspaceCockpit({
       ? [{ at: patient.transport.acceptedAt, label: `Transport accepted by ${patient.transport.provider}` }]
       : []),
     ...(patient.transport?.enRouteAt !== undefined
-      ? [{ at: patient.transport.enRouteAt, label: "Transport en route" }]
+      ? [{ at: patient.transport.enRouteAt, label: "Transport on the way to collect" }]
       : []),
     ...(patient.transport?.collectedAt !== undefined
       ? [{ at: patient.transport.collectedAt, label: "Patient collected" }]

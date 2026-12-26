@@ -392,7 +392,7 @@ test.describe("@mockup Transport officer screen", () => {
     await expect(sheet).toBeVisible();
     await expect(sheet.getByRole("list", { name: /^Progress/ }).getByRole("listitem")).toHaveText([
       /Accepted/,
-      /En route/,
+      /On the way to collect/,
       /Collected/,
       // Transport mock-up (Josh, 1 Nov 2026): the progress line reads "Arrived"; the step button still
       // reads "Check in".
@@ -404,7 +404,7 @@ test.describe("@mockup Transport officer screen", () => {
     // WF-005 is at Accepted in the seed, so the pinned next step is En route.
     await expect(stageButtons).toHaveCount(1);
     await expect(stageButtons).toHaveAttribute("data-testid", "ward-officer-enroute-WF-005");
-    await expect(stageButtons).toHaveText("Mark en route");
+    await expect(stageButtons).toHaveText("On the way to collect");
     // Pinned and reachable without scrolling, at a full tap height. Kit (Josh, 31 Oct 2026): the
     // phone button is drawn 40px and an invisible ::after cover makes up the 48px tap area.
     const box = await stageButtons.boundingBox();
@@ -435,7 +435,7 @@ test.describe("@mockup Transport officer screen", () => {
         '[data-testid$="-WF-005"]:is([data-testid^="ward-officer-accept-"], [data-testid^="ward-officer-enroute-"], [data-testid^="ward-officer-collect-"], [data-testid^="ward-officer-arrive-"])',
       );
     await expect(desktopSteps).toHaveCount(1);
-    await expect(desktopSteps).toHaveText("Mark en route");
+    await expect(desktopSteps).toHaveText("On the way to collect");
     await expect(desktopSteps).toBeInViewport();
   });
 
@@ -592,13 +592,13 @@ test.describe("@mockup Movements — transport panel", () => {
     // round 2, A4-18 renamed "Booked" to "Accepted"), so a text match on /Accepted|…/ would pass
     // for every row whatever its leg. The age must be a real, non-negative duration (the footer no longer clamps at zero the way "since booked" did).
     for (const row of await rows.all()) {
-      await expect(row).toHaveAccessibleName(/, (Accepted|En route|Collected|Arrived|Cancelled) via /);
+      await expect(row).toHaveAccessibleName(/, (Accepted|On the way to collect|Collected|Arrived|Cancelled) via /);
       // Movements redesign (1 Nov 2026): the row reads its leg and time since booked ("Collected 53m ago").
       // Movements M4 (3 Nov 2026): it reads "Collected, booked 53m ago".
       // 9 Nov 2026 (WCAG 2.5.3): the spoken name is now the row's own text plus a spoken tail,
       // "…, Collected via Patient transport service, booked 53m ago".
       await expect(row).toContainText(
-        /(Accepted|En route|Collected|Arrived|Cancelled) via .+, booked \d+ (d|h|min)( \d+ (h|min))? ago/,
+        /(Accepted|On the way to collect|Collected|Arrived|Cancelled) via .+, booked \d+ (d|h|min)( \d+ (h|min))? ago/,
       );
     }
   });

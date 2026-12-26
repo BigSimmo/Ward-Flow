@@ -154,7 +154,7 @@ export function movementTimeline(movement: Movement) {
     events.push({ at: movement.transport.acceptedAt, label: `Transport accepted by ${movement.transport.provider}` });
   }
   if (movement.transport?.enRouteAt !== undefined) {
-    events.push({ at: movement.transport.enRouteAt, label: "Transport en route" });
+    events.push({ at: movement.transport.enRouteAt, label: "Transport on the way to collect" });
   }
   if (movement.transport?.collectedAt !== undefined) {
     events.push({ at: movement.transport.collectedAt, label: "Patient collected" });

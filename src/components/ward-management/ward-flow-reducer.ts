@@ -273,7 +273,7 @@ export const STAGE_TRANSITION_BLOCKERS = {
    * `TRANSPORT_EN_ROUTE`: `enRouteAt` set, `collectedAt` not. Active, because nobody has been
    * collected yet.
    */
-  transportEnRoute: "Awaiting collection — transport is en route",
+  transportEnRoute: "Awaiting collection — transport is on the way to collect",
   /**
    * `PATIENT_COLLECTED`. Reuses the seed's own wording verbatim so the fixture and reducer never
    * describe one situation with two sentences.

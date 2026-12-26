@@ -167,7 +167,7 @@ export function AlertDetail({
             ? `Expected at ${formatInstantWithDay(item.plannedAdmission.expectedArrivalAt, now)}. No arrival recorded.`
             : kind === "transport"
               ? enRoute
-                ? "On the way and past its booking estimate. No arrival recorded."
+                ? `${movement?.transport?.collectedAt === undefined ? "On the way to collect" : "On the way"} and past its booking estimate. No arrival recorded.`
                 : "Accepted and booked. Not left yet."
               : kind === "notify"
                 ? // Only the parties still outstanding, as the inbox detail names them.

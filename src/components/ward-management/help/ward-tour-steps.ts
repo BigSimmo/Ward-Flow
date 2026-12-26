@@ -519,7 +519,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "summary",
           HERO,
           "Your jobs at a glance",
-          `${f.activeJobs === undefined ? "" : `${count(f.activeJobs, "job is", "jobs are")} still on the road. `}The chips count jobs to accept, crews to send, crews en route, patients collected, jobs past the ward's ETA and jobs that still need forms.`,
+          `${f.activeJobs === undefined ? "" : `${count(f.activeJobs, "job is", "jobs are")} still on the road. `}The chips count jobs to accept, crews to send, crews on the way to collect, patients collected, jobs past the ward's ETA and jobs that still need forms.`,
         ),
         step(
           "Your daily work",
@@ -534,7 +534,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "next",
           { sel: '[data-testid^="ward-officer-next-"]' },
           "Record the next step",
-          "Next is the one step to record now, such as En route or Arrived at ward. It is recorded with the time.",
+          "Next is the one step to record now, such as On the way to collect or Arrived at ward. It is recorded with the time.",
         ),
         step(
           "Your daily work",

@@ -112,7 +112,7 @@ describe("unified Patient Now clinical flight deck", () => {
       "true",
     );
     fireEvent.click(screen.getByRole("button", { name: "Provider accepted job" }));
-    fireEvent.click(screen.getByRole("button", { name: "Vehicle en route" }));
+    fireEvent.click(screen.getByRole("button", { name: "On the way to collect" }));
     fireEvent.click(screen.getByRole("button", { name: "Mark moving · patient collected" }));
     // Item 5 (30 Nov 2026 rulings): the arrival identity check comes first at collection.
     fireEvent.click(

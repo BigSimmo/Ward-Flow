@@ -249,13 +249,13 @@ export function reduceTransportEvent(
         return reject(
           state,
           event,
-          `cannot mark transport en route: the movement must be at ${stageCopy.handover_ready.label} ` +
+          `cannot mark transport as on the way to collect: the movement must be at ${stageCopy.handover_ready.label} ` +
             `with transport accepted (it is at ${stageCopy[movement.stage].label}, transport ` +
             `${movement.transport?.acceptedAt !== undefined ? "accepted" : "not accepted"})`,
         );
       }
       if (movement.transport.enRouteAt !== undefined) {
-        return reject(state, event, `transport for movement ${movement.id} is already en route`);
+        return reject(state, event, `transport for movement ${movement.id} is already on the way to collect`);
       }
       const updated: Movement = {
         ...movement,
@@ -299,8 +299,8 @@ export function reduceTransportEvent(
           state,
           event,
           `cannot collect a patient: the movement must be at ${stageCopy.handover_ready.label} ` +
-            `with transport en route (it is at ${stageCopy[movement.stage].label}, transport ` +
-            `${movement.transport?.enRouteAt !== undefined ? "en route" : "not en route"})`,
+            `with transport on the way to collect (it is at ${stageCopy[movement.stage].label}, transport ` +
+            `${movement.transport?.enRouteAt !== undefined ? "on the way" : "not on the way"})`,
         );
       }
       /**

@@ -246,7 +246,7 @@ const ACTION_EVENT_TYPES: ReadonlyMap<string, readonly string[]> = new Map<strin
     "Transport need recorded": ["RECORD_TRANSPORT_NEED"],
     "Transport booked": ["BOOK_TRANSPORT"],
     "Transport accepted": ["TRANSPORT_ACCEPTED"],
-    "Transport en route": ["TRANSPORT_EN_ROUTE"],
+    "Transport on the way to collect": ["TRANSPORT_EN_ROUTE"],
     "Patient collected by transport": ["PATIENT_COLLECTED"],
     "Transport diverted": ["RECORD_DIVERSION"],
     "Transport stopped": ["STOP_TRANSPORT"],
@@ -585,7 +585,7 @@ function transportRows(
   const officerDelivered = job.arrivedAt !== undefined && job.arrivedAt !== movement.closure?.at;
   const steps: [string, Instant | undefined][] = [
     ["Transport accepted", job.acceptedAt],
-    ["Transport en route", job.enRouteAt],
+    ["Transport on the way to collect", job.enRouteAt],
     ["Patient collected by transport", job.collectedAt],
     [officerDelivered ? transportDeliveredWording(wardName) : "Transport arrived", job.arrivedAt],
   ];

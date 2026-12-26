@@ -23,7 +23,7 @@ New here? Open **Help** and choose **Take the tour**.
 
 1. **Open a job.** Choose a job to see the booking, the forms and the arrival plan.
 2. **Check the forms.** Use **Inspect form** before you leave.
-3. **Move it along.** Press **Mark accepted**, then **Mark en route**, **Mark collected** and
+3. **Move it along.** Press **Mark accepted**, then **On the way to collect**, **Mark collected** and
    **Mark arrived at ward** as each step happens. The ward still confirms the arrival itself.
 4. **Undo a slip.** If you pressed the wrong step, press **Undo** on the message straight away.
 5. **Divert.** After collection, if the patient must go somewhere else, use **Divert**.

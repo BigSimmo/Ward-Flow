@@ -8,7 +8,7 @@ import { estimatedTimeProblem } from "@/components/ward-management/transport/tra
 describe("officer refusal wording (R-MOVE-4)", () => {
   const clash = "Another desk changed this movement first. Review the latest board before trying again.";
   it("keeps the board's words for a real clash on a step", () => {
-    expect(officerRefusalText(clash, "En route")).toBe(clash);
+    expect(officerRefusalText(clash, "On the way to collect")).toBe(clash);
   });
   it("says what blocks a refused Undo, without blaming a desk", () => {
     expect(officerRefusalText(clash, "Undo")).toBe(UNDO_MOVED_ON_LINE);

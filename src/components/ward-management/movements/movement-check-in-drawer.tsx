@@ -3,7 +3,7 @@
 /**
  * Check in drawer (Josh's Note 7, mock-up approved 8 Nov 2026). "Check in" on a transport leg opens
  * this drawer over Movements instead of taking the coordinator to the Transport page. It records the
- * one step the leg waits on (en route, collected or arrived) with the same rules as Transport: the
+ * one step the leg waits on (on the way to collect, collected or arrived) with the same rules as Transport: the
  * same blocked reasons, the Form 4A and fit-to-travel check before Collected, the identity tick sent
  * with Collected, and Undo. Everything else stays on Transport, one link away.
  *
@@ -121,16 +121,16 @@ export function MovementCheckInDrawer({
   const step =
     leg === "Accepted"
       ? {
-          verb: "Mark en route",
-          heading: "Send the crew en route",
+          verb: "On the way to collect",
+          heading: "Record the crew leaving to collect",
           blocked: enRouteBlockedReason(movement, who),
           run: () =>
             runStep(
               { type: "TRANSPORT_EN_ROUTE", role: actingRole, now, movementId: movement.id },
-              { success: `Transport en route for ${name}`, who: name, undo: undoStep(movement.id) },
+              { success: `Transport on the way to collect ${name}`, who: name, undo: undoStep(movement.id) },
             ),
         }
-      : leg === "En route"
+      : leg === "On the way to collect"
         ? {
             verb: "Record collected",
             heading: "Record the patient collected",
@@ -196,7 +196,7 @@ export function MovementCheckInDrawer({
 
   const steps: Step[] = [
     { id: "booked", label: "Booked", at: job?.acceptedAt },
-    { id: "enroute", label: "En route", at: job?.enRouteAt },
+    { id: "enroute", label: "On the way to collect", at: job?.enRouteAt },
     { id: "collected", label: "Collected", at: job?.collectedAt },
     { id: "arrived", label: "Arrived", at: job?.arrivedAt },
   ];
@@ -246,7 +246,7 @@ export function MovementCheckInDrawer({
 
           {next ? (
             <section className={s.next} aria-label="Next step">
-              {leg === "En route" ? <span className={s.label}>Next step</span> : null}
+              {leg === "On the way to collect" ? <span className={s.label}>Next step</span> : null}
               <h3 className={s.heading}>{next.heading}</h3>
               {next.verb === "Record check-in" ? (
                 <>
@@ -254,7 +254,7 @@ export function MovementCheckInDrawer({
                   {late.field}
                 </>
               ) : null}
-              {leg === "En route" ? (
+              {leg === "On the way to collect" ? (
                 <label className={s.check}>
                   <input
                     type="checkbox"

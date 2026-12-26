@@ -280,7 +280,7 @@ const MORE_SCREENS: readonly Around[] = [
       }),
       step([starts("ward-officer-next-"), named("Next action", "section")], {
         title: "The next step",
-        body: "Each job's button is its next stage, such as En route or Arrived at ward. It is recorded with the time.",
+        body: "Each job's button is its next stage, such as On the way to collect or Arrived at ward. It is recorded with the time.",
       }),
     ],
   },
@@ -422,7 +422,7 @@ const AROUND: readonly Around[] = [
         ],
         {
           title: "Open a movement",
-          body: "Movements are listed by stage. A transport leg's next step, such as Mark en route, is on its row. Open one to see its bed, transport and legal form in one place.",
+          body: "Movements are listed by stage. A transport leg's next step, such as On the way to collect, is on its row. Open one to see its bed, transport and legal form in one place.",
         },
       ),
       step(id("ward-movements-share"), {

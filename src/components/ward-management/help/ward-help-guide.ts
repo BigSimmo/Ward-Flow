@@ -186,7 +186,7 @@ export const DESK_GUIDES: Readonly<Record<WardTourRole, DeskGuide>> = {
       },
       {
         job: "Move it along",
-        how: "Press Accepted, then En route, Collected and Arrived at ward as each step happens.",
+        how: "Press Accepted, then On the way to collect, Record collected and Check in as each step happens.",
         go: "home",
       },
       {

@@ -353,7 +353,7 @@ describe("the Movements screen", () => {
     // about the type, and the only word it adds is "Collected", which previously had none.
     const labels: Record<(typeof legs)[number]["state"], string> = {
       Accepted: "Accepted",
-      "En route": "En route",
+      "On the way to collect": "On the way to collect",
       Collected: "Collected",
       Arrived: "Arrived",
       Cancelled: "Cancelled",
@@ -412,7 +412,10 @@ describe("the Movements screen", () => {
       .getByText("on the road or booked")
       .closest("[data-wf-hero-figure]");
     expect(figure).toHaveTextContent(
-      new RegExp(`^${counts.Accepted + counts["En route"] + counts.Collected} on the road or booked$`, "u"),
+      new RegExp(
+        `^${counts.Accepted + counts["On the way to collect"] + counts.Collected} on the road or booked$`,
+        "u",
+      ),
     );
   });
 
@@ -1224,9 +1227,13 @@ describe("M3: the worklist leads and check in lives on Transport (3 Nov 2026)", 
 
   it("opens the Check in drawer here for each leg still to be recorded, with a link on to Transport (Note 7)", async () => {
     const feed = openTransportSummary();
-    const buttons = within(feed).getAllByRole("button", { name: /^(Mark en route|Record collected|Check in), / });
+    const buttons = within(feed).getAllByRole("button", {
+      name: /^(On the way to collect|Record collected|Check in), /,
+    });
     expect(buttons.length).toBeGreaterThan(0);
-    expect(within(feed).queryByRole("link", { name: /^(Mark en route|Record collected|Check in), / })).toBeNull();
+    expect(
+      within(feed).queryByRole("link", { name: /^(On the way to collect|Record collected|Check in), / }),
+    ).toBeNull();
     fireEvent.click(buttons[0]!);
     const drawer = await screen.findByTestId("movement-check-in-drawer");
     expect(within(drawer).getByRole("list", { name: "Transport steps" })).toBeInTheDocument();
@@ -1237,14 +1244,14 @@ describe("M3: the worklist leads and check in lives on Transport (3 Nov 2026)", 
 });
 
 describe("item 77: a transport leg's next step and times sit on its worklist row (19 Dec 2026)", () => {
-  it("puts Mark en route, Record collected or Check in on the row, opening the Check in drawer", async () => {
+  it("puts On the way to collect, Record collected or Check in on the row, opening the Check in drawer", async () => {
     renderScreen();
     expect(screen.queryByRole("region", { name: "Transport right now" })).toBeNull();
     expect(screen.queryByRole("group", { name: "Movement side view" })).toBeNull();
     const worklist = screen.getByRole("region", { name: "Movement worklist" });
     const stepWord: Partial<Record<(typeof legs)[number]["state"], string>> = {
-      Accepted: "Mark en route",
-      "En route": "Record collected",
+      Accepted: "On the way to collect",
+      "On the way to collect": "Record collected",
       Collected: "Check in",
     };
     const waiting = legs.filter((leg) => stepWord[leg.state] !== undefined && onWorklist(leg.movement));

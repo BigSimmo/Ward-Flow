@@ -298,7 +298,7 @@ export function transportLegs(movements: Movement[], now: Instant, thresholds: D
 export function transportCounts(legs: TransportLegRow[]): Record<MovementLegState, number> {
   const counts: Record<MovementLegState, number> = {
     Accepted: 0,
-    "En route": 0,
+    "On the way to collect": 0,
     Collected: 0,
     Arrived: 0,
     Cancelled: 0,
