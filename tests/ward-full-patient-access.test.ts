@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { hasFullPatientAccess, scopeWorkspace } from "@/components/ward-management/ward-access-scope";
+import { hasFullPatientAccess } from "@/components/ward-management/ward-access-person-view";
+import { scopeWorkspace } from "@/components/ward-management/ward-access-scope";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { scopeWardFlowState } from "@/components/ward-management/ward-access-state";
 import type { Admission, PlannedAdmission } from "@/components/ward-management/ward-admissions";

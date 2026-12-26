@@ -8,7 +8,6 @@ import {
   sentMatches,
   sentToLine,
 } from "@/components/ward-management/community/community-sent-referrals";
-import { unitName } from "@/components/ward-management/community/community-screen-helpers";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Referral, ReferralAddressing } from "@/components/ward-management/ward-model";
 import { communitySentView } from "@/components/ward-management/ward-referral-visibility";

@@ -33,7 +33,8 @@ import {
   type AccessPlaces,
 } from "../../src/components/ward-management/ward-access-admin";
 import { commandScopeRefusal, scopeWardFlowState } from "../../src/components/ward-management/ward-access-state";
-import { hasFullPatientAccess, officerJobInService } from "../../src/components/ward-management/ward-access-scope";
+import { hasFullPatientAccess } from "../../src/components/ward-management/ward-access-person-view";
+import { officerJobInService } from "../../src/components/ward-management/ward-access-scope";
 import { HEALTH_SERVICES, type HealthService } from "../../src/components/ward-management/ward-model";
 import { uploadedFileTypeOf } from "../../src/components/ward-management/ward-uploaded-file";
 import { CLINICAL_VALUES } from "../../src/components/ward-management/ward-clinical-values";

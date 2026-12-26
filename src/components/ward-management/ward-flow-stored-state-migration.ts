@@ -19,8 +19,10 @@ export function withSendingWards<T extends Pick<WardFlowState, "admissions" | "m
   const movements = state.movements.map((movement) => {
     const originUnitId = movement.sourceAdmissionId ? unitOf.get(movement.sourceAdmissionId) : undefined;
     if (movement.originUnitId !== undefined || originUnitId === undefined) return movement;
-    const { originEdId: _ed, originCommunity: _team, ...rest } = movement;
-    return { ...rest, originUnitId };
+    const moved = { ...movement, originUnitId };
+    delete moved.originEdId;
+    delete moved.originCommunity;
+    return moved;
   });
   return movements.every((movement, index) => movement === state.movements[index]) ? state : { ...state, movements };
 }

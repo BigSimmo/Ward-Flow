@@ -50,8 +50,8 @@ import {
   scopeWorkspace,
   smallNumberParts,
   smallNumberText,
-  withBookedPatients,
 } from "@/components/ward-management/ward-access-scope";
+import { withBookedPatients } from "@/components/ward-management/ward-access-person-view";
 import type { HomeTeamHeadsUp } from "@/components/ward-management/community/home-team-heads-up";
 import type { AuditReview } from "@/components/ward-management/ward-audit";
 import { isBreakGlassReviewId } from "@/components/ward-management/ward-break-glass-review-id";

@@ -3,7 +3,6 @@
 import { useSharedReadyLookup } from "@/components/ward-management/use-shared-ready";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import { useAddressPick, useLocationSearch } from "@/components/ward-management/ward-url-state";
-import { ORIGIN_NOT_RECORDED } from "@/components/ward-management/ward-model";
 
 import { areCharacterShortcutsEnabled } from "@/components/ward-management/shell/ward-character-shortcuts";
 import { BEDS_READY_SCOPED_TITLE } from "@/components/ward-management/ward-shared-figures";
@@ -17,7 +16,6 @@ import {
   referralPresentation,
   referralPresentationLists,
 } from "@/components/ward-management/ward-partial-view-presenters";
-import { presentationDecidedAt, outcomeLabel } from "./referral-board-model";
 import {
   acceptedPullDesk,
   acceptedReferralsAwaitingPull,
@@ -32,7 +30,7 @@ import { formatInstantWithDay, formatSheetMoment } from "@/components/ward-manag
 import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-roles";
 import { overlayOpener } from "@/components/wf/sheet-focus";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
-import { type Referral } from "@/components/ward-management/ward-model";
+import { ORIGIN_NOT_RECORDED, type Referral } from "@/components/ward-management/ward-model";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import { createReadmissionIndex, referralReadmissionFlag } from "@/components/ward-management/ward-readmission";
 import { ReadmissionFlag, useReadmissionFlagVisible } from "@/components/ward-management/ward-readmission-flag";
@@ -91,7 +89,13 @@ import {
   otherOverlayOpen,
 } from "./referral-board-helpers";
 import styles from "./referrals.module.css";
-import { demographicLabel, journeyDuration, referralJourneyStages } from "./referral-board-model";
+import {
+  demographicLabel,
+  journeyDuration,
+  outcomeLabel,
+  presentationDecidedAt,
+  referralJourneyStages,
+} from "./referral-board-model";
 import { QueuedSection } from "./referral-board-queue-section";
 import { WaitRunway } from "./wait-runway";
 import { ReferralAlerts } from "./referral-alerts";
@@ -130,27 +134,11 @@ const DrawerFootRow = dynamic(withLoadRetry(() => loadDrawer().then((m) => m.Dra
 const ColumnChart = dynamic(withLoadRetry(() => loadChart().then((m) => m.ColumnChart)));
 preloadWhenIdle(loadDrawer, loadChart);
 
-// The bed meeting, ISBAR and shortcut sheets open only on request, so they load after first render.
-const IsbarSheet = dynamic(
-  withLoadRetry(() => import("./referral-summary-sheet").then((m) => m.ReferralSummarySheet)),
-  {
-    ssr: false,
-  },
-);
-const ShortcutsSheet = dynamic(
-  withLoadRetry(() => import("./referral-board-sheets").then((m) => m.ShortcutsSheet)),
-  { ssr: false },
-);
 const loadDecidedSection = () => import("./referral-board-sections").then((module) => module.DecidedSection);
 const DecidedSection = dynamic(withLoadRetry(loadDecidedSection, "Referral History did not load"));
 preloadWhenIdle(loadDecidedSection);
 
-const PullAcceptedReferral = dynamic(
-  withLoadRetry(() => import("./pull-accepted-referral").then((m) => m.PullAcceptedReferral)),
-  {
-    ssr: false,
-  },
-);
+import { IsbarSheet, PullAcceptedReferral, ShortcutsSheet } from "./referral-board-lazy";
 import a from "./referral-board.module.css";
 import { ReferredByCountLine } from "./referred-by-counts";
 import p from "./referral-board-phone.module.css";
