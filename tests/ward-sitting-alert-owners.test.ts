@@ -118,6 +118,26 @@ describe("the stuck rows and the calmer colours (Q15, Q16, Q19)", () => {
     expect(noTime.every((row) => alertOwnedBy(row, OFFICER))).toBe(true);
   });
 
+  it("says every ward declined, never no ward asked, for a referral sent straight from an ED (R2-7-07)", () => {
+    const row = ofKind("no_ward_asked").find((item) => item.title === "No ward asked yet" && item.personKey)!;
+    const sent = seed.referrals.find((referral) =>
+      referral.destinations.some(({ destination }) => destination.kind === "psychiatric_ward"),
+    )!;
+    const arm = sent.destinations.find(({ destination }) => destination.kind === "psychiatric_ward")!;
+    const declined = {
+      ...sent,
+      id: "RF-DECLINED",
+      patientId: row.personKey as typeof sent.patientId,
+      withdrawal: undefined,
+      closedAfterDeclines: undefined,
+      destinations: [
+        { ...arm, state: "declined" as const, withdrawnAt: undefined, decidedAt: NOW - 5 },
+      ] as unknown as typeof sent.destinations,
+    } as typeof sent;
+    const after = taskItems({ ...seed, referrals: [...seed.referrals, declined] }, NOW);
+    expect(after.find((item) => item.id === row.id)?.title).toBe("Every ward asked declined");
+  });
+
   it("raises one amber row for a booking no crew has taken, owned by the sender", () => {
     const base = seed.movements.find((movement) => movement.id === "WF-005")!;
     const booked = { ...base, transport: { ...base.transport!, bookedAt: NOW - 24 * 60, acceptedAt: undefined } };

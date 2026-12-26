@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { describe, expect, it } from "vitest";
 
+import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import { wardMovements } from "@/components/ward-management/ward-movements";
 import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { WardArrivalsCorridor } from "@/components/ward-management/ward/ward-arrivals-corridor";
@@ -14,14 +15,17 @@ import { GENERAL_OBSERVATION, observationAt } from "../src/components/ward-manag
  */
 const SECURE = wardMovements.find((movement) => movement.security === "Secure")!;
 
-function renderCard(overrides: Partial<typeof SECURE>) {
+function renderCard(
+  overrides: Partial<typeof SECURE>,
+  person: Partial<ResolvedPatientInfo> = { displayName: "Synthetic Person" },
+) {
   const movement = { ...SECURE, ...overrides };
   render(
     <WardArrivalsCorridor
       unit={allUnits()[0]!}
       accepted={[movement]}
       now={NOW_ANCHOR}
-      resolvePatientIdentity={() => ({ displayName: "Synthetic Person" }) as ResolvedPatientInfo}
+      resolvePatientIdentity={() => person as ResolvedPatientInfo}
       releaseOpenFor={undefined}
       toggleRelease={() => undefined}
       releaseReason={undefined}
@@ -54,5 +58,11 @@ describe("arrivals cards show only a recorded observation level (A1-5)", () => {
     expect(renderCard({ observation: observationAt("intermittent"), highAcuity: false })).toHaveTextContent(
       "Intermittent, every 15 minutes",
     );
+  });
+
+  it("opens the patient page from the name (R2-13-03, clinical sitting 26 Dec 2026)", () => {
+    const patient = { id: "PT-SYNTH" } as unknown as ResolvedPatientInfo["patient"];
+    renderCard({}, { displayName: "Synthetic Person", formalName: "PERSON, Synthetic", patient });
+    expect(screen.getByRole("link", { name: "PERSON, Synthetic" })).toHaveAttribute("href", patientHref("PT-SYNTH"));
   });
 });

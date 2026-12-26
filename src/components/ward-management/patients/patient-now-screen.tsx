@@ -32,6 +32,7 @@ import {
 import { patientCallTargets } from "./patient-call-targets";
 import { legalFormName } from "@/components/ward-management/ward-legal-forms";
 import type { TransportExceptionReason } from "@/components/ward-management/ward-model";
+import { leaveReturnPassed } from "@/components/ward-management/ward-model-leave";
 import { absenceStepsFor, ABSENCE_STEP_LABELS } from "@/components/ward-management/ward-model";
 import { escortText } from "@/components/ward-management/ward-model-movement-parts";
 import { heldUnitGenderRefusal } from "@/components/ward-management/ward-flow-reducer";
@@ -133,7 +134,7 @@ import { useUndoableStep } from "../use-undoable-step";
 import { absentUndo, edStepUndo, returnFromLeaveUndo, useStayStepUndo } from "../use-stay-step-undo";
 import { resolvePatientNowRecord } from "./patient-now-adapter";
 import { finishedStaysNotListed } from "./patient-history-count";
-import { PATIENT_MODES, VOLUNTARY_ABSENCE_MODE, patientMode } from "./patient-mode";
+import { LATE_LEAVE_MODE, PATIENT_MODES, VOLUNTARY_ABSENCE_MODE, patientMode } from "./patient-mode";
 import {
   dayLabel,
   referralWaitingForTriage,
@@ -178,6 +179,7 @@ import { PatientGlance, patientStateTag } from "./patient-glance";
 import {
   acceptedReferralStatus,
   bookedPlannedAdmissionFor,
+  everyWardDeclinedReferralFor,
   openReferralFor,
   openReferralStatus,
   openWorkKind,
@@ -497,9 +499,11 @@ export function PatientNowScreen({
   const modeMeta =
     mode === "awol" && voluntaryNow
       ? VOLUNTARY_ABSENCE_MODE
-      : waitlistUnit
-        ? { ...PATIENT_MODES.idle, label: "Waiting for a bed", pill: "Waiting for a bed", tone: "info" as const }
-        : PATIENT_MODES[mode];
+      : mode === "leave" && stayLeaveBed && leaveReturnPassed(stayLeaveBed, now)
+        ? LATE_LEAVE_MODE
+        : waitlistUnit
+          ? { ...PATIENT_MODES.idle, label: "Waiting for a bed", pill: "Waiting for a bed", tone: "info" as const }
+          : PATIENT_MODES[mode];
   const isLiveBedflow = modeMeta.placing;
   // A movement's forms are the authority in force only while it is open or its stay is current.
   const stayCurrent = mode === "ward" || mode === "leave" || mode === "awol" || mode === "ed";
@@ -946,7 +950,9 @@ export function PatientNowScreen({
   const acceptedWardFor = acceptedWardReferralFor(livePatient?.id, referrals, units, { movements, admissions });
   // A16-11 (Josh, 13 Nov 2026): a referral awaiting an answer and a booked planned admission are open
   // work, so a person with only those is never "Not active".
-  const openReferral = acceptedWardFor ? undefined : openReferralFor(livePatient?.id, referrals);
+  const openReferral = acceptedWardFor
+    ? undefined
+    : (openReferralFor(livePatient?.id, referrals) ?? everyWardDeclinedReferralFor(livePatient?.id, referrals));
   const plannedBooking = bookedPlannedAdmissionFor(livePatient?.id, plannedAdmissions);
   const waitingForTriage = referralWaitingForTriage(livePatient?.id, referrals, triages);
   const wardBoardLink = (id: string) => openable(`/bedchart/ward/${encodeURIComponent(id)}?tab=board`);
@@ -1214,6 +1220,7 @@ export function PatientNowScreen({
   // PT1 round 3 (Josh, 3 Nov 22:29Z): the patient's journey in six plain steps, from the record.
   const careSteps = patientCareJourney({
     mode,
+    leaveWords: modeMeta.label,
     movement: glanceMovement,
     stay: heroStay,
     stayCurrent,

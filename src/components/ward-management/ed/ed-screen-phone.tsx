@@ -17,7 +17,7 @@ import {
   Units,
 } from "@/components/wf";
 import type { EdBoardRowModel } from "./ed-screen-board-row";
-import { edJourneyState, edJourneyWords } from "./ed-bed-search-step";
+import { edJourneyState, edJourneyWords, EVERY_WARD_DECLINED, wardReferralAllDeclined } from "./ed-bed-search-step";
 import { EdBoardChips } from "./ed-board-chips";
 import { edMyListCount } from "./ed-lists-desktop";
 import { edRowReferralStatus } from "./ed-referral-status";
@@ -165,7 +165,11 @@ export function renderEdBoardPhoneRow(
     // R2-23-5: "Pull expired" takes the next-step slot, so the booking still owed is said here.
     pullExpired && movement.transportNeed?.needed !== false ? "No transport is booked" : undefined,
     edRowReferralStatus(row, ctx).phone,
-    journey === "not_asked" ? edJourneyWords(journey) : undefined,
+    journey !== "not_asked"
+      ? undefined
+      : wardReferralAllDeclined(row.patientInfo.patient?.id, ctx.referrals)
+        ? EVERY_WARD_DECLINED
+        : edJourneyWords(journey),
     ...(isPhone
       ? []
       : [

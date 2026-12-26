@@ -371,7 +371,14 @@ export function WardComingAndGoing(props: ComingAndGoingProps) {
       {/* REG-109: nobody here is back yet, and a passed return time is its own group (D-493). */}
       {(
         [
-          ["ward-coming-not-back", "Not back from leave", "now", backFromLeave.filter((row) => row.notBack)],
+          // D-561: the heading says "Absent without leave" unless the person is recorded Voluntary.
+          ["ward-coming-absent", "Absent without leave", "now", backFromLeave.filter((row) => row.absentWithoutLeave)],
+          [
+            "ward-coming-not-back",
+            "Not back from leave",
+            "now",
+            backFromLeave.filter((row) => row.notBack && !row.absentWithoutLeave),
+          ],
           [
             "ward-coming-back-from-leave",
             "Due back from leave",

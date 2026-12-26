@@ -584,7 +584,8 @@ export function DelaysBoard({
           <span className={styles.wcell}>
             <WaitBar row={row} />
             <span className={`${styles.wt} ${styles.num}`} data-ward-type-floor="delays-wait">
-              {left && !isPhone ? <span className={styles.lg}>{`${LEFT_ED_WAIT} `}</span> : null}
+              {/* REG-18: on a phone the group already says "In transit", so the row says only "was in ED". */}
+              {left ? <span className={styles.lg}>{isPhone ? "was in ED " : `${LEFT_ED_WAIT} `}</span> : null}
               {row.arrivalNotRecorded ? (
                 <span className={styles.lg}>{waitText(row)}</span>
               ) : (
@@ -592,7 +593,7 @@ export function DelaysBoard({
               )}
               {/* Item 184 (mock-up): on a phone the referral clock and the quiet time are one full-width
                   status line under the name (the cell below), so the figure keeps its column. */}
-              {row.arrivalNotRecorded || (left && !isPhone) ? null : (
+              {row.arrivalNotRecorded || left ? null : (
                 <span className={styles.lg} data-inline={row.sinceReferral === undefined ? undefined : "true"}>
                   {" in ED"}
                 </span>

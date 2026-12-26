@@ -193,6 +193,8 @@ export function PatientLegalNowCard({
     left?: string;
     ended?: boolean;
     pending?: boolean;
+    /** Something that happened, such as an examination: never "In force". */
+    happened?: boolean;
   }> = [];
   if (formMovement?.legalForm) {
     const recordedAt = formMovement.legalFormReceivedAt ?? formMovement.formedAt;
@@ -232,8 +234,9 @@ export function PatientLegalNowCard({
   }
   if (formMovement?.examination)
     rows.push({
-      tone: "success",
+      tone: formMovement.examination.outcome === "revoked" ? "neutral" : "success",
       code: "Examination",
+      happened: true,
       // MR-12 (26 Dec 2026): what the examination ended in, never only that it was recorded.
       name: `Psychiatric examination, ${examinationOutcomeInSentence(formMovement.examination.outcome)}`,
       time: clockOn(formMovement.examination.at, now),
@@ -302,9 +305,11 @@ export function PatientLegalNowCard({
                       ? row.name
                       : row.left
                         ? row.left
-                        : row.time
-                          ? `In force · ${row.time.startsWith("written") ? row.time : `recorded ${row.time}`}`
-                          : "In force"}
+                        : row.happened
+                          ? `Recorded ${row.time}`
+                          : row.time
+                            ? `In force · ${row.time.startsWith("written") ? row.time : `recorded ${row.time}`}`
+                            : "In force"}
                 </span>
               </span>
             </li>

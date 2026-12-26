@@ -26,7 +26,7 @@ import { useServiceScope } from "@/components/ward-management/shell/ward-service
 import { isBedCountStale } from "@/components/ward-management/ward-clinical-values";
 import { usePrintableDisclosures } from "@/components/ward-management/use-printable-disclosures";
 import { taskItems } from "@/components/ward-management/ward-act-now-items";
-import { EVERY_WARD_DECLINED } from "@/components/ward-management/ward-stuck-rows";
+import { EVERY_WARD_DECLINED } from "@/components/ward-management/ed/ed-bed-search-step";
 import { alertsNowFigures } from "@/components/ward-management/ward-alerts-figures";
 import {
   formatInstant,

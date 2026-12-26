@@ -210,6 +210,10 @@
   align-items: center;
   min-height: 28px;
 }
+/* A corrected event is tall: its time and mark stay beside the entry now, not the one struck out. */
+.rail li.corrected {
+  align-items: start;
+}
 .time {
   color: var(--wf-ink-3);
   font: 500 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-mono);
@@ -240,6 +244,15 @@
 }
 .rail li:only-child .node::before {
   display: none;
+}
+.rail li.corrected .node {
+  place-items: start center;
+}
+.rail li.corrected:first-child .node::before {
+  top: 9px;
+}
+.rail li.corrected:last-child .node::before {
+  bottom: calc(100% - 9px);
 }
 .node > svg {
   position: relative;

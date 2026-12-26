@@ -21,6 +21,8 @@ export type CareStep = {
 
 export type CareJourneyInput = {
   mode: PatientMode;
+  /** On leave, in the page's own words: "Not back from leave" once the typed time has passed (MR-05). */
+  leaveWords?: string;
   /** The movement in focus (open placement, or the one that brought them to the ward). */
   movement?: Movement;
   /** The current stay, or the last one when nothing is open. */
@@ -75,7 +77,17 @@ function currentIndex({ mode, movement, stay, stayCurrent, communityTeam, ctoInF
 
 /** The six steps of this patient's path of care, each done, now or next. */
 export function patientCareJourney(input: CareJourneyInput): CareStep[] {
-  const { mode, movement, stay, stayDay, communityTeam, ctoInForce, receivingWard, day } = input;
+  const {
+    mode,
+    leaveWords = "On leave",
+    movement,
+    stay,
+    stayDay,
+    communityTeam,
+    ctoInForce,
+    receivingWard,
+    day,
+  } = input;
   const now = currentIndex(input);
   // -1: the last stay ended with no community care active; every step up to Discharge is done.
   // -2: nothing on record to place the patient on the path; every step is next.
@@ -87,7 +99,7 @@ export function patientCareJourney(input: CareJourneyInput): CareStep[] {
   const fromEd = movement?.originEdId !== undefined;
   const wardDetail =
     mode === "leave"
-      ? "On leave"
+      ? leaveWords
       : mode === "awol"
         ? "Absent"
         : mode === "ed"

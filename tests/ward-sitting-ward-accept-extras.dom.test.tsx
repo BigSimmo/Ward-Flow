@@ -64,6 +64,28 @@ describe("FE-27: the accept box", () => {
     expect(confirm).toHaveBeenCalledWith({ bedFromAt: expectedBedTimeChoices(NOW_ANCHOR)[0] });
   });
 
+  it("says the bed asked for, the named waits and the locked ward reminder (R2-43-2)", () => {
+    const unit = seed.units.find((candidate) => candidate.id === "rph-adult-secure")!;
+    render(
+      <WardAcceptDialog
+        movement={{ ...waiting, legalStatus: "Voluntary", security: "Secure" }}
+        patientName="SYNTHETIC, Test"
+        unitId={unit.id}
+        unitName={unit.name}
+        unit={unit}
+        now={NOW_ANCHOR}
+        extended={false}
+        holdChoices={[{ extended: false, label: "standard" }]}
+        dialogRef={createRef<HTMLDivElement>()}
+        onChooseHold={() => {}}
+        onCancel={() => {}}
+        onConfirm={() => {}}
+      />,
+    );
+    expect(screen.getByTestId("ward-accept-dialog-needs")).toHaveTextContent(/^Locked bed · .*in ED/u);
+    expect(screen.getByTestId(/^ward-referral-notices-/u)).toHaveTextContent(/voluntary/iu);
+  });
+
   const accept = (bedFromAt?: number) =>
     wardFlowReducer(seed, {
       type: "ACCEPT_IN_PRINCIPLE",

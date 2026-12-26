@@ -50,7 +50,7 @@
 }
 
 .figValue {
-  font: 600 var(--wf-fs-20) / 24px var(--wf-mono);
+  font: 600 var(--wf-fs-20) / 1.5rem var(--wf-mono);
   letter-spacing: -0.015em;
   font-variant-numeric: tabular-nums;
   color: var(--wf-hero-ink);
@@ -83,7 +83,7 @@
 }
 
 .figLabel {
-  font: 400 var(--wf-fs-13) / 16px var(--wf-font);
+  font: 400 var(--wf-fs-13) / 1rem var(--wf-font);
   color: var(--wf-hero-ink-2);
   white-space: nowrap;
 }
@@ -125,7 +125,7 @@
 
 /* Audit two (#109, #128): a figure's one quiet line under its label. */
 .figSub {
-  font: 400 var(--wf-fs-13) / 16px var(--wf-font);
+  font: 400 var(--wf-fs-13) / 1rem var(--wf-font);
   color: var(--wf-hero-ink-3);
   white-space: nowrap;
 }

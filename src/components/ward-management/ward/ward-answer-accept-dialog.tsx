@@ -4,11 +4,13 @@ import { useCallback, useState, type RefObject } from "react";
 
 import { MovementAcceptFactsLazy } from "@/components/ward-management/movement-accept-facts-lazy";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import { sexNotRecordedOnly, type Movement } from "@/components/ward-management/ward-model";
+import { sexNotRecordedOnly, type Movement, type Unit } from "@/components/ward-management/ward-model";
+import { twoClocksText } from "@/components/ward-management/ward-two-clocks";
 import { Button, Dialog, Radio } from "@/components/wf";
 
 import styles from "./ward-answer-accept-dialog.module.css";
 import { ACCEPT_NAMES_NO_BED, BedFromAbout, bedFromToSend } from "./ward-bed-from-about";
+import { WardReferralNotices } from "./ward-referral-notices";
 
 /**
  * The ward's accept dialog, moved out of `ward-answer-view.tsx` (H-0283, 27 Oct 2026).
@@ -23,6 +25,7 @@ export function WardAcceptDialog({
   patientUmrn,
   unitId,
   unitName,
+  unit,
   now,
   extended,
   holdChoices,
@@ -40,6 +43,8 @@ export function WardAcceptDialog({
   /** The ward answering, whose own inbox the five facts are read from. */
   unitId: string;
   unitName: string;
+  /** The same ward's record, for the locked ward reminder (R2-43-2, Q27d). */
+  unit?: Unit;
   now: Instant;
   extended: boolean;
   holdChoices: readonly { extended: boolean; label: string }[];
@@ -79,6 +84,7 @@ export function WardAcceptDialog({
       data-testid="ward-accept-dialog"
     >
       <div ref={bodyRef} className={styles.body}>
+        {unit ? <WardReferralNotices movement={movement} unit={unit} /> : null}
         <dl className={styles.facts}>
           <div className={styles.fact}>
             <dt className={styles.factLabel}>Patient</dt>
@@ -92,6 +98,10 @@ export function WardAcceptDialog({
                 {movement.referredAt === undefined
                   ? null
                   : ` · referred ${formatInstantWithDay(movement.referredAt, now)}`}
+              </span>
+              {/* R2-43-2: the bed asked for and the named waits, as on the card behind. */}
+              <span className={styles.factSub} data-testid="ward-accept-dialog-needs">
+                {movement.security === "Secure" ? "Locked bed" : "Open bed"} · {twoClocksText(movement, now)}
               </span>
             </dd>
           </div>

@@ -961,7 +961,7 @@ export function WardTasksDrawer({
               <span aria-hidden="true">·</span>
               {/* A2-20: the name follows Discreet names (initials plus UMRN), which already carry the UMRN. */}
               <strong>{shownName}</strong>
-              {patient?.patient && shownName === patient.formalName ? (
+              {patient?.patient && patient.umrn && shownName === patient.formalName ? (
                 <>
                   <span aria-hidden="true">·</span>
                   <span className={styles.mono}>{patient.umrn}</span>

@@ -141,7 +141,8 @@
 /* Clinical sitting 26 Dec 2026, Q14: who is in the open movements figure, quiet under its label. */
 .included {
   display: block;
-  max-width: 11rem;
+  max-width: 9rem;
+  white-space: normal;
   font: 400 var(--wf-fs-12) / 16px var(--wf-font);
   color: var(--wf-hero-ink-3);
 }

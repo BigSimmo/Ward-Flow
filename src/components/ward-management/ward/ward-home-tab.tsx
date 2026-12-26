@@ -1808,6 +1808,7 @@ export function WardHomeTab({
             patientUmrn={acceptIdentity.umrn.trim() || undefined}
             unitId={unit.id}
             unitName={unit.name}
+            unit={unit}
             now={now}
             extended={acceptExtended}
             holdChoices={[

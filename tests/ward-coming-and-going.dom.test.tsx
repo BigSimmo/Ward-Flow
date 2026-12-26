@@ -131,6 +131,18 @@ describe("Coming and going (wave 4)", () => {
     expect(props.onOpenBed).toHaveBeenCalledWith(8);
   });
 
+  it("heads an absence on an order Absent without leave, apart from Not back from leave (D-561)", () => {
+    renderPart({
+      backFromLeave: [
+        row({ key: "l1", name: "Order, Test", notBack: true, absentWithoutLeave: true, tone: "danger" }),
+        row({ key: "l2", name: "Voluntary, Test", notBack: true, tone: "warning" }),
+      ],
+    });
+    expect(screen.getByTestId("ward-coming-absent")).toHaveTextContent(/1 Absent without leave.*Order, Test/u);
+    expect(screen.getByTestId("ward-coming-absent")).not.toHaveTextContent("Voluntary, Test");
+    expect(screen.getByTestId("ward-coming-not-back")).toHaveTextContent(/1 Not back from leave.*Voluntary, Test/u);
+  });
+
   it("fills Pull the bed on the coordinator's panel, where no row offers Confirm arrival", () => {
     renderPart({
       arrivals: [

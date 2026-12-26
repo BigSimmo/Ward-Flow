@@ -60,6 +60,49 @@ describe("ward matrices only state recorded clinical facts", () => {
     expect(view.container.textContent).not.toMatch(/Rowan Ross|14 Days Overdue|UM100032/);
     expect(screen.queryByRole("button", { name: "Escalate to State NDIS Lead" })).not.toBeInTheDocument();
   });
+  // MR-05 and MR-11 (clinical sitting 26 Dec 2026): the row says it in words, not only as a mark.
+  it("says on leave, not back, absent or seclusion in use on the row", () => {
+    const person = (bedNumber: number, extra: Partial<BedItem>): BedItem => ({
+      bedNumber,
+      bedLabel: String(bedNumber),
+      status: "leave",
+      statusText: "On leave",
+      podId: "a",
+      patientAlias: `Synthetic ${bedNumber}`,
+      expectedDays: 1,
+      ...extra,
+    });
+    const back = { dueBack: "3:42 pm" } as NonNullable<BedItem["leaveBack"]>;
+    render(
+      <WardBedsMatrix
+        unit={unit}
+        bedsList={[
+          person(1, { leaveBack: back }),
+          person(2, { leaveBack: { ...back, returnPassed: true } }),
+          person(3, { statusText: "Absent without leave", leaveBack: { ...back, absentWithoutLeave: true } }),
+          person(4, {
+            status: "occupied",
+            statusText: "Occupied",
+            inUse: {
+              what: "Seclusion",
+              title: "Seclusion in use",
+              startedAt: NOW_ANCHOR,
+              recordedBy: "Nurse in charge",
+            },
+          }),
+        ]}
+        selectedBed={null}
+        setSelectedBed={vi.fn()}
+        selectedPod="all"
+        setSelectedPod={vi.fn()}
+        isMixed={false}
+      />,
+    );
+    const words = ["On leave", "Not back from leave", "Absent without leave", "Seclusion in use"];
+    words.forEach((word, index) =>
+      expect(within(screen.getByTestId(`ward-bed-card-${index + 1}`)).getByText(word)).toBeVisible(),
+    );
+  });
   // Clinical sitting 26 Dec 2026, Q28a: the list is on Decisions only, so this page keeps no second copy.
   // "Due out only once its date has arrived" is held in ward-time-audit-w1-board-days.test.ts.
   it("keeps Before handover as one link to Decisions, never a second discharge list", () => {

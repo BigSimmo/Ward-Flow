@@ -34,7 +34,6 @@ import { escortBadge } from "@/components/ward-management/ward-model-movement-pa
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
-import { ED_SEVERE_PRESSURE_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { type MovementLegState } from "./movements-derivations";
 import { nextStepWord } from "./movements-transport-now";
 import { ArrowRight, Check, ChevronRight, Lock, Scale, X } from "lucide-react";
@@ -72,9 +71,6 @@ import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 import { arrivalTiming } from "@/components/ward-management/ward-arrival-timing";
 import { ED_ARRIVAL_NOT_RECORDED, minutesInEdToDeparture } from "@/components/ward-management/ward-shared-figures";
-
-/** The ED wait cue's words on a Movements row (P099): wait time, never a form deadline. */
-const WAIT_FLAG_WORDS = { soon: "Long wait", over: "Over target" };
 
 export function HighlightStat({
   label,
@@ -320,30 +316,8 @@ export function StageRow({
   // N-09: the clock is named. A ward transfer or a community request has no ED clock.
   const clockWords = isEdOriginJourney(movement) ? "in ED" : "since the request";
   if (progressText && !movement.acceptedUnitId && !leg) routeSub = progressText;
-  // ED wait cue, not a form deadline (P099, Josh 27 Oct 2026): "Long wait" from the named ED
-  // severe-pressure default, "Over target" past the configured ED access target. No tier-specific
-  // window is invented here.
-  const waitThresholds = { dueSoon: ED_SEVERE_PRESSURE_WAIT_MINUTES, overdue: accessTargetMinutes };
-  // Items 21, 25 and 48 (30 Nov 2026 rulings): a wait past the ED target is drawn in strong neutral,
-  // as the Wait legend's Over 24h swatch is; red stays for legal-time alerts and expired pulls.
-  const waitLength: "over" | "warning" | undefined =
-    closure || waitedMinutes === undefined
-      ? undefined
-      : waitedMinutes >= waitThresholds.overdue
-        ? "over"
-        : waitedMinutes >= waitThresholds.dueSoon
-          ? "warning"
-          : undefined;
-  const waitWord =
-    waitedMinutes === undefined
-      ? ""
-      : closure
-        ? "in journey before it ended"
-        : waitLength === "over"
-          ? WAIT_FLAG_WORDS.over
-          : waitLength === "warning"
-            ? WAIT_FLAG_WORDS.soon
-            : clockWords;
+  // Q15 and N-09 (clinical sitting, 26 Dec 2026): a long wait has no colour, dot or flag word here. The
+  // time, its named clock and the meter say it; amber and red stay for forms, checks and pulls.
   const barrierText = closure ? closure.reason : (blocker ?? stageCopy[movement.stage].label);
   const barrierTone: WfTone = closure
     ? "closed"
@@ -607,15 +581,7 @@ export function StageRow({
             now={edClockEnd * MS_PER_MINUTE}
             wholeMinutes
             direction="waiting"
-            thresholds={
-              closure
-                ? undefined
-                : { dueSoon: waitThresholds.dueSoon * MS_PER_MINUTE, overdue: waitThresholds.overdue * MS_PER_MINUTE }
-            }
-            hideFlagWord
-            flagWords={WAIT_FLAG_WORDS}
             hideDirection
-            overTone="neutral"
           />
         )}
         {/* Task 6 (2026-09-16): the meter reads the configured ED access target, never 24h. */}
@@ -630,8 +596,8 @@ export function StageRow({
         >
           <i style={{ width: `${Math.min(100, ((waitedMinutes ?? 0) / accessTargetMinutes) * 100).toFixed(0)}%` }} />
         </span>
-        <span className="sr-only">{waitWord}</span>
-        {clockWords === "in ED" ? null : <span className={flow.sub}>{clockWords}</span>}
+        {waitedMinutes === undefined ? null : <span className={flow.sub}>{clockWords}</span>}
+        {closure ? <span className="sr-only">in journey before it ended</span> : null}
       </span>
       <span className={flow.next}>
         {checkInWord ? (

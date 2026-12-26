@@ -46,7 +46,7 @@ import {
 } from "@/components/ward-management/ward-clock";
 import type { BedRelease, LeaveBed, Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 import { absenceWords, voluntaryAbsence } from "@/components/ward-management/ward-absence-words";
-import { leaveTimeWords } from "@/components/ward-management/ward-model-leave";
+import { leaveTimeWords, NOT_BACK_FROM_LEAVE } from "@/components/ward-management/ward-model-leave";
 import {
   isConstantObservation,
   observationSummary,
@@ -280,7 +280,7 @@ export function wardClinicalRows(input: WardClinicalInputs): WardClinicalRow[] {
         // Late once the time has passed, as the patient pages count it (time audit T9).
         const late = leave.expectedReturn < now;
         whereabouts = {
-          text: `${leave.kind === "medical_trip" ? "Medical trip" : "On leave"}, ${leaveTimeWords(leave, formatInstantWithDay(leave.expectedReturn, now), late)}`,
+          text: `${late ? NOT_BACK_FROM_LEAVE : leave.kind === "medical_trip" ? "Medical trip" : "On leave"}, ${leaveTimeWords(leave, formatInstantWithDay(leave.expectedReturn, now), late)}`,
           tone: late ? "danger" : undefined,
         };
       } else if (admission.awayAtEmergencyDepartmentSince != null) {

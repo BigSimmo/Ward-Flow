@@ -42,7 +42,7 @@ import {
 import { buttonClass, StatusGlyph, Units } from "@/components/wf";
 import { CardSafetyTagsLazy as CardSafetyTags } from "@/components/ward-management/patients/card-safety-tags-lazy";
 import { EdActionsMenu } from "./ed-board-controls";
-import { edJourneyState, edJourneyWords } from "./ed-bed-search-step";
+import { edJourneyState, edJourneyWords, EVERY_WARD_DECLINED, wardReferralAllDeclined } from "./ed-bed-search-step";
 import { PULL_EXPIRED_SENDER_STEP } from "@/components/ward-management/ward-bed-hold";
 import type { EdBoardRowModel } from "./ed-screen-board-row";
 import type { EdScreenContext } from "./ed-screen-context";
@@ -369,7 +369,7 @@ export function renderEdBoardTableRow(
         ) : null}
         {journey === "not_asked" ? (
           <span className={styles.a2Sub} data-testid={`ward-ed-not-asked-${movement.id}`}>
-            {journeyWords}
+            {wardReferralAllDeclined(patientInfo.patient?.id, referrals) ? EVERY_WARD_DECLINED : journeyWords}
           </span>
         ) : null}
         {waitStep ? (

@@ -1,7 +1,7 @@
 import { ARRIVED_TO_CHECK_IN, deliveredAwaitingWard } from "@/components/ward-management/ward-stage-copy";
 import { TRANSPORT_DELAY_LABEL, transportDelay } from "@/components/ward-management/transport-delay";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { leaveSpanOf, leaveTimeLabel } from "@/components/ward-management/ward-model-leave";
+import { leaveSpanOf, leaveStateWords, leaveTimeLabel } from "@/components/ward-management/ward-model-leave";
 import { isOnOrder } from "@/components/ward-management/ward-stay-legal";
 import { recordedByWords } from "@/components/ward-management/ward-flow-roles";
 import dynamic from "next/dynamic";
@@ -220,7 +220,7 @@ export interface PatientStatusContext {
    * A16-11 (Josh, 13 Nov 2026): the newest referral for this person still awaiting an answer
    * (`openReferralFor`). With nothing else open the card says so instead of "Not currently active".
    */
-  openReferral?: { sentTo: string; owner: string; raisedAt: number };
+  openReferral?: { sentTo: string; owner: string; raisedAt: number; everyWardDeclined?: true };
   /**
    * A9-20(a): a referral for this person is still waiting for triage (`referralWaitingForTriage`).
    * With nothing else open the card says so instead of "Not currently active".
@@ -932,7 +932,8 @@ function statusFor(
     const overdue = now > bed.expectedReturn;
     return {
       tone: overdue ? "warning" : "neutral",
-      verdict: overdue ? "On leave, past due back" : "On leave",
+      // MR-05: the one leave rule's words, as every ward list says them.
+      verdict: leaveStateWords(bed, now),
       meta: ctx.stayUnitName ? `Bed held on ${ctx.stayUnitName}` : "Bed held",
       cells: [
         {
@@ -1090,6 +1091,7 @@ function statusFor(
     : undefined;
 
   // A16-11: a referral awaiting an answer and a booked planned admission are open records too.
+  const everyWardDeclined = ctx.openReferral?.everyWardDeclined;
   const openReferralCell: StatusCell | undefined = ctx.openReferral
     ? {
         key: "referral",
@@ -1098,7 +1100,7 @@ function statusFor(
         owner: ctx.openReferral.owner,
         tone: "info",
         value: ctx.openReferral.sentTo,
-        sub: `Awaiting answer. Raised ${formatInstantWithDay(ctx.openReferral.raisedAt, now)}`,
+        sub: `${everyWardDeclined ? "Every ward declined" : "Awaiting answer"}. Raised ${formatInstantWithDay(ctx.openReferral.raisedAt, now)}`,
       }
     : undefined;
   const plannedCell: StatusCell | undefined = ctx.plannedAdmission
@@ -1121,10 +1123,16 @@ function statusFor(
     if (!ctx.acceptedReferral && openCells.length > 0) {
       return {
         tone: "info",
-        verdict: openReferralCell ? "Referred, awaiting answer" : "Planned admission booked",
-        meta: openReferralCell
-          ? "A referral is awaiting an answer. No placement or ward stay yet."
-          : "A planned admission is booked. No placement or ward stay yet.",
+        verdict: everyWardDeclined
+          ? "Every ward declined"
+          : openReferralCell
+            ? "Referred, awaiting answer"
+            : "Planned admission booked",
+        meta: everyWardDeclined
+          ? "No placement or ward stay yet."
+          : openReferralCell
+            ? "A referral is awaiting an answer. No placement or ward stay yet."
+            : "A planned admission is booked. No placement or ward stay yet.",
         cells: [
           ...openCells,
           {
@@ -1174,7 +1182,9 @@ function statusFor(
       meta: ctx.acceptedReferral
         ? `Accepted at ${ctx.acceptedReferral.unitName}. Next: pull the bed`
         : openReferralCell
-          ? "A referral is awaiting an answer. The order below is in force."
+          ? everyWardDeclined
+            ? "Every ward asked has declined. The order below is in force."
+            : "A referral is awaiting an answer. The order below is in force."
           : plannedCell
             ? "A planned admission is booked. The order below is in force."
             : "No open referral, placement or ward stay. The order below is in force.",

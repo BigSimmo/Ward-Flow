@@ -5,7 +5,12 @@
  */
 import { Ambulance, BedSingle } from "lucide-react";
 
-import { edJourneyState, openWardReferralFor } from "@/components/ward-management/ed/ed-bed-search-step";
+import {
+  edJourneyState,
+  EVERY_WARD_DECLINED,
+  openWardReferralFor,
+  wardReferralAllDeclined,
+} from "@/components/ward-management/ed/ed-bed-search-step";
 import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-awaiting-pull";
 import { transportDelay } from "@/components/ward-management/transport-delay";
 import { formatInstantWithDay, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
@@ -15,9 +20,6 @@ import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reduce
 import { awaitsArrivalTime, searchWait } from "@/components/ward-management/ward-stuck-facts";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { isPastLimit } from "@/components/ward-management/ward-timed-rule";
-
-/** The person's every ask was declined and no other ward has been asked. */
-export const EVERY_WARD_DECLINED = "Every ward asked declined";
 
 type StuckSource = Pick<WardFlowState, "movements" | "units"> & {
   referrals?: readonly WardFlowState["referrals"][number][];
@@ -46,7 +48,8 @@ function searchStuckItems(source: StuckSource, now: Instant): InboxItem[] {
     if (atRefusalCap(movement)) return [];
     // With no ready bed anywhere the person is on the "All wards full" or "No eligible bed" row instead.
     if (noReadyBedFor(movement, source.units, now)) return [];
-    const declined = journey === "declined";
+    // R2-7-07: a referral sent straight from an ED or team counts as an ask.
+    const declined = journey === "declined" || wardReferralAllDeclined(person, referrals);
     return [
       {
         id: `${INBOX_CATEGORIES.no_ward_asked.idPrefix}${movement.id}`,

@@ -411,10 +411,9 @@
   line-height: var(--wf-lh-13);
 }
 
+/* The authority line is a safety fact, so it wraps and is never cut short (Q23). */
 .legalLine > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 /* #101 (Josh, 27 Oct 2026): the leave authority tick for a patient on an order, and its warning. */

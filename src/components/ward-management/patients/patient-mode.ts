@@ -39,6 +39,14 @@ export const VOLUNTARY_ABSENCE_MODE = {
   tone: NOT_BACK.tone,
 };
 
+/** MR-05: the leave mode once the typed return or check-by time has passed, in the ward lists' words. */
+export const LATE_LEAVE_MODE = {
+  ...PATIENT_MODES.leave,
+  label: NOT_BACK.words,
+  pill: NOT_BACK.words,
+  tone: "warning" as const,
+};
+
 /** True while the movement is still moving someone: not closed, not arrived, stay not departed. */
 function isOpenMovement(movement: Movement | undefined, admission?: Admission): boolean {
   return Boolean(movement && !movement.closure && movement.stage !== "arrived" && admission?.state !== "departed");

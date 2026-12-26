@@ -37,6 +37,7 @@ function formatBedAriaLabel(bed: BedItem, eddMoved: string | null = null): strin
   const stay = stayWord(bed);
   if (stay) parts.push(stay);
   if (bed.pastDate) parts.push("Past expected discharge date");
+  if (bed.status === "occupied" && bed.inUse) parts.push(bed.inUse.title);
   if (bed.isSpecialling && bed.observation) parts.push(`${observationSummary(bed.observation)} active`);
   if (bed.awayAtEdHours !== null && bed.awayAtEdHours !== undefined)
     parts.push(`Away at an ED for ${bed.awayAtEdHours} ${bed.awayAtEdHours === 1 ? "hour" : "hours"}`);
@@ -81,6 +82,10 @@ const BLOCKER_CHIP: Record<string, string> = {
 };
 
 function cardSignal(bed: BedItem, isPastDate: boolean, isAwayAtEd: boolean): string | null {
+  // MR-05 and MR-11 (clinical sitting 26 Dec 2026): where the person is, or seclusion in use, reads in
+  // the row's words, as on the Bed board, and never only as a mark.
+  if (bed.status === "leave") return leaveStateWord(bed);
+  if (bed.status === "occupied" && bed.inUse) return bed.inUse.title;
   if (isPastDate) return "Past date";
   if (isAwayAtEd) return "At ED";
   if (typeof bed.expectedDays === "number" && bed.expectedDays >= 0 && bed.expectedDays <= 2) {
@@ -133,6 +138,7 @@ function areBedCardPropsEqual(prev: WardBedCardProps, next: WardBedCardProps): b
     p.statusText === n.statusText &&
     p.leaveBack?.returnPassed === n.leaveBack?.returnPassed &&
     p.leaveBack?.voluntary === n.leaveBack?.voluntary &&
+    p.inUse === n.inUse &&
     p.preparing === n.preparing &&
     p.patientAlias === n.patientAlias &&
     p.stayDays === n.stayDays &&
@@ -311,7 +317,13 @@ const WardBedCard = React.memo(function WardBedCard({ bed, isSelected, onSelect,
           </span>
         ) : null}
         {nowChip ? (
-          <span className={cx(styles.chip, isAwayAtEd && styles.chipWarn, bed.blockReason && styles.chipAct)}>
+          <span
+            className={cx(
+              styles.chip,
+              (isAwayAtEd || ((bed.status === "leave" || bed.inUse) && tone === "warning")) && styles.chipWarn,
+              (bed.status === "leave" ? tone === "danger" : bed.blockReason && !bed.inUse) && styles.chipAct,
+            )}
+          >
             {nowChip}
           </span>
         ) : null}

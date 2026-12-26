@@ -1,11 +1,14 @@
 "use client";
 
+import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
+import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import type { LateEntry } from "@/components/ward-management/ward-entered-late";
 import { ReleasePulledBedSheet } from "@/components/ward-management/release-pulled-bed-sheet-lazy";
 
 import { arrivalTimingPhrase } from "@/components/ward-management/ward-arrival-timing";
 import { formatClockAmPmWithDay } from "@/components/ward-management/ward-clock-am-pm";
 import { Clock, ArrowRight } from "lucide-react";
+import Link from "next/link";
 import React from "react";
 import { Button } from "@/components/wf";
 import styles from "./ward-arrivals-corridor.module.css";
@@ -121,6 +124,7 @@ export function WardArrivalsCorridor({
   onPullPatient,
   beds = [],
 }: WardArrivalsCorridorProps) {
+  const canOpen = useCanOpenHref();
   // Audit r1 item 4: the journey whose arrival is waiting on the fit to travel warning.
   const [arriveCheckId, setArriveCheckId] = React.useState<string | null>(null);
   // Walk-through WT-11: an arrival with nothing open still checks the name and UMRN first.
@@ -272,7 +276,14 @@ export function WardArrivalsCorridor({
                 {/* Column 1: Patient Demographics & Legal Status */}
                 <div className={styles.patientMeta}>
                   <div className={styles.patientHeaderRow}>
-                    <span className={styles.patientName}>{patientInfo.formalName}</span>
+                    {/* R2-13-03: the name opens the patient page, as on the ward's Home. */}
+                    {patientInfo.patient && canOpen(patientHref(patientInfo.patient.id)) ? (
+                      <Link className={styles.patientName} href={patientHref(patientInfo.patient.id)}>
+                        {patientInfo.formalName}
+                      </Link>
+                    ) : (
+                      <span className={styles.patientName}>{patientInfo.formalName}</span>
+                    )}
                     {patientInfo.umrn ? <span className={styles.patientUmrn}>UMRN: {patientInfo.umrn}</span> : null}
                   </div>
                   <div className={styles.patientOrigin}>

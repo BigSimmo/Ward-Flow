@@ -109,7 +109,8 @@ export function needsWatching({
   const manyWards = new Set(occupied.map((stay) => stay.unitId)).size > 1;
   const seats = new Map<string, number>();
   for (const unit of units) {
-    const own = occupied.filter((stay) => stay.unitId === unit.id);
+    // Every stay, as the bed board seats them: a pulled or past stay left out would shift the bed numbers.
+    const own = stays.filter((stay) => stay.unitId === unit.id);
     if (own.length > 0) for (const [stayId, bed] of wardStaySeats(unit, own)) seats.set(stayId, bed);
   }
   const formOf = new Map<string, Movement>();

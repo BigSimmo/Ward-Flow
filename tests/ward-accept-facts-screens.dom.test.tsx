@@ -98,6 +98,40 @@ describe("the whole referral after accepting (R2-37-8)", () => {
   });
 });
 
+function Correct() {
+  const { dispatch, referrals } = useWardFlow();
+  const sent = referrals.find((referral) => referral.history === "Synthetic accept facts case.");
+  const id = sent && !sent.corrections?.length ? sent.id : undefined;
+  useEffect(() => {
+    if (id)
+      dispatch({
+        type: "ADD_REFERRAL_CORRECTION",
+        role: "community",
+        now: NOW_ANCHOR,
+        referralId: id,
+        note: "Synthetic correction.",
+      });
+  }, [dispatch, id]);
+  return null;
+}
+
+describe("a referral put right after sending (R2-37-7)", () => {
+  it("is marked Corrected, with the note, where the ward answers", async () => {
+    render(
+      <ToastProvider>
+        <WardFlowProvider initialNow={NOW_ANCHOR}>
+          <Refer />
+          <Correct />
+          <WardReferralInbox unitId={UNIT.id} />
+        </WardFlowProvider>
+      </ToastProvider>,
+    );
+    const notes = await screen.findByTestId("ward-referral-corrected-notes");
+    expect(notes).toHaveTextContent("Corrected");
+    expect(notes).toHaveTextContent("Synthetic correction.");
+  });
+});
+
 describe("check-in with no bed pulled (MR-21)", () => {
   const movement = seed.movements.find(
     (candidate) => candidate.stage === "moving" && candidate.admissionId === undefined,

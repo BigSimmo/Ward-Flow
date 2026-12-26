@@ -12,7 +12,7 @@ import { leavingDestinationWords } from "@/components/ward-management/leaving-de
 import { AFTER_EXAMINATION_LABEL } from "@/components/ward-management/ward-after-examination";
 import Link from "next/link";
 import { examinationOutcomeInSentence } from "@/components/ward-management/ward-legal-forms";
-import { leaveTimeWords } from "@/components/ward-management/ward-model-leave";
+import { leaveReturnPassed, leaveTimeWords, NOT_BACK_FROM_LEAVE } from "@/components/ward-management/ward-model-leave";
 import type { ReactNode } from "react";
 import {
   ArrowUpRight,
@@ -671,6 +671,7 @@ export function PatientHistoryTab({
                     <StayRow
                       key={stay.id}
                       stay={stay}
+                      now={now}
                       dayZero={dayZero}
                       unitName={unitName}
                       leaveBed={stay.id === liveStay?.id ? leaveBed : undefined}
@@ -894,7 +895,7 @@ function EventTimeline({ events, dayZero, now }: { events: LogEvent[]; dayZero: 
           <h4 className={s.dayHead}>{day}</h4>
           <ol className={s.rail} aria-label={`Events, ${day}`}>
             {items.map((event, i) => (
-              <li key={`${event.at}-${i}`}>
+              <li key={`${event.at}-${i}`} className={event.earlier?.length ? s.corrected : undefined}>
                 <time className={s.time}>{timeLabel(event.at, dayZero)}</time>
                 <span className={s.node}>
                   <StatusGlyph tone={event.tone} size={10} />
@@ -920,6 +921,7 @@ function EventTimeline({ events, dayZero, now }: { events: LogEvent[]; dayZero: 
 
 function StayRow({
   stay,
+  now,
   dayZero,
   unitName,
   leaveBed,
@@ -927,6 +929,7 @@ function StayRow({
   absenceWord,
 }: {
   stay: Admission;
+  now: number;
   dayZero: Date;
   unitName: (id: string) => string | undefined;
   leaveBed?: LeaveBed;
@@ -950,10 +953,11 @@ function StayRow({
     const back = timeLabel(leaveBed.expectedReturn, dayZero);
     const backDay = dayLabel(leaveBed.expectedReturn, dayZero);
     const sameDay = backDay === dayLabel(leaveBed.confirmedAt, dayZero);
+    const late = leaveReturnPassed(leaveBed, now);
     away.push({
-      tone: "neutral",
-      tag: leaveBed.kind === "medical_trip" ? "Medical trip" : "On leave",
-      text: `Left ${left}, ${leaveTimeWords(leaveBed, back)}${sameDay ? "" : ` ${backDay}`}, bed held`,
+      tone: late ? "warning" : "neutral",
+      tag: late ? NOT_BACK_FROM_LEAVE : leaveBed.kind === "medical_trip" ? "Medical trip" : "On leave",
+      text: `Left ${left}, ${leaveTimeWords(leaveBed, back, late)}${sameDay ? "" : ` ${backDay}`}, bed held`,
     });
   }
   if (stay.awayAtEmergencyDepartmentSince != null)

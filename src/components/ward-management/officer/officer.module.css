@@ -1247,7 +1247,7 @@
   }
 
   /* Device sweep R1-07: the route line wraps to a second line rather than stopping mid-word. */
-  .nextCardLine:not(.warnText) {
+  .nextCardLine:not(.warnText, .lateText) {
     display: block;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -2923,9 +2923,4 @@
     white-space: normal;
     overflow: visible;
   }
-}
-
-/* DA-092 (26 Dec 2026): with a job open, the Undo message sits above its foot buttons, never on them. */
-.screen:has(.phStageRow) .toast.toast {
-  bottom: calc(10.5rem + var(--safe-area-bottom, 0px));
 }

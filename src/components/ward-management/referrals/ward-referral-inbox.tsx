@@ -14,6 +14,7 @@ import { rolesOnlyReason } from "../ward-role-permissions";
 import { urgencyTierLabel } from "../ward-priority";
 import { acceptFacts, clearanceWords, referralLegalWords } from "../accept-facts";
 import { AcceptFactsList } from "../accept-facts-list";
+import { ReferralCorrected } from "../referral-corrected";
 import { referralInboxName } from "./referral-inbox";
 import { ReferralIntakeSummary } from "./referral-intake-summary";
 import { ReferralAlternativesFacts } from "./referral-alternatives-facts";
@@ -175,6 +176,7 @@ export function WardReferralInbox({ unitId, embedded = false }: { unitId: string
               ? "Patient story not recorded. The reason for referral is below."
               : "Patient story not recorded")}
         </p>
+        <ReferralCorrected corrections={entry.corrections} now={now} className={styles.patientStory} />
         {/* Clinical sitting 26 Dec 2026, Q4: who this is and the five accept facts, before one-press Accept. */}
         {live ? (
           <>

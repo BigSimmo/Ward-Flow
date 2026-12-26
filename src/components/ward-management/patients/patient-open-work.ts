@@ -1,7 +1,7 @@
 import type { Admission, PlannedAdmission } from "../ward-admissions";
 import type { Instant } from "../ward-clock";
 import type { Referral } from "../ward-model";
-import { isAwaitingAnswer, referralState } from "../ward-referrals";
+import { isAwaitingAnswer, referralAllWardsDeclined, referralState } from "../ward-referrals";
 import { isOwnStay } from "./patient-now-adapter";
 
 /**
@@ -26,6 +26,8 @@ export type OpenReferral = {
   places: number;
   /** True when every arm awaiting an answer is a community team (no bed is being asked for). */
   communityOnly: boolean;
+  /** Every ward asked has declined, and nobody has closed it (Q13, 26 Dec 2026). */
+  everyWardDeclined?: true;
 };
 
 /** The newest referral for this person that is still awaiting an answer, or undefined. */
@@ -49,6 +51,30 @@ export function openReferralFor(
     };
   }
   return newest;
+}
+
+/**
+ * R2-13-01, Q3 and Q13 (clinical sitting 26 Dec 2026): a referral every ward declined stays listed
+ * until someone closes it, so the page never says "No open referral" or hides what it recorded.
+ */
+export function everyWardDeclinedReferralFor(
+  patientId: string | undefined,
+  referrals: readonly Referral[],
+): OpenReferral | undefined {
+  if (patientId === undefined) return undefined;
+  const [newest] = referrals
+    .filter((referral) => isOwnStay(referral, patientId) && referralAllWardsDeclined(referral))
+    .sort((a, b) => b.raisedAt - a.raisedAt);
+  if (!newest) return undefined;
+  const wards = newest.destinations.filter((arm) => arm.destination.kind === "psychiatric_ward").length;
+  return {
+    referralId: newest.id,
+    raisedAt: newest.raisedAt,
+    wards,
+    places: newest.destinations.length,
+    communityOnly: false,
+    everyWardDeclined: true,
+  };
 }
 
 /** The person's next planned admission that is still booked (not cancelled, not arrived), or undefined. */
@@ -88,6 +114,13 @@ export function waitlistedStayFor(
 /** The open referral as the status card shows it: who it went to, who holds it and when it was raised. */
 export function openReferralStatus(open: OpenReferral | undefined) {
   if (!open) return undefined;
+  if (open.everyWardDeclined)
+    return {
+      sentTo: openReferralSentTo(open),
+      owner: "Bed coordinator",
+      raisedAt: open.raisedAt,
+      everyWardDeclined: true as const,
+    };
   const owner = open.communityOnly ? "Community team" : open.wards > 0 ? "Ward" : "Receiving service";
   return { sentTo: openReferralSentTo(open), owner, raisedAt: open.raisedAt };
 }

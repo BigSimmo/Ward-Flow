@@ -30,7 +30,13 @@ import { openEarlierForms, RECORDED_END_TIME_PASSED } from "@/components/ward-ma
 import { extensionsOfCurrentForm } from "./legal-form-ledger";
 import styles from "./legal-forms.module.css";
 import { recordedEdDeparture } from "@/components/ward-management/ward-ed-presence";
-import { ED_ARRIVAL_NOT_RECORDED, edWaitStart, edWaitWords } from "@/components/ward-management/ward-shared-figures";
+import {
+  ED_ARRIVAL_NOT_RECORDED,
+  edWaitStart,
+  edWaitWords,
+  inEdWaitText,
+  LEFT_ED_WAIT,
+} from "@/components/ward-management/ward-shared-figures";
 
 /**
  * The Legal forms list rows (split from `legal-forms-screen.tsx` to keep it under the line cap). A
@@ -196,7 +202,7 @@ export function FormRow({
           <>
             {/* U25: one phrase for no end time, as the group and the hero figure say. */}
             <NoEndTimeRecorded />
-            <span className={cx(styles.sub, styles.mono)}>
+            <span className={cx(styles.sub, styles.subFull, styles.mono)}>
               {edWaitWords(movement, now, durText, (minutes) => `In ED ${durText(minutes)}`)}
             </span>
           </>
@@ -300,7 +306,7 @@ export function PhoneFormRow({ movement, now, name, umrn, edName, wardName, dimm
               ED_ARRIVAL_NOT_RECORDED
             ) : (
               <>
-                {edWaitWords(movement, now, durText)}
+                {inEdWaitText(movement, now, durText)}
                 {recordedEdDeparture(movement) === undefined ? (
                   <span className={styles.phoneTimeWord}> in ED</span>
                 ) : null}
@@ -314,6 +320,10 @@ export function PhoneFormRow({ movement, now, name, umrn, edName, wardName, dimm
       // screen's edge still matches its name), then the record number and full form for a screen reader.
       time={
         <>
+          {/* DA-098: the words for someone who has left sit under the figure, so the name keeps its room. */}
+          {!hasDue && edWaitStart(movement) !== undefined && recordedEdDeparture(movement) !== undefined ? (
+            <span className={styles.phoneMetaLine}>{LEFT_ED_WAIT}</span>
+          ) : null}
           {legalEndMissing(movement) ? <NoEndTimeRecorded /> : typed.word}
           <span className="sr-only">{`. ${umrn}, ${legalFormName(legalForm)}, ${legalDeadlineText(movement, now, dayZero)}${standingSuffix(typed)}`}</span>
         </>

@@ -30,6 +30,7 @@ import { dispatchPermission } from "@/components/ward-management/ward-role-permi
 import type { Change } from "@/components/ward-management/ward-permit";
 import { DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referrals";
 import { CardSafetyTags } from "@/components/ward-management/patients/card-safety-tags";
+import { ReferralCorrected } from "@/components/ward-management/referral-corrected";
 import { ArrivalStaffingNote } from "@/components/ward-management/ward-arrival-staffing-note";
 import { referralDated } from "@/components/ward-management/referrals/referral-inbox";
 import { undoneToastTitle, useUndoableStep } from "@/components/ward-management/use-undoable-step";
@@ -59,6 +60,7 @@ import {
 import { declineTargetLeftNote } from "./decline-target-left";
 import { acceptCanPullNow } from "./use-accept-pull-offer";
 import { WardAcceptDialog } from "./ward-answer-accept-dialog";
+import { WardReferralNotices } from "./ward-referral-notices";
 import { ACCEPT_NAMES_NO_BED, BedFromAbout, bedFromToSend } from "./ward-bed-from-about";
 import { useHoldOpenForm } from "@/components/ward-management/use-hold-open-form";
 import { isConstantObservation, observationSummary } from "@/components/ward-management/ward-observation";
@@ -780,6 +782,10 @@ export function WardAnswerView({ unitId, initialMovementId, acceptStep, onAccept
                               testId={`ward-answer-safety-tags-${activeMovement.id}`}
                             />
                             <ArrivalStaffingNote movement={activeMovement} referrals={wardReferrals} />
+                            {/* R2-37-7: the notes are in the referral's own panel. */}
+                            <ReferralCorrected
+                              corrections={wardReferrals.find((r) => r.id === activeMovement.referralId)?.corrections}
+                            />
                           </div>
 
                           {/* Clinical sitting 26 Dec 2026, Q4 and SA-26: legal status and observation level are
@@ -1085,6 +1091,7 @@ export function WardAnswerView({ unitId, initialMovementId, acceptStep, onAccept
                               data-testid={`ward-accept-sheet-${activeMovement.id}`}
                             >
                               <div className={styles.phoneSheetScope}>
+                                <WardReferralNotices movement={activeMovement} unit={unit} />
                                 <dl className={styles.phoneAcceptFacts}>
                                   <div>
                                     <dt>Patient</dt>
@@ -1290,6 +1297,7 @@ export function WardAnswerView({ unitId, initialMovementId, acceptStep, onAccept
           patientUmrn={resolvePatientIdentity(acceptModalMovement).umrn.trim() || undefined}
           unitId={unit.id}
           unitName={unit.name}
+          unit={unit}
           now={now}
           extended={extendedHoldFor(acceptModalMovement.id)}
           holdChoices={holdChoices}

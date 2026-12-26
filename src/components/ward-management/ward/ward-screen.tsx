@@ -2503,6 +2503,7 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
             patientName={resolvePatientIdentity(cockpitAcceptMovement).formalName}
             unitId={unit.id}
             unitName={unit.name}
+            unit={unit}
             now={now}
             extended={cockpitHold?.movementId === cockpitAcceptMovement.id && cockpitHold.extended}
             holdChoices={[

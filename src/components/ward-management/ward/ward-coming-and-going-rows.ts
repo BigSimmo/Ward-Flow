@@ -56,6 +56,8 @@ export type ComingRow = {
   bedNumber?: number;
   /** Leave rows: absent, or past the return time typed for them with no return recorded (D-493). */
   notBack?: boolean;
+  /** D-561: recorded absent and not recorded Voluntary, so "Absent without leave" heads the row. */
+  absentWithoutLeave?: boolean;
   lines: string[];
   /** A quiet last line in ink-3 ("Date not recorded"). */
   quietLine?: string;
@@ -278,6 +280,7 @@ export function leaveRows(leave: readonly LeaveBed[], beds: readonly BedItem[], 
       name: bed?.patientAlias ?? bed?.bedLabel ?? "Bed on leave",
       bedNumber: bed ? Number(bed.bedNumber) : undefined,
       notBack: Boolean(leaveBed.absentWithoutLeave) || leaveReturnPassed(leaveBed, now),
+      absentWithoutLeave: Boolean(leaveBed.absentWithoutLeave) && !bed?.leaveBack?.voluntary,
       // MR-05: "on approved leave" only while that is true; never for a person absent or late back.
       lines: [
         [bedWord(bed), state === "On leave" ? "on approved leave" : state.toLowerCase()].filter(Boolean).join(" · "),
