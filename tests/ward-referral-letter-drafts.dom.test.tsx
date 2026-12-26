@@ -66,7 +66,7 @@ describe("referral letter model and paper", () => {
   });
 
   it("renders one printable letter with the patient, the gaps and the referrer", () => {
-    render(<ReferralLetterDocument input={input} stamp="Draft 10:46 AWST" />);
+    render(<ReferralLetterDocument input={input} stamp="Draft 1:46 pm AWST" printStamp="Draft 13:46 AWST" />);
     const letter = screen.getByRole("article", { name: "Referral letter" });
     expect(letter).toHaveAttribute("data-wf-print-letter");
     // Print rules hide <header>, so the letter head must not be one.
