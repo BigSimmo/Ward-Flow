@@ -2,6 +2,7 @@ import { RELEASE_BANDS, releaseBand, type ReleaseBand } from "@/components/ward-
 import { workingDayOf, formatSheetMoment, perthDateLabel, type Instant } from "@/components/ward-management/ward-clock";
 import type { DischargeRecord } from "@/components/ward-management/ward-discharge-records";
 import { LEAVING_DESTINATIONS } from "@/components/ward-management/ward-admissions";
+import { recordHoldUps } from "./discharge-hold-ups";
 import { BED_RELEASES_HELD_UP_ANY_DATE_LABEL } from "@/components/ward-management/ward-derivations";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
 import { wardLabel } from "@/components/ward-management/ward-absence-labels";
@@ -103,7 +104,14 @@ export type DischargeGroups = {
  * with a blocker, whatever its date. The bed meeting and its TV keep today and tomorrow (NA3-02),
  * which their own label states, so this is a choice the caller makes.
  */
-export type DischargeGrouping = { heldUpAnyDate?: boolean };
+export type DischargeGrouping = {
+  heldUpAnyDate?: boolean;
+  /**
+   * PJ-11 (D-764): the Discharges page alone also holds up a release for its stay's long-stay or
+   * ready-delay reason, so its counts match the reasons on its rows. Left out, a blocker decides.
+   */
+  isHeldUp?: (release: BedRelease) => boolean;
+};
 
 /**
  * The one place this board's grouping and ordering rules live, so the component itself is pure
@@ -113,7 +121,7 @@ export type DischargeGrouping = { heldUpAnyDate?: boolean };
 export function groupDischarges(
   releases: BedRelease[],
   now: Instant,
-  { heldUpAnyDate = false }: DischargeGrouping = {},
+  { heldUpAnyDate = false, isHeldUp = (release) => release.blocker !== null }: DischargeGrouping = {},
 ): DischargeGroups {
   const buckets: Record<GroupKey, BedRelease[]> = {
     blocked: [],
@@ -149,7 +157,7 @@ export function groupDischarges(
       continue;
     }
     if (band === "beyond-today") openLater += 1;
-    if (band === "beyond-today" && !(heldUpAnyDate && release.blocker !== null)) {
+    if (band === "beyond-today" && !(heldUpAnyDate && isHeldUp(release))) {
       excludedBeyondToday += 1;
       continue;
     }
@@ -159,7 +167,7 @@ export function groupDischarges(
     // board exists to surface. `discharged` still wins over everything — a bed that is already
     // free is nobody's work, and the reducer clears the flag when it releases anyway.
     if (release.state === "discharged") buckets["discharged-today"].push(release);
-    else if (release.blocker !== null) buckets.blocked.push(release);
+    else if (isHeldUp(release)) buckets.blocked.push(release);
     else if (release.state === "confirmed") buckets.confirmed.push(release);
     else buckets.expected.push(release);
   }
@@ -274,7 +282,7 @@ export function recordStage(record: DischargeRecord): "confirmed" | "expected" |
 }
 export function recordStatus(record: DischargeRecord): WorkStatus {
   const stage = recordStage(record);
-  return stage !== "departed" && record.blockReason !== null ? "blocked" : stage;
+  return stage !== "departed" && recordHoldUps(record).length > 0 ? "blocked" : stage;
 }
 export function recordName(record: DischargeRecord): string {
   return record.identity.kind === "linked"

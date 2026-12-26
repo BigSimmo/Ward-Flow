@@ -45,6 +45,7 @@ import {
   SERVICE_SWATCH_KEY,
   type WardBarPopoverId,
 } from "@/components/ward-management/shell/ward-bar-model";
+import { useDemoToolShown } from "@/components/ward-management/ward-flow-raise";
 import { bellCountTitle } from "@/components/ward-management/ward-alerts-figures";
 import styles from "@/components/ward-management/shell/ward-bar.module.css";
 import polish from "@/components/ward-management/shell-next/next-bar.module.css";
@@ -390,6 +391,7 @@ export function WardBarDrawerTriggers({
 }) {
   // Opted out of the React Compiler, like the component above.
   "use no memo";
+  const demoShown = useDemoToolShown();
   const directToScreen = oneAlertsQueue && (isPhone || onAlertsScreen);
   return (
     <div className={styles.drawerTriggers}>
@@ -441,7 +443,7 @@ export function WardBarDrawerTriggers({
         className={styles.drawerTrigger}
         data-bar-mode="tools"
         data-testid="ward-bar-tools-trigger"
-        title="Quick actions, look ups, print and share, and demo controls"
+        title={`Quick actions, look ups, print and share${demoShown ? ", and demo controls" : ""}`}
         aria-haspopup="dialog"
         aria-expanded={openPanel === "tools"}
         aria-controls={openPanel === "tools" ? "ward-bar-tools-drawer" : undefined}

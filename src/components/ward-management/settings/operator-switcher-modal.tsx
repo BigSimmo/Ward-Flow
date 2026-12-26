@@ -864,11 +864,12 @@ function TeamGroup({
           {/* Q260 (pre-launch review T1, 2 Nov 2026): the team count comes from Community's own team
               pages, as the Community screen's does; the desks follow when Q202 folds spellings into one. */}
           <span className={styles.mini}>
-            <span className={styles.mono}>{teams}</span> {teams === 1 ? "team" : "teams"}
+            <span className={styles.mono}>{teams}</span>{" "}
+            {count === teams ? (teams === 1 ? "team" : "teams") : teams === 1 ? "team page" : "team pages"}
             {count === teams ? null : (
               <>
                 {" · "}
-                <span className={styles.mono}>{count}</span> {count === 1 ? "desk" : "desks"}
+                <span className={styles.mono}>{count}</span> {count === 1 ? "desk" : "desks"} to choose
               </>
             )}
           </span>

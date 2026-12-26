@@ -38,6 +38,7 @@ import {
 import { RecordedDischargeMilestones } from "./discharge-board-parts";
 // Closing-the-loop package B (24 Oct 2026): discharge arrangements, loaded when idle.
 import { DischargeDependenciesPanel } from "./discharge-logistics-lazy";
+import { holdUpLine, recordHoldUps } from "./discharge-hold-ups";
 import { HELD_UP, pastWords, type ReleasePanelPart } from "./discharge-release-actions";
 import type { DischargeWorkspaceState } from "./use-discharge-workspace-state";
 import { DischargeMessageWard } from "./discharge-message-ward";
@@ -97,7 +98,7 @@ export function recordDrawerHead(s: DischargeWorkspaceState, record: DischargeRe
       unitLabel(s.selectedUnit, record.unitId),
     ]),
     tag: s.detailTone ? <StatusPill tone={s.detailTone}>{s.detailBadgeLabel}</StatusPill> : null,
-    hasBlocker: Boolean(record.blockReason),
+    hasBlocker: recordHoldUps(record).length > 0,
   };
 }
 
@@ -109,7 +110,7 @@ export function releaseDrawerHead(s: DischargeWorkspaceState, release: BedReleas
   const record = s.linkedReleaseRecord;
   const personName = record ? recordName(record) : null;
   const wardName = unitLabel(s.selectedUnit, release.unitId);
-  const heldUp = release.state !== "discharged" && release.blocker !== null;
+  const heldUp = s.isHeldUp(release);
   return {
     title: personName ?? wardName,
     subtitle: subtitleLine([
@@ -124,7 +125,7 @@ export function releaseDrawerHead(s: DischargeWorkspaceState, release: BedReleas
       </span>,
     ]),
     tag: s.detailTone ? <StatusPill tone={s.detailTone}>{heldUp ? HELD_UP : s.detailBadgeLabel}</StatusPill> : null,
-    hasBlocker: Boolean(release.blocker),
+    hasBlocker: heldUp,
   };
 }
 
@@ -152,6 +153,8 @@ export function DischargeRecordDetail({
     };
   }, []);
   const actor = s.recordActorFor(activeRecord.unitId);
+  // PJ-11 (D-764): every kind of recorded reason, listed words only.
+  const holdUps = recordHoldUps(activeRecord);
   const canUpdateDate = actor.role === "ward" || actor.role === "coordinator";
   const offerDateUndo = useStayStepUndo(actor.role);
   const {
@@ -174,7 +177,7 @@ export function DischargeRecordDetail({
         </div>
         <div>
           <dt>Held up by</dt>
-          <dd>{activeRecord.blockReason ? "Recorded" : "None"}</dd>
+          <dd>{holdUps.length > 0 ? "Recorded" : "None"}</dd>
         </div>
       </dl>
 
@@ -200,8 +203,8 @@ export function DischargeRecordDetail({
             },
             {
               label: "Recorded hold-up",
-              state: activeRecord.blockReason ? "blocked" : "pending",
-              detail: activeRecord.blockReason ?? "Nothing recorded holding it up",
+              state: holdUps.length > 0 ? "blocked" : "pending",
+              detail: holdUps.length > 0 ? holdUpLine(holdUps) : "Nothing recorded holding it up",
             },
             {
               label: "Discharge",
@@ -219,12 +222,12 @@ export function DischargeRecordDetail({
       </div>
 
       <div className={paneClass("barriers", drawerTab)}>
-        {activeRecord.blockReason ? (
+        {holdUps.length > 0 ? (
           <div className={pageStyles.barrierBox}>
             <div className={pageStyles.barrierText}>
               <span className={pageStyles.barrierCause}>
                 <StatusGlyph tone="warning" size={9} />
-                {activeRecord.blockReason}
+                {holdUpLine(holdUps)}
               </span>
               <span className={pageStyles.secondary}>Recorded discharge blocker</span>
             </div>
@@ -394,10 +397,10 @@ export function DischargeRecordDetail({
               : recordedMoment(activeRecord.dischargeConfirmedAt, dayZero)}
             <span className={pageStyles.secondary}>{activeRecord.dischargeConfirmedBy ?? "Role not recorded"}</span>
           </dd>
-          {activeRecord.blockReason && (
+          {holdUps.length > 0 && (
             <>
               <dt>Recorded hold-up</dt>
-              <dd className={pageStyles.blocker}>{activeRecord.blockReason}</dd>
+              <dd className={pageStyles.blocker}>{holdUpLine(holdUps)}</dd>
             </>
           )}
           <dt>Recorded discharge</dt>
@@ -453,6 +456,8 @@ export function DischargeReleaseDetail({
     selectedUnit,
     releasePaneClass,
   } = s;
+  // PJ-11 (D-764): every kind of recorded reason, listed words only.
+  const holdUps = s.holdUpsOf(detailRelease);
   const barrierRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   // The part a row's button named gets the focus, after the panel's own first-control focus. The
@@ -582,8 +587,8 @@ export function DischargeReleaseDetail({
               : [
                   {
                     label: "Recorded hold-up",
-                    state: detailRelease.blocker ? ("blocked" as const) : ("pending" as const),
-                    detail: detailRelease.blocker ?? "Nothing recorded holding it up",
+                    state: holdUps.length > 0 ? ("blocked" as const) : ("pending" as const),
+                    detail: holdUps.length > 0 ? holdUpLine(holdUps) : "Nothing recorded holding it up",
                   },
                 ]),
             {
@@ -602,12 +607,12 @@ export function DischargeReleaseDetail({
 
       <div ref={panelRef} className={releasePaneClass("barriers")}>
         <div ref={barrierRef} tabIndex={-1} className={releaseList.focusTarget} aria-label="Held up">
-          {detailRelease.blocker ? (
+          {holdUps.length > 0 ? (
             <div className={pageStyles.barrierBox}>
               <div className={pageStyles.barrierText}>
                 <span className={pageStyles.barrierCause}>
                   <StatusGlyph tone="warning" size={9} />
-                  {detailRelease.blocker}
+                  {holdUpLine(holdUps)}
                 </span>
                 <span className={pageStyles.secondary}>Recorded discharge blocker</span>
               </div>

@@ -272,6 +272,7 @@ export function requestRefusal(input: {
 }): string | null {
   if (!accessIsValid(input.access)) return "A role and a place that go together are required.";
   if (!scopeNamesPlace(input.access.scope, input.places)) return "That place is not in the workspace.";
-  if (input.openRequests > 0) return "You have already asked. An access admin will answer it.";
+  if (input.openRequests > 0)
+    return "You have already asked. An access admin or the statewide bed coordinator will answer it.";
   return null;
 }

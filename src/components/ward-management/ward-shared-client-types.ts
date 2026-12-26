@@ -5,6 +5,7 @@ import type { EventLogEntry } from "./ward-event-log";
 import type { BoundWardPartialView } from "./ward-partial-view-contract";
 import type { ExecutiveAggregateSnapshot } from "./ward-shared-executive-snapshot";
 import type { SharedBoardAnchor } from "./ward-shared-clock";
+import type { UnsavedChanges } from "./ward-unsaved-changes";
 
 // The shared client's public types, kept apart so ward-shared-client.ts stays under the line limit.
 export type SharedSnapshot = {
@@ -49,6 +50,8 @@ export type SharedView = {
   error: string | null;
   /** Payload stays in this tab; only opaque receipt identity may survive a reload. */
   unconfirmedSave?: boolean;
+  /** D-769: with `not-authorised`, what ending the session lost (a count only). */
+  unsaved?: UnsavedChanges;
   /** Saves waiting on this page while the connection is down; they go by themselves when it returns. */
   waiting?: number;
   /** Audit 24-3 SM-4: `unavailable` only because a save waits on Retry; the board itself is current. */

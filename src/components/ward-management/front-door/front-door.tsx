@@ -321,6 +321,13 @@ function SignInDoor({
           <SessionNote>
             Stays signed in for up to {SESSION_HOURS} hours in this tab. Locks after {IDLE_MINUTES} minutes without use.
           </SessionNote>
+          {/* D-755: only where accounts sign in; the public demo logs nothing to a server. */}
+          {form && (
+            <p className={styles.hint}>
+              <Info aria-hidden="true" />
+              <span>Opening a patient&apos;s record is logged.</span>
+            </p>
+          )}
           <div className={styles.cardFoot}>
             <p>No account yet? Ask the BedChart coordinator.</p>
             {form?.signupAvailable && (

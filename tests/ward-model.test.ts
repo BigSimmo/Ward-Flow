@@ -89,7 +89,7 @@ describe("a decline gives a reason from the list and nothing else (PD-6)", () =>
 });
 
 describe("ward sites", () => {
-  it("models the ten metro emergency departments", () => {
+  it("models the ten metro and four country emergency departments", () => {
     const codes = allEmergencyDepartments()
       .map((ed) => ed.siteCode)
       .sort();
@@ -97,7 +97,23 @@ describe("ward sites", () => {
     // PUBLIC emergency departments the network was missing, and neither has an adult mental-health
     // ward, so both sites carry `units: []`. The pack's other two EDs (Hollywood, SJG Murdoch) are
     // private and deliberately absent.
-    expect(codes).toEqual(["ARM", "FSH", "JHC", "KEMH", "PCH", "PEEL", "RGH", "RPH", "SCGH", "SJGM"]);
+    // 10 -> 14 on 2026-12-26: Albany, Broome, Bunbury and Geraldton (D-760).
+    expect(codes).toEqual([
+      "ALB",
+      "ARM",
+      "BRM",
+      "BUN",
+      "FSH",
+      "GER",
+      "JHC",
+      "KEMH",
+      "PCH",
+      "PEEL",
+      "RGH",
+      "RPH",
+      "SCGH",
+      "SJGM",
+    ]);
   });
 
   it("includes sites that have units but no emergency department", () => {

@@ -20,7 +20,8 @@ import {
 } from "@/components/ward-management/ward-flow-provider";
 import { partitionSnoozed } from "@/components/ward-management/ward-inbox-snooze";
 import { resolveWardScreenTitle } from "@/components/ward-management/ward-nav";
-import { withUmrnInPlaceOfMovementIds } from "@/components/ward-management/ward-patient-resolver";
+import type { Notice } from "@/components/ward-management/ward-model";
+import { noticeTextForDesk, resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 
 import { deriveCommandActivity } from "./ward-command-activity";
 import { useActivityFromAudit } from "./ward-desk-audit";
@@ -304,12 +305,12 @@ export function useWardBarActivity({
   );
   // D-39: a notice names the patient by UMRN, never by the WF journey number it was raised on.
   const umrnLookup = useMemo(() => ({ patients, referrals, movements }), [patients, referrals, movements]);
-  const noticeText = (sentence: string) => withUmrnInPlaceOfMovementIds(sentence, umrnLookup);
+  const noticeText = (notice: Notice) =>
+    noticeTextForDesk(notice, (subject) => resolveSubjectPatient(subject, umrnLookup));
   const visibleNotices = scopedNotices.filter(
     (notice) =>
       (!unreadOnly || notice.readAt === undefined) &&
-      (deferredActivityQuery.trim() === "" ||
-        fieldsMatchEveryWord(deferredActivityQuery, [noticeText(notice.sentence)])),
+      (deferredActivityQuery.trim() === "" || fieldsMatchEveryWord(deferredActivityQuery, [noticeText(notice)])),
   );
   // Item 48, Q2 (owner answer 48, 2026-09-17): "counts show unread only" — `scopedNotices` itself
   // still carries every notice this chrome may see, read or not (read notices stay in the list),

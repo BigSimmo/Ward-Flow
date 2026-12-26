@@ -5,10 +5,11 @@ import { ChevronDown, ChevronRight, Network } from "lucide-react";
 import { Button, Card, CardHead } from "@/components/wf";
 import { usePrinting } from "@/components/ward-management/use-printing";
 import { formatSheetMoment, type Instant } from "@/components/ward-management/ward-clock";
-import { heldUpAnyDate, type HeldUpRelease } from "@/components/ward-management/ward-bed-availability";
+import { WARD_FLOW_ROLE_LABELS, recordedByWords } from "@/components/ward-management/ward-flow-roles";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { BLOCKER_CATEGORIES, barrierCategory, barrierLabel, unitLabel } from "./discharge-board-model";
+import { releaseHoldUps } from "./discharge-hold-ups";
 import styles from "./discharge-held-up-network.module.css";
 
 /*
@@ -16,7 +17,7 @@ import styles from "./discharge-held-up-network.module.css";
  *
  * Every open release with a recorded hold-up, across every site the desk may read, grouped by the
  * existing held-up reasons (`barrierCategory`), with a quiet count of who recorded each hold-up
- * (`BedRelease.blockedBy`). No new page, rule or count: it reads the same releases as the Held up
+ * (`BedRelease.blockedBy`), by role only, never a ward name (R2-29-04, D-756). No new page, rule or count: it reads the same releases as the Held up
  * chip above it, whatever their date. Review fix (18 Dec 2026): counts first; names sit behind one
  * tap on a reason, so the page's own held-up list is not repeated.
  *
@@ -31,13 +32,24 @@ export function heldUpNetworkNamesShown(role: string | undefined): boolean {
 
 export type HeldUpReasonCount = { id: string; label: string; count: number };
 
+/** R2-29-04 (D-756): the role alone. A saved "NUM <ward>" is the nurse in charge; no ward name shows. */
+function recorderRole(by: string | null): string {
+  if (by === null) return "Not recorded";
+  if (/^NUM\b/u.test(by)) return WARD_FLOW_ROLE_LABELS.ward;
+  const words = recordedByWords(by);
+  return Object.values(WARD_FLOW_ROLE_LABELS).includes(words) ? words : "Not recorded";
+}
+
 /** Counts by reason, largest first; reasons with none are left out. */
-function heldUpReasonCounts(releases: readonly HeldUpRelease[]): HeldUpReasonCount[] {
+function heldUpReasonCounts(
+  releases: readonly BedRelease[],
+  categoryOf: (release: BedRelease) => string,
+): HeldUpReasonCount[] {
   return [...BLOCKER_CATEGORIES.map((category) => category.id as string), "other"]
     .map((id) => ({
       id,
       label: barrierLabel(id),
-      count: releases.filter((release) => barrierCategory(release.blocker) === id).length,
+      count: releases.filter((release) => categoryOf(release) === id).length,
     }))
     .filter((reason) => reason.count > 0)
     .sort((a, b) => b.count - a.count);
@@ -46,6 +58,7 @@ function heldUpReasonCounts(releases: readonly HeldUpRelease[]): HeldUpReasonCou
 export function DischargeHeldUpNetwork({
   releases,
   units,
+  holdUpsOf = (release) => releaseHoldUps(release, null),
   showNames,
   nameFor,
   umrnFor,
@@ -56,6 +69,8 @@ export function DischargeHeldUpNetwork({
 }: {
   releases: readonly BedRelease[];
   units: readonly Unit[];
+  /** PJ-11 (D-764): the page's own reasons for a release. Left out, its blocker alone. */
+  holdUpsOf?: (release: BedRelease) => readonly string[];
   /** Coordinator and bed manager desks only. Never the executive desk (D-137). */
   showNames: boolean;
   nameFor?: (release: BedRelease) => string | null;
@@ -71,11 +86,13 @@ export function DischargeHeldUpNetwork({
   // D-254: am/pm on screen, 24-hour on paper.
   const amPm = !usePrinting();
   const [openReason, setOpenReason] = useState<string | null>(null);
-  // The open releases with a recorded hold-up, any date, the same set as the Held up chip.
-  const all = heldUpAnyDate(releases);
-  const counts = heldUpReasonCounts(all);
-  const recorders = [...new Set(all.map((release) => release.blockedBy ?? "Not recorded"))]
-    .map((who) => ({ who, count: all.filter((release) => (release.blockedBy ?? "Not recorded") === who).length }))
+  // The open releases with a recorded hold-up, any date, the same set as the Held up chip. Each
+  // person counts once, under the first of their reasons.
+  const all = releases.filter((release) => release.state !== "discharged" && holdUpsOf(release).length > 0);
+  const categoryOf = (release: BedRelease) => barrierCategory(holdUpsOf(release)[0] ?? "");
+  const counts = heldUpReasonCounts(all, categoryOf);
+  const recorders = [...new Set(all.map((release) => recorderRole(release.blockedBy)))]
+    .map((who) => ({ who, count: all.filter((release) => recorderRole(release.blockedBy) === who).length }))
     .sort((a, b) => b.count - a.count || a.who.localeCompare(b.who));
   const siteCount = new Set(all.map((release) => units.find((unit) => unit.id === release.unitId)?.siteCode)).size;
   const siteName = (unitId: string) => siteByCode(units.find((unit) => unit.id === unitId)?.siteCode)?.name ?? "";
@@ -158,7 +175,7 @@ export function DischargeHeldUpNetwork({
                   {open ? (
                     <ul className={styles.rows}>
                       {all
-                        .filter((release) => barrierCategory(release.blocker) === item.id)
+                        .filter((release) => categoryOf(release) === item.id)
                         .map((release) => {
                           const unit = units.find((candidate) => candidate.id === release.unitId);
                           const name = nameFor?.(release) ?? null;

@@ -9,7 +9,10 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
-import { heldUpNetworkNamesShown } from "@/components/ward-management/discharges/discharge-held-up-network";
+import {
+  DischargeHeldUpNetwork,
+  heldUpNetworkNamesShown,
+} from "@/components/ward-management/discharges/discharge-held-up-network";
 import { hearingsThisWeek } from "@/components/ward-management/legal-forms/legal-forms-hearings-week";
 import {
   currentExpectedBedTime,
@@ -447,6 +450,24 @@ describe("Item 122: held up across the network", () => {
     expect(heldUpNetworkNamesShown("bed_manager")).toBe(true);
     for (const role of ["ward", "executive", "ed", "community", "transport", undefined])
       expect(heldUpNetworkNamesShown(role)).toBe(false);
+  });
+
+  it("tallies who recorded each hold-up by role only, one count a role, never a ward (R2-29-04, D-756)", () => {
+    const state = seedWardFlowState();
+    const template = state.bedReleases.find((release) => release.state !== "discharged")!;
+    const by = ["NUM Dabakarn", "NUM Mental Health Unit", "Nurse in charge", "Bed coordinator", "Dabakarn", null];
+    const releases = by.map((blockedBy, index) => ({
+      ...template,
+      id: `R2-29-04-${index}`,
+      blocker: "Awaiting transport" as const,
+      blockedBy,
+    }));
+    render(
+      <DischargeHeldUpNetwork releases={releases} units={state.units} showNames now={NOW} dayZero={new Date(0)} />,
+    );
+    expect(screen.getByTestId("ward-network-recorded-by")).toHaveTextContent(
+      /^Recorded by: Nurse in charge 3 · Not recorded 2 · Bed coordinator 1$/,
+    );
   });
 });
 

@@ -91,14 +91,21 @@ export function pastWords(minutes: number): string {
  * the releases in scope with a recorded blocker, whatever their date and stage, that have not been
  * discharged. That set is exactly `groupDischarges(scopedReleases, now, { heldUpAnyDate: true }).blocked`
  * (`discharge-board-model.ts`), which the hero chip counts, so the panel total and the chip can never
- * differ. Reasons are named by `barrierCategory` and `barrierLabel` from the same model.
+ * differ. PJ-11 (D-764): Discharges hands `reasonOf`, so a release held up by its stay's long-stay or
+ * ready-delay reason counts once, under its first reason. Reasons are named by `barrierCategory` and `barrierLabel` from the same model.
  */
-export function heldUpByReason(heldUp: readonly BedRelease[]): { id: string; label: string; count: number }[] {
+export function heldUpByReason(
+  heldUp: readonly BedRelease[],
+  reasonOf: (release: BedRelease) => string | null = (release) => release.blocker,
+): { id: string; label: string; count: number }[] {
   return [...BLOCKER_CATEGORIES.map((category) => category.id), "other"]
     .map((id) => ({
       id,
       label: barrierLabel(id),
-      count: heldUp.filter((release) => release.blocker !== null && barrierCategory(release.blocker) === id).length,
+      count: heldUp.filter((release) => {
+        const reason = reasonOf(release);
+        return reason !== null && barrierCategory(reason) === id;
+      }).length,
     }))
     .sort((a, b) => b.count - a.count);
 }

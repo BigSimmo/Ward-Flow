@@ -65,6 +65,7 @@ const WardToolsSheet = dynamic(withLoadRetry(loadToolsSheet, "Tools did not load
 preloadWhenIdle(loadToolsSheet);
 import { subscribeToolsTool } from "@/components/ward-management/tools/ward-tools-open";
 import { useToolsTwoPane } from "@/components/ward-management/tools/ward-tools-two-pane";
+import { useDemoToolShown } from "@/components/ward-management/ward-flow-raise";
 import { useDemoMenuFromSheet } from "@/components/ward-management/tools/ward-demo-menu-open";
 import type { ToolsSheetToolId } from "@/components/ward-management/tools/ward-tools-sheet";
 
@@ -548,6 +549,7 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
   );
 
   // A sheet footer's Board time pill (D-77) closes its sheet before the Demo menu opens.
+  const demoShown = useDemoToolShown();
   const openDemoMenuFromSheet = useDemoMenuFromSheet(openPanel, (id) => closePopover(id, false), isPhone);
 
   const openPopover = useCallback(
@@ -587,7 +589,9 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
       } else if (id === "tasks") {
         announceToWardShell(`Alerts opened. ${tasksActiveCount} invented alerts outstanding.`);
       } else if (id === "tools") {
-        announceToWardShell("Tools opened. Quick actions, look ups, print and share, and demo controls are here.");
+        announceToWardShell(
+          `Tools opened. Quick actions, look ups, print and share${demoShown ? ", and demo controls" : ""} are here.`,
+        );
       } else if (id === "referral") {
         // BA-12 (front-end audit, 5 Nov 2026): the sheet's own name, with no engine jargon.
         announceToWardShell("New referral opened.");
@@ -596,7 +600,7 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
       // fixed sentences names an announcement for CHOOSING or CLEARING a service, never for opening
       // the selector itself.
     },
-    [onAlertsScreen, oneAlertsQueue, openPanel, scopedNotices.length, setOpenPanel, tasksActiveCount],
+    [onAlertsScreen, oneAlertsQueue, openPanel, scopedNotices.length, setOpenPanel, tasksActiveCount, demoShown],
   );
   useEffect(() => {
     popoverStepsRef.current = { close: closePopover, open: openPopover };

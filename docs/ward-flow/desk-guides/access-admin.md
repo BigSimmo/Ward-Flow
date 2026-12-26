@@ -20,6 +20,8 @@ is under **Menu**.
 3. **Cover.** You don't give cover from this desk. A bed coordinator, or a nurse in charge or ED
    clinician for their own ward or ED, uses **Give cover** and **End cover**.
 4. **Remove access.** Press **Remove** when a person changes job or leaves.
+   **At night, or whenever no access admin is there,** staff ring the statewide bed coordinator, at
+   any hour, to get access or to end someone's access. That desk can also give and remove roles.
 5. **Check the list.** Review who holds which desk and place, and when each grant ends.
 
 ## What you cannot do

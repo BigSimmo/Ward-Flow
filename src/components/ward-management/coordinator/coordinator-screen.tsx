@@ -18,7 +18,8 @@ import { referralBoardHref } from "@/components/ward-management/ed/ed-bed-search
 import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
 import { openReferralSheet } from "@/components/ward-management/shell/ward-drawer-bus";
 import { raiseReferralHref } from "@/components/ward-management/shell/ward-facade";
-import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
+import { SIGNED_IN_DATA_WORDS, WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
+import { useWardSharedSave } from "@/components/ward-management/shell/ward-shared-save-context";
 import { BED_ALERT_THRESHOLD_PERCENT } from "@/components/ward-management/shell/ward-service-bed-alerts";
 import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
 import { isBedCountStale } from "@/components/ward-management/ward-clinical-values";
@@ -302,6 +303,7 @@ export function CoordinatorScreen() {
   // up, one column on tablet portrait with Placement as a side sheet, phone direction A.
   const layout = useHomeLayout();
   const isPhone = layout === "phone";
+  const signedIn = useWardSharedSave() !== null;
   const isTabletPortrait = layout === "tablet-portrait";
   // Where Placement is a sheet over the page, the chosen alert travels inside it.
   const sheetPlacement = isPhone || isTabletPortrait;
@@ -1176,7 +1178,8 @@ export function CoordinatorScreen() {
           className={cards.footer}
           note={
             <>
-              Demo coordinator view · Not approved for clinical use · CAHS wards not modelled
+              {signedIn ? SIGNED_IN_DATA_WORDS : "Demo coordinator view · Not approved for clinical use"} · CAHS wards
+              not modelled
               <span
                 className={styles.refusalMarker}
                 data-alert={rejections.length > 0 ? "true" : undefined}

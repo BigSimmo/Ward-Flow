@@ -12,6 +12,7 @@ import { formatInstantWithDay, type Instant } from "@/components/ward-management
 import {
   DEVICE_ONLY_LABEL,
   removeReminder,
+  useReminderPlace,
   useReminders,
 } from "@/components/ward-management/tools/ward-tool-remind-store";
 
@@ -29,6 +30,7 @@ export function useDueReminderCount(now: Instant): number {
 
 export function AlertsRemindersGroup({ now }: { now: Instant }) {
   const due = useDueReminders(now);
+  const placeOf = useReminderPlace();
   if (due.length === 0) return null;
   return (
     <section className={styles.group} aria-label="Your reminders" data-testid="ward-alerts-reminders">
@@ -46,7 +48,9 @@ export function AlertsRemindersGroup({ now }: { now: Instant }) {
               <span className={styles.mono}>{at}</span>
               <span className={styles.historyText}>
                 <span className={styles.historyTitle}>{reminder.reason}</span>
-                <span className={styles.quiet}>{reminder.targetLabel}</span>
+                <span className={styles.quiet}>
+                  {[reminder.targetLabel, placeOf(reminder)].filter(Boolean).join(" · ")}
+                </span>
               </span>
               <Button
                 variant="ghost"

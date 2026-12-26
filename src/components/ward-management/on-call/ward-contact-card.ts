@@ -1,6 +1,14 @@
 import type { Site } from "@/components/ward-management/ward-model";
 
-import { availability, buildOnCallDirectory, hhmm, numberAt, type DirectoryEntry } from "./on-call-directory";
+import {
+  availability,
+  buildOnCallDirectory,
+  hhmm,
+  notConfirmedText,
+  numberAt,
+  type CoverDays,
+  type DirectoryEntry,
+} from "./on-call-directory";
 
 /**
  * Feature 32 (Josh, 9 Nov 2026): the ward contact card. One tap on a ward page shows who to ring for
@@ -31,24 +39,35 @@ export type WardContactCard = {
   rows: WardContactRow[];
 };
 
-function availabilityText(entry: DirectoryEntry, minute: number): { text: string | null; answering: boolean } {
-  const now = availability(entry, minute);
+function availabilityText(
+  entry: DirectoryEntry,
+  minute: number,
+  days: CoverDays | undefined,
+): { text: string | null; answering: boolean } {
+  const now = availability(entry, minute, days);
+  if (now.kind === "unconfirmed") return { text: notConfirmedText(now.day), answering: false };
   if (now.kind === "none") return { text: null, answering: false };
   if (now.kind === "on") return { text: now.allDay ? "24 hours" : `Until ${hhmm(now.until)}`, answering: true };
   return { text: `Opens ${hhmm(now.opens)}`, answering: false };
 }
 
-function row(key: WardContactRow["key"], label: string, entry: DirectoryEntry | undefined, minute: number) {
+function row(
+  key: WardContactRow["key"],
+  label: string,
+  entry: DirectoryEntry | undefined,
+  minute: number,
+  days: CoverDays | undefined,
+) {
   if (!entry) return notRecorded(key, label);
-  const now = availability(entry, minute);
-  const line = (now.kind === "on" ? now.line : now.kind === "off" ? now.next : null) ?? entry.lines[0] ?? null;
-  const { text, answering } = availabilityText(entry, minute);
+  const now = availability(entry, minute, days);
+  const line = (now.kind === "on" ? now.line : now.kind === "none" ? null : now.next) ?? entry.lines[0] ?? null;
+  const { text, answering } = availabilityText(entry, minute, days);
   return {
     key,
     label,
     entryId: entry.id,
     line: line?.label ?? null,
-    number: numberAt(entry, minute),
+    number: numberAt(entry, minute, days),
     availability: text,
     answering,
   } satisfies WardContactRow;
@@ -73,6 +92,8 @@ export function wardContactCard(
   minute: number,
   sites?: readonly Site[],
   entries: readonly DirectoryEntry[] = buildOnCallDirectory(sites),
+  /** Whether the day is a weekend or WA public holiday (D-762). Left out: a working day. */
+  days?: CoverDays,
 ): WardContactCard | null {
   const nic = entries.find((entry) => entry.id === `${unitId}-nic`);
   if (!nic || !nic.siteCode) return null;
@@ -84,12 +105,12 @@ export function wardContactCard(
     siteName: nic.groupTitle,
     rows: [
       // The directory holds one ward phone, the nurses' station, which the nurse in charge answers.
-      row("nurseInCharge", "Nurse in charge", nic, minute),
+      row("nurseInCharge", "Nurse in charge", nic, minute, days),
       // No pager is held in the directory for any ward.
       notRecorded("pager", "Pager"),
-      row("consultant", "Consultant psychiatrist on call", site("consultant"), minute),
-      row("registrar", "Psychiatry registrar on call", site("registrar"), minute),
-      row("switchboard", "Switchboard", site("switchboard"), minute),
+      row("consultant", "Consultant psychiatrist on call", site("consultant"), minute, days),
+      row("registrar", "Psychiatry registrar on call", site("registrar"), minute, days),
+      row("switchboard", "Switchboard", site("switchboard"), minute, days),
     ],
   };
 }

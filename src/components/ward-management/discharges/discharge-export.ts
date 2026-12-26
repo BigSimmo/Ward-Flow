@@ -1,6 +1,7 @@
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { BedRelease } from "@/components/ward-management/ward-model-bed-release";
 import type { DischargeRecord } from "@/components/ward-management/ward-discharge-records";
+import { holdUpLine, listedHoldUps } from "./discharge-hold-ups";
 import type { FollowUpCheck } from "./discharge-follow-up-check";
 import { downloadCsv } from "@/components/ward-management/statistics/statistics-csv";
 
@@ -10,13 +11,16 @@ export type ListExportProvenance = NonNullable<Parameters<typeof downloadCsv>[2]
 /**
  * Export (feature 44): the Discharges board as a spreadsheet, Now (bed releases) or Recorded
  * (discharges in the last days). Record numbers, wards, times and status labels only: never a name,
- * initials or a typed note. A release's hold-up and waiting-on are fixed lists, never free text; a
- * record's typed block reason is left out.
+ * initials or a typed note. A release's hold-ups (PJ-11, D-764: every kind the row shows) and
+ * waiting-on are fixed lists, never free text; a record's typed block reason is left out.
  */
 export type DischargeExportRelease = Pick<
   BedRelease,
   "id" | "admissionId" | "unitId" | "expectedAt" | "blocker" | "waitingOn"
->;
+> & {
+  /** The row's listed reasons. Left out, the release's own blocker, when it is on its list. */
+  readonly holdUps?: readonly string[];
+};
 
 export type DischargeReleaseExportContext<R extends DischargeExportRelease = DischargeExportRelease> = {
   readonly umrnOf: (release: R) => string;
@@ -47,7 +51,7 @@ export function dischargeReleaseExportLines<R extends DischargeExportRelease>(
       ctx.wardName(release.unitId),
       ctx.statusOf(release),
       ctx.at(release.expectedAt),
-      release.blocker ?? "",
+      holdUpLine(release.holdUps ?? listedHoldUps({ blocker: release.blocker })),
       release.waitingOn ?? "",
     ]),
   ];

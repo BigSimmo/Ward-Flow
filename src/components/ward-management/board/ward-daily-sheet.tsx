@@ -37,6 +37,7 @@ import {
   heldUpStayKeys,
   notBackFromLeaveLine,
   type DailySheetPerson,
+  sheetBedNumbers,
 } from "./ward-daily-sheet-model";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 
@@ -89,7 +90,19 @@ const TNUM = { fontVariantNumeric: "tabular-nums", fontFeatureSettings: '"tnum" 
  *
  *  The glyph is the group's shape (StatusGlyph is `aria-hidden`): the heading and the words in the
  *  row carry the meaning, the shape only lets a scanning eye find the group again. */
-function SheetPerson({ person, testId, tone }: { person: DailySheetPerson; testId: string; tone: WfTone }) {
+function SheetPerson({
+  person,
+  testId,
+  tone,
+  beds,
+}: {
+  person: DailySheetPerson;
+  testId: string;
+  tone: WfTone;
+  /** REG-307 (D-765, Josh, 26 Dec 2026): the overdue lines alone say which bed, still with no name. */
+  beds?: ReadonlyMap<string, number>;
+}) {
+  const bed = beds?.get(person.key);
   return (
     <li className={styles.row} data-testid={testId}>
       <span className={styles.rowGlyph}>
@@ -127,6 +140,11 @@ function SheetPerson({ person, testId, tone }: { person: DailySheetPerson; testI
               : `At an emergency department, ${person.awayAtEdHours} ${person.awayAtEdHours === 1 ? "hour" : "hours"} — the bed is still theirs.`}
           </p>
         )}
+        {beds && (
+          <p className={styles.rowLine} style={TNUM}>
+            {bed === undefined ? "Bed not recorded" : `Bed ${String(bed).padStart(2, "0")}`}
+          </p>
+        )}
         <p className={styles.rowLine}>{personFacts(person)}</p>
         {/* Josh, 30 Oct 2026: no tentative diagnosis on the shift brief, because the brief is printed
           and a printed sheet can be left lying around. The board's own panel still shows it. */}
@@ -159,6 +177,7 @@ function SheetGroup({
   people,
   tone,
   note,
+  beds,
 }: {
   heading: string;
   headingId: string;
@@ -167,6 +186,7 @@ function SheetGroup({
   people: readonly DailySheetPerson[];
   tone: WfTone;
   note?: string;
+  beds?: ReadonlyMap<string, number>;
 }) {
   return (
     <Card className={styles.group} aria-labelledby={headingId} data-testid={testId}>
@@ -194,7 +214,7 @@ function SheetGroup({
       {people.length > 0 && (
         <ol className={styles.rows}>
           {people.map((person) => (
-            <SheetPerson key={person.key} person={person} tone={tone} testId={`${testId}-${person.key}`} />
+            <SheetPerson key={person.key} person={person} tone={tone} testId={`${testId}-${person.key}`} beds={beds} />
           ))}
         </ol>
       )}
@@ -315,7 +335,7 @@ export function WardDailySheet({
     now !== undefined && Number.isFinite(now) ? now : Number.isFinite(clockNow) ? clockNow : WARD_ADMISSIONS_ANCHOR;
   // Prefer the provider's live admissions when this sheet is opened from ward-screen's unit-only
   // path; the frozen seed is only a last resort for isolated renders without a provider.
-  const liveFlow = useOptionalWardFlowSelect("admissions", "bedReleases", "dayZero", "leaveBeds");
+  const liveFlow = useOptionalWardFlowSelect("admissions", "bedReleases", "dayZero", "leaveBeds", "units");
   const zone = useClockZoneLabel();
   const liveAdmissions = liveFlow?.admissions;
   const liveBedReleases = liveFlow?.bedReleases;
@@ -380,6 +400,10 @@ export function WardDailySheet({
     [liveBedReleases, admissionSource, currentNow],
   );
   const groups = dailySheetGroups(resolvedPeople, heldUpStays);
+  // The board's own page hands over its rows and no ward, so the ward is read from the first of them.
+  const overdueUnitId = admissionSource.find((admission) => admission.id === groups.overdue[0]?.key)?.unitId;
+  const overdueUnit = unit ?? liveFlow?.units.find((candidate) => candidate.id === overdueUnitId);
+  const overdueBeds = overdueUnit ? sheetBedNumbers(overdueUnit, admissionSource) : new Map<string, number>();
   const incomingTotal = resolvedIncomingPulled + resolvedIncomingWaitlisted;
 
   const resolvedTimestamp = shiftTimestamp ?? (now !== undefined ? asAtStamp(now, liveFlow?.dayZero, zone).time : null);
@@ -568,6 +592,7 @@ export function WardDailySheet({
           people={groups.overdue}
           tone="warning"
           note="The expected date is the ward's own plan."
+          beds={overdueBeds}
         />
 
         <SheetGroup

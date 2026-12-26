@@ -44,7 +44,7 @@ import { createPushDelivery, pushStore } from "./workspace-push.mjs";
 import { createReviewAuthority } from "./workspace-review-authority.mjs";
 import { accessStore, createViewer } from "./workspace-access.mjs";
 import { createArchiveReader } from "./workspace-archive.mjs";
-import { createCommandAuthority } from "./workspace-command-authority.mjs";
+import { createCommandAuthority, REQUEST_ENDED } from "./workspace-command-authority.mjs";
 import { recordViewsStore } from "./workspace-record-views.mjs";
 import { storedAuditChanges, warmBoardAfterSave } from "./workspace-save-aftercare.mjs";
 
@@ -1117,7 +1117,7 @@ export function createWorkspaceStore(
     engine,
     readWorld,
   });
-  const { commandScopeRefusal, removedRecordConflict } = createCommandAuthority({
+  const { commandScopeRefusal, removedRecordConflict, endedOwnRequest } = createCommandAuthority({
     workspaceId,
     engine,
     version: () => known.version,
@@ -1623,8 +1623,9 @@ export function createWorkspaceStore(
           } else {
             outcome = "denied";
             status = 422;
-            reason = scopeRefusal;
-            code = "scope";
+            const ended = endedOwnRequest(row, view, event, at);
+            reason = ended ? REQUEST_ENDED : scopeRefusal;
+            code = ended ? "request-ended" : "scope";
           }
         } else if (demoRefused) {
           // Refused like any other denial, so the attempt is audited and a retry replays it.

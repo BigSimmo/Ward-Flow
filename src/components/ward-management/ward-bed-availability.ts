@@ -237,16 +237,6 @@ export function isHeldUpDueByTomorrow(release: BedRelease, now: Instant): boolea
   return release.state !== "discharged" && release.blocker !== null && releaseBand(release, now) !== "beyond-today";
 }
 
-/** A release held up at any date: open, with a recorded blocker (Discharges' "any date" group, item 122). */
-export type HeldUpRelease<T extends BedRelease = BedRelease> = T & { blocker: NonNullable<BedRelease["blocker"]> };
-
-/** Every open release with a recorded blocker, whatever its date, in the order given (item 122). */
-export function heldUpAnyDate<T extends BedRelease>(releases: readonly T[]): HeldUpRelease<T>[] {
-  return releases.filter(
-    (release): release is HeldUpRelease<T> => release.state !== "discharged" && release.blocker !== null,
-  );
-}
-
 /** The releases `isHeldUpDueByTomorrow` counts, in the order given. */
 export function heldUpDueByTomorrow<T extends BedRelease>(releases: readonly T[], now: Instant): T[] {
   return releases.filter((release) => isHeldUpDueByTomorrow(release, now));

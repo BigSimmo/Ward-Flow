@@ -3,11 +3,13 @@
  * Tasks "Acknowledge visible", are sent before a voluntary sign-out or role switch, and the sign-out
  * or switch waits for them to be confirmed. A screen that holds actions registers here; the session
  * hook asks before it ends the working view. Forced expiry at the session limit never waits: it only
- * reads `heldActionsWaiting` to say that unsent changes were not saved.
+ * reads `heldActionsCount` to say how many changes were not saved (D-769).
  */
 type HeldActions = {
   /** Something is held in a current Undo window. */
   waiting: () => boolean;
+  /** How many changes are held, for the count said when a session ends (D-769). */
+  count: () => number;
   /** Ends the Undo window now and waits for the save. True when every held action was confirmed. */
   send: (purpose: HeldActionPurpose) => Promise<boolean>;
 };
@@ -25,6 +27,10 @@ export function registerHeldActions(holder: HeldActions): () => void {
 
 export function heldActionsWaiting(): boolean {
   return [...holders].some((holder) => holder.waiting());
+}
+
+export function heldActionsCount(): number {
+  return [...holders].reduce((total, holder) => total + holder.count(), 0);
 }
 
 /** Sends every held action and waits. False when any was refused, failed or left unconfirmed. */

@@ -6,7 +6,9 @@ export { buildOnCallDirectory } from "@/components/ward-management/on-call/on-ca
 import {
   SERVICE_META,
   availability,
+  coverDaysAt,
   hhmm,
+  notConfirmedText,
   numberAt,
   type DirectoryEntry,
 } from "@/components/ward-management/on-call/on-call-directory";
@@ -59,6 +61,8 @@ export type EscalationContact = {
   number: string | null;
   /** "Until 17:00", "24 hours" or "Opens 08:00". */
   hours: string | null;
+  /** True only when a line is known to answer now. */
+  answering: boolean;
   /** "Checked 12 days ago by Bed coordinator". */
   checked: string;
   /** "Not checked in over 40 days", past the directory's own threshold. */
@@ -72,12 +76,15 @@ export function escalationContact(
   entries: readonly DirectoryEntry[],
   checks: readonly DirectoryCheckRecord[] | undefined,
   now: Instant,
+  /** The demo's day 0, so a weekend or public holiday is known (D-762). */
+  dayZero?: Date,
 ): EscalationContact | undefined {
   const role = ESCALATION_STEP_ROLE[step];
   const entry = escalationEntry(role, where, entries);
   if (!entry) return undefined;
   const minute = minuteOfDay(now);
-  const state = availability(entry, minute);
+  const days = coverDaysAt(now, dayZero);
+  const state = availability(entry, minute, days);
   const hours =
     state.kind === "on"
       ? state.allDay
@@ -85,13 +92,16 @@ export function escalationContact(
         : `Until ${hhmm(state.until)}`
       : state.kind === "off"
         ? `Opens ${hhmm(state.opens)}`
-        : null;
+        : state.kind === "unconfirmed"
+          ? notConfirmedText(state.day)
+          : null;
   const check = lastCheckOf(entry, checks, now);
   return {
     role,
     entry,
-    number: numberAt(entry, minute),
+    number: numberAt(entry, minute, days),
     hours,
+    answering: state.kind === "on",
     checked: lastCheckText(check),
     notChecked: notCheckedNote(check),
   };

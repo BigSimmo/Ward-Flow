@@ -17,13 +17,13 @@ import { SinceYouLooked, StatusGlyph, type WfTone } from "@/components/wf";
 import { ratifiedSameServiceNames } from "@/components/ward-management/community/community-ratified-aliases";
 import { referralWaitLine } from "@/components/ward-management/referrals/referral-wait";
 import { daysBetween, formatInstant, formatInstantWithDay } from "@/components/ward-management/ward-clock";
-import { withUmrnInPlaceOfMovementIds } from "@/components/ward-management/ward-patient-resolver";
+import { noticeTextForDesk, resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { WARD_REFERRAL_INTAKE_HREF } from "@/components/ward-management/ward-nav";
 import {
   contactDecisionFor,
   contactForTeam,
 } from "@/components/ward-management/community/community-team-contact-mapping";
-import { REFERENCE_TEAM_CAVEAT } from "@/components/ward-management/reference/ward-reference-teams";
+import { NO_TEAM_CONTACT, REFERENCE_TEAM_CAVEAT } from "@/components/ward-management/reference/ward-reference-teams";
 import styles from "./community.module.css";
 import phoneCss from "./community-team-phone.module.css";
 import v6 from "./community-team-v6.module.css";
@@ -191,7 +191,7 @@ export function communityNoticesSection(view: CommunityScreenView) {
               <li key={notice.id} data-notice-read={isRead}>
                 <time>{formatInstantWithDay(notice.raisedAt, now)}</time>
                 <div className={styles.teamNoticeContent}>
-                  <span>{withUmrnInPlaceOfMovementIds(notice.sentence, umrnLookup)}</span>
+                  <span>{noticeTextForDesk(notice, (subject) => resolveSubjectPatient(subject, umrnLookup))}</span>
                   {isRead ? (
                     <span className={styles.teamNoticeReadLabel}>
                       <span className={styles.readDot} aria-hidden="true" />
@@ -285,7 +285,7 @@ export function communityHowToReachPanel(view: CommunityScreenView) {
             </div>
             <div className={v6.sideBody} role="region" aria-label="How to reach this team details">
               {contact === null ? (
-                <p className={v6.sideNote}>No contact detail is recorded for this name.</p>
+                <p className={v6.sideNote}>{NO_TEAM_CONTACT}</p>
               ) : (
                 <>
                   <dl className={v6.keyValues} data-testid="ward-community-contact-detail">

@@ -85,6 +85,27 @@ describe("FLOW-17: UMRN to allocate later", () => {
     expect(fill(filled, "UM900999").rejections.at(-1)?.reason).toBe("This person already has a UMRN");
   });
 
+  it("refuses a placeholder word as a new person's UMRN (REG-45, D-771)", () => {
+    const seed = seedWardFlowState();
+    const add = (umrn: string) =>
+      wardFlowReducer(seed, {
+        type: "ADD_PATIENT",
+        role: "coordinator",
+        now: NOW,
+        umrn,
+        givenName: "Ari",
+        familyName: "Example",
+        dateOfBirth: "1990-01-01",
+      });
+    for (const word of ["TBC", "unknown", "UNKNOWN", "pending", "N/A", "???"]) {
+      const next = add(word);
+      expect(next.rejections.at(-1)?.reason, word).toBe("Type the real UMRN, not a placeholder.");
+      expect(next.patients, word).toHaveLength(seed.patients.length);
+    }
+    // An unusual number is still a number: no format is enforced.
+    expect(add("X-12").patients).toHaveLength(seed.patients.length + 1);
+  });
+
   it("reads as UMRN to allocate where a UMRN shows", () => {
     expect(UMRN_TO_ALLOCATE).toBe("UMRN to allocate");
     expect(formatUmrn("")).toBe(UMRN_TO_ALLOCATE);

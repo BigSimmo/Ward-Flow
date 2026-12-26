@@ -377,7 +377,7 @@ describe("LiveChip", () => {
       expect(screen.getByRole("status")).toHaveTextContent(/^Not updating since 10:26 am$/);
       act(() => publishLiveRefresh({ unavailable: false, receivedAt: Date.now(), staleAfterMs: 60 * 60_000 }));
       rerender(<LiveChip state="live" />);
-      expect(screen.getByRole("status")).toHaveTextContent(/^Demo$/);
+      expect(screen.getByRole("status")).toHaveTextContent(/^Synthetic data only, not approved for clinical use$/);
     } finally {
       act(() => publishLiveRefresh(undefined));
     }
@@ -389,7 +389,7 @@ describe("LiveChip", () => {
       vi.setSystemTime(new Date("2026-10-07T10:26:00+08:00"));
       act(() => publishLiveRefresh({ unavailable: false, receivedAt: Date.now(), staleAfterMs: 6000 }));
       render(<LiveChip state="live" />);
-      expect(screen.getByRole("status")).toHaveTextContent(/^Demo$/);
+      expect(screen.getByRole("status")).toHaveTextContent(/^Synthetic data only, not approved for clinical use$/);
       act(() => vi.advanceTimersByTime(7000));
       expect(screen.getByRole("status")).toHaveTextContent(/^Not updating since 10:26 am$/);
     } finally {

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { CapacityScreen } from "@/components/ward-management/capacity/capacity-screen";
+import { dischargePageGrouping } from "./helpers/ward-discharge-page-grouping";
 import { DischargeBoard, groupDischarges } from "@/components/ward-management/discharges/discharge-board";
 import { WardDemoPanel } from "@/components/ward-management/tools/ward-demo-panel";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
@@ -123,7 +124,7 @@ describe("Q004 Capacity and Discharges refinement journeys", () => {
     // work now. DC4 (3 Nov 2026): Recorded is the last 7 days of discharges and carries no count.
     const releases = screen.getByRole("tab", { name: /^Now, \d+ to work now$/u });
     const recorded = screen.getByRole("tab", { name: "Recorded, discharges in the last 7 days" });
-    const groups = groupDischarges(bedReleases, NOW_ANCHOR, { heldUpAnyDate: true });
+    const groups = groupDischarges(bedReleases, NOW_ANCHOR, dischargePageGrouping());
     const toWork = groups.blocked.length + groups.confirmed.length + groups.expected.length;
     expect(toWork).toBeGreaterThan(0);
     expect(releases).toHaveAccessibleName(`Now, ${toWork} to work now`);

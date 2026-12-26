@@ -13,7 +13,8 @@ import {
 } from "@/components/ward-management/on-call/on-call-directory";
 import { NETWORK_ON_CALL_ROLES, SERVICE_ON_CALL_ROLES } from "@/components/ward-management/on-call/on-call-roster";
 import { REFERENCE_TEAM_NAMES, referenceTeamDetail } from "@/components/ward-management/reference/ward-reference-teams";
-import { WardFlowClockContext } from "@/components/ward-management/ward-flow-provider";
+import { WardFlowClockContext, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
+import { perthMidnight } from "@/components/ward-management/ward-clock";
 import { resetServiceScopeForTests, setServiceScope } from "@/components/ward-management/shell/ward-service-store";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
@@ -529,5 +530,26 @@ describe("the on-call screen for a transport officer (WF-45)", () => {
   it("keeps the tab row for a desk with more than one filled tab", () => {
     renderOnCall();
     expect(screen.getByTestId("ward-on-call-tabs")).toBeInTheDocument();
+  });
+});
+
+describe("On-call on a weekend or public holiday (R2-24-2, D-762)", () => {
+  function atDate(dayZero: Date) {
+    return render(
+      <WardFlowProvider initialNow={NOW_ANCHOR} initialDayZero={dayZero.getTime()}>
+        <OnCallScreen />
+      </WardFlowProvider>,
+    );
+  }
+  it.each([
+    ["Saturday", perthMidnight(2027, 0, 23), "Weekend hours not confirmed"],
+    ["Australia Day", perthMidnight(2027, 0, 26), "Holiday hours not confirmed"],
+  ])("says office hours are not confirmed on %s", (_day, dayZero, text) => {
+    atDate(dayZero);
+    expect(screen.getAllByText(text).length).toBeGreaterThan(0);
+  });
+  it("says nothing of the kind on a Wednesday", () => {
+    atDate(perthMidnight(2027, 0, 27));
+    expect(screen.queryByText(/hours not confirmed/u)).toBeNull();
   });
 });

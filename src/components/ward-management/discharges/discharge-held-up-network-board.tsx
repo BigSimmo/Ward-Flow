@@ -6,6 +6,7 @@ import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
 import type { DischargeRecord } from "@/components/ward-management/ward-discharge-records";
 import { recordName, unitLabel } from "./discharge-board-model";
+import { releaseHoldUps } from "./discharge-hold-ups";
 import { DischargeHeldUpNetwork, heldUpNetworkNamesShown } from "./discharge-held-up-network";
 
 /** Item 122: whether this desk gets the network card (coordinator and bed manager desks only). */
@@ -38,6 +39,7 @@ export function DischargeHeldUpNetworkOnBoard({
 }) {
   const zone = useClockZoneLabel();
   const recordOf = (release: BedRelease) => records.find((candidate) => candidate.admissionId === release.admissionId);
+  const holdUpsOf = (release: BedRelease) => releaseHoldUps(release, recordOf(release));
   const umrnOf = (release: BedRelease) => {
     const record = recordOf(release);
     return record?.identity.kind === "linked" ? record.identity.patient.umrn : null;
@@ -46,6 +48,7 @@ export function DischargeHeldUpNetworkOnBoard({
     <DischargeHeldUpNetwork
       releases={releases}
       units={units}
+      holdUpsOf={holdUpsOf}
       showNames
       nameFor={(release) => {
         const record = recordOf(release);
@@ -59,7 +62,7 @@ export function DischargeHeldUpNetworkOnBoard({
         void import("./discharge-export")
           .then(({ downloadDischargeReleases }) =>
             downloadDischargeReleases(
-              shown.map((release) => ({ ...release, statusWord: "Held up" })),
+              shown.map((release) => ({ ...release, holdUps: holdUpsOf(release), statusWord: "Held up" })),
               {
                 umrnOf: (release) => umrnOf(release) ?? "UMRN not recorded",
                 wardName: (unitId) =>

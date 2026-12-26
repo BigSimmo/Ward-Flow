@@ -49,6 +49,8 @@ describe("Q277: Discharges says plainly when nothing is open", () => {
     renderWith((flow) =>
       flow.bedReleases
         .filter((release) => release.state !== "discharged")
+        // PJ-11 (D-764): a stay with a recorded ready-delay reason is held up, whatever its date.
+        .filter((release) => !flow.admissions.find((stay) => stay.id === release.admissionId)?.delayedDischargeReason)
         .map((release) => ({
           ...release,
           state: "expected" as const,

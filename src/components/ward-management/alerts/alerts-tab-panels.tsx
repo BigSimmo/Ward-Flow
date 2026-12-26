@@ -13,7 +13,11 @@ import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-ro
 import type { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import type { TrackAlertCommand } from "./use-alert-command-feedback";
 import type { WardFlowState } from "@/components/ward-management/ward-flow-reducer";
-import { withUmrnInPlaceOfMovementIds } from "@/components/ward-management/ward-patient-resolver";
+import {
+  noticeTextForDesk,
+  resolveSubjectPatient,
+  type PatientLookup,
+} from "@/components/ward-management/ward-patient-resolver";
 
 import { type BroadcastAlert, type getActiveBroadcastAlert } from "./ward-broadcast-model";
 import { directiveAcknowledgeDesk, isAlertLive } from "./global-alert-view";
@@ -169,7 +173,7 @@ function NoticeRows({
 }: {
   notices: WardFlowState["notices"];
   now: Instant;
-  umrnLookup: Parameters<typeof withUmrnInPlaceOfMovementIds>[1];
+  umrnLookup: PatientLookup;
 }) {
   return (
     <ul className={styles.historyList}>
@@ -180,7 +184,9 @@ function NoticeRows({
             <span className={styles.mono}>{formatInstantWithDay(notice.raisedAt, now)}</span>
             <StatusGlyph tone={isRead ? "neutral" : "info"} size={9} />
             <span className={styles.historyText}>
-              <span className={styles.historyTitle}>{withUmrnInPlaceOfMovementIds(notice.sentence, umrnLookup)}</span>
+              <span className={styles.historyTitle}>
+                {noticeTextForDesk(notice, (subject) => resolveSubjectPatient(subject, umrnLookup))}
+              </span>
               <span className={styles.quiet}>To {WARD_FLOW_ROLE_LABELS[notice.to.role]}</span>
             </span>
             <span className={styles.quiet}>{isRead ? "Read" : "Unread"}</span>
@@ -205,7 +211,7 @@ export function AlertsNoticesGroup({
 }: {
   notices: WardFlowState["notices"];
   now: Instant;
-  umrnLookup: Parameters<typeof withUmrnInPlaceOfMovementIds>[1];
+  umrnLookup: PatientLookup;
   showReminders?: boolean;
   showNotices?: boolean;
   /** The weekly report reminder is due for this desk (`weeklyReportReminderDue`). */
@@ -239,7 +245,7 @@ export function AlertsClearedPanel({
   history: HistoryEntry[];
   readNotices: WardFlowState["notices"];
   now: Instant;
-  umrnLookup: Parameters<typeof withUmrnInPlaceOfMovementIds>[1];
+  umrnLookup: PatientLookup;
 }) {
   const acted = history.filter((entry) => entry.action);
   return (

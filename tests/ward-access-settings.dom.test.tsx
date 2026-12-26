@@ -294,6 +294,10 @@ describe("the Access tab", () => {
     });
     settings();
     fireEvent.click(screen.getByTestId("ward-settings-jump-you"));
+    // D-768: who ends someone's access at any hour, by role only.
+    expect(screen.getByTestId("ward-access-end-contact")).toHaveTextContent(
+      "To end someone's access at any hour, ring the statewide bed coordinator.",
+    );
     // Nothing is chosen for the nurse in charge: the place, the colleague and the length start empty.
     expect(screen.getByTestId("ward-access-cover-submit")).toHaveAttribute("aria-disabled", "true");
     choose(screen.getByTestId("ward-access-cover"));

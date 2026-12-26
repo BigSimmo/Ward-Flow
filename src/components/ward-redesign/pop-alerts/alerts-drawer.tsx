@@ -66,6 +66,7 @@ import {
   acknowledgeVisibleRow,
 } from "@/components/ward-management/tasks-acknowledge-visible";
 
+import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import styles from "@/components/ward-redesign/pop-alerts/alerts-drawer.module.css";
 import { ShowMoreRow } from "@/components/ward-redesign/parts/show-more-row";
 import { originName, originSiteCode } from "@/components/ward-management/ward-movement-origin";
@@ -333,6 +334,7 @@ export function AlertsDrawer({
   alertsQueueForDesk = true,
 }: AlertsDrawerProps) {
   const drawerRef = useRef<HTMLElement>(null);
+  const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   const words = alertsScreenOpen && alertsQueueForDesk ? ALERTS_WORDS : TASKS_WORDS;
   // Phone (v10 Tasks sheet): a plain list, act now then oldest. A row opens in place to show its actions.
   const isPhone = useIsPhone();
@@ -452,7 +454,7 @@ export function AlertsDrawer({
           <span>{row.role}</span>
         </span>
         <span className={styles.callNumber}>
-          {row.number ? <b className={styles.mono}>{row.number}</b> : <span>No line recorded</span>}
+          {row.number ? <b className={styles.mono}>{row.number}</b> : <span>{row.missing ?? "No line recorded"}</span>}
           {row.hours ? <span>{row.hours}</span> : null}
         </span>
       </li>
@@ -705,7 +707,7 @@ export function AlertsDrawer({
 
   function renderContacts(item: InboxItem, movement?: Movement) {
     if (contacting !== item.id || !movement) return null;
-    const rows = callRows(contactTargets(item, movement, records?.units), now);
+    const rows = callRows(contactTargets(item, movement, records?.units), now, dayZero);
     return (
       <div className={styles.escalationForm} data-ward-task-contacts data-testid={`ward-task-contacts-${item.id}`}>
         <ul className={styles.callList} aria-label="Who to call, mock numbers">
@@ -784,7 +786,7 @@ export function AlertsDrawer({
         </div>
         {/* Ops-6: each pick's number. Nothing is recorded until Record escalation is pressed. */}
         <ul className={styles.callList} aria-label="Escalation contacts, mock numbers">
-          {callRows(escalationTargets(movement), now).map((row) => renderCallRow(row))}
+          {callRows(escalationTargets(movement), now, dayZero).map((row) => renderCallRow(row))}
         </ul>
         <div className={styles.escalationFoot}>
           <span className={styles.escalationNote}>Records only. Sends nothing.</span>

@@ -16,6 +16,7 @@ import { patientHref } from "@/components/ward-management/shell/ward-patient-hre
 import { activeTaskItems } from "@/components/ward-management/ward-act-now-items";
 import { isQueueItem } from "@/components/ward-management/alerts/alerts-model";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-roles";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { useSinceLastLook } from "./since-last-look-panel";
 import { currentShiftStartInstant } from "@/components/ward-management/ward-board-time-features";
@@ -167,12 +168,14 @@ function changeLines(changes: ChangesSinceLastLook, context: LineContext): Chang
     const movement = movementById.get(row.movementId);
     if (!movement) continue;
     const last = movement.unwinds.filter((unwind) => unwind.kind === "acceptance_withdrawn").at(-1);
+    const withdrawnBy = last ? (WARD_FLOW_ROLE_LABELS as Record<string, string>)[last.by] : undefined;
     lines.push({
       id: `withdrawn:${row.movementId}:${last?.at ?? 0}`,
       group: "acceptances",
       tone: "warning",
       ...person(nameOf(movement)),
-      text: `acceptance withdrawn${row.unitName ? ` by ${row.unitName}` : ""}`,
+      // PJ-20 (D-766): the desk that acted, then the ward whose acceptance it was.
+      text: `${row.unitName ? `${row.unitName} acceptance` : "acceptance"} withdrawn${withdrawnBy ? ` by ${withdrawnBy}` : ""}`,
       at: last?.at,
     });
   }

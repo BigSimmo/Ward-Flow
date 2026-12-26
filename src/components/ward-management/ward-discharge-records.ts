@@ -34,6 +34,10 @@ export type DischargeRecord = Readonly<
     admissionState: Admission["state"];
     /** D-64: whether criteria led discharge may be used, read the same way as the ward's criteria card. */
     criteriaEligibility: CriteriaEligibility;
+    /** PJ-11 (D-764): only on the desks that open Discharges (`HOLD_UP_REASON_ROLES`); absent elsewhere. */
+    dischargeBarrier?: Admission["dischargeBarrier"];
+    /** PJ-11 (D-764): as above; only while the clinically ready record is complete. */
+    delayedDischargeReason?: Admission["delayedDischargeReason"];
   } & Pick<
     Admission,
     | "expectedDischargeAt"
@@ -203,6 +207,25 @@ function criteriaFor(
   return communityDischargeCriteria(record);
 }
 
+/**
+ * PJ-11 (D-764, Josh, 26 Dec 2026): the desks that open Discharges, and so read the long-stay and
+ * ready-delay reasons. A community reader gets neither. Owner and chase-by day are never projected.
+ */
+const HOLD_UP_REASON_ROLES: ReadonlySet<WardRecordActor["role"]> = new Set(["coordinator", "ward", "bed_manager"]);
+
+function holdUpReasonsFor(
+  actor: WardRecordActor,
+  admission: Admission,
+): Pick<DischargeRecord, "dischargeBarrier" | "delayedDischargeReason"> {
+  if (!HOLD_UP_REASON_ROLES.has(actor.role)) return {};
+  return {
+    dischargeBarrier: admission.dischargeBarrier ?? null,
+    delayedDischargeReason: Number.isFinite(admission.clinicallyReadySince ?? Number.NaN)
+      ? (admission.delayedDischargeReason ?? null)
+      : null,
+  };
+}
+
 function project(state: WardFlowState, admission: Admission, actor: WardRecordActor): DischargeRecord {
   return structuredClone({
     id: `discharge-${admission.id}`,
@@ -218,6 +241,7 @@ function project(state: WardFlowState, admission: Admission, actor: WardRecordAc
     dischargeDateSetBy: admission.dischargeDateSetBy,
     dischargeConfirmedBy: admission.dischargeConfirmedBy,
     blockReason: admission.blockReason,
+    ...holdUpReasonsFor(actor, admission),
     leftAt: admission.leftAt,
     leavingDestination: admission.leavingDestination,
     // Item 18: left the ward, still on site waiting for transport. A time and a role only.

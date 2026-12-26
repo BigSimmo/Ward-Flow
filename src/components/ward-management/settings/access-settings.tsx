@@ -671,6 +671,12 @@ function CoverPanel() {
   return (
     <>
       {result}
+      {/* D-768: the role to ring, never a phone number. A desk that removes roles itself is not told to. */}
+      {managesAccess(desk) ? null : (
+        <p className={styles.intro} data-testid="ward-access-end-contact">
+          To end someone&apos;s access at any hour, ring the statewide bed coordinator.
+        </p>
+      )}
       <Card data-testid="ward-access-cover" data-setting="cover">
         <CardHead title="Give cover" icon={KeyRound} meta="One ward or one ED" />
         {givable.length === 0 ? (

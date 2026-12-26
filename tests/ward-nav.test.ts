@@ -562,7 +562,7 @@ const WARD_DYNAMIC_ROUTE_ORPHANS: ReadonlyMap<string, string> = new Map([
   ],
   [
     "/bedchart/ed/[edId]",
-    "1 of 10 instances reachable without state — ward-nav.ts's one seeded example (peel-ed), which " +
+    "1 of 14 instances reachable without state — ward-nav.ts's one seeded example (peel-ed), which " +
       "the /ed redirect backstop now also opens (26 Sept 2026: it used to name fremantle-ed, which is " +
       "not a seeded ED, so it counted a department that does not exist). " +
       "The Switch workstation drawer behind Change view links every department through the facade's " +
@@ -602,7 +602,7 @@ const WARD_DYNAMIC_ROUTE_ORPHANS: ReadonlyMap<string, string> = new Map([
   ],
   [
     "/bedchart/statistics/ed/[edId]",
-    "0 of 10 instances reachable without state — the same scan limit as the ward detail route above, " +
+    "0 of 14 instances reachable without state — the same scan limit as the ward detail route above, " +
       "and established the same way. The comparisons page lists every emergency department and links " +
       "each one; tests/ward-statistics-sections.dom.test.tsx pins that set against " +
       "allEmergencyDepartments() exactly.",

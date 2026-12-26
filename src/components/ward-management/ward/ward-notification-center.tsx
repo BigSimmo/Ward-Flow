@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   Bell,
@@ -32,7 +32,7 @@ import {
   NAME_NOT_RECORDED,
   UMRN_NOT_RECORDED,
   resolveSubjectPatient,
-  withUmrnInPlaceOfMovementIds,
+  noticeTextForDesk,
   type ResolvedPatientInfo,
 } from "@/components/ward-management/ward-patient-resolver";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
@@ -308,11 +308,11 @@ export function WardNotificationCenter({
   const effectivePatients = patients ?? context?.patients;
   // D-39: notices name the patient by UMRN. Inside the provider that comes from its identity
   // projection (referral-linked journeys included, without this screen reading referrals).
-  const noticeUmrnLookup = useMemo(
-    () =>
+  const noticePatientOf = useCallback(
+    (subject: Parameters<typeof resolveSubjectPatient>[0]) =>
       resolveIdentity
-        ? (movementId: string) => resolveIdentity({ movementId }).umrn
-        : { patients: effectivePatients, movements },
+        ? resolveIdentity(subject)
+        : resolveSubjectPatient(subject, { patients: effectivePatients, movements }),
     [resolveIdentity, effectivePatients, movements],
   );
   const identityOf = (m: Movement) => getPatientIdentity(m, movements, resolveIdentity, effectivePatients);
@@ -651,7 +651,7 @@ export function WardNotificationCenter({
         key={notice.id}
         tone={isRead ? "success" : "info"}
         icon={MessageSquare}
-        title={withUmrnInPlaceOfMovementIds(notice.sentence, noticeUmrnLookup)}
+        title={noticeTextForDesk(notice, noticePatientOf)}
         status={isRead ? "Read" : "Notice"}
         value={formatInstantWithDay(notice.raisedAt, now)}
         done={isRead}

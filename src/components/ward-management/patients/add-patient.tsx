@@ -25,7 +25,9 @@ import {
   orderedDuplicateMatches,
   GENDERS,
   type Gender,
+  UMRN_PLACEHOLDER_REFUSAL,
   UMRN_TO_ALLOCATE,
+  umrnIsPlaceholder,
 } from "@/components/ward-management/ward-patients";
 import { genderLabel } from "@/components/ward-management/ward-model-vocabulary";
 import {
@@ -634,6 +636,11 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
       showMissingFields();
       return;
     }
+    if (!umrnLater && umrnIsPlaceholder(answered.umrn)) {
+      setAttemptedSubmit(true);
+      document.getElementById("ward-add-patient-umrn")?.focus();
+      return;
+    }
     if (answered.dateOfBirth > latestBirthDay) {
       setAttemptedSubmit(true);
       document.getElementById("ward-add-patient-date-of-birth")?.focus();
@@ -778,6 +785,8 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
     const value = draft[key].trim();
     if (key === "umrn" && duplicateUmrn !== null && value.toLowerCase() === duplicateUmrn.toLowerCase())
       return "This UMRN is already on file.";
+    // REG-45 (D-771): said on the box once Add is pressed, so a word half typed is not told off.
+    if (key === "umrn" && attemptedSubmit && value !== "" && umrnIsPlaceholder(value)) return UMRN_PLACEHOLDER_REFUSAL;
     if (key === "dateOfBirth" && value > latestBirthDay) return "The date of birth is after today.";
     if (!attemptedSubmit || value !== "") return undefined;
     return REQUIRED_CONTROLS.find((control) => control.key === key)?.missing;

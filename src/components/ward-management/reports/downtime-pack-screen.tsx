@@ -488,7 +488,7 @@ export function DowntimePackScreen() {
       }
       aside={
         <span data-page-top-pill="" data-print-hide>
-          <HeroPill text={isPhone ? day : "Demo"} />
+          <HeroPill text={isPhone ? day : shared?.enabled ? "Synthetic" : "Demo"} />
         </span>
       }
     >

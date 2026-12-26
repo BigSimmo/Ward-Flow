@@ -113,6 +113,8 @@ describe("Community team on a phone", () => {
     renderTeam();
     fireEvent.click(screen.getByTestId("ward-community-phone-chip-reach"));
     expect(screen.getByTestId("ward-community-contact")).toBeInTheDocument();
+    // Albany has no approved contact, so the panel says so and shows no number (D-759).
+    expect(screen.getByTestId("ward-community-contact")).toHaveTextContent("No contact is held for this team");
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     fireEvent.click(screen.getByTestId("ward-community-phone-chip-duty"));
     expect(screen.getByTestId("ward-community-roster")).toBeInTheDocument();
