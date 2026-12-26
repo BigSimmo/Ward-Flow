@@ -595,7 +595,9 @@ test("settled and withdrawn sender summaries retain their actual decision times 
       assert.equal(summary.state, withdrawn ? "queued" : "declined");
       assert.equal(summary.withdrawn, withdrawn);
       assert.equal(summary.decidedAt, latest);
-      assert.equal(summary.canWithdraw, false);
+      // Clinical sitting, 26 Dec 2026: a referral every ward declined stays listed until its sender closes it,
+      // so the sending ward may still act on it (a bed manager may not). A withdrawn one is already finished.
+      assert.equal(summary.canWithdraw, !withdrawn && access.role === "ward");
       assert.equal(engine.validWorld(snapshot.payload), true);
     }
   }
