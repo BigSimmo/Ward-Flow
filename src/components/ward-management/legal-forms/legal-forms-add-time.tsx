@@ -97,6 +97,7 @@ export function AddTimeDialog({
     <Dialog
       open
       onClose={close}
+      data-own-leave=""
       title="Add the time"
       description={
         <>

@@ -21,7 +21,7 @@ import { handleModalKeyDown, openingFocusTarget, redrawnOpener } from "./use-mod
 import { rememberOpener } from "./focus-opener";
 import { fieldFocusResolver, useTypedInput } from "./sheet-fields";
 import { swallowClickAfterPress, useSwallowRepeatClickAfterClose } from "./swallow-click";
-import { useCloseOnBack } from "./sheet-history";
+import { useCloseAskingFirst } from "./sheet-leave";
 /** Re-exported for the shell's own popovers: they reach it through this approved, already-loaded leaf (ward-flow-seam). */
 export { swallowClickAfterPress };
 import {
@@ -219,7 +219,7 @@ export function Sheet({
   }, [onClose]);
   // NAV-1: the phone or browser Back closes the sheet first. The sheet's own controls close through
   // `closeByUser`, which also steps Back over the sheet's history entry.
-  const closeByUser = useCloseOnBack(open, onClose);
+  const closeByUser = useCloseAskingFirst(open, true, onClose, panelRef);
   const hasTypedInput = useTypedInput(panelRef, open);
 
   useEffect(() => {

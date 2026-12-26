@@ -81,7 +81,7 @@ export function TransportBookingAmend({
     etaEdited && (!dayAsked || draft.day) ? amendedEtaInstant(draft.eta, now, draft.day, bookedEta) : undefined;
   const hasCad = Boolean(job.cadNumber?.trim());
   return (
-    <div className={styles.form} data-testid={testId}>
+    <div className={styles.form} data-leave-form="" data-testid={testId}>
       {/* Q36: the kit list picker, not a browser drop-down. A job on a provider outside the bookable
           list (an ambulance service) keeps it shown until changed. */}
       <ListPicker

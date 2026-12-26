@@ -883,6 +883,7 @@ function EditBarSheet({
         role="group"
         aria-label="Bottom bar spots"
         data-testid="ward-phone-edit-bar-preview"
+        data-leave-free=""
       >
         {current.map((key, index) => {
           const option = key === null ? undefined : byKey.get(key);
@@ -920,7 +921,7 @@ function EditBarSheet({
       <h3 className={styles.createHeading} id="ward-edit-bar-choices">
         {name(selected)} opens
       </h3>
-      <div className={editStyles.barGroups} aria-labelledby="ward-edit-bar-choices">
+      <div className={editStyles.barGroups} data-leave-free="" aria-labelledby="ward-edit-bar-choices">
         {groups.map((group) => (
           <section key={group} className={editStyles.barGroup} aria-label={group}>
             <p className={editStyles.barGroupName}>{group}</p>

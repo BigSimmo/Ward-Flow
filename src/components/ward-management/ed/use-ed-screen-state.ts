@@ -16,7 +16,8 @@ import type { WardFlowContextValue } from "@/components/ward-management/ward-flo
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import type { edById } from "@/components/ward-management/ward-sites";
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
-import { useModalFocus, type useOptionalToast } from "@/components/wf";
+import { useFormModalFocus } from "@/components/ward-management/ward-modal-focus";
+import type { useOptionalToast } from "@/components/wf";
 import {
   BLANK_TRANSPORT_DRAFT,
   BLANK_TYPED_EXPIRY_DRAFT,
@@ -133,7 +134,7 @@ export function useEdRowPanels() {
    * focus returns to the control that opened it. The stack reads the DOM live, so a field added to
    * the dialog later is trapped automatically.
    */
-  const { rootRef: transportBackdropRef } = useModalFocus({
+  const { rootRef: transportBackdropRef } = useFormModalFocus({
     open: transportDialogMounted,
     onClose: closeTransportDialog,
     panelRef: transportDialogRef,

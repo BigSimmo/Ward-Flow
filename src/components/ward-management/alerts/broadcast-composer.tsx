@@ -191,6 +191,7 @@ export function BroadcastComposer({
             iconOnly
             icon={X}
             variant="ghost"
+            data-sheet-close=""
             onClick={onClose}
             aria-label="Close"
             title="Close (Esc)"

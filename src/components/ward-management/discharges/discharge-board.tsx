@@ -943,7 +943,12 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
           </div>
         ) : null}
         {isPhone ? (
-          <PhoneSheet open={phoneFiltersOpen} onClose={() => setPhoneFiltersOpen(false)} title="Filters">
+          <PhoneSheet
+            open={phoneFiltersOpen}
+            onClose={() => setPhoneFiltersOpen(false)}
+            title="Filters"
+            data-leave-free=""
+          >
             {filterCard}
           </PhoneSheet>
         ) : null}

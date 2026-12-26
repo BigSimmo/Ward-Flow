@@ -264,7 +264,7 @@ function SignInDoor({
   return (
     <DoorScreen label="BedChart sign-in" note={hasMessage} focusTarget={emailRef}>
       <div className={styles.card}>
-        <form className={styles.form} onSubmit={submit} aria-busy={busy || undefined}>
+        <form data-leave-free="" className={styles.form} onSubmit={submit} aria-busy={busy || undefined}>
           <header className={styles.cardHead}>
             <h1>Sign in</h1>
             <p>Use your BedChart account.</p>
@@ -450,6 +450,7 @@ function ForgotDoor({
     <DoorScreen label="BedChart sign-in" note={problem !== null} focusTarget={emailRef}>
       <div className={styles.card}>
         <form
+          data-leave-free=""
           className={styles.form}
           aria-busy={form.busy || undefined}
           onSubmit={(event) => {
@@ -570,6 +571,7 @@ function NewPasswordDoor({ form }: { form: WardCredentialForm }) {
     <DoorScreen label="BedChart sign-in" note>
       <div className={styles.card}>
         <form
+          data-leave-free=""
           className={styles.form}
           aria-busy={form.busy || undefined}
           onSubmit={(event) => {
@@ -658,6 +660,7 @@ function SignUpDoor({ form, back }: { form: WardCredentialForm; back: () => void
     <DoorScreen label="BedChart sign-in" note={said !== null || mismatch} focusTarget={emailRef}>
       <div className={styles.card}>
         <form
+          data-leave-free=""
           className={styles.form}
           aria-busy={form.busy || undefined}
           onSubmit={(event) => {
@@ -798,6 +801,7 @@ function TvDoor({
           </div>
           <div className={styles.tvCard}>
             <form
+              data-leave-free=""
               className={styles.form}
               aria-busy={busy || undefined}
               onSubmit={(event) => {

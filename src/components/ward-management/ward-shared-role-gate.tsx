@@ -288,6 +288,7 @@ export function WardAskForAccess({
                 />
               ) : null}
               <form
+                data-leave-free=""
                 className={`${door.form} ${gate.ask}`}
                 aria-busy={busy || undefined}
                 onSubmit={(event) => {

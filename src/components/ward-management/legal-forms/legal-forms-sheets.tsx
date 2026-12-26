@@ -365,7 +365,7 @@ export function RecordFormSheet({
       portal={portal}
       testId="ward-legal-record"
       footer={
-        <div className={styles.recordFoot}>
+        <div className={styles.recordFoot} data-own-leave="">
           <Button
             variant="ghost"
             onClick={() => {

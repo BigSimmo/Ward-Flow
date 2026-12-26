@@ -104,6 +104,7 @@ export function DowntimeRecordOutage({ now, onDone }: { now: Instant; onDone: ()
     <Card
       aria-labelledby="downtime-record-outage-title"
       className={styles.record}
+      data-leave-form=""
       data-testid="ward-downtime-record-outage"
     >
       <CardHead id="downtime-record-outage-title" title="Record an outage" meta="Wards then see their catch-up list" />
