@@ -28,7 +28,7 @@ describe("item 51: the person's one next-step line", () => {
     expect(nextStepLine(items, "m1", "Collection")).toBe("Next step: Answer the request · Waiting on: Ward");
   });
   it("falls back to the journey's step and names no one when no row exists", () => {
-    expect(nextStepLine([], "m1", "Collection")).toBe("Next step: Collection · Waiting on: no one named");
+    expect(nextStepLine([], "m1", "Collection")).toBe("Next step: Collection · Waiting on: not recorded");
     expect(nextStepLine([], "m1", undefined)).toBeNull();
   });
 });

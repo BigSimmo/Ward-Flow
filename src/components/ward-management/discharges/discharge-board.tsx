@@ -303,6 +303,12 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
   const shownGroups: typeof releaseGroups =
     dayExtra.length > 0 ? { ...releaseGroups, expected: [...releaseGroups.expected, ...dayExtra] } : releaseGroups;
   const shownHighlighted = highlightedCount + dayExtra.length;
+  // N-42: the rows the highlight is counted among. "Discharged" lights rows that are not work left to do.
+  const highlightPool = !nowView
+    ? shown
+    : highlight?.kind === "status" && highlight.status === "departed"
+      ? toWorkCount + groups["discharged-today"].length
+      : toWorkCount + dayExtra.length;
   // A highlight shows every lit row of a group before its Show more row.
   const groupCap = (key: (typeof GROUP_ORDER)[number]) =>
     Math.max(GROUP_CAP, highlight === null ? 0 : shownGroups[key].filter(releaseLit).length);
@@ -1022,7 +1028,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
               {highlight !== null ? (
                 <span className={pageStyles.highlightNote} data-testid="ward-discharge-highlight-note">
                   <StatusGlyph tone="info" size={9} />
-                  {shownHighlighted} of {nowView ? toWorkCount + dayExtra.length : shown} highlighted, all rows stay
+                  {shownHighlighted} of {highlightPool} highlighted, all rows stay
                   <Button size="sm" variant="ghost" onClick={() => setHighlight(null)}>
                     Clear
                   </Button>

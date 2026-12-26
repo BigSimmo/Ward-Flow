@@ -35,7 +35,7 @@ export function chooseAppearance(next: AppearanceChoice) {
     setGlarePreference(false);
     setThemePreference(next === "auto" ? "system" : next);
   }
-  announceToWardShell(`Appearance set to ${next}.`);
+  announceToWardShell(`Appearance set to ${APPEARANCE_CHOICES.find((choice) => choice.id === next)?.label ?? next}.`);
 }
 
 /** The checked choice, which takes focus when its pop-up or sheet opens. */

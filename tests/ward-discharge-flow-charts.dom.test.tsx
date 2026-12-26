@@ -112,6 +112,17 @@ describe("Discharges charts under the table (direction A)", () => {
     expect(screen.getByRole("tablist", { name: /discharge/iu })).toBeInTheDocument();
   });
 
+  it("counts lit discharges among the discharged rows too (N-42)", () => {
+    renderBoard();
+    fireEvent.click(screen.getByTestId("ward-discharge-kpi-departed"));
+    const nowSwitch = screen.getByRole("tab", { name: /^Now, \d+ to work now$/u });
+    const toWork = Number(/(\d+) to work now/u.exec(nowSwitch.textContent ?? "")?.[1]);
+    const note = screen.getByTestId("ward-discharge-highlight-note").textContent ?? "";
+    const [, lit, pool] = /^(\d+) of (\d+) highlighted/u.exec(note)!.map(Number);
+    expect(lit).toBeGreaterThan(0);
+    expect(pool).toBe(toWork + lit!);
+  });
+
   it("highlights a day's bed releases within Now, never jumping to Recorded (Josh, 30 Oct)", () => {
     renderBoard();
     const day = within(dayChart())

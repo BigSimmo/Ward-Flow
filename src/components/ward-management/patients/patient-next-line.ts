@@ -27,7 +27,7 @@ export function nextStepLine(
         (a.since ?? Number.POSITIVE_INFINITY) - (b.since ?? Number.POSITIVE_INFINITY),
     )[0];
   if (mine) return `Next step: ${mine.title} · Waiting on: ${mine.owner}`;
-  return fallbackStep ? `Next step: ${fallbackStep} · Waiting on: no one named` : null;
+  return fallbackStep ? `Next step: ${fallbackStep} · Waiting on: not recorded` : null;
 }
 
 /** This person's next-step line, from the shared task rows. Null outside a ward provider. */
