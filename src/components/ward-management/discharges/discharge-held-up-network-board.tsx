@@ -32,7 +32,8 @@ type NetworkPeople = {
 };
 
 function peopleOf(records: readonly DischargeRecord[]) {
-  const recordOf = (release: Pick<BedRelease, "admissionId">) => records.find((candidate) => candidate.admissionId === release.admissionId);
+  const recordOf = (release: Pick<BedRelease, "admissionId">) =>
+    records.find((candidate) => candidate.admissionId === release.admissionId);
   return {
     nameOf: (release: Pick<BedRelease, "admissionId">) => {
       const record = recordOf(release);
@@ -61,7 +62,11 @@ function stayPeople({
   });
 }
 
-type NetworkExport = NetworkPeople & { admissions: readonly Admission[] } & { now: Instant; dayZero: Date; zone: ReturnType<typeof useClockZoneLabel> };
+type NetworkExport = NetworkPeople & { admissions: readonly Admission[] } & {
+  now: Instant;
+  dayZero: Date;
+  zone: ReturnType<typeof useClockZoneLabel>;
+};
 
 /** "Export held up" in the page's Share menu, while the network row is on the page. */
 export function heldUpExportItems(
