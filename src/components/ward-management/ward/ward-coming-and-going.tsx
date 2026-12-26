@@ -46,6 +46,8 @@ export type ComingAndGoingProps = {
   arrivals: ComingRow[];
   /** Review P4-4: accepted people expected on a later day, left off "Arrivals · today" and counted here. */
   laterArrivals?: number;
+  /** REG-99 (clinical sitting 26 Dec 2026, Q14): the count and the page that names them, never the names here. */
+  acceptedNeedsBed?: { count: number; href: string };
   backFromLeave: ComingRow[];
   referralsWaiting: number;
   answeredToday: number;
@@ -358,6 +360,13 @@ export function WardComingAndGoing(props: ComingAndGoingProps) {
             </p>
           ) : null}
         </section>
+      ) : null}
+      {props.acceptedNeedsBed ? (
+        <p className={styles.empty}>
+          <Link className={styles.footLink} href={props.acceptedNeedsBed.href} data-testid="ward-coming-needs-bed">
+            {props.acceptedNeedsBed.count} accepted, {props.acceptedNeedsBed.count === 1 ? "needs" : "need"} a bed
+          </Link>
+        </p>
       ) : null}
       {/* REG-109: nobody here is back yet, and a passed return time is its own group (D-493). */}
       {(

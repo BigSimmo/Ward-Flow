@@ -809,6 +809,8 @@ describe("BedChart dynamic routes — what links them, and what they leave orpha
       // Census links select a numbered ward bed through a query.
       "src/components/ward-management/search/patient-census-view.tsx",
       "src/components/ward-management/shell/ward-facade.ts",
+      // 26 Dec 2026: `unitHref` moved to a leaf file the facade passes on; the facade keeps `wardBoardHref`.
+      "src/components/ward-management/shell/ward-hrefs.ts",
       "src/components/ward-management/ward/ward-home-tab.tsx",
       "src/components/ward-management/ward/ward-notification-center.tsx",
       "src/components/ward-management/wards/ward-index-card.tsx",

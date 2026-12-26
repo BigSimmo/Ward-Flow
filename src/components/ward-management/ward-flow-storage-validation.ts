@@ -99,7 +99,7 @@ import { isSnoozeReason } from "./ward-inbox-snooze";
 import { scenarioWardNetwork, WARD_SCENARIOS } from "./ward-scenarios";
 import { communityTeamById } from "./community/community-derivations";
 import { ENTRY_CORRECTION_REASONS, LATE_ENTRY_REASONS } from "./ward-clinical-reasons";
-import { PLACE_WISHES } from "./ward-place-wishes";
+import { PLACE_WISHES } from "./ward-place-wish-choices";
 import { syntheticGovernanceAuditEvents } from "./ward-governance-seed";
 import { isBreakGlassReviewId } from "./ward-break-glass-review-id";
 import { UNDO_STEP_ACTIONS } from "./ward-undo";

@@ -1,3 +1,5 @@
+// A stay counts as out of area only with a travel band, and the app shows no unchecked travel time.
+import "./ward-test-travel-bands";
 // Closing the loop, package D (24 Oct 2026).
 import { PULL_HOLD_EXTENSION_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
@@ -3691,6 +3693,33 @@ export function runDueAtSweep(supplyDueAt: boolean, codes: readonly string[]): v
     expect(heldBedUndone, `UNDO_RELEASE_STEP after RELEASE_HELD_BED refused (${code})`).toBeDefined();
     accepted.add("UNDO_RELEASE_STEP");
     offenders.push(...offendingFormsIn(heldBedUndone!.state, `UNDO_RELEASE_STEP(${code})`));
+
+    // 26 Dec 2026 (replacing D-170 item 3): what happens next is recorded after an examination that made
+    // no treatment order. A record can hold that outcome under any later form, so it starts on the record.
+    const forDecision = buildHeldMovementFor(code, NOW_ANCHOR);
+    const decided = wardFlowReducer(
+      {
+        ...forDecision.state,
+        movements: forDecision.state.movements.map((movement) =>
+          movement.id === forDecision.movementId
+            ? { ...movement, examination: { outcome: "revoked" as const, recordedAt: NOW_ANCHOR } as never }
+            : movement,
+        ),
+      },
+      {
+        type: "RECORD_AFTER_EXAMINATION",
+        role: EVENT_ROLE.RECORD_AFTER_EXAMINATION[0],
+        now: NOW_ANCHOR,
+        movementId: forDecision.movementId,
+        decision: "going_ahead_voluntary",
+      },
+    );
+    expect(
+      decided.rejections,
+      `RECORD_AFTER_EXAMINATION for Form ${code} was refused: ${decided.rejections.at(-1)?.reason}`,
+    ).toEqual([]);
+    accepted.add("RECORD_AFTER_EXAMINATION");
+    offenders.push(...offendingFormsIn(decided, `RECORD_AFTER_EXAMINATION(${code})`));
 
     /*
      * 🔴 PATIENT_ARRIVED, NOW ALSO FORCED EXPLICITLY — a regression STOP_TRANSPORT's own

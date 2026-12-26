@@ -164,6 +164,7 @@ export function WardHomeTab({
   heldAfterStop = [],
   incoming,
   inboxWaiting = 0,
+  acceptedNeedsBed = 0,
   withdrawn,
   overridesHere,
   now,
@@ -1107,6 +1108,11 @@ export function WardHomeTab({
           return movement ? <WardArrivalRecordLazy movement={movement} unit={unit} /> : null;
         }}
         laterArrivals={laterArrivals}
+        acceptedNeedsBed={
+          acceptedNeedsBed > 0
+            ? { count: acceptedNeedsBed, href: `/bedchart/ward/${encodeURIComponent(unit.id)}?tab=referrals` }
+            : undefined
+        }
         backFromLeave={comingLeave}
         referralsWaiting={incoming.length + inboxWaiting}
         answeredToday={recentAnswers.length}

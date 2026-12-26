@@ -384,14 +384,19 @@ export function WardBedBoard({
               }}
             >
               <span className={styles.chipTop}>
-                <StatusGlyph
-                  tone={referral.waitedMinutes >= BED_BOARD_CHIP_WAIT_WARNING_MINUTES ? "warning" : "neutral"}
-                  size={10}
-                />
+                <StatusGlyph tone="neutral" size={10} />
                 <span className={styles.chipName}>{nameFor(referral.name, referral.umrn)}</span>
               </span>
               <span className={styles.chipMeta}>
-                {referral.sex} · waited <span className={styles.mono}>{durMinutes(referral.waitedMinutes)}</span>
+                {referral.sex} · waited {/* A long wait is bold, never coloured (clinical sitting 26 Dec 2026, Q15). */}
+                <span
+                  className={styles.mono}
+                  style={
+                    referral.waitedMinutes >= BED_BOARD_CHIP_WAIT_WARNING_MINUTES ? { fontWeight: 700 } : undefined
+                  }
+                >
+                  {durMinutes(referral.waitedMinutes)}
+                </span>
               </span>
               <span className={styles.chipTags}>
                 <span className={styles.pill}>{referral.accepted ? "Accepted" : "Not decided yet"}</span>

@@ -11,7 +11,8 @@ describe("Community team hours in Settings (clinical sitting 26 Dec 2026, Q26)",
     const team = communityTeamOptions()[0]!;
     render(<SettingsCommunityHours configuration={defaultWardConfiguration()} raise={raise as never} />);
     expect(screen.getByText(/No team has hours entered/)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Community team"), { target: { value: team } });
+    fireEvent.click(screen.getByTestId("ward-settings-community-hours-team"));
+    fireEvent.click(screen.getByRole("option", { name: team }));
     expect(screen.queryAllByRole("radio", { checked: true })).toEqual([]);
     fireEvent.click(screen.getByTestId("ward-settings-community-hours-save"));
     expect(raise).not.toHaveBeenCalled();

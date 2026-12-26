@@ -17,6 +17,7 @@
  */
 
 import { raiseReferralHref } from "@/components/ward-management/shell/ward-facade";
+import { WARD_ALERTS_HREF } from "@/components/ward-management/shell/ward-hrefs";
 import type { WardFeatureFlag } from "@/components/ward-management/ward-feature-flags";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { wardPlaceFor } from "@/components/ward-management/ward-place";
@@ -213,7 +214,7 @@ export type WardNavItem = {
  * href against the real route tree, so the constant, the nav entry and the route stay one fact.
  */
 export const WARD_REFERRAL_INTAKE_HREF = "/bedchart/referrals/new";
-export const WARD_ALERTS_HREF = "/bedchart/alerts";
+export { WARD_ALERTS_HREF };
 export const WARD_CAPACITY_HREF = "/bedchart/capacity";
 export const WARD_COMMAND_HREF = "/bedchart/command";
 export const WARD_ED_HREF = "/bedchart/ed";

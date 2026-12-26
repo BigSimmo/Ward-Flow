@@ -6,7 +6,7 @@ import {
   ENTRY_CORRECTION_REASONS,
   LATE_ENTRY_REASONS,
 } from "../../src/components/ward-management/ward-clinical-reasons";
-import { PLACE_WISHES, PLACE_WISH_SIDES } from "../../src/components/ward-management/ward-place-wishes";
+import { PLACE_WISHES, PLACE_WISH_SIDES } from "../../src/components/ward-management/ward-place-wish-choices";
 import { CLINICAL_FOLLOW_UP_RESULTS } from "../../src/components/ward-management/ward-clinical-follow-up";
 
 const text = z.string();

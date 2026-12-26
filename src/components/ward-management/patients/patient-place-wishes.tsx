@@ -13,7 +13,7 @@ import {
   PLACE_WISH_SIDE_LABEL,
   type PlaceWish,
   type PlaceWishSide,
-} from "../ward-place-wishes";
+} from "../ward-place-wish-choices";
 import { useRoleGate, useRouteRole } from "../ward-role-gate";
 import { useWardFormSave } from "../use-ward-form-save";
 import styles from "./patient-details-tab.module.css";

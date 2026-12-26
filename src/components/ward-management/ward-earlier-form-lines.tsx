@@ -11,6 +11,7 @@ import {
 } from "@/components/ward-management/ward-legal-end-time";
 import { typedTimePhrase, type LegalClockFace } from "@/components/ward-management/ward-legal-time-as-typed";
 import type { LegalFormEnding, Movement } from "@/components/ward-management/ward-model";
+import { useHoldOpenForm } from "@/components/ward-management/use-hold-open-form";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 
@@ -99,6 +100,8 @@ function EarlierFormEnd({
   const [editing, setEditing] = useState(false);
   const [endedBy, setEndedBy] = useState<string | null>(null);
   const command = useWardFormSave(`legal-earlier:${movementId}:${form.index}`);
+  const scope = `earlier-form:${movementId}:${form.index}`;
+  useHoldOpenForm(editing, scope);
   if (!editing)
     return (
       <Button
@@ -112,7 +115,7 @@ function EarlierFormEnd({
       </Button>
     );
   return (
-    <div className={styles.earlierPick}>
+    <div className={styles.earlierPick} data-held-form={scope}>
       <ListPicker
         label="How it ended"
         placeholder="Choose from the list"

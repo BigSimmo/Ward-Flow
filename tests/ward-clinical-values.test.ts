@@ -198,6 +198,8 @@ describe("clinical values file", () => {
       stayBandThird: 90,
       notSeenPrompt: 28,
       recentDischargeRisk: 28,
+      // Clinical sitting, 26 Dec 2026, Q28k: past absences count, not yet signed.
+      pastAbsenceWindow: 30,
     });
     expect(unsignedClinicalValueCount()).toBe(
       CLINICAL_VALUE_LIST.filter((entry) => entry.status === "synthetic").length,

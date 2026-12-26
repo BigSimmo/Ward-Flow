@@ -16,9 +16,8 @@ import type { Instant } from "@/components/ward-management/ward-clock";
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import { INBOX_CATEGORIES, inboxItemIsActNow } from "@/components/ward-management/ward-inbox-reducer";
 import { ACCEPTED_PULL_ROW_PREFIX, COORDINATOR_OWNER_WORDS } from "@/components/ward-management/ward-alert-owners";
-import { unitHref } from "@/components/ward-management/shell/ward-facade";
+import { unitHref, WARD_ALERTS_HREF } from "@/components/ward-management/shell/ward-hrefs";
 import { encodeRecordAddress } from "@/components/ward-management/shell/ward-record-address";
-import { WARD_ALERTS_HREF } from "@/components/ward-management/ward-nav";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import type { AcceptedAwaitingPull } from "@/components/ward-management/referrals/accepted-awaiting-pull";
 

@@ -4,7 +4,7 @@
 // a team's reply clock keeps running day and night until its hours are saved.
 
 import { useMemo, useState } from "react";
-import { Button, DateField, Field, Segmented, Select, TimeField } from "@/components/wf";
+import { Button, DateField, Field, ListPicker, Segmented, TimeField } from "@/components/wf";
 import {
   WEEK_DAYS,
   type CommunityTeamHours,
@@ -128,16 +128,14 @@ export function SettingsCommunityHours({
         runs day and night.{" "}
         {entered === 0 ? "No team has hours entered." : `${entered} of ${teams.length} teams entered.`}
       </p>
-      <Field label="Community team">
-        <Select value={team} onChange={(event) => choose(event.target.value)}>
-          <option value="">Choose a team</option>
-          {teams.map((name) => (
-            <option key={name} value={name}>
-              {saved[name] ? `${name}, entered` : name}
-            </option>
-          ))}
-        </Select>
-      </Field>
+      <ListPicker
+        label="Community team"
+        placeholder="Choose a team"
+        value={team === "" ? null : team}
+        onChange={(next) => choose(next ?? "")}
+        options={teams.map((name) => ({ value: name, label: saved[name] ? `${name}, entered` : name }))}
+        testId="ward-settings-community-hours-team"
+      />
       {team === "" ? null : (
         <>
           <ul className={styles.days}>

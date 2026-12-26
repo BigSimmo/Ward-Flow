@@ -1,9 +1,10 @@
 import { smallNumberParts } from "../ward-access-scope-records";
 import type { Admission } from "../ward-admissions";
 import { MINUTES_PER_DAY, type Instant } from "../ward-clock";
+import { CLINICAL_VALUES } from "../ward-clinical-values";
 
 /** Days counted back. A reporting window only; it is no legal or clinical limit. */
-export const PAST_ABSENCE_DAYS = 30;
+export const PAST_ABSENCE_DAYS: number = CLINICAL_VALUES.pastAbsenceWindow.value;
 
 /**
  * Absences without leave that have ended (clinical sitting 26 Dec 2026, Q28k), from the ended leaves

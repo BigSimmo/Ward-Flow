@@ -343,6 +343,7 @@ const CLINICAL_VALUE_NOTES = {
   stayBandThird: { source: ADDED_26_DEC_SOURCE },
   notSeenPrompt: { source: ADDED_26_DEC_SOURCE },
   recentDischargeRisk: { source: ADDED_26_DEC_SOURCE },
+  pastAbsenceWindow: { source: ADDED_26_DEC_SOURCE },
 } satisfies Record<ClinicalValueId, ClinicalValueNote>;
 
 /** Every value as a list, with its id, in the order Settings and the doc show them. */

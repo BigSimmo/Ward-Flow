@@ -9,6 +9,7 @@ import { BedSingle, ClipboardList } from "lucide-react";
 
 import { CLINICAL_VALUES, formatClinicalFigure } from "@/components/ward-management/ward-clinical-values";
 import { formatInstant, type Instant } from "@/components/ward-management/ward-clock";
+import { unitHref } from "@/components/ward-management/shell/ward-hrefs";
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import type { WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
@@ -24,9 +25,9 @@ export type NurseInChargeSource = Pick<WardFlowState, "movements" | "units" | "c
 
 const OWNER = "Nurse in charge";
 
-/** One ward tab's address. Written here because the facade imports the file that reads this one. */
+/** One ward tab's address. */
 function wardTabHref(unitId: string, tab: "coming" | "decisions" | "out"): string {
-  return `/bedchart/ward/${encodeURIComponent(unitId)}?tab=${tab}`;
+  return `${unitHref(unitId)}?tab=${tab}`;
 }
 
 function wardReminderItems(source: NurseInChargeSource, now: Instant): InboxItem[] {

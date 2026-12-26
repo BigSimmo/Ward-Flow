@@ -22,6 +22,7 @@ Every emergency department, with the people there waiting for a mental health be
 
 ## Jobs done here
 
+- What to do when a patient is missing from the ED. Follow your hospital's missing patient steps first. BedChart does not tell anyone. The patient stays on the ED board until someone presses Left the department in their Actions, so press it only once you know they are not coming back. If they are on a legal form, it still counts as current until someone records how it ended.
 - Record the arrival checks for the receiving ward. Open the person on the ED board. Once a ward has accepted, the Arrival checklist shows how many checks are recorded, each Done or Outstanding. Press Record done for each; Take back undoes one.
 - Record that no transport is needed. On the ED board, open the row's actions and press Record no transport needed. The transport step is then skipped for this patient, and the ward records the arrival.
 - Record a medical deterioration after clearance. Open the person on the ED board and press Record medical deterioration, then Confirm deterioration and release reservation. It cancels the allocation, releases the bed, cancels transport not yet collected and pauses placement until cleared again.

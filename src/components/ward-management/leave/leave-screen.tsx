@@ -22,6 +22,7 @@ import {
   type WfTone,
 } from "@/components/wf";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
@@ -115,6 +116,7 @@ export function LeaveScreen() {
   const roleGate = useRoleGate();
   const mayEndLeave = roleGate("END_LEAVE_BED").allowed;
   const mayReviewWarnings = roleGate("EVALUATE_LEAVE_BED_WARNINGS").allowed;
+  const raise = useWardRaise(routeRole);
   const { run: runStep } = useUndoableStep({ dispatch, rejections, now, routeRole });
   /** L1 (friction challenge): the row's one action. Ends this person's leave, with the standard Undo toast. */
   const markBack = (leaveBedId: string, unitId: string, who: string) =>
@@ -296,7 +298,7 @@ export function LeaveScreen() {
               ) ? (
                 <Button
                   size="sm"
-                  onClick={() => dispatch({ type: "EVALUATE_LEAVE_BED_WARNINGS", role: routeRole, now })}
+                  onClick={() => raise("EVALUATE_LEAVE_BED_WARNINGS")}
                   data-testid="ward-leave-review-warnings"
                   data-print-hide
                 >

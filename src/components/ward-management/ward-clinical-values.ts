@@ -946,7 +946,7 @@ export const CLINICAL_VALUES = {
   },
   bedHoldAtRisk: {
     status: "synthetic",
-    name: "Bed pull marked amber this long before it expires, following the urgent warning in Settings",
+    name: "Bed pull marked amber this long before it ends, following the urgent warning in Settings",
     group: "Alerts and holds",
     value: 1 * MINUTES_PER_HOUR,
     unit: "minutes",
@@ -991,6 +991,13 @@ export const CLINICAL_VALUES = {
     name: "Triage risk choice: a discharge counts as recent within",
     group: "Patient flags",
     value: 28,
+    unit: "days",
+  },
+  pastAbsenceWindow: {
+    status: "synthetic",
+    name: "Past absences without leave are counted over the last",
+    group: "Discharge, leave and absence",
+    value: 30,
     unit: "days",
   },
 } satisfies Record<string, ClinicalValueEntry>;

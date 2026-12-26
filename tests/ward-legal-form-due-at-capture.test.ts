@@ -306,12 +306,21 @@ describe("RECORD_LEGAL_FORM_EXPIRY — typed expiries and extensions after the i
     // A "revoked" examination at the movement's freshly-raised stage (`placement_requested`)
     // closes it with `did_not_proceed` — see `RECORD_EXAMINATION`'s own case for why that branch
     // fires at every stage except `handover_ready`/`moving`.
-    const examined = wardFlowReducer(state, {
+    // Since 26 Dec 2026 (replacing D-170 item 3) the outcome alone keeps the search open, and "Not
+    // going ahead" is what closes it.
+    const outcomeRecorded = wardFlowReducer(state, {
       type: "RECORD_EXAMINATION",
       role: "ed",
       now: NOW + 5,
       movementId,
       outcome: "revoked",
+    });
+    const examined = wardFlowReducer(outcomeRecorded, {
+      type: "RECORD_AFTER_EXAMINATION",
+      role: "ed",
+      now: NOW + 5,
+      movementId,
+      decision: "not_going_ahead",
     });
     const closedMovement = examined.movements.find((movement) => movement.id === movementId);
     expect(closedMovement?.closure, "precondition: the movement must be closed").toBeDefined();

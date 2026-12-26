@@ -169,7 +169,7 @@ export type Patient = {
    */
   communityTreatmentOrder?: CommunityTreatmentOrder;
   /** Clinical sitting 26 Dec 2026, Q28g: where the person and their family want them to be. */
-  placeWishes?: import("./ward-place-wishes").PlaceWishes;
+  placeWishes?: import("./ward-place-wish-choices").PlaceWishes;
   /**
    * Note 3 (Josh, 8 Nov 2026): the administrative details a ward clerk records at registration,
    * each optional, typed or chosen as recorded and never inferred. They are record detail: no board,

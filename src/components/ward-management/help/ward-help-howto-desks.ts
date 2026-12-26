@@ -1157,7 +1157,7 @@ export const DESK_JOBS: readonly HowTo[] = [
     keywords:
       "examination exam assessed inpatient treatment order no treatment order made revoked going ahead voluntary further ed",
     answer:
-      "Open the patient's actions on My ED board and choose Record examination. In Examination outcome, choose Inpatient treatment order, Community treatment order, No treatment order made, or Further examination ordered, then Save outcome. None is chosen for you. After No treatment order made the bed search stays open: choose Record decision, then Going ahead as voluntary or Not going ahead. Only Not going ahead ends it and tells the ward.",
+      "Open the patient's actions on My ED board, choose Record examination, choose the outcome, then Save outcome. After No treatment order made the bed search stays open: choose Record decision, then Going ahead as voluntary or Not going ahead. Only Not going ahead ends it and tells the ward.",
     desks: ["ed"],
     acts: ["RECORD_EXAMINATION", "RECORD_AFTER_EXAMINATION"],
     go: "home",

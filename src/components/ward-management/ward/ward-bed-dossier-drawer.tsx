@@ -447,7 +447,7 @@ export function WardBedDossierDrawer({
   const dateEditor =
     admission?.state === "occupied" && !dateNever ? (
       <WardDrawerDischargeDate
-        key={admission.id}
+        key={`WardDrawerDischargeDate-${admission.id}`}
         admissionId={admission.id}
         unitId={unit.id}
         recordedAt={admission.expectedDischargeAt ?? null}
@@ -546,7 +546,7 @@ export function WardBedDossierDrawer({
   const criteriaCard =
     criteriaEligibility !== undefined && admission?.state === "occupied" ? (
       <WardDischargeCriteriaCard
-        key={admission.id}
+        key={`WardDischargeCriteriaCard-${admission.id}`}
         record={admission.dischargeCriteria}
         eligibility={criteriaEligibility}
         now={now}
@@ -569,7 +569,7 @@ export function WardBedDossierDrawer({
   const checklistCard =
     checklistRows && admission ? (
       <WardDischargeChecklistCard
-        key={admission.id}
+        key={`WardDischargeChecklistCard-${admission.id}`}
         rows={checklistRows}
         onRecord={
           onRecordDischargeCheck ? (item, state) => onRecordDischargeCheck(admission.id, item, state) : undefined
@@ -717,7 +717,7 @@ export function WardBedDossierDrawer({
   // Keyed by the stay, so a typed time never carries over to the next bed (Codex, #1609).
   const under18Notice =
     !isReady && admission ? (
-      <WardUnder18Notice key={admission.id} patient={person} unit={unit} admission={admission} />
+      <WardUnder18Notice key={`WardUnder18Notice-${admission.id}`} patient={person} unit={unit} admission={admission} />
     ) : null;
 
   // The ward board's departure check (`board/ward-board.tsx`): name · UMRN · bed, and here the destination.

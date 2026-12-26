@@ -266,9 +266,7 @@ export { patientHref } from "@/components/ward-management/shell/ward-patient-hre
  * different page about the same unit. Its Change ward control uses `wardBoardHref` below;
  * keeping the two builders distinct prevents navigation to the wrong kind of ward page.
  */
-export function unitHref(unitId: string): string {
-  return `/bedchart/ward/${encodeURIComponent(unitId)}`;
-}
+export { unitHref } from "@/components/ward-management/shell/ward-hrefs";
 
 /**
  * The bed board for a unit. Simplification 26 Nov 2026 (mock-up): the board is the Ward page's Grid

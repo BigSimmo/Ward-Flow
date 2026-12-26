@@ -145,6 +145,7 @@ const REGISTER: Record<string, { cover: Cover; why?: string; formIn?: string }> 
   "referrals/use-ward-referral-drawer-state.ts": { cover: "popup" },
   "settings/settings-screen.tsx": { cover: "popup" },
   "use-hold-open-form.ts": { cover: "held", why: "The hook itself." },
+  "ward-earlier-form-lines.tsx": { cover: "held", why: "Held once Record how it ended opens (sitting Q10)." },
   "ward-extend-hold.tsx": {
     cover: "no form",
     why: "Extend pull only folds open 1 h, 2 h and 4 h chips; each chip saves in one tap, with no fields held open.",

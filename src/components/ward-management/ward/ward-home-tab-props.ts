@@ -22,6 +22,8 @@ export interface WardHomeTabProps {
   incoming: Movement[];
   /** Referral-inbox entries still waiting for this ward's answer (the Referrals tab's other half). */
   inboxWaiting?: number;
+  /** REG-99: people this ward accepted whose move has not started and who have no bed pulled. */
+  acceptedNeedsBed?: number;
   withdrawn: Movement[];
   overridesHere: OverrideEntry[];
   now: Instant;
@@ -152,4 +154,27 @@ export function referralsLinkText(inboxWaiting: number): string {
 /** The "Unanswered referrals: none waiting" tick: clear only when nothing is incoming and the inbox is empty (FLOW-2). */
 export function referralsAreClear(incomingCount: number, inboxWaiting: number): boolean {
   return incomingCount + inboxWaiting === 0;
+}
+
+/**
+ * REG-99: how many people this ward has accepted still need a bed and have no journey yet, from the
+ * ward's own inbox, by the one rule in `ward-accepted-awaiting-pull.ts` (withdrawn, held and started
+ * ones do not count; a journey that did not proceed does not stop one counting).
+ */
+export function acceptedNeedsBedCount(
+  inbox: readonly { id: string; state: string; withdrawnAt?: number; heldBedNumber?: number }[],
+  movements: readonly Pick<Movement, "referralId" | "closure">[],
+): number {
+  const started = new Set(
+    movements
+      .filter((movement) => movement.closure?.outcome !== "did_not_proceed")
+      .map((movement) => movement.referralId),
+  );
+  return inbox.filter(
+    (entry) =>
+      entry.state === "accepted" &&
+      entry.withdrawnAt === undefined &&
+      entry.heldBedNumber === undefined &&
+      !started.has(entry.id),
+  ).length;
 }

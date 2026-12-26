@@ -24,7 +24,7 @@ governance sign-off before real patient use (D-54).
 - **Unknown legal status (D-69):** on 20 Oct 2026 (2:02 PM AWST) Josh ruled, in his own words:
   "Needs an involuntary-capable bed until status is set." A referral with no legal status recorded needs an involuntary-capable bed and
   never defaults to Voluntary. This is an allocation rule, not a threshold, so it is not in the table.
-- **Medical clearance checklist (clinical sitting 26 Dec 2026, Q28n):** Josh accepted the six items on a ward
+- **Medical clearance checklist (D-554, clinical sitting 26 Dec 2026, Q28n):** Josh accepted the six items on a ward
   referral as the agreed list: physical examination, bloods, ECG, urine drug screen, breath alcohol
   and observations stable. Each is Done, To follow or Not done. No item is a ground for refusal.
 - **Observation levels (fix plan item 10):** on 21 Oct 2026 Josh approved five levels, replacing
@@ -38,7 +38,7 @@ governance sign-off before real patient use (D-54).
 - **Forecast alerts and the handover prompt (D-122):** on 10 Nov 2026 Josh ruled that this page lists
   every value that flags or escalates. The three forecast alert rules and the rail's "Handover Due"
   prompt joined the table at the figures they already ran on, synthetic until signed.
-- **Clinical sitting, 26 Dec 2026 (Q29):** Josh signed as is, for the prototype, the triage follow-up and risk
+- **Clinical sitting, 26 Dec 2026 (Q29, D-555; waiting for Josh's sign-off of the held PR):** Josh signed as is, for the prototype, the triage follow-up and risk
   review choices, the 3 day leave paper prompt, the 1 hour red alert snooze, the three forecast alert rules, the
   15 minute "Handover due" prompt and the 90 day access grant. The access grant is signed for the prototype only and
   must be reviewed before any real data. The frequent presenter tag stays unsigned. The 72 hour limit on carer,
@@ -188,13 +188,14 @@ governance sign-off before real patient use (D-54).
 | Referral tiers | Community referral recorded as Tier 1 when first contact is wanted within | 24 hours | Synthetic value | Already in use; added to the register at the clinical sitting, 26 Dec 2026 (Q29j), unsigned | None recorded | `communityFirstContactTierOne` |
 | Referral tiers | Community referral recorded as Tier 2 when first contact is wanted within | 72 hours | Synthetic value | Already in use; added to the register at the clinical sitting, 26 Dec 2026 (Q29j), unsigned | None recorded | `communityFirstContactTierTwo` |
 | Referral tiers | Community referral recorded as Tier 3 when first contact is wanted within | 7 days | Synthetic value | Already in use; added to the register at the clinical sitting, 26 Dec 2026 (Q29j), unsigned | None recorded | `communityFirstContactTierThree` |
-| Alerts and holds | Bed pull marked amber this long before it expires, following the urgent warning in Settings | 1 hour | Synthetic value | Already in use; added to the register at the clinical sitting, 26 Dec 2026 (Q29j), unsigned | None recorded | `bedHoldAtRisk` |
+| Alerts and holds | Bed pull marked amber this long before it ends, following the urgent warning in Settings | 1 hour | Synthetic value | Already in use; added to the register at the clinical sitting, 26 Dec 2026 (Q29j), unsigned | None recorded | `bedHoldAtRisk` |
 | Discharge, leave and absence | Discharge date marked for consultant review once moved this many times | 2 | Synthetic value | Already in use; added to the register at the clinical sitting, 26 Dec 2026 (Q29j), unsigned | None recorded | `dischargeDateMoves` |
 | Discharge, leave and absence | Length of stay bands: the first band is under | 14 days | Synthetic value | Already in use; added to the register at the clinical sitting, 26 Dec 2026 (Q29j), unsigned | None recorded | `stayBandFirst` |
 | Discharge, leave and absence | Length of stay bands: the second band is up to | 30 days | Synthetic value | Already in use; added to the register at the clinical sitting, 26 Dec 2026 (Q29j), unsigned | None recorded | `stayBandSecond` |
 | Discharge, leave and absence | Length of stay bands: the third band is up to | 90 days | Synthetic value | Already in use; added to the register at the clinical sitting, 26 Dec 2026 (Q29j), unsigned | None recorded | `stayBandThird` |
 | Patient flags | Community client marked as not seen after | 28 days | Synthetic value | Already in use; added to the register at the clinical sitting, 26 Dec 2026 (Q29j), unsigned | None recorded | `notSeenPrompt` |
 | Patient flags | Triage risk choice: a discharge counts as recent within | 28 days | Synthetic value | Already in use; added to the register at the clinical sitting, 26 Dec 2026 (Q29j), unsigned | None recorded | `recentDischargeRisk` |
+| Discharge, leave and absence | Past absences without leave are counted over the last | 30 days | Synthetic value | Already in use; added to the register at the clinical sitting, 26 Dec 2026 (Q29j), unsigned | None recorded | `pastAbsenceWindow` |
 
 <!-- clinical-values:end -->
 <!-- prettier-ignore-end -->
