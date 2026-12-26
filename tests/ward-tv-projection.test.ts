@@ -186,6 +186,8 @@ describe("a ward TV's copy of the workspace (D-772)", () => {
           originEdId: undefined,
           originCommunity: { teamName: "Team", siteCode: "RPH" },
         },
+        // A transfer between wards: the wall names the sending ward, as the ward desk does.
+        { stage: "accepted", originEdId: undefined, originUnitId: world.units[0]!.id },
         {
           stage: "placement_requested",
           acceptedUnitId: undefined,

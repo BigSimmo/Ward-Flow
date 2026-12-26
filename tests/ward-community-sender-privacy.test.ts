@@ -88,6 +88,7 @@ describe("what a community sign-in is sent about its own referral (Q26)", () => 
       referredUnitIds: [wardA!.id, wardB!.id],
       acceptedUnitId: wardB!.id,
       acceptedAt: NOW - 30,
+      owner: wardB!.name,
       declines: [{ unitId: wardA!.id, at: NOW - 60, reason: "acuity" }],
       stageChanges: [],
       unwinds: [],
@@ -99,7 +100,8 @@ describe("what a community sign-in is sent about its own referral (Q26)", () => 
     });
     expect(journeys).toHaveLength(1);
     expect(copy.sentOutcome).toEqual({ kind: "accepted", at: NOW - 30 });
-    for (const secret of [wardA!.id, wardB!.id, '"acuity"']) expect(wire).not.toContain(secret);
+    for (const secret of [wardA!.id, wardB!.id, wardA!.name, wardB!.name, '"acuity"'])
+      expect(wire).not.toContain(secret);
     // The screen scopes the server's copy a second time; the answer must survive it.
     const again = scopeWorkspace(view, access, { now: NOW, places: wardPlaceLookup(seed.units) });
     const [row] = communitySentView(again.referrals, again.movements).sent;

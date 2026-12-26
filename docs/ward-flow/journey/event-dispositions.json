@@ -5511,7 +5511,7 @@
         {
           "path": "src/components/ward-management/ward-access-scope.ts",
           "line": 221,
-          "sha256": "ee7efde6a2439d88b6dd5b5f5fd82bcabc3724892007c393bd413fc51b5f2fa9"
+          "sha256": "e72d7e9d356ca3111b40fadbb51cdd1e5aac2bf6162b074abe5fc462ba8c45a4"
         }
       ],
       "tests": ["tests/ward-new-records-18-dec.dom.test.tsx", "tests/ward-event-permissions.test.ts"]

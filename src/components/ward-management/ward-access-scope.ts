@@ -989,6 +989,8 @@ function catchmentPatient(patient: Patient): Patient {
  */
 function communitySenderMovement(movement: Movement): Movement {
   const copy = ownReferredUnits(movement, () => false, false);
+  // An accepted referral's journey is owned by the accepting ward, by name.
+  copy.owner = "The hospital";
   delete copy.turnaroundPriority;
   delete copy.collectionFromUnitId;
   if (copy.transport) {

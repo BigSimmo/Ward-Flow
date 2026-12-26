@@ -1118,7 +1118,7 @@ Source-contract SHA256: b247c55d9e7ae40f520bbc5070d804bcfe33f5ef3be5532d53448c67
   Reviewed source: src/components/ward-management/ward-flow-reducer.ts:1898; SHA256 4f9c95b0aad5bb9507974161ee87425b820e0cc5d3ffdce33f0266fb61aefdc7
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:367; SHA256 cf22dbdeeaa80714bf7049a26b902fe3bc5442ff0a5dea892698fe4752a5e210
   Reviewed source: src/components/ward-management/loop-checks/movement-loop-checks.tsx:407; SHA256 261829cbfa8b454b0d07423791d2747c64413a5ecbc963fbd218e57a943a1d34
-  Reviewed source: src/components/ward-management/ward-access-scope.ts:221; SHA256 ee7efde6a2439d88b6dd5b5f5fd82bcabc3724892007c393bd413fc51b5f2fa9
+  Reviewed source: src/components/ward-management/ward-access-scope.ts:221; SHA256 e72d7e9d356ca3111b40fadbb51cdd1e5aac2bf6162b074abe5fc462ba8c45a4
 - RECORD_REFERRED_BY — modelled; event roles: ed, coordinator
   Reviewed command model (item 116, D-490, 19 Dec 2026): marks who referred an ED arrival, picked beside "Brought by"; a fixed choice from REFERRED_BY_KINDS, no typed text.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:370

@@ -135,6 +135,8 @@ function tvMovement(movement: Movement, unitId: string, patientId: Patient["id"]
     ...pick(movement, [
       "id",
       "originEdId",
+      // The sending ward of a transfer, so the wall names it as the ward desk does.
+      "originUnitId",
       "openedAt",
       "edArrivalNotRecorded",
       "legalStatus",
