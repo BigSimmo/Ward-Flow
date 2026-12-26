@@ -8,7 +8,7 @@
  * footer, the Destination sheet's Ask button) and its own rules for what may be ticked.
  *
  * - One page search field (`parts/search-field.tsx`): ward or hospital, with a count line.
- * - Listed A to Z, never ranked (D-71): wards already asked first (when the host has them), then
+ * - Listed in the network's fixed order, never ranked (D-71, REG-131): wards already asked first (when the host has them), then
  *   "Fits, bed ready", then "Does not fit: ask only with a reason" and "Not suitable" (R-BEDS-10). No ward is suggested or pre-ticked.
  * - Each row: a checkbox, the ward name and its hospital in full (they wrap, never "…"), then the
  *   ready beds for a fit or the reason for a review. A fitting ward can be ticked, with or without a
@@ -25,11 +25,13 @@
  */
 import { useId, useState, type ReactNode } from "react";
 
-import { cx, SearchField, ShowMoreRow, StatusGlyph, EmptyState } from "@/components/wf";
+import { Badge, cx, SearchField, ShowMoreRow, StatusGlyph, EmptyState } from "@/components/wf";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { bedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
-import { siteByCode } from "@/components/ward-management/ward-sites";
+import { byNetworkOrder, siteByCode } from "@/components/ward-management/ward-sites";
+import { NOT_RECORDED_LABEL, TRAVEL_BAND_LABELS, travelBand } from "@/components/ward-management/ward-distance";
+import { type HomeCatchment, wardIsLocal } from "@/components/ward-management/ward-local";
 import { fieldsMatchEveryWord, queryWords } from "@/components/ward-management/search/search-text";
 import ph from "./referral-match-phone.module.css";
 
@@ -80,7 +82,7 @@ export type FindAWardProps = {
   /** The typed words, kept by the host (it may clear them when its action completes). */
   query: string;
   onQueryChange: (query: string) => void;
-  /** Every ward not yet asked, in any order: the list sorts them A to Z and splits fit from review. */
+  /** Every ward not yet asked, in any order: the list puts them in network order and splits fit from review. */
   rows: readonly FindAWardRow[];
   /** The ward ids ticked. */
   chosen: readonly string[];
@@ -96,8 +98,10 @@ export type FindAWardProps = {
   reasonTickable?: boolean;
   /** Wards already asked, each with the host's own answer or action, drawn first. */
   asked?: { count: number; rows: ReactNode };
-  /** One quiet line at the foot, after "Listed A to Z, never ranked." */
+  /** One quiet line at the foot, after the fixed order line. */
   note?: ReactNode;
+  /** Where the person is from, for each row's travel time and "Local" mark (REG-131). */
+  home?: HomeCatchment;
   /** Each row's test id is `${testIdPrefix}-${unit.id}`. */
   testIdPrefix: string;
 };
@@ -151,7 +155,7 @@ export function askTargets(
   return { reasonTickable, selectedTargets, askWithReason: reasonTickable && selectedTargets.some(needsReason) };
 }
 
-const byName = (a: FindAWardRow, b: FindAWardRow) => a.unit.name.localeCompare(b.unit.name);
+const inNetworkOrder = (a: FindAWardRow, b: FindAWardRow) => byNetworkOrder(a.unit, b.unit);
 
 /** Every typed word is found in the ward name or its hospital. A host filters its own asked rows with it. */
 export function wardMatchesQuery(query: string, unit: Pick<Unit, "name" | "siteCode">): boolean {
@@ -172,6 +176,7 @@ export function FindAWard({
   reasonTickable = false,
   asked,
   note,
+  home,
   testIdPrefix,
 }: FindAWardProps) {
   "use no memo";
@@ -181,12 +186,12 @@ export function FindAWard({
   const [showAllReview, setShowAllReview] = useState(false);
   const searching = query.trim().length > 0;
   const shown = rows.filter((row) => wardMatchesQuery(query, row.unit));
-  const fits = shown.filter((row) => row.fit && row.stale === undefined && !row.locked).sort(byName);
-  const lockedRows = shown.filter((row) => row.fit && row.locked).sort(byName);
-  const staleRows = shown.filter((row) => row.fit && row.stale !== undefined && !row.locked).sort(byName);
-  const noBedRows = shown.filter((row) => !row.fit && !row.unsuitable && row.noBed).sort(byName);
-  const review = shown.filter((row) => !row.fit && !row.unsuitable && !row.noBed).sort(byName);
-  const notSuitable = shown.filter((row) => !row.fit && row.unsuitable).sort(byName);
+  const fits = shown.filter((row) => row.fit && row.stale === undefined && !row.locked).sort(inNetworkOrder);
+  const lockedRows = shown.filter((row) => row.fit && row.locked).sort(inNetworkOrder);
+  const staleRows = shown.filter((row) => row.fit && row.stale !== undefined && !row.locked).sort(inNetworkOrder);
+  const noBedRows = shown.filter((row) => !row.fit && !row.unsuitable && row.noBed).sort(inNetworkOrder);
+  const review = shown.filter((row) => !row.fit && !row.unsuitable && !row.noBed).sort(inNetworkOrder);
+  const notSuitable = shown.filter((row) => !row.fit && row.unsuitable).sort(inNetworkOrder);
   const reviewShown = showAllReview || searching ? review : review.slice(0, REVIEW_FIRST_ROWS);
   const askedCount = asked?.count ?? 0;
 
@@ -194,6 +199,12 @@ export function FindAWard({
     now !== undefined && unit.allocatable
       ? ` (${bedCountMarker(unit.allocatable.confirmedAt, now).toLowerCase()})`
       : "";
+  const bandWords = (unit: Unit) => {
+    const band = travelBand(home?.region, unit.siteCode);
+    return band && TRAVEL_BAND_LABELS[band];
+  };
+  // As the Decide sheet: when no ward has a travel time, that is said once instead of on every row.
+  const noTravel = !!home && !rows.some(({ unit }) => bandWords(unit));
   const row = ({ unit, fit, reason, ready, stale, unsuitable, noBed, locked }: FindAWardRow) => {
     const checked = chosen.includes(unit.id);
     const site = siteByCode(unit.siteCode)?.name;
@@ -228,9 +239,23 @@ export function FindAWard({
           onChange={(event) => onToggle(unit.id, event.target.checked)}
         />
         <span className={ph.who}>
-          <span className={cx(ph.nm, styles.wrap)}>{unit.name}</span>
+          <span className={cx(ph.nm, styles.wrap)}>
+            {unit.name}
+            {home && wardIsLocal(unit.siteCode, home) ? (
+              <>
+                {" "}
+                <Badge variant="tag" size="sm">
+                  Local
+                </Badge>
+              </>
+            ) : null}
+          </span>
           <span className={cx(ph.sub, styles.wrap)} id={`${baseId}-sub-${unit.id}`}>
-            {[site, fit ? (stale ?? `${ready} ready${ageOf(unit)}`) : noBed ? `${ready} ready${ageOf(unit)}` : reason]
+            {[
+              site,
+              home && !noTravel ? (bandWords(unit) ?? NOT_RECORDED_LABEL) : undefined,
+              fit ? (stale ?? `${ready} ready${ageOf(unit)}`) : noBed ? `${ready} ready${ageOf(unit)}` : reason,
+            ]
               .filter(Boolean)
               .join(" · ")}
           </span>
@@ -367,7 +392,7 @@ export function FindAWard({
         </section>
       ) : null}
       <p className={styles.note}>
-        Listed A to Z, never ranked.
+        Wards are in fixed network order in each group, not ranked.{noTravel ? ` ${NOT_RECORDED_LABEL}.` : ""}
         {note ? <> {note}</> : null}
       </p>
     </div>

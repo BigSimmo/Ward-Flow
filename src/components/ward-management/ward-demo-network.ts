@@ -22,6 +22,7 @@ import type { Gender, Patient, PatientId } from "@/components/ward-management/wa
 import { mixSexOf } from "@/components/ward-management/ward-eligibility";
 import { NOW_ANCHOR, STANDARD_WARD_SITES } from "@/components/ward-management/ward-sites";
 import { GENERAL_OBSERVATION, observationAt } from "@/components/ward-management/ward-observation";
+import { COUNTRY_SITE_REGION } from "./ward-local";
 import { DEMO_WARD_SPECS, OPEN, demoSites, demoWard, type WardSpec } from "./ward-demo-topology";
 import { completeSyntheticReferralIntake } from "./ward-referral-intake-seed";
 import { withSampleLegalStatusFromForm } from "./ward-sample-legal-status";
@@ -283,13 +284,6 @@ const SUBURBS: Record<string, readonly string[]> = {
   Private: ["Nedlands", "Scarborough"],
 };
 
-const COUNTRY_REGION: Record<string, HomeRegion> = {
-  ALB: "Great Southern",
-  BUN: "South West",
-  BRM: "Kimberley",
-  GER: "Mid West",
-};
-
 const DIAGNOSES: Record<Cohort, readonly (TentativeDiagnosisBlock | null)[]> = {
   Adult: ["F20–F29", "F30–F39", "F10–F19", null, "F60–F69", "F20–F29", "F40–F48", "F30–F39"],
   "Older adult": ["F00–F09", "F30–F39", "F00–F09", null, "F20–F29"],
@@ -420,7 +414,7 @@ function serviceOf(siteCode: string): string {
 }
 
 function homeRegionFor(siteCode: string): HomeRegion {
-  return COUNTRY_REGION[siteCode] ?? "Perth Metropolitan";
+  return COUNTRY_SITE_REGION[siteCode] ?? "Perth Metropolitan";
 }
 
 /** The sex an admission counts under: gender where recorded (owner ruling, 25 Sept), else recorded sex. */

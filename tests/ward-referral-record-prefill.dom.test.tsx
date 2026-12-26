@@ -27,6 +27,7 @@ import {
   initialReferrerContact,
   openEdJourneyFor,
   recordedHomeRegion,
+  recordedReferringSite,
 } from "@/components/ward-management/referrals/referral-record-prefill";
 import { WardReferralDrawer } from "@/components/ward-management/referrals/ward-referral-drawer";
 import { profileForChromeRole } from "@/components/ward-management/settings/settings-profile";
@@ -61,6 +62,18 @@ function personOnOneJourney() {
     if (open.length === 1) return { state, movement, patient };
   }
   throw new Error("the seed has no person on exactly one open ED movement");
+}
+
+/** The same state with no home region on any record, so a test sets the only one there is. */
+function withoutRegions(state: ReturnType<typeof seedWardFlowState>) {
+  const strip = <T extends object>(records: readonly T[]) =>
+    records.map((record) => ({ ...record, homeRegion: undefined }));
+  return {
+    ...state,
+    movements: strip(state.movements),
+    referrals: strip(state.referrals),
+    admissions: strip(state.admissions),
+  };
 }
 
 function renderWith(change: (movement: Movement) => Movement, patientId: string) {
@@ -110,8 +123,48 @@ describe("the record's facts, read without guessing", () => {
     const withRegion = state.movements.map((m) =>
       m.id === movement.id ? { ...m, homeRegion: "Perth Metropolitan" as const } : m,
     );
-    expect(recordedHomeRegion(patient.id, undefined, { ...state, movements: withRegion })).toBe("Perth Metropolitan");
-    expect(recordedHomeRegion(patient.id, { homeRegion: "Wheatbelt" }, state)).toBe("Wheatbelt");
+    const record = { ...withoutRegions(state), dayZero: new Date(0) };
+    expect(recordedHomeRegion(patient.id, undefined, { ...record, movements: withRegion })).toEqual({
+      region: "Perth Metropolitan",
+      note: "From an earlier journey",
+    });
+    expect(recordedHomeRegion(patient.id, { homeRegion: "Wheatbelt" }, record)).toEqual({ region: "Wheatbelt" });
+  });
+
+  it("reads the region from any retained record, and leaves it blank when they disagree (PJ-24)", () => {
+    const { state, movement, patient } = personOnOneJourney();
+    const record = { ...withoutRegions(state), dayZero: new Date(0) };
+    expect(recordedHomeRegion(patient.id, undefined, record)).toEqual({});
+    const referral = { ...state.referrals[0]!, patientId: patient.id, homeRegion: "Kimberley" as const };
+    const fromReferral = recordedHomeRegion(patient.id, undefined, { ...record, referrals: [referral] });
+    expect(fromReferral.region).toBe("Kimberley");
+    expect(fromReferral.note).toMatch(/^From last referral /);
+    const closed = { ...movement, homeRegion: "Peel" as const };
+    expect(
+      recordedHomeRegion(patient.id, undefined, { ...record, referrals: [referral], movements: [closed] }),
+    ).toEqual({ disagree: true });
+    expect(recordedHomeRegion(patient.id, { homeRegion: "Peel" }, { ...record, referrals: [referral] })).toEqual({
+      disagree: true,
+    });
+    expect(recordedHomeRegion("someone-else", undefined, { ...record, referrals: [referral] })).toEqual({});
+  });
+
+  it("fills a community team's own location only when its earlier referrals agree (PJ-24)", () => {
+    const { state, patient } = personOnOneJourney();
+    const earlier = {
+      ...state.referrals[0]!,
+      patientId: patient.id,
+      source: "community" as const,
+      sendingTeamName: "Synthetic team",
+      originSiteCode: "SCGH",
+    };
+    const read = (team: string, referrals: (typeof earlier)[]) =>
+      recordedReferringSite(patient.id, team, { ...state, referrals, dayZero: new Date(0) });
+    expect(read("Synthetic team", [earlier])?.site).toBe("SCGH");
+    expect(read("Synthetic team", [earlier])?.note).toMatch(/^From last referral /);
+    expect(read("Another team", [earlier])).toBeUndefined();
+    expect(read("", [earlier])).toBeUndefined();
+    expect(read("Synthetic team", [earlier, { ...earlier, id: "r-2", originSiteCode: "RPH" }])).toBeUndefined();
   });
 
   it("treats the catchment as confirmed only when the record names the same team and a region is known", () => {

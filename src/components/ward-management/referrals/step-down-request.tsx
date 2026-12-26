@@ -23,7 +23,7 @@ import styles from "./step-down-request.module.css";
 /**
  * The New referral link for a step-down request: the person by id only (never a name), source
  * psychiatric_ward, to a ward. The step-down wards are preselected, in the board's own fixed
- * name order, only when they fit within the parallel referral cap; otherwise none is, and the
+ * order, only when they fit within the parallel referral cap; otherwise none is, and the
  * referrer chooses. Nothing is sent until the referrer confirms.
  */
 function stepDownRequestHref(patientId: string, wardUnitIds: readonly string[], cap: number): string {
@@ -47,11 +47,9 @@ export function useStepDownRequestGate(fromUnitId: string | undefined, admission
   const gate = useRoleGate({ patientId })("RECEIVE_REFERRAL", fromUnitId);
   const routeRole = useRouteRole();
   const access = useEffectiveWardAccess();
-  // The referral sheet takes its sending ward from the desk, so only a single-ward desk can send:
-  // a desk holding several wards would open a sheet that cannot tell which ward is asking.
-  const ownWard =
-    !!fromUnitId &&
-    (access.scope.kind !== "ward" || (access.scope.unitIds.length === 1 && access.scope.unitIds[0] === fromUnitId));
+  // R2-24-12 (Josh, 26 Dec 2026): a desk covering several wards asks for a patient on any ward it
+  // holds. The referral sheet sends from the patient's own ward (`useSheetSender`).
+  const ownWard = !!fromUnitId && (access.scope.kind !== "ward" || access.scope.unitIds.includes(fromUnitId));
   return { asWard: routeRole === "ward" && ownWard, gate };
 }
 
@@ -67,8 +65,8 @@ function useStepDownRow(admission: Admission | undefined): StepDownBoardRow | un
 }
 
 /**
- * The button and the wards it offers. The ward names are listed as the board lists them, by name,
- * with their Ready figure: no ward is put first or marked as a better match.
+ * The button and the wards it offers. The ward names are listed as the board lists them, in the
+ * network's fixed order, with their Ready figure: no ward is put first or marked as a better match.
  */
 export function StepDownRequestButton({
   row,
@@ -122,7 +120,7 @@ export function StepDownRequestButton({
         </p>
       ) : (
         <details className={styles.disclosure}>
-          <summary>{preselected ? "Wards offered in the request, by name" : "Show wards, by name"}</summary>
+          <summary>{preselected ? "Wards offered in the request, not ranked" : "Show wards, not ranked"}</summary>
           <ul
             className={styles.wards}
             data-testid="step-down-request-wards"

@@ -23,7 +23,7 @@ import {
   type TransportJob,
 } from "../src/components/ward-management/ward-model";
 import { wardMovements } from "../src/components/ward-management/ward-movements";
-import { allUnits, NOW_ANCHOR, siteByCode } from "../src/components/ward-management/ward-sites";
+import { allUnits, NOW_ANCHOR } from "../src/components/ward-management/ward-sites";
 
 function transportJob(overrides: Partial<TransportJob> = {}): TransportJob {
   return {
@@ -446,9 +446,9 @@ describe("eligibleCandidatesAmong", () => {
   // Audit 1, Josh 20 Oct (NB-4): eligible first, then a fixed neutral order (health service, then
   // ward name), then the cut. The "least restrictive first" reorder is gone. The expected order is
   // rebuilt here from `allUnits()` and `eligibility()` directly, never from the function itself.
-  it("orders eligible first, then by health service and ward name, before the cut", () => {
+  it("orders eligible first, then in the network's fixed order (REG-131), before the cut", () => {
     const CAP = PARALLEL_REFERRAL_CAP;
-    const service = (unit: { siteCode: string }) => siteByCode(unit.siteCode)?.service ?? "";
+    const place = allUnits().map((unit) => unit.id);
     let checked = 0;
     for (const movement of wardMovements) {
       const cohortUnits = allUnits().filter((unit) => unit.cohort === movement.cohort);
@@ -458,8 +458,7 @@ describe("eligibleCandidatesAmong", () => {
         .sort(
           (a, b) =>
             Number(b.verdict.eligible) - Number(a.verdict.eligible) ||
-            service(a.unit).localeCompare(service(b.unit)) ||
-            a.unit.name.localeCompare(b.unit.name),
+            place.indexOf(a.unit.id) - place.indexOf(b.unit.id),
         )
         .slice(0, CAP)
         .map((candidate) => candidate.unit.id);

@@ -12,6 +12,7 @@ import { cx, StatusGlyph } from "@/components/wf";
 import { catchmentRoutingDestinations, lookupCatchment } from "../ward-catchment";
 import { communityTeamOptions, suburbOptions } from "./referral-destination-options";
 import { catchmentForSuburb } from "./referral-catchment-suggestion";
+import { CarriedNote } from "./referral-carried-note";
 import { Field, SelectBox, CardHead } from "./ward-referral-drawer-fields";
 import type { WardReferralDrawerState } from "./use-ward-referral-drawer-state";
 
@@ -44,6 +45,7 @@ export function ReferralCatchmentCard({ s, addressLine }: { s: WardReferralDrawe
     setHomeRegion,
     setFlowError,
     suburbKnown,
+    regionNote,
   } = s;
   const suggestion = catchmentTeam && !catchmentEditing ? catchmentForSuburb(catchmentSuburb, catchmentTeam) : null;
   // A confirmed team with no stored region is not finished: the region field shows for it rather
@@ -53,7 +55,8 @@ export function ReferralCatchmentCard({ s, addressLine }: { s: WardReferralDrawe
   const offering = !!suggestion && !catchmentConfirmed && !catchmentNotKnown;
   // The fields show when there is no team yet, when Change is pressed, or when the region is still
   // to choose because the sources could not suggest one.
-  const showFields = !catchmentTeam || catchmentEditing || !region;
+  const askWithFields = !!regionNote && !catchmentConfirmed && !suggestion;
+  const showFields = !catchmentTeam || catchmentEditing || !region || askWithFields;
   const facts = [region, service].filter(Boolean).join(" · ");
 
   const useSuggestion = () => {
@@ -73,15 +76,16 @@ export function ReferralCatchmentCard({ s, addressLine }: { s: WardReferralDrawe
   // Mock-up U35 / R2 (30 Nov 2026): with a suburb on the record and a catchment found for it, the
   // card is one line with Use (when not yet accepted) and Change. D-436 item 8 (V3-13): an address
   // whose reviewed lookup gives one team and its region arrives confirmed (`catchmentFromAddress`).
-  if (suburbKnown && catchmentTeam && !catchmentEditing && region && !catchmentNotKnown) {
+  if (suburbKnown && catchmentTeam && !catchmentEditing && region && !askWithFields && !catchmentNotKnown) {
     return (
       <section className={styles.refCard} data-testid="ward-referral-catchment-line">
         <div className={cx(styles.cardBody, styles.catchmentLine)} data-tight="true">
           <MapPin aria-hidden="true" className={styles.catchmentStatusIcon} />
-          <span data-testid="ward-referral-suburb-note">
+          <div data-testid="ward-referral-suburb-note">
             Catchment: <strong>{catchmentTeam}</strong>, from {catchmentSuburb.trim()}
             {catchmentConfirmed ? " · confirmed" : " · suggested"}
-          </span>
+            <CarriedNote note={regionNote && `Home region ${homeRegion}. ${regionNote}`} field="region" />
+          </div>
           <span className={styles.suggestionActions}>
             {offering ? (
               <button
@@ -164,6 +168,9 @@ export function ReferralCatchmentCard({ s, addressLine }: { s: WardReferralDrawe
             </div>
           </div>
         ) : null}
+        {showFields ? null : (
+          <CarriedNote note={regionNote && `Home region ${homeRegion}. ${regionNote}`} field="region" />
+        )}
         {(!catchmentTeam || catchmentEditing) && (
           <div className={styles.fieldGrid}>
             <Field label="Patient suburb" htmlFor={`${sectionId}-suburb`}>
@@ -240,6 +247,7 @@ export function ReferralCatchmentCard({ s, addressLine }: { s: WardReferralDrawe
                     ))}
                   </select>
                 </SelectBox>
+                <CarriedNote note={regionNote} field="region" />
               </Field>
               <Field label="Service area" htmlFor={`${sectionId}-service`} hint="optional">
                 <SelectBox>

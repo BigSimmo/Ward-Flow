@@ -15,7 +15,7 @@ import {
 } from "@/components/ward-management/ward-eligibility";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
-import { edById, siteByCode } from "@/components/ward-management/ward-sites";
+import { byNetworkOrder, edById, siteByCode } from "@/components/ward-management/ward-sites";
 import { lockedBedsFree, unitHasLockedBeds, unitHasOpenBeds } from "@/components/ward-management/ward-bed-designation";
 
 export type RestrictionNotice = { level: "voluntary_on_locked" | "more_restrictive"; text: string };
@@ -333,10 +333,10 @@ export function shortlistCandidates(
         waitlist: unit.cohort === movement.cohort && isCatchmentUnit(movement, unit) && available === 0,
       };
     })
-    .sort((a, b) => rankOf(a.availability) - rankOf(b.availability) || byServiceThenName(a.unit, b.unit));
+    .sort((a, b) => rankOf(a.availability) - rankOf(b.availability) || byNetworkOrder(a.unit, b.unit));
 }
 
-/** The one fixed, neutral order inside a group: health service, then ward name. Nothing is ranked. */
+/** Health service, then ward name: the order of the read-out lists. A list a ward is chosen from uses `byNetworkOrder`. */
 export function byServiceThenName(a: Unit, b: Unit): number {
   const service = (unit: Unit) => siteByCode(unit.siteCode)?.service ?? "";
   return service(a).localeCompare(service(b)) || a.name.localeCompare(b.name);
@@ -411,7 +411,7 @@ export function closureAwareVerdict(
 }
 
 /** Eligible first, then what a reason can buy, then what nothing can. Inside each group the order is
- *  `byServiceThenName`, so nothing is ranked against its neighbours. */
+ *  `byNetworkOrder`, so nothing is ranked against its neighbours. */
 function rankOf(availability: ShortlistAvailability): number {
   if (availability === "eligible") return 0;
   // A ward that only declined before needs nothing recorded, so it sits above one that does.
@@ -422,7 +422,7 @@ function rankOf(availability: ShortlistAvailability): number {
 }
 
 /**
- * Same-cohort wards, eligible first, then a fixed neutral order (health service, then ward name).
+ * Same-cohort wards, eligible first, then the network's fixed order.
  * Audit 1, Josh 20 Oct (NB-4): the "least restrictive first" reorder is gone; a coordinator is not
  * steered toward one eligible ward over another. Every ward is returned unless a caller passes
  * `limit`: the old default of 3 was a latent top-three list (NB-26-03, 26 Oct 2026), and
@@ -432,6 +432,6 @@ export function eligibleCandidatesAmong(movement: Movement, units: Unit[], now: 
   return units
     .filter((unit) => unit.cohort === movement.cohort)
     .map((unit) => ({ unit, verdict: closureAwareVerdict(unit, eligibility(movement, unit, now)) }))
-    .sort((a, b) => Number(b.verdict.eligible) - Number(a.verdict.eligible) || byServiceThenName(a.unit, b.unit))
+    .sort((a, b) => Number(b.verdict.eligible) - Number(a.verdict.eligible) || byNetworkOrder(a.unit, b.unit))
     .slice(0, limit ?? units.length);
 }
