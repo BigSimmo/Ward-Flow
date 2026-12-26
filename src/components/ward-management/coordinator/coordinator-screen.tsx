@@ -30,7 +30,7 @@ import {
   minuteOfDay,
   splitDuration,
 } from "@/components/ward-management/ward-clock";
-import { askedToConfirmAt } from "@/components/ward-management/alerts/asked-to-confirm";
+import { askedToConfirmAt } from "@/components/ward-management/ward-asked-to-confirm";
 import { computeShiftProgress } from "@/components/ward-management/shell/ward-rail-helpers";
 import { originPlace } from "@/components/ward-management/origin-place";
 import { OVERDUE_AFTER_MINUTES_BY_TIER } from "@/components/ward-management/ward-operational-defaults";

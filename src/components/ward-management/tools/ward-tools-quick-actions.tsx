@@ -12,7 +12,7 @@ import { ASK_WARDS_WINDOW_TEXT } from "../ward-operational-defaults";
 import { formatInstantWithDay } from "../ward-clock";
 import { BED_COUNT_FRESH_MINUTES } from "../ward-clinical-values";
 import type { Unit } from "../ward-model";
-import { askedToConfirmAt } from "../alerts/asked-to-confirm";
+import { askedToConfirmAt } from "../ward-asked-to-confirm";
 import { shiftConfirmations } from "../capacity/shift-confirmations";
 import styles from "./ward-tools-quick-actions.module.css";
 

@@ -1,7 +1,7 @@
 // Settings round 3 (mock-up, 30 Oct 2026): what each rule changes on today's records, read with the
 // app's own predicates and never re-derived. A rule with no such predicate shows nothing rather than
 // an invented figure (Morning bed numbers due, the forecast alerts).
-import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
+import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 import { publishedThresholds } from "@/components/ward-management/settings/settings-thresholds";
 import { clockState, dueSoonThresholdsOf, type Instant } from "@/components/ward-management/ward-clock";
 import type { WardConfiguration } from "@/components/ward-management/ward-configuration";

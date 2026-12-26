@@ -600,7 +600,7 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
     file: "capacity/shift-confirmations.ts",
     match: "lastConfirmed(a) - lastConfirmed(b) || a.name.localeCompare(b.name)",
     list: "wards",
-    key: "time the ward last confirmed its bed figure, oldest first; then name",
+    key: "time the ward last confirmed its bed figure, never confirmed first, then oldest; then name",
     order: "wait order",
     reason:
       "Wards still to confirm their beds this shift, longest unconfirmed first; a recorded time, not a bed count.",

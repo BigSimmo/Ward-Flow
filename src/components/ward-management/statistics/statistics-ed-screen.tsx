@@ -1,6 +1,6 @@
 "use client";
 
-import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
+import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 import { edJourneySummaries } from "@/components/ward-management/ed/ed-home-derivations";
 import {
   CLEARANCE_MEDIAN_MIN_JOURNEYS,

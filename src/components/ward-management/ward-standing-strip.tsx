@@ -3,7 +3,7 @@
 import { bedCountMarker, oldestBedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
-import { currentLegalDueAt } from "./legal-forms/legal-form-progression";
+import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 import { usePathname } from "next/navigation";
 
 import { WardFigure, WardFigureStrip } from "@/components/ward-management/ward-figure";

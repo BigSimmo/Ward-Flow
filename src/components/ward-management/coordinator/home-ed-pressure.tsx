@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
-import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
+import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 
 import { Card, StatusGlyph, durMinutes, useIsPhone, type WfTone, Units } from "@/components/wf";
 import { edOpenSummaries, isUnderAForm } from "@/components/ward-management/ed/ed-home-derivations";
@@ -199,11 +199,13 @@ export function HomeEdPressure({
         const waitingWords = `${row.waiting} waiting`;
         // A phone hides the forms line when no form is due (home-hero.module.css), so it is not in the name's
         // opening words; the full form words still follow below.
-        const heroDeadline = isPhone && !outline ? "" : shownDeadline;
+        const heroDeadline = !outline ? "" : shownDeadline;
+        // A phone shows the count straight after the code, so it is read there too.
+        const countLast = onHero && !isPhone;
         const visibleSummary = (
-          onHero
-            ? [row.ed.siteCode, waitText, heroDeadline, waitingWords]
-            : [`${row.ed.siteCode}${shownService}`, waitingWords, waitText, shownDeadline]
+          countLast
+            ? [row.ed.siteCode, waitText, shownDeadline, waitingWords]
+            : [`${row.ed.siteCode}${shownService}`, waitingWords, waitText, onHero ? heroDeadline : shownDeadline]
         )
           .filter(Boolean)
           .join(", ");
@@ -243,7 +245,7 @@ export function HomeEdPressure({
               </span>
               {/* A space between the lines (collapsed in the flex column) so the visible words read
                     apart for voice control and axe label-in-name, F-19. */}{" "}
-              {onHero ? null : <>{waitingCount} </>}
+              {countLast ? null : <>{waitingCount} </>}
               <span className={c.edLine} aria-hidden="true">
                 {row.waiting > 0 ? (
                   <>
@@ -264,7 +266,7 @@ export function HomeEdPressure({
                   <span className={c.edWord}>{shownDeadline}</span>
                 </span>
               ) : null}
-              {onHero ? <> {waitingCount}</> : null}
+              {countLast ? <> {waitingCount}</> : null}
             </Link>
           </li>
         );

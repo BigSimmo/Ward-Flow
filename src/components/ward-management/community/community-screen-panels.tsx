@@ -34,7 +34,7 @@ import phoneCss from "./community-team-phone.module.css";
 import v6 from "./community-team-v6.module.css";
 import { DEMO_COMMUNITY_STAFF } from "./community-demo-cohort";
 import { sentAgo, sentMatches } from "./community-sent-referrals";
-import { registerDateLabel } from "@/components/ward-management/reference/register-date-label";
+import { registerDateLabel } from "@/components/ward-management/ward-register-date-label";
 import { ALL_TEAMS_HREF, teamSinceItems, elapsedSinceOrUnderADay } from "./community-screen-helpers";
 import type { CommunityScreenView } from "./community-screen";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";

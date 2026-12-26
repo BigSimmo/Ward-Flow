@@ -7,6 +7,7 @@ import { bedMapWards, groupBedMapWardsByService } from "@/components/ward-manage
 import { BedMapCards, type Highlight } from "@/components/ward-management/capacity/capacity-bed-map-cards";
 import { networkWardRows } from "@/components/ward-management/capacity/capacity-derivations";
 import type { CapacityModel } from "@/components/ward-management/capacity/capacity-model";
+import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { bedMapCards, bedMapGroup, bedMapGroupToggle, bedSquares } from "./helpers/capacity-ward-table";
@@ -32,7 +33,11 @@ const model = {
 
 function BedMapOnly() {
   const [highlight, setHighlight] = useState<Highlight | null>(null);
-  return <BedMapCards model={model} onSelectWard={() => {}} highlight={highlight} onHighlight={setHighlight} />;
+  return (
+    <WardFlowProvider initialNow={NOW_ANCHOR}>
+      <BedMapCards model={model} onSelectWard={() => {}} highlight={highlight} onHighlight={setHighlight} />
+    </WardFlowProvider>
+  );
 }
 
 function countMeasurement() {

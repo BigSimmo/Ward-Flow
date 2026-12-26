@@ -18,7 +18,7 @@ import {
   type Instant,
 } from "@/components/ward-management/ward-clock";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
-import { legalFormNowWords } from "@/components/ward-management/legal-forms/legal-form-progression";
+import { legalFormNowWords } from "@/components/ward-management/ward-legal-form-progression";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import { originSiteCode } from "@/components/ward-management/ward-movement-origin";
 import {

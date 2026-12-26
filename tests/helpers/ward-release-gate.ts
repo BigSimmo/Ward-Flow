@@ -572,11 +572,8 @@ export async function openBedBeingMadeReady(page: Page, unitName: string): Promi
       // Let the longer list settle before tapping a row in it.
       await expect(more).toHaveText("Show fewer");
     }
+    // An empty bed opens its own panel in one tap; there is nobody in it to review (D-520).
     await roundList.getByRole("button", { name: beingMadeReady }).click();
-    await wardScreen
-      .getByTestId("ward-walk-round")
-      .getByRole("button", { name: "Update this bed", exact: true })
-      .click();
   } else {
     await wardScreen
       .getByRole("list", { name: `Beds at ${unitName}`, exact: true })

@@ -1,6 +1,6 @@
 "use client";
 
-import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
+import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 
 import Link from "next/link";
 import { useState } from "react";

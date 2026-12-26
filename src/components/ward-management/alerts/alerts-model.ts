@@ -56,7 +56,7 @@ export type AlertKind =
 export type { AlertGroup };
 // Q260: the Alerts screen reads its Act now and Now figures from the shared module, as the bell does.
 export { alertsNowFigures };
-export { admissionIdOfInboxId } from "./inbox-row-admission";
+export { admissionIdOfInboxId } from "../ward-inbox-row-admission";
 
 const KIND_PREFIXES: [AlertKind, string][] = [
   // Audit A3-1 (13 Oct 2026): a person on an order absent without leave. Its remainder is a stay.

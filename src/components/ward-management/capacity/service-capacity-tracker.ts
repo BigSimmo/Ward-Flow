@@ -1,4 +1,4 @@
-import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
+import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 import { type Instant, isClockBreached, splitDuration } from "@/components/ward-management/ward-clock";
 import { readyBedsNow, type ReservationReferral } from "@/components/ward-management/ward-bed-states";
 import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
