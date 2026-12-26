@@ -595,10 +595,10 @@ safe global key across 30 files.
 | `D-730` | `decisions.md`:4541 | D-730. Transport desk answers: wording, diversions, escorts, double-booked crews (26 December 2026) |
 | `D-731` | `decisions.md`:4553 | D-731. Planned returns home start from the ward that has the patient (26 December 2026) |
 | `D-732` | `decisions.md`:4560 | D-732. Ward to ward transfers get the normal steps (26 December 2026) |
-| `D-733` | `decisions.md`:4567 | D-733. A late check-in shows the crew's time and the ward's time (26 December 2026) |
-| `D-734` | `decisions.md`:4574 | D-734. Weekly and forecast figures: compare fairly and say what is missing (26 December 2026) |
-| `D-735` | `decisions.md`:4587 | D-735. Repeated declines are counted with their reasons, without blame (26 December 2026) |
-| `D-736` | `decisions.md`:4593 | D-736. Practice surge days include ward and transport work (26 December 2026) |
+| `D-733` | `decisions.md`:4568 | D-733. A late check-in shows the crew's time and the ward's time (26 December 2026) |
+| `D-734` | `decisions.md`:4575 | D-734. Weekly and forecast figures: compare fairly and say what is missing (26 December 2026) |
+| `D-735` | `decisions.md`:4588 | D-735. Repeated declines are counted with their reasons, without blame (26 December 2026) |
+| `D-736` | `decisions.md`:4594 | D-736. Practice surge days include ward and transport work (26 December 2026) |
 | `D9-1` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:62 | D9-1 — The wait becomes prominent, and its ceiling is removed; it never outranks urgency (SESSION) |
 | `D9-2` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:102 | D9-2 — Declaring escalation records it and marks the screens, and changes nothing else (SESSION, and partly blocked) |
 | `D9-3` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:126 | D9-3 — The retrospective is one person's journey replayed, plus the ward prediction track record last (SESSION) |
@@ -1333,10 +1333,10 @@ safe global key across 30 files.
 - `D-730` — line 4541, heading: "D-730. Transport desk answers: wording, diversions, escorts, double-booked crews (26 December 2026)"
 - `D-731` — line 4553, heading: "D-731. Planned returns home start from the ward that has the patient (26 December 2026)"
 - `D-732` — line 4560, heading: "D-732. Ward to ward transfers get the normal steps (26 December 2026)"
-- `D-733` — line 4567, heading: "D-733. A late check-in shows the crew's time and the ward's time (26 December 2026)"
-- `D-734` — line 4574, heading: "D-734. Weekly and forecast figures: compare fairly and say what is missing (26 December 2026)"
-- `D-735` — line 4587, heading: "D-735. Repeated declines are counted with their reasons, without blame (26 December 2026)"
-- `D-736` — line 4593, heading: "D-736. Practice surge days include ward and transport work (26 December 2026)"
+- `D-733` — line 4568, heading: "D-733. A late check-in shows the crew's time and the ward's time (26 December 2026)"
+- `D-734` — line 4575, heading: "D-734. Weekly and forecast figures: compare fairly and say what is missing (26 December 2026)"
+- `D-735` — line 4588, heading: "D-735. Repeated declines are counted with their reasons, without blame (26 December 2026)"
+- `D-736` — line 4594, heading: "D-736. Practice surge days include ward and transport work (26 December 2026)"
 
 ### `../history/archive/dated-notes/ward-management-decisions.md` (2026-08-18 – 2026-10-24 (mixed, see file))
 
@@ -2359,10 +2359,10 @@ Rulings from D-390 on that have no screen tag yet (process rulings and ones that
 - `D-730` — `decisions.md`:4541: "D-730. Transport desk answers: wording, diversions, escorts, double-booked crews (26 December 2026)"
 - `D-731` — `decisions.md`:4553: "D-731. Planned returns home start from the ward that has the patient (26 December 2026)"
 - `D-732` — `decisions.md`:4560: "D-732. Ward to ward transfers get the normal steps (26 December 2026)"
-- `D-733` — `decisions.md`:4567: "D-733. A late check-in shows the crew's time and the ward's time (26 December 2026)"
-- `D-734` — `decisions.md`:4574: "D-734. Weekly and forecast figures: compare fairly and say what is missing (26 December 2026)"
-- `D-735` — `decisions.md`:4587: "D-735. Repeated declines are counted with their reasons, without blame (26 December 2026)"
-- `D-736` — `decisions.md`:4593: "D-736. Practice surge days include ward and transport work (26 December 2026)"
+- `D-733` — `decisions.md`:4568: "D-733. A late check-in shows the crew's time and the ward's time (26 December 2026)"
+- `D-734` — `decisions.md`:4575: "D-734. Weekly and forecast figures: compare fairly and say what is missing (26 December 2026)"
+- `D-735` — `decisions.md`:4588: "D-735. Repeated declines are counted with their reasons, without blame (26 December 2026)"
+- `D-736` — `decisions.md`:4594: "D-736. Practice surge days include ward and transport work (26 December 2026)"
 
 ---
 

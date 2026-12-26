@@ -4563,6 +4563,7 @@ D-500 is reserved for other threads, noted in PR #1865. D-501 is reserved for ot
 - **Decision:** an accepted ward to ward transfer has the normal steps: pull the bed, book transport, leave, arrive. When the sending ward records that the patient left for another psychiatric ward, the pulled bed stays pulled and the receiving ward is told they are on the way. This changes D-335 for a transfer with a bed pulled. Leaving for anywhere else still closes the transfer and frees the bed.
 - **Why:** the receiving ward was told the patient was not coming, and the bed could be given away while they were on the road.
 - **Boundary:** a transfer with no bed pulled still closes when the patient leaves (D-335). Coordinator oversight is unchanged (D-30, D-334). The pull now runs the same staffing checks as any other pull, and asks for a reason when one can answer the refusal. No Mental Health Act form is chosen or required for a transfer; that needs its own ruling.
+- **Patient link:** Josh allowed the transfer step to match the sending ward's referral to that ward's own patient record (decision card, 26 December 2026, 10:40 pm AWST). Nobody is shown where else a person has been.
 
 ## D-733. A late check-in shows the crew's time and the ward's time (26 December 2026)
 

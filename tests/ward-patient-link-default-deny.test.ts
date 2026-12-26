@@ -507,6 +507,21 @@ const ALLOWLIST: ReadonlyArray<{ file: string; reason: string }> = [
       "referral's patientId with the archived id and drops that link so no referral points at a record " +
       "that has left the lists. Ids only; it writes state, renders nothing and discloses no other stay.",
   },
+  // PJ-02 (D-732): Josh allowed the ward to ward transfer step to match a patient's own stay
+  // (decision card, 26 Dec 2026, 14:40 UTC). Two files make up that step.
+  {
+    file: "ward-transfer-journey.ts",
+    reason:
+      "PJ-02: engine plumbing, not a screen. A ward's own referral is matched to that same ward's own " +
+      "occupied stay, and that stay's patient link is copied onto the transfer journey, as PULL_PATIENT " +
+      "does. It also refuses a second open journey for the person, without saying where the first one is.",
+  },
+  {
+    file: "ward-accepted-awaiting-pull.ts",
+    reason:
+      "PJ-02: only asks whether a ward's referral names a patient at all (yes or no), so an accepted " +
+      "transfer stays listed until its bed is pulled. It compares and discloses no person, ward or stay.",
+  },
 ].map((entry) => ({ ...entry, file: resolve(WARD_DIR, entry.file) }));
 
 const shortPath = (file: string) => relative(process.cwd(), file).replace(/\\/g, "/");
@@ -553,7 +568,8 @@ describe("D-14 default-deny: the patient link is read only where explicitly perm
     // withdrawn referrals from an archived record (PR #1626).
     // 61 → 62 on 2026-11-11: D-133, the home team heads-up (open episodes only, ED name and time only).
     // 62 → 61 on 2026-12-06: search/patient-typeahead.tsx deleted as unused (D-395); a removal only narrows reads.
-    expect(ALLOWLIST.length, "the allowlist changed size — re-read this file's own header").toBe(63);
+    // 63 → 65 on 2026-12-26: Josh allowed the ward to ward transfer step (PJ-02, D-732), two files.
+    expect(ALLOWLIST.length, "the allowlist changed size — re-read this file's own header").toBe(65);
     for (const { file, reason } of ALLOWLIST) {
       expect(existsSync(file), `${shortPath(file)} is allow-listed but does not exist`).toBe(true);
       expect(reason.length, `${shortPath(file)} is allow-listed with no real reason beside it`).toBeGreaterThan(30);
