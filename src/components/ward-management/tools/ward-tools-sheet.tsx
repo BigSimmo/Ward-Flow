@@ -58,6 +58,8 @@ import { contactForTeam } from "@/components/ward-management/community/community
 import { DOWNTIME_PACK_HREF, PATIENT_CHRONOLOGY_HREF } from "@/components/ward-management/reports/report-routes";
 import { handoverHref } from "@/components/ward-management/shell/ward-facade";
 import { useAccessNavFilter, useCanOpenHref } from "@/components/ward-management/shell/ward-access";
+import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
+import { teamIsOwn } from "@/components/ward-management/ward-permit-place-rules";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { lastPrintedByRole, packLastPrintedWords } from "@/components/ward-management/ward-downtime-pack-prints";
@@ -155,7 +157,7 @@ export type WardToolsSheetProps = {
   /** Close the sheet; every link calls it as it navigates. */
   onNavigate: () => void;
   /** Opens the referral slide-out; the suburb result asks for the community destination. */
-  onNewReferral: (destination?: "ward" | "community") => void;
+  onNewReferral: (destination?: "ward" | "community", recipientTeam?: string) => void;
   /** A tool to open on arrival, and a counter so the same request can be made again. */
   openRequest?: { tool: ToolsSheetToolId; seq: number };
   onRequestHandled?: () => void;
@@ -714,15 +716,17 @@ function ToolsSheetView({
           }}
           teamActions={
             canRefer
-              ? () => (
-                  <button
-                    type="button"
-                    className={buttonClass({ variant: "sec", size: "sm" })}
-                    onClick={() => onNewReferral("community")}
-                  >
-                    Refer to this team
-                  </button>
-                )
+              ? (team) =>
+                  // REG-269: a team is never offered a referral to itself.
+                  teamIsOwn(access, team, wardPlaceLookup([])) ? null : (
+                    <button
+                      type="button"
+                      className={buttonClass({ variant: "sec", size: "sm" })}
+                      onClick={() => onNewReferral("community", team)}
+                    >
+                      Refer to this team
+                    </button>
+                  )
               : undefined
           }
         />

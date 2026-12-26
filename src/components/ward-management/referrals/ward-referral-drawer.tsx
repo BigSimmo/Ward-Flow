@@ -41,6 +41,7 @@ export function WardReferralDrawer(props: WardReferralDrawerProps) {
     props.initialPatientId,
     props.initialOriginSiteCode,
     props.initialSendingTeam,
+    props.initialRecipientTeam,
     props.initialUnitIds?.join(","),
     round,
   ].join("|");

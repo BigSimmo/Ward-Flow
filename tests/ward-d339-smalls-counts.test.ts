@@ -44,7 +44,7 @@ describe("D-339 smalls: counts from recorded times only", () => {
     });
   });
 
-  it("the referral footer says Not saved yet only while something is typed", () => {
+  it("the referral footer says Not sent yet only while something is typed", () => {
     const base = {
       view: "new" as const,
       inboxWard: undefined,
@@ -62,7 +62,7 @@ describe("D-339 smalls: counts from recorded times only", () => {
       warningCount: 0,
     };
     expect(drawerFootStatus(base).first).toBe("");
-    expect(drawerFootStatus({ ...base, dirty: true }).first).toBe("Not saved yet");
-    expect(drawerFootStatus({ ...base, itemsLeft: 0, dirty: true }).first).toBe("All items in · Not saved yet");
+    expect(drawerFootStatus({ ...base, dirty: true }).first).toBe("Not sent yet");
+    expect(drawerFootStatus({ ...base, itemsLeft: 0, dirty: true }).first).toBe("All items in · Not sent yet");
   });
 });
